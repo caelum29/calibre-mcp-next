@@ -51,11 +51,15 @@ version.
 
 ## Annotations
 
-Annotations are hints a client uses, not enforcement: Claude Code runs `readOnlyHint` tools in parallel
-and retries `idempotentHint` ones. A missing hint defaults to the worst case (writes, destructive, not
-idempotent, open world), so:
+Annotations are hints a client may use, not enforcement. A missing hint defaults to the worst case
+(writes, destructive, not idempotent, open world), and some clients read an unset hint differently (the
+Agent SDK treats an unset `destructiveHint` as `false` for tools it always asks about). Claude Code
+repeats a read-only or idempotent call after a dropped connection only for HTTP servers, so
+`idempotentHint` matters here once an HTTP mode exists (#9). Findings: claude-code-mastery-v3 PR #121
+(`research/mcp-tool-annotations.md`). So:
 
-- Every tool sets `title` and all four hints explicitly.
+- Every tool sets a top-level `title` (clients prefer it over `annotations.title`) and all four hints
+  explicitly.
 - `openWorldHint: false` everywhere: the domain is one Calibre Library, local or remote. The exception
   is metadata recovery, which Calibre fetches from outside sources.
 - `destructiveHint: true` only for delete, merge and overwrite; an additive write (add a Book or a tag)
