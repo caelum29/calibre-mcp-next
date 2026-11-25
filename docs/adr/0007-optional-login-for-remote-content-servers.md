@@ -26,6 +26,13 @@ A login also gives writes a cleaner safety boundary than local anonymous writes:
 only for a logged-in user who is not read-only, so a read-only account can serve everyday use and a
 separate account the writes. Calibre's typed write routes refuse users restricted to some libraries.
 
+## HTTPS
+
+`CALIBRE_MCP_SERVER_URL` may be `http://` or `https://`. Calibre serves HTTPS itself (`--ssl-certfile`,
+`--ssl-keyfile`) or sits behind a TLS reverse proxy, for which Calibre recommends `--auth-mode basic`.
+Certificates are always verified: a self-signed certificate is trusted by adding its CA through Node's
+`NODE_EXTRA_CA_CERTS`, never by a setting that turns verification off.
+
 ## Consequences
 
 Login support is built with the HTTP adapter in the Read slice; a real remote server is first tested in
