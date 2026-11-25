@@ -36,8 +36,9 @@ with a link here.
 One old issue is fixed from the start: old #643 (Book text can forge the Untrusted fence and step
 outside it) is fixed in the Read slice, because that slice is the first to return Book text.
 
-## Not decided here
+## Tool surface
 
-The tool surface (names, which tools to split, the old "≤ ~20 tools" cap, toolsets) waits for a
-separate tools research in `caelum29/claude-code-mastery-v3`. Until then, tools added in each Slice are
-working names, and the draft in PR #2 (`docs/tool-surface.md`) is a map, not a plan.
+The tool surface was decided after the tools research in `caelum29/claude-code-mastery-v3`, in
+[ADR-0008](0008-narrow-tools-for-host-tool-search.md) to [ADR-0013](0013-operating-guidance-has-one-owner-per-fact.md).
+The draft list in PR #2 (`docs/tool-surface.md`) is the starting proposal; each Slice settles the tools
+it builds.
