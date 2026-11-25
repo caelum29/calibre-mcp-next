@@ -51,10 +51,40 @@ new top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
 
 ## Commands
 
-`pnpm install` · `pnpm check` (format, lint, typecheck, knip, tests) · `pnpm build` ·
-`pnpm test:coverage` (ratchet in `vitest.config.ts`: raise it, never lower it) · `pnpm dev`.
+`mise install` (Node and pnpm from `mise.toml`) · `pnpm install` · `pnpm check` (format, lint,
+typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
+raise it, never lower it) · `pnpm dev`.
 
 ## Process
 
 Work on a branch, open a PR, merge to `main` only when CI is green. Code, commits, issues and
 PRs are in English.
+
+## Agent skills
+
+Skills in `.claude/skills/` are vendored copies; refresh them in their own PR, never by hand-edit:
+
+- Matt Pocock's engineering flow (`mattpocock/skills`, commit per skill in `skills-lock.json`).
+  `/ask-matt` routes to the right one. Refresh: `npx skills@latest add mattpocock/skills -a
+  claude-code --copy -y -s <names from skills-lock.json>`.
+- Official NestJS skills `nestjs` and `nestjs-testing` (version in each `.nestjs-skills`). Refresh:
+  `npx @nestjs/skills@latest add --agent claude nestjs nestjs-testing`. They target HTTP apps built
+  with decorator metadata; here the invariants above win: explicit `@Inject(TOKEN)` under tsx, and
+  logs on stderr only. Current Nest docs: https://docs.nestjs.com/llms.txt; `@nestjs/mcp` is 0.0.x,
+  so read https://docs.nestjs.com/mcp/overview.md and the installed package's types over memory.
+
+`.claude/settings.json` hooks format and lint each edited file, refuse git commands that bypass
+review (force-push, push to `main`, `--no-verify`, `reset --hard`, `clean -f`), and run
+`pnpm check` when a session stops with uncommitted code changes.
+
+### Issue tracker
+
+GitHub Issues on `caelum29/calibre-mcp-next`, via `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical roles under their default names. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root plus ADRs in `docs/adr/`. See `docs/agents/domain.md`.
