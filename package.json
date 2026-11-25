@@ -2,7 +2,7 @@
   "name": "calibre-mcp-next",
   "version": "0.0.0",
   "private": true,
-  "description": "Calibre MCP server, rewritten for MCP protocol 2026-07-28 on the TypeScript SDK v2.",
+  "description": "Calibre MCP server, rewritten for MCP protocol 2026-07-28 on the TypeScript SDK v2 via NestJS MCP.",
   "license": "MIT",
   "author": "Artem Sorochynskyi (https://github.com/caelum29)",
   "repository": {
@@ -33,11 +33,17 @@
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
+    "@nestjs/common": "12.6.2",
+    "@nestjs/core": "12.6.2",
+    "@nestjs/mcp": "0.0.4",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
     "zod": "4.6.7"
   },
   "devDependencies": {
     "@cloudflare/oxlint-config": "0.2.0",
     "@modelcontextprotocol/client": "2.4.0",
+    "@nestjs/testing": "12.6.2",
     "@types/node": "24.19.2",
     "@vitest/coverage-v8": "5.1.0",
     "knip": "6.44.1",

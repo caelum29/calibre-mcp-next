@@ -2,7 +2,7 @@
 
 A from-scratch rewrite of [calibre-mcp](https://github.com/caelum29/calibre-mcp): an MCP server for
 a [Calibre](https://calibre-ebook.com/) ebook library, built for MCP protocol revision 2026-07-28 on
-the TypeScript SDK v2.
+the TypeScript SDK v2, with [NestJS MCP](https://docs.nestjs.com/mcp/overview).
 
 **Status:** skeleton. The server starts over stdio and answers one tool, `ping`. Library features
 come next.

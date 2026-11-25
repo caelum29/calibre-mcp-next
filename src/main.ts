@@ -1,27 +1,21 @@
 #!/usr/bin/env node
-// Process entry: serve MCP over stdio. serveStdio (not server.connect(new StdioServerTransport()),
-// which stays on the 2025 wire) lets 2026-07-28 clients open modern connections, while
-// `legacy: "serve"` keeps answering clients that still open with `initialize`.
-import { serveStdio } from "@modelcontextprotocol/server/stdio";
+// Process entry: a standalone Nest application context serving MCP over stdio. McpStdioServer
+// runs the SDK's serveStdio, so 2026-07-28 clients open modern connections, and (per the
+// `stdio.legacy` option in app.module.ts) clients that open with `initialize` are still served.
+import { NestFactory } from "@nestjs/core";
+import { McpStdioServer } from "@nestjs/mcp";
+import { AppModule } from "./app.module.js";
 import { createLogger } from "./logging.js";
-import { createServerFactory } from "./server.js";
 
-const log = createLogger();
+const logger = createLogger();
 
 process.on("uncaughtException", (err) => {
-  log.error("uncaught exception, exiting", { err: err.stack ?? err.message });
+  logger.error("uncaught exception, exiting", err.stack, "Main");
   process.exit(1);
 });
 
-const handle = serveStdio(createServerFactory({ log }), {
-  legacy: "serve",
-  onerror: (err) => log.error("transport error", { err: err.message }),
-});
-
-const shutdown = (): void => {
-  void handle.close().finally(() => process.exit(0));
-};
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
-
-log.info("listening on stdio", { node: process.version });
+const app = await NestFactory.createApplicationContext(AppModule, { logger });
+app.enableShutdownHooks();
+logger.log(`listening on stdio (node ${process.version})`, "Main");
+await app.get(McpStdioServer).listen();
+await app.close();
