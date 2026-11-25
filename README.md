@@ -18,8 +18,12 @@ node dist/main.js   # speaks MCP on stdin/stdout
 Claude Desktop / Claude Code config:
 
 ```json
-{ "mcpServers": { "calibre": { "command": "node", "args": ["/path/to/calibre-mcp-next/dist/main.js"] } } }
+{ "mcpServers": { "calibre-next": { "command": "node", "args": ["/path/to/calibre-mcp-next/dist/main.js"] } } }
 ```
+
+Until it ships as `calibre-mcp` 1.0 (`docs/adr/0006-next-becomes-calibre-mcp-1-0.md`), it runs
+beside the old server under its own name, `calibre-mcp-next`, with its own data directory, so both
+can be connected at once and compared.
 
 The server answers both 2026-07-28 clients and clients that still open with the 2025 `initialize`
 handshake; `ping` reports which one this connection uses.

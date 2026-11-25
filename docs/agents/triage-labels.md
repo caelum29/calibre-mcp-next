@@ -13,3 +13,12 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.
+
+## Other labels
+
+| Label                                         | Meaning                                                                     |
+| --------------------------------------------- | --------------------------------------------------------------------------- |
+| `P1`, `P2`                                    | Priority: P1 blocks the current Slice, P2 does not.                         |
+| `slice:read`, `slice:write`, `slice:semantic` | The Slice the work belongs to (`docs/adr/0001-port-by-vertical-slices.md`). |
+| `port`                                        | Ports a module of the old server; filed from the "Module port" template.    |
+| `bug`, `enhancement`                          | GitHub defaults: something wrong, something new.                            |

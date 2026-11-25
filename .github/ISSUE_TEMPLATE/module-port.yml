@@ -1,0 +1,36 @@
+name: Module port
+description: Port one module of the old server (docs/adr/0001-port-by-vertical-slices.md).
+title: "port: "
+labels: [port, needs-triage]
+body:
+  - type: dropdown
+    id: slice
+    attributes:
+      label: Slice
+      options: [Read, Write, Semantic search, After the three slices]
+    validations:
+      required: true
+  - type: textarea
+    id: old-code
+    attributes:
+      label: Old code
+      description: Paths in caelum29/calibre-mcp, pinned to a commit.
+    validations:
+      required: true
+  - type: textarea
+    id: old-issues
+    attributes:
+      label: Old issues to check
+      description: Open caelum29/calibre-mcp issues about this module. For each, say fix in the port, re-file here, or leave behind.
+  - type: textarea
+    id: changes
+    attributes:
+      label: Changes on the way in
+      description: What changes in the port (layer moves, dropped code, renamed terms).
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: Checkable criteria, for example the old tests pass in the new layout.
+    validations:
+      required: true

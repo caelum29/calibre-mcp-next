@@ -1,0 +1,21 @@
+---
+status: accepted
+date: 2026-11-25
+---
+
+# This rewrite ships as `calibre-mcp` 1.0, and lives beside the old server until then
+
+The rewrite is not a new product: it ships as `calibre-mcp` 1.0, the same npm package and MCP Registry
+entry (`io.github.caelum29/calibre-mcp`) as the old 0.x server, so existing users upgrade. Its code moves
+into the public `caelum29/calibre-mcp` repository at 1.0, with the 0.x history kept in tags; this
+repository stays private until then.
+
+Until 1.0 it runs beside the old server: server name and data directory `calibre-mcp-next`, so the two
+never share an Index or a text cache and both can be connected to Claude Desktop at once. Settings keep
+the old `CALIBRE_MCP_` names where the meaning is the same (`SERVER_URL`, `LIBRARY`, `ENABLE_WRITE`,
+`ADD_ROOTS`), so switching to 1.0 needs no config edits; `CALIBREDB_PATH` goes away with
+[ADR-0002](0002-writes-over-content-server-http.md).
+
+Release machinery (release-please, npm Trusted Publishing, the MCPB bundle, MCP Registry publishing,
+`SECURITY.md`) is set up when the code moves to the public repository, not before. Pull request titles
+are Conventional Commits from the start, so the history is ready for release-please.
