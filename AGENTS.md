@@ -13,7 +13,7 @@ src/app/          use-cases over domain + ports (src/app/ports.ts, with their DI
                   No adapters, no Nest, no MCP.
 src/tools/        Nest providers whose @Tool methods call app/ use-cases; result builders and the
                   tool safety-net filter. May import zod, @nestjs/common, @nestjs/mcp. No adapters.
-src/adapters/     implement ports (Calibre Content Server, calibredb, filesystem, process).
+src/adapters/     implement ports (Calibre Content Server, text converters, filesystem, process).
 src/app.module.ts composition root: binds adapters to port tokens, lists tool providers,
                   configures McpModule.
 src/main.ts       process entry: Nest application context + McpStdioServer.listen(). Nothing else.
@@ -22,6 +22,12 @@ src/logging.ts    stderr JSON-lines logger (Nest LoggerService).
 
 `test/architecture.test.ts` enforces these directions; its failure messages name the fix. Add a
 new top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
+
+## Decisions
+
+Read `GLOSSARY.md` and the ADRs in `docs/adr/` before changing an area; name terms as the glossary
+does. The port plan is [ADR-0001](docs/adr/0001-port-by-vertical-slices.md): three Slices (Read,
+Write, Semantic search), use-cases before tools. A change that contradicts an ADR says so in its PR.
 
 ## Invariants
 
@@ -46,6 +52,12 @@ new top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
   a bare value becomes raw JSON text.
 - **`tools/list` order is `toolProviders` order** (`src/tools/registry.ts`), identical on every
   connection. A new tool class is listed there.
+- **Every Calibre call goes over Content Server HTTP**, writes included; never spawn `calibredb`
+  ([ADR-0002](docs/adr/0002-writes-over-content-server-http.md)). Local processes are only the
+  text converters ([ADR-0004](docs/adr/0004-extract-book-text-locally.md)).
+- **Destructive and bulk writes ask the human** through an `inputRequired()` elicitation bound to
+  their Preview, with in-band `preview`/`confirm` only for clients without the `elicitation`
+  capability ([ADR-0003](docs/adr/0003-confirm-destructive-writes-with-the-human.md)).
 - Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
   raise the limit.
 
@@ -57,8 +69,9 @@ raise it, never lower it) · `pnpm dev`.
 
 ## Process
 
-Work on a branch, open a PR, merge to `main` only when CI is green. Code, commits, issues and
-PRs are in English.
+Work on a branch, open a PR, merge to `main` only when CI is green. PR titles are Conventional
+Commits (`feat(read): …`), checked in CI, because the squash commit feeds release-please at 1.0.
+Code, commits, issues and PRs are in English.
 
 ## Agent skills
 

@@ -1,0 +1,171 @@
+# Calibre MCP Server
+
+Ubiquitous language for calibre-mcp-next: an MCP server that lets AI agents search, read and curate a
+Calibre ebook library. It works at two scopes, the whole **Library** and a single **Book**.
+
+Terms marked _(from calibre-mcp)_ keep the meaning they had in the old server's `GLOSSARY.md`.
+
+## Language
+
+### Library and books
+
+**Library**:
+One Calibre library served by the Content Server. A user can have several; the server addresses each
+by its Library ID.
+
+**Library ID**:
+The identifier the Content Server uses for a Library in its routes (`My_Books`). Not the display name
+(`My Books`), which is what the user sees.
+_Avoid_: library name (when the identifier is meant)
+
+**Content Server**:
+The HTTP server built into Calibre that this server talks to for every read and every write. It owns
+the library database and its safety against concurrent edits from the Calibre GUI.
+_Avoid_: calibre server, web server
+
+**Book**:
+One entry in a Library, with metadata and zero or more Formats. Identified by its numeric book id
+within a Library.
+
+**Format**:
+One file of a Book in a given ebook format (EPUB, PDF, AZW3, …). A Book's text is always read from one
+Format.
+
+**Field**:
+A named piece of Book metadata: a built-in one (title, authors, tags, identifiers, …) or a custom
+column (`#rating`). The set of Fields can differ between Libraries.
+_Avoid_: column (except for custom column)
+
+### Library filtering
+
+**Saved search** _(from calibre-mcp)_:
+A Calibre-native named, reusable search expression stored in library preferences. One saved search can
+reference another via `search:"=Name"`.
+
+**Virtual library** _(from calibre-mcp)_:
+A Calibre-native named filter that scopes the whole GUI view to a subset of books. Read-only for this
+server: usable as a Bundle, never created or edited by tools.
+
+**Bundle** _(from calibre-mcp)_:
+A named topical filter, backed by a Saved search or a Virtual library, that scopes a search to a themed
+subset of the Library.
+_Avoid_: collection, shelf
+
+**Exclusion marker** _(from calibre-mcp)_:
+A Saved search whose name starts with `-` (`-outdated`). Every discovery search subtracts all exclusion
+markers unless the caller opts out; maintenance and write tools see the whole Library.
+
+### Reading a book
+
+**Book text**:
+The plain text of one Format of a Book, produced by a converter and then normalised. Every position
+the server hands out (cursors, passages, figure markers) is an offset into it.
+_Avoid_: content (alone), raw text (that is the converter's output)
+
+**Offset map** _(from calibre-mcp)_:
+Per Book, the edits from Book text positions back to the converter's raw output positions.
+
+**Cursor**:
+An opaque, server-issued handle that names a position in one Book text, bound to its Book and Format. A
+cursor from another Book or Format is refused, never silently restarted at the beginning.
+_Avoid_: page token, offset (an offset is the cursor-free jump)
+
+**Outline**:
+The chapter map of a Book text: its sections with titles, nesting and character ranges, taken from the
+PDF outline, else the EPUB table of contents, else a chapter detector.
+_Avoid_: TOC (that is only one source of the outline), structure
+
+**Front matter**:
+The parts of a Book before its body (cover, title page, contents, preface) that searches rank below
+body text.
+
+**Passage**:
+A span of one Book text returned by a search inside a Book, with its character offset so the agent can
+read on from it.
+_Avoid_: snippet (a snippet is a short excerpt shown with a library-level hit), chunk (an index unit)
+
+**Untrusted fence**:
+The delimiters around Book text and metadata in a tool result that mark it as data the agent must not
+follow as instructions. Book text cannot forge or close it.
+
+### Figures
+
+**Figure** _(from calibre-mcp)_:
+An embedded image the Book text refers to, identified by an adjacent Caption. The only image unit the
+server exposes to agents.
+_Avoid_: image (when the captioned unit is meant), illustration
+
+**Caption** _(from calibre-mcp)_:
+The text line anchoring a Figure (`Figure 1-1. …`, `Рис. 1.1 …`).
+
+### Annotations and notes
+
+**Annotation** _(from calibre-mcp)_:
+A highlight or bookmark a reader made inside a Book, stored by Calibre with the Book.
+_Avoid_: note
+
+**Note** _(from calibre-mcp)_:
+A text Calibre keeps for an item such as an author, a series or a tag. Not attached to a Book.
+
+### Semantic search
+
+**Index**:
+This server's own search data for a Library: chunk vectors, keyword stems, sections and book metadata
+rows. Built from Book texts; Calibre does not know about it.
+_Avoid_: database, store (as a term)
+
+**Calibre full-text search**:
+Calibre's own book-level full-text index, queried through the Content Server. Needs no Index of ours
+and has no location below the Book.
+_Avoid_: FTS (alone, it is ambiguous with our keyword half)
+
+**Hybrid ranking**:
+Ranking that fuses the vector half and the keyword half of the Index into one list.
+
+**Language pack** _(from calibre-mcp)_:
+One language's stemmer, stop words and detection hints for the keyword half of Hybrid ranking. Three
+ship: `en`, `ru`, `uk`.
+
+**Golden query**:
+A labelled query in the retrieval eval, with the Books or Passages that count as relevant.
+
+**Baseline**:
+The frozen top-10 result lists of every Golden query that the retrieval gate compares a run against.
+A ranking change either reproduces the Baseline or re-freezes it with a stated reason.
+
+### Writes
+
+**Write gate**:
+The setting (`CALIBRE_MCP_ENABLE_WRITE`) that decides whether the server may change a Library. It works
+per call: with the gate off a Write call is refused, while a Preview still runs.
+_Avoid_: read-only mode (as a term)
+
+**Write call** _(from calibre-mcp)_:
+A tool call that would change a Library, as opposed to a Preview of the same change.
+
+**Preview**:
+The list of exactly what a destructive or bulk Write call would change, shown before anything changes.
+_Avoid_: dry run
+
+**Confirmation**:
+The human's yes to one Preview. It is bound to what that Preview showed: if the Books changed since,
+the Confirmation no longer applies.
+_Avoid_: approval (by the model)
+
+**Committed write**:
+A write the Content Server has applied, whether or not its reply reached this server. A committed write
+is never reported as failed.
+
+### Porting
+
+**Slice**:
+One end-to-end step of the rewrite that is usable on its own: Read, Write, Semantic search, in that
+order.
+_Avoid_: phase, milestone (for one slice)
+
+**Old server**:
+`caelum29/calibre-mcp` at 0.x, the read-only reference this rewrite ports ideas from.
+_Avoid_: v1, legacy (legacy means the 2025 protocol era)
+
+**Protocol era**:
+Which MCP revision a connection speaks: modern (2026-07-28) or legacy (the 2025 family and earlier).

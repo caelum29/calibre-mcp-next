@@ -1,0 +1,43 @@
+---
+status: accepted
+date: 2026-11-25
+---
+
+# Port the old server in three vertical slices, use-cases first
+
+The old server's main problem is its core architecture, not its tool surface: the read paths
+(search, reading a book, figures, annotations) live in large tool modules with no use-case behind
+them, which is why tools grew `mode`/`scope`/`target` parameters. So the rewrite builds use-cases in
+`src/app/` first and keeps tools as thin adapters over them, and it ports in three slices, each usable
+on its own: **Read** (libraries, find books, book details, read a book with a Cursor, search inside a
+book via Calibre full-text search, no Index of ours), then **Write** ([ADR-0002](0002-writes-over-content-server-http.md),
+[ADR-0003](0003-confirm-destructive-writes-with-the-human.md)), then **Semantic search**
+([ADR-0005](0005-port-semantic-search-behind-the-eval-gate.md)). Widgets, bundles, figures, duplicates
+and metadata enrichment come after the three slices. Artem keeps the old server in use until the
+Semantic slice lands.
+
+## What is ported, rewritten or dropped
+
+- **Ported with small changes:** the old `src/domain/` (book structure and outline, figures, curation,
+  text normalisation, enrichment, the book model) and `src/semantic/`, with their tests. Domain code
+  must lose its `node:` imports (the old `index-steers.ts` imports `node:path`).
+- **Rewritten:** `src/app/` (use-cases, now also for every read path) and every tool.
+- **Dropped:** `domain/distill/` (the legal gate for book-to-skill distillation, a separate product),
+  the `calibredb` output parsers, and the PyMuPDF bridge ([ADR-0004](0004-extract-book-text-locally.md)).
+
+## Old issues
+
+The old repository is frozen: critical fixes only, no new features. Its open issues are not migrated
+in bulk. When a module is ported, its open issues are read as a checklist and each one is fixed in the
+port, re-filed here, or left behind; each Slice has one tracking issue that links them. When 1.0 ships
+([ADR-0006](0006-next-becomes-calibre-mcp-1-0.md)), the old issues that are done or re-filed are closed
+with a link here.
+
+One old issue is fixed from the start: old #643 (Book text can forge the Untrusted fence and step
+outside it) is fixed in the Read slice, because that slice is the first to return Book text.
+
+## Not decided here
+
+The tool surface (names, which tools to split, the old "≤ ~20 tools" cap, toolsets) waits for a
+separate tools research in `caelum29/claude-code-mastery-v3`. Until then, tools added in each Slice are
+working names, and the draft in PR #2 (`docs/tool-surface.md`) is a map, not a plan.
