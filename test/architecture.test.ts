@@ -38,7 +38,7 @@ function importsOf(file: SourceFile): string[] {
 
 // ── layers ──────────────────────────────────────────────────────────────────────────
 
-type Layer = "domain" | "app" | "tools" | "adapters" | "seam" | "entry" | "infra";
+type Layer = "domain" | "app" | "tools" | "adapters" | "root" | "entry" | "infra";
 
 /** Where every src module lives. A file that matches nothing has no home: that is a failure. */
 const LAYER_OF: [RegExp, Layer][] = [
@@ -46,7 +46,7 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/app\//, "app"],
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
-  [/^src\/server\.ts$/, "seam"],
+  [/^src\/app\.module\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
   [/^src\/logging\.ts$/, "infra"],
 ];
@@ -67,29 +67,33 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   app: {
     layers: ["domain", "app"],
     packages: /^$/,
-    fix: "app/ holds use-cases over domain + ports: declare a port in src/app/ports.ts and implement it in src/adapters/.",
+    fix: "app/ holds use-cases over domain + ports, free of Nest: declare a port and its DI token in src/app/ports.ts and implement it in src/adapters/.",
   },
   tools: {
     layers: ["domain", "app", "tools"],
-    packages: /^zod$/,
-    fix: "tools/ is SDK-free and adapter-free: take what you need from ToolDeps (src/tools/types.ts), wired in src/server.ts.",
+    packages: /^(?:zod|@nestjs\/common|@nestjs\/mcp)$/,
+    fix: "tools/ are Nest providers with @Tool methods over app/ use-cases: inject ports by their token (@Inject(TOKEN)); adapters are bound in src/app.module.ts.",
   },
   adapters: {
     layers: ["domain", "app", "adapters"],
     packages: /^node:/,
-    fix: "adapters/ implement ports from src/app/ports.ts and must not reach into tools/ or the MCP seam.",
+    fix: "adapters/ implement ports from src/app/ports.ts and must not reach into tools/ or the framework.",
   },
-  seam: {
+  root: {
     layers: ["domain", "app", "tools", "adapters", "infra"],
-    packages: /^(?:zod|@modelcontextprotocol\/server)$/,
-    fix: "server.ts wires adapters and registers tools; keep other logic in the layers.",
+    packages: /^(?:@nestjs\/common|@nestjs\/core|@nestjs\/mcp)$/,
+    fix: "app.module.ts binds adapters to tokens and lists providers; keep other logic in the layers.",
   },
   entry: {
-    layers: ["seam", "infra"],
-    packages: /^@modelcontextprotocol\/server\/stdio$/,
-    fix: "main.ts only starts the transport; put wiring in src/server.ts.",
+    layers: ["root", "infra"],
+    packages: /^(?:@nestjs\/core|@nestjs\/mcp)$/,
+    fix: "main.ts only boots the application context and serves stdio; put wiring in src/app.module.ts.",
   },
-  infra: { layers: [], packages: /^$/, fix: "logging.ts stays dependency-free." },
+  infra: {
+    layers: [],
+    packages: /^(?:@nestjs\/common|@nestjs\/mcp)$/,
+    fix: "logging.ts only builds the stderr logger.",
+  },
 };
 
 /** Why `from` may not import `target`, or undefined when it may. */
@@ -100,7 +104,7 @@ function importViolation(from: Layer, target: string): string | undefined {
     return to && rule.layers.includes(to) ? undefined : rule.fix;
   }
   if (rule.packages.test(target)) return undefined;
-  const why = SDK.test(target) ? "Only src/server.ts and src/main.ts may import the MCP SDK. " : "";
+  const why = SDK.test(target) ? "Nothing in src/ imports the MCP SDK: @nestjs/mcp is the seam. " : "";
   return `${why}${rule.fix}`;
 }
 
@@ -124,6 +128,36 @@ function stdoutViolations(files: readonly SourceFile[]): string[] {
   );
 }
 
+/**
+ * Nest resolves a constructor parameter from `design:paramtypes` metadata, which neither tsx
+ * (esbuild) nor the build emits here. Each parameter therefore names its token with @Inject().
+ */
+function injectViolations(files: readonly SourceFile[]): string[] {
+  const ctor = /\bconstructor\s*\(((?:[^()]|\([^()]*\))*)\)/g;
+  return files.flatMap((f) =>
+    [...stripComments(f.source).matchAll(ctor)].flatMap(([, params]) =>
+      splitParams(params!).some((p) => !p.startsWith("@Inject("))
+        ? [`${f.path}: constructor parameter without @Inject(TOKEN). Add it; decorator metadata is not emitted.`]
+        : [],
+    ),
+  );
+}
+
+function splitParams(list: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let current = "";
+  for (const ch of list) {
+    depth += ch === "(" ? 1 : ch === ")" ? -1 : 0;
+    if (ch === "," && depth === 0) {
+      out.push(current.trim());
+      current = "";
+    } else current += ch;
+  }
+  out.push(current.trim());
+  return out.filter((p) => p.length > 0);
+}
+
 describe("architecture", () => {
   const files = readSources();
 
@@ -137,6 +171,10 @@ describe("architecture", () => {
 
   it("nothing in src writes to stdout", () => {
     expect(stdoutViolations(files)).toEqual([]);
+  });
+
+  it("every constructor parameter names its DI token", () => {
+    expect(injectViolations(files)).toEqual([]);
   });
 });
 
@@ -170,10 +208,14 @@ describe("architecture detectors", () => {
     ["src/app/x.ts", `import { createNodeRuntime } from "../adapters/node-runtime.js";`],
     ["src/app/x.ts", `import { toolOk } from "../tools/result.js";`],
     ["src/tools/x.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
+    ["src/tools/x.ts", `import { NestFactory } from "@nestjs/core";`],
+    ["src/app/x.ts", `import { Injectable } from "@nestjs/common";`],
     ["src/tools/x.ts", `import type { CallToolResult } from "@modelcontextprotocol/core";`],
     ["src/tools/x.ts", `import { createNodeRuntime } from "../adapters/node-runtime.js";`],
-    ["src/adapters/x.ts", `import { pingTool } from "../tools/ping.js";`],
-    ["src/main.ts", `import { allTools } from "./tools/registry.js";`],
+    ["src/adapters/x.ts", `import { PingTool } from "../tools/ping.tool.js";`],
+    ["src/main.ts", `import { toolProviders } from "./tools/registry.js";`],
+    ["src/main.ts", `import { serveStdio } from "@modelcontextprotocol/server/stdio";`],
+    ["src/app.module.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
     ["src/stray.ts", ``],
   ])("flags %s importing %j", (path, source) => {
     expect(layerViolations([file(path, source)])).toHaveLength(1);
@@ -183,11 +225,20 @@ describe("architecture detectors", () => {
     ["src/domain/x.ts", `import type { ProtocolEra } from "./protocol-era.js";`],
     ["src/app/x.ts", `import type { RuntimeInfo } from "./ports.js";`],
     ["src/tools/x.ts", `import { z } from "zod";\nimport { ping } from "../app/ping.js";`],
+    ["src/tools/x.ts", `import { Inject } from "@nestjs/common";\nimport { Tool } from "@nestjs/mcp";`],
     ["src/adapters/x.ts", `import { readFileSync } from "node:fs";`],
-    ["src/server.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
-    ["src/main.ts", `import { serveStdio } from "@modelcontextprotocol/server/stdio";`],
+    ["src/app.module.ts", `import { McpModule } from "@nestjs/mcp";\nimport { PingTool } from "./tools/ping.tool.js";`],
+    ["src/main.ts", `import { McpStdioServer } from "@nestjs/mcp";\nimport { AppModule } from "./app.module.js";`],
   ])("allows %s importing %j", (path, source) => {
     expect(layerViolations([file(path, source)])).toEqual([]);
+  });
+
+  it("flags constructor parameters without @Inject", () => {
+    const ok = `constructor(@Inject(A) private readonly a: A, @Inject(B) b: B) {}`;
+    const bad = `constructor(@Inject(A) a: A, private readonly b: B) {}`;
+    expect(injectViolations([file("src/tools/x.ts", ok)])).toEqual([]);
+    expect(injectViolations([file("src/tools/x.ts", `constructor() {}`)])).toEqual([]);
+    expect(injectViolations([file("src/tools/x.ts", bad)])).toHaveLength(1);
   });
 
   it("flags stdout writes but not comments about them", () => {

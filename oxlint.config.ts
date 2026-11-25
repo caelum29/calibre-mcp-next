@@ -23,7 +23,5 @@ export default defineConfig({
       files: ["test/**/*.ts", "vitest.config.ts"],
       rules: { "max-lines": "off", "quality/no-object-parameters": "off" },
     },
-    // Entry module: the process stays alive on the stdio pipe; no top-level await needed.
-    { files: ["src/main.ts"], rules: { "unicorn/prefer-top-level-await": "off" } },
   ],
 });
