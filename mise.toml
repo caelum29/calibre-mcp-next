@@ -1,0 +1,6 @@
+# Toolchain pin: `mise install` once per machine, then every checkout and worktree gets these
+# versions on PATH. test/toolchain.test.ts keeps them equal to .nvmrc (CI's Node) and
+# package.json "packageManager".
+[tools]
+node = "24"
+pnpm = "10.28.0"

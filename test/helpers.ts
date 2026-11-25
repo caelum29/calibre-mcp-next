@@ -1,0 +1,52 @@
+import { PassThrough } from "node:stream";
+import { Client } from "@modelcontextprotocol/client";
+import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
+import type { Provider } from "@nestjs/common";
+import { McpStdioServer } from "@nestjs/mcp";
+import { Test } from "@nestjs/testing";
+import { AppModule } from "../src/app.module.js";
+import type { RuntimeInfo } from "../src/app/ports.js";
+import { RUNTIME_INFO } from "../src/app/ports.js";
+
+export const fakeRuntime: RuntimeInfo = {
+  serverName: () => "calibre-mcp-next",
+  serverVersion: () => "1.2.3",
+  nodeVersion: () => "v24.0.0",
+  uptimeMs: () => 41.6,
+};
+
+/** How the test client opens the connection: `legacy` = the 2025 `initialize` handshake. */
+export type Mode = "legacy" | { pin: string };
+
+export interface Connected {
+  client: Client;
+  close(): Promise<void>;
+}
+
+/**
+ * The real AppModule (with the fake runtime and any extra providers) served by McpStdioServer
+ * over a pair of in-memory pipes. The client side frames messages with the SDK's stdio transport
+ * too, so the bytes on the pipes are exactly what a spawned process would see.
+ */
+export async function connectStdio(mode: Mode, extraProviders: Provider[] = []): Promise<Connected> {
+  const moduleRef = await Test.createTestingModule({ imports: [AppModule], providers: extraProviders })
+    .overrideProvider(RUNTIME_INFO)
+    .useValue(fakeRuntime)
+    .setLogger({ log() {}, error() {}, warn() {} })
+    .compile();
+  await moduleRef.init();
+  const toServer = new PassThrough();
+  const toClient = new PassThrough();
+  const served = moduleRef.get(McpStdioServer).listen({ stdin: toServer, stdout: toClient });
+  const client = new Client({ name: "test", version: "0" }, { versionNegotiation: { mode } });
+  await client.connect(new StdioServerTransport(toClient, toServer));
+  return {
+    client,
+    close: async () => {
+      await client.close();
+      toServer.end();
+      await served;
+      await moduleRef.close();
+    },
+  };
+}

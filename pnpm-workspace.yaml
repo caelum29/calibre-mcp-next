@@ -1,0 +1,4 @@
+# pnpm 10 runs no dependency build scripts unless listed here. esbuild (via tsx/vite) needs its
+# postinstall to fetch the platform binary.
+onlyBuiltDependencies:
+  - esbuild

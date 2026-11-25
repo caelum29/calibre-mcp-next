@@ -1,0 +1,61 @@
+{
+  "name": "calibre-mcp-next",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Calibre MCP server, rewritten for MCP protocol 2026-07-28 on the TypeScript SDK v2 via NestJS MCP.",
+  "license": "MIT",
+  "author": "Artem Sorochynskyi (https://github.com/caelum29)",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/caelum29/calibre-mcp-next.git"
+  },
+  "bin": {
+    "calibre-mcp-next": "dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/main.ts",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix",
+    "format": "oxfmt .",
+    "format:check": "oxfmt --check .",
+    "knip": "knip",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:coverage": "vitest run --coverage",
+    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "@nestjs/common": "12.6.2",
+    "@nestjs/core": "12.6.2",
+    "@nestjs/mcp": "0.0.4",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/oxlint-config": "0.2.0",
+    "@modelcontextprotocol/client": "2.4.0",
+    "@nestjs/testing": "12.6.2",
+    "@types/node": "24.19.2",
+    "@vitest/coverage-v8": "5.1.0",
+    "knip": "6.44.1",
+    "oxfmt": "0.75.0",
+    "oxlint": "1.94.0",
+    "tsrs": "7.1.0-beta.tsrs4",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2",
+    "vitest": "5.1.0"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "packageManager": "pnpm@10.28.0"
+}

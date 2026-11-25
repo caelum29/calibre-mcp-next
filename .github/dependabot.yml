@@ -1,0 +1,52 @@
+# Weekly, grouped update PRs. Dependencies are exact-pinned, so nothing moves without one.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    ignore:
+      # An MCP SDK major is a migration, not a routine bump.
+      - dependency-name: "@modelcontextprotocol/server"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@modelcontextprotocol/client"
+        update-types: ["version-update:semver-major"]
+      # A TypeScript major is a toolchain migration done by hand.
+      - dependency-name: typescript
+        update-types: ["version-update:semver-major"]
+      # Typings follow the supported Node runtimes (engines >=22), not the latest Node.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]
+    groups:
+      # @nestjs/mcp is 0.0.x: any bump may change its API, so it always comes as its own PR and is
+      # reviewed against its changelog, never folded into a group.
+      nestjs-mcp:
+        patterns: ["@nestjs/mcp"]
+      # Server (prod) and client (dev) ship from one release train; bump them together.
+      mcp-sdk:
+        patterns: ["@modelcontextprotocol/server", "@modelcontextprotocol/client"]
+        update-types: [minor, patch]
+      nestjs:
+        patterns: ["@nestjs/common", "@nestjs/core", "@nestjs/testing"]
+        update-types: [minor, patch]
+      dev-dependencies:
+        dependency-type: development
+        update-types: [minor, patch]
+      production-dependencies:
+        dependency-type: production
+        update-types: [patch]
+    commit-message:
+      prefix: chore
+      prefix-development: chore
+      include: scope

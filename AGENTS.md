@@ -1,0 +1,103 @@
+# AGENTS.md — calibre-mcp-next
+
+From-scratch rewrite of [calibre-mcp](https://github.com/caelum29/calibre-mcp) (read-only reference:
+port ideas, not code wholesale). Target: MCP protocol **2026-07-28** on the TypeScript SDK v2,
+served through [NestJS MCP](https://docs.nestjs.com/mcp/overview) (`@nestjs/mcp`, built on
+`@modelcontextprotocol/server`), Node ≥ 22, stdio transport.
+
+## Layers
+
+```
+src/domain/       pure types + logic. Imports domain only; no node:, no packages.
+src/app/          use-cases over domain + ports (src/app/ports.ts, with their DI tokens).
+                  No adapters, no Nest, no MCP.
+src/tools/        Nest providers whose @Tool methods call app/ use-cases; result builders and the
+                  tool safety-net filter. May import zod, @nestjs/common, @nestjs/mcp. No adapters.
+src/adapters/     implement ports (Calibre Content Server, text converters, filesystem, process).
+src/app.module.ts composition root: binds adapters to port tokens, lists tool providers,
+                  configures McpModule.
+src/main.ts       process entry: Nest application context + McpStdioServer.listen(). Nothing else.
+src/logging.ts    stderr JSON-lines logger (Nest LoggerService).
+```
+
+`test/architecture.test.ts` enforces these directions; its failure messages name the fix. Add a
+new top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
+
+## Decisions
+
+Read `GLOSSARY.md` and the ADRs in `docs/adr/` before changing an area; name terms as the glossary
+does. The port plan is [ADR-0001](docs/adr/0001-port-by-vertical-slices.md): three Slices (Read,
+Write, Semantic search), use-cases before tools. A change that contradicts an ADR says so in its PR.
+
+## Invariants
+
+- **No direct MCP SDK imports in src/.** `@nestjs/mcp` is the seam: it builds the SDK server and
+  runs `serveStdio` under `McpStdioServer`. Tools return the SDK-free `ToolResult` mirror
+  (`src/tools/types.ts`), which the module passes through as a `CallToolResult`.
+- **Keep `stdio: { legacy: "serve" }`** in `app.module.ts` until the clients we target (Claude
+  Desktop, Claude Code, Cowork) are confirmed to open 2026-07-28 connections. `path: false`: no
+  HTTP endpoint.
+- **Explicit `@Inject(TOKEN)` on every constructor parameter.** The toolchain (tsx/esbuild, vitest,
+  tsc) does not emit decorator metadata, so Nest cannot infer types; the architecture test checks it.
+- **No sessions.** One server instance per connection, every tool on a singleton provider. State
+  between calls travels as server-issued handles in tool arguments.
+- **stdout is the JSON-RPC stream.** Log with Nest's `new Logger(context)`; main.ts installs the
+  stderr logger from `src/logging.ts`. Enforced by oxlint `no-console`, the architecture test, and
+  the e2e test that parses every stdout line.
+- **Return, don't throw.** Handlers return `toolError(code, message)` with a code from
+  `src/domain/error-codes.ts`. `InternalErrorFilter` is a safety net that turns a stray throw into
+  an `[internal]` result and logs it as a bug.
+- **Text carries everything.** Some clients drop `structuredContent`, so the text content repeats
+  every fact the model must act on. Return a `ToolResult` (`toolOk(text, data)`), not a bare value:
+  a bare value becomes raw JSON text.
+- **`tools/list` order is `toolProviders` order** (`src/tools/registry.ts`), identical on every
+  connection. A new tool class is listed there.
+- **Every Calibre call goes over Content Server HTTP**, writes included; never spawn `calibredb`
+  ([ADR-0002](docs/adr/0002-writes-over-content-server-http.md)). Local processes are only the
+  text converters ([ADR-0004](docs/adr/0004-extract-book-text-locally.md)).
+- **Destructive and bulk writes ask the human** through an `inputRequired()` elicitation bound to
+  their Preview, with in-band `preview`/`confirm` only for clients without the `elicitation`
+  capability ([ADR-0003](docs/adr/0003-confirm-destructive-writes-with-the-human.md)).
+- Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
+  raise the limit.
+
+## Commands
+
+`mise install` (Node and pnpm from `mise.toml`) · `pnpm install` · `pnpm check` (format, lint,
+typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
+raise it, never lower it) · `pnpm dev`.
+
+## Process
+
+Work on a branch, open a PR, merge to `main` only when CI is green. PR titles are Conventional
+Commits (`feat(read): …`), checked in CI, because the squash commit feeds release-please at 1.0.
+Code, commits, issues and PRs are in English.
+
+## Agent skills
+
+Skills in `.claude/skills/` are vendored copies; refresh them in their own PR, never by hand-edit:
+
+- Matt Pocock's engineering flow (`mattpocock/skills`, commit per skill in `skills-lock.json`).
+  `/ask-matt` routes to the right one. Refresh: `npx skills@latest add mattpocock/skills -a
+  claude-code --copy -y -s <names from skills-lock.json>`.
+- Official NestJS skills `nestjs` and `nestjs-testing` (version in each `.nestjs-skills`). Refresh:
+  `npx @nestjs/skills@latest add --agent claude nestjs nestjs-testing`. They target HTTP apps built
+  with decorator metadata; here the invariants above win: explicit `@Inject(TOKEN)` under tsx, and
+  logs on stderr only. Current Nest docs: https://docs.nestjs.com/llms.txt; `@nestjs/mcp` is 0.0.x,
+  so read https://docs.nestjs.com/mcp/overview.md and the installed package's types over memory.
+
+`.claude/settings.json` hooks format and lint each edited file, refuse git commands that bypass
+review (force-push, push to `main`, `--no-verify`, `reset --hard`, `clean -f`), and run
+`pnpm check` when a session stops with uncommitted code changes.
+
+### Issue tracker
+
+GitHub Issues on `caelum29/calibre-mcp-next`, via `gh`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five canonical roles under their default names. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the root plus ADRs in `docs/adr/`. See `docs/agents/domain.md`.
