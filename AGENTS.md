@@ -58,6 +58,10 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 - **Destructive and bulk writes ask the human** through an `inputRequired()` elicitation bound to
   their Preview, with in-band `preview`/`confirm` only for clients without the `elicitation`
   capability ([ADR-0003](docs/adr/0003-confirm-destructive-writes-with-the-human.md)).
+- **Tool definitions follow ADR-0008 to ADR-0013**: one job and one result shape per tool, a
+  description on every parameter, all annotations explicit, write tools unlisted when the Write gate
+  is off, every fact the model needs in the text as well as `structuredContent`. Read them before
+  adding a tool.
 - Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
   raise the limit.
 

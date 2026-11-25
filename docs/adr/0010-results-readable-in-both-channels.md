@@ -1,0 +1,24 @@
+---
+status: accepted
+date: 2026-11-25
+---
+
+# Results are readable in both channels and stay within a budget
+
+A tool result has two channels: `content` (text) and `structuredContent` (JSON). Clients do not show the
+model the same one. Measured on the Old server (calibre-mcp #434): Claude Desktop shows the model the
+text only; Claude Code shows `structuredContent` on success and the text on `isError`. So:
+
+- **Both channels carry every fact the model must act on**: ranked hits, excerpts, cursors, totals,
+  error codes. The text uses labelled lines (`Book 146: Title — Author`), not a JSON dump. A parity test
+  checks, for every tool, that each field of `structuredContent` the model needs also appears in the
+  text.
+- **`outputSchema` stays lean**, about 1,500 characters per tool, because hosts count it against the
+  tool's definition; the catalog lint checks it ([ADR-0008](0008-narrow-tools-for-host-tool-search.md)).
+  The Old server's semantic search spent 5.8K characters on it.
+- **A result stays under about 8K tokens.** Longer results paginate and say how to get more ("Showing 20
+  of 212. Next: cursor …"), with a server-issued Cursor where position matters.
+- **No `_meta["anthropic/maxResultSizeChars"]`**: results are kept small instead of raising the host's
+  limit.
+- **No `response_format` parameter** for now. It is added only if the eval shows the model needs a
+  concise and a detailed form of the same result.

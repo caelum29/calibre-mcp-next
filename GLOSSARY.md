@@ -136,8 +136,8 @@ A ranking change either reproduces the Baseline or re-freezes it with a stated r
 ### Writes
 
 **Write gate**:
-The setting (`CALIBRE_MCP_ENABLE_WRITE`) that decides whether the server may change a Library. It works
-per call: with the gate off a Write call is refused, while a Preview still runs.
+The setting (`CALIBRE_MCP_ENABLE_WRITE`) that decides whether the server may change a Library. It is read
+at startup: with the gate off no write tool is listed, and the status tool says why.
 _Avoid_: read-only mode (as a term)
 
 **Write call** _(from calibre-mcp)_:
