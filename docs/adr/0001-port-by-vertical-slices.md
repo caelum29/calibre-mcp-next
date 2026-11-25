@@ -12,8 +12,9 @@ them, which is why tools grew `mode`/`scope`/`target` parameters. So the rewrite
 on its own: **Read** (libraries, find books, book details, read a book with a Cursor, search inside a
 book via Calibre full-text search, no Index of ours), then **Write** ([ADR-0002](0002-writes-over-content-server-http.md),
 [ADR-0003](0003-confirm-destructive-writes-with-the-human.md)), then **Semantic search**
-([ADR-0005](0005-port-semantic-search-behind-the-eval-gate.md)). Widgets, bundles, figures, duplicates
-and metadata enrichment come after the three slices. Artem keeps the old server in use until the
+([ADR-0005](0005-port-semantic-search-behind-the-eval-gate.md)). Bundles, figures, duplicates and
+metadata enrichment come after the three slices; so do widgets, except the cover board and the book
+card, which come with search in the Read slice ([ADR-0012](0012-widgets-resolve-handles-not-caches.md)). Artem keeps the old server in use until the
 Semantic slice lands.
 
 ## What is ported, rewritten or dropped
