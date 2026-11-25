@@ -62,6 +62,18 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   description on every parameter, all annotations explicit, write tools unlisted when the Write gate
   is off, every fact the model needs in the text as well as `structuredContent`. Read them before
   adding a tool.
+- **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;
+  approving the ticket is the seam confirmation the skill asks for. The main seam is the use-case in
+  `src/app/` with in-memory port fakes from `test/fakes/`; no `vi.mock` of our own modules
+  ([ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)). Content Server adapter
+  tests replay recorded responses from the Test library
+  ([ADR-0015](docs/adr/0015-content-server-tests-replay-recorded-responses.md)).
+- **Expected failures are `Result` values** tagged with an `ErrorCode`; `throw` only for bugs
+  ([ADR-0016](docs/adr/0016-expected-failures-are-result-values.md)).
+- **Porting an old domain module:** first commit is the old code with its old tests, unchanged and
+  green; adapt after ([ADR-0017](docs/adr/0017-port-old-domain-with-its-tests-as-characterization.md)).
+  Before a PR, read the surviving mutants from `pnpm mutate` (added by its own ticket)
+  ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)).
 - Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
   raise the limit.
 

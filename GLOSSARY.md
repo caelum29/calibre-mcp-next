@@ -23,6 +23,11 @@ The HTTP server built into Calibre that this server talks to for every read and 
 the library database and its safety against concurrent edits from the Calibre GUI.
 _Avoid_: calibre server, web server
 
+**Test library**:
+A small Calibre library of public-domain books whose Content Server responses are recorded for tests
+([ADR-0015](docs/adr/0015-content-server-tests-replay-recorded-responses.md)). Never one of the
+user's own libraries.
+
 **Book**:
 One entry in a Library, with metadata and zero or more Formats. Identified by its numeric book id
 within a Library.
