@@ -20,6 +20,10 @@ repeats the call with the answer (MRTR). So:
    flow, because the spec forbids sending it input requests it did not declare.
 4. The status tool reports the connection's Protocol era and client capabilities, so it is visible which
    path each client takes.
+5. The Preview and the result of an applied write carry a link to each affected Book in Calibre's web
+   UI, in the text and in `structuredContent`, so the human can check the Books in one click before
+   confirming and after the write. Calibre moves removed and merged Books to its trash, so a write
+   checked this way can still be undone there.
 
 Legacy-era connections are covered by the SDK: `@modelcontextprotocol/server` 2.4.0 turns an
 `input_required` result into a real `elicitation/create` request on 2025-era connections (its
@@ -30,6 +34,11 @@ Legacy-era connections are covered by the SDK: `@modelcontextprotocol/server` 2.
 
 - **In-band only (the old server, its D-003):** works in every client, but the confirmation comes from
   the model, not the human. Kept only as the fallback in point 3.
+- **The tool never applies an irreversible write; it returns the impact and a link, and the human acts
+  in Calibre** (The Agentic Coding Handbook, lesson 6.4, in the course materials collected for
+  claude-code-mastery-v3). Rejected by Artem on 2026-11-25: remove and merge go to Calibre's trash,
+  so they are not irreversible, and the elicitation already puts a human in the loop. The link part
+  is kept as point 5.
 
 ## Consequences
 
