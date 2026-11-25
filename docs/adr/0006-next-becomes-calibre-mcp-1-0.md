@@ -13,7 +13,7 @@ repository stays private until then.
 Until 1.0 it runs beside the old server: server name and data directory `calibre-mcp-next`, so the two
 never share an Index or a text cache and both can be connected to Claude Desktop at once. Settings keep
 the old `CALIBRE_MCP_` names where the meaning is the same (`SERVER_URL`, `LIBRARY`, `ENABLE_WRITE`,
-`ADD_ROOTS`), so switching to 1.0 needs no config edits; `CALIBREDB_PATH` goes away with
+`ADD_ROOTS`; new: `USERNAME`, `PASSWORD`, [ADR-0007](0007-optional-login-for-remote-content-servers.md)), so switching to 1.0 needs no config edits; `CALIBREDB_PATH` goes away with
 [ADR-0002](0002-writes-over-content-server-http.md).
 
 Release machinery (release-please, npm Trusted Publishing, the MCPB bundle, MCP Registry publishing,
