@@ -36,4 +36,4 @@ The typed routes are what Calibre's own web editor calls, so they are kept worki
 documented or versioned. Before the Write slice, one live probe on the dev machine settles: the auth
 mode when users are enabled, the upload size limit of `/cdb/add-book`, and whether a `set-fields` write
 to a Book open in the GUI's edit dialog is overwritten when that dialog saves. Research and route list:
-`docs/write-path.md` (PR #1).
+[`docs/write-path.md`](../write-path.md).
