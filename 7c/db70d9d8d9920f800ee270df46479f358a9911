@@ -1,0 +1,23 @@
+.env.example
+  s_cd7b3ac3d5324d::t_d5dadcc2893a72 15-18
+test/fixtures/books/README.md
+  s_cd7b3ac3d5324d::t_91838285ed945b 9-10,14-15
+scripts/worktree-setup.mjs
+  s_cd7b3ac3d5324d::t_0f645abc843655 85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7cdb70d9d8d9920f800ee270df46479f358a9911",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
