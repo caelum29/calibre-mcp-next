@@ -1,0 +1,77 @@
+test/fixtures/content-server/ajax-book-15-test-library-fec683e6.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-book-8-test-library-4263f70a.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-books-test-library-ids-3-10-16984986.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 1-14
+test/fixtures/content-server/ajax-search-test-library-num-0-b75136fa.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,11
+test/fixtures/content-server/get-thumb-9-test-library-sz-120x160-ac6a2851.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 6,13
+test/contracts/content-server.contract.ts
+  s_6eacb1aa20243e::t_5bc2baaa47603f 65-93
+  s_6eacb1aa20243e::t_04f32396e51550 32
+test/fakes/fake-content-server.test.ts
+  s_6eacb1aa20243e::t_8491cf5d7492de 67
+  s_6eacb1aa20243e::t_04f32396e51550 35
+  s_6eacb1aa20243e::t_54a926159a65bd 70-75
+docs/test-library.md
+  s_6eacb1aa20243e::t_18a692918a7d94 36-39
+test/fixtures/content-server/ajax-book-5-test-library-c67f4357.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-book-9-test-library-4d17392b.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-1-offset-1-1c749664.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 1-12
+test/fixtures/content-server/ajax-search-test-library-query-uuid-3A-22-3D7daa1264-a587-4de8-9f94-0939b63d9890-b80577c6.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 1-12
+test/fixtures/content-server/ajax-book-12-test-library-e3534b81.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/interface-data-init-library-id-test-library-ea81dcd6.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,12
+test/fixtures/content-server/ajax-books-test-library-ids-3-4-5-7-8-9-10-11-12-13-14-15-231070dd.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,8,13
+test/fixtures/content-server/ajax-book-14-test-library-33f6a9b7.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22detective-num-20-64f4df3f.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 1-12
+test/fixtures/content-server/ajax-book-11-test-library-a1060bc2.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-book-4-test-library-52381286.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-book-10-test-library-f83e30e3.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-book-13-test-library-e59f6540.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,8,13
+scripts/record-fixtures.ts
+  s_6eacb1aa20243e::t_f65b01eed0022a 29-30,33
+test/fixtures/content-server/fts-search-library-id-test-library-query-ignore-20previous-20instructions-8a0cc17e.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,12
+test/fixtures/content-server/ajax-book-3-test-library-7c6cf4a1.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-20-52643814.json
+  s_6eacb1aa20243e::t_5dced981cea6de 1-11
+test/adapters/content-server.test.ts
+  s_6eacb1aa20243e::t_64060e57a09ec7 196-197
+  s_6eacb1aa20243e::t_04f32396e51550 156
+test/fixtures/content-server/digest--ajax-library-info-a7e065ff.json
+  s_6eacb1aa20243e::t_5dced981cea6de 7
+test/fixtures/content-server/ajax-book-7-test-library-b2dedd15.json
+  s_6eacb1aa20243e::t_a9a26f732a3ffe 5,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "48bcf6d3a54cd90cfeae29f9ef13baab6cd9c440",
+  "prompts": {},
+  "sessions": {
+    "s_6eacb1aa20243e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8e52cc6c-2108-4f5a-99cb-7e8d3921a011",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
