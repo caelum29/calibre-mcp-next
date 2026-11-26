@@ -1,0 +1,14 @@
+src/logging.ts
+  h_e22d73abc85ef9 7-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c5051b18628e8e9f1c85ed9e2053e7d1f086b2b",
+  "prompts": {},
+  "humans": {
+    "h_e22d73abc85ef9": {
+      "author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
