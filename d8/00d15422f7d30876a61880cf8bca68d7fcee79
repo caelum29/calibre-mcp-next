@@ -1,0 +1,24 @@
+test/helpers.ts
+  s_219db0920ddde2::t_ee1cc86a36592b 38-39,60-62
+test/catalog/read-only.test.ts
+  s_219db0920ddde2::t_35c62487730622 16-25,28-31,34
+  s_219db0920ddde2::t_ee1cc86a36592b 1-15,26-27,32-33,35-93
+src/app/ports.ts
+  s_219db0920ddde2::t_ee1cc86a36592b 61-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d800d15422f7d30876a61880cf8bca68d7fcee79",
+  "prompts": {},
+  "sessions": {
+    "s_219db0920ddde2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b5e6b18-a792-4162-b345-4c8ce895d3e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
