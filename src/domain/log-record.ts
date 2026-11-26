@@ -7,8 +7,11 @@ export type LogLevel = "debug" | "info" | "warn" | "error";
 
 const LEVEL_RANK: Record<LogLevel, number> = { debug: 10, info: 20, warn: 30, error: 40 };
 
-// 512 = the schema cap of a `query` in most tools, so a maximum-length one reaches the file whole (Old #627)
-const STRING_MAX = 512;
+/**
+ * Cap on a logged string, with a `…(+N chars)` marker past it. 512 = the schema cap of a `query` in
+ * most tools, so a maximum-length one reaches the file whole (Old #627).
+ */
+export const STRING_MAX = 512;
 const ARRAY_MAX = 20;
 const DEPTH_MAX = 4;
 const STACK_FRAMES = 6;

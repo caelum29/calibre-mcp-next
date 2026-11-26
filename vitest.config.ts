@@ -4,6 +4,8 @@ export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    // A temp Data directory for every test file: no test writes into the real home (#69).
+    setupFiles: ["test/setup/temp-data-dir.ts"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.ts"],

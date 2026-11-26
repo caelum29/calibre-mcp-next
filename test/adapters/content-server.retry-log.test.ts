@@ -53,17 +53,17 @@ describe("Content Server retries in the Server log", () => {
   });
 
   it("reports a timeout retry without an httpStatus, and a call with no Library without a Library ID", async () => {
-    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? { delayMs: 300 } : undefined) });
+    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? { delayMs: 1000 } : undefined) });
     const log = new FakeServerLog();
-    const result = await createContentServer(settings(server.url, { requestTimeoutMs: 50 }), log).libraryInfo();
+    const result = await createContentServer(settings(server.url, { requestTimeoutMs: 250 }), log).libraryInfo();
     expect(result.ok).toBe(true);
     expect(log.retries).toEqual([{ attempt: 1, retryable: true, path: "/ajax/library-info" }]);
   });
 
   it("never puts a search expression in the path", async () => {
-    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? { delayMs: 300 } : undefined) });
+    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? { delayMs: 1000 } : undefined) });
     const log = new FakeServerLog();
-    await createContentServer(settings(server.url, { requestTimeoutMs: 50 }), log).search(
+    await createContentServer(settings(server.url, { requestTimeoutMs: 250 }), log).search(
       "test-library",
       "tags:detective",
       { offset: 0, limit: 20 },
@@ -74,11 +74,10 @@ describe("Content Server retries in the Server log", () => {
   it("gives up on a search that times out every attempt, with no httpStatus and no expression in the path", async () => {
     const server = await replay({ intercept: () => ({ delayMs: 300 }) });
     const log = new FakeServerLog();
-    const result = await createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 1 }), log).search(
-      "test-library",
-      "tags:detective",
-      { offset: 0, limit: 20 },
-    );
+    const result = await createContentServer(
+      settings(server.url, { requestTimeoutMs: 250, maxRetries: 1 }),
+      log,
+    ).search("test-library", "tags:detective", { offset: 0, limit: 20 });
     expect(result).toEqual({ ok: false, error: { code: "timeout", retryable: true, url: server.url, attempts: 2 } });
     expect(log.gaveUps).toEqual([{ attempt: 2, retryable: true, path: COUNT_PATH, libraryId: "test-library" }]);
   });
