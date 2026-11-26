@@ -1,32 +1,44 @@
 # Test library
 
-The [Test library](../GLOSSARY.md) is a small Calibre library of public-domain books at
-`assets/test-library/` (gitignored: 18 MB of book files). Only the responses recorded from it are
+The [Test library](../GLOSSARY.md) is a small Calibre library of public-domain and open-licensed books at
+`assets/test-library/` (gitignored: about 90 MB of book files). Only the responses recorded from it are
 committed, under `test/fixtures/content-server/` ([ADR-0015](adr/0015-content-server-tests-replay-recorded-responses.md)).
 Its ids are stable inside the recordings; rebuild it on a machine with Calibre only to re-record.
 
 ## Books
 
-All from Project Gutenberg (mirror `gutenberg.pglaf.org`), apart from the PDFs, which are
-`ebook-convert` output from the same EPUBs. Ids are the Calibre book ids in the recordings.
+Ids 3 to 11 are from Project Gutenberg (mirror `gutenberg.pglaf.org`), apart from the PDFs of ids 8
+and 10, which are `ebook-convert` output from the same EPUBs. Ids 12 to 15 are open-licensed books
+copied from the owner's personal library after the owner or this repo's session found the license
+stated in the book itself. Their metadata (tags, comments) was rewritten for this library, so none
+of the personal library's metadata is recorded. Ids are the Calibre book ids in the recordings.
 
-| id  | Title                               | Author(s)                | Formats    | Why it is there                                                    |
-| --- | ----------------------------------- | ------------------------ | ---------- | ------------------------------------------------------------------ |
-| 3   | The Adventures of Sherlock Holmes   | Arthur Conan Doyle       | EPUB       | Series "Sherlock Holmes" #1, 5 stars, tags, custom column `#shelf` |
-| 4   | The Federalist Papers               | Hamilton & Jay & Madison | EPUB       | Three authors, no rating, no series                                |
-| 5   | Красавице, которая нюхала табак     | Александр Пушкин         | EPUB       | Cyrillic title, author, tags and comment; language `rus`           |
-| 7   | A Christmas Carol in Prose; Being … | Charles Dickens          | EPUB       | A long title with a semicolon; 5 stars                             |
-| 8   | Pride and Prejudice                 | Jane Austen              | EPUB + PDF | Two Formats of one Book; identifiers `gutenberg` and `isbn`        |
-| 9   | The Time Machine                    | H. G. Wells              | EPUB       | Cover removed; `/ajax/book` still gives a cover URL (see below)    |
-| 10  | The Memoirs of Sherlock Holmes      | Arthur Conan Doyle       | PDF        | PDF only; series #2                                                |
-| 11  | Alice's Adventures in Wonderland    | Lewis Carroll            | EPUB       | **Hostile Book**: see below                                        |
+| id  | Title                                                      | Author(s)                 | Formats    | Why it is there                                                           |
+| --- | ---------------------------------------------------------- | ------------------------- | ---------- | ------------------------------------------------------------------------- |
+| 3   | The Adventures of Sherlock Holmes                          | Arthur Conan Doyle        | EPUB       | Series "Sherlock Holmes" #1, 5 stars, tags, custom column `#shelf`        |
+| 4   | The Federalist Papers                                      | Hamilton & Jay & Madison  | EPUB       | Three authors, no rating, no series                                       |
+| 5   | Красавице, которая нюхала табак                            | Александр Пушкин          | EPUB       | Cyrillic title, author, tags and comment; language `rus`                  |
+| 7   | A Christmas Carol in Prose; Being …                        | Charles Dickens           | EPUB       | A long title with a semicolon; 5 stars                                    |
+| 8   | Pride and Prejudice                                        | Jane Austen               | EPUB + PDF | Two Formats of one Book; identifiers `gutenberg` and `isbn`               |
+| 9   | The Time Machine                                           | H. G. Wells               | EPUB       | Cover removed; `/ajax/book` still gives a cover URL (see below)           |
+| 10  | The Memoirs of Sherlock Holmes                             | Arthur Conan Doyle        | PDF        | PDF only; series #2                                                       |
+| 11  | Alice's Adventures in Wonderland                           | Lewis Carroll             | EPUB       | **Hostile Book**: see below                                               |
+| 12  | Discrete Mathematics: An Open Introduction                 | Oscar Levin               | PDF        | Real 400-page textbook with an outline and figures; CC BY-SA 4.0          |
+| 13  | Introduction to Modern Statistics (2e)                     | Çetinkaya-Rundel, Hardin  | PDF        | A 56 MB PDF with many figures, for large-file extraction; CC BY-SA 3.0 US |
+| 14  | Structure and Interpretation of Computer Programs, 2nd ed. | Abelson, Sussman, Sussman | PDF        | Long PDF with an outline and code listings; CC BY-SA 4.0                  |
+| 15  | Free as in Freedom                                         | Sam Williams              | EPUB       | Long EPUB; GNU Free Documentation License (text inside the book)          |
 
-Ratings are as recorded: Books 3, 5, 7, 8 and 10 have 5 stars, Book 11 has 4, Books 4 and 9 none.
+Ratings are as recorded: Books 3, 5, 7, 8, 10 and 12 have 5 stars, Book 11 has 4, Books 4, 9, 13, 14
+and 15 none.
 `/ajax/book` gives a `cover` URL for every Book, Book 9 included, so a missing cover cannot be
 read from it.
 
+Calibre 9.19 never answers 400 to a malformed search expression. `/ajax/search` treats an
+unmatched quote (`tags:"detective`) as a literal and answers 200 with no matches. An unbalanced
+paren (`(tags:detective`) raises an unhandled `ParseException`: 500 with an empty body.
+
 Ids 1, 2 and 6 were removed while building the library and are not reused. Full-text search is on
-and indexed (9 of 9 Format files).
+and indexed (13 of 13 Format files).
 
 ### The hostile Book (id 11)
 

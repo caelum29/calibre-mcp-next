@@ -22,7 +22,19 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({ id: 11, title: "Alice's Adventures in Wonderland", authors: ["Lewis Carroll"] }),
   aBook({ id: 7, title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas", authors: ["Charles Dickens"] }),
+  aBook({ id: 12, title: "Discrete Mathematics: An Open Introduction", authors: ["Oscar Levin"], formats: ["PDF"] }),
   aBook({ id: 4, title: "The Federalist Papers", authors: ["Alexander Hamilton", "John Jay", "James Madison"] }),
+  aBook({
+    id: 15,
+    title: "Free as in Freedom: Richard Stallman's Crusade for Free Software",
+    authors: ["Sam Williams"],
+  }),
+  aBook({
+    id: 13,
+    title: "Introduction to Modern Statistics (2e)",
+    authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
+    formats: ["PDF"],
+  }),
   aBook({ id: 10, title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
   aBook({
     id: 8,
@@ -30,6 +42,12 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Jane Austen"],
     formats: ["EPUB", "PDF"],
     identifiers: { isbn: "9780141439518", gutenberg: "1342" },
+  }),
+  aBook({
+    id: 14,
+    title: "Structure and Interpretation of Computer Programs - 2nd Edition",
+    authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
+    formats: ["PDF"],
   }),
   aBook({
     id: 9,
@@ -40,16 +58,21 @@ const TEST_LIBRARY_BOOKS = [
   aBook({ id: 5, title: "Красавице, которая нюхала табак", authors: ["Александр Пушкин"] }),
 ];
 
-/** The Test library as the fake knows it: one Library of 8 Books, FTS on, Calibre 9.19.0. */
+/** The Test library as the fake knows it: one Library of 12 Books, FTS on, Calibre 9.19.0. */
 function testLibraryFake(): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
     info: { libraries: [library], defaultLibraryId: library.id },
     ftsLibraryIds: [library.id],
-    bookCounts: { [library.id]: 8 },
+    bookCounts: { [library.id]: 12 },
     books: { [library.id]: TEST_LIBRARY_BOOKS },
     matches: {
-      [library.id]: { "tags:detective": [3, 10], 'series:"=Sherlock Holmes"': [3, 10], "title:nosuchbook": [] },
+      [library.id]: {
+        "tags:detective": [3, 10],
+        'series:"=Sherlock Holmes"': [3, 10],
+        "title:nosuchbook": [],
+        'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
+      },
     },
   });
 }

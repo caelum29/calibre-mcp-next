@@ -14,7 +14,7 @@ import { recordingName, toRecording } from "../test/fakes/recording.js";
 const OUT_DIR = join(import.meta.dirname, "..", "test", "fixtures", "content-server");
 const LIBRARY = "test-library";
 /** Book ids in the Test library after setup; see assets/README in docs/test-library.md. */
-const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11];
+const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 const q = encodeURIComponent;
 
 /** Everything the Read slice will replay. One session on the Mac records all of it. */
@@ -26,9 +26,11 @@ const OPEN_TARGETS: string[] = [
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q('series:"=Sherlock Holmes"')}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q("title:nosuchbook")}&num=100`,
-  // calibre_find_books (#17): a second page, and an expression Calibre cannot parse (expected 400).
+  // calibre_find_books (#17): a second page and two malformed expressions. Calibre 9.19 searches an
+  // unmatched quote literally (200, no hits) and answers an unbalanced paren with 500 and no body.
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=1&offset=1`,
   `/ajax/search/${LIBRARY}?query=${q('tags:"detective')}&num=20`,
+  `/ajax/search/${LIBRARY}?query=${q("(tags:detective")}&num=20`,
   `/ajax/books/${LIBRARY}?ids=3,10`,
   `/ajax/books/${LIBRARY}?ids=${BOOK_IDS.join(",")}`,
   ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),
