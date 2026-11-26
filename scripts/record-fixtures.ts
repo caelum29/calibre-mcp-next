@@ -26,9 +26,11 @@ const OPEN_TARGETS: string[] = [
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q('series:"=Sherlock Holmes"')}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q("title:nosuchbook")}&num=100`,
-  // calibre_find_books (#17): a second page, and an expression Calibre cannot parse (expected 400).
+  // calibre_find_books (#17): a second page and two malformed expressions. Calibre 9.19 searches an
+  // unmatched quote literally (200, no hits) and answers an unbalanced paren with 500 and no body.
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=1&offset=1`,
   `/ajax/search/${LIBRARY}?query=${q('tags:"detective')}&num=20`,
+  `/ajax/search/${LIBRARY}?query=${q("(tags:detective")}&num=20`,
   `/ajax/books/${LIBRARY}?ids=3,10`,
   `/ajax/books/${LIBRARY}?ids=${BOOK_IDS.join(",")}`,
   ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),

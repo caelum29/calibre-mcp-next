@@ -32,7 +32,7 @@ const TEST_LIBRARY_BOOKS = [
   aBook({
     id: 13,
     title: "Introduction to Modern Statistics (2e)",
-    authors: ["Mine Çetinkaya-Rundel, ohanna Hardin"],
+    authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
     formats: ["PDF"],
   }),
   aBook({ id: 10, title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
@@ -64,11 +64,15 @@ function testLibraryFake(): FakeContentServer {
   return new FakeContentServer({
     info: { libraries: [library], defaultLibraryId: library.id },
     ftsLibraryIds: [library.id],
-    // 8 until the Book count is re-recorded with Books 12 to 15 (see the contract suite).
-    bookCounts: { [library.id]: 8 },
+    bookCounts: { [library.id]: 12 },
     books: { [library.id]: TEST_LIBRARY_BOOKS },
     matches: {
-      [library.id]: { "tags:detective": [3, 10], 'series:"=Sherlock Holmes"': [3, 10], "title:nosuchbook": [] },
+      [library.id]: {
+        "tags:detective": [3, 10],
+        'series:"=Sherlock Holmes"': [3, 10],
+        "title:nosuchbook": [],
+        'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
+      },
     },
   });
 }

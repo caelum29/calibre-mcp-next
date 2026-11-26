@@ -28,10 +28,8 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false } });
     });
 
-    // 8, not 12: the Book count recording predates Books 12 to 15 and is replaced at the next
-    // `pnpm record:fixtures` (docs/test-library.md).
     it("counts the Books in a Library", async () => {
-      expect(await (await makeServer()).bookCount("test-library")).toEqual({ ok: true, value: 8 });
+      expect(await (await makeServer()).bookCount("test-library")).toEqual({ ok: true, value: 12 });
     });
 
     it("fails the Book count as a value, not a throw, for a Library it does not serve", async () => {
@@ -62,6 +60,35 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
     it("answers a search that matches nothing with a zero total, not a failure", async () => {
       const result = await (await makeServer()).search("test-library", "title:nosuchbook", { offset: 0, limit: 100 });
       expect(result).toEqual({ ok: true, value: { total: 0, bookIds: [] } });
+    });
+
+    it("gives a later page from its offset, with the total of every match", async () => {
+      const result = await (await makeServer()).search("test-library", "tags:detective", { offset: 1, limit: 1 });
+      expect(result).toEqual({ ok: true, value: { total: 2, bookIds: [10] } });
+    });
+
+    // Calibre 9.19 does not reject an unmatched quote: it searches for it and finds nothing.
+    it("answers an unmatched quote with no matches, not a failure", async () => {
+      const result = await (await makeServer()).search("test-library", 'tags:"detective', { offset: 0, limit: 20 });
+      expect(result).toEqual({ ok: true, value: { total: 0, bookIds: [] } });
+    });
+
+    it("finds one Book by its uuid", async () => {
+      const result = await (
+        await makeServer()
+      ).search("test-library", 'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"', { offset: 0, limit: 1 });
+      expect(result).toEqual({ ok: true, value: { total: 1, bookIds: [3] } });
+    });
+
+    it("gives the summaries of a few Books, in the order asked", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);
+      expect(result).toEqual({
+        ok: true,
+        value: [
+          { id: 3, title: "The Adventures of Sherlock Holmes", authors: ["Arthur Conan Doyle"] },
+          { id: 10, title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] },
+        ],
+      });
     });
 
     it("gives the title and authors of each Book asked for, in the order asked", async () => {

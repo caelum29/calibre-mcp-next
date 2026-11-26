@@ -33,6 +33,10 @@ and 15 none.
 `/ajax/book` gives a `cover` URL for every Book, Book 9 included, so a missing cover cannot be
 read from it.
 
+Calibre 9.19 never answers 400 to a malformed search expression. `/ajax/search` treats an
+unmatched quote (`tags:"detective`) as a literal and answers 200 with no matches. An unbalanced
+paren (`(tags:detective`) raises an unhandled `ParseException`: 500 with an empty body.
+
 Ids 1, 2 and 6 were removed while building the library and are not reused. Full-text search is on
 and indexed (13 of 13 Format files).
 

@@ -153,7 +153,7 @@ describe("ftsEnabled", () => {
 describe("bookCount", () => {
   it("asks for a search with zero results and reads its total", async () => {
     const server = await replay();
-    expect(await createContentServer(settings(server.url)).bookCount("test-library")).toEqual({ ok: true, value: 8 });
+    expect(await createContentServer(settings(server.url)).bookCount("test-library")).toEqual({ ok: true, value: 12 });
     expect(server.requests.map((r) => r.target)).toEqual(["/ajax/search/test-library?num=0"]);
   });
 
@@ -193,7 +193,8 @@ describe("search", () => {
   );
 
   it("calls a 400 answer an invalid search expression and keeps Calibre's reason", async () => {
-    // Shape of Calibre's answer to a query it cannot parse; not yet recorded (see record-fixtures.ts).
+    // Hand-made: Calibre 9.19 never answers 400 here. The recordings show an unmatched quote
+    // searched literally (200) and an unbalanced paren failing with 500 and no body.
     const reason = 'The search query: tags:"python is invalid: Unmatched quote';
     const server = await replay({ intercept: () => ({ status: 400, body: reason }) });
     const result = await createContentServer(settings(server.url)).search("test-library", 'tags:"python', {
