@@ -6,8 +6,18 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
+import path from "node:path";
 import type { ServerLog } from "../app/ports.js";
-import { formatRecord, levelEnabled, parseLevel, type LogLevel, type LogRecord } from "../domain/log-record.js";
+import { createDataDir } from "./data-dir.js";
+import { openLogFile, type LogFile } from "./log-file.js";
+import {
+  formatRecord,
+  levelEnabled,
+  parseLevel,
+  STRING_MAX,
+  type LogLevel,
+  type LogRecord,
+} from "../domain/log-record.js";
 import { toolCallLevel, type ToolCallRecord } from "../domain/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
@@ -36,7 +46,18 @@ export interface JsonlLogDeps {
   home: string;
   /** Raw CALIBRE_MCP_LOG_LEVEL; anything unknown reads as info. */
   logLevel: string | undefined;
+  /** Directory of the daily log file; stderr only without it. */
+  logDir?: string;
 }
+
+/** The `msg` of each ServerLog method that writes a line; the README lists them (ADR-0020). */
+export const SERVER_LOG_EVENTS = {
+  toolCallEnded: "tool call",
+} as const satisfies Record<Exclude<keyof ServerLog, "withCall">, string>;
+
+// One sink per directory per process: main.ts's logger and the ServerLog provider are two instances,
+// and a broken directory must cost one warning, not one per instance.
+const logFiles = new Map<string, LogFile>();
 
 interface CallScope {
   tool: string;
@@ -57,13 +78,28 @@ interface LogEvent {
 /** Build the adapter over injected I/O. */
 export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   const min = parseLevel(deps.logLevel);
+  let file: LogFile | undefined;
   const write = ({ lvl, msg, client, meta }: LogEvent): void => {
     if (!levelEnabled(lvl, min)) return;
+    const at = deps.now();
     const scope = callScope.getStore();
-    const rec: LogRecord = { ts: deps.now().toISOString(), lvl, msg, pid: deps.pid, ...scope, meta };
+    const rec: LogRecord = { ts: at.toISOString(), lvl, msg, pid: deps.pid, ...scope, meta };
     if (client !== undefined) rec.client = client;
-    deps.write(`${PREFIX}${formatRecord(rec, deps.home)}\n`);
+    const line = `${formatRecord(rec, deps.home)}\n`;
+    deps.write(`${PREFIX}${line}`);
+    file?.append(line, at);
   };
+  if (deps.logDir !== undefined) {
+    const facts = { events: Object.values(SERVER_LOG_EVENTS), stringMax: STRING_MAX };
+    const dir = deps.logDir;
+    file = logFiles.get(dir);
+    if (file === undefined) {
+      file = openLogFile(dir, facts, (err) =>
+        write({ lvl: "warn", msg: "log file sink disabled", meta: { dir, err } }),
+      );
+      logFiles.set(dir, file);
+    }
+  }
   const emit =
     (lvl: LogLevel, withStack = false): NestMethod =>
     (message, ...params) => {
@@ -74,7 +110,7 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     withCall: (tool, fn) => callScope.run({ tool, call: randomBytes(4).toString("hex") }, fn),
     toolCallEnded: (record: ToolCallRecord) => {
       const { client, ...meta } = record;
-      write({ lvl: toolCallLevel(record), msg: "tool call", client, meta });
+      write({ lvl: toolCallLevel(record), msg: SERVER_LOG_EVENTS.toolCallEnded, client, meta });
     },
     log: emit("info"),
     error: emit("error", true),
@@ -85,9 +121,13 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   };
 }
 
-/** The process's own logger: stderr, the wall clock, and the level from the environment. */
+/**
+ * The process's own logger: stderr and the daily file under the Data directory's `logs/`, the wall
+ * clock, and the level from the environment.
+ */
 export function processLog(env: NodeJS.ProcessEnv): JsonlLog & ServerLog {
   return createJsonlLog({
+    logDir: path.join(createDataDir(env).root(), "logs"),
     write: (line) => void process.stderr.write(line),
     now: () => new Date(),
     pid: process.pid,
