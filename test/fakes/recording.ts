@@ -2,7 +2,9 @@
 // `pnpm record:fixtures` (ADR-0015) and replayed by test/fakes/replay-server.ts.
 // Shared by the recorder and the replay server so both agree on the file format.
 
-export interface Recording {
+export type Recording = RecordedResponse & (JsonBody | EncodedBody);
+
+interface RecordedResponse {
   /** Request target exactly as sent: path plus query string. */
   target: string;
   status: number;
@@ -11,7 +13,17 @@ export interface Recording {
    * `content-encoding` (the body is stored already decoded).
    */
   headers: Record<string, string>;
-  /** `base64` for binary bodies (covers), `utf8` for the rest. */
+}
+
+/** An `application/json` body, stored parsed so the file can be grepped, read and diffed by line. */
+interface JsonBody {
+  json: unknown;
+  encoding?: never;
+  body?: never;
+}
+
+interface EncodedBody {
+  /** `base64` for binary bodies (covers), `utf8` for other text. */
   encoding: "utf8" | "base64";
   body: string;
 }
@@ -49,7 +61,7 @@ export function scrubLocalPaths(text: string): string {
   return text.replaceAll(/\/[^"\s\\]*?\/assets\/test-library/g, "/test-library");
 }
 
-/** Build a {@link Recording} from raw response parts. */
+/** Build a {@link Recording} from raw response parts. Throws if a JSON response does not parse. */
 export function toRecording(raw: {
   target: string;
   status: number;
@@ -58,18 +70,18 @@ export function toRecording(raw: {
 }): Recording {
   const { target, status, body } = raw;
   // fetch decodes the body, so the stored body is plain: keep `content-encoding` out of the headers.
-  const { date: _date, "content-encoding": _encoding, ...kept } = raw.headers;
-  const textual = isTextual(kept["content-type"]);
-  return {
-    target,
-    status,
-    headers: kept,
-    encoding: textual ? "utf8" : "base64",
-    body: textual ? scrubLocalPaths(new TextDecoder().decode(body)) : Buffer.from(body).toString("base64"),
-  };
+  const { date: _date, "content-encoding": _encoding, ...headers } = raw.headers;
+  const response = { target, status, headers };
+  const contentType = headers["content-type"];
+  if (!isTextual(contentType)) return { ...response, encoding: "base64", body: Buffer.from(body).toString("base64") };
+  const text = scrubLocalPaths(new TextDecoder().decode(body));
+  if (!contentType?.startsWith("application/json")) return { ...response, encoding: "utf8", body: text };
+  const json: unknown = JSON.parse(text);
+  return { ...response, json };
 }
 
-/** The body bytes a replay server sends. */
+/** The body bytes a replay server sends. A JSON body is equivalent to Calibre's, not byte-equal. */
 export function bodyBytes(recording: Recording): Buffer {
-  return Buffer.from(recording.body, recording.encoding === "base64" ? "base64" : "utf8");
+  if ("json" in recording) return Buffer.from(JSON.stringify(recording.json), "utf8");
+  return Buffer.from(recording.body, recording.encoding);
 }
