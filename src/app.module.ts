@@ -1,7 +1,8 @@
 // Composition root: imports the Slice modules, registers the tool safety net and the tool call line,
 // and configures the MCP server. Slice modules bind adapters to the ports' DI tokens (ADR-0019); the
 // Write module joins here only when writes are enabled.
-import { Module } from "@nestjs/common";
+import { Module, type INestApplicationContext } from "@nestjs/common";
+import type { StdioStreams } from "./adapters/wire-tap.js";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
@@ -33,3 +34,11 @@ const runtime = createNodeRuntime();
   ],
 })
 export class AppModule {}
+
+/**
+ * Wrap the stdio streams in the wire tap (#72), as main.ts serves them and connectStdio({ tap }) tests
+ * them: the SDK's own rejections reach the Server log.
+ */
+export function tappedStdio(_app: INestApplicationContext, streams: StdioStreams): StdioStreams {
+  return streams;
+}
