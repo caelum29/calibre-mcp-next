@@ -2,11 +2,11 @@
   "target": "/ajax/search/test-library?query=tags%3Adetective&num=100",
   "status": 200,
   "headers": {
-    "content-length": "237",
+    "content-length": "238",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.19.0"
   },
   "encoding": "utf8",
-  "body": "{\"total_num\": 2, \"sort_order\": \"asc\", \"num_books_without_search\": 8, \"offset\": 0, \"num\": 2, \"sort\": \"title\", \"base_url\": \"/ajax/search/test-library\", \"query\": \"tags:detective\", \"library_id\": \"test-library\", \"book_ids\": [3, 10], \"vl\": \"\"}"
+  "body": "{\"total_num\": 2, \"sort_order\": \"asc\", \"num_books_without_search\": 12, \"offset\": 0, \"num\": 2, \"sort\": \"title\", \"base_url\": \"/ajax/search/test-library\", \"query\": \"tags:detective\", \"library_id\": \"test-library\", \"book_ids\": [3, 10], \"vl\": \"\"}"
 }

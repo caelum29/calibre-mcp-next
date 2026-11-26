@@ -2,11 +2,11 @@
   "target": "/fts/search?library_id=test-library&query=darcy",
   "status": 200,
   "headers": {
-    "content-length": "203",
+    "content-length": "204",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.19.0"
   },
   "encoding": "utf8",
-  "body": "{\"metadata\": {\"8\": {\"title\": \"Pride and Prejudice\", \"authors\": \"Jane Austen\"}}, \"indexing_status\": {\"left\": 0, \"total\": 9}, \"results\": [{\"book_id\": 8, \"format\": \"PDF\"}, {\"book_id\": 8, \"format\": \"EPUB\"}]}"
+  "body": "{\"metadata\": {\"8\": {\"title\": \"Pride and Prejudice\", \"authors\": \"Jane Austen\"}}, \"indexing_status\": {\"left\": 0, \"total\": 13}, \"results\": [{\"book_id\": 8, \"format\": \"PDF\"}, {\"book_id\": 8, \"format\": \"EPUB\"}]}"
 }
