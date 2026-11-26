@@ -1,5 +1,6 @@
 // Channel parity (ADR-0010) over every listed tool: each scenario's structuredContent facts are in
-// its text. The checker is also run on broken fixtures, which must fail and name the field.
+// its text, and Book text the text fences is fenced in structuredContent too. The checkers are also
+// run on broken fixtures, which must fail and name the field.
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
@@ -7,7 +8,8 @@ import { z } from "zod";
 import { toolOk } from "../../src/tools/result.js";
 import type { ToolResult } from "../../src/tools/types.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
-import { parityGaps } from "./channel-parity.js";
+import { fakeNonce } from "../fakes/fake-nonce-source.js";
+import { fenceGaps, parityGaps } from "./channel-parity.js";
 import { SCENARIOS } from "./scenarios.js";
 
 const open: Connected[] = [];
@@ -52,6 +54,46 @@ describe("parityGaps", () => {
   });
 });
 
+const fenced = (nonce: string, text: string): string => `[untrusted ${nonce}]\n${text}\n[/untrusted ${nonce}]`;
+
+describe("parityGaps over fenced leaves", () => {
+  it("looks for a fenced leaf's text, not its delimiters, so one text fence can hold many leaves", () => {
+    const text = `Outline:\n${fenced(fakeNonce(1), "0. Chapter One\n1. Chapter Two")}`;
+    expect(
+      parityGaps({ titles: [fenced(fakeNonce(1), "Chapter One"), fenced(fakeNonce(1), "Chapter Two")] }, text),
+    ).toEqual([]);
+    expect(parityGaps({ title: fenced(fakeNonce(1), "Chapter Nine") }, text)).toEqual([
+      `$.title ${JSON.stringify(fenced(fakeNonce(1), "Chapter Nine"))}`,
+    ]);
+  });
+});
+
+describe("fenceGaps", () => {
+  const text = `Book 8: Emma\n${fenced(fakeNonce(1), "It is a truth universally acknowledged.")}`;
+
+  it("names a leaf the text shows only inside the fence, when structuredContent leaves it bare", () => {
+    expect(fenceGaps({ snippets: ["It is a truth universally acknowledged."] }, text)).toEqual([
+      '$.snippets[0] "It is a truth universally acknowledged.": Book text fenced in the text must carry the same fence in structuredContent (wrap it with the result\'s UntrustedFence, as calibre_read_book does)',
+    ]);
+  });
+
+  it("passes the leaf wrapped with the text's fence", () => {
+    expect(fenceGaps({ snippets: [fenced(fakeNonce(1), "It is a truth universally acknowledged.")] }, text)).toEqual(
+      [],
+    );
+  });
+
+  it("names a leaf wrapped with a fence whose nonce the text does not use", () => {
+    expect(fenceGaps({ snippet: fenced(fakeNonce(2), "It is a truth") }, text)).toEqual([
+      `$.snippet: fenced with nonce ${fakeNonce(2)}, but the text has no fence with it`,
+    ]);
+  });
+
+  it("leaves alone a leaf the text also shows outside any fence", () => {
+    expect(fenceGaps({ id: 8, title: "Emma", word: "truth" }, `${text}\nThe truth about Emma.`)).toEqual([]);
+  });
+});
+
 describe("channel parity over the catalog", () => {
   it("has a scenario for every listed tool", async () => {
     const client = await connect({ settings: { ...fakeSettings, writeEnabled: true } });
@@ -69,6 +111,20 @@ describe("channel parity over the catalog", () => {
       });
       const result = await client.callTool({ name: scenario.tool, arguments: scenario.args });
       expect(parityGaps(result.structuredContent, textOf(result.content))).toEqual([]);
+    },
+  );
+
+  it.each(SCENARIOS.map((s) => [`${s.tool}, ${s.title}`, s] as const))(
+    "%s: Book text fenced in the text is fenced in structuredContent",
+    async (_, scenario) => {
+      const client = await connect({
+        server: scenario.server(),
+        settings: scenario.settings ?? fakeSettings,
+        providerOverrides: scenario.ports?.() ?? [],
+      });
+      const result = await client.callTool({ name: scenario.tool, arguments: scenario.args });
+      const gaps = fenceGaps(result.structuredContent, textOf(result.content));
+      expect(gaps.map((gap) => `${scenario.tool}: ${gap}`)).toEqual([]);
     },
   );
 

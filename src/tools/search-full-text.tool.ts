@@ -52,7 +52,10 @@ const searchFullTextOutput = z.object({
       id: z.number().int(),
       title: z.string(),
       authors: z.array(z.string()),
-      snippets: z.array(z.string()).nullable(),
+      snippets: z
+        .array(z.string())
+        .nullable()
+        .describe("Each snippet inside the Untrusted fence, as in the text content; null when not fetched."),
     }),
   ),
   indexing: z.object({ left: z.number().int(), total: z.number().int() }),
@@ -98,6 +101,8 @@ export class SearchFullTextTool {
     if (!found.ok) return toolError(found.error.code, describeError(found.error));
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
     const fence = untrustedFence(this.nonces.nonce());
-    return toolOk(formatFullTextHits(found.value, fence, MAX_LIMIT), found.value);
+    // structuredContent fences each snippet too: some clients show the model only that channel.
+    const books = found.value.books.map((b) => ({ ...b, snippets: b.snippets?.map((s) => fence.wrap(s)) ?? null }));
+    return toolOk(formatFullTextHits(found.value, fence, MAX_LIMIT), { ...found.value, books });
   }
 }
