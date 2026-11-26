@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { NONCE_SOURCE } from "../../src/app/ports.js";
 import type { ContentServerError } from "../../src/domain/content-server-error.js";
+import { untrustedFence } from "../../src/domain/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -76,7 +77,7 @@ describe("calibre_search_full_text", () => {
         {
           id: 8,
           title: "Pride and Prejudice",
-          snippets: [`[untrusted ${fakeNonce(1)}]\n${DARCY_SHOWN}\n[/untrusted ${fakeNonce(1)}]`],
+          snippets: [untrustedFence(fakeNonce(1)).wrap(DARCY_SHOWN)],
         },
       ],
     });

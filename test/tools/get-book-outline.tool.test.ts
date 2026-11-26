@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { BOOK_TEXT_SOURCE, NONCE_SOURCE, OUTLINE_SOURCES } from "../../src/app/ports.js";
+import { untrustedFence } from "../../src/domain/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -57,7 +58,7 @@ const sectionsShape = z.object({
 });
 
 /** `text` inside this connection's first fence, as structuredContent carries Book text. */
-const fenced = (text: string): string => `[untrusted ${fakeNonce(1)}]\n${text}\n[/untrusted ${fakeNonce(1)}]`;
+const fenced = (text: string): string => untrustedFence(fakeNonce(1)).wrap(text);
 
 /** The text between a result's fence delimiters, and the text outside them. */
 interface FenceSplit {

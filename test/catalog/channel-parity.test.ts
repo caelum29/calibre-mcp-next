@@ -5,6 +5,7 @@ import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { untrustedFence } from "../../src/domain/untrusted-fence.js";
 import { toolOk } from "../../src/tools/result.js";
 import type { ToolResult } from "../../src/tools/types.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
@@ -54,7 +55,7 @@ describe("parityGaps", () => {
   });
 });
 
-const fenced = (nonce: string, text: string): string => `[untrusted ${nonce}]\n${text}\n[/untrusted ${nonce}]`;
+const fenced = (nonce: string, text: string): string => untrustedFence(nonce).wrap(text);
 
 describe("parityGaps over fenced leaves", () => {
   it("looks for a fenced leaf's text, not its delimiters, so one text fence can hold many leaves", () => {
@@ -83,9 +84,12 @@ describe("fenceGaps", () => {
     );
   });
 
-  it("names a leaf wrapped with a fence whose nonce the text does not use", () => {
+  it("names a fenced leaf the text does not show inside a fence with its nonce", () => {
     expect(fenceGaps({ snippet: fenced(fakeNonce(2), "It is a truth") }, text)).toEqual([
-      `$.snippet: fenced with nonce ${fakeNonce(2)}, but the text has no fence with it`,
+      `$.snippet: fenced with nonce ${fakeNonce(2)}, but the text does not show it inside that fence`,
+    ]);
+    expect(fenceGaps({ title: fenced(fakeNonce(1), "Emma") }, text)).toEqual([
+      `$.title: fenced with nonce ${fakeNonce(1)}, but the text does not show it inside that fence`,
     ]);
   });
 

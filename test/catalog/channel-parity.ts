@@ -1,9 +1,7 @@
 // Channel parity (ADR-0010): some clients show the model only the text, others only
 // structuredContent, so every fact in structuredContent must also be in the text. A fact is a
 // string or number leaf; booleans and nulls are rendered as words ("[default]", "reachable") that
-// differ per tool, so they are left to each tool's own tests. Book text the text shows inside the
-// Untrusted fence must carry that fence in structuredContent too: a client that shows the model
-// only structuredContent must not hand it bare Book text (#99).
+// differ per tool, so they are left to each tool's own tests.
 
 /** Values longer than this are compared on a prefix: a renderer may shorten long free text. */
 const PREFIX = 60;
@@ -11,20 +9,21 @@ const PREFIX = 60;
 const escape = (text: string): string => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** Where a string fact appears as a whole token ("Work" is not satisfied by "Workshop"). */
-function stringAt(text: string, value: string): number[] {
+function tokenOffsets(text: string, value: string): number[] {
   const wanted = value.slice(0, PREFIX);
   const end = wanted.length < value.length ? "" : String.raw`(?![\w])`;
   const pattern = new RegExp(String.raw`(?<![\w])${escape(wanted)}${end}`, "g");
   return [...text.matchAll(pattern)].map((m) => m.index);
 }
 
-/** A leaf wrapped as UntrustedFence.wrap does it: the nonce and the Book text between the delimiters. */
-const FENCED = /^\[untrusted ([0-9a-f]{16,})\]\n([\s\S]*)\n\[\/untrusted \1\]$/;
+/** The delimiters UntrustedFence.wrap puts around Book text; group 1 is the nonce. */
+const FENCE = String.raw`\[untrusted ([0-9a-f]{16,})\]\n([\s\S]*?)\n\[\/untrusted \1\]`;
+const FENCED_LEAF = new RegExp(`^${FENCE}$`);
 
-/** A fenced leaf's nonce and inner text; null for a bare leaf. */
+/** A fenced leaf's nonce and Book text; null for a bare leaf. */
 function unfence(value: string): { nonce: string; inner: string } | null {
-  const match = FENCED.exec(value);
-  return match?.[1] === undefined || match[2] === undefined ? null : { nonce: match[1], inner: match[2] };
+  const [, nonce, inner] = FENCED_LEAF.exec(value) ?? [];
+  return nonce === undefined || inner === undefined ? null : { nonce, inner };
 }
 
 /** One fenced region of the text: its nonce and where its Book text starts and ends. */
@@ -35,15 +34,19 @@ interface FenceRegion {
 }
 
 function fenceRegions(text: string): FenceRegion[] {
-  const regions = text.matchAll(/\[untrusted ([0-9a-f]{16,})\]\n[\s\S]*?\n\[\/untrusted \1\]/g);
-  return [...regions].map((m) => {
-    const nonce = m[1] ?? "";
-    return { nonce, start: m.index + `[untrusted ${nonce}]`.length, end: m.index + m[0].length };
+  return [...text.matchAll(new RegExp(FENCE, "g"))].flatMap((m) => {
+    const [whole, nonce] = m;
+    return nonce === undefined
+      ? []
+      : [{ nonce, start: m.index + `[untrusted ${nonce}]`.length, end: m.index + whole.length }];
   });
 }
 
-/** A fenced leaf is matched on its Book text: one fence in the text may hold many leaves. */
-const hasString = (text: string, value: string): boolean => stringAt(text, unfence(value)?.inner ?? value).length > 0;
+/** A whole-token fact; a fenced leaf is matched on its Book text: one text fence may hold many leaves. */
+function hasString(text: string, value: string): boolean {
+  const wanted = unfence(value)?.inner ?? value;
+  return wanted === "" || tokenOffsets(text, wanted).length > 0;
+}
 
 /** A number fact appears as that number, not as a digit run inside another one. */
 const hasNumber = (text: string, value: number): boolean =>
@@ -74,27 +77,29 @@ interface FencedText {
   regions: FenceRegion[];
 }
 
-/** The gap of one leaf: fenced with a nonce the text lacks, or bare where the text shows it only fenced. */
-function fenceGap(path: string, value: string, { text, regions }: FencedText): string[] {
+const RULE =
+  "Book text fenced in the text must carry the same fence in structuredContent (wrap it with the result's UntrustedFence, as calibre_read_book does)";
+
+/** One leaf's gap: fenced but not shown inside that fence, or bare where the text shows it only fenced. */
+function leafFenceGap(path: string, value: string, { text, regions }: FencedText): string[] {
+  const within = (i: number, nonce?: string): boolean =>
+    regions.some((r) => (nonce === undefined || r.nonce === nonce) && r.start <= i && i < r.end);
   const fence = unfence(value);
   if (fence !== null) {
-    return regions.some((r) => r.nonce === fence.nonce)
-      ? []
-      : [`${path}: fenced with nonce ${fence.nonce}, but the text has no fence with it`];
+    if (fence.inner === "" || tokenOffsets(text, fence.inner).some((i) => within(i, fence.nonce))) return [];
+    return [`${path}: fenced with nonce ${fence.nonce}, but the text does not show it inside that fence`];
   }
-  const at = stringAt(text, value);
-  const inside = (i: number): boolean => regions.some((r) => r.start <= i && i < r.end);
-  if (at.length === 0 || !at.every(inside)) return [];
-  return [
-    `${path} ${JSON.stringify(value)}: Book text fenced in the text must carry the same fence in structuredContent (wrap it with the result's UntrustedFence, as calibre_read_book does)`,
-  ];
+  const offsets = tokenOffsets(text, value);
+  if (offsets.length === 0 || !offsets.every((i) => within(i))) return [];
+  return [`${path} ${JSON.stringify(value)}: ${RULE}`];
 }
 
 /**
  * Every string leaf of `structured` that `text` shows only inside an Untrusted fence but that is
- * not wrapped with it, and every leaf wrapped with a fence the text does not have.
+ * not wrapped with it, and every fenced leaf the text does not show inside the same fence. A client
+ * that shows the model only structuredContent must not hand it bare Book text (#99).
  */
 export function fenceGaps(structured: unknown, text: string): string[] {
   const fenced = { text, regions: fenceRegions(text) };
-  return stringLeaves(structured).flatMap(([path, value]) => fenceGap(path, value, fenced));
+  return stringLeaves(structured).flatMap(([path, value]) => leafFenceGap(path, value, fenced));
 }
