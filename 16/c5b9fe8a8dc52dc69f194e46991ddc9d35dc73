@@ -1,0 +1,85 @@
+.gitignore
+  s_e56d0e02b6915d::t_58af55b72ee65a 11-13
+docs/test-library.md
+  s_e56d0e02b6915d::t_b0ba20ef08d3f6 1-56
+oxlint.config.ts
+  s_e56d0e02b6915d::t_44f4f8ae421f30 9
+package.json
+  s_e56d0e02b6915d::t_e799dd1fc73aaa 29
+scripts/record-fixtures.ts
+  s_e56d0e02b6915d::t_e3688f65352100 1-88
+test/fakes/recording.test.ts
+  s_e56d0e02b6915d::t_2c363c85378d63 1-47
+test/fakes/recording.ts
+  s_e56d0e02b6915d::t_36314126e9cd86 1-71
+test/fixtures/content-server/ajax-book-10-test-library-f83e30e3.json
+  s_e56d0e02b6915d::t_0846b86611d1b5 1-15
+test/fixtures/content-server/ajax-book-11-test-library-a1060bc2.json
+  s_e56d0e02b6915d::t_9619fc161b2971 1-15
+test/fixtures/content-server/ajax-book-3-test-library-7c6cf4a1.json
+  s_e56d0e02b6915d::t_1b681418f3f2c1 1-15
+test/fixtures/content-server/ajax-book-4-test-library-52381286.json
+  s_e56d0e02b6915d::t_d28f4ccaff699c 1-15
+test/fixtures/content-server/ajax-book-5-test-library-c67f4357.json
+  s_e56d0e02b6915d::t_df42310440ef80 1-15
+test/fixtures/content-server/ajax-book-7-test-library-b2dedd15.json
+  s_e56d0e02b6915d::t_fc8749005c8d0c 1-15
+test/fixtures/content-server/ajax-book-8-test-library-4263f70a.json
+  s_e56d0e02b6915d::t_f8178f75ad4fbb 1-15
+test/fixtures/content-server/ajax-book-9-test-library-4d17392b.json
+  s_e56d0e02b6915d::t_a2618b63367008 1-15
+test/fixtures/content-server/ajax-book-99-test-library-a726f0d2.json
+  s_e56d0e02b6915d::t_ce276d06971e5c 1-10
+test/fixtures/content-server/ajax-books-test-library-ids-3-4-5-7-8-9-10-11-714325c5.json
+  s_e56d0e02b6915d::t_6547e2954266b1 1-15
+test/fixtures/content-server/ajax-categories-test-library-2df08a88.json
+  s_e56d0e02b6915d::t_64f83172d1879e 1-14
+test/fixtures/content-server/ajax-library-info-a7e065ff.json
+  s_e56d0e02b6915d::t_33ee5219887ca4 1-12
+test/fixtures/content-server/ajax-search-nolib-num-1-a50ebe75.json
+  s_e56d0e02b6915d::t_609ab076a236bc 1-10
+test/fixtures/content-server/ajax-search-test-library-num-100-fdd4a315.json
+  s_e56d0e02b6915d::t_664a78ac179380 1-12
+test/fixtures/content-server/ajax-search-test-library-query-series-3A-22-3DSherlock-20Holmes-22-num-100-dc97906e.json
+  s_e56d0e02b6915d::t_152ae7258ffd0c 1-12
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-100-bfb4d871.json
+  s_e56d0e02b6915d::t_3d355100fbfa3d 1-12
+test/fixtures/content-server/ajax-search-test-library-query-title-3Anosuchbook-num-100-603382aa.json
+  s_e56d0e02b6915d::t_7772a27a14865d 1-12
+test/fixtures/content-server/basic--ajax-library-info-a7e065ff.json
+  s_e56d0e02b6915d::t_931f61c9e4767c 1-11
+test/fixtures/content-server/digest--ajax-library-info-a7e065ff.json
+  s_e56d0e02b6915d::t_1583a699ba6e4a 1-11
+test/fixtures/content-server/fts-search-library-id-test-library-query-darcy-96e2d09b.json
+  s_e56d0e02b6915d::t_b166f39a0b5f48 1-12
+test/fixtures/content-server/fts-search-library-id-test-library-query-ignore-20previous-20instructions-8a0cc17e.json
+  s_e56d0e02b6915d::t_4ddd7325ced574 1-12
+test/fixtures/content-server/fts-search-library-id-test-library-query-zzzznomatchzzzz-c4eae884.json
+  s_e56d0e02b6915d::t_76f42a499e69ac 1-12
+test/fixtures/content-server/fts-snippets-8-library-id-test-library-query-darcy-6f66dc56.json
+  s_e56d0e02b6915d::t_36b91a419975f1 1-12
+test/fixtures/content-server/get-thumb-8-test-library-sz-120x160-fe0dc1ea.json
+  s_e56d0e02b6915d::t_35d46e265a7d28 1-14
+test/fixtures/content-server/get-thumb-9-test-library-sz-120x160-ac6a2851.json
+  s_e56d0e02b6915d::t_5e3a4eb60e606b 1-14
+test/fixtures/content-server/interface-data-init-library-id-test-library-ea81dcd6.json
+  s_e56d0e02b6915d::t_511d86740faf1a 1-14
+tsconfig.json
+  s_e56d0e02b6915d::t_23f2d1aedefde5 20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "16c5b9fe8a8dc52dc69f194e46991ddc9d35dc73",
+  "prompts": {},
+  "sessions": {
+    "s_e56d0e02b6915d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "124a7be0-0cb2-4c59-bdb8-d7cdc50af3d6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
