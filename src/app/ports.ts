@@ -6,6 +6,7 @@ import type { ContentServerError } from "../domain/content-server-error.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { Result } from "../domain/result.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
+import type { ToolCallRecord } from "../domain/tool-call.js";
 
 /** Facts about the running server process. */
 export interface RuntimeInfo {
@@ -70,6 +71,20 @@ export interface ContentServer {
 
 /** DI token for {@link ContentServer}. */
 export const CONTENT_SERVER = Symbol("ContentServer");
+
+/**
+ * The Server log's events (ADR-0020): one method per event, never a free-form message, so the
+ * `msg` an agent greps for stays stable. Written by the tool call interceptor; use-cases never write it.
+ */
+export interface ServerLog {
+  /** Run one tool call: every line written while `fn` runs carries `tool` and a fresh `call` id. */
+  withCall<T>(tool: string, fn: () => Promise<T>): Promise<T>;
+  /** The `tool call` line that closes the call in progress, at the level its outcome calls for. */
+  toolCallEnded(record: ToolCallRecord): void;
+}
+
+/** DI token for {@link ServerLog}. */
+export const SERVER_LOG = Symbol("ServerLog");
 
 /**
  * DI tokens of the ports that change a Library. A port either reads or writes, so a tool with

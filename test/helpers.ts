@@ -9,6 +9,7 @@ import { AppModule } from "../src/app.module.js";
 import {
   CONTENT_SERVER,
   RUNTIME_INFO,
+  SERVER_LOG,
   SETTINGS,
   type ContentServer,
   type RuntimeInfo,
@@ -72,14 +73,18 @@ export async function connectStdio(
     (b, { token, value }) => b.overrideProvider(token).useValue(value),
     Test.createTestingModule({ imports: [AppModule], providers: extraProviders }),
   );
+  // One adapter for Nest's lines and the ServerLog port, as in production; silent unless the test reads it.
+  const log = testLog(ports.logWriter ?? (() => undefined));
   const moduleRef = await builder
+    .overrideProvider(SERVER_LOG)
+    .useValue(log)
     .overrideProvider(RUNTIME_INFO)
     .useValue(fakeRuntime)
     .overrideProvider(SETTINGS)
     .useValue(ports.settings ?? fakeSettings)
     .overrideProvider(CONTENT_SERVER)
     .useValue(ports.server ?? new FakeContentServer())
-    .setLogger(ports.logWriter ? testLog(ports.logWriter) : { log() {}, error() {}, warn() {} })
+    .setLogger(log)
     .compile();
   await moduleRef.init();
   const toServer = new PassThrough();

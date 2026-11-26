@@ -1,9 +1,14 @@
 // JSON-lines log adapter (ADR-0020): every line the server writes goes to stderr as one Server log
 // record, prefixed `[calibre-mcp] ` so it can be found in Claude Desktop's host log, which mixes every
 // MCP server. main.ts installs it as Nest's logger, so Nest's own lines and `new Logger(context)`
-// lines share the record. stdout stays the JSON-RPC stream.
+// lines share the record. It is also the ServerLog port: a tool call's scope puts `tool` and `call`
+// on every line written during the call. stdout stays the JSON-RPC stream.
+import { AsyncLocalStorage } from "node:async_hooks";
+import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
-import { formatRecord, levelEnabled, parseLevel, type LogLevel } from "../domain/log-record.js";
+import type { ServerLog } from "../app/ports.js";
+import { formatRecord, levelEnabled, parseLevel, type LogLevel, type LogRecord } from "../domain/log-record.js";
+import { toolCallLevel, type ToolCallRecord } from "../domain/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
 // ConsoleLogger's own test for "this string argument is a stack trace".
@@ -33,18 +38,44 @@ export interface JsonlLogDeps {
   logLevel: string | undefined;
 }
 
+interface CallScope {
+  tool: string;
+  call: string;
+}
+
+// Module-wide, not per instance: main.ts's logger (Nest's lines) and the ServerLog provider are two
+// instances, and both must see the call in progress.
+const callScope = new AsyncLocalStorage<CallScope>();
+
+interface Event {
+  lvl: LogLevel;
+  msg: string;
+  client?: string | undefined;
+  meta: object | undefined;
+}
+
 /** Build the adapter over injected I/O. */
-export function createJsonlLog(deps: JsonlLogDeps): JsonlLog {
+export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   const min = parseLevel(deps.logLevel);
+  const write = ({ lvl, msg, client, meta }: Event): void => {
+    if (!levelEnabled(lvl, min)) return;
+    const scope = callScope.getStore();
+    const rec: LogRecord = { ts: deps.now().toISOString(), lvl, msg, pid: deps.pid, ...scope, meta };
+    if (client !== undefined) rec.client = client;
+    deps.write(`${PREFIX}${formatRecord(rec, deps.home)}\n`);
+  };
   const emit =
     (lvl: LogLevel, withStack = false): NestMethod =>
     (message, ...params) => {
-      if (!levelEnabled(lvl, min)) return;
-      const { msg, meta } = nestLine(message, params, withStack);
-      const line = formatRecord({ ts: deps.now().toISOString(), lvl, msg, pid: deps.pid, meta }, deps.home);
-      deps.write(`${PREFIX}${line}\n`);
+      write({ lvl, ...nestLine(message, params, withStack) });
     };
   return {
+    // A short random id: unique enough to join one call's lines within a day's file.
+    withCall: (tool, fn) => callScope.run({ tool, call: randomBytes(4).toString("hex") }, fn),
+    toolCallEnded: (record: ToolCallRecord) => {
+      const { client, ...meta } = record;
+      write({ lvl: toolCallLevel(record), msg: "tool call", client, meta });
+    },
     log: emit("info"),
     error: emit("error", true),
     warn: emit("warn"),
@@ -55,7 +86,7 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog {
 }
 
 /** The process's own logger: stderr, the wall clock, and the level from the environment. */
-export function processLog(env: NodeJS.ProcessEnv): JsonlLog {
+export function processLog(env: NodeJS.ProcessEnv): JsonlLog & ServerLog {
   return createJsonlLog({
     write: (line) => void process.stderr.write(line),
     now: () => new Date(),

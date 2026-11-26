@@ -1,9 +1,10 @@
 // Old server cases for the tool call arguments summary and traceparent parsing, ported unchanged
 // from caelum29/calibre-mcp dfe9a8e test/call-log.test.ts (ADR-0017); the withCallLog,
-// summarizeArgv and redactArgvEchoes cases stay behind with the code they test.
+// summarizeArgv and redactArgvEchoes cases stay behind with the code they test. They still
+// hold under ADR-0020's summary rule.
 
 import { describe, it, expect } from "vitest";
-import { parseTraceparent, summarizeArgs } from "../../src/adapters/call-log.js";
+import { parseTraceparent, summarizeArgs } from "../../src/domain/tool-call.js";
 
 describe("summarizeArgs", () => {
   it("should_drop_long_free_text_cap_arrays_and_reduce_objects_to_keys", () => {
