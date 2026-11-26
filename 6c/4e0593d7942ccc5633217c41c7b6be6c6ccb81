@@ -1,0 +1,59 @@
+src/tools/find-books.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 61
+test/domain/markup-tags.test.ts
+  s_78a028792b40a5::t_3c6c86eb25e8fe 1-11,14-28,30-32,34-35
+  s_78a028792b40a5::t_ed124630ce72af 12-13,29,33
+test/architecture.test.ts
+  s_78a028792b40a5::t_ab7f98a4f1c531 198-204,212-237,239-264,271-274,301-312,417-473
+  s_78a028792b40a5::t_faea42db5cfb24 238
+  s_78a028792b40a5::t_81d89cc78d3a8b 205-211,265-270
+src/read.module.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 9
+src/tools/internal-error.filter.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 10
+src/tools/read-book.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 80
+src/app.module.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 19
+AGENTS.md
+  s_78a028792b40a5::t_c1680debd1833c 97-100
+src/tools/search-full-text.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 76
+src/tools/get-book-outline.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 95
+src/tools/status.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 62
+src/domain/structure/epub-toc.ts
+  s_78a028792b40a5::t_9f23eb88186ac0 272,274
+  s_78a028792b40a5::t_dabc32b319a008 9,273,275,277-278
+src/tools/get-book.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 61
+test/domain/structure/markup-dos.test.ts
+  s_78a028792b40a5::t_a8562b5c8b71dd 3-4,13-14,37-41
+  s_78a028792b40a5::t_c1680debd1833c 7
+src/domain/markup-tags.ts
+  s_78a028792b40a5::t_9f23eb88186ac0 61,63-73,108-109
+  s_78a028792b40a5::t_dabc32b319a008 62,74-107
+src/tools/list-libraries.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 26
+src/tools/search-in-book.tool.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 101
+src/calibre-core.module.ts
+  s_78a028792b40a5::t_0a5d54b7895ae0 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c4e0593d7942ccc5633217c41c7b6be6c6ccb81",
+  "prompts": {},
+  "sessions": {
+    "s_78a028792b40a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bdf73c17-2fb5-4483-966a-a92faa7eb183",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
