@@ -1,0 +1,37 @@
+test/fakes/manual-timeouts.ts
+  s_bc93b40ad18210::t_c5ed7441b4cb6d 1-32
+test/adapters/content-server.test.ts
+  s_bc93b40ad18210::t_52ea7be7f4d8d2 93-95
+  s_bc93b40ad18210::t_da2f7954b59110 109,112-113,115
+  s_bc93b40ad18210::t_0039d71e54e452 101-108
+  s_bc93b40ad18210::t_cded81efcf11fd 110-111,114,116-126,498-500,508-510
+  s_bc93b40ad18210::t_f8d61724d0b3e3 5
+test/adapters/content-server.retry-log.test.ts
+  s_bc93b40ad18210::t_da2f7954b59110 62-63
+  s_bc93b40ad18210::t_db88edf954bc0a 70-73,81-85
+  s_bc93b40ad18210::t_cded81efcf11fd 8,57-58,60,67-68,78-79
+src/adapters/content-server.ts
+  s_bc93b40ad18210::t_1ad32711e87504 69-74,76-80,99
+test/fakes/replay-server.ts
+  s_bc93b40ad18210::t_2dbd027ee73bf7 23-24
+  s_bc93b40ad18210::t_1854cb49f3f082 122,124
+  s_bc93b40ad18210::t_106b150f11ec25 146-147
+test/tools/cs-retry-join.test.ts
+  s_bc93b40ad18210::t_cded81efcf11fd 7,23,25-26,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce228c590d66ade19e30476dc74760ec16e24264",
+  "prompts": {},
+  "sessions": {
+    "s_bc93b40ad18210": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a06c27a-0426-43e5-bd97-dc371d7cf55c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
