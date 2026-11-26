@@ -1,0 +1,20 @@
+src/domain/normalise/normalise.ts
+  s_cd7b3ac3d5324d::t_8aa1fae0592069 91-97
+  s_cd7b3ac3d5324d::t_a7a29db9504abc 90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1cf66c691db6e6a125f94715fcfb70045de19034",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
