@@ -1,5 +1,5 @@
-// Rule plumbing of the normalisation stage (#655): the rule and rule-set shapes and the regex
-// helpers rule sets build on. Pure, SDK-free, no npm imports.
+// Rule plumbing of the normalisation stage: the rule and rule-set shapes and the regex helpers rule
+// sets build on.
 
 import { mergeTouching, type TextEdit } from "./offset-map.js";
 
@@ -14,7 +14,7 @@ export interface RuleResult {
   edits: TextEdit[];
 }
 
-/** A named, ordered list of rules (one rule set = one ADR-0033 item). */
+/** A named, ordered list of rules (one concern, such as characters or EPUB artefacts). */
 export interface RuleSet {
   readonly name: string;
   readonly rules: readonly TextRule[];

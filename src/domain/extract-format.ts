@@ -1,10 +1,10 @@
-// Which book format to extract text from, and why an extraction came back empty. Pure policy,
-// no I/O: use-cases (src/app) import it from here so they never reach into the calibre adapters (#354).
+// Which Format of a Book to extract text from, and why an extraction came back empty. Pure policy:
+// the Book text use-case picks the Format here, before any download.
 
 /**
  * Extractable formats in preference order (best text structure first).
  * Markdown ranks above PDF: it round-trips through ebook-convert with headings intact,
- * which the chunker leans on, while a PDF of the same book loses that structure (#12).
+ * which the chunker leans on, while a PDF of the same book loses that structure (calibre-mcp #12).
  */
 const FORMAT_PREFERENCE = [
   "epub",
@@ -35,7 +35,7 @@ export function chooseExtractFormat(formats: string[], preference?: string): str
 }
 
 /**
- * Why a format yielded zero text, worded for the format actually extracted (#100): a
+ * Why a format yielded zero text, worded for the format actually extracted (calibre-mcp #100): a
  * scanned-page diagnosis is only honest for PDFs — an empty EPUB/AZW3 is a DRM/structure
  * problem, and naming "PDF" there sent triage down the wrong path.
  */

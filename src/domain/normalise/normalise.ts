@@ -1,9 +1,7 @@
-// The text-normalisation stage (#655, ADR-0033): runs once on the converter's raw output, before
-// figure markers, EPUB spine anchoring and everything else, so the cache, chunks, vectors, stems,
-// snippets, section spans and calibre_get_content all read one cleaned text. Rule sets plug in;
-// index version 5 has the character set (here) and the EPUB artefact set (#560). Invariants every
-// rule keeps: `\f` is never deleted (page labels, scanPageStarts) and heading markers survive.
-// Pure, SDK-free, no npm imports.
+// The normalisation stage (ADR-0004, calibre-mcp #655): runs once on the converter's raw output,
+// so the Book text cache and every offset handed out read one cleaned text. Rule sets plug in: the
+// character set (here) and the EPUB artefact set. Invariants every rule keeps: `\f` is never
+// deleted (page starts) and heading markers survive.
 
 import { EPUB_ARTEFACT_RULES } from "./epub-artefacts.js";
 import { composeEdits, IDENTITY_MAP, type OffsetMap, type TextEdit } from "./offset-map.js";
@@ -30,16 +28,16 @@ export function normaliseText(raw: string, sets: readonly RuleSet[]): Normalised
   return { text, map: edits.length === 0 ? IDENTITY_MAP : { edits } };
 }
 
-// --- character rule set (ADR-0033 item 6) ---
+// --- character rule set ---
 
 // C0/C1 controls except \t (09), \n (0A), \f (0C); \r goes too, so CRLF becomes LF. Zero-width
 // space, word joiner and BOM are invisible format characters: dropped, not spaced, so a URL or
 // identifier with a ZWSP wrap point stays one token. ZWJ/ZWNJ (200C/200D) carry meaning, kept.
-const DROP = "\\u0000-\\u0008\\u000B\\u000D-\\u001F\\u007F-\\u009F\\u200B\\u2060\\uFEFF";
+const DROP = String.raw`\u0000-\u0008\u000B\u000D-\u001F\u007F-\u009F\u200B\u2060\uFEFF`;
 // Unicode spaces (Zs other than U+0020): no-break, ogham, en…hair, narrow no-break, math, ideographic
-const SPACES = "\\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000";
+const SPACES = String.raw`\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000`;
 // line / paragraph separators become plain line breaks (chunker and headings key on \n)
-const LINE_SEPS = "\\u2028\\u2029";
+const LINE_SEPS = String.raw`\u2028\u2029`;
 const CONTROL_RE = new RegExp(`(?<drop>[${DROP}]+)|(?<space>[${SPACES}])|[${LINE_SEPS}]`, "gu");
 
 const controlsAndSpaces: TextRule = {
@@ -83,7 +81,7 @@ const nfkc: TextRule = {
   },
 };
 
-/** ADR-0033 item 6: controls and Unicode spaces, hyphen joins and the soft hyphen, then NFKC. */
+/** Controls and Unicode spaces, hyphen joins and the soft hyphen, then NFKC. */
 export const CHARACTER_RULES: RuleSet = {
   name: "character",
   rules: [controlsAndSpaces, hyphenJoin, nfkc],
@@ -91,7 +89,7 @@ export const CHARACTER_RULES: RuleSet = {
 
 /**
  * The rule sets for one extraction backend. Every text gets the character set; the EPUB artefact
- * set (#560) joins it for `ebook-convert` Markdown output only (its plain retry has no Markdown).
+ * set joins it for `ebook-convert` Markdown output only (its plain retry has no Markdown).
  */
 export function ruleSetsFor(backend: string): readonly RuleSet[] {
   return backend === "ebook-convert" ? [CHARACTER_RULES, EPUB_ARTEFACT_RULES] : [CHARACTER_RULES];

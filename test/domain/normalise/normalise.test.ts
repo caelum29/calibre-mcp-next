@@ -43,7 +43,7 @@ describe("character rule set (#655)", () => {
     expect(clean("ﬁ²")).toBe("fi²");
   });
 
-  it("drops control characters except \\n, \\t, \\f and keeps U+FFFD", () => {
+  it(String.raw`drops control characters except \n, \t, \f and keeps U+FFFD`, () => {
     expect(clean("a\u0000b\u0007c\r\nd\u007fe\u0085f")).toBe("abc\ndef");
     expect(clean("tab\there\fpage�x")).toBe("tab\there\fpage�x");
   });
@@ -69,7 +69,7 @@ describe("character rule set (#655)", () => {
     expect(clean("list:\n-\nfoo")).toBe("list:\n-\nfoo");
   });
 
-  it("never joins across a page break and never deletes \\f", () => {
+  it(String.raw`never joins across a page break and never deletes \f`, () => {
     const raw = "end of page dis-\fplayed\fnext-\n\fpage";
     const out = clean(raw);
     expect(out).toBe(raw);

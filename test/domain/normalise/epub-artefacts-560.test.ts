@@ -8,8 +8,8 @@ const epub = (raw: string) => normaliseText(raw, ruleSetsFor("ebook-convert")).t
 
 describe("EPUB artefact rules (#560)", () => {
   it("unescapes Markdown punctuation and strips paired emphasis (book 929)", () => {
-    expect(epub("Vector \\(i.e., unstructured\\) data")).toBe("Vector (i.e., unstructured) data");
-    expect(epub("stored as *BLOBs* \\(binary large objects\\) or directly in files")).toBe(
+    expect(epub(String.raw`Vector \(i.e., unstructured\) data`)).toBe("Vector (i.e., unstructured) data");
+    expect(epub(String.raw`stored as *BLOBs* \(binary large objects\) or directly in files`)).toBe(
       "stored as BLOBs (binary large objects) or directly in files",
     );
   });

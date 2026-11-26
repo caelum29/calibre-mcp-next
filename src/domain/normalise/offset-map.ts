@@ -1,8 +1,6 @@
-// Cleaned ↔ raw position map of the text-normalisation stage (#655, ADR-0033). Every offset the
-// server hands out is in cleaned coordinates; this map leads back to the converter's raw output
-// (first use: the one-time remap of eval labels that carry version-4 offsets). It holds one entry
-// per changed span, not per character: between two edits both texts are identical, so positions
-// shift by a constant. Pure, SDK-free, no npm imports.
+// The Offset map (GLOSSARY): Book text positions back to the converter's raw output. Every offset
+// the server hands out is in Book text coordinates. One entry per changed span, not per character:
+// between two edits both texts are identical, so positions shift by a constant.
 
 /** One replacement: input `[inStart, inEnd)` became output `[outStart, outEnd)`. */
 export interface TextEdit {
@@ -51,15 +49,16 @@ function project(edits: readonly TextEdit[], pos: number, from: "in" | "out"): n
   let found = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
-    if (start(edits[mid]!) <= pos) {
+    const probe = edits[mid];
+    if (probe !== undefined && start(probe) <= pos) {
       found = mid;
       lo = mid + 1;
     } else {
       hi = mid - 1;
     }
   }
-  if (found < 0) return pos;
-  const e = edits[found]!;
+  const e = edits[found];
+  if (e === undefined) return pos;
   if (pos < end(e)) return otherStart(e) + Math.min(pos - start(e), otherEnd(e) - otherStart(e));
   return otherEnd(e) + (pos - end(e));
 }
@@ -95,15 +94,10 @@ export function composeEdits(first: readonly TextEdit[], second: readonly TextEd
   while (i < first.length || j < second.length) {
     const a = first[i];
     const b = second[j];
-    if (b === undefined || (a !== undefined && a.outStart <= b.inStart)) {
-      spans.push({
-        lo: a!.outStart,
-        hi: a!.outEnd,
-        dFirst: a!.inEnd - a!.inStart - (a!.outEnd - a!.outStart),
-        dSecond: 0,
-      });
+    if (a !== undefined && (b === undefined || a.outStart <= b.inStart)) {
+      spans.push({ lo: a.outStart, hi: a.outEnd, dFirst: a.inEnd - a.inStart - (a.outEnd - a.outStart), dSecond: 0 });
       i += 1;
-    } else {
+    } else if (b !== undefined) {
       spans.push({ lo: b.inStart, hi: b.inEnd, dFirst: 0, dSecond: b.outEnd - b.outStart - (b.inEnd - b.inStart) });
       j += 1;
     }
@@ -111,23 +105,29 @@ export function composeEdits(first: readonly TextEdit[], second: readonly TextEd
   const out: TextEdit[] = [];
   let shiftA = 0; // A − B before the current cluster
   let shiftC = 0; // C − B before the current cluster
-  let k = 0;
-  while (k < spans.length) {
-    const lo = spans[k]!.lo;
-    let hi = spans[k]!.hi;
-    let dA = 0;
-    let dC = 0;
-    // a cluster: spans that overlap or touch in B
-    while (k < spans.length && spans[k]!.lo <= hi) {
-      hi = Math.max(hi, spans[k]!.hi);
-      dA += spans[k]!.dFirst;
-      dC += spans[k]!.dSecond;
-      k += 1;
+  const flush = (c: { lo: number; hi: number; dA: number; dC: number }) => {
+    out.push({
+      inStart: c.lo + shiftA,
+      inEnd: c.hi + shiftA + c.dA,
+      outStart: c.lo + shiftC,
+      outEnd: c.hi + shiftC + c.dC,
+    });
+    shiftA += c.dA;
+    shiftC += c.dC;
+  };
+  // a cluster: spans that overlap or touch in B
+  let cluster: { lo: number; hi: number; dA: number; dC: number } | undefined;
+  for (const span of spans) {
+    if (cluster !== undefined && span.lo <= cluster.hi) {
+      cluster.hi = Math.max(cluster.hi, span.hi);
+      cluster.dA += span.dFirst;
+      cluster.dC += span.dSecond;
+      continue;
     }
-    out.push({ inStart: lo + shiftA, inEnd: hi + shiftA + dA, outStart: lo + shiftC, outEnd: hi + shiftC + dC });
-    shiftA += dA;
-    shiftC += dC;
+    if (cluster !== undefined) flush(cluster);
+    cluster = { lo: span.lo, hi: span.hi, dA: span.dFirst, dC: span.dSecond };
   }
+  if (cluster !== undefined) flush(cluster);
   // an insertion cancelled by a deletion of the same span leaves nothing to record
   return out.filter((e) => e.inEnd > e.inStart || e.outEnd > e.outStart);
 }
@@ -173,7 +173,8 @@ export function decodeOffsetMap(s: string): OffsetMap | undefined {
   let inPos = 0;
   let outPos = 0;
   for (let k = 0; k < nums.length; k += 3) {
-    const [gap, rawLen, cleanLen] = [nums[k]!, nums[k + 1]!, nums[k + 2]!];
+    // the length check above makes every triple whole
+    const [gap = 0, rawLen = 0, cleanLen = 0] = nums.slice(k, k + 3);
     const inStart = inPos + gap;
     const outStart = outPos + gap;
     edits.push({ inStart, inEnd: inStart + rawLen, outStart, outEnd: outStart + cleanLen });

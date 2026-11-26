@@ -6,7 +6,7 @@ import { normaliseText, ruleSetsFor } from "../../../src/domain/normalise/normal
 const epub = (raw: string) => normaliseText(raw, ruleSetsFor("ebook-convert")).text;
 
 /** Wall time of one call, in ms. */
-function timed(fn: () => unknown): number {
+function timed(fn: () => void): number {
   const t0 = performance.now();
   fn();
   return performance.now() - t0;
@@ -14,25 +14,25 @@ function timed(fn: () => unknown): number {
 
 describe("escaped emphasis markers stay literal (#560 review)", () => {
   it("keeps escaped single stars as stars", () => {
-    expect(epub("\\*literal\\*")).toBe("*literal*");
+    expect(epub(String.raw`\*literal\*`)).toBe("*literal*");
   });
 
   it("keeps escaped double stars as stars", () => {
-    expect(epub("\\*\\*x\\*\\*")).toBe("**x**");
+    expect(epub(String.raw`\*\*x\*\*`)).toBe("**x**");
   });
 
   it("keeps the stars of an escaped note", () => {
-    expect(epub("A \\*Note: foo\\*")).toBe("A *Note: foo*");
+    expect(epub(String.raw`A \*Note: foo\*`)).toBe("A *Note: foo*");
   });
 });
 
 describe("backslash runs unescape in pairs (#560 review)", () => {
   it("turns an escaped backslash before an escaped paren into one backslash and the paren", () => {
-    expect(epub("a \\\\\\( b")).toBe("a \\( b");
+    expect(epub(String.raw`a \\\( b`)).toBe(String.raw`a \( b`);
   });
 
   it("turns two escaped backslashes before an escaped paren into two backslashes and the paren", () => {
-    expect(epub("a \\\\\\\\\\( b")).toBe("a \\\\( b");
+    expect(epub(String.raw`a \\\\\( b`)).toBe(String.raw`a \\( b`);
   });
 });
 

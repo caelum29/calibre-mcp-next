@@ -1,8 +1,7 @@
-// EPUB artefact rule set of the normalisation stage (#560, ADR-0033 item 5): Calibre's Markdown
-// writer (ebook-convert --txt-output-formatting=markdown) leaves punctuation escapes, emphasis
-// markers, inline-code backticks, blank-line runs, trailing spaces and token-spaced code in the
-// text. Nothing inside a fenced code block changes, and heading markers stay (the chunker and the
-// chapter detectors read them). Pure, SDK-free, no npm imports.
+// EPUB artefact rule set of the normalisation stage (calibre-mcp #560): Calibre's Markdown writer
+// (ebook-convert --txt-output-formatting=markdown) leaves punctuation escapes, emphasis markers,
+// inline-code backticks, blank-line runs, trailing spaces and token-spaced code in the text.
+// Nothing inside a fenced code block changes, and heading markers stay (the Outline reads them).
 
 import type { TextEdit } from "./offset-map.js";
 import { deleteSpans, replaceMatches, type RuleResult, type RuleSet, type TextRule } from "./rules.js";
@@ -17,13 +16,14 @@ function fencedRanges(text: string): [number, number][] {
   const fence = /^[ \t]*(`{3,}|~{3,})([^\n]*)$/gm;
   let open: { at: number; char: string; len: number } | undefined;
   for (let m = fence.exec(text); m !== null; m = fence.exec(text)) {
-    const run = m[1]!;
+    const [line, run = "", info = ""] = m;
+    const char = run.charAt(0);
     if (open === undefined) {
       // a backtick fence's info string has no backtick (CommonMark), else it is inline code
-      if (run[0] === "`" && m[2]!.includes("`")) continue;
-      open = { at: m.index, char: run[0]!, len: run.length };
-    } else if (run[0] === open.char && run.length >= open.len && m[2]!.trim() === "") {
-      ranges.push([open.at, m.index + m[0].length]);
+      if (char === "`" && info.includes("`")) continue;
+      open = { at: m.index, char, len: run.length };
+    } else if (char === open.char && run.length >= open.len && info.trim() === "") {
+      ranges.push([open.at, m.index + line.length]);
       open = undefined;
     }
   }
@@ -39,12 +39,17 @@ function codeSpanRanges(text: string): [number, number][] {
 const inside = (ranges: readonly [number, number][], at: number, end: number) =>
   ranges.some(([s, e]) => at < e && end > s);
 
+/** A rule's name, its regex and the ranges of a text its matches must not touch. */
+interface MatchRule {
+  name: string;
+  re: RegExp;
+  protect: (text: string) => [number, number][];
+}
+
 /** A regex rule that leaves every match touching a protected range unchanged. */
 function protectedRule(
-  name: string,
-  re: RegExp,
+  { name, re, protect }: MatchRule,
   replace: (m: RegExpExecArray) => string | undefined,
-  protect: (text: string) => [number, number][],
 ): TextRule {
   return {
     name,
@@ -63,10 +68,8 @@ const fencesAndCode = (text: string) => [...fencedRanges(text), ...codeSpanRange
  * its first `open` and last `close` chars. Matches touching a protected range, or that `keep` names, stay.
  */
 function markerRule(
-  name: string,
-  re: RegExp,
+  { name, re, protect }: MatchRule,
   marks: { open: number; close: number; keep?: (m: RegExpExecArray) => boolean },
-  protect: (text: string) => [number, number][],
 ): TextRule {
   return {
     name,
@@ -92,14 +95,12 @@ function markerRule(
 // the emphasis rules (an escaped `\*` is a literal star, never a marker) and before the code-span
 // rule (which would remove the backticks that keep inline code literal).
 const unescape = markerRule(
-  "markdown-unescape",
-  /\\[!-/:-@[-`{-~]/g,
+  { name: "markdown-unescape", re: /\\[!-/:-@[-`{-~]/g, protect: fencesAndCode },
   {
     open: 1,
     close: 0,
-    keep: (m) => m[0] === "\\#" && /(^|\n)[ \t]*$/.test(m.input.slice(Math.max(0, m.index - 64), m.index)),
+    keep: (m) => m[0] === String.raw`\#` && /(^|\n)[ \t]*$/.test(m.input.slice(Math.max(0, m.index - 64), m.index)),
   },
-  fencesAndCode,
 );
 
 // 1-2. Paired emphasis (`**x**`, `*x*`) with CommonMark flanking: the opener is followed and the
@@ -108,24 +109,26 @@ const unescape = markerRule(
 // (identifiers like __init__). A strong body never holds `**`, so an unclosed opener's scan stops
 // at the next `**` (linear on a long line of openers, #560 review).
 const strong = markerRule(
-  "markdown-strong",
-  /(?<![\p{L}\p{N}*\\])\*\*(?=[^\s*])(?:[^\n*]|\*(?!\*))*?[^\s*\\]\*\*(?![\p{L}\p{N}*])/gu,
+  {
+    name: "markdown-strong",
+    re: /(?<![\p{L}\p{N}*\\])\*\*(?=[^\s*])(?:[^\n*]|\*(?!\*))*?[^\s*\\]\*\*(?![\p{L}\p{N}*])/gu,
+    protect: fencesAndCode,
+  },
   { open: 2, close: 2 },
-  fencesAndCode,
 );
 const em = markerRule(
-  "markdown-em",
-  /(?<![\p{L}\p{N}*\\])\*(?=[^\s*])[^\n*]*?[^\s*\\]\*(?![\p{L}\p{N}*])/gu,
+  {
+    name: "markdown-em",
+    re: /(?<![\p{L}\p{N}*\\])\*(?=[^\s*])[^\n*]*?[^\s*\\]\*(?![\p{L}\p{N}*])/gu,
+    protect: fencesAndCode,
+  },
   { open: 1, close: 1 },
-  fencesAndCode,
 );
 
 // 4. Inline-code backticks at word boundaries: the code stays, the backticks go.
 const backticks = markerRule(
-  "markdown-code-span",
-  /(?<![`\p{L}\p{N}])`[^`\n]+`(?![`\p{L}\p{N}])/gu,
+  { name: "markdown-code-span", re: /(?<![`\p{L}\p{N}])`[^`\n]+`(?![`\p{L}\p{N}])/gu, protect: fences },
   { open: 1, close: 1 },
-  fences,
 );
 
 // 5. Token-spaced code (book 715: `np    .    array    (    x`). A line qualifies when, after
@@ -149,9 +152,9 @@ const squeeze: TextRule = {
     let last = 0;
     let shift = 0;
     for (const m of text.matchAll(SPACED_LINE)) {
-      const start = m.index + m[1]!.length;
-      if (inside(ranges, m.index, m.index + m[0].length)) continue;
-      const body = m[2]!;
+      const [line, indent = "", body = ""] = m;
+      const start = m.index + indent.length;
+      if (inside(ranges, m.index, m.index + line.length)) continue;
       if (!isTokenSpaced(body)) continue;
       // per-run edits keep the offset map as fine as the change
       for (const run of body.matchAll(/ {3,}/g)) {
@@ -175,13 +178,16 @@ const squeeze: TextRule = {
 // 6. Trailing spaces and tabs on a line (Markdown hard breaks). An empty ATX heading ("# ") keeps
 // its space: it stays a heading marker for the chunker and the chapter detectors. A match starts
 // only at the first blank of a run, so a long interior run is tried once, not once per space.
-const trailing = protectedRule("trailing-spaces", /(?<![ \t])(?<!(?:^|\n)#{1,6})[ \t]+(?=\n|$)/g, () => "", fences);
+const trailing = protectedRule(
+  { name: "trailing-spaces", re: /(?<![ \t])(?<!(?:^|\n)#{1,6})[ \t]+(?=\n|$)/g, protect: fences },
+  () => "",
+);
 
 // 7. Three or more line breaks (blank-line runs) become one blank line; `\n\n` stays (the chunker
 // prefers it). Runs only over plain `\n`, so a `\f` page break is never merged away.
-const blankRuns = protectedRule("blank-runs", /\n{3,}/g, () => "\n\n", fences);
+const blankRuns = protectedRule({ name: "blank-runs", re: /\n{3,}/g, protect: fences }, () => "\n\n");
 
-/** ADR-0033 item 5 (#560): ebook-convert Markdown artefacts, after the character rules. */
+/** calibre-mcp #560: ebook-convert Markdown artefacts, after the character rules. */
 export const EPUB_ARTEFACT_RULES: RuleSet = {
   name: "epub-artefacts",
   rules: [strong, em, unescape, backticks, squeeze, trailing, blankRuns],
