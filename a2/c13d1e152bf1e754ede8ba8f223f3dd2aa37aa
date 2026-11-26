@@ -1,0 +1,28 @@
+test/adapters/log-file.test.ts
+  s_5617999a1d389a::t_297bb0fca88591 141-168
+src/adapters/jsonl-log.ts
+  s_5617999a1d389a::t_c1ef78746f3412 17
+  s_5617999a1d389a::t_7c7a883644bb81 146-147,226-228
+  s_5617999a1d389a::t_c537f67c60a7e3 229
+src/domain/log-record.ts
+  s_5617999a1d389a::t_7c7a883644bb81 89-90
+test/domain/recent-errors.test.ts
+  s_5617999a1d389a::t_297bb0fca88591 51-69,96-99
+  s_5617999a1d389a::t_beb269c77f10cb 100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2c13d1e152bf1e754ede8ba8f223f3dd2aa37aa",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
