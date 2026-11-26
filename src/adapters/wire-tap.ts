@@ -3,12 +3,10 @@
 // #64 can delete it once @nestjs/mcp lets us observe the SDK's rejections.
 import { StringDecoder } from "node:string_decoder";
 import { Transform, type Readable, type Writable } from "node:stream";
+import type { WireWatcher } from "../domain/wire-frames.js";
 
 /** What sees the frames; it never changes them. */
-export interface FrameWatcher {
-  fromClient(line: string): void;
-  fromServer(line: string): void;
-}
+export type FrameWatcher = Pick<WireWatcher, "fromClient" | "fromServer">;
 
 /** The two streams McpStdioServer.listen() takes. */
 export interface StdioStreams {

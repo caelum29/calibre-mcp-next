@@ -1,12 +1,12 @@
-// Composition root: imports the Slice modules, registers the tool safety net and the tool call line,
-// and configures the MCP server. Slice modules bind adapters to the ports' DI tokens (ADR-0019); the
-// Write module joins here only when writes are enabled.
+// Composition root: imports the Slice modules, registers the tool safety net, the tool call line and
+// the tool schemas, configures the MCP server, and wires the stdio wire tap (#72) for main.ts. Slice
+// modules bind adapters to the ports' DI tokens (ADR-0019); the Write module joins only with writes on.
 import { Module, type INestApplicationContext } from "@nestjs/common";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
+import { McpModule } from "@nestjs/mcp";
 import { tapStdio, type StdioStreams } from "./adapters/wire-tap.js";
 import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports.js";
 import { createWireWatcher } from "./domain/wire-frames.js";
-import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
-import { McpModule } from "@nestjs/mcp";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
 import { ReadModule } from "./read.module.js";

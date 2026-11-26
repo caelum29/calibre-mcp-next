@@ -56,9 +56,10 @@ export interface WireWatcher {
   pending(): number;
 }
 
+// The summary, not the raw arguments: a waiting call holds a few short values, never a Book's worth.
 interface PendingCall {
   tool: string;
-  args: JsonValue | undefined;
+  args: JsonObject | undefined;
 }
 
 /** A watcher reporting to `events`; `enumKeysOf` names a tool's enum parameters for the summary. */
@@ -73,7 +74,7 @@ export function createWireWatcher(events: WireEvents, enumKeysOf: (tool: string)
       const call = toolCall(frame);
       if (call === undefined) return;
       pending.delete(call.id);
-      pending.set(call.id, { tool: call.tool, args: call.args });
+      pending.set(call.id, { tool: call.tool, args: summarizeArgs(call.args, enumKeysOf(call.tool)) });
       if (pending.size > MAX_PENDING) pending.delete(pending.keys().next().value ?? call.id);
     },
     fromServer(line) {
@@ -85,17 +86,14 @@ export function createWireWatcher(events: WireEvents, enumKeysOf: (tool: string)
       const call = pending.get(id);
       if (call === undefined) return;
       pending.delete(id);
-      report(events, { ...call, rpcId: id, enumKeys: enumKeysOf(call.tool) }, frame);
+      report(events, { ...call, rpcId: id }, frame);
     },
     pending: () => pending.size,
   };
 }
 
-interface Answered {
-  tool: string;
+interface Answered extends PendingCall {
   rpcId: string | number;
-  args: JsonValue | undefined;
-  enumKeys: ReadonlySet<string>;
 }
 
 function report(events: WireEvents, call: Answered, frame: Fields): void {
@@ -117,8 +115,7 @@ function report(events: WireEvents, call: Answered, frame: Fields): void {
     const rest = text.startsWith(`${prefix}${tool}: `) ? text.slice(prefix.length + tool.length + 2) : undefined;
     if (rest === undefined) continue;
     const event: ArgumentsRejected = { tool, rpcId, ...splitPath(rest) };
-    const args = summarizeArgs(call.args, call.enumKeys);
-    if (args !== undefined) event.args = args;
+    if (call.args !== undefined) event.args = call.args;
     emit(event);
     return;
   }
