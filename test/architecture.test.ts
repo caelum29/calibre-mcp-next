@@ -38,7 +38,7 @@ function importsOf(file: SourceFile): string[] {
 
 // ── layers ──────────────────────────────────────────────────────────────────────────
 
-type Layer = "domain" | "app" | "tools" | "adapters" | "root" | "entry" | "infra";
+type Layer = "domain" | "app" | "tools" | "adapters" | "root" | "entry";
 
 /** Where every src module lives. A file that matches nothing has no home: that is a failure. */
 const LAYER_OF: [RegExp, Layer][] = [
@@ -48,7 +48,6 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/adapters\//, "adapters"],
   [/^src\/(?:app|calibre-core|read)\.module\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
-  [/^src\/logging\.ts$/, "infra"],
 ];
 
 function layerOf(path: string): Layer | undefined {
@@ -80,19 +79,15 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
     fix: "adapters/ implement ports from src/app/ports.ts and must not reach into tools/ or the framework.",
   },
   root: {
-    layers: ["domain", "app", "tools", "adapters", "infra", "root"],
+    layers: ["domain", "app", "tools", "adapters", "root"],
     packages: /^(?:@nestjs\/common|@nestjs\/core|@nestjs\/mcp)$/,
     fix: "The *.module.ts files bind adapters to tokens and list providers; keep other logic in the layers.",
   },
   entry: {
-    layers: ["root", "infra"],
+    // adapters: main.ts installs the JSON-lines log adapter as Nest's logger before Nest starts (ADR-0020).
+    layers: ["root", "adapters"],
     packages: /^(?:@nestjs\/core|@nestjs\/mcp)$/,
-    fix: "main.ts only boots the application context and serves stdio; put wiring in src/app.module.ts.",
-  },
-  infra: {
-    layers: [],
-    packages: /^(?:@nestjs\/common|@nestjs\/mcp)$/,
-    fix: "logging.ts only builds the stderr logger.",
+    fix: "main.ts only installs the log adapter, boots the application context and serves stdio; put wiring in src/app.module.ts.",
   },
 };
 
@@ -156,7 +151,9 @@ function sliceViolations(files: readonly SourceFile[]): string[] {
 function stdoutViolations(files: readonly SourceFile[]): string[] {
   return files.flatMap((f) =>
     /\bprocess\.stdout\b/.test(stripComments(f.source))
-      ? [`${f.path}: writes to process.stdout. Log through src/logging.ts (stderr).`]
+      ? [
+          `${f.path}: writes to process.stdout. Log with Nest's new Logger(context): src/adapters/jsonl-log.ts writes it to stderr.`,
+        ]
       : [],
   );
 }

@@ -23,7 +23,7 @@ export interface LogRecord {
   tool?: string;
   call?: string;
   /** Event fields; bounded on write, so any object (Errors included) is safe here. */
-  meta?: object;
+  meta?: object | undefined;
 }
 
 /** Parse CALIBRE_MCP_LOG_LEVEL tolerantly; anything unknown falls back to info. */

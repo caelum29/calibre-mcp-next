@@ -1,0 +1,117 @@
+// JSON-lines log adapter (ADR-0020): every line the server writes goes to stderr as one Server log
+// record, prefixed `[calibre-mcp] ` so it can be found in Claude Desktop's host log, which mixes every
+// MCP server. main.ts installs it as Nest's logger, so Nest's own lines and `new Logger(context)`
+// lines share the record. stdout stays the JSON-RPC stream.
+import { homedir } from "node:os";
+import { formatRecord, levelEnabled, parseLevel, type LogLevel } from "../domain/log-record.js";
+
+const PREFIX = "[calibre-mcp] ";
+// ConsoleLogger's own test for "this string argument is a stack trace".
+const STACK_FORMAT = /^(.)+\n\s+at .+:\d+:\d+/;
+
+type NestMethod = (message: unknown, ...params: unknown[]) => void;
+
+/** The logger Nest calls: the methods of its LoggerService, structurally (adapters stay free of Nest). */
+export interface JsonlLog {
+  log: NestMethod;
+  error: NestMethod;
+  warn: NestMethod;
+  debug: NestMethod;
+  verbose: NestMethod;
+  fatal: NestMethod;
+}
+
+/** What the adapter writes with: injected so tests own stderr and the clock. */
+export interface JsonlLogDeps {
+  /** Receives one finished line, newline included. */
+  write: (line: string) => void;
+  now: () => Date;
+  pid: number;
+  /** Written as `~` wherever it appears. */
+  home: string;
+  /** Raw CALIBRE_MCP_LOG_LEVEL; anything unknown reads as info. */
+  logLevel: string | undefined;
+}
+
+/** Build the adapter over injected I/O. */
+export function createJsonlLog(deps: JsonlLogDeps): JsonlLog {
+  const min = parseLevel(deps.logLevel);
+  const emit =
+    (lvl: LogLevel, withStack = false): NestMethod =>
+    (message, ...params) => {
+      if (!levelEnabled(lvl, min)) return;
+      const { msg, meta } = nestLine(message, params, withStack);
+      const line = formatRecord({ ts: deps.now().toISOString(), lvl, msg, pid: deps.pid, meta }, deps.home);
+      deps.write(`${PREFIX}${line}\n`);
+    };
+  return {
+    log: emit("info"),
+    error: emit("error", true),
+    warn: emit("warn"),
+    debug: emit("debug"),
+    verbose: emit("debug"),
+    fatal: emit("error", true),
+  };
+}
+
+/** The process's own logger: stderr, the wall clock, and the level from the environment. */
+export function processLog(env: NodeJS.ProcessEnv): JsonlLog {
+  return createJsonlLog({
+    write: (line) => void process.stderr.write(line),
+    now: () => new Date(),
+    pid: process.pid,
+    home: homedir(),
+    logLevel: env["CALIBRE_MCP_LOG_LEVEL"],
+  });
+}
+
+/** What a Nest call carries besides its message; bounded by formatRecord on write. */
+interface NestMeta {
+  context?: string;
+  stack?: string;
+  params?: unknown[];
+  err?: Error;
+  value?: unknown;
+}
+
+interface NestLine {
+  msg: string;
+  meta: NestMeta | undefined;
+}
+
+/**
+ * Read Nest's call convention: a trailing string is the context, and for error and fatal the
+ * argument before it is the stack (or undefined), as ConsoleLogger reads them.
+ */
+function nestLine(message: unknown, params: readonly unknown[], withStack: boolean): NestLine {
+  const rest = [...params];
+  const meta: NestMeta = {};
+  const last = rest.at(-1);
+  if (typeof last === "string" && !(withStack && rest.length === 1 && STACK_FORMAT.test(last))) {
+    meta.context = last;
+    rest.pop();
+  }
+  const stack = rest.at(-1);
+  if (
+    withStack &&
+    rest.length > 0 &&
+    (stack === undefined || (typeof stack === "string" && STACK_FORMAT.test(stack)))
+  ) {
+    rest.pop();
+    if (typeof stack === "string") meta.stack = stack;
+  }
+  if (rest.length > 0) meta.params = rest;
+  const msg = messageText(message, meta);
+  return { msg, meta: Object.keys(meta).length > 0 ? meta : undefined };
+}
+
+// A string message is the event text; anything else goes into meta so `msg` stays a string.
+function messageText(message: unknown, meta: NestMeta): string {
+  if (typeof message === "string") return message;
+  if (message instanceof Error) {
+    meta.err = message;
+    return message.message;
+  }
+  meta.value = message;
+  return "(value)";
+}
