@@ -11,7 +11,7 @@ describe("entity builders", () => {
 
   it("override any field and keep the rest", () => {
     const book = aBook({ title: "Pride and Prejudice", formats: ["EPUB", "PDF"] });
-    expect(book).toMatchObject({ title: "Pride and Prejudice", formats: ["EPUB", "PDF"], hasCover: true });
+    expect(book).toMatchObject({ title: "Pride and Prejudice", formats: ["EPUB", "PDF"], customFields: [] });
   });
 
   it("never share arrays or objects between Books", () => {

@@ -234,3 +234,76 @@ describe("bookSummaries", () => {
     },
   );
 });
+
+const column = (name: string, datatype: string, value: unknown) => ({ name, datatype, "#value#": value });
+
+describe("book", () => {
+  const minimal = {
+    title: "A",
+    uuid: "u",
+    authors: ["B"],
+    formats: ["azw3"],
+    last_modified: "2026-01-01T00:00:00+00:00",
+  };
+
+  it("reads a Book with only the Fields every Book has, and a year-101 date as no date", async () => {
+    const body = JSON.stringify({ ...minimal, pubdate: "0101-01-01T00:00:00+00:00", rating: null, tags: null });
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).book("My Books", 7);
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        id: 7,
+        uuid: "u",
+        title: "A",
+        authors: ["B"],
+        formats: ["AZW3"],
+        tags: [],
+        rating: 0,
+        identifiers: {},
+        languages: [],
+        lastModified: "2026-01-01T00:00:00+00:00",
+        customFields: [],
+      },
+    });
+    expect(server.requests.map((r) => r.target)).toEqual(["/ajax/book/7/My%20Books"]);
+  });
+
+  it("keeps each custom column's value as Calibre gives it: a list, a number, a yes/no", async () => {
+    const userMetadata = {
+      "#genre": column("Genre", "text", ["Crime", "Classic"]),
+      "#pages": column("Pages", "int", 236),
+      "#read": column("Read", "bool", false),
+    };
+    const server = await replay({
+      intercept: () => ({ body: JSON.stringify({ ...minimal, user_metadata: userMetadata }) }),
+    });
+    const result = await createContentServer(settings(server.url)).book("test-library", 7);
+    expect(result.ok && result.value?.customFields).toEqual([
+      { key: "#genre", name: "Genre", datatype: "text", value: ["Crime", "Classic"] },
+      { key: "#pages", name: "Pages", datatype: "int", value: 236 },
+      { key: "#read", name: "Read", datatype: "bool", value: false },
+    ]);
+  });
+
+  it("calls any other 404 bad_response, not a missing Book", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "No library with id: nolib" }) });
+    const result = await createContentServer(settings(server.url)).book("nolib", 3);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 404 } });
+  });
+
+  it.each([
+    { ...minimal, title: 1 },
+    { ...minimal, formats: "epub" },
+    { ...minimal, rating: "5" },
+    { ...minimal, series: 3 },
+    { ...minimal, identifiers: { isbn: 1 } },
+    { ...minimal, user_metadata: { "#x": { name: "X", datatype: "text", "#value#": { nested: true } } } },
+    { ...minimal, user_metadata: { "#x": "X" } },
+    ["not", "a", "book"],
+  ])("calls metadata it cannot read bad_response: %j", async (json) => {
+    const server = await replay({ intercept: () => ({ body: JSON.stringify(json) }) });
+    const result = await createContentServer(settings(server.url)).book("test-library", 7);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+  });
+});

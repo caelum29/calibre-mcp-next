@@ -47,6 +47,35 @@ const pythonShelf = () => {
   });
 };
 
+/** My_Books holds one Book with every Field set, two Formats and two custom columns. */
+const detailedBook = aBook({
+  id: 42,
+  uuid: "0d6f0a3e-8a0e-4c1b-9a37-1f2e3d4c5b6a",
+  title: "Fluent Python",
+  authors: ["Luciano Ramalho"],
+  formats: ["EPUB", "PDF"],
+  series: { name: "Python in depth", index: 2.5 },
+  tags: ["python", "programming"],
+  rating: 4.5,
+  comments: "<p>About Python</p>",
+  identifiers: { isbn: "9781492056355", google: "abc" },
+  languages: ["eng", "ukr"],
+  publisher: "O'Reilly",
+  published: "2022-04-01T00:00:00+00:00",
+  customFields: [
+    { key: "#shelf", name: "Shelf", datatype: "text", value: "Desk" },
+    { key: "#pages", name: "Pages", datatype: "int", value: 1012 },
+    { key: "#genres", name: "Genres", datatype: "text", value: ["Programming", "Reference"] },
+  ],
+});
+
+const oneBookShelf = () =>
+  new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: [detailedBook] },
+    matches: { [myBooks.id]: { [`uuid:"=${detailedBook.uuid}"`]: [42] } },
+  });
+
 export const SCENARIOS: Scenario[] = [
   { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries },
   {
@@ -76,4 +105,9 @@ export const SCENARIOS: Scenario[] = [
   { title: "no match", tool: "calibre_find_books", args: { query: "title:nothing" }, server: pythonShelf },
   { title: "unknown Library", tool: "calibre_find_books", args: { library: "Nope" }, server: pythonShelf },
   { title: "Content Server unreachable", tool: "calibre_find_books", args: {}, server: unreachable },
+  { title: "every Field set", tool: "calibre_get_book", args: { id: 42 }, server: oneBookShelf },
+  { title: "by uuid", tool: "calibre_get_book", args: { id: `uuid:${detailedBook.uuid}` }, server: oneBookShelf },
+  { title: "unknown id", tool: "calibre_get_book", args: { id: 9999 }, server: oneBookShelf },
+  { title: "unknown Library", tool: "calibre_get_book", args: { id: 42, library: "Nope" }, server: oneBookShelf },
+  { title: "Content Server unreachable", tool: "calibre_get_book", args: { id: 42 }, server: unreachable },
 ];

@@ -1,0 +1,54 @@
+// Use-case: every Field and Format of one Book, named by its numeric id or its uuid. A uuid is
+// looked up with a Calibre search first. Domain + ports only.
+import { bookFields, webUiLink, type BookDetails, type BookNotFound } from "../domain/book-details.js";
+import { parseBookRef, uuidQuery } from "../domain/book-ref.js";
+import type { ContentServerError } from "../domain/content-server-error.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
+import { err, ok, type Result } from "../domain/result.js";
+import type { ContentServer, ContentServerSettings } from "./ports.js";
+
+export interface GetBookPorts {
+  server: ContentServer;
+  settings: Pick<ContentServerSettings, "serverUrl">;
+}
+
+export interface GetBookRequest {
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  id: number | string;
+  /** Library ID or display name; omitted = the default one. */
+  library?: string | undefined;
+}
+
+export type GetBookError = ContentServerError | LibraryNotFound | BookNotFound;
+
+export async function getBook(
+  ports: GetBookPorts,
+  request: GetBookRequest,
+): Promise<Result<BookDetails, GetBookError>> {
+  const info = await ports.server.libraryInfo();
+  if (!info.ok) return info;
+  const library = chooseLibrary(info.value, request.library);
+  if (!library.ok) return library;
+  const libraryId = library.value;
+  const notFound = err<BookNotFound>({ code: "book_not_found", id: String(request.id), libraryId });
+  const id = await numericId(ports.server, libraryId, request.id);
+  if (!id.ok) return id;
+  if (id.value === undefined) return notFound;
+  const book = await ports.server.book(libraryId, id.value);
+  if (!book.ok) return book;
+  if (!book.value) return notFound;
+  const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
+  return ok({ libraryId, link, book: bookFields(book.value) });
+}
+
+/** The numeric book id the call means; undefined when it names no Book of the Library. */
+async function numericId(
+  server: ContentServer,
+  libraryId: string,
+  id: number | string,
+): Promise<Result<number | undefined, ContentServerError>> {
+  const ref = parseBookRef(id);
+  if (ref?.kind !== "uuid") return ok(ref?.id);
+  const page = await server.search(libraryId, uuidQuery(ref.uuid), { offset: 0, limit: 1 });
+  return page.ok ? ok(page.value.bookIds[0]) : page;
+}

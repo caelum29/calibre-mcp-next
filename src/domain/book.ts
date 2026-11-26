@@ -1,23 +1,43 @@
-// A Book as the Read slice's tools describe it: the metadata of one entry in a Library.
-// Grows with the Read tickets that map more of `/ajax/book`; later tickets extend this type.
+// A Book as the Read slice's tools describe it: the metadata of one entry in a Library, as
+// `/ajax/book` gives it. Later tickets extend this type.
+
+/** What a custom column holds for one Book: Calibre's own JSON value, null when empty. */
+export type FieldValue = string | number | boolean | string[] | null;
+
+/** One custom-column Field of a Book (`#shelf`). The set of them differs between Libraries. */
+export interface CustomField {
+  /** Lookup name with its `#`, as search expressions write it. */
+  key: string;
+  /** Column heading as Calibre shows it. */
+  name: string;
+  /** Calibre's datatype (`text`, `int`, `bool`, `comments`, …). */
+  datatype: string;
+  value: FieldValue;
+}
 
 export interface Book {
   /** Numeric book id within its Library. */
   id: number;
+  uuid: string;
   title: string;
   authors: string[];
   /** Formats in upper case (`EPUB`, `PDF`). */
   formats: string[];
   series?: { name: string; index: number };
   tags: string[];
-  /** Stars, 0 to 5; 0 when unrated. */
+  /** Stars, 0 to 5 in half steps; 0 when unrated. */
   rating: number;
+  /** Calibre's comments: HTML, untrusted (it comes from the web and from files). */
   comments?: string;
   identifiers: Record<string, string>;
   languages: string[];
-  hasCover: boolean;
+  publisher?: string;
+  /** Publication date as Calibre gives it (ISO timestamp); absent when Calibre has none. */
+  published?: string;
   /** ISO timestamp of the last change; the text cache is keyed by it (ADR-0019). */
   lastModified: string;
+  /** Custom-column Fields, in Calibre's column order. */
+  customFields: CustomField[];
 }
 
 /** What a list of Books shows of each: enough to name it and to ask for it by id. */

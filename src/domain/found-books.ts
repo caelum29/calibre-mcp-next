@@ -1,6 +1,7 @@
 // One page of a Book search, as `calibre_find_books` reports it. Pure: the use-case in
 // app/find-books.ts gathers the facts. Types, not interfaces: this is the tool's structuredContent.
 import type { BookSummary } from "./book.js";
+import { oneLine } from "./one-line.js";
 
 export type FoundBooks = {
   libraryId: string;
@@ -35,12 +36,6 @@ const MAX_TITLE_CHARS = 150;
 const MAX_AUTHORS_CHARS = 100;
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
-
-/**
- * Metadata is untrusted (it comes from the web and from file names), so a value stays on the line
- * of its label: control and line-separator characters become spaces.
- */
-const oneLine = (value: string): string => value.replaceAll(/[\p{Cc}\u2028\u2029]+/gu, " ").trim();
 
 const cut = (value: string, max: number): string => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
 

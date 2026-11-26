@@ -32,6 +32,8 @@ const OPEN_TARGETS: string[] = [
   `/ajax/books/${LIBRARY}?ids=3,10`,
   `/ajax/books/${LIBRARY}?ids=${BOOK_IDS.join(",")}`,
   ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),
+  // calibre_get_book (#18): a Book found by its uuid (Book 3).
+  `/ajax/search/${LIBRARY}?query=${q('uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"')}&num=1`,
   `/ajax/book/99/${LIBRARY}`,
   "/ajax/search/nolib?num=1",
   "/ajax/search/nolib?num=0",

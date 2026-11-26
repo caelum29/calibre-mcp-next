@@ -76,5 +76,48 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       const result = await (await makeServer()).search("nolib", "", { offset: 0, limit: 1 });
       expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 404 } });
     });
+
+    it("gives every Field and Format of one Book, its custom columns included", async () => {
+      const result = await (await makeServer()).book("test-library", 3);
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          id: 3,
+          uuid: "7daa1264-a587-4de8-9f94-0939b63d9890",
+          title: "The Adventures of Sherlock Holmes",
+          authors: ["Arthur Conan Doyle"],
+          formats: ["EPUB"],
+          series: { name: "Sherlock Holmes", index: 1 },
+          tags: ["Fiction", "Detective", "Short stories", "Classic"],
+          rating: 5,
+          comments:
+            "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
+          identifiers: { gutenberg: "1661" },
+          languages: ["eng"],
+          published: "1892-10-14T00:00:00+00:00",
+          lastModified: "2026-11-26T07:50:17+00:00",
+          customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
+        },
+      });
+    });
+
+    it("gives every Format of a Book in upper case, and leaves out what Calibre has not set", async () => {
+      const result = await (await makeServer()).book("test-library", 8);
+      expect(result).toMatchObject({
+        ok: true,
+        value: { formats: ["EPUB", "PDF"], identifiers: { isbn: "9780141439518", gutenberg: "1342" } },
+      });
+      const none = await (await makeServer()).book("test-library", 9);
+      expect(none.ok && none.value).not.toHaveProperty("published");
+      expect(none.ok && none.value).not.toHaveProperty("series");
+      expect(none.ok && none.value).not.toHaveProperty("publisher");
+      expect(none.ok && none.value?.customFields).toEqual([
+        { key: "#shelf", name: "Shelf", datatype: "text", value: null },
+      ]);
+    });
+
+    it("answers an id no Book has with no Book, not a failure", async () => {
+      expect(await (await makeServer()).book("test-library", 99)).toEqual({ ok: true, value: undefined });
+    });
   });
 }
