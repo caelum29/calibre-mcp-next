@@ -11,7 +11,7 @@ export default defineConfig({
       exclude: ["src/main.ts"],
       reporter: ["text-summary"],
       // Ratchet: raise as coverage grows, never lower to land a change.
-      thresholds: { statements: 96, branches: 88, functions: 95, lines: 96 },
+      thresholds: { statements: 97, branches: 92, functions: 96, lines: 97 },
     },
   },
 });
