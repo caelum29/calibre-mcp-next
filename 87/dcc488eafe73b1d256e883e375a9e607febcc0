@@ -1,0 +1,30 @@
+src/domain/log-record.ts
+  s_5617999a1d389a::t_d1715bd8bbc116 10-13
+src/adapters/log-file.ts
+  s_5617999a1d389a::t_d1715bd8bbc116 66
+src/adapters/jsonl-log.ts
+  s_5617999a1d389a::t_05180c19db557a 85-86,101-102
+test/calibre-core-module.test.ts
+  s_5617999a1d389a::t_05180c19db557a 5-6,13-21,23-26
+test/e2e/stdio.test.ts
+  s_5617999a1d389a::t_05180c19db557a 105
+  s_5617999a1d389a::t_2959f3a4c8b2f7 101-103
+test/adapters/log-file.test.ts
+  s_5617999a1d389a::t_2959f3a4c8b2f7 114-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "87dcc488eafe73b1d256e883e375a9e607febcc0",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
