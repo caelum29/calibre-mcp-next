@@ -1,0 +1,80 @@
+// The Read cursor (#21): an opaque token for the next window of one Book text, bound to its
+// Library, Book, Format and text length. Restates the Old server's content-cursor tests
+// (round trip, garbage, negative offset, missing id, older versions refused) for the new shape.
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../../src/domain/read-cursor.js";
+import { encodeSearchCursor } from "../../src/domain/search-cursor.js";
+
+const position: ReadPosition = { libraryId: "My Books", bookId: 658, format: "pdf", textLength: 10_000, offset: 8000 };
+
+const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
+const payload = z.record(z.string(), z.union([z.string(), z.number()]));
+const payloadOf = (token: string): z.infer<typeof payload> =>
+  payload.parse(JSON.parse(Buffer.from(token, "base64url").toString("utf8")));
+
+describe("Read cursor", () => {
+  it("round-trips a position", () => {
+    expect(decodeReadCursor(encodeReadCursor(position))).toEqual(position);
+  });
+
+  it("is URL-safe, so a client cannot mangle it in transit", () => {
+    expect(encodeReadCursor({ ...position, libraryId: "Мої книги ??>>" })).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
+
+  it.each(["", "not-a-cursor", "!!!", b64(null), b64([1, 2]), b64("x")])("refuses garbage: %j", (token) => {
+    expect(decodeReadCursor(token)).toBeUndefined();
+  });
+
+  it("refuses a search Cursor: it names no Book", () => {
+    expect(decodeReadCursor(encodeSearchCursor({ libraryId: "My Books", query: "", offset: 20 }))).toBeUndefined();
+  });
+
+  it("refuses the Old server's content cursor, whose offsets count into other text", () => {
+    expect(decodeReadCursor(b64({ v: 3, offset: 8000, id: 658, format: "pdf" }))).toBeUndefined();
+    expect(decodeReadCursor(b64({ offset: 8000, id: 658, format: "pdf" }))).toBeUndefined();
+  });
+
+  it("refuses a token whose fields were edited after it was issued", () => {
+    const payload = payloadOf(encodeReadCursor(position));
+    const edited = Object.fromEntries(
+      Object.entries(payload).map(([k, v]) => [k, typeof v === "number" && v === 8000 ? 8001 : v]),
+    );
+    expect(edited).not.toEqual(payload);
+    expect(decodeReadCursor(b64(edited))).toBeUndefined();
+  });
+
+  it("refuses a negative offset, an offset past the text, and a missing book id", () => {
+    const fields = payloadOf(encodeReadCursor(position));
+    const without = (key: string) => b64(Object.fromEntries(Object.entries(fields).filter(([k]) => k !== key)));
+    expect(decodeReadCursor(encodeReadCursor({ ...position, offset: -1 }))).toBeUndefined();
+    expect(decodeReadCursor(encodeReadCursor({ ...position, offset: 10_001 }))).toBeUndefined();
+    for (const key of Object.keys(fields)) expect(decodeReadCursor(without(key))).toBeUndefined();
+  });
+
+  it("decodes to the position it was made from, for any Library, Book, Format and offset", () => {
+    fc.assert(
+      fc.property(
+        fc.record({
+          libraryId: fc.string({ unit: "grapheme" }),
+          bookId: fc.nat(),
+          format: fc.string({ unit: "grapheme", minLength: 1 }),
+          span: fc.nat({ max: 50_000_000 }).chain((n) => fc.tuple(fc.constant(n), fc.nat({ max: n }))),
+        }),
+        ({ libraryId, bookId, format, span: [textLength, offset] }) => {
+          const p = { libraryId, bookId, format, textLength, offset };
+          expect(decodeReadCursor(encodeReadCursor(p))).toEqual(p);
+        },
+      ),
+    );
+  });
+
+  it("refuses rather than throws on any other string", () => {
+    fc.assert(
+      fc.property(fc.string(), (token) => {
+        expect(() => decodeReadCursor(token)).not.toThrow();
+      }),
+    );
+  });
+});

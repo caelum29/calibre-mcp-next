@@ -4,6 +4,7 @@ import type { Settings } from "../../src/app/ports.js";
 import { formatStatus } from "../../src/domain/status.js";
 import { aLibrary, aLibraryInfo } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeServerLog } from "../fakes/fake-server-log.js";
 import { fakeRuntime } from "../helpers.js";
 
 function settings(over: Partial<Settings> = {}): Settings {
@@ -28,7 +29,7 @@ describe("status use-case", () => {
       ftsLibraryIds: [main.id],
     });
     const report = await getStatus(
-      { server, settings: settings({ writeEnabled: true }), runtime: fakeRuntime },
+      { server, settings: settings({ writeEnabled: true }), runtime: fakeRuntime, log: new FakeServerLog() },
       "modern",
     );
     expect(report).toMatchObject({
@@ -48,7 +49,10 @@ describe("status use-case", () => {
   it("answers normally when nothing listens: unreachable, with unknown version and Libraries", async () => {
     const server = new FakeContentServer({ url: "http://localhost:8080" });
     server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
-    const report = await getStatus({ server, settings: settings(), runtime: fakeRuntime }, "legacy");
+    const report = await getStatus(
+      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      "legacy",
+    );
     expect(report.contentServer).toMatchObject({ reachable: false, problem: { code: "unreachable", retryable: true } });
     expect(report.calibreVersion).toBe("unknown");
     expect(report.libraries).toBe("unknown");
@@ -61,7 +65,10 @@ describe("status use-case", () => {
   it("names the two login settings when the server asks for a login and none is set", async () => {
     const server = new FakeContentServer();
     server.failWith({ code: "login_required", retryable: false, url: "http://localhost:8080" });
-    const report = await getStatus({ server, settings: settings(), runtime: fakeRuntime }, "modern");
+    const report = await getStatus(
+      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      "modern",
+    );
     const text = formatStatus(report);
     expect(text).toContain("CALIBRE_MCP_USERNAME");
     expect(text).toContain("CALIBRE_MCP_PASSWORD");
@@ -72,7 +79,12 @@ describe("status use-case", () => {
     server.failWith({ code: "login_refused", retryable: false, url: "http://localhost:8080", username: "reader" });
     const text = formatStatus(
       await getStatus(
-        { server, settings: settings({ username: "reader", password: "hunter2" }), runtime: fakeRuntime },
+        {
+          server,
+          settings: settings({ username: "reader", password: "hunter2" }),
+          runtime: fakeRuntime,
+          log: new FakeServerLog(),
+        },
         "modern",
       ),
     );
@@ -91,7 +103,7 @@ describe("status use-case", () => {
     async (url, scheme, warns) => {
       const server = new FakeContentServer({ info: aLibraryInfo({ authScheme: scheme }) });
       const report = await getStatus(
-        { server, settings: settings({ serverUrl: url }), runtime: fakeRuntime },
+        { server, settings: settings({ serverUrl: url }), runtime: fakeRuntime, log: new FakeServerLog() },
         "modern",
       );
       expect(report.warnings.length > 0).toBe(warns);
@@ -102,7 +114,44 @@ describe("status use-case", () => {
   it("reports full-text search as unknown when that one call fails", async () => {
     const server = new FakeContentServer({ info: { libraries: [main], defaultLibraryId: main.id } });
     server.failFtsWith({ code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 1 });
-    const report = await getStatus({ server, settings: settings(), runtime: fakeRuntime }, "modern");
+    const report = await getStatus(
+      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      "modern",
+    );
     expect(report.libraries).toMatchObject([{ id: "Main_Books", fullTextSearch: "unknown" }]);
+  });
+});
+
+// #71: the Server log's snapshot reaches the status as it is; the use-case only reads it.
+describe("status use-case, Server log", () => {
+  it("copies the ServerLog snapshot: Recent errors, retries, log file, pid and uptime", async () => {
+    const now = new Date("2026-11-26T10:00:00.000Z");
+    const log = new FakeServerLog(() => now, {
+      pid: 77,
+      uptimeMs: 1234,
+      logFile: "/data/logs/calibre-mcp-2026-11-26.jsonl",
+    });
+    await log.withCall("calibre_find_books", async () =>
+      log.toolCallEnded({ durationMs: 3, isError: true, errorCode: "unreachable", args: { library: "Main_Books" } }),
+    );
+    log.contentServerRetry({ attempt: 1, retryable: true, path: "/ajax/library-info" });
+    const server = new FakeContentServer({ info: { libraries: [main], defaultLibraryId: main.id } });
+    const report = await getStatus({ server, settings: settings(), runtime: fakeRuntime, log }, "modern");
+    expect(report.serverLog).toEqual({
+      pid: 77,
+      uptimeMs: 1234,
+      logFile: "/data/logs/calibre-mcp-2026-11-26.jsonl",
+      contentServerRetries: { retries: 1, gaveUps: 0, lastAt: now.toISOString() },
+      recentErrors: [
+        {
+          tool: "calibre_find_books",
+          errorCode: "unreachable",
+          libraryId: "Main_Books",
+          count: 1,
+          firstAt: now.toISOString(),
+          lastAt: now.toISOString(),
+        },
+      ],
+    });
   });
 });

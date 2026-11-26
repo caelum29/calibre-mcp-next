@@ -11,7 +11,8 @@ import type { OffsetMap } from "../domain/normalise/offset-map.js";
 import type { DetectOptions } from "../domain/structure/chapters.js";
 import type { Result } from "../domain/result.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
-import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
+import type { ContentServerRetry } from "../domain/content-server-retry.js";
+import type { ServerSnapshot } from "../domain/recent-errors.js";
 import type { ToolCallRecord } from "../domain/tool-call.js";
 
 /** Facts about the running server process. */
@@ -224,8 +225,8 @@ export interface ServerLog {
   contentServerRetry(event: ContentServerRetry): void;
   /** `cs gave up`: the attempts or the deadline ran out. */
   contentServerGaveUp(event: ContentServerRetry): void;
-  /** This process's retries and give-ups so far. */
-  retryCounts(): RetryCounts;
+  /** What calibre_status shows about this process: Recent errors, retries, log file, pid, uptime. */
+  snapshot(): ServerSnapshot;
 }
 
 /** DI token for {@link ServerLog}. */

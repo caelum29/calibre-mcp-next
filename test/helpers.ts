@@ -13,6 +13,7 @@ import {
   SETTINGS,
   type ContentServer,
   type RuntimeInfo,
+  type ServerLog,
   type Settings,
 } from "../src/app/ports.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
@@ -45,13 +46,19 @@ export interface PortOverrides {
   logNow?: () => Date;
   /** A directory for the Server log's daily file; no file sink unless given. */
   logDir?: string;
+  /** Build the Content Server over the connection's ServerLog, as the composition root does; wins over `server`. */
+  serverWith?: (log: ServerLog) => ContentServer;
 }
 
 /** The fixed clock and home of the Server log a test reads through `logWriter`. */
 export const LOG_NOW = new Date("2026-11-26T16:09:45.000Z");
 export const LOG_HOME = "/Users/reader";
 
-function testLog(write: (line: string) => void, now: () => Date = () => LOG_NOW, logDir?: string): JsonlLog {
+function testLog(
+  write: (line: string) => void,
+  now: () => Date = () => LOG_NOW,
+  logDir?: string,
+): JsonlLog & ServerLog {
   const deps = { write, now, pid: 4242, home: LOG_HOME, logLevel: "debug" };
   return createJsonlLog(logDir === undefined ? deps : { ...deps, logDir });
 }
@@ -88,7 +95,7 @@ export async function connectStdio(
     .overrideProvider(SETTINGS)
     .useValue(ports.settings ?? fakeSettings)
     .overrideProvider(CONTENT_SERVER)
-    .useValue(ports.server ?? new FakeContentServer())
+    .useValue(ports.serverWith?.(log) ?? ports.server ?? new FakeContentServer())
     .setLogger(log)
     .compile();
   await moduleRef.init();

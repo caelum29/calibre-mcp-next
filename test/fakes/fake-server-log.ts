@@ -3,6 +3,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerLog } from "../../src/app/ports.js";
 import type { ContentServerRetry, RetryCounts } from "../../src/domain/content-server-retry.js";
+import { faultOf, recordFault, type RecentErrorGroup, type ServerSnapshot } from "../../src/domain/recent-errors.js";
 import type { ToolCallRecord } from "../../src/domain/tool-call.js";
 
 /** One `tool call` record as the fake received it. */
@@ -23,9 +24,17 @@ export class FakeServerLog implements ServerLog {
   /** Every `cs gave up` event, in order. */
   readonly gaveUps: ContentServerRetry[] = [];
   #lastAt: string | undefined;
+  #recentErrors: RecentErrorGroup[] = [];
 
-  /** `now` dates the last retry or give-up. */
-  constructor(private readonly now: () => Date = () => new Date()) {}
+  /** `now` dates events; `process` is what the snapshot reports about the process. */
+  constructor(
+    private readonly now: () => Date = () => new Date(),
+    private readonly process: Pick<ServerSnapshot, "pid" | "uptimeMs" | "logFile"> = {
+      pid: 1,
+      uptimeMs: 0,
+      logFile: null,
+    },
+  ) {}
 
   /** Run `fn` as one call, with its own scope. */
   withCall<T>(tool: string, fn: () => Promise<T>): Promise<T> {
@@ -37,6 +46,8 @@ export class FakeServerLog implements ServerLog {
   toolCallEnded(record: ToolCallRecord): void {
     const scope = this.#scope.getStore();
     this.ended.push({ tool: scope?.tool, call: scope?.call, record });
+    const fault = scope && faultOf(scope.tool, record, this.now().toISOString());
+    if (fault) this.#recentErrors = recordFault(this.#recentErrors, fault);
   }
 
   /** Keep the retry event. */
@@ -51,10 +62,10 @@ export class FakeServerLog implements ServerLog {
     this.#lastAt = this.now().toISOString();
   }
 
-  /** Counts derived from the kept events. */
-  retryCounts(): RetryCounts {
+  /** The snapshot, with counts derived from the kept events. */
+  snapshot(): ServerSnapshot {
     const counts: RetryCounts = { retries: this.retries.length, gaveUps: this.gaveUps.length };
     if (this.#lastAt !== undefined) counts.lastAt = this.#lastAt;
-    return counts;
+    return { ...this.process, contentServerRetries: counts, recentErrors: [...this.#recentErrors] };
   }
 }

@@ -138,6 +138,34 @@ describe("the broken-sink warning", () => {
   });
 });
 
+// #94 review: calibre_status shows the log file to the model; the home directory is written as ~ there too.
+describe("the log file in the snapshot", () => {
+  it("writes the home directory as ~, at a path boundary only", () => {
+    const home = tempDir();
+    const logs = path.join(home, "Library", "logs");
+    const log = createJsonlLog({
+      write: () => undefined,
+      now: () => FIXED,
+      pid: 7,
+      home,
+      logLevel: "debug",
+      logDir: logs,
+    });
+    expect(log.snapshot().logFile).toBe("~/Library/logs/calibre-mcp-2026-10-30.jsonl");
+    const sibling = `${home}x`;
+    dirs.push(sibling);
+    const other = createJsonlLog({
+      write: () => undefined,
+      now: () => FIXED,
+      pid: 7,
+      home,
+      logLevel: "debug",
+      logDir: sibling,
+    });
+    expect(other.snapshot().logFile).toBe(path.join(sibling, "calibre-mcp-2026-10-30.jsonl"));
+  });
+});
+
 describe("the README for agents", () => {
   it("is rewritten on start, with every ServerLog event, and marks meta.args.query as untrusted", () => {
     const logs = tempDir();
@@ -153,7 +181,7 @@ describe("the README for agents", () => {
     const { log } = setup(tempDir());
     const nest = new Set(["log", "error", "warn", "debug", "verbose", "fatal"]);
     // withCall scopes lines and writes none; reads write none either.
-    const silent = new Set(["withCall", "retryCounts"]);
+    const silent = new Set(["withCall", "snapshot"]);
     const writers = Object.keys(log).filter((k) => !nest.has(k) && !silent.has(k));
     expect(writers.toSorted((a, b) => a.localeCompare(b))).toEqual(
       Object.keys(SERVER_LOG_EVENTS).toSorted((a, b) => a.localeCompare(b)),

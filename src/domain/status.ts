@@ -4,6 +4,7 @@
 import type { ErrorCode } from "./error-codes.js";
 import type { AuthScheme } from "./library.js";
 import type { ProtocolEra } from "./protocol-era.js";
+import type { RecentErrorGroup, ServerSnapshot } from "./recent-errors.js";
 
 export type FullTextSearch = "enabled" | "disabled" | "unknown";
 
@@ -29,6 +30,8 @@ export type StatusReport = {
   writeGate: "on" | "off";
   /** Things the user should fix, each a full sentence. */
   warnings: string[];
+  /** This process as the Server log sees it: Recent errors, retries, log file, pid, uptime (ADR-0020). */
+  serverLog: ServerSnapshot;
 };
 
 function renderLibrary(library: LibraryStatus): string {
@@ -50,5 +53,25 @@ export function formatStatus(report: StatusReport): string {
     lines.push(`Libraries (${report.libraries.length}):`, ...report.libraries.map(renderLibrary));
   }
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
+  lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");
+}
+
+function renderServerLog(log: ServerSnapshot): string[] {
+  const retries = log.contentServerRetries;
+  const last = retries.lastAt === undefined ? "" : `, last at ${retries.lastAt}`;
+  const lines = [
+    `Process ${log.pid}, up ${Math.round(log.uptimeMs / 1000)} s. Log file: ${log.logFile ?? "none"}.`,
+    `Content Server retries: ${retries.retries}, give-ups: ${retries.gaveUps}${last}.`,
+  ];
+  if (log.recentErrors.length === 0) return [...lines, "No server errors since start."];
+  return [
+    ...lines,
+    `Recent errors (${log.recentErrors.length}), most recently seen first:`,
+    ...log.recentErrors.map(renderGroup),
+  ];
+}
+
+function renderGroup(g: RecentErrorGroup): string {
+  return `- ${g.tool} · ${g.errorCode} · ${g.libraryId ?? "no Library"} · count ${g.count}, first ${g.firstAt}, last ${g.lastAt}`;
 }

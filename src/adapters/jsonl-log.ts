@@ -14,11 +14,13 @@ import {
   formatRecord,
   levelEnabled,
   parseLevel,
+  redactHome,
   STRING_MAX,
   type LogLevel,
   type LogRecord,
 } from "../domain/log-record.js";
 import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
+import { faultOf, recordFault, type RecentErrorGroup } from "../domain/recent-errors.js";
 import { toolCallLevel, type ToolCallRecord } from "../domain/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
@@ -56,7 +58,7 @@ export const SERVER_LOG_EVENTS = {
   toolCallEnded: "tool call",
   contentServerRetry: "cs retry",
   contentServerGaveUp: "cs gave up",
-} as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "retryCounts">, string>;
+} as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "snapshot">, string>;
 
 // One sink per directory per process: main.ts's logger and the ServerLog provider are two instances,
 // and a broken directory must cost one warning, not one per instance.
@@ -81,7 +83,9 @@ interface LogEvent {
 /** Build the adapter over injected I/O. */
 export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   const min = parseLevel(deps.logLevel);
+  const started = deps.now().getTime();
   let file: LogFile | undefined;
+  let recentErrors: RecentErrorGroup[] = [];
   const write = ({ lvl, msg, client, meta }: LogEvent, always = false): void => {
     if (!always && !levelEnabled(lvl, min)) return;
     const at = deps.now();
@@ -126,11 +130,25 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     withCall: (tool, fn) => callScope.run({ tool, call: randomBytes(4).toString("hex") }, fn),
     toolCallEnded: (record: ToolCallRecord) => {
       const { client, ...meta } = record;
+      const scope = callScope.getStore();
+      // Only the interceptor ends calls, always inside withCall; without a scope there is no tool to group by.
+      const fault = scope && faultOf(scope.tool, record, deps.now().toISOString());
+      if (fault) recentErrors = recordFault(recentErrors, fault);
       write({ lvl: toolCallLevel(record), msg: SERVER_LOG_EVENTS.toolCallEnded, client, meta });
     },
     contentServerRetry: (event) => retryEvent("retry", event),
     contentServerGaveUp: (event) => retryEvent("gaveUp", event),
-    retryCounts: () => ({ ...counts }),
+    snapshot: () => {
+      const now = deps.now();
+      return {
+        pid: deps.pid,
+        uptimeMs: now.getTime() - started,
+        // The model reads this in calibre_status: the home directory is `~`, as in every log line.
+        logFile: redactPath(file?.pathAt(now) ?? null, deps.home),
+        contentServerRetries: { ...counts },
+        recentErrors: [...recentErrors],
+      };
+    },
     log: emit("info"),
     error: emit("error", true),
     warn: emit("warn"),
@@ -204,4 +222,8 @@ function messageText(message: unknown, meta: NestMeta): string {
   }
   meta.value = message;
   return "(value)";
+}
+
+function redactPath(file: string | null, home: string): string | null {
+  return file === null ? null : redactHome(file, home);
 }

@@ -15,13 +15,14 @@ export interface ContentServerRetry {
   libraryId?: string;
 }
 
+// A type alias: it travels as structuredContent in calibre_status.
 /** Retries and give-ups this process has seen, and when the last one happened. */
-export interface RetryCounts {
+export type RetryCounts = {
   retries: number;
   gaveUps: number;
   /** ISO time of the last retry or give-up; absent before the first. */
   lastAt?: string;
-}
+};
 
 // The Library sits in the path (`/ajax/search/<lib>`, `/ajax/book/<id>/<lib>`) or in `library_id=`.
 const LIBRARY_IN_PATH = /^\/(?:ajax\/(?:search|books|categories)|ajax\/book\/\d+|get\/[^/]+\/\d+)\/([^/?]+)/;

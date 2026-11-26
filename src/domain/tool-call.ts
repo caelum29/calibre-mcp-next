@@ -123,6 +123,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   invalid_query: false,
   library_not_found: false,
   invalid_cursor: false,
+  invalid_position: false,
   book_not_found: false,
   // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
   converter_missing: true,
@@ -145,7 +146,8 @@ const SERVER_FAULTS: ReadonlySet<string> = new Set(
   Object.entries(SERVER_FAULT).flatMap(([code, fault]) => (fault ? [code] : [])),
 );
 
-function isServerFault(code: string | undefined): boolean {
+/** A failure the model cannot fix by changing its call (GLOSSARY: Server fault); SERVER_FAULT decides. */
+export function isServerFault(code: string | undefined): boolean {
   return code !== undefined && SERVER_FAULTS.has(code);
 }
 
