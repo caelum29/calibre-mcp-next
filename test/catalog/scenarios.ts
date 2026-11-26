@@ -1,9 +1,10 @@
 // One or more calls per listed tool, over fakes, shared by the catalog-wide checks (channel parity,
 // read-only, the property over every tool). A new tool adds its scenarios here: the checks fail for
 // a listed tool that has none.
-import type { Settings } from "../../src/app/ports.js";
+import { BOOK_TEXT_SOURCE, type Settings } from "../../src/app/ports.js";
 import type { JsonObject } from "../../src/domain/json.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { fakeSettings } from "../helpers.js";
 
@@ -13,6 +14,8 @@ export interface Scenario {
   args: JsonObject;
   server: () => FakeContentServer;
   settings?: Settings;
+  /** Other ports' fakes by DI token, such as the Book text source of a tool that reads inside a Book. */
+  ports?: () => { token: symbol; value: object }[];
 }
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
@@ -93,6 +96,21 @@ const darcyShelf = () =>
     ftsIndexing: { left: 3, total: 120 },
   });
 
+/** Book 42 of My_Books has a 30,000-character PDF text. */
+const bookTexts = () => {
+  const texts = new FakeBookTextSource({
+    "My_Books/42": { pdf: "Fluent Python. ".repeat(2000) },
+  });
+  return [{ token: BOOK_TEXT_SOURCE, value: texts }];
+};
+
+/** Every Book text fails: the PDF is encrypted. */
+const lockedText = () => {
+  const texts = new FakeBookTextSource({});
+  texts.failWith({ code: "file_encrypted", retryable: false, format: "pdf" });
+  return [{ token: BOOK_TEXT_SOURCE, value: texts }];
+};
+
 export const SCENARIOS: Scenario[] = [
   { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries },
   {
@@ -147,4 +165,21 @@ export const SCENARIOS: Scenario[] = [
     args: { query: "darcy" },
     server: unreachable,
   },
+  { title: "first window", tool: "calibre_read_book", args: { id: 42 }, server: twoLibraries, ports: bookTexts },
+  {
+    title: "from an offset, last window",
+    tool: "calibre_read_book",
+    args: { id: 42, offset: 25_000, maxChars: 8000 },
+    server: twoLibraries,
+    ports: bookTexts,
+  },
+  { title: "unknown id", tool: "calibre_read_book", args: { id: 9999 }, server: twoLibraries, ports: bookTexts },
+  {
+    title: "hand-made cursor",
+    tool: "calibre_read_book",
+    args: { id: 42, cursor: "x" },
+    server: twoLibraries,
+    ports: bookTexts,
+  },
+  { title: "encrypted Format", tool: "calibre_read_book", args: { id: 42 }, server: twoLibraries, ports: lockedText },
 ];
