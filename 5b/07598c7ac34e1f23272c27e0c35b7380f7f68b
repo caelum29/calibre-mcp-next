@@ -1,0 +1,20 @@
+test/catalog/input-coercion.test.ts
+  s_219db0920ddde2::t_349e41ad235b5d 1-30,39-45,47-141,145-146
+  s_219db0920ddde2::t_e3d785495276bd 31-38,46,142-144
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5b07598c7ac34e1f23272c27e0c35b7380f7f68b",
+  "prompts": {},
+  "sessions": {
+    "s_219db0920ddde2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b5e6b18-a792-4162-b345-4c8ce895d3e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
