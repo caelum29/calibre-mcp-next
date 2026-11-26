@@ -27,7 +27,7 @@ describe.each([
   it("lists the registry's tools in registry order", async () => {
     const client = await connect(mode);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["calibre_status", "calibre_list_libraries"]);
+    expect(tools.map((t) => t.name)).toEqual(["calibre_status", "calibre_list_libraries", "calibre_find_books"]);
   });
 
   it("advertises calibre_status's output schema and read-only hints", async () => {

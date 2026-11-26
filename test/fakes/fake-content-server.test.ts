@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
-import { aLibrary } from "./builders.js";
+import { aBook, aLibrary } from "./builders.js";
 import { FakeContentServer } from "./fake-content-server.js";
+
+/** The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. */
+const TEST_LIBRARY_BOOKS = [
+  aBook({ id: 3, title: "The Adventures of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
+  aBook({ id: 11, title: "Alice's Adventures in Wonderland", authors: ["Lewis Carroll"] }),
+  aBook({ id: 7, title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas", authors: ["Charles Dickens"] }),
+  aBook({ id: 4, title: "The Federalist Papers", authors: ["Alexander Hamilton", "John Jay", "James Madison"] }),
+  aBook({ id: 10, title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
+  aBook({ id: 8, title: "Pride and Prejudice", authors: ["Jane Austen"] }),
+  aBook({ id: 9, title: "The Time Machine", authors: ["H. G. Wells"] }),
+  aBook({ id: 5, title: "Красавице, которая нюхала табак", authors: ["Александр Пушкин"] }),
+];
 
 /** The Test library as the fake knows it: one Library of 8 Books, FTS on, Calibre 9.19.0. */
 function testLibraryFake(): FakeContentServer {
@@ -10,6 +22,10 @@ function testLibraryFake(): FakeContentServer {
     info: { libraries: [library], defaultLibraryId: library.id },
     ftsLibraryIds: [library.id],
     bookCounts: { [library.id]: 8 },
+    books: { [library.id]: TEST_LIBRARY_BOOKS },
+    matches: {
+      [library.id]: { "tags:detective": [3, 10], 'series:"=Sherlock Holmes"': [3, 10], "title:nosuchbook": [] },
+    },
   });
 }
 

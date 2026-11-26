@@ -51,7 +51,7 @@ describe("the shipped catalog", () => {
   it("marks the tools most sessions need as always loaded", async () => {
     const tools = await listTools(false);
     const always = tools.filter((t) => t._meta?.["anthropic/alwaysLoad"] === true).map((t) => t.name);
-    expect(always).toEqual(["calibre_status", "calibre_list_libraries"]);
+    expect(always).toEqual(["calibre_status", "calibre_list_libraries", "calibre_find_books"]);
   });
 });
 

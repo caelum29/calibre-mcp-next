@@ -11,7 +11,9 @@ export type ContentServerError =
   | { code: Code<"timeout">; retryable: true; url: string; attempts: number }
   | { code: Code<"unreachable">; retryable: true; url: string }
   | { code: Code<"server_error">; retryable: true; url: string; status: number }
-  | { code: Code<"bad_response">; retryable: false; url: string; status: number };
+  | { code: Code<"bad_response">; retryable: false; url: string; status: number }
+  /** `reason` is Calibre's own explanation, shortened. */
+  | { code: Code<"invalid_query">; retryable: false; url: string; query: string; reason: string };
 
 /** What the model reads when a Content Server call failed: the cause and the next step. */
 export function describeContentServerError(error: ContentServerError): string {
@@ -28,5 +30,7 @@ export function describeContentServerError(error: ContentServerError): string {
       return `The Content Server at ${error.url} answered HTTP ${error.status}. Try again in a moment.`;
     case "bad_response":
       return `The Content Server at ${error.url} answered something unexpected (HTTP ${error.status}). Check that CALIBRE_MCP_SERVER_URL points at a Calibre Content Server.`;
+    case "invalid_query":
+      return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
   }
 }

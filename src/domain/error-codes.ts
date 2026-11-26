@@ -13,4 +13,10 @@ export type ErrorCode =
   /** The Content Server answered 5xx, after the allowed retries. Retryable. */
   | "server_error"
   /** The Content Server answered something this server cannot read (unexpected status or body). */
-  | "bad_response";
+  | "bad_response"
+  /** Calibre could not parse the search expression (HTTP 400 from a search). Fix the expression. */
+  | "invalid_query"
+  /** The call names a Library the Content Server does not serve, or none when there is no default. */
+  | "unknown_library"
+  /** A cursor this server did not issue, or one that continues a different search. */
+  | "invalid_cursor";

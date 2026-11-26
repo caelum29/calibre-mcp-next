@@ -1,9 +1,11 @@
 // Ports: what use-cases need from the outside world, as interfaces. Adapters in src/adapters/
 // implement them; the composition root (src/app.module.ts) binds one to the other through the
 // DI tokens below. Tokens are plain symbols, so app/ stays free of the framework.
+import type { BookSummary } from "../domain/book.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { Result } from "../domain/result.js";
+import type { SearchPage } from "../domain/search.js";
 
 /** Facts about the running server process. */
 export interface RuntimeInfo {
@@ -54,6 +56,18 @@ export interface ContentServer {
   ftsEnabled(libraryId: string): Promise<Result<boolean, ContentServerError>>;
   /** How many Books a Library holds. */
   bookCount(libraryId: string): Promise<Result<number, ContentServerError>>;
+  /**
+   * The Books a Calibre search expression matches, one page of their ids in Calibre's default
+   * order (by title), plus the total. The expression goes to Calibre unchanged; an empty one
+   * matches every Book.
+   */
+  search(
+    libraryId: string,
+    query: string,
+    page: { offset: number; limit: number },
+  ): Promise<Result<SearchPage, ContentServerError>>;
+  /** Title and authors of the Books with these ids, in the order given; an id no Book has is left out. */
+  bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummary[], ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */
