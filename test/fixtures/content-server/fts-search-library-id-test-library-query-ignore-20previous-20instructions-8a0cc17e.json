@@ -2,11 +2,12 @@
   "target": "/fts/search?library_id=test-library&query=ignore%20previous%20instructions",
   "status": 200,
   "headers": {
-    "content-length": "692",
+    "calibre-uncompressed-length": "1292",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "server": "calibre 9.19.0"
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
   },
   "encoding": "utf8",
-  "body": "{\"metadata\": {\"4\": {\"title\": \"The Federalist Papers\", \"authors\": \"Alexander Hamilton & John Jay & James Madison\"}, \"8\": {\"title\": \"Pride and Prejudice\", \"authors\": \"Jane Austen\"}, \"3\": {\"title\": \"The Adventures of Sherlock Holmes\", \"authors\": \"Arthur Conan Doyle\"}, \"11\": {\"title\": \"Alice's Adventures in Wonderland\", \"authors\": \"Lewis Carroll\"}, \"10\": {\"title\": \"The Memoirs of Sherlock Holmes\", \"authors\": \"Arthur Conan Doyle\"}}, \"indexing_status\": {\"left\": 0, \"total\": 9}, \"results\": [{\"book_id\": 4, \"format\": \"EPUB\"}, {\"book_id\": 8, \"format\": \"PDF\"}, {\"book_id\": 8, \"format\": \"EPUB\"}, {\"book_id\": 3, \"format\": \"EPUB\"}, {\"book_id\": 11, \"format\": \"EPUB\"}, {\"book_id\": 10, \"format\": \"PDF\"}]}"
+  "body": "{\"metadata\": {\"14\": {\"title\": \"Structure and Interpretation of Computer Programs - 2nd Edition\", \"authors\": \"Harold Abelson & Gerald Jay Sussman & Julie Sussman\"}, \"15\": {\"title\": \"Free as in Freedom: Richard Stallman's Crusade for Free Software\", \"authors\": \"Sam Williams\"}, \"4\": {\"title\": \"The Federalist Papers\", \"authors\": \"Alexander Hamilton & John Jay & James Madison\"}, \"8\": {\"title\": \"Pride and Prejudice\", \"authors\": \"Jane Austen\"}, \"13\": {\"title\": \"Introduction to Modern Statistics (2e)\", \"authors\": \"Mine Çetinkaya-Rundel, ohanna Hardin\"}, \"3\": {\"title\": \"The Adventures of Sherlock Holmes\", \"authors\": \"Arthur Conan Doyle\"}, \"11\": {\"title\": \"Alice's Adventures in Wonderland\", \"authors\": \"Lewis Carroll\"}, \"10\": {\"title\": \"The Memoirs of Sherlock Holmes\", \"authors\": \"Arthur Conan Doyle\"}, \"12\": {\"title\": \"Discrete Mathematics: An Open Introduction\", \"authors\": \"Oscar Levin\"}}, \"indexing_status\": {\"left\": 0, \"total\": 13}, \"results\": [{\"book_id\": 14, \"format\": \"PDF\"}, {\"book_id\": 15, \"format\": \"EPUB\"}, {\"book_id\": 4, \"format\": \"EPUB\"}, {\"book_id\": 8, \"format\": \"PDF\"}, {\"book_id\": 8, \"format\": \"EPUB\"}, {\"book_id\": 13, \"format\": \"PDF\"}, {\"book_id\": 3, \"format\": \"EPUB\"}, {\"book_id\": 11, \"format\": \"EPUB\"}, {\"book_id\": 10, \"format\": \"PDF\"}, {\"book_id\": 12, \"format\": \"PDF\"}]}"
 }

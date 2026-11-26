@@ -14,7 +14,7 @@ import { recordingName, toRecording } from "../test/fakes/recording.js";
 const OUT_DIR = join(import.meta.dirname, "..", "test", "fixtures", "content-server");
 const LIBRARY = "test-library";
 /** Book ids in the Test library after setup; see assets/README in docs/test-library.md. */
-const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11];
+const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 const q = encodeURIComponent;
 
 /** Everything the Read slice will replay. One session on the Mac records all of it. */
