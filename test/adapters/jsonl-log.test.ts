@@ -2,7 +2,10 @@
 // reach the injected stderr writer as Server log records, filtered by CALIBRE_MCP_LOG_LEVEL.
 import { Injectable, Logger, Module, type OnModuleInit } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { z } from "zod";
 import { createJsonlLog, processLog } from "../../src/adapters/jsonl-log.js";
 import { describeServerLogContract } from "../contracts/server-log.contract.js";
@@ -148,7 +151,10 @@ describe("the process logger", () => {
     const err: string[] = [];
     vi.spyOn(process.stderr, "write").mockImplementation((chunk) => err.push(String(chunk)) > 0);
     const stdout = vi.spyOn(process.stdout, "write").mockImplementation(() => true);
-    const log = processLog({ CALIBRE_MCP_LOG_LEVEL: "warn" });
+    // A temp Data directory: the process logger also writes the daily file (#69), never in the real home.
+    const dataDir = mkdtempSync(path.join(tmpdir(), "cmcp-plog-"));
+    onTestFinished(() => rmSync(dataDir, { recursive: true, force: true }));
+    const log = processLog({ CALIBRE_MCP_LOG_LEVEL: "warn", CALIBRE_MCP_DATA_DIR: dataDir });
     log.log("dropped", "C");
     log.warn("kept", "C");
     expect(stdout).not.toHaveBeenCalled();
