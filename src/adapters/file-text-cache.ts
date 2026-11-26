@@ -12,6 +12,26 @@ import { decodeOffsetMap, encodeOffsetMap } from "../domain/normalise/offset-map
 /** Bump when the stored shape or the normalisation changes: older files then never match a key. */
 const VERSION = 1;
 const SUFFIX = `.v${VERSION}.json`;
+/** A temp file this old is a crash leftover: no write takes an hour. */
+const STALE_TEMP_MS = 60 * 60 * 1000;
+// whole Book texts: readable by the user who runs the server only, like the Signer key
+const DIR_MODE = 0o700;
+const FILE_MODE = 0o600;
+
+interface CacheFile {
+  path: string;
+  size: number;
+  used: number;
+}
+
+/** The file's size and last use; undefined when another process removed it after the listing. */
+const statOf = (path: string): Promise<CacheFile | undefined> =>
+  stat(path).then(
+    (s) => ({ path, size: s.size, used: s.mtimeMs }),
+    () => undefined,
+  );
+
+const removeQuietly = (path: string): Promise<void> => unlink(path).catch(() => undefined);
 
 /** Where the cache lives, how big it may grow, and the clock for recency. */
 export interface FileTextCacheOptions {
@@ -70,20 +90,25 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
     return utimes(path, at, at);
   };
 
-  /** Delete the least recently used entries until the total fits. */
-  async function evict(): Promise<void> {
-    const names = (await readdir(dir())).filter((n) => n.endsWith(SUFFIX));
-    const files = await Promise.all(
-      names.map(async (n) => {
-        const path = join(dir(), n);
-        const s = await stat(path);
-        return { path, size: s.size, used: s.mtimeMs };
-      }),
+  /**
+   * Delete crash-leftover temp files, then the least recently used entries until the total fits.
+   * `kept` (the entry just written) never goes. A file another process removed first is skipped.
+   */
+  async function evict(kept: string): Promise<void> {
+    const names = await readdir(dir());
+    const at = (n: string) => join(dir(), n);
+    const temps = (await Promise.all(names.filter((n) => n.endsWith(".tmp")).map((n) => statOf(at(n))))).filter(
+      (f) => f !== undefined && now() - f.used > STALE_TEMP_MS,
     );
-    let total = files.reduce((sum, f) => sum + f.size, 0);
-    for (const file of files.toSorted((a, b) => a.used - b.used)) {
+    await Promise.all(temps.map((f) => f && removeQuietly(f.path)));
+    const entries = (await Promise.all(names.filter((n) => n.endsWith(SUFFIX)).map((n) => statOf(at(n))))).filter(
+      (f) => f !== undefined,
+    );
+    let total = entries.reduce((sum, f) => sum + f.size, 0);
+    for (const file of entries.toSorted((a, b) => a.used - b.used)) {
       if (total <= maxBytes) break;
-      await unlink(file.path);
+      if (file.path === kept) continue;
+      await removeQuietly(file.path);
       total -= file.size;
     }
   }
@@ -96,18 +121,20 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
       return entry;
     },
     async put(key, entry) {
-      const stored: StoredText = { v: VERSION, ...entry, offsetMap: encodeOffsetMap(entry.offsetMap) };
+      const stored = JSON.stringify({ v: VERSION, ...entry, offsetMap: encodeOffsetMap(entry.offsetMap) });
+      // an entry bigger than the whole cache would evict everything, itself included
+      if (Buffer.byteLength(stored) > maxBytes) return;
       const path = join(dir(), fileName(key));
       // write then rename: a reader in another process never sees half a file
       const temp = `${path}.${randomUUID()}.tmp`;
       try {
-        await mkdir(dir(), { recursive: true });
-        await writeFile(temp, JSON.stringify(stored), "utf8");
+        await mkdir(dir(), { recursive: true, mode: DIR_MODE });
+        await writeFile(temp, stored, { encoding: "utf8", mode: FILE_MODE });
         await rename(temp, path);
         await touch(path);
-        await evict();
+        await evict(path);
       } catch {
-        await unlink(temp).catch(() => undefined);
+        await removeQuietly(temp);
       }
     },
   };

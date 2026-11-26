@@ -30,12 +30,15 @@ export class InMemoryTextCache implements TextCache {
   }
 
   put(key: TextCacheKey, entry: CachedText) {
+    // like the adapter: an entry bigger than the whole cache is not cached at all
+    if (sizeOf(entry) > this.#maxBytes) return Promise.resolve();
     const id = keyOf(key);
     this.#entries.delete(id);
     this.#entries.set(id, structuredClone(entry));
     let total = [...this.#entries.values()].reduce((sum, e) => sum + sizeOf(e), 0);
     for (const [oldest, e] of this.#entries) {
       if (total <= this.#maxBytes) break;
+      if (oldest === id) continue;
       this.#entries.delete(oldest);
       total -= sizeOf(e);
     }
