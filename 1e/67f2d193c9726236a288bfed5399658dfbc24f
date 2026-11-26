@@ -1,0 +1,19 @@
+scripts/lib/install-current.d.mts
+  s_d9124ff5ed4b24::t_8ec429a8acfad4 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1e67f2d193c9726236a288bfed5399658dfbc24f",
+  "prompts": {},
+  "sessions": {
+    "s_d9124ff5ed4b24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71219595-60fd-479d-b97a-c31b493fa5a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
