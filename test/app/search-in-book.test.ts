@@ -1,0 +1,94 @@
+// Use-case seam: Passages of one Book text over the fake text source (#23), and reading on from
+// a Passage's offset through the calibre_read_book use-case.
+import { describe, expect, it } from "vitest";
+import { createVmRegexScanner } from "../../src/adapters/vm-regex-scanner.js";
+import { readBook } from "../../src/app/read-book.js";
+import { searchInBook, type SearchInBookRequest } from "../../src/app/search-in-book.js";
+import { aLibrary } from "../fakes/builders.js";
+import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
+
+const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
+const TEXT = "…the event store keeps every event. Event sourcing is a way to persist state as events.";
+
+function setup() {
+  const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
+  const texts = new FakeBookTextSource({ "My_Books/1": { epub: TEXT }, "My_Books/2": { pdf: "a".repeat(50_000) } });
+  const ports = { server, texts, regex: createVmRegexScanner() };
+  const search = (request: Partial<SearchInBookRequest>) =>
+    searchInBook(ports, { id: 1, query: "event sourcing", mode: "literal", limit: 10, ...request });
+  return { server, texts, search };
+}
+
+describe("searchInBook", () => {
+  it("gives one Passage at the offset of the phrase, and reading from it starts there", async () => {
+    const { server, texts, search } = setup();
+    const result = await search({});
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        libraryId: "My_Books",
+        bookId: 1,
+        format: "epub",
+        query: "event sourcing",
+        mode: "literal",
+        total: 1,
+        more: false,
+        totalChars: TEXT.length,
+        passages: [{ offset: TEXT.indexOf("Event sourcing"), excerpt: TEXT }],
+        hint: null,
+      },
+    });
+    const offset = result.ok ? (result.value.passages[0]?.offset ?? -1) : -1;
+    const window = await readBook({ server, texts }, { id: 1, offset, maxChars: 500 });
+    expect(window.ok && window.value.text.startsWith("Event sourcing")).toBe(true);
+  });
+
+  it("answers no match with 0 Passages and a hint, not a failure", async () => {
+    const { search } = setup();
+    const result = await search({ query: "kafka streams" });
+    expect(result).toMatchObject({ ok: true, value: { total: 0, passages: [] } });
+    expect(result.ok && result.value.hint).toMatch(/fewer words.*calibre_search_full_text/);
+  });
+
+  it("finds the words close together in keyword mode", async () => {
+    const { search } = setup();
+    const result = await search({ query: "persist events", mode: "keyword" });
+    expect(result.ok && result.value.passages.map((p) => p.offset)).toEqual([TEXT.indexOf("persist")]);
+  });
+
+  it("finds a regex's matches through the scanner", async () => {
+    const { search } = setup();
+    const result = await search({ query: String.raw`event\w*\.`, mode: "regex" });
+    expect(result.ok && result.value.passages.map((p) => p.offset)).toEqual([29, 80]);
+  });
+
+  it("gives the first `limit` Passages with the total", async () => {
+    const { search } = setup();
+    const result = await search({ query: "event", limit: 2 });
+    expect(result.ok && result.value.total).toBe(4);
+    expect(result.ok && result.value.passages.map((p) => p.offset)).toEqual([5, 29]);
+  });
+
+  it("refuses (a+)+$ on 50,000 characters at once, well under a second", async () => {
+    const { search } = setup();
+    const started = Date.now();
+    const result = await search({ id: 2, query: "(a+)+$", mode: "regex" });
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_pattern", pattern: "(a+)+$" } });
+    expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it("refuses a keyword query with no words", async () => {
+    const { search } = setup();
+    expect(await search({ query: "  ", mode: "keyword" })).toMatchObject({
+      ok: false,
+      error: { code: "invalid_pattern" },
+    });
+  });
+
+  it("passes a Book text failure through", async () => {
+    const { texts, search } = setup();
+    texts.failWith({ code: "file_encrypted", retryable: false, format: "pdf" });
+    expect(await search({})).toEqual({ ok: false, error: { code: "file_encrypted", retryable: false, format: "pdf" } });
+  });
+});
