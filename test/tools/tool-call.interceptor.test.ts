@@ -172,7 +172,7 @@ describe("the tool call line", () => {
     const body = added[0]!.slice(PREFIX.length, -1);
     expect(body).not.toMatch(/[\n\r\u2028\u2029]/);
     const line = LINE.parse(JSON.parse(body));
-    expect(line.meta?.["args"]).toEqual({ query: logged });
+    expect(line.meta?.["args"]).toEqual({ query: logged, limit: 20 });
     expect(body.match(/"lvl":/g)).toHaveLength(1);
   });
 });
