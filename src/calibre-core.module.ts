@@ -2,16 +2,46 @@
 // tokens, never a use-case or a tool, so a Slice module depends on ports and on nothing in another Slice.
 import { Module } from "@nestjs/common";
 import { createContentServer } from "./adapters/content-server.js";
+import { createDataDir } from "./adapters/data-dir.js";
 import { loadSettings } from "./adapters/env-settings.js";
+import { createFileTextCache } from "./adapters/file-text-cache.js";
+import { createLocalTextExtractor, findConverters } from "./adapters/local-text-extractor.js";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
-import { CONTENT_SERVER, RUNTIME_INFO, SETTINGS, type Settings } from "./app/ports.js";
+import { createBookTextSource } from "./app/book-text.js";
+import {
+  BOOK_TEXT_SOURCE,
+  CONTENT_SERVER,
+  DATA_DIR,
+  RUNTIME_INFO,
+  SETTINGS,
+  TEXT_CACHE,
+  TEXT_EXTRACTOR,
+  type ContentServer,
+  type DataDir,
+  type Settings,
+  type TextCache,
+  type TextExtractor,
+} from "./app/ports.js";
 
 @Module({
   providers: [
     { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
     { provide: SETTINGS, useFactory: () => loadSettings(process.env) },
     { provide: CONTENT_SERVER, useFactory: (settings: Settings) => createContentServer(settings), inject: [SETTINGS] },
+    { provide: DATA_DIR, useFactory: () => createDataDir(process.env) },
+    { provide: TEXT_CACHE, useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir }), inject: [DATA_DIR] },
+    {
+      provide: TEXT_EXTRACTOR,
+      useFactory: () => createLocalTextExtractor({ converters: findConverters(process.env) }),
+    },
+    // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
+    {
+      provide: BOOK_TEXT_SOURCE,
+      useFactory: (server: ContentServer, extractor: TextExtractor, cache: TextCache) =>
+        createBookTextSource({ server, extractor, cache }),
+      inject: [CONTENT_SERVER, TEXT_EXTRACTOR, TEXT_CACHE],
+    },
   ],
-  exports: [RUNTIME_INFO, SETTINGS, CONTENT_SERVER],
+  exports: [RUNTIME_INFO, SETTINGS, CONTENT_SERVER, DATA_DIR, BOOK_TEXT_SOURCE],
 })
 export class CalibreCoreModule {}
