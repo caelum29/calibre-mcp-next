@@ -6,7 +6,10 @@ export interface Recording {
   /** Request target exactly as sent: path plus query string. */
   target: string;
   status: number;
-  /** Lower-cased header names. The `date` header is not stored: it only adds noise to diffs. */
+  /**
+   * Lower-cased header names. `date` is not stored (noise in diffs) and neither is
+   * `content-encoding` (the body is stored already decoded).
+   */
   headers: Record<string, string>;
   /** `base64` for binary bodies (covers), `utf8` for the rest. */
   encoding: "utf8" | "base64";
@@ -54,7 +57,8 @@ export function toRecording(raw: {
   body: Uint8Array;
 }): Recording {
   const { target, status, body } = raw;
-  const { date: _date, ...kept } = raw.headers;
+  // fetch decodes the body, so the stored body is plain: keep `content-encoding` out of the headers.
+  const { date: _date, "content-encoding": _encoding, ...kept } = raw.headers;
   const textual = isTextual(kept["content-type"]);
   return {
     target,

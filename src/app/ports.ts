@@ -1,6 +1,9 @@
 // Ports: what use-cases need from the outside world, as interfaces. Adapters in src/adapters/
 // implement them; the composition root (src/app.module.ts) binds one to the other through the
 // DI tokens below. Tokens are plain symbols, so app/ stays free of the framework.
+import type { ContentServerError } from "../domain/content-server-error.js";
+import type { LibraryInfo } from "../domain/library.js";
+import type { Result } from "../domain/result.js";
 
 /** Facts about the running server process. */
 export interface RuntimeInfo {
@@ -13,3 +16,43 @@ export interface RuntimeInfo {
 
 /** DI token for {@link RuntimeInfo}: inject with `@Inject(RUNTIME_INFO)`. */
 export const RUNTIME_INFO = Symbol("RuntimeInfo");
+
+/** What the Content Server adapter needs to know: where to call, how to log in, how patient to be. */
+export interface ContentServerSettings {
+  /** Base URL of the Content Server, `http://` or `https://`. */
+  serverUrl: string;
+  /** Login; both set means digest or basic auth, either unset means anonymous (ADR-0007). */
+  username?: string;
+  password?: string;
+  /** Per-request timeout. */
+  requestTimeoutMs: number;
+  /** Extra attempts for an idempotent GET after a timeout, connection error or 5xx. */
+  maxRetries: number;
+  /** Base of the exponential backoff between attempts; jitter is added. */
+  retryBaseDelayMs: number;
+  /** Budget for one call including retries; kept below the MCP client's own timeout. */
+  totalDeadlineMs: number;
+}
+
+/** Everything the server reads from its environment. */
+export interface Settings extends ContentServerSettings {
+  /** The Write gate (ADR-0009): write tools exist only when this is on. */
+  writeEnabled: boolean;
+}
+
+/** DI token for {@link Settings}. */
+export const SETTINGS = Symbol("Settings");
+
+/**
+ * The Calibre Content Server, as far as the Read slice needs it. Expected failures come back as
+ * {@link ContentServerError} values (ADR-0016), never as throws.
+ */
+export interface ContentServer {
+  /** The Libraries it serves, its version and the login scheme that worked. */
+  libraryInfo(): Promise<Result<LibraryInfo, ContentServerError>>;
+  /** Whether Calibre full-text search is enabled for a Library. */
+  ftsEnabled(libraryId: string): Promise<Result<boolean, ContentServerError>>;
+}
+
+/** DI token for {@link ContentServer}. */
+export const CONTENT_SERVER = Symbol("ContentServer");

@@ -1,7 +1,6 @@
-// The Calibre version, read from `calibredb --version` (#499, D-029). Calibre 9.18 added the
-// commands behind annotations and notes, so those calls check it first. SDK-free.
-
-import { stripCalibredbBanner } from "./calibredb-banner.js";
+// The Calibre version, read from the Content Server's `Server: calibre X` response header
+// (ADR-0002: no calibredb, so no `calibredb --version`). Calibre 9.18 added the commands behind
+// annotations and notes, so those calls check it first. Ported from calibre-mcp #499, D-029.
 
 /** A parsed Calibre version; `text` is what Calibre printed (`9.18`, `9.18.1`). */
 export interface CalibreVersion {
@@ -11,15 +10,15 @@ export interface CalibreVersion {
   patch: number;
 }
 
-/** A version, or "unknown" when calibredb could not be run or its output not parsed. */
+/** A version, or "unknown" when the server sent no `Server: calibre X` header. */
 export type CalibreVersionInfo = CalibreVersion | "unknown";
 
-// `calibredb (calibre 9.18)`; calibredb may print unrelated lines first ("Integration status: False").
-const VERSION_LINE = /\(calibre (\d+)\.(\d+)(?:\.(\d+))?\)/;
+// `calibre 9.19.0`: the product token Calibre's Content Server sends as its Server header.
+const SERVER_HEADER = /^calibre (\d+)\.(\d+)(?:\.(\d+))?/;
 
-/** Parse `calibredb --version` stdout; "unknown" when no version line is found. */
-export function parseCalibreVersion(stdout: string): CalibreVersionInfo {
-  const m = VERSION_LINE.exec(stripCalibredbBanner(stdout));
+/** Parse the `Server` response header; "unknown" when absent or not Calibre's. */
+export function parseServerHeader(header: string | undefined): CalibreVersionInfo {
+  const m = SERVER_HEADER.exec(header ?? "");
   if (!m) return "unknown";
   const [, major, minor, patch] = m;
   return {

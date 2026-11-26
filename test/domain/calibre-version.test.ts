@@ -1,24 +1,24 @@
 // Calibre version parsing + comparison (#499, D-029): the version gate for 9.18-only calls.
+// Adapted from the old calibredb-stdout parser: the version now comes from the Server header.
 
 import { describe, expect, it } from "vitest";
-import { isAtLeast, parseCalibreVersion } from "../../src/domain/calibre-version.js";
+import { isAtLeast, parseServerHeader } from "../../src/domain/calibre-version.js";
 
-// Real `calibredb --version` output on the dev machine (2026-11-10), byte-for-byte.
-const REAL_9_18 = "Integration status: False\ncalibredb (calibre 9.18)\n";
-
-describe("parseCalibreVersion (#499)", () => {
+// Calibre 9.19.0's Content Server sends `Server: calibre 9.19.0` (recorded in the Test library fixtures).
+describe("parseServerHeader (#499)", () => {
   it.each([
-    [REAL_9_18, "9.18"],
-    ["Integration status: False\ncalibredb (calibre 9.11)\n", "9.11"],
-    ["calibredb (calibre 10.0)\n", "10.0"],
-    ["calibredb (calibre 9.18.1)\n", "9.18.1"],
-  ])("should_read_the_version_from_%j", (stdout, text) => {
-    const v = parseCalibreVersion(stdout);
+    ["calibre 9.19.0", "9.19.0"],
+    ["calibre 9.18", "9.18"],
+    ["calibre 9.11", "9.11"],
+    ["calibre 10.0", "10.0"],
+    ["calibre 9.18.1", "9.18.1"],
+  ])("should_read_the_version_from_the_header_%j", (header, text) => {
+    const v = parseServerHeader(header);
     expect(v === "unknown" ? v : v.text).toBe(text);
   });
 
   it("should_keep_the_numeric_parts_of_a_three_part_version", () => {
-    expect(parseCalibreVersion("calibredb (calibre 9.18.1)\n")).toEqual({
+    expect(parseServerHeader("calibre 9.18.1")).toEqual({
       text: "9.18.1",
       major: 9,
       minor: 18,
@@ -26,16 +26,16 @@ describe("parseCalibreVersion (#499)", () => {
     });
   });
 
-  it.each([[""], ["Integration status: False\n"], ["calibredb (calibre)\n"], ["Usage: calibredb command"]])(
-    "should_return_unknown_for_unparseable_output_%j",
-    (stdout) => {
-      expect(parseCalibreVersion(stdout)).toBe("unknown");
+  it.each([[undefined], [""], ["calibre"], ["calibre beta"], ["nginx/1.25"], ["Usage: calibredb command"]])(
+    "should_return_unknown_for_a_header_that_is_%j",
+    (header) => {
+      expect(parseServerHeader(header)).toBe("unknown");
     },
   );
 });
 
 const v = (s: string) => {
-  const p = parseCalibreVersion(`calibredb (calibre ${s})`);
+  const p = parseServerHeader(`calibre ${s}`);
   if (p === "unknown") throw new Error(`fixture ${s} did not parse`);
   return p;
 };

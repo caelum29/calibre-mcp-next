@@ -3,7 +3,6 @@
   "status": 200,
   "headers": {
     "calibre-uncompressed-length": "17298",
-    "content-encoding": "gzip",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "last-modified": "Thu, 26 Nov 2026 07:50:17 GMT",

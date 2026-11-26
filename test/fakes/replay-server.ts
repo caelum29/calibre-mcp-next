@@ -1,0 +1,149 @@
+// A local node:http server that replays the recorded Content Server responses (ADR-0015), so
+// adapter tests exercise real URLs, headers and login without a Calibre. Every test file starts
+// its own on port 0, so vitest can run files in parallel.
+import { createHash } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
+import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
+import { join } from "node:path";
+import { bodyBytes, type Recording } from "./recording.js";
+
+const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
+const HOP_HEADERS = new Set(["content-length", "connection", "keep-alive", "transfer-encoding"]);
+
+export interface Login {
+  scheme: "digest" | "basic";
+  username: string;
+  password: string;
+}
+
+/** A canned answer a test substitutes for the recording of one request. */
+export interface Canned {
+  status?: number;
+  body?: string;
+  /** Hold the response this long, to exercise the client's timeout. */
+  delayMs?: number;
+}
+
+export interface ReceivedRequest {
+  target: string;
+  authorization: string | undefined;
+}
+
+export interface ReplayOptions {
+  /** Require this login, answering with the challenge recorded from a real Calibre. */
+  login?: Login;
+  /** Decide per request; `attempt` counts requests for the same target from 1. */
+  intercept?: (target: string, attempt: number) => Canned | undefined;
+}
+
+export interface ReplayServer {
+  url: string;
+  requests: ReceivedRequest[];
+  close(): Promise<void>;
+}
+
+interface Recordings {
+  open: Map<string, Recording>;
+  digest: Recording;
+  basic: Recording;
+}
+
+function loadRecordings(): Recordings {
+  const open = new Map<string, Recording>();
+  const challenge: Partial<Record<"digest" | "basic", Recording>> = {};
+  for (const file of readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))) {
+    const recording: unknown = JSON.parse(readFileSync(join(FIXTURES, file), "utf8"));
+    if (!isRecording(recording)) throw new Error(`${file} is not a recording`);
+    const tag = /^(digest|basic)--/.exec(file)?.[1];
+    if (tag === "digest" || tag === "basic") challenge[tag] = recording;
+    else open.set(recording.target, recording);
+  }
+  if (!challenge.digest || !challenge.basic) throw new Error("fixtures lack the digest/basic challenge recordings");
+  return { open, digest: challenge.digest, basic: challenge.basic };
+}
+
+function isRecording(value: unknown): value is Recording {
+  return typeof value === "object" && value !== null && "target" in value && "status" in value && "body" in value;
+}
+
+const md5 = (text: string): string => createHash("md5").update(text).digest("hex");
+
+/** Parse `Digest a="b", c=d` into a map. */
+function digestParams(header: string): Map<string, string> {
+  const params = new Map<string, string>();
+  for (const [, key, quoted, bare] of header.matchAll(/(\w+)=(?:"([^"]*)"|([^\s,]+))/g)) {
+    params.set(key ?? "", quoted ?? bare ?? "");
+  }
+  return params;
+}
+
+/** Verify an RFC 7616 `Authorization: Digest` header (MD5, qop=auth) against the login. */
+export function digestValid(authorization: string, login: Login, nonce: string): boolean {
+  if (!authorization.startsWith("Digest ")) return false;
+  const p = digestParams(authorization.slice("Digest ".length));
+  const ha1 = md5(`${login.username}:${p.get("realm")}:${login.password}`);
+  const ha2 = md5(`GET:${p.get("uri")}`);
+  const expected = md5(`${ha1}:${nonce}:${p.get("nc")}:${p.get("cnonce")}:${p.get("qop")}:${ha2}`);
+  return p.get("username") === login.username && p.get("nonce") === nonce && p.get("response") === expected;
+}
+
+function basicValid(authorization: string, login: Login): boolean {
+  const expected = Buffer.from(`${login.username}:${login.password}`).toString("base64");
+  return authorization === `Basic ${expected}`;
+}
+
+function send(res: ServerResponse, recording: Recording): void {
+  const body = bodyBytes(recording);
+  const kept = Object.entries(recording.headers).filter(([name]) => !HOP_HEADERS.has(name));
+  res.writeHead(recording.status, Object.fromEntries([...kept, ["content-length", String(body.length)]]));
+  res.end(body);
+}
+
+function authorized(req: IncomingMessage, login: Login, challenge: Recording): boolean {
+  const header = req.headers.authorization;
+  if (!header) return false;
+  if (login.scheme === "basic") return basicValid(header, login);
+  const nonce = digestParams(challenge.headers["www-authenticate"] ?? "").get("nonce") ?? "";
+  return digestValid(header, login, nonce);
+}
+
+/** Start a replay server; call `close()` in `afterAll`. */
+export async function startReplayServer(options: ReplayOptions = {}): Promise<ReplayServer> {
+  const recordings = loadRecordings();
+  const requests: ReceivedRequest[] = [];
+  const attempts = new Map<string, number>();
+  const handle = (req: IncomingMessage, res: ServerResponse): void => {
+    const target = req.url ?? "/";
+    const attempt = (attempts.get(target) ?? 0) + 1;
+    attempts.set(target, attempt);
+    requests.push({ target, authorization: req.headers.authorization });
+    const canned = options.intercept?.(target, attempt);
+    if (canned) {
+      setTimeout(
+        () => res.writeHead(canned.status ?? 200, { "content-type": "text/plain" }).end(canned.body ?? ""),
+        canned.delayMs ?? 0,
+      );
+      return;
+    }
+    const { login } = options;
+    const challenge = login && recordings[login.scheme];
+    if (login && challenge && !authorized(req, login, challenge)) return send(res, challenge);
+    const recording = recordings.open.get(target);
+    if (recording) return send(res, recording);
+    res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${target}`);
+  };
+  const server: Server = createServer(handle);
+  await new Promise<void>((resolve) => {
+    server.listen(0, "127.0.0.1", resolve);
+  });
+  const address = server.address();
+  if (address === null || typeof address === "string") throw new Error("replay server has no TCP address");
+  return {
+    url: `http://127.0.0.1:${address.port}`,
+    requests,
+    close: () =>
+      new Promise((resolve) => {
+        server.close(() => resolve());
+      }),
+  };
+}

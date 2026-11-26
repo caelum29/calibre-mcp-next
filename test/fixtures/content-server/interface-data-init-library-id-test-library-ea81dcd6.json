@@ -3,7 +3,6 @@
   "status": 200,
   "headers": {
     "calibre-uncompressed-length": "22459",
-    "content-encoding": "gzip",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.19.0",

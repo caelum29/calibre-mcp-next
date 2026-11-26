@@ -9,12 +9,17 @@ describe("recording format", () => {
     expect(a).not.toBe(b);
   });
 
-  it("stores text readable, drops the date header and round-trips the bytes", () => {
+  it("stores text readable, drops the date and content-encoding headers and round-trips the bytes", () => {
     const body = new TextEncoder().encode('{"a":"é"}');
     const recording = toRecording({
       target: "/x",
       status: 200,
-      headers: { "content-type": "application/json; charset=UTF-8", date: "now", server: "calibre 9.19.0" },
+      headers: {
+        "content-type": "application/json; charset=UTF-8",
+        date: "now",
+        "content-encoding": "gzip",
+        server: "calibre 9.19.0",
+      },
       body,
     });
     expect(recording.encoding).toBe("utf8");
