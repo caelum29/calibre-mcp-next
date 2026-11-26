@@ -37,6 +37,13 @@ describe("recordingProblems", () => {
     expect(problems[0]?.message).toContain("remove it from PENDING_RECORDINGS");
   });
 
+  it("names a pending entry whose target is no longer recorded", () => {
+    const pending = [{ target: "/ajax/gone", issue: "#55" }];
+    const problems = recordingProblems({ targets, pending, files: [LIBRARY_INFO] });
+    expect(problems).toEqual([expect.objectContaining({ kind: "unknown-pending" })]);
+    expect(problems[0]?.message).toContain("/ajax/gone");
+  });
+
   it("names a fixture file that no target produces", () => {
     const files = [LIBRARY_INFO, "ajax-gone-0000abcd.json"];
     const problems = recordingProblems({ targets, pending: [], files });

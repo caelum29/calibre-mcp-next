@@ -8,7 +8,6 @@ export const LIBRARY = "test-library";
 export const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 const q = encodeURIComponent;
 
-// #54: recorded on the next run on the Mac; until then its adapter test answers by hand.
 const TEMPLATE_SEARCH = `/ajax/search/${LIBRARY}?query=${q('template:"{title}#@#:t:Pride"')}&num=20`;
 
 /** Everything the Read slice will replay. One session on the Mac records all of it. */
@@ -64,26 +63,30 @@ export interface RecordTargets {
   tags: readonly string[];
 }
 
-/** A target whose recording is still to be made on the Mac, and the issue that needs it. */
-export interface PendingRecording {
+/** One recording the recorder makes: a target, tagged with its login scheme for a challenge probe. */
+interface RecordTarget {
   target: string;
-  /** Set for a challenge target: the login scheme it is recorded under. */
-  tag?: string;
+  tag?: string | undefined;
+}
+
+/** A target whose recording is still to be made on the Mac, and the issue that needs it. */
+export interface PendingRecording extends RecordTarget {
   issue: string;
 }
 
+/** One disagreement, with a message that names the target or file and the fix. */
 export interface RecordingProblem {
-  kind: "missing" | "no-longer-pending" | "stale";
-  /** Fixture file name, with `.json`. */
-  file: string;
+  kind: "missing" | "no-longer-pending" | "unknown-pending" | "stale";
+  /** Fixture file name, with `.json`; absent for a pending entry that matches no target. */
+  file?: string;
   message: string;
 }
 
-interface ExpectedRecording {
-  target: string;
-  tag: string | undefined;
+interface ExpectedRecording extends RecordTarget {
   file: string;
 }
+
+const sameTarget = (a: RecordTarget, b: RecordTarget): boolean => a.target === b.target && a.tag === b.tag;
 
 /** File name (without extension) the recorder writes for a target, tagged for a challenge probe. */
 export function recordingFileName(target: string, tag?: string): string {
@@ -100,11 +103,11 @@ function expectedRecordings(targets: RecordTargets): ExpectedRecording[] {
   }));
 }
 
-const label = ({ target, tag }: { target: string; tag?: string | undefined }): string =>
+const label = ({ target, tag }: RecordTarget): string =>
   tag ? `${tag} challenge target ${target}` : `target ${target}`;
 
 /** The problem with one expected recording, if any. */
-function checkExpected(
+function problemFor(
   expected: ExpectedRecording,
   pending: PendingRecording | undefined,
   files: ReadonlySet<string>,
@@ -127,6 +130,12 @@ function checkExpected(
   };
 }
 
+// A pending entry that matches nothing (a removed target, a wrong tag) would never leave the list.
+const unknownPendingProblem = (entry: PendingRecording): RecordingProblem => ({
+  kind: "unknown-pending",
+  message: `${label(entry)} is on PENDING_RECORDINGS (${entry.issue}) but is no record target: remove it from PENDING_RECORDINGS.`,
+});
+
 // The recorder deletes every fixture before it records, so a stale file appears only between
 // recordings, after a target is removed or changed.
 const staleProblem = (file: string): RecordingProblem => ({
@@ -144,16 +153,19 @@ export function recordingProblems(input: {
   files: readonly string[];
 }): RecordingProblem[] {
   const files = new Set(input.files);
-  const pendingFor = (expected: ExpectedRecording) =>
-    input.pending.find((entry) => entry.target === expected.target && entry.tag === expected.tag);
   const expected = expectedRecordings(input.targets);
   const produced = new Set(expected.map(({ file }) => file));
+  const perRecording = expected.flatMap((recording) => {
+    const problem = problemFor(
+      recording,
+      input.pending.find((entry) => sameTarget(entry, recording)),
+      files,
+    );
+    return problem ? [problem] : [];
+  });
+  const unknownPending = input.pending
+    .filter((entry) => !expected.some((recording) => sameTarget(entry, recording)))
+    .map(unknownPendingProblem);
   const stale = input.files.filter((file) => !produced.has(file)).map(staleProblem);
-  return [
-    ...expected.flatMap((each) => {
-      const problem = checkExpected(each, pendingFor(each), files);
-      return problem ? [problem] : [];
-    }),
-    ...stale,
-  ];
+  return [...perRecording, ...unknownPending, ...stale];
 }
