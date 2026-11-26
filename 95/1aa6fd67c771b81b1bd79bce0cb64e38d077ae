@@ -1,0 +1,27 @@
+test/fakes/fake-text-extractor.ts
+  s_cd7b3ac3d5324d::t_75f4795ef4fafd 1-30
+test/app/book-text.test.ts
+  s_cd7b3ac3d5324d::t_dc8dea44306e9d 1-136
+  s_cd7b3ac3d5324d::t_05c8016ac4fa06 137-139
+test/fakes/in-memory-text-cache.ts
+  s_cd7b3ac3d5324d::t_d79597858b6560 1-44
+test/fakes/fake-content-server.ts
+  s_cd7b3ac3d5324d::t_01ca0ace53ce9b 28-32,35-38,52,58-60,70,88-92,102,153-163
+  s_cd7b3ac3d5324d::t_8d21b0d990bb92 164-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "951aa6fd67c771b81b1bd79bce0cb64e38d077ae",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
