@@ -1,20 +1,21 @@
 // The Libraries the Content Server serves, as `calibre_list_libraries` reports them, and their
 // plain-text rendering. Pure: the use-case in app/list-libraries.ts gathers the facts. The text
 // carries every fact of the structured form, because clients may drop structuredContent (ADR-0010).
+// Types, not interfaces: the listing is the tool's structuredContent, a JSON object.
 
-export interface ListedLibrary {
+export type ListedLibrary = {
   id: string;
   name: string;
   isDefault: boolean;
   /** `unknown` when counting failed: the Library is still listed. */
   bookCount: number | "unknown";
-}
+};
 
-export interface LibraryListing {
+export type LibraryListing = {
   libraries: ListedLibrary[];
   /** The server's default Library ID when it names no listed Library; tools must then be told one. */
   unlistedDefault: string | null;
-}
+};
 
 const plural = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
