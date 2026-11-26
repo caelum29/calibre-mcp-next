@@ -2,16 +2,21 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { parityGaps } from "../catalog/channel-parity.js";
+import { createContentServer } from "../../src/adapters/content-server.js";
+import type { ContentServer } from "../../src/app/ports.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
-import { connectStdio, type Connected } from "../helpers.js";
+import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
+import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
 const open: Connected[] = [];
+const replays: ReplayServer[] = [];
 afterEach(async () => {
   await Promise.all(open.splice(0).map((c) => c.close()));
+  await Promise.all(replays.splice(0).map((r) => r.close()));
 });
 
-async function connect(server: FakeContentServer): Promise<Connected["client"]> {
+async function connect(server: ContentServer): Promise<Connected["client"]> {
   const connected = await connectStdio({ pin: "2026-07-28" }, [], { server });
   open.push(connected);
   return connected.client;
@@ -72,6 +77,7 @@ describe("calibre_find_books", () => {
       offset: 0,
       books: [],
       nextCursor: null,
+      hint: null,
     });
   });
 
@@ -126,5 +132,39 @@ describe("calibre_find_books", () => {
     expect(pageShape.parse(result.structuredContent).books).toHaveLength(50);
     // ADR-0010: about 8K tokens. Text plus the same facts in structuredContent, cut titles included.
     expect(textOf(result).length).toBeLessThan(16_000);
+  });
+});
+
+// Acceptance for #54: the real adapter over the Test library recordings (ADR-0015).
+async function connectReplay(): Promise<{ client: Connected["client"]; replay: ReplayServer }> {
+  const replay = await startReplayServer();
+  replays.push(replay);
+  const server = createContentServer({ ...fakeSettings, serverUrl: replay.url, maxRetries: 2 });
+  return { client: await connect(server), replay };
+}
+
+describe("calibre_find_books over the recorded Test library", () => {
+  it("answers an unclosed paren with invalid_query, searching once and probing once", async () => {
+    const { client, replay } = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { query: "(tags:detective" } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_query\] .*"\(tags:detective".*parenthes/);
+    expect(replay.requests.map((r) => r.target)).toEqual([
+      "/ajax/library-info",
+      "/ajax/search/test-library?query=(tags%3Adetective&num=20",
+      "/ajax/search/test-library?num=0",
+    ]);
+  });
+
+  it("answers an unclosed quote with 0 Books and the hint, in both channels", async () => {
+    const { client } = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { query: 'tags:"detective' } });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text.split("\n")).toEqual([
+      '0 Books matching tags:"detective in Library test-library.',
+      expect.stringMatching(/unclosed quote.*tags:"detective"$/),
+    ]);
+    expect(result.structuredContent).toMatchObject({ total: 0, hint: text.split("\n")[1] });
   });
 });

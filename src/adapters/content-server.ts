@@ -1,8 +1,10 @@
 // The Content Server over Node fetch (ADR-0002): every Calibre call goes through here. Owns the
 // failure policy for the whole server: a timeout on every request, retries only for idempotent
 // GETs and only on timeouts, connection errors and 5xx (with jitter, inside a total deadline), and
-// the login of ADR-0007. Retries live here and nowhere above. Expected failures are returned as
-// ContentServerError values (ADR-0016).
+// the login of ADR-0007. Retries live here and nowhere above. One exception: a 5xx to a search with
+// a non-empty expression is not retried but probed once with the empty expression, because Calibre
+// answers 500 to an expression it cannot parse. Expected failures are returned as ContentServerError
+// values (ADR-0016).
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServer, ContentServerSettings } from "../app/ports.js";
 import type { BookSummary } from "../domain/book.js";
@@ -25,6 +27,10 @@ type Outcome = Result<Answer, ContentServerError>;
 
 /** How much of Calibre's explanation of a bad search expression reaches the model. */
 const MAX_REASON_CHARS = 300;
+
+/** Why a search failed with a 500 while the Library itself answers: Calibre 9.19 gives no body. */
+const UNPARSED_REASON =
+  "it answered HTTP 500 with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause";
 
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -87,15 +93,18 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
     return second.ok && second.value.status === 401 ? refused : second;
   }
 
-  /** GET with retries on timeout, connection error and 5xx only, inside the total deadline. */
-  async function get(target: string): Promise<Outcome> {
+  /**
+   * GET with retries on timeout, connection error and 5xx only, inside the total deadline.
+   * `retry5xx: false` hands a 5xx back as an answer, for the caller to classify.
+   */
+  async function get(target: string, retry5xx = true): Promise<Outcome> {
     const started = Date.now();
     for (let attempt = 1; ; attempt += 1) {
       const remaining = settings.totalDeadlineMs - (Date.now() - started);
       const outcome = await withLogin(target, Math.max(1, Math.min(settings.requestTimeoutMs, remaining)));
       const failure = !outcome.ok
         ? outcome.error
-        : outcome.value.status >= 500
+        : outcome.value.status >= 500 && retry5xx
           ? serverError(outcome.value)
           : undefined;
       // A success, a 4xx or a login problem is final: trying again cannot change it.
@@ -115,6 +124,17 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
     url: base,
     status: answer.status,
   });
+
+  /**
+   * A 5xx to a non-empty expression: if the same Library answers the empty expression, the
+   * expression is what Calibre could not parse; otherwise the Content Server is in trouble.
+   */
+  async function classifyFailedSearch(libraryId: string, query: string, answer: Answer): Promise<Outcome> {
+    const probe = await get(searchTarget(libraryId, "", { offset: 0, limit: 0 }));
+    if (!probe.ok) return probe;
+    if (probe.value.status !== 200) return err(serverError(answer));
+    return err({ code: "invalid_query", retryable: false, url: base, query, reason: UNPARSED_REASON });
+  }
 
   async function getJson(target: string): Promise<Result<{ json: unknown; headers: Headers }, ContentServerError>> {
     const outcome = await get(target);
@@ -153,9 +173,11 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
     async search(libraryId, query, page) {
-      const outcome = await get(searchTarget(libraryId, query, page));
+      const first = await get(searchTarget(libraryId, query, page), query === "");
+      const outcome =
+        first.ok && first.value.status >= 500 ? await classifyFailedSearch(libraryId, query, first.value) : first;
       if (!outcome.ok) return outcome;
-      // Calibre answers 400 to an expression it cannot parse, with its reason as the body.
+      // Calibre 9.19 answers 400 only to a template expression, with its refusal as the body.
       if (outcome.value.status === 400) {
         const reason = outcome.value.text.trim().slice(0, MAX_REASON_CHARS);
         return err({ code: "invalid_query", retryable: false, url: base, query, reason });

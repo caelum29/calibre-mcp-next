@@ -41,13 +41,26 @@ describe("findBooks", () => {
     const result = await findBooks({ server: pythonShelf() }, { query: 'tags:"python"', limit: 0 });
     expect(result).toEqual({
       ok: true,
-      value: { libraryId: "My_Books", query: 'tags:"python"', total: 212, offset: 0, books: [], nextCursor: null },
+      value: {
+        libraryId: "My_Books",
+        query: 'tags:"python"',
+        total: 212,
+        offset: 0,
+        books: [],
+        nextCursor: null,
+        hint: null,
+      },
     });
   });
 
   it("answers a search that matches nothing with an empty page, not a failure", async () => {
     const result = await findBooks({ server: pythonShelf() }, { query: 'authors:"Tolkein"', limit: 20 });
     expect(result).toMatchObject({ ok: true, value: { total: 0, books: [], nextCursor: null } });
+  });
+
+  it("points out an unclosed quote in an expression that matched nothing", async () => {
+    const result = await findBooks({ server: pythonShelf() }, { query: 'tags:"detective', limit: 20 });
+    expect(result).toMatchObject({ ok: true, value: { total: 0, hint: expect.stringMatching(/unclosed quote/) } });
   });
 
   it("hands the Calibre expression to the Content Server unchanged", async () => {
@@ -122,10 +135,10 @@ describe("findBooks", () => {
       code: "invalid_query" as const,
       retryable: false as const,
       url: "http://localhost:8080",
-      query: 'tags:"python',
-      reason: "Unmatched quote",
+      query: "(tags:python",
+      reason: "Calibre failed to parse it",
     };
     server.failSearchWith(refusal);
-    expect(await findBooks({ server }, { query: 'tags:"python', limit: 20 })).toEqual({ ok: false, error: refusal });
+    expect(await findBooks({ server }, { query: "(tags:python", limit: 20 })).toEqual({ ok: false, error: refusal });
   });
 });

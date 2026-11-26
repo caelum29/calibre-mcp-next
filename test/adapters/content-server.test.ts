@@ -193,18 +193,76 @@ describe("search", () => {
   );
 
   it("calls a 400 answer an invalid search expression and keeps Calibre's reason", async () => {
-    // Hand-made: Calibre 9.19 never answers 400 here. The recordings show an unmatched quote
-    // searched literally (200) and an unbalanced paren failing with 500 and no body.
-    const reason = 'The search query: tags:"python is invalid: Unmatched quote';
+    // Hand-made body, an ADR-0015 exception until the template target in scripts/record-fixtures.ts
+    // is recorded: Calibre 9.19 answers 400 only to a template expression, with this text.
+    const reason = "Templates are not allowed in search expressions";
+    const query = 'template:"{title}#@#:t:Pride"';
     const server = await replay({ intercept: () => ({ status: 400, body: reason }) });
-    const result = await createContentServer(settings(server.url)).search("test-library", 'tags:"python', {
+    const result = await createContentServer(settings(server.url)).search("test-library", query, {
       offset: 0,
       limit: 20,
     });
     expect(result).toEqual({
       ok: false,
-      error: { code: "invalid_query", retryable: false, url: server.url, query: 'tags:"python', reason },
+      error: { code: "invalid_query", retryable: false, url: server.url, query, reason },
     });
+  });
+
+  it("calls a 500 to an unclosed paren invalid_query after one healthy probe, without retrying the search", async () => {
+    const server = await replay();
+    const result = await createContentServer(settings(server.url)).search("test-library", "(tags:detective", {
+      offset: 0,
+      limit: 20,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "invalid_query", retryable: false, url: server.url, query: "(tags:detective" },
+    });
+    expect(!result.ok && result.error.code === "invalid_query" && result.error.reason).toMatch(/parenthesis/);
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/ajax/search/test-library?query=(tags%3Adetective&num=20",
+      "/ajax/search/test-library?num=0",
+    ]);
+  });
+
+  it("keeps server_error for a 500 the empty-expression probe gets too, retrying only the probe", async () => {
+    const server = await replay({ intercept: () => ({ status: 500 }) });
+    const result = await createContentServer(settings(server.url)).search("test-library", "tags:detective", {
+      offset: 0,
+      limit: 20,
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "server_error", retryable: true, url: server.url, status: 500 },
+    });
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/ajax/search/test-library?query=tags%3Adetective&num=20",
+      ...Array<string>(3).fill("/ajax/search/test-library?num=0"),
+    ]);
+  });
+
+  it("keeps the search's server_error when the probe answers neither 200 nor 5xx", async () => {
+    const server = await replay({
+      intercept: (target) => ({ status: target.includes("query=") ? 500 : 404 }),
+    });
+    const result = await createContentServer(settings(server.url)).search("test-library", "tags:detective", {
+      offset: 0,
+      limit: 20,
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "server_error", retryable: true, url: server.url, status: 500 },
+    });
+  });
+
+  it("retries a 500 to the empty expression as before, as there is nothing in it to fix", async () => {
+    const server = await replay({ intercept: () => ({ status: 500 }) });
+    const result = await createContentServer(settings(server.url)).search("test-library", "", { offset: 0, limit: 20 });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "server_error", retryable: true, url: server.url, status: 500 },
+    });
+    expect(server.requests.map((r) => r.target)).toEqual(Array<string>(3).fill("/ajax/search/test-library?num=20"));
   });
 });
 
