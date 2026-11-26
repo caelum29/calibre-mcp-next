@@ -1,0 +1,45 @@
+src/adapters/content-server.ts
+  s_e56d0e02b6915d::t_df6335abbdce4b 1-160
+src/adapters/http-auth.ts
+  s_e56d0e02b6915d::t_dae7180ffbeac0 1-88
+src/app/ports.ts
+  s_e56d0e02b6915d::t_a8060df919019d 4-6,19-58
+src/domain/calibre-version.ts
+  s_e56d0e02b6915d::t_987bd480a67cc3 1-3,13,16-17,19-21
+src/domain/content-server-error.ts
+  s_e56d0e02b6915d::t_bbfdacbca63c00 1-14
+src/domain/error-codes.ts
+  s_e56d0e02b6915d::t_bdb9a21d0c9f41 3-16
+src/domain/library.ts
+  s_e56d0e02b6915d::t_e5c7919f93700c 1-20
+src/domain/result.ts
+  s_e56d0e02b6915d::t_6ed013dadda2f2 1-12
+test/adapters/content-server.test.ts
+  s_e56d0e02b6915d::t_5e4dc45c165677 1-151
+test/domain/calibre-version.test.ts
+  s_e56d0e02b6915d::t_1b09dcc4932039 2,5,7-8,10-16,21,29-32,38
+test/domain/result.test.ts
+  s_e56d0e02b6915d::t_efd21f1b081925 1-13
+test/fakes/recording.test.ts
+  s_e56d0e02b6915d::t_282a3a9f3806c5 12,17-22
+test/fakes/recording.ts
+  s_e56d0e02b6915d::t_9e0e4eaacb76e6 9-12,60-61
+test/fakes/replay-server.ts
+  s_e56d0e02b6915d::t_b5c8089cc191c8 1-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "07b137716230a53b6e0ddd107f1bdc29ecf47ae3",
+  "prompts": {},
+  "sessions": {
+    "s_e56d0e02b6915d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "124a7be0-0cb2-4c59-bdb8-d7cdc50af3d6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
