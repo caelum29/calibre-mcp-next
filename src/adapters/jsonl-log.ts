@@ -14,6 +14,7 @@ import {
   formatRecord,
   levelEnabled,
   parseLevel,
+  redactHome,
   STRING_MAX,
   type LogLevel,
   type LogRecord,
@@ -142,7 +143,8 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
       return {
         pid: deps.pid,
         uptimeMs: now.getTime() - started,
-        logFile: file?.pathAt(now) ?? null,
+        // The model reads this in calibre_status: the home directory is `~`, as in every log line.
+        logFile: redactPath(file?.pathAt(now) ?? null, deps.home),
         contentServerRetries: { ...counts },
         recentErrors: [...recentErrors],
       };
@@ -220,4 +222,8 @@ function messageText(message: unknown, meta: NestMeta): string {
   }
   meta.value = message;
   return "(value)";
+}
+
+function redactPath(file: string | null, home: string): string | null {
+  return file === null ? null : redactHome(file, home);
 }
