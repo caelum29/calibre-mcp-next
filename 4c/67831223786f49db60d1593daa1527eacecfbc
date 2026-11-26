@@ -1,0 +1,31 @@
+test/domain/structure/markup-dos.test.ts
+  s_cd7b3ac3d5324d::t_362fc7dbd31d8d 1-34
+  s_5617999a1d389a::t_14eb4de0b05648 35-38
+test/adapters/local-outline-sources.test.ts
+  s_cd7b3ac3d5324d::t_d71bc121d52ce5 14,100-108
+  s_cd7b3ac3d5324d::t_c1e879c09672b1 109-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4c67831223786f49db60d1593daa1527eacecfbc",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
