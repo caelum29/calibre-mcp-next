@@ -89,6 +89,18 @@ export interface Stemmer {
   stem(lowerWord: string): string;
 }
 
+/** DI token for {@link Stemmer}. */
+export const STEMMER = Symbol("Stemmer");
+
+/** Fresh random values the model cannot predict, such as the nonce of an Untrusted fence. */
+export interface NonceSource {
+  /** A new nonce: 32 lower-case hex digits, different on every call. */
+  nonce(): string;
+}
+
+/** DI token for {@link NonceSource}. */
+export const NONCE_SOURCE = Symbol("NonceSource");
+
 /**
  * DI tokens of the ports that change a Library. A port either reads or writes, so a tool with
  * `readOnlyHint: true` must never reach one of these (ADR-0008); test/catalog/read-only.test.ts

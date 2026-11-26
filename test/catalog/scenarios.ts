@@ -76,6 +76,23 @@ const oneBookShelf = () =>
     matches: { [myBooks.id]: { [`uuid:"=${detailedBook.uuid}"`]: [42] } },
   });
 
+/** My_Books has full-text search on and two Books whose text matches darcy; Work has it off. */
+const darcyShelf = () =>
+  new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    ftsLibraryIds: [myBooks.id],
+    books: { [myBooks.id]: [aBook({ id: 8, title: "Pride and Prejudice", authors: ["Jane Austen"] }), detailedBook] },
+    fullText: {
+      [myBooks.id]: {
+        darcy: {
+          bookIds: [8, 42],
+          snippets: { 8: ["…Between him and \u001cDarcy\u001e there was a very steady friendship…"], 42: [] },
+        },
+      },
+    },
+    ftsIndexing: { left: 3, total: 120 },
+  });
+
 export const SCENARIOS: Scenario[] = [
   { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries },
   {
@@ -110,4 +127,24 @@ export const SCENARIOS: Scenario[] = [
   { title: "unknown id", tool: "calibre_get_book", args: { id: 9999 }, server: oneBookShelf },
   { title: "unknown Library", tool: "calibre_get_book", args: { id: 42, library: "Nope" }, server: oneBookShelf },
   { title: "Content Server unreachable", tool: "calibre_get_book", args: { id: 42 }, server: unreachable },
+  { title: "two hits", tool: "calibre_search_full_text", args: { query: "darcy" }, server: darcyShelf },
+  {
+    title: "best one of two",
+    tool: "calibre_search_full_text",
+    args: { query: "darcy", limit: 1 },
+    server: darcyShelf,
+  },
+  { title: "no match", tool: "calibre_search_full_text", args: { query: "zzzz" }, server: darcyShelf },
+  {
+    title: "full-text search off",
+    tool: "calibre_search_full_text",
+    args: { query: "darcy", library: "Work" },
+    server: darcyShelf,
+  },
+  {
+    title: "Content Server unreachable",
+    tool: "calibre_search_full_text",
+    args: { query: "darcy" },
+    server: unreachable,
+  },
 ];
