@@ -161,6 +161,35 @@ _Avoid_: approval (by the model)
 A write the Content Server has applied, whether or not its reply reached this server. A committed write
 is never reported as failed.
 
+### Serving
+
+**Handle**:
+An opaque, server-issued value in a tool result that names exactly what the model saw (a position in
+a Book text, or the Library and the ranked book ids of a search), so a later call from any server
+process can act on it without server-side state. A Cursor is the Handle for a position.
+_Avoid_: session id, cache key
+
+**Data directory**:
+The directory where this server keeps what must survive a restart: the Book text cache, the Index and
+its own keys. Never shared with the Old server before 1.0
+([ADR-0006](docs/adr/0006-next-becomes-calibre-mcp-1-0.md)).
+_Avoid_: cache dir, index dir (each is only part of it)
+
+**Toolset**:
+A named group of tools that `CALIBRE_MCP_TOOLSETS` narrows `tools/list` to, for clients that load
+every tool up front ([ADR-0008](docs/adr/0008-narrow-tools-for-host-tool-search.md)).
+
+**Widget**:
+An MCP Apps view a client draws beside a tool result. Its data comes through app-only tools that
+resolve a Handle, never through a cache ([ADR-0012](docs/adr/0012-widgets-resolve-handles-not-caches.md)).
+The text result is complete without it.
+
+**Cover board**:
+The Widget that shows the covers of the Books a search ranked, in the order the model saw them.
+
+**Book card**:
+The Widget that shows one Book's details and cover.
+
 ### Porting
 
 **Slice**:
