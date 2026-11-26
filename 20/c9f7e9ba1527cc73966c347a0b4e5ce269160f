@@ -1,0 +1,29 @@
+scripts/lib/install-current.d.mts
+  s_d9124ff5ed4b24::t_6300cef207e130 1-2
+scripts/lib/install-current.mjs
+  s_d9124ff5ed4b24::t_6300cef207e130 1-12
+AGENTS.md
+  s_d9124ff5ed4b24::t_8324381cd7816d 111-115
+scripts/worktree-setup.mjs
+  s_d9124ff5ed4b24::t_6300cef207e130 2-4,8,19-20
+pnpm-workspace.yaml
+  s_d9124ff5ed4b24::t_6300cef207e130 5-6
+.claude/hooks/session-start.mjs
+  s_d9124ff5ed4b24::t_6300cef207e130 1-3,5,7,13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "20c9f7e9ba1527cc73966c347a0b4e5ce269160f",
+  "prompts": {},
+  "sessions": {
+    "s_d9124ff5ed4b24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71219595-60fd-479d-b97a-c31b493fa5a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
