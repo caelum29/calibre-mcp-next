@@ -1,0 +1,20 @@
+test/tools/internal-error.filter.test.ts
+  s_5617999a1d389a::t_74a17e5bfdad07 44,50
+  s_5617999a1d389a::t_27c7b15723466f 40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e52e4f13513185fe4b93acebf667214125002af5",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
