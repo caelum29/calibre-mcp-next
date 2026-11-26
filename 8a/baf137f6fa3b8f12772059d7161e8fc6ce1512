@@ -1,0 +1,21 @@
+src/domain/user-regex.ts
+  s_00816ede788466::t_272858b7fa948c 1-46
+test/domain/user-regex.test.ts
+  s_00816ede788466::t_272858b7fa948c 1-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8abaf137f6fa3b8f12772059d7161e8fc6ce1512",
+  "prompts": {},
+  "sessions": {
+    "s_00816ede788466": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18050da2-7c38-433a-a434-4d09db2aede4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
