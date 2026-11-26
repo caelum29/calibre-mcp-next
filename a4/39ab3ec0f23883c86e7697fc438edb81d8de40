@@ -1,0 +1,38 @@
+test/fakes/record-targets.ts
+  s_012118ef60fe2b::t_bfee634291edbd 1-5,60-75,77-105,140-146,159
+  s_012118ef60fe2b::t_d9c78fb229526d 6-10,14-28,30-48,59
+  s_012118ef60fe2b::t_385abb5417e66e 106-129,147-148
+  s_012118ef60fe2b::t_f7901e4502561a 76,130-139,149-158
+  s_012118ef60fe2b::t_03b40472f978f0 11-13,29,58
+  s_012118ef60fe2b::t_8b37bcae946934 49-57
+scripts/record-fixtures.ts
+  s_012118ef60fe2b::t_d9c78fb229526d 12-19
+  s_012118ef60fe2b::t_9623ee36d49e5c 33,55-59
+docs/test-library.md
+  s_012118ef60fe2b::t_8e71b64d846835 43-46
+test/adapters/content-server.test.ts
+  s_012118ef60fe2b::t_8e71b64d846835 196-197
+test/fakes/record-targets.test.ts
+  s_012118ef60fe2b::t_f592ae5ccdb85b 39-52,63
+  s_012118ef60fe2b::t_03305c4c5b666d 22
+  s_012118ef60fe2b::t_7fd7e385316539 15-17,23
+  s_012118ef60fe2b::t_cbb3d290b0d9c2 1-3,6,14,18-21,24-26,64
+  s_012118ef60fe2b::t_4594cd2c03ab19 27-38
+  s_012118ef60fe2b::t_adae433d75636c 4-5,7-13,53-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a439ab3ec0f23883c86e7697fc438edb81d8de40",
+  "prompts": {},
+  "sessions": {
+    "s_012118ef60fe2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94111ddf-1b69-45b7-8268-f8fa2a7dbd63",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
