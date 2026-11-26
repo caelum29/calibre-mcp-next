@@ -6,6 +6,7 @@ import { createDataDir } from "./adapters/data-dir.js";
 import { loadSettings } from "./adapters/env-settings.js";
 import { createFileTextCache } from "./adapters/file-text-cache.js";
 import { createLocalTextExtractor, findConverters } from "./adapters/local-text-extractor.js";
+import { processLog } from "./adapters/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
 import { createBookTextSource } from "./app/book-text.js";
 import {
@@ -13,6 +14,7 @@ import {
   CONTENT_SERVER,
   DATA_DIR,
   RUNTIME_INFO,
+  SERVER_LOG,
   SETTINGS,
   TEXT_CACHE,
   TEXT_EXTRACTOR,
@@ -41,7 +43,9 @@ import {
         createBookTextSource({ server, extractor, cache }),
       inject: [CONTENT_SERVER, TEXT_EXTRACTOR, TEXT_CACHE],
     },
+    // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
+    { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
   ],
-  exports: [RUNTIME_INFO, SETTINGS, CONTENT_SERVER, DATA_DIR, BOOK_TEXT_SOURCE],
+  exports: [RUNTIME_INFO, SETTINGS, CONTENT_SERVER, SERVER_LOG, DATA_DIR, BOOK_TEXT_SOURCE],
 })
 export class CalibreCoreModule {}

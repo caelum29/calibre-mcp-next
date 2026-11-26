@@ -1,0 +1,13 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "tsconfigFile_comment": "Names no file on purpose: Stryker rewrites tsconfig with a TypeScript JS API that TypeScript 7 lacks. Ours has no extends or references, so the sandbox needs no rewrite.",
+  "tsconfigFile": "tsconfig.not-rewritten.json",
+  "testRunner": "vitest",
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": ["src/**/*.ts"],
+  "allowEmpty": true,
+  "incremental": true,
+  "reporters": ["clear-text", "progress"],
+  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "ignorePatterns": ["assets", ".claude/worktrees", "dist", "coverage", "reports"]
+}
