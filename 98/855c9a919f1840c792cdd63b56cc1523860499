@@ -1,0 +1,30 @@
+.claude/hooks/after-edit.mjs
+  s_d9124ff5ed4b24::t_cd51d12f3c5e0d 7
+scripts/worktree-setup.mjs
+  s_d9124ff5ed4b24::t_cd51d12f3c5e0d 61-68,91
+.githooks/pre-commit.mjs
+  s_d9124ff5ed4b24::t_cd51d12f3c5e0d 1-46,49-80
+  s_d9124ff5ed4b24::t_b796b8de586329 47-48
+.claude/hooks/lib/checked-files.mjs
+  s_d9124ff5ed4b24::t_cd51d12f3c5e0d 1-16
+.githooks/pre-commit
+  s_d9124ff5ed4b24::t_cd51d12f3c5e0d 1-4
+AGENTS.md
+  s_d9124ff5ed4b24::t_cd51d12f3c5e0d 128-131,154-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "98855c9a919f1840c792cdd63b56cc1523860499",
+  "prompts": {},
+  "sessions": {
+    "s_d9124ff5ed4b24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71219595-60fd-479d-b97a-c31b493fa5a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
