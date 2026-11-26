@@ -2,3 +2,5 @@
 # postinstall to fetch the platform binary.
 onlyBuiltDependencies:
   - esbuild
+# A checkout whose node_modules is older than the lockfile installs before any `pnpm run` or `exec`.
+verifyDepsBeforeRun: install

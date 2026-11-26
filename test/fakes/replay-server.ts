@@ -63,7 +63,8 @@ function loadRecordings(): Recordings {
 }
 
 function isRecording(value: unknown): value is Recording {
-  return typeof value === "object" && value !== null && "target" in value && "status" in value && "body" in value;
+  if (typeof value !== "object" || value === null) return false;
+  return "target" in value && "status" in value && ("json" in value || "body" in value);
 }
 
 const md5 = (text: string): string => createHash("md5").update(text).digest("hex");

@@ -90,10 +90,9 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   ([ADR-0016](docs/adr/0016-expected-failures-are-result-values.md)).
 - **Porting an old domain module:** first commit is the old code with its old tests, unchanged and
   green; adapt after ([ADR-0017](docs/adr/0017-port-old-domain-with-its-tests-as-characterization.md)).
-- **Mutation testing:** reading the surviving mutants before a PR
-  ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)) starts once
-  [#46](https://github.com/caelum29/calibre-mcp-next/issues/46) adds the mutate script; until then
-  there is nothing to run.
+- **Mutation testing:** before a PR, run `pnpm mutate` and read the surviving mutants: add a test
+  that kills one, or say why it is equivalent. Report only during the Read Slice, not a CI step
+  ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)).
 - Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
   raise the limit.
 
@@ -101,7 +100,8 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 
 `mise install` (Node and pnpm from `mise.toml`) · `pnpm install` · `pnpm check` (format, lint,
 typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
-raise it, never lower it) · `pnpm dev`.
+raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` files the branch changes;
+`pnpm mutate --mutate <file>` for another file) · `pnpm dev`.
 
 ## Process
 
@@ -111,9 +111,11 @@ Code, commits, issues and PRs are in English.
 
 ## Worktrees and the environment
 
-- **Setup:** `pnpm worktree:setup` (the SessionStart hook runs it when `node_modules` is missing)
-  installs the locked dependencies, links the Test library and `.env` and prints what the machine has. Run it
-  first in a fresh worktree. `mise install` gives the pinned Node and pnpm.
+- **Setup:** `pnpm worktree:setup` installs the locked dependencies when
+  `node_modules/.pnpm/lock.yaml` is missing or differs from `pnpm-lock.yaml`, links the Test library
+  and `.env` and prints what the machine has. The SessionStart hook runs it under the same condition,
+  and pnpm itself installs before running a script in a stale checkout (`verifyDepsBeforeRun`). Run
+  it first in a fresh worktree. `mise install` gives the pinned Node and pnpm.
 - **A worktree shares the git history and nothing else.** `node_modules` is its own. Gitignored
   files stay in the main checkout: the Test library (`assets/test-library/`, only for re-recording
   fixtures, [docs/test-library.md](docs/test-library.md)) and `.env` are symlinked by the setup script.

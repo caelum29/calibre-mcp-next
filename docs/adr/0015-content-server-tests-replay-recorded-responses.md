@@ -15,7 +15,9 @@ so its adapter is tested against real responses recorded once, not against respo
 - **Recording.** `pnpm record:fixtures` runs on a machine with Calibre, against a Content Server that
   serves the Test library, and saves each response raw (status, headers such as `Server: calibre X`,
   body) under `test/fixtures/content-server/`. It is re-run when Calibre changes; the diff of the
-  recordings shows what changed.
+  recordings shows what changed. JSON bodies are stored parsed and pretty-printed, so replay sends
+  equivalent JSON rather than Calibre's exact bytes (already not exact: bodies are stored decoded and
+  local paths are scrubbed).
 - **Replay.** Adapter contract tests start a local `node:http` server that answers from the recordings,
   so they exercise real URLs, headers, and the digest and basic login of
   [ADR-0007](0007-optional-login-for-remote-content-servers.md).

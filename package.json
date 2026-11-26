@@ -32,6 +32,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
+    "mutate": "node scripts/mutate.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test"
   },
   "dependencies": {
@@ -50,6 +51,8 @@
     "@modelcontextprotocol/client": "2.4.0",
     "@nestjs/testing": "12.6.2",
     "@pdf-lib/fontkit": "1.1.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@types/node": "24.19.2",
     "@vitest/coverage-v8": "5.1.0",
     "fast-check": "4.11.0",
