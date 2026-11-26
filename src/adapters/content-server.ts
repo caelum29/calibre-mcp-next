@@ -137,6 +137,15 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
         ? ok(enabled)
         : err({ code: "bad_response", retryable: false, url: base, status: 200 });
     },
+    async bookCount(libraryId) {
+      // A search with zero results is the lightest call that reports the Library's total.
+      const res = await getJson(`/ajax/search/${encodeURIComponent(libraryId)}?num=0`);
+      if (!res.ok) return res;
+      const total = isRecord(res.value.json) ? res.value.json["total_num"] : undefined;
+      return typeof total === "number" && Number.isInteger(total) && total >= 0
+        ? ok(total)
+        : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+    },
   };
 }
 

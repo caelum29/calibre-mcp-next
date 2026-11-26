@@ -1,0 +1,66 @@
+// Input coercion for tool arguments: some clients forward arguments without type coercion, so a
+// number, array or object reaches the server as a string and plain zod answers -32602. These
+// helpers turn the string form into the real value before validation. Never `z.coerce.boolean()`:
+// it reads the string "false" as true.
+import { z } from "zod";
+
+/** Wrap `schema` so a string that parses as JSON is validated as that value instead. */
+function fromJsonString<S extends z.ZodType>(schema: S) {
+  return z.preprocess((value) => {
+    if (typeof value !== "string") return value;
+    try {
+      return JSON.parse(value) as unknown;
+    } catch {
+      // Left as a string: the schema then rejects it, naming the argument.
+      return value;
+    }
+  }, schema);
+}
+
+/**
+ * Integer that may arrive as a numeric string (`"42"` → 42). Only a numeric string is converted:
+ * `z.coerce.number()` alone would read `""`, `null` and `true` as 0 or 1 without a word.
+ */
+export const CoercedInt = (): z.ZodType<number> =>
+  z.preprocess((value) => {
+    if (typeof value !== "string" || value.trim() === "") return value;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : value;
+  }, z.number().int());
+
+/** Array that may arrive as a JSON string (`'["a","b"]'` → `["a", "b"]`). */
+export function jsonArray<T extends z.ZodType>(item: T) {
+  return fromJsonString(z.array(item));
+}
+
+/** Open-keyed object that may arrive as a JSON string (`'{"a":"b"}'` → `{ a: "b" }`). */
+export function jsonRecord<V extends z.ZodType>(value: V) {
+  return fromJsonString(z.record(z.string(), value));
+}
+
+const TRUTHY = new Set(["1", "true", "yes", "on"]);
+const FALSY = new Set(["0", "false", "no", "off", ""]);
+
+/** Boolean that may arrive as a word: `"false"`, `"0"`, `"no"`, `"off"` and `""` are false. */
+export const CoercedBool = (): z.ZodType<boolean> =>
+  z.preprocess((value) => {
+    if (typeof value === "number") return value !== 0;
+    if (typeof value !== "string") return value;
+    const word = value.trim().toLowerCase();
+    if (TRUTHY.has(word)) return true;
+    // Unknown words stay strings, so z.boolean() rejects them.
+    return FALSY.has(word) ? false : value;
+  }, z.boolean());
+
+/**
+ * Page size: coerced to an integer and clamped down to `max`; `def` when omitted, unreadable or
+ * below 1 (a non-positive value is a sloppy client, not a request for one result).
+ */
+export function limitParam(max: number, def: number) {
+  return z
+    .preprocess((value) => {
+      const n = Math.trunc(Number(value));
+      return !Number.isFinite(n) || n < 1 ? def : Math.min(max, n);
+    }, z.number().int())
+    .default(def);
+}

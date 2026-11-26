@@ -61,7 +61,10 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 - **Tool definitions follow ADR-0008 to ADR-0013**: one job and one result shape per tool, a
   description on every parameter, all annotations explicit, write tools unlisted when the Write gate
   is off, every fact the model needs in the text as well as `structuredContent`. Read them before
-  adding a tool.
+  adding a tool. `test/catalog/` checks every listed tool (catalog lint, channel parity, read-only
+  hints against `WRITE_PORTS`, string-form arguments, one fast-check property); a new tool adds
+  its calls to `test/catalog/scenarios.ts`. Number, boolean, array and object parameters use the
+  helpers in `src/tools/coerce.ts`, never `z.coerce.boolean()`.
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;
   approving the ticket is the seam confirmation the skill asks for. The main seam is the use-case in
   `src/app/` with in-memory port fakes from `test/fakes/`; no `vi.mock` of our own modules

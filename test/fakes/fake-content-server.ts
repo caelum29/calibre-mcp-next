@@ -11,6 +11,8 @@ export interface FakeContentServerOptions {
   info?: Partial<LibraryInfo>;
   /** Library IDs with Calibre full-text search enabled. */
   ftsLibraryIds?: string[];
+  /** Book count per Library ID; a Library not named here holds none. */
+  bookCounts?: Record<string, number>;
   /** The URL errors carry, as the adapter does. */
   url?: string;
 }
@@ -18,13 +20,16 @@ export interface FakeContentServerOptions {
 export class FakeContentServer implements ContentServer {
   readonly #info: LibraryInfo;
   readonly #fts: Set<string>;
+  readonly #counts: Map<string, number>;
   readonly #url: string;
   #failure: ContentServerError | undefined;
   #ftsFailure: ContentServerError | undefined;
+  readonly #countFailures = new Map<string, ContentServerError>();
 
   constructor(options: FakeContentServerOptions = {}) {
     this.#info = aLibraryInfo(options.info);
     this.#fts = new Set(options.ftsLibraryIds ?? []);
+    this.#counts = new Map(Object.entries(options.bookCounts ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
   }
 
@@ -38,9 +43,15 @@ export class FakeContentServer implements ContentServer {
     this.#ftsFailure = error;
   }
 
+  /** Make only `bookCount` of one Library fail. */
+  failBookCountWith(libraryId: string, error: ContentServerError): void {
+    this.#countFailures.set(libraryId, error);
+  }
+
   recover(): void {
     this.#failure = undefined;
     this.#ftsFailure = undefined;
+    this.#countFailures.clear();
   }
 
   libraryInfo() {
@@ -50,11 +61,23 @@ export class FakeContentServer implements ContentServer {
   ftsEnabled(libraryId: string) {
     const failure = this.#failure ?? this.#ftsFailure;
     if (failure) return Promise.resolve(err(failure));
-    if (!this.#info.libraries.some((l) => l.id === libraryId)) {
-      return Promise.resolve(
-        err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 404 }),
-      );
-    }
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     return Promise.resolve(ok(this.#fts.has(libraryId)));
+  }
+
+  bookCount(libraryId: string) {
+    const failure = this.#failure ?? this.#countFailures.get(libraryId);
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    return Promise.resolve(ok(this.#counts.get(libraryId) ?? 0));
+  }
+
+  #serves(libraryId: string): boolean {
+    return this.#info.libraries.some((l) => l.id === libraryId);
+  }
+
+  /** What the Content Server answers for a Library it does not serve: HTTP 404. */
+  #notFound() {
+    return err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 404 });
   }
 }
