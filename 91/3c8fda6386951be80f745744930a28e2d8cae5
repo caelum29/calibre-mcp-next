@@ -1,0 +1,22 @@
+test/fakes/recording.test.ts
+  s_3be49cff207a04::t_432d35067c3a5b 1-2,4,7-32,41-42,52,54-77,103-131
+  s_3be49cff207a04::t_aa2de69325a3ac 132
+test/fakes/replay-server.test.ts
+  s_3be49cff207a04::t_432d35067c3a5b 1-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "913c8fda6386951be80f745744930a28e2d8cae5",
+  "prompts": {},
+  "sessions": {
+    "s_3be49cff207a04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1255f7ce-af63-4536-bfbf-5be2e38503f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
