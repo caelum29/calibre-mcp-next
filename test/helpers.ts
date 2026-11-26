@@ -4,6 +4,7 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Provider } from "@nestjs/common";
 import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
+import { createJsonlLog, type JsonlLog } from "../src/adapters/jsonl-log.js";
 import { AppModule } from "../src/app.module.js";
 import {
   CONTENT_SERVER,
@@ -37,6 +38,16 @@ export interface PortOverrides {
   settings?: Settings;
   /** Any other provider, by DI token: the read-only check swaps write ports for recorders. */
   providerOverrides?: { token: symbol; value: object }[];
+  /** Receives every Server log line (Nest's and the tool call lines), written at debug with a fixed clock. */
+  logWriter?: (line: string) => void;
+}
+
+/** The fixed clock and home of the Server log a test reads through `logWriter`. */
+export const LOG_NOW = new Date("2026-11-26T16:09:45.000Z");
+export const LOG_HOME = "/Users/reader";
+
+function testLog(write: (line: string) => void): JsonlLog {
+  return createJsonlLog({ write, now: () => LOG_NOW, pid: 4242, home: LOG_HOME, logLevel: "debug" });
 }
 
 /** How the test client opens the connection: `legacy` = the 2025 `initialize` handshake. */
@@ -68,7 +79,7 @@ export async function connectStdio(
     .useValue(ports.settings ?? fakeSettings)
     .overrideProvider(CONTENT_SERVER)
     .useValue(ports.server ?? new FakeContentServer())
-    .setLogger({ log() {}, error() {}, warn() {} })
+    .setLogger(ports.logWriter ? testLog(ports.logWriter) : { log() {}, error() {}, warn() {} })
     .compile();
   await moduleRef.init();
   const toServer = new PassThrough();
