@@ -1,0 +1,23 @@
+test/adapters/fts-json.test.ts
+  s_00816ede788466::t_bca9545750c2f3 1-47
+src/domain/fts-highlight.ts
+  s_00816ede788466::t_2a425d3b975fea 61-62,64,71,74,80,132,135,155-158,160
+test/domain/fts-highlight-edges.test.ts
+  s_00816ede788466::t_2a425d3b975fea 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d4f625a17da07446b043d033a14c23a5abd6f9d7",
+  "prompts": {},
+  "sessions": {
+    "s_00816ede788466": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18050da2-7c38-433a-a434-4d09db2aede4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
