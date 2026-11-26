@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { BOOK_TEXT_SOURCE, NONCE_SOURCE, OUTLINE_SOURCES } from "../../src/app/ports.js";
+import { untrustedFence } from "../../src/domain/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -56,6 +57,9 @@ const sectionsShape = z.object({
   sections: z.array(z.object({ title: z.string(), level: z.number(), charStart: z.number() })),
 });
 
+/** `text` inside this connection's first fence, as structuredContent carries Book text. */
+const fenced = (text: string): string => untrustedFence(fakeNonce(1)).wrap(text);
+
 /** The text between a result's fence delimiters, and the text outside them. */
 interface FenceSplit {
   inside: string;
@@ -83,15 +87,15 @@ describe("calibre_get_book_outline", () => {
     expect(["Chapter One", "One, part A", "Chapter Two"].filter((t) => outside.includes(t))).toEqual([]);
   });
 
-  it("gives the sections and their source in structuredContent too, every fact also in the text", async () => {
+  it("gives the sections and their source in structuredContent too, titles in the text's fence, every fact also in the text", async () => {
     const client = await connect(pdfBook());
     const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42 } });
     expect(sectionsShape.parse(result.structuredContent)).toEqual({
       source: "pdf-outline",
       sections: [
-        { title: "Chapter One", level: 1, charStart: PDF_TEXT.indexOf("Chapter One") },
-        { title: "One, part A", level: 2, charStart: PDF_TEXT.indexOf("Chapter One") },
-        { title: "Chapter Two", level: 1, charStart: PDF_TEXT.indexOf("Chapter Two") },
+        { title: fenced("Chapter One"), level: 1, charStart: PDF_TEXT.indexOf("Chapter One") },
+        { title: fenced("One, part A"), level: 2, charStart: PDF_TEXT.indexOf("Chapter One") },
+        { title: fenced("Chapter Two"), level: 1, charStart: PDF_TEXT.indexOf("Chapter Two") },
       ],
     });
     expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
@@ -101,7 +105,7 @@ describe("calibre_get_book_outline", () => {
     const client = await connect(pdfBook());
     const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 1 } });
     const titles = sectionsShape.parse(result.structuredContent).sections.map((s) => s.title);
-    expect(titles).toEqual(["Chapter One", "Chapter Two"]);
+    expect(titles).toEqual([fenced("Chapter One"), fenced("Chapter Two")]);
   });
 
   it("says why an encrypted Book has no Outline", async () => {

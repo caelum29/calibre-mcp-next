@@ -63,7 +63,7 @@ const getBookOutlineOutput = z.object({
     .describe("Sections in the whole Outline; more than listed when maxLevel or the cap cut it."),
   sections: z.array(
     z.object({
-      title: z.string(),
+      title: z.string().describe("Inside the Untrusted fence, as in the text."),
       level: z.number().int(),
       charStart: z.number().int(),
       charEnd: z.number().int(),
@@ -120,6 +120,9 @@ export class GetBookOutlineTool {
     if (!outline.ok) return toolError(outline.error.code, describeError(outline.error));
     const view = limitOutline(outline.value, { maxLevel: input.maxLevel, maxSections: MAX_SECTIONS });
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
-    return toolOk(formatOutline(view, untrustedFence(this.nonces.nonce())), view);
+    const fence = untrustedFence(this.nonces.nonce());
+    // structuredContent fences each title too: some clients show the model only that channel.
+    const sections = view.sections.map((s) => ({ ...s, title: fence.wrap(s.title) }));
+    return toolOk(formatOutline(view, fence), { ...view, sections });
   }
 }
