@@ -1,0 +1,21 @@
+AGENTS.md
+  s_864312e8bbdf0d::t_bcd48d45a19c28 91
+scripts/mutate.mjs
+  s_864312e8bbdf0d::t_bcd48d45a19c28 4-5,8,10-12,18-19,23-30,32-37,40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f7c5558ecf21519c23131932c41d7aafbfe51da",
+  "prompts": {},
+  "sessions": {
+    "s_864312e8bbdf0d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e5d6467d-77ca-44f1-b3c4-ce92ccb4c09c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
