@@ -3,6 +3,7 @@
 // that call's tool and its own call id, also when calls overlap.
 import { describe, expect, it } from "vitest";
 import type { ServerLog } from "../../src/app/ports.js";
+import type { ToolCallRecord } from "../../src/domain/tool-call.js";
 
 /** One `tool call` record as the target saw it, with the call it was attributed to. */
 export interface EndedCall {
@@ -58,13 +59,36 @@ export function describeServerLogContract(name: string, makeTarget: () => Server
 
     it("counts Content Server retries and give-ups, with the time of the last one (#70)", () => {
       const { log, now } = makeTarget();
-      const before = log.retryCounts();
+      const before = log.snapshot().contentServerRetries;
       log.contentServerRetry(retry);
       log.contentServerRetry({ ...retry, attempt: 2 });
       log.contentServerGaveUp({ ...retry, attempt: 3 });
-      expect([before, log.retryCounts()]).toEqual([
+      expect([before, log.snapshot().contentServerRetries]).toEqual([
         { retries: 0, gaveUps: 0 },
         { retries: 2, gaveUps: 1, lastAt: now.toISOString() },
+      ]);
+    });
+
+    it("keeps Server faults of tool calls as Recent errors, and nothing else (#71)", async () => {
+      const { log, now } = makeTarget();
+      const end = (tool: string, record: ToolCallRecord) => log.withCall(tool, async () => log.toolCallEnded(record));
+      await end("calibre_find_books", {
+        durationMs: 1,
+        isError: true,
+        errorCode: "unreachable",
+        args: { library: "L" },
+      });
+      await end("calibre_find_books", { durationMs: 1, isError: true, errorCode: "invalid_query" });
+      await end("calibre_get_book", { durationMs: 1, isError: false });
+      await end("calibre_find_books", {
+        durationMs: 1,
+        isError: true,
+        errorCode: "unreachable",
+        args: { library: "L" },
+      });
+      const ts = now.toISOString();
+      expect(log.snapshot().recentErrors).toEqual([
+        { tool: "calibre_find_books", errorCode: "unreachable", libraryId: "L", count: 2, firstAt: ts, lastAt: ts },
       ]);
     });
 

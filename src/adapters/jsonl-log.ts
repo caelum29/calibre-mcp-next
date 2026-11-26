@@ -56,7 +56,7 @@ export const SERVER_LOG_EVENTS = {
   toolCallEnded: "tool call",
   contentServerRetry: "cs retry",
   contentServerGaveUp: "cs gave up",
-} as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "retryCounts">, string>;
+} as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "snapshot">, string>;
 
 // One sink per directory per process: main.ts's logger and the ServerLog provider are two instances,
 // and a broken directory must cost one warning, not one per instance.
@@ -130,7 +130,13 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     },
     contentServerRetry: (event) => retryEvent("retry", event),
     contentServerGaveUp: (event) => retryEvent("gaveUp", event),
-    retryCounts: () => ({ ...counts }),
+    snapshot: () => ({
+      pid: deps.pid,
+      uptimeMs: 0,
+      logFile: null,
+      contentServerRetries: { ...counts },
+      recentErrors: [],
+    }),
     log: emit("info"),
     error: emit("error", true),
     warn: emit("warn"),

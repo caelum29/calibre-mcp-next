@@ -136,7 +136,7 @@ describe("the README for agents", () => {
     const { log } = setup(tempDir());
     const nest = new Set(["log", "error", "warn", "debug", "verbose", "fatal"]);
     // withCall scopes lines and writes none; reads write none either.
-    const silent = new Set(["withCall", "retryCounts"]);
+    const silent = new Set(["withCall", "snapshot"]);
     const writers = Object.keys(log).filter((k) => !nest.has(k) && !silent.has(k));
     expect(writers.toSorted((a, b) => a.localeCompare(b))).toEqual(
       Object.keys(SERVER_LOG_EVENTS).toSorted((a, b) => a.localeCompare(b)),
