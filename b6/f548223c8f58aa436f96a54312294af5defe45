@@ -1,0 +1,25 @@
+test/domain/tool-call.test.ts
+  s_5617999a1d389a::t_258afcb67a2a2d 8,10-26
+test/tools/enum-params.test.ts
+  s_5617999a1d389a::t_1e20dd1e5b1c21 1-18,26-31
+  s_5617999a1d389a::t_a21090d9201e3f 19-25
+test/tools/tool-call.interceptor.test.ts
+  s_5617999a1d389a::t_a21090d9201e3f 5,80-99,226-240
+  s_5617999a1d389a::t_ca459c4ee1b5fe 241
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b6f548223c8f58aa436f96a54312294af5defe45",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
