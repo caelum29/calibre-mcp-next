@@ -66,10 +66,12 @@ export type RetryLog = Pick<ServerLog, "contentServerRetry" | "contentServerGave
 // For callers that read no log; the composition root always passes the real one.
 const NO_RETRY_LOG: RetryLog = { contentServerRetry: () => undefined, contentServerGaveUp: () => undefined };
 
-/** Where a request's timeout comes from: a signal that aborts with a `TimeoutError` after `ms`. */
+/**
+ * Where a request's timeout comes from: a signal that aborts with a `TimeoutError` after `ms`.
+ * Tests pass a source they fire by hand, so no test races the real clock (#103).
+ */
 export type TimeoutSignal = (ms: number) => AbortSignal;
 
-// Tests pass a source they fire by hand, so no test races the real clock (#103).
 const realTimeout: TimeoutSignal = (ms) => AbortSignal.timeout(ms);
 
 /** The ContentServer port over HTTP, reporting retries and give-ups to `log`. */
