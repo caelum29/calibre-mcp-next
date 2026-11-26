@@ -71,6 +71,12 @@ export interface ContentServer {
 /** DI token for {@link ContentServer}. */
 export const CONTENT_SERVER = Symbol("ContentServer");
 
+/** Reduces a word to its stem, so inflections of one word compare equal. */
+export interface Stemmer {
+  /** The stem of one lowercased word; a word it has no rules for comes back unchanged. */
+  stem(lowerWord: string): string;
+}
+
 /**
  * DI tokens of the ports that change a Library. A port either reads or writes, so a tool with
  * `readOnlyHint: true` must never reach one of these (ADR-0008); test/catalog/read-only.test.ts
