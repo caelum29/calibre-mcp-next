@@ -48,7 +48,8 @@ const controlsAndSpaces: TextRule = {
 // A line-end hyphen (- ‐ ‑ or the soft hyphen) after a letter, joined only when the next line
 // (optionally after one blank line) starts lowercase: marker's rule, with \p{Ll} so Cyrillic joins
 // too. Never crosses \f (a page break between the halves keeps both). Any other soft hyphen goes.
-const HYPHEN_RE = /(?<=\p{L})[-\u2010\u2011\u00AD][ \t]*\n(?:[ \t]*\n)?[ \t]*(?=\p{Ll})|\u00AD/gu;
+// Soft hyphens on either side of the break do not block it: they go anyway (#20, seed -821711706).
+const HYPHEN_RE = /(?<=\p{L}\u00AD*)[-\u2010\u2011\u00AD][ \t]*\n(?:[ \t]*\n)?[ \t]*(?=\u00AD*\p{Ll})|\u00AD/gu;
 
 const hyphenJoin: TextRule = {
   name: "hyphen-join",
