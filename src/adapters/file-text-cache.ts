@@ -13,6 +13,7 @@ import { decodeOffsetMap, encodeOffsetMap } from "../domain/normalise/offset-map
 const VERSION = 1;
 const SUFFIX = `.v${VERSION}.json`;
 
+/** Where the cache lives, how big it may grow, and the clock for recency. */
 export interface FileTextCacheOptions {
   dataDir: DataDir;
   /** Total size of the cache files to keep; default 500 MB. */
@@ -59,6 +60,7 @@ function parse(raw: string): CachedText | undefined {
   }
 }
 
+/** A {@link TextCache} of JSON files under `<Data directory>/text-cache/`. */
 export function createFileTextCache(options: FileTextCacheOptions): TextCache {
   const maxBytes = options.maxBytes ?? 500 * 1024 * 1024;
   const now = options.now ?? Date.now;

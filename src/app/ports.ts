@@ -138,6 +138,7 @@ export interface TextCache {
 /** DI token for {@link TextCache}. */
 export const TEXT_CACHE = Symbol("TextCache");
 
+/** Which Book text to get: a Library ID (already chosen), a book id, a Format to prefer. */
 export interface BookTextRequest {
   libraryId: string;
   bookId: number;
@@ -151,6 +152,7 @@ export interface BookText extends CachedText {
   cached: boolean;
 }
 
+/** Every way getting a Book text can fail, each a value with its ErrorCode. */
 export type BookTextError = ContentServerError | BookNotFound | ExtractionError;
 
 /**

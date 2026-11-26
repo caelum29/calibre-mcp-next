@@ -1,3 +1,4 @@
+// Format preference and the empty-text reason, ported unchanged from calibre-mcp (ADR-0017).
 import { describe, it, expect } from "vitest";
 import { chooseExtractFormat, noTextReason } from "../../src/domain/extract-format.js";
 

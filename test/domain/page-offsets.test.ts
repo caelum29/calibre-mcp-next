@@ -1,3 +1,4 @@
+// Page starts from `\f` breaks, ported unchanged from calibre-mcp (ADR-0017).
 import { describe, it, expect } from "vitest";
 import { scanPageStarts } from "../../src/domain/page-offsets.js";
 

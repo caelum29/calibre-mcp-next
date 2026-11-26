@@ -17,6 +17,7 @@ import type {
   TextExtractor,
 } from "./ports.js";
 
+/** The ports the Book text use-case composes (ADR-0019): no other use-case. */
 export interface BookTextPorts {
   server: ContentServer;
   extractor: TextExtractor;

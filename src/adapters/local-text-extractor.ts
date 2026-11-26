@@ -16,6 +16,7 @@ export interface ConverterPaths {
   ebookConvert?: string | undefined;
 }
 
+/** The converters to run and how long one conversion may take. */
 export interface LocalTextExtractorOptions {
   converters: ConverterPaths;
   /** Per conversion; default two minutes. */
@@ -53,6 +54,7 @@ interface Job {
   label: string;
 }
 
+/** A {@link TextExtractor} over the converters installed on this machine; it never throws. */
 export function createLocalTextExtractor(options: LocalTextExtractorOptions): TextExtractor {
   const { converters } = options;
   const timeoutMs = options.timeoutMs ?? 120_000;

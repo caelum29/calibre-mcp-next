@@ -5,6 +5,7 @@ import type { ErrorCode } from "./error-codes.js";
 
 type Code<C extends ErrorCode> = C;
 
+/** Why a Format gave no Book text; `retryable` says whether calling again can help. */
 export type ExtractionError =
   | { code: Code<"no_extractable_format">; retryable: false; formats: string[] }
   /** `reason` is worded for the Format: only a PDF can be a scan. */

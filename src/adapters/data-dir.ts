@@ -6,6 +6,7 @@ import type { DataDir } from "../app/ports.js";
 
 const NAME = "calibre-mcp-next";
 
+/** What the Data directory depends on, passed in so every platform can be tested anywhere. */
 export interface DataDirInputs {
   env: NodeJS.ProcessEnv;
   platform: NodeJS.Platform;
