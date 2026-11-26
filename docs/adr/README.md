@@ -29,3 +29,4 @@ the file.
 | [0017](0017-port-old-domain-with-its-tests-as-characterization.md)        | Port old domain modules with their tests as characterization tests                   | accepted |
 | [0018](0018-quality-gates-beyond-coverage.md)                             | Quality gates beyond coverage: properties and mutation testing                       | accepted |
 | [0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md) | Use-cases compose through ports, Nest modules follow Slices, state sits behind ports | accepted |
+| [0020](0020-server-log-written-for-agents.md)                             | The Server log is written for agents, and calibre_status shows Recent errors         | accepted |
