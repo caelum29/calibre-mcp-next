@@ -1,0 +1,109 @@
+src/domain/fts-highlight.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-241
+test/adapters/crypto-nonce.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-12
+test/domain/fts-highlight-colon-in-word.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-18
+src/adapters/crypto-nonce.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-9
+test/architecture.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 78-79
+package.json
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 45
+test/domain/fts-highlight-stemmer.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-73
+test/app/search-full-text.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-164
+test/domain/tool-call.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 118
+src/tools/search-full-text.tool.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-103
+test/catalog/scenarios.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 79-95,130-149
+test/domain/untrusted-fence.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-70
+src/app/search-full-text.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-90
+test/app-module.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 35
+test/domain/fts-highlight-edges.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-30
+test/adapters/content-server.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 399-494
+  s_cd7b3ac3d5324d::t_af7495078b6172 398
+  s_cd7b3ac3d5324d::t_fd83037d37fb56 495
+test/contracts/content-server.contract.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 153-188
+src/calibre-core.module.ts
+  s_cd7b3ac3d5324d::t_af7495078b6172 12,18,22,55
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 6,52-53
+test/domain/fts-highlight.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-86
+src/adapters/snowball-stemmers.d.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-9
+test/tools/search-full-text.tool.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-157
+src/adapters/fts-json.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-57
+test/domain/fts-highlight-review2.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-30
+test/domain/fts-highlight-review.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-61
+test/domain/fts-highlight-overmatch.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-60
+src/adapters/snowball-stemmer.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-24
+src/tools/registry.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 7,10
+src/domain/content-server-error.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 16-18,35-37
+src/domain/untrusted-fence.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-37
+src/domain/full-text-matches.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-18
+test/adapters/fts-json.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-47
+test/domain/content-server-error.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 18-21,26-30
+  s_cd7b3ac3d5324d::t_ea5c3410428e1e 31
+test/fakes/fake-content-server.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 7,27-33,61-64,83-84,112-121,128-129,192-220,230-231
+test/fakes/fake-nonce-source.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-15
+src/domain/tool-call.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 121-122
+src/app/ports.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 8,76-86,182-198
+  s_cd7b3ac3d5324d::t_a04cf17729fca0 199
+src/domain/full-text-hits.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-104
+src/domain/error-codes.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 19-20
+src/adapters/content-server.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 12,47-49,161-175,228,252-264
+test/fakes/fake-content-server.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 61-64,81-88,104-137
+  s_cd7b3ac3d5324d::t_5a93670e7de9e5 138
+test/domain/fts-highlight-language.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-35
+test/domain/fts-highlight-column-terms.test.ts
+  s_cd7b3ac3d5324d::t_13b04a2dea8e68 1-16
+pnpm-lock.yaml
+  s_cd7b3ac3d5324d::t_2efcfc983d2b17 29-31,2172-2174,4144-4145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9d52b374713acc43a51f398b587443e1e62e1b55",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
