@@ -49,6 +49,11 @@ describe("getBook", () => {
     expect(result).toEqual({ ok: false, error: { code: "book_not_found", id: "9999", libraryId: "My_Books" } });
   });
 
+  it("takes a numeric string id as the number", async () => {
+    const result = await getBook({ server: shelf(), settings: { serverUrl } }, { id: " 42 " });
+    expect(result).toMatchObject({ ok: true, value: { book: { id: 42 } } });
+  });
+
   it("finds the same Book by its uuid, with or without the uuid: prefix", async () => {
     const ports = { server: shelf(), settings: { serverUrl } };
     for (const id of [`uuid:${book42.uuid}`, book42.uuid, book42.uuid.toUpperCase()]) {

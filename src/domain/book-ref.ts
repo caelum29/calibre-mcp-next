@@ -4,10 +4,12 @@ export type BookRef = { kind: "id"; id: number } | { kind: "uuid"; uuid: string 
 
 const UUID = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 
-/** The Book a call names; undefined for a string that is neither a uuid nor `uuid:` plus one. */
+/** The Book a call names; undefined for a string that is not a number, a uuid or `uuid:` plus one. */
 export function parseBookRef(id: number | string): BookRef | undefined {
   if (typeof id === "number") return { kind: "id", id };
-  const bare = id.trim().replace(/^uuid:/i, "");
+  const trimmed = id.trim();
+  if (/^\d+$/.test(trimmed)) return { kind: "id", id: Number(trimmed) };
+  const bare = trimmed.replace(/^uuid:/i, "");
   return UUID.test(bare) ? { kind: "uuid", uuid: bare.toLowerCase() } : undefined;
 }
 
