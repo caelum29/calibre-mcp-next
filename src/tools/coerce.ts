@@ -54,13 +54,14 @@ export const CoercedBool = (): z.ZodType<boolean> =>
 
 /**
  * Page size: coerced to an integer and clamped down to `max`; `def` when omitted, unreadable or
- * below 1 (a non-positive value is a sloppy client, not a request for one result).
+ * below `min` (a value below it is a sloppy client, not a request for fewer results). `min` 0 lets
+ * a tool take `limit: 0` as "only the count".
  */
-export function limitParam(max: number, def: number) {
+export function limitParam(max: number, def: number, min = 1) {
   return z
     .preprocess((value) => {
-      const n = Math.trunc(Number(value));
-      return !Number.isFinite(n) || n < 1 ? def : Math.min(max, n);
+      const n = value === undefined || value === null || value === "" ? Number.NaN : Math.trunc(Number(value));
+      return !Number.isFinite(n) || n < min ? def : Math.min(max, n);
     }, z.number().int())
     .default(def);
 }

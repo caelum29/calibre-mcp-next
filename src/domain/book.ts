@@ -19,3 +19,6 @@ export interface Book {
   /** ISO timestamp of the last change; the text cache is keyed by it (ADR-0019). */
   lastModified: string;
 }
+
+/** What a list of Books shows of each: enough to name it and to ask for it by id. */
+export type BookSummary = Pick<Book, "id" | "title" | "authors">;

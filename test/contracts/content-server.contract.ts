@@ -36,5 +36,45 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       const result = await (await makeServer()).bookCount("nolib");
       expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 404 } });
     });
+
+    it("finds the Books a Calibre search expression matches, with the total", async () => {
+      const result = await (await makeServer()).search("test-library", "tags:detective", { offset: 0, limit: 100 });
+      expect(result).toEqual({ ok: true, value: { total: 2, bookIds: [3, 10] } });
+    });
+
+    it("passes quotes and operators of a search expression through unchanged", async () => {
+      const result = await (
+        await makeServer()
+      ).search("test-library", 'series:"=Sherlock Holmes"', {
+        offset: 0,
+        limit: 100,
+      });
+      expect(result).toEqual({ ok: true, value: { total: 2, bookIds: [3, 10] } });
+    });
+
+    it("matches every Book, by title, for the empty expression", async () => {
+      const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 100 });
+      expect(result).toEqual({ ok: true, value: { total: 8, bookIds: [3, 11, 7, 4, 10, 8, 9, 5] } });
+    });
+
+    it("answers a search that matches nothing with a zero total, not a failure", async () => {
+      const result = await (await makeServer()).search("test-library", "title:nosuchbook", { offset: 0, limit: 100 });
+      expect(result).toEqual({ ok: true, value: { total: 0, bookIds: [] } });
+    });
+
+    it("gives the title and authors of each Book asked for, in the order asked", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", [3, 4, 5, 7, 8, 9, 10, 11]);
+      expect(result.ok && result.value.map((b) => b.id)).toEqual([3, 4, 5, 7, 8, 9, 10, 11]);
+      expect(result.ok && result.value.slice(0, 3)).toEqual([
+        { id: 3, title: "The Adventures of Sherlock Holmes", authors: ["Arthur Conan Doyle"] },
+        { id: 4, title: "The Federalist Papers", authors: ["Alexander Hamilton", "John Jay", "James Madison"] },
+        { id: 5, title: "Красавице, которая нюхала табак", authors: ["Александр Пушкин"] },
+      ]);
+    });
+
+    it("fails a search as a value, not a throw, for a Library it does not serve", async () => {
+      const result = await (await makeServer()).search("nolib", "", { offset: 0, limit: 1 });
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 404 } });
+    });
   });
 }

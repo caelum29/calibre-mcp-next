@@ -11,6 +11,10 @@ describe("describeContentServerError", () => {
     [{ code: "login_refused", retryable: false, url, username: "reader" }, ['"reader"', "refused"]],
     [{ code: "server_error", retryable: true, url, status: 503 }, ["HTTP 503", "try again"]],
     [{ code: "bad_response", retryable: false, url, status: 404 }, ["HTTP 404", "CALIBRE_MCP_SERVER_URL"]],
+    [
+      { code: "invalid_query", retryable: false, url, query: 'tags:"python', reason: "Unmatched quote" },
+      [String.raw`"tags:\"python"`, "Unmatched quote", "quotes and parentheses"],
+    ],
   ])("tells the model the cause and the next step for %j", (error, parts) => {
     const message = describeContentServerError(error);
     for (const part of parts) expect(message.toLowerCase()).toContain(part.toLowerCase());

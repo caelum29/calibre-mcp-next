@@ -73,6 +73,13 @@ describe("limitParam", () => {
   it.each([0, -5, 0.5, -0.5, "0", "-5"])("falls back to the default for %j", (input) => {
     expect(limitParam(50, 20).parse(input)).toBe(20);
   });
+  it("takes 0 when the minimum is 0, but never reads an empty or null value as 0", () => {
+    expect(limitParam(100, 20, 0).parse(0)).toBe(0);
+    expect(limitParam(100, 20, 0).parse("0")).toBe(0);
+    expect(limitParam(100, 20, 0).parse("")).toBe(20);
+    expect(limitParam(100, 20, 0).parse(null)).toBe(20);
+    expect(limitParam(100, 20, 0).parse(-1)).toBe(20);
+  });
   it("still truncates fractions >= 1 and clamps to max", () => {
     expect(limitParam(50, 20).parse(1.9)).toBe(1);
     expect(limitParam(50, 20).parse("1")).toBe(1);

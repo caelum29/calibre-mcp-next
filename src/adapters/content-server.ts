@@ -5,11 +5,13 @@
 // ContentServerError values (ADR-0016).
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServer, ContentServerSettings } from "../app/ports.js";
+import type { BookSummary } from "../domain/book.js";
 import { parseServerHeader } from "../domain/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { JsonObject } from "../domain/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../domain/library.js";
 import { err, ok, type Result } from "../domain/result.js";
+import type { PageRequest, SearchPage } from "../domain/search.js";
 import { basicHeader, createDigestSession, parseChallenge, type Credentials, type DigestSession } from "./http-auth.js";
 
 interface Answer {
@@ -19,6 +21,9 @@ interface Answer {
 }
 
 type Outcome = Result<Answer, ContentServerError>;
+
+/** How much of Calibre's explanation of a bad search expression reaches the model. */
+const MAX_REASON_CHARS = 300;
 
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -32,6 +37,8 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
   const base = settings.serverUrl.replace(/\/+$/, "");
   const credentials = credentialsOf(settings);
   let scheme: AuthScheme = "none";
+  /** A 200 whose body does not have the shape this adapter reads. */
+  const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status: 200 });
   let digest: DigestSession | undefined;
 
   const authHeader = (target: string): string | undefined => {
@@ -110,8 +117,10 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
 
   async function getJson(target: string): Promise<Result<{ json: unknown; headers: Headers }, ContentServerError>> {
     const outcome = await get(target);
-    if (!outcome.ok) return outcome;
-    const { status, headers, text } = outcome.value;
+    return outcome.ok ? jsonOf(outcome.value) : outcome;
+  }
+
+  function jsonOf({ status, headers, text }: Answer): Result<{ json: unknown; headers: Headers }, ContentServerError> {
     const bad = err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status });
     if (status !== 200) return bad;
     try {
@@ -127,26 +136,82 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       const res = await getJson("/ajax/library-info");
       if (!res.ok) return res;
       const info = parseLibraryInfo(res.value.json, res.value.headers, scheme);
-      return info ? ok(info) : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return info ? ok(info) : unreadable();
     },
     async ftsEnabled(libraryId) {
       const res = await getJson(`/interface-data/init?library_id=${encodeURIComponent(libraryId)}`);
       if (!res.ok) return res;
       const enabled = isRecord(res.value.json) ? res.value.json["fts_enabled"] : undefined;
-      return typeof enabled === "boolean"
-        ? ok(enabled)
-        : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return typeof enabled === "boolean" ? ok(enabled) : unreadable();
     },
     async bookCount(libraryId) {
       // A search with zero results is the lightest call that reports the Library's total.
       const res = await getJson(`/ajax/search/${encodeURIComponent(libraryId)}?num=0`);
       if (!res.ok) return res;
       const total = isRecord(res.value.json) ? res.value.json["total_num"] : undefined;
-      return typeof total === "number" && Number.isInteger(total) && total >= 0
-        ? ok(total)
-        : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
+    },
+    async search(libraryId, query, page) {
+      const outcome = await get(searchTarget(libraryId, query, page));
+      if (!outcome.ok) return outcome;
+      // Calibre answers 400 to an expression it cannot parse, with its reason as the body.
+      if (outcome.value.status === 400) {
+        const reason = outcome.value.text.trim().slice(0, MAX_REASON_CHARS);
+        return err({ code: "invalid_query", retryable: false, url: base, query, reason });
+      }
+      const res = jsonOf(outcome.value);
+      if (!res.ok) return res;
+      const parsed = parseSearchPage(res.value.json);
+      return parsed ? ok(parsed) : unreadable();
+    },
+    async bookSummaries(libraryId, ids) {
+      if (ids.length === 0) return ok([]);
+      const res = await getJson(`/ajax/books/${encodeURIComponent(libraryId)}?ids=${ids.join(",")}`);
+      if (!res.ok) return res;
+      const parsed = parseBookSummaries(res.value.json, ids);
+      return parsed ? ok(parsed) : unreadable();
     },
   };
+}
+
+/** `/ajax/books` maps each id to its metadata, or to null when no Book has that id. */
+function parseBookSummaries(json: unknown, ids: readonly number[]): BookSummary[] | undefined {
+  if (!isRecord(json)) return undefined;
+  const summaries: BookSummary[] = [];
+  for (const id of ids) {
+    const entry = json[String(id)];
+    if (entry === undefined || entry === null) continue;
+    if (!isRecord(entry)) return undefined;
+    const { title, authors } = entry;
+    if (typeof title !== "string" || !Array.isArray(authors) || !authors.every((a) => typeof a === "string")) {
+      return undefined;
+    }
+    summaries.push({ id, title, authors });
+  }
+  return summaries;
+}
+
+/**
+ * `/ajax/search/<library>?query=…&num=…&offset=…`. The expression is percent-encoded as it is,
+ * never rewritten; an empty one and a zero offset are left out, as Calibre's own client does.
+ */
+function searchTarget(libraryId: string, query: string, page: PageRequest): string {
+  const params = [
+    ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),
+    `num=${page.limit}`,
+    ...(page.offset > 0 ? [`offset=${page.offset}`] : []),
+  ];
+  return `/ajax/search/${encodeURIComponent(libraryId)}?${params.join("&")}`;
+}
+
+const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+function parseSearchPage(json: unknown): SearchPage | undefined {
+  if (!isRecord(json)) return undefined;
+  const total = json["total_num"];
+  const ids = json["book_ids"];
+  if (!isCount(total) || !Array.isArray(ids) || !ids.every(isCount)) return undefined;
+  return { total, bookIds: ids };
 }
 
 /** Map `/ajax/library-info` JSON plus the Server header; undefined when the shape is wrong. */

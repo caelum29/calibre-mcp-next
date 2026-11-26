@@ -2,8 +2,10 @@
 // the contract suite in test/contracts/ keeps it behaving like the real adapter over the replay
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015).
 import type { ContentServer } from "../../src/app/ports.js";
+import type { Book } from "../../src/domain/book.js";
 import type { ContentServerError } from "../../src/domain/content-server-error.js";
 import type { LibraryInfo } from "../../src/domain/library.js";
+import type { PageRequest } from "../../src/domain/search.js";
 import { err, ok } from "../../src/domain/result.js";
 import { aLibraryInfo } from "./builders.js";
 
@@ -13,23 +15,44 @@ export interface FakeContentServerOptions {
   ftsLibraryIds?: string[];
   /** Book count per Library ID; a Library not named here holds none. */
   bookCounts?: Record<string, number>;
+  /** Books per Library ID, in Calibre's default order (by title): the fake does not sort. */
+  books?: Record<string, Book[]>;
+  /**
+   * The book ids a search expression matches, per Library ID then expression. The fake cannot
+   * evaluate Calibre's search language: an expression not named here matches nothing, and the
+   * empty expression matches every Book of the Library.
+   */
+  matches?: Record<string, Record<string, number[]>>;
   /** The URL errors carry, as the adapter does. */
   url?: string;
+}
+
+/** One `search` call as the fake received it, for tests that check what reached the port. */
+export interface SearchCall extends PageRequest {
+  libraryId: string;
+  query: string;
 }
 
 export class FakeContentServer implements ContentServer {
   readonly #info: LibraryInfo;
   readonly #fts: Set<string>;
   readonly #counts: Map<string, number>;
+  readonly #books: Map<string, Book[]>;
+  readonly #matches: Map<string, Record<string, number[]>>;
   readonly #url: string;
+  /** Every `search` call, in order. */
+  readonly searches: SearchCall[] = [];
   #failure: ContentServerError | undefined;
   #ftsFailure: ContentServerError | undefined;
+  #searchFailure: ContentServerError | undefined;
   readonly #countFailures = new Map<string, ContentServerError>();
 
   constructor(options: FakeContentServerOptions = {}) {
     this.#info = aLibraryInfo(options.info);
     this.#fts = new Set(options.ftsLibraryIds ?? []);
     this.#counts = new Map(Object.entries(options.bookCounts ?? {}));
+    this.#books = new Map(Object.entries(options.books ?? {}));
+    this.#matches = new Map(Object.entries(options.matches ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
   }
 
@@ -43,6 +66,11 @@ export class FakeContentServer implements ContentServer {
     this.#ftsFailure = error;
   }
 
+  /** Make only `search` fail, as Calibre does for an expression it cannot parse. */
+  failSearchWith(error: ContentServerError): void {
+    this.#searchFailure = error;
+  }
+
   /** Make only `bookCount` of one Library fail. */
   failBookCountWith(libraryId: string, error: ContentServerError): void {
     this.#countFailures.set(libraryId, error);
@@ -51,6 +79,7 @@ export class FakeContentServer implements ContentServer {
   recover(): void {
     this.#failure = undefined;
     this.#ftsFailure = undefined;
+    this.#searchFailure = undefined;
     this.#countFailures.clear();
   }
 
@@ -70,6 +99,28 @@ export class FakeContentServer implements ContentServer {
     if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     return Promise.resolve(ok(this.#counts.get(libraryId) ?? 0));
+  }
+
+  search(libraryId: string, query: string, page: PageRequest) {
+    this.searches.push({ libraryId, query, ...page });
+    const failure = this.#failure ?? this.#searchFailure;
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    const all = (this.#books.get(libraryId) ?? []).map((book) => book.id);
+    const matched = query === "" ? all : (this.#matches.get(libraryId)?.[query] ?? []);
+    const bookIds = matched.slice(page.offset, page.offset + page.limit);
+    return Promise.resolve(ok({ total: matched.length, bookIds }));
+  }
+
+  bookSummaries(libraryId: string, ids: readonly number[]) {
+    if (this.#failure) return Promise.resolve(err(this.#failure));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
+    const summaries = ids.flatMap((id) => {
+      const book = books.get(id);
+      return book ? [{ id, title: book.title, authors: [...book.authors] }] : [];
+    });
+    return Promise.resolve(ok(summaries));
   }
 
   #serves(libraryId: string): boolean {

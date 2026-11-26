@@ -166,3 +166,71 @@ describe("bookCount", () => {
     },
   );
 });
+
+describe("search", () => {
+  it("asks for the next page with an offset and the expression percent-encoded as typed", async () => {
+    const server = await replay({ intercept: () => ({ body: '{"total_num": 212, "book_ids": [21, 22]}' }) });
+    const result = await createContentServer(settings(server.url)).search("My Books", 'tags:"python" and #read:yes', {
+      offset: 20,
+      limit: 2,
+    });
+    expect(result).toEqual({ ok: true, value: { total: 212, bookIds: [21, 22] } });
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/ajax/search/My%20Books?query=tags%3A%22python%22%20and%20%23read%3Ayes&num=2&offset=20",
+    ]);
+  });
+
+  it.each(['{"total_num": 2}', '{"total_num": 2, "book_ids": ["3"]}', '{"book_ids": []}'])(
+    "calls a page it cannot read bad_response: %s",
+    async (body) => {
+      const server = await replay({ intercept: () => ({ body }) });
+      const result = await createContentServer(settings(server.url)).search("test-library", "", {
+        offset: 0,
+        limit: 20,
+      });
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    },
+  );
+
+  it("calls a 400 answer an invalid search expression and keeps Calibre's reason", async () => {
+    // Shape of Calibre's answer to a query it cannot parse; not yet recorded (see record-fixtures.ts).
+    const reason = 'The search query: tags:"python is invalid: Unmatched quote';
+    const server = await replay({ intercept: () => ({ status: 400, body: reason }) });
+    const result = await createContentServer(settings(server.url)).search("test-library", 'tags:"python', {
+      offset: 0,
+      limit: 20,
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "invalid_query", retryable: false, url: server.url, query: 'tags:"python', reason },
+    });
+  });
+});
+
+describe("bookSummaries", () => {
+  it("leaves out an id no Book has, as Calibre answers it with null", async () => {
+    const body = '{"3": {"title": "A", "authors": ["B"]}, "99": null}';
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
+    expect(result).toEqual({ ok: true, value: [{ id: 3, title: "A", authors: ["B"] }] });
+    expect(server.requests.map((r) => r.target)).toEqual(["/ajax/books/test-library?ids=99,3"]);
+  });
+
+  it("asks nothing for no ids", async () => {
+    const server = await replay();
+    expect(await createContentServer(settings(server.url)).bookSummaries("test-library", [])).toEqual({
+      ok: true,
+      value: [],
+    });
+    expect(server.requests).toEqual([]);
+  });
+
+  it.each(['{"3": {"title": 1, "authors": []}}', '{"3": {"title": "A"}}', '{"3": "A"}', "[]"])(
+    "calls metadata it cannot read bad_response: %s",
+    async (body) => {
+      const server = await replay({ intercept: () => ({ body }) });
+      const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    },
+  );
+});
