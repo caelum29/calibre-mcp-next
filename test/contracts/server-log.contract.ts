@@ -15,7 +15,11 @@ export interface ServerLogTarget {
   log: ServerLog;
   /** The `tool call` records so far, in order. */
   ended: () => EndedCall[];
+  /** The target's fixed clock. */
+  now: Date;
 }
+
+const retry = { attempt: 1, httpStatus: 503, retryable: true, path: "/ajax/search/L", libraryId: "L" };
 
 const ok = { durationMs: 1, isError: false };
 
@@ -50,6 +54,18 @@ export function describeServerLogContract(name: string, makeTarget: () => Server
       const [b, a] = ended();
       expect([a?.tool, a?.isError, b?.tool, b?.isError]).toEqual(["a", true, "b", false]);
       expect(a?.call).not.toBe(b?.call);
+    });
+
+    it("counts Content Server retries and give-ups, with the time of the last one (#70)", () => {
+      const { log, now } = makeTarget();
+      const before = log.retryCounts();
+      log.contentServerRetry(retry);
+      log.contentServerRetry({ ...retry, attempt: 2 });
+      log.contentServerGaveUp({ ...retry, attempt: 3 });
+      expect([before, log.retryCounts()]).toEqual([
+        { retries: 0, gaveUps: 0 },
+        { retries: 2, gaveUps: 1, lastAt: now.toISOString() },
+      ]);
     });
 
     it("rethrows what the call threw", async () => {

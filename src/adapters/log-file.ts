@@ -108,6 +108,9 @@ Events (the ServerLog port): ${events.map((e) => `"${e}"`).join(", ")}. Other ms
 - "tool call" closes every tool call: meta = {durationMs, isError, errorCode?, error? (the text the model got),
   textChars, structuredChars?, libraryId?, bookIds?, rpcId?, traceId?, parentSpanId?, stack? (a throw), args}.
   Level: error for a Server fault, warn for a failure the model fixes by changing its call, info for a success.
+- "cs retry" (warn, before each backoff, also when the retry then succeeds) and "cs gave up" (error, when the
+  attempts or the deadline run out): meta = {attempt, httpStatus? (absent for a timeout or connection error),
+  retryable, path (without its query string), libraryId?}. They carry the tool and call that caused them.
 - args summarises the arguments: ids, numbers, booleans and declared enum values verbatim; the top-level query
   verbatim up to 512 characters; every other string as \`[text, N chars]\`; objects as their key names.
 
@@ -118,6 +121,7 @@ Recipes:
 - errors today:          jq -c 'select(.lvl=="error")' ${FILE_PREFIX}$(date -u +%F).jsonl
 - one call's full story: jq -c 'select(.call=="<id>")' ${FILE_PREFIX}*.jsonl
 - slow or failed calls:  jq -c 'select(.msg=="tool call" and (.meta.isError or .meta.durationMs>10000))' ${FILE_PREFIX}*.jsonl
+- flaky Calibre:         jq -c 'select(.msg=="cs retry" or .msg=="cs gave up")' ${FILE_PREFIX}*.jsonl
 - failures by code:      jq -r 'select(.msg=="tool call" and .meta.isError) | .meta.errorCode' ${FILE_PREFIX}*.jsonl | sort | uniq -c
 `;
 }

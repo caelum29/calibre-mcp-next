@@ -24,6 +24,7 @@ import {
   TEXT_EXTRACTOR,
   type ContentServer,
   type DataDir,
+  type ServerLog,
   type Settings,
   type TextCache,
   type TextExtractor,
@@ -33,7 +34,6 @@ import {
   providers: [
     { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
     { provide: SETTINGS, useFactory: () => loadSettings(process.env) },
-    { provide: CONTENT_SERVER, useFactory: (settings: Settings) => createContentServer(settings), inject: [SETTINGS] },
     { provide: DATA_DIR, useFactory: () => createDataDir(process.env) },
     { provide: TEXT_CACHE, useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir }), inject: [DATA_DIR] },
     {
@@ -49,6 +49,11 @@ import {
     },
     // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
     { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
+    {
+      provide: CONTENT_SERVER,
+      useFactory: (settings: Settings, log: ServerLog) => createContentServer(settings, log),
+      inject: [SETTINGS, SERVER_LOG],
+    },
     { provide: STEMMER, useFactory: createSnowballStemmer },
     { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
   ],

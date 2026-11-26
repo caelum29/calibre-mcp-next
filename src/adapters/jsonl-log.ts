@@ -18,6 +18,7 @@ import {
   type LogLevel,
   type LogRecord,
 } from "../domain/log-record.js";
+import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
 import { toolCallLevel, type ToolCallRecord } from "../domain/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
@@ -53,7 +54,9 @@ export interface JsonlLogDeps {
 /** The `msg` of each ServerLog method that writes a line; the README lists them (ADR-0020). */
 export const SERVER_LOG_EVENTS = {
   toolCallEnded: "tool call",
-} as const satisfies Record<Exclude<keyof ServerLog, "withCall">, string>;
+  contentServerRetry: "cs retry",
+  contentServerGaveUp: "cs gave up",
+} as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "retryCounts">, string>;
 
 // One sink per directory per process: main.ts's logger and the ServerLog provider are two instances,
 // and a broken directory must cost one warning, not one per instance.
@@ -100,6 +103,18 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
       logFiles.set(dir, file);
     }
   }
+  const counts: RetryCounts = { retries: 0, gaveUps: 0 };
+  // Counted even when the level filters the line out: Recent errors reads the counts, not the lines.
+  const retryEvent = (kind: "retry" | "gaveUp", event: ContentServerRetry): void => {
+    if (kind === "retry") counts.retries += 1;
+    else counts.gaveUps += 1;
+    counts.lastAt = deps.now().toISOString();
+    write(
+      kind === "retry"
+        ? { lvl: "warn", msg: SERVER_LOG_EVENTS.contentServerRetry, meta: event }
+        : { lvl: "error", msg: SERVER_LOG_EVENTS.contentServerGaveUp, meta: event },
+    );
+  };
   const emit =
     (lvl: LogLevel, withStack = false): NestMethod =>
     (message, ...params) => {
@@ -112,6 +127,9 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
       const { client, ...meta } = record;
       write({ lvl: toolCallLevel(record), msg: SERVER_LOG_EVENTS.toolCallEnded, client, meta });
     },
+    contentServerRetry: (event) => retryEvent("retry", event),
+    contentServerGaveUp: (event) => retryEvent("gaveUp", event),
+    retryCounts: () => ({ ...counts }),
     log: emit("info"),
     error: emit("error", true),
     warn: emit("warn"),
