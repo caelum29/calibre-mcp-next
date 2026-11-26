@@ -9,6 +9,104 @@
     "server": "calibre 9.19.0",
     "transfer-encoding": "chunked"
   },
-  "encoding": "utf8",
-  "body": "{\"timestamp\": \"2026-11-26T07:49:51+00:00\", \"identifiers\": {\"isbn\": \"9780141439518\", \"gutenberg\": \"1342\"}, \"thumbnail\": \"/get/thumb/8/test-library\", \"application_id\": 8, \"last_modified\": \"2026-11-26T07:50:17+00:00\", \"series\": null, \"author_sort\": \"Austen, Jane\", \"comments\": \"The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.\", \"authors\": [\"Jane Austen\"], \"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": null, \"#extra#\": null, \"is_multiple2\": {}}}, \"link_maps\": {}, \"uuid\": \"49a35c58-b716-4fa3-b171-8f7e5e1478be\", \"author_sort_map\": {\"Jane Austen\": \"Austen, Jane\"}, \"user_categories\": {}, \"pubdate\": \"1998-05-31T21:00:00+00:00\", \"series_index\": null, \"pages\": 372, \"cover\": \"/get/cover/8/test-library\", \"title_sort\": \"Pride and Prejudice\", \"rating\": 5.0, \"languages\": [\"eng\"], \"tags\": [\"Fiction\", \"Romance\", \"Classic\"], \"title\": \"Pride and Prejudice\", \"publisher\": null, \"format_metadata\": {\"epub\": {\"path\": \"/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.epub\", \"size\": 609131, \"mtime\": \"2026-11-26T07:49:51.583125+00:00\"}, \"pdf\": {\"path\": \"/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.pdf\", \"size\": 2087572, \"mtime\": \"2026-11-26T07:50:03.475653+00:00\"}}, \"formats\": [\"epub\", \"pdf\"], \"main_format\": {\"epub\": \"/get/epub/8/test-library\"}, \"other_formats\": {\"pdf\": \"/get/pdf/8/test-library\"}, \"category_urls\": {\"#shelf\": {}, \"series\": {}, \"authors\": {\"Jane Austen\": \"/ajax/books_in/617574686f7273/39/test-library\"}, \"languages\": {}, \"tags\": {\"Fiction\": \"/ajax/books_in/74616773/3237/test-library\", \"Romance\": \"/ajax/books_in/74616773/3336/test-library\", \"Classic\": \"/ajax/books_in/74616773/3330/test-library\"}, \"publisher\": {}}}"
+  "json": {
+    "timestamp": "2026-11-26T07:49:51+00:00",
+    "identifiers": {
+      "isbn": "9780141439518",
+      "gutenberg": "1342"
+    },
+    "thumbnail": "/get/thumb/8/test-library",
+    "application_id": 8,
+    "last_modified": "2026-11-26T07:50:17+00:00",
+    "series": null,
+    "author_sort": "Austen, Jane",
+    "comments": "The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.",
+    "authors": [
+      "Jane Austen"
+    ],
+    "user_metadata": {
+      "#shelf": {
+        "table": "custom_column_1",
+        "column": "value",
+        "datatype": "text",
+        "is_multiple": null,
+        "kind": "field",
+        "name": "Shelf",
+        "search_terms": [
+          "#shelf"
+        ],
+        "label": "shelf",
+        "colnum": 1,
+        "display": {},
+        "is_custom": true,
+        "is_category": true,
+        "link_column": "value",
+        "category_sort": "value",
+        "is_csp": false,
+        "is_editable": true,
+        "rec_index": 23,
+        "#value#": null,
+        "#extra#": null,
+        "is_multiple2": {}
+      }
+    },
+    "link_maps": {},
+    "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
+    "author_sort_map": {
+      "Jane Austen": "Austen, Jane"
+    },
+    "user_categories": {},
+    "pubdate": "1998-05-31T21:00:00+00:00",
+    "series_index": null,
+    "pages": 372,
+    "cover": "/get/cover/8/test-library",
+    "title_sort": "Pride and Prejudice",
+    "rating": 5,
+    "languages": [
+      "eng"
+    ],
+    "tags": [
+      "Fiction",
+      "Romance",
+      "Classic"
+    ],
+    "title": "Pride and Prejudice",
+    "publisher": null,
+    "format_metadata": {
+      "epub": {
+        "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.epub",
+        "size": 609131,
+        "mtime": "2026-11-26T07:49:51.583125+00:00"
+      },
+      "pdf": {
+        "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.pdf",
+        "size": 2087572,
+        "mtime": "2026-11-26T07:50:03.475653+00:00"
+      }
+    },
+    "formats": [
+      "epub",
+      "pdf"
+    ],
+    "main_format": {
+      "epub": "/get/epub/8/test-library"
+    },
+    "other_formats": {
+      "pdf": "/get/pdf/8/test-library"
+    },
+    "category_urls": {
+      "#shelf": {},
+      "series": {},
+      "authors": {
+        "Jane Austen": "/ajax/books_in/617574686f7273/39/test-library"
+      },
+      "languages": {},
+      "tags": {
+        "Fiction": "/ajax/books_in/74616773/3237/test-library",
+        "Romance": "/ajax/books_in/74616773/3336/test-library",
+        "Classic": "/ajax/books_in/74616773/3330/test-library"
+      },
+      "publisher": {}
+    }
+  }
 }

@@ -7,6 +7,12 @@
     "keep-alive": "timeout=120",
     "server": "calibre 9.19.0"
   },
-  "encoding": "utf8",
-  "body": "{\"metadata\": {}, \"indexing_status\": {\"left\": 0, \"total\": 13}, \"results\": []}"
+  "json": {
+    "metadata": {},
+    "indexing_status": {
+      "left": 0,
+      "total": 13
+    },
+    "results": []
+  }
 }

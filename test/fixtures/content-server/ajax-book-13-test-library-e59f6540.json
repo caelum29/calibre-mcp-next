@@ -9,6 +9,100 @@
     "server": "calibre 9.19.0",
     "transfer-encoding": "chunked"
   },
-  "encoding": "utf8",
-  "body": "{\"timestamp\": \"2024-02-11T22:43:18+00:00\", \"identifiers\": {}, \"thumbnail\": \"/get/thumb/13/test-library\", \"application_id\": 13, \"last_modified\": \"2026-11-26T13:23:02.026566+00:00\", \"series\": null, \"author_sort\": \"Çetinkaya-Rundel, Mine & Hardin, Johanna\", \"comments\": \"Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.\", \"authors\": [\"Mine Çetinkaya-Rundel\", \"Johanna Hardin\"], \"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": null, \"#extra#\": null, \"is_multiple2\": {}}}, \"link_maps\": {}, \"uuid\": \"0acd4682-e5dc-4d99-b943-88718290015a\", \"author_sort_map\": {\"Mine Çetinkaya-Rundel\": \"Çetinkaya-Rundel, Mine\", \"Johanna Hardin\": \"Hardin, Johanna\"}, \"user_categories\": {}, \"pubdate\": \"None\", \"series_index\": null, \"pages\": 510, \"cover\": \"/get/cover/13/test-library\", \"title_sort\": \"Introduction to Modern Statistics (2e)\", \"rating\": 0.0, \"languages\": [\"eng\"], \"tags\": [\"Mathematics\", \"Statistics\", \"Textbook\", \"Open license\"], \"title\": \"Introduction to Modern Statistics (2e)\", \"publisher\": \"OpenIntro\", \"format_metadata\": {\"pdf\": {\"path\": \"/test-library/Mine Cetinkaya-Rundel/Introduction to Modern Statistics (2e) (13)/Introduction to Modern Statistics (2e) - Mine Cetinkaya-Rundel.pdf\", \"size\": 56247252, \"mtime\": \"2026-11-26T08:18:18.959733+00:00\"}}, \"formats\": [\"pdf\"], \"main_format\": {\"pdf\": \"/get/pdf/13/test-library\"}, \"other_formats\": {}, \"category_urls\": {\"#shelf\": {}, \"series\": {}, \"authors\": {\"Mine Çetinkaya-Rundel\": \"/ajax/books_in/617574686f7273/3139/test-library\", \"Johanna Hardin\": \"/ajax/books_in/617574686f7273/3230/test-library\"}, \"languages\": {}, \"tags\": {\"Mathematics\": \"/ajax/books_in/74616773/3430/test-library\", \"Statistics\": \"/ajax/books_in/74616773/3434/test-library\", \"Textbook\": \"/ajax/books_in/74616773/3431/test-library\", \"Open license\": \"/ajax/books_in/74616773/3432/test-library\"}, \"publisher\": {\"OpenIntro\": \"/ajax/books_in/7075626c6973686572/33/test-library\"}}}"
+  "json": {
+    "timestamp": "2024-02-11T22:43:18+00:00",
+    "identifiers": {},
+    "thumbnail": "/get/thumb/13/test-library",
+    "application_id": 13,
+    "last_modified": "2026-11-26T13:23:02.026566+00:00",
+    "series": null,
+    "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna",
+    "comments": "Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.",
+    "authors": [
+      "Mine Çetinkaya-Rundel",
+      "Johanna Hardin"
+    ],
+    "user_metadata": {
+      "#shelf": {
+        "table": "custom_column_1",
+        "column": "value",
+        "datatype": "text",
+        "is_multiple": null,
+        "kind": "field",
+        "name": "Shelf",
+        "search_terms": [
+          "#shelf"
+        ],
+        "label": "shelf",
+        "colnum": 1,
+        "display": {},
+        "is_custom": true,
+        "is_category": true,
+        "link_column": "value",
+        "category_sort": "value",
+        "is_csp": false,
+        "is_editable": true,
+        "rec_index": 23,
+        "#value#": null,
+        "#extra#": null,
+        "is_multiple2": {}
+      }
+    },
+    "link_maps": {},
+    "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
+    "author_sort_map": {
+      "Mine Çetinkaya-Rundel": "Çetinkaya-Rundel, Mine",
+      "Johanna Hardin": "Hardin, Johanna"
+    },
+    "user_categories": {},
+    "pubdate": "None",
+    "series_index": null,
+    "pages": 510,
+    "cover": "/get/cover/13/test-library",
+    "title_sort": "Introduction to Modern Statistics (2e)",
+    "rating": 0,
+    "languages": [
+      "eng"
+    ],
+    "tags": [
+      "Mathematics",
+      "Statistics",
+      "Textbook",
+      "Open license"
+    ],
+    "title": "Introduction to Modern Statistics (2e)",
+    "publisher": "OpenIntro",
+    "format_metadata": {
+      "pdf": {
+        "path": "/test-library/Mine Cetinkaya-Rundel/Introduction to Modern Statistics (2e) (13)/Introduction to Modern Statistics (2e) - Mine Cetinkaya-Rundel.pdf",
+        "size": 56247252,
+        "mtime": "2026-11-26T08:18:18.959733+00:00"
+      }
+    },
+    "formats": [
+      "pdf"
+    ],
+    "main_format": {
+      "pdf": "/get/pdf/13/test-library"
+    },
+    "other_formats": {},
+    "category_urls": {
+      "#shelf": {},
+      "series": {},
+      "authors": {
+        "Mine Çetinkaya-Rundel": "/ajax/books_in/617574686f7273/3139/test-library",
+        "Johanna Hardin": "/ajax/books_in/617574686f7273/3230/test-library"
+      },
+      "languages": {},
+      "tags": {
+        "Mathematics": "/ajax/books_in/74616773/3430/test-library",
+        "Statistics": "/ajax/books_in/74616773/3434/test-library",
+        "Textbook": "/ajax/books_in/74616773/3431/test-library",
+        "Open license": "/ajax/books_in/74616773/3432/test-library"
+      },
+      "publisher": {
+        "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
+      }
+    }
+  }
 }
