@@ -19,6 +19,7 @@ import {
   type LogRecord,
 } from "../domain/log-record.js";
 import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
+import { faultOf, recordFault, type RecentErrorGroup } from "../domain/recent-errors.js";
 import { toolCallLevel, type ToolCallRecord } from "../domain/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
@@ -81,7 +82,9 @@ interface LogEvent {
 /** Build the adapter over injected I/O. */
 export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   const min = parseLevel(deps.logLevel);
+  const started = deps.now().getTime();
   let file: LogFile | undefined;
+  let recentErrors: RecentErrorGroup[] = [];
   const write = ({ lvl, msg, client, meta }: LogEvent, always = false): void => {
     if (!always && !levelEnabled(lvl, min)) return;
     const at = deps.now();
@@ -126,17 +129,23 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     withCall: (tool, fn) => callScope.run({ tool, call: randomBytes(4).toString("hex") }, fn),
     toolCallEnded: (record: ToolCallRecord) => {
       const { client, ...meta } = record;
+      const scope = callScope.getStore();
+      const fault = scope && faultOf(scope.tool, record, deps.now().toISOString());
+      if (fault) recentErrors = recordFault(recentErrors, fault);
       write({ lvl: toolCallLevel(record), msg: SERVER_LOG_EVENTS.toolCallEnded, client, meta });
     },
     contentServerRetry: (event) => retryEvent("retry", event),
     contentServerGaveUp: (event) => retryEvent("gaveUp", event),
-    snapshot: () => ({
-      pid: deps.pid,
-      uptimeMs: 0,
-      logFile: null,
-      contentServerRetries: { ...counts },
-      recentErrors: [],
-    }),
+    snapshot: () => {
+      const now = deps.now();
+      return {
+        pid: deps.pid,
+        uptimeMs: now.getTime() - started,
+        logFile: file?.pathAt(now) ?? null,
+        contentServerRetries: { ...counts },
+        recentErrors: [...recentErrors],
+      };
+    },
     log: emit("info"),
     error: emit("error", true),
     warn: emit("warn"),

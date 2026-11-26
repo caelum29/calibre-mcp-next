@@ -145,7 +145,8 @@ const SERVER_FAULTS: ReadonlySet<string> = new Set(
   Object.entries(SERVER_FAULT).flatMap(([code, fault]) => (fault ? [code] : [])),
 );
 
-function isServerFault(code: string | undefined): boolean {
+/** A failure the model cannot fix by changing its call (GLOSSARY: Server fault); SERVER_FAULT decides. */
+export function isServerFault(code: string | undefined): boolean {
   return code !== undefined && SERVER_FAULTS.has(code);
 }
 

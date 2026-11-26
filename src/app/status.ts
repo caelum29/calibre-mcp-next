@@ -5,12 +5,14 @@ import { describeContentServerError } from "../domain/content-server-error.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { ProtocolEra } from "../domain/protocol-era.js";
 import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/status.js";
-import type { ContentServer, RuntimeInfo, Settings } from "./ports.js";
+import type { ContentServer, RuntimeInfo, ServerLog, Settings } from "./ports.js";
 
 export interface StatusPorts {
   server: ContentServer;
   settings: Settings;
   runtime: RuntimeInfo;
+  /** Read only: use-cases never write to the Server log (ADR-0020). */
+  log: Pick<ServerLog, "snapshot">;
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -56,6 +58,7 @@ export async function getStatus(ports: StatusPorts, era: ProtocolEra): Promise<S
       libraries: "unknown",
       login: "unknown",
       warnings: [],
+      serverLog: ports.log.snapshot(),
     };
   }
   const { value } = info;
@@ -66,5 +69,7 @@ export async function getStatus(ports: StatusPorts, era: ProtocolEra): Promise<S
     libraries: await describeLibraries(server, value),
     login: value.authScheme,
     warnings: basicOverPlainHttp(settings.serverUrl, value),
+    // After asking Calibre, so the retries of this very check are counted too.
+    serverLog: ports.log.snapshot(),
   };
 }

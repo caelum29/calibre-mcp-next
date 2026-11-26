@@ -54,7 +54,11 @@ export interface PortOverrides {
 export const LOG_NOW = new Date("2026-11-26T16:09:45.000Z");
 export const LOG_HOME = "/Users/reader";
 
-function testLog(write: (line: string) => void, now: () => Date = () => LOG_NOW, logDir?: string): JsonlLog {
+function testLog(
+  write: (line: string) => void,
+  now: () => Date = () => LOG_NOW,
+  logDir?: string,
+): JsonlLog & ServerLog {
   const deps = { write, now, pid: 4242, home: LOG_HOME, logLevel: "debug" };
   return createJsonlLog(logDir === undefined ? deps : { ...deps, logDir });
 }

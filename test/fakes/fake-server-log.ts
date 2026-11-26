@@ -3,7 +3,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerLog } from "../../src/app/ports.js";
 import type { ContentServerRetry, RetryCounts } from "../../src/domain/content-server-retry.js";
-import type { ServerSnapshot } from "../../src/domain/recent-errors.js";
+import { faultOf, recordFault, type RecentErrorGroup, type ServerSnapshot } from "../../src/domain/recent-errors.js";
 import type { ToolCallRecord } from "../../src/domain/tool-call.js";
 
 /** One `tool call` record as the fake received it. */
@@ -24,6 +24,7 @@ export class FakeServerLog implements ServerLog {
   /** Every `cs gave up` event, in order. */
   readonly gaveUps: ContentServerRetry[] = [];
   #lastAt: string | undefined;
+  #recentErrors: RecentErrorGroup[] = [];
 
   /** `now` dates events; `process` is what the snapshot reports about the process. */
   constructor(
@@ -45,6 +46,8 @@ export class FakeServerLog implements ServerLog {
   toolCallEnded(record: ToolCallRecord): void {
     const scope = this.#scope.getStore();
     this.ended.push({ tool: scope?.tool, call: scope?.call, record });
+    const fault = scope && faultOf(scope.tool, record, this.now().toISOString());
+    if (fault) this.#recentErrors = recordFault(this.#recentErrors, fault);
   }
 
   /** Keep the retry event. */
@@ -63,6 +66,6 @@ export class FakeServerLog implements ServerLog {
   snapshot(): ServerSnapshot {
     const counts: RetryCounts = { retries: this.retries.length, gaveUps: this.gaveUps.length };
     if (this.#lastAt !== undefined) counts.lastAt = this.#lastAt;
-    return { ...this.process, contentServerRetries: counts, recentErrors: [] };
+    return { ...this.process, contentServerRetries: counts, recentErrors: [...this.#recentErrors] };
   }
 }
