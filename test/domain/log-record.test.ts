@@ -56,6 +56,15 @@ describe("boundValue", () => {
     });
   });
 
+  // A home path is only a prefix match when a path boundary follows it: a sibling dir stays as is.
+  it("writes home as ~ only at a path boundary", () => {
+    const home = "/Users/a.b+c";
+    expect(boundValue("/Users/a.b+cd/z", home)).toBe("/Users/a.b+cd/z");
+    expect(boundValue("/Users/a.b+c/z", home)).toBe("~/z");
+    expect(boundValue("cd /Users/a.b+c", home)).toBe("cd ~");
+    expect(boundValue("'/Users/a.b+c' and /Users/a.b+cx", home)).toBe("'~' and /Users/a.b+cx");
+  });
+
   it("drops undefined fields and writes a bigint as its digits", () => {
     expect(boundValue({ a: undefined, n: 12n })).toEqual({ n: "12" });
   });

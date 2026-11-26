@@ -82,9 +82,21 @@ function boundError(err: Error, home: string, depth: number): JsonObject {
 }
 
 // The user's home path is PII-ish and pure noise for diagnosis — `~` says the same.
+// Only at a path boundary: with home `/Users/ab`, the sibling `/Users/abc` is someone else's dir.
 function redactHome(s: string, home: string): string {
-  return home.length > 1 && s.includes(home) ? s.split(home).join("~") : s;
+  if (home.length <= 1 || !s.includes(home)) return s;
+  let out = "";
+  let from = 0;
+  for (let at = s.indexOf(home); at !== -1; at = s.indexOf(home, at + home.length)) {
+    if (PATH_NAME_CHAR.test(s.charAt(at + home.length))) continue;
+    out += `${s.slice(from, at)}~`;
+    from = at + home.length;
+  }
+  return out + s.slice(from);
 }
+
+// A char that could continue a directory name; anything else (`/`, quote, space, end) is a boundary.
+const PATH_NAME_CHAR = /^[\w.+@%~-]$/;
 
 // Frames past the first few are node internals — noise for diagnosis.
 function trimStack(stack: string, home: string): string {
