@@ -1,0 +1,25 @@
+src/domain/normalise/normalise.ts
+  s_5617999a1d389a::t_dedc4d4b9fba68 51-54,87-91,94
+test/domain/normalise/soft-hyphen-join.test.ts
+  s_5617999a1d389a::t_dedc4d4b9fba68 1-17
+test/domain/normalise/pdftotext-fixed-point.test.ts
+  s_5617999a1d389a::t_dedc4d4b9fba68 1-19
+test/domain/normalise/soft-hyphen-inside-break.test.ts
+  s_5617999a1d389a::t_dedc4d4b9fba68 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "02bd6bbbe79b8d827ed440c250bfae3e9a4f4171",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
