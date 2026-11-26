@@ -198,7 +198,7 @@ function splitParams(list: string): string[] {
 // ── documentation ───────────────────────────────────────────────────────────────────
 
 // An optional shebang line, then a `//` line comment or a `/** */` block (#105).
-const FILE_HEADER = /^(?:#!.*\n)?(?:\/\/|\/\*\*)/;
+const FILE_HEADER = /^(?:#!.*\r?\n)?(?:\/\/|\/\*\*)/;
 
 /** Every src file opens with a comment saying what it is for (AGENTS.md, lint limits). */
 function headerViolations(files: readonly SourceFile[]): string[] {
@@ -235,12 +235,15 @@ function openingParen(text: string): number {
   return -1;
 }
 
+// The last comment is a `/** */` block: its body never holds `*/`, so the match is that comment alone.
+const ENDS_WITH_JSDOC = /\/\*\*(?:[^*]|\*(?!\/))*\*\/$/;
+
 /** Every exported class has a JSDoc block directly above it; decorators may sit between. */
 function classDocViolations(files: readonly SourceFile[]): string[] {
   return files.flatMap((f) =>
     [...f.source.matchAll(EXPORTED_CLASS)].flatMap((m) => {
       const above = withoutTrailingDecorators(f.source.slice(0, m.index));
-      const documented = above.endsWith("*/") && above.slice(above.lastIndexOf("/*")).startsWith("/**");
+      const documented = ENDS_WITH_JSDOC.test(above);
       return documented
         ? []
         : [
@@ -419,6 +422,7 @@ describe("architecture detectors", () => {
     ["a line comment", "// What this holds.\nexport const a = 1;"],
     ["a JSDoc block", "/** What this holds. */\nexport const a = 1;"],
     ["a shebang, then a line comment", "#!/usr/bin/env node\n// Process entry.\nmain();"],
+    ["a CRLF shebang, then a line comment", "#!/usr/bin/env node\r\n// Process entry.\r\nmain();"],
   ])("accepts a file that starts with %s", (_label, source) => {
     expect(headerViolations([file("src/a.ts", source)])).toEqual([]);
   });
@@ -440,6 +444,7 @@ describe("architecture detectors", () => {
       "/** Does a. */\n@Catch()\n@Module({\n  providers: [f(x)],\n})\nexport class A {}",
     ],
     ["JSDoc above a bare decorator", "/** Does a. */\n@Sealed\nexport default class A {}"],
+    ["JSDoc that mentions `/*`", "/** Strips each /* block. */\nexport class A {}"],
     ["no export", "class A {}"],
   ])("accepts an exported class with %s", (_label, source) => {
     expect(classDocViolations([file("src/a.ts", source)])).toEqual([]);
@@ -451,6 +456,7 @@ describe("architecture detectors", () => {
     ["a line comment", "// Does a.\n@Injectable()\nexport class A {}"],
     ["a plain block comment", "/* Does a. */\nexport abstract class A {}"],
     ["JSDoc on the code above", "/** The b. */\nconst b = 1;\nexport class A {}"],
+    ["a plain block comment after JSDoc further up", "/** The b. */\nconst b = 1;\n/* Does a. */\nexport class A {}"],
   ])("flags an exported class with %s", (_label, source) => {
     expect(classDocViolations([file("src/a.ts", source)])).toEqual([
       "src/a.ts: exported class A has no JSDoc. Add a /** … */ comment right above it (above its decorators): what it is for.",

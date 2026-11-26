@@ -74,7 +74,7 @@ function withoutComments(html: string, joiner: string): string {
 }
 
 /** Index of the first `</name>` after `from`, or -1. */
-function closingTag(tags: readonly MarkupTag[], from: number, name: string): number {
+function closingTagIndex(tags: readonly MarkupTag[], from: number, name: string): number {
   for (let i = from + 1; i < tags.length; i++) {
     const tag = tags[i];
     if (tag?.closing && tag.name === name) return i;
@@ -84,7 +84,7 @@ function closingTag(tags: readonly MarkupTag[], from: number, name: string): num
 
 /**
  * `html` with its comments and tags replaced by `joiner`, and each element named in `hidden`
- * (`script`, `style`) dropped with its content. An element that never closes loses only its tag.
+ * (`script`, `style`, `head`) dropped with its content. An element that never closes loses only its tag.
  * Linear, like {@link markupTags}: comments go first, so a `>` inside one ends nothing.
  */
 export function visibleText(html: string, hidden: ReadonlySet<string>, joiner: string): string {
@@ -94,15 +94,18 @@ export function visibleText(html: string, hidden: ReadonlySet<string>, joiner: s
   let out = "";
   let pos = 0;
   for (let i = 0; i < tags.length; i++) {
-    let tag = tags[i];
+    const tag = tags[i];
     if (!tag) continue; // unreachable: `i` indexes `tags`
     out += text.slice(pos, tag.start) + joiner;
-    if (!tag.closing && hidden.has(tag.name) && !unclosed.has(tag.name)) {
-      const close = closingTag(tags, i, tag.name);
-      if (close === -1) unclosed.add(tag.name);
-      else [i, tag] = [close, tags[close] ?? tag];
-    }
     pos = tag.end;
+    if (tag.closing || !hidden.has(tag.name) || unclosed.has(tag.name)) continue;
+    const close = closingTagIndex(tags, i, tag.name);
+    if (close === -1) {
+      unclosed.add(tag.name);
+      continue;
+    }
+    i = close; // the element's content and its close tag go with the one joiner
+    pos = tags[close]?.end ?? pos;
   }
   return out + text.slice(pos);
 }
