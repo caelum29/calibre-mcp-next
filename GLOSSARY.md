@@ -191,6 +191,24 @@ The Widget that shows the covers of the Books a search ranked, in the order the 
 **Book card**:
 The Widget that shows one Book's details and cover.
 
+### Diagnosis
+
+**Server log**:
+This server's own record of what happened: one line per event, written for a coding agent to read,
+kept in the Data directory and shared by every server process
+([ADR-0020](docs/adr/0020-server-log-written-for-agents.md)). It holds ids, codes and search
+queries, never Book text or metadata text.
+_Avoid_: error journal, error log (it records successful calls too)
+
+**Server fault**:
+A failure the model cannot fix by changing its call, because Calibre, the configuration or this
+server is at fault: Calibre unreachable or too slow, a refused login, an unreadable answer, a bug.
+Its opposite is a failure the model fixes itself, such as a malformed search or an unknown Book id.
+
+**Recent errors**:
+The Server faults one server process has seen since it started, a repeated one counted once with how
+often it recurred, as `calibre_status` shows them.
+
 ### Porting
 
 **Slice**:
