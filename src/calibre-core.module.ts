@@ -2,16 +2,31 @@
 // tokens, never a use-case or a tool, so a Slice module depends on ports and on nothing in another Slice.
 import { Module } from "@nestjs/common";
 import { createContentServer } from "./adapters/content-server.js";
+import { createCryptoNonceSource } from "./adapters/crypto-nonce.js";
 import { loadSettings } from "./adapters/env-settings.js";
+import { processLog } from "./adapters/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
-import { CONTENT_SERVER, RUNTIME_INFO, SETTINGS, type Settings } from "./app/ports.js";
+import { createSnowballStemmer } from "./adapters/snowball-stemmer.js";
+import {
+  CONTENT_SERVER,
+  NONCE_SOURCE,
+  RUNTIME_INFO,
+  SERVER_LOG,
+  SETTINGS,
+  STEMMER,
+  type Settings,
+} from "./app/ports.js";
 
 @Module({
   providers: [
     { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
     { provide: SETTINGS, useFactory: () => loadSettings(process.env) },
     { provide: CONTENT_SERVER, useFactory: (settings: Settings) => createContentServer(settings), inject: [SETTINGS] },
+    // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
+    { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
+    { provide: STEMMER, useFactory: createSnowballStemmer },
+    { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
   ],
-  exports: [RUNTIME_INFO, SETTINGS, CONTENT_SERVER],
+  exports: [RUNTIME_INFO, SETTINGS, CONTENT_SERVER, SERVER_LOG, STEMMER, NONCE_SOURCE],
 })
 export class CalibreCoreModule {}

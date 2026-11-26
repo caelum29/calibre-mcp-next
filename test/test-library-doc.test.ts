@@ -111,8 +111,7 @@ function mismatchMessage(mismatch: Mismatch): string {
 /** The parsed Books of the recording of `target`, found by the recorder's file name for it. */
 function readRecordedBooks(target: string): RecordedBooks {
   const file = join(import.meta.dirname, "fixtures", "content-server", `${recordingFileName(target)}.json`);
-  const { body } = z.object({ body: z.string() }).parse(JSON.parse(readFileSync(file, "utf8")));
-  return RecordedBooks.parse(JSON.parse(body));
+  return z.object({ json: RecordedBooks }).parse(JSON.parse(readFileSync(file, "utf8"))).json;
 }
 
 const DOC = readFileSync(join(import.meta.dirname, "..", WHERE), "utf8");

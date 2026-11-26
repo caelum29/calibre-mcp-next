@@ -9,6 +9,104 @@
     "server": "calibre 9.19.0",
     "transfer-encoding": "chunked"
   },
-  "encoding": "utf8",
-  "body": "{\"timestamp\": \"2026-11-26T08:19:49+00:00\", \"identifiers\": {\"amazon\": \"0262510871\", \"isbn\": \"9780262510875\"}, \"thumbnail\": \"/get/thumb/14/test-library\", \"application_id\": 14, \"last_modified\": \"2026-11-26T08:20:12+00:00\", \"series\": null, \"author_sort\": \"Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie\", \"comments\": \"Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.\", \"authors\": [\"Harold Abelson\", \"Gerald Jay Sussman\", \"Julie Sussman\"], \"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": null, \"#extra#\": null, \"is_multiple2\": {}}}, \"link_maps\": {}, \"uuid\": \"cec7d7bc-e84d-4079-a469-e3fdc22819a9\", \"author_sort_map\": {\"Harold Abelson\": \"Abelson, Harold\", \"Gerald Jay Sussman\": \"Sussman, Gerald Jay\", \"Julie Sussman\": \"Sussman, Julie\"}, \"user_categories\": {}, \"pubdate\": \"1996-09-01T21:00:00+00:00\", \"series_index\": null, \"pages\": 883, \"cover\": \"/get/cover/14/test-library\", \"title_sort\": \"Structure and Interpretation of Computer Programs - 2nd Edition\", \"rating\": 0.0, \"languages\": [\"eng\"], \"tags\": [\"Computer science\", \"Textbook\", \"Open license\"], \"title\": \"Structure and Interpretation of Computer Programs - 2nd Edition\", \"publisher\": \"The MIT Press\", \"format_metadata\": {\"pdf\": {\"path\": \"/test-library/Harold Abelson/Structure and Interpretation of Computer Programs - 2nd Edition (14)/Structure and Interpretation of Computer P - Harold Abelson.pdf\", \"size\": 9783715, \"mtime\": \"2026-11-26T08:19:49.804279+00:00\"}}, \"formats\": [\"pdf\"], \"main_format\": {\"pdf\": \"/get/pdf/14/test-library\"}, \"other_formats\": {}, \"category_urls\": {\"#shelf\": {}, \"series\": {}, \"authors\": {\"Harold Abelson\": \"/ajax/books_in/617574686f7273/3135/test-library\", \"Gerald Jay Sussman\": \"/ajax/books_in/617574686f7273/3136/test-library\", \"Julie Sussman\": \"/ajax/books_in/617574686f7273/3137/test-library\"}, \"languages\": {}, \"tags\": {\"Computer science\": \"/ajax/books_in/74616773/3437/test-library\", \"Textbook\": \"/ajax/books_in/74616773/3431/test-library\", \"Open license\": \"/ajax/books_in/74616773/3432/test-library\"}, \"publisher\": {\"The MIT Press\": \"/ajax/books_in/7075626c6973686572/34/test-library\"}}}"
+  "json": {
+    "timestamp": "2026-11-26T08:19:49+00:00",
+    "identifiers": {
+      "amazon": "0262510871",
+      "isbn": "9780262510875"
+    },
+    "thumbnail": "/get/thumb/14/test-library",
+    "application_id": 14,
+    "last_modified": "2026-11-26T08:20:12+00:00",
+    "series": null,
+    "author_sort": "Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie",
+    "comments": "Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.",
+    "authors": [
+      "Harold Abelson",
+      "Gerald Jay Sussman",
+      "Julie Sussman"
+    ],
+    "user_metadata": {
+      "#shelf": {
+        "table": "custom_column_1",
+        "column": "value",
+        "datatype": "text",
+        "is_multiple": null,
+        "kind": "field",
+        "name": "Shelf",
+        "search_terms": [
+          "#shelf"
+        ],
+        "label": "shelf",
+        "colnum": 1,
+        "display": {},
+        "is_custom": true,
+        "is_category": true,
+        "link_column": "value",
+        "category_sort": "value",
+        "is_csp": false,
+        "is_editable": true,
+        "rec_index": 23,
+        "#value#": null,
+        "#extra#": null,
+        "is_multiple2": {}
+      }
+    },
+    "link_maps": {},
+    "uuid": "cec7d7bc-e84d-4079-a469-e3fdc22819a9",
+    "author_sort_map": {
+      "Harold Abelson": "Abelson, Harold",
+      "Gerald Jay Sussman": "Sussman, Gerald Jay",
+      "Julie Sussman": "Sussman, Julie"
+    },
+    "user_categories": {},
+    "pubdate": "1996-09-01T21:00:00+00:00",
+    "series_index": null,
+    "pages": 883,
+    "cover": "/get/cover/14/test-library",
+    "title_sort": "Structure and Interpretation of Computer Programs - 2nd Edition",
+    "rating": 0,
+    "languages": [
+      "eng"
+    ],
+    "tags": [
+      "Computer science",
+      "Textbook",
+      "Open license"
+    ],
+    "title": "Structure and Interpretation of Computer Programs - 2nd Edition",
+    "publisher": "The MIT Press",
+    "format_metadata": {
+      "pdf": {
+        "path": "/test-library/Harold Abelson/Structure and Interpretation of Computer Programs - 2nd Edition (14)/Structure and Interpretation of Computer P - Harold Abelson.pdf",
+        "size": 9783715,
+        "mtime": "2026-11-26T08:19:49.804279+00:00"
+      }
+    },
+    "formats": [
+      "pdf"
+    ],
+    "main_format": {
+      "pdf": "/get/pdf/14/test-library"
+    },
+    "other_formats": {},
+    "category_urls": {
+      "#shelf": {},
+      "series": {},
+      "authors": {
+        "Harold Abelson": "/ajax/books_in/617574686f7273/3135/test-library",
+        "Gerald Jay Sussman": "/ajax/books_in/617574686f7273/3136/test-library",
+        "Julie Sussman": "/ajax/books_in/617574686f7273/3137/test-library"
+      },
+      "languages": {},
+      "tags": {
+        "Computer science": "/ajax/books_in/74616773/3437/test-library",
+        "Textbook": "/ajax/books_in/74616773/3431/test-library",
+        "Open license": "/ajax/books_in/74616773/3432/test-library"
+      },
+      "publisher": {
+        "The MIT Press": "/ajax/books_in/7075626c6973686572/34/test-library"
+      }
+    }
+  }
 }

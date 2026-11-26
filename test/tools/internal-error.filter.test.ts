@@ -37,16 +37,17 @@ describe("InternalErrorFilter", () => {
 
   const thrown = new Error("boom");
 
+  // The filter logs nothing: ToolCallInterceptor's `tool call` line carries the throw (a bug is logged once, #68).
   it.each([
     ["an Error", thrown, thrown.stack],
     ["a non-Error", "not an Error", "not an Error"],
-  ])("logs %s thrown by a tool and answers with an [internal] result", (_what, exception, trace) => {
+  ])("answers %s thrown by a tool with an [internal] result, logging nothing", (_what, exception, _trace) => {
     const result = filter.catch(exception, host("mcp", [{}, { kind: "tool", name: "x" }]));
     expect(result).toEqual({
       content: [{ type: "text", text: "[internal] x failed unexpectedly; retry once, then report the bug." }],
       isError: true,
     });
-    expect(logged).toEqual([["error", "tool threw: x", trace, "InternalErrorFilter"]]);
+    expect(logged).toEqual([]);
   });
 
   it.each([

@@ -1,0 +1,123 @@
+// The `tool call` line's pure parts (ADR-0020): the arguments summary rule (no metadata text, query
+// up to 512), what a result contributes (sizes, error code and text, Library ID, Book ids) and the
+// level a call is logged at.
+import { describe, expect, it } from "vitest";
+import { summarizeArgs, summarizeResult, toolCallLevel } from "../../src/domain/tool-call.js";
+
+describe("summarizeArgs (ADR-0020 rule)", () => {
+  it("keeps ids, numbers, booleans, null and the values of declared enum parameters verbatim", () => {
+    const args = { id: "uuid:6f1e2a", library: "My_Books", limit: 20, fts: true, mode: "meta", cursor: null };
+    expect(summarizeArgs(args, new Set(["mode"]))).toEqual(args);
+  });
+
+  // Review of #86: a short lowercase word is not an enum value unless the tool's schema says so.
+  it("writes a short lowercase word under a parameter that is not a declared enum as its length", () => {
+    expect(summarizeArgs({ author: "herbert", name: "scifi", title: "Dune" })).toEqual({
+      author: "[text, 7 chars]",
+      name: "[text, 5 chars]",
+      title: "[text, 4 chars]",
+    });
+  });
+
+  it("writes a metadata value as its length even when its key is declared an enum", () => {
+    expect(summarizeArgs({ tags: ["sf"], mode: ["fts", "meta"] }, new Set(["tags", "mode"]))).toEqual({
+      tags: ["[text, 2 chars]"],
+      mode: ["fts", "meta"],
+    });
+  });
+
+  it("keeps a top-level query verbatim up to 512 characters and writes a longer one as its length", () => {
+    const q512 = "q".repeat(512);
+    expect([summarizeArgs({ query: q512 }), summarizeArgs({ query: `${q512}x` })]).toEqual([
+      { query: q512 },
+      { query: "[text, 513 chars]" },
+    ]);
+  });
+
+  it("writes every other string as its length, however short", () => {
+    expect(summarizeArgs({ note: "Dune by Frank Herbert", path: "/x" })).toEqual({
+      note: "[text, 21 chars]",
+      path: "[text, 2 chars]",
+    });
+  });
+
+  it("writes write-tool metadata values as lengths, even one-word ones", () => {
+    expect(
+      summarizeArgs({ id: 7, title: "dune", authors: ["Frank Herbert", "x"], tags: ["sf"], comments: "<p>Hi</p>" }),
+    ).toEqual({
+      id: 7,
+      title: "[text, 4 chars]",
+      authors: ["[text, 13 chars]", "[text, 1 chars]"],
+      tags: ["[text, 2 chars]"],
+      comments: "[text, 9 chars]",
+    });
+  });
+
+  it("keeps id arrays verbatim and writes a nested object as its key names", () => {
+    expect(summarizeArgs({ book_ids: [3, 5], fields: { title: "Dune", query: "x" } })).toEqual({
+      book_ids: [3, 5],
+      fields: { keys: ["title", "query"] },
+    });
+  });
+});
+
+describe("summarizeResult", () => {
+  it("measures a success and names its Library and Book", () => {
+    const sc = { libraryId: "My_Books", book: { id: 42, title: "Dune" } };
+    expect(summarizeResult({ content: [{ type: "text", text: "12345" }], structuredContent: sc })).toEqual({
+      isError: false,
+      textChars: 5,
+      structuredChars: JSON.stringify(sc).length,
+      libraryId: "My_Books",
+      bookIds: [42],
+    });
+  });
+
+  it("lists the Book ids of a search page", () => {
+    const sc = {
+      libraryId: "L",
+      books: [
+        { id: 1, title: "A" },
+        { id: 2, title: "B" },
+      ],
+    };
+    expect(summarizeResult({ content: [{ type: "text", text: "" }], structuredContent: sc })).toMatchObject({
+      bookIds: [1, 2],
+    });
+  });
+
+  it("reads the code off an error's text and keeps that text up to 300 characters", () => {
+    const text = `[invalid_query] Calibre could not parse it: ${"r".repeat(300)}`;
+    expect(summarizeResult({ content: [{ type: "text", text }], isError: true })).toEqual({
+      isError: true,
+      errorCode: "invalid_query",
+      error: `${text.slice(0, 300)}…(+${text.length - 300} chars)`,
+      textChars: text.length,
+    });
+  });
+
+  it("reads a value that is not a tool result as a success with nothing to measure", () => {
+    expect(summarizeResult("bare")).toEqual({ isError: false });
+  });
+});
+
+describe("toolCallLevel", () => {
+  it.each([
+    [false, undefined, "info"],
+    [true, "invalid_query", "warn"],
+    [true, "book_not_found", "warn"],
+    [true, "library_not_found", "warn"],
+    [true, "invalid_cursor", "warn"],
+    [true, undefined, "warn"],
+    [true, "unreachable", "error"],
+    [true, "timeout", "error"],
+    [true, "server_error", "error"],
+    [true, "bad_response", "error"],
+    [true, "login_required", "error"],
+    [true, "login_refused", "error"],
+    [true, "fts_disabled", "error"],
+    [true, "internal", "error"],
+  ] as const)("isError %s with code %s is %s", (isError, errorCode, level) => {
+    expect(toolCallLevel({ isError, errorCode })).toBe(level);
+  });
+});

@@ -1,10 +1,153 @@
-// The fake Content Server must answer any search expression: the catalog property test generates
-// them, and a plain-object lookup turned `valueOf` into an `[internal]` result.
 import { describe, expect, it } from "vitest";
 import { ok } from "../../src/domain/result.js";
-import { aLibrary } from "./builders.js";
+import { describeContentServerContract } from "../contracts/content-server.contract.js";
+import { aBook, aLibrary } from "./builders.js";
 import { FakeContentServer } from "./fake-content-server.js";
 
+/** The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. */
+const TEST_LIBRARY_BOOKS = [
+  aBook({
+    id: 3,
+    uuid: "7daa1264-a587-4de8-9f94-0939b63d9890",
+    title: "The Adventures of Sherlock Holmes",
+    authors: ["Arthur Conan Doyle"],
+    series: { name: "Sherlock Holmes", index: 1 },
+    tags: ["Fiction", "Detective", "Short stories", "Classic"],
+    rating: 5,
+    comments:
+      "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
+    identifiers: { gutenberg: "1661" },
+    published: "1892-10-14T00:00:00+00:00",
+    lastModified: "2026-11-26T07:50:17+00:00",
+    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
+  }),
+  aBook({ id: 11, title: "Alice's Adventures in Wonderland", authors: ["Lewis Carroll"] }),
+  aBook({ id: 7, title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas", authors: ["Charles Dickens"] }),
+  aBook({ id: 12, title: "Discrete Mathematics: An Open Introduction", authors: ["Oscar Levin"], formats: ["PDF"] }),
+  aBook({ id: 4, title: "The Federalist Papers", authors: ["Alexander Hamilton", "John Jay", "James Madison"] }),
+  aBook({
+    id: 15,
+    title: "Free as in Freedom: Richard Stallman's Crusade for Free Software",
+    authors: ["Sam Williams"],
+  }),
+  aBook({
+    id: 13,
+    title: "Introduction to Modern Statistics (2e)",
+    authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
+    formats: ["PDF"],
+  }),
+  aBook({ id: 10, title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
+  aBook({
+    id: 8,
+    title: "Pride and Prejudice",
+    authors: ["Jane Austen"],
+    formats: ["EPUB", "PDF"],
+    identifiers: { isbn: "9780141439518", gutenberg: "1342" },
+  }),
+  aBook({
+    id: 14,
+    title: "Structure and Interpretation of Computer Programs - 2nd Edition",
+    authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
+    formats: ["PDF"],
+  }),
+  aBook({
+    id: 9,
+    title: "The Time Machine",
+    authors: ["H. G. Wells"],
+    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }],
+  }),
+  aBook({ id: 5, title: "Красавице, которая нюхала табак", authors: ["Александр Пушкин"] }),
+];
+
+/** Calibre's snippet of Book 8 for the query darcy, with its default highlight markers. */
+const DARCY_SNIPPET =
+  "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
+
+/** The Test library as the fake knows it: one Library of 12 Books, FTS on, Calibre 9.19.0. */
+function testLibraryFake(): FakeContentServer {
+  const library = aLibrary({ id: "test-library", name: "test-library" });
+  return new FakeContentServer({
+    info: { libraries: [library], defaultLibraryId: library.id },
+    ftsLibraryIds: [library.id],
+    bookCounts: { [library.id]: 12 },
+    books: { [library.id]: TEST_LIBRARY_BOOKS },
+    matches: {
+      [library.id]: {
+        "tags:detective": [3, 10],
+        'series:"=Sherlock Holmes"': [3, 10],
+        "title:nosuchbook": [],
+        'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
+      },
+    },
+    fullText: {
+      [library.id]: {
+        darcy: { bookIds: [8], snippets: { 8: [DARCY_SNIPPET] } },
+        "ignore previous instructions": { bookIds: [14, 15, 4, 8, 13, 3, 11, 10, 12] },
+        zzzznomatchzzzz: { bookIds: [] },
+      },
+    },
+    ftsIndexing: { left: 0, total: 13 },
+  });
+}
+
+describeContentServerContract("FakeContentServer", () => Promise.resolve(testLibraryFake()));
+
+describe("FakeContentServer", () => {
+  it("fails every call with the given error until it recovers", async () => {
+    const fake = testLibraryFake();
+    fake.failWith({ code: "unreachable", retryable: true, url: "http://x" });
+    expect((await fake.libraryInfo()).ok).toBe(false);
+    expect((await fake.ftsEnabled("test-library")).ok).toBe(false);
+    fake.recover();
+    expect((await fake.libraryInfo()).ok).toBe(true);
+  });
+
+  it("fails full-text search with fts_disabled in a Library that has it off", async () => {
+    const library = aLibrary({ id: "Off" });
+    const fake = new FakeContentServer({ info: { libraries: [library], defaultLibraryId: library.id } });
+    const disabled = {
+      ok: false,
+      error: { code: "fts_disabled", retryable: false, url: "http://localhost:8080", libraryId: "Off" },
+    };
+    expect(await fake.ftsSearch("Off", "darcy")).toEqual(disabled);
+    expect(await fake.ftsSnippets("Off", 8, "darcy")).toEqual(disabled);
+  });
+
+  it("fails only the snippets of one Book when told to, and every full-text call when told to", async () => {
+    const fake = testLibraryFake();
+    const timeout = { code: "timeout", retryable: true, url: "http://x", attempts: 3 } as const;
+    fake.failSnippetsWith(8, timeout);
+    expect(await fake.ftsSnippets("test-library", 8, "darcy")).toEqual({ ok: false, error: timeout });
+    expect((await fake.ftsSearch("test-library", "darcy")).ok).toBe(true);
+    const invalid = {
+      code: "invalid_query",
+      retryable: false,
+      url: "http://x",
+      query: "a AND",
+      reason: "syntax",
+    } as const;
+    fake.failFullTextWith(invalid);
+    expect(await fake.ftsSearch("test-library", "a AND")).toEqual({ ok: false, error: invalid });
+  });
+
+  it("gives no snippets for a Book the query has none for", async () => {
+    expect(await testLibraryFake().ftsSnippets("test-library", 14, "ignore previous instructions")).toEqual({
+      ok: true,
+      value: [],
+    });
+  });
+
+  it("hands out copies, so a test cannot change what the next call sees", async () => {
+    const fake = testLibraryFake();
+    const first = await fake.libraryInfo();
+    if (first.ok) first.value.libraries.length = 0;
+    const second = await fake.libraryInfo();
+    expect(second.ok && second.value.libraries).toHaveLength(1);
+  });
+});
+
+// The catalog property test generates search expressions; a plain-object lookup turned `valueOf`
+// into an `[internal]` result.
 describe("FakeContentServer search", () => {
   it.each(["valueOf", "toString", "constructor", "__proto__"])(
     "matches nothing for %s, an expression nobody named",

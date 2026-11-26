@@ -4,10 +4,12 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Provider } from "@nestjs/common";
 import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
+import { createJsonlLog, type JsonlLog } from "../src/adapters/jsonl-log.js";
 import { AppModule } from "../src/app.module.js";
 import {
   CONTENT_SERVER,
   RUNTIME_INFO,
+  SERVER_LOG,
   SETTINGS,
   type ContentServer,
   type RuntimeInfo,
@@ -37,6 +39,18 @@ export interface PortOverrides {
   settings?: Settings;
   /** Any other provider, by DI token: the read-only check swaps write ports for recorders. */
   providerOverrides?: { token: symbol; value: object }[];
+  /** Receives every Server log line (Nest's and the tool call lines), written at debug. */
+  logWriter?: (line: string) => void;
+  /** The Server log's clock; LOG_NOW unless given. */
+  logNow?: () => Date;
+}
+
+/** The fixed clock and home of the Server log a test reads through `logWriter`. */
+export const LOG_NOW = new Date("2026-11-26T16:09:45.000Z");
+export const LOG_HOME = "/Users/reader";
+
+function testLog(write: (line: string) => void, now: () => Date = () => LOG_NOW): JsonlLog {
+  return createJsonlLog({ write, now, pid: 4242, home: LOG_HOME, logLevel: "debug" });
 }
 
 /** How the test client opens the connection: `legacy` = the 2025 `initialize` handshake. */
@@ -61,14 +75,18 @@ export async function connectStdio(
     (b, { token, value }) => b.overrideProvider(token).useValue(value),
     Test.createTestingModule({ imports: [AppModule], providers: extraProviders }),
   );
+  // One adapter for Nest's lines and the ServerLog port, as in production; silent unless the test reads it.
+  const log = testLog(ports.logWriter ?? (() => undefined), ports.logNow);
   const moduleRef = await builder
+    .overrideProvider(SERVER_LOG)
+    .useValue(log)
     .overrideProvider(RUNTIME_INFO)
     .useValue(fakeRuntime)
     .overrideProvider(SETTINGS)
     .useValue(ports.settings ?? fakeSettings)
     .overrideProvider(CONTENT_SERVER)
     .useValue(ports.server ?? new FakeContentServer())
-    .setLogger({ log() {}, error() {}, warn() {} })
+    .setLogger(log)
     .compile();
   await moduleRef.init();
   const toServer = new PassThrough();

@@ -5,6 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { createJsonlLog, processLog } from "../../src/adapters/jsonl-log.js";
+import { describeServerLogContract } from "../contracts/server-log.contract.js";
 
 const PREFIX = "[calibre-mcp] ";
 const NOW = new Date("2026-11-26T16:09:45.000Z");
@@ -155,4 +156,19 @@ describe("the process logger", () => {
       { lvl: "warn", msg: "kept", pid: process.pid, ts: expect.stringMatching(/^\d{4}-\d{2}-\d{2}T/) },
     ]);
   });
+});
+
+describeServerLogContract("JSON-lines adapter", () => {
+  const { log, records } = capture();
+  return {
+    log,
+    ended: () =>
+      records()
+        .filter((r) => r["msg"] === "tool call")
+        .map((r) => ({
+          tool: typeof r["tool"] === "string" ? r["tool"] : undefined,
+          call: typeof r["call"] === "string" ? r["call"] : undefined,
+          isError: z.object({ isError: z.boolean() }).parse(r["meta"]).isError,
+        })),
+  };
 });

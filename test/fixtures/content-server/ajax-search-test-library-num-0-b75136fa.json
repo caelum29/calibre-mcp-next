@@ -7,6 +7,17 @@
     "keep-alive": "timeout=120",
     "server": "calibre 9.19.0"
   },
-  "encoding": "utf8",
-  "body": "{\"total_num\": 12, \"sort_order\": \"asc\", \"num_books_without_search\": 12, \"offset\": 0, \"num\": 0, \"sort\": \"title\", \"base_url\": \"/ajax/search/test-library\", \"query\": null, \"library_id\": \"test-library\", \"book_ids\": [], \"vl\": \"\"}"
+  "json": {
+    "total_num": 12,
+    "sort_order": "asc",
+    "num_books_without_search": 12,
+    "offset": 0,
+    "num": 0,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": null,
+    "library_id": "test-library",
+    "book_ids": [],
+    "vl": ""
+  }
 }

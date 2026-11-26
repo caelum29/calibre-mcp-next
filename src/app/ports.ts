@@ -3,9 +3,11 @@
 // DI tokens below. Tokens are plain symbols, so app/ stays free of the framework.
 import type { Book, BookSummary } from "../domain/book.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
+import type { FtsMatches } from "../domain/full-text-matches.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { Result } from "../domain/result.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
+import type { ToolCallRecord } from "../domain/tool-call.js";
 
 /** Facts about the running server process. */
 export interface RuntimeInfo {
@@ -66,10 +68,53 @@ export interface ContentServer {
   bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummary[], ContentServerError>>;
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
+  /**
+   * Calibre full-text search: the Books whose text matches an FTS5 query, best first, each once.
+   * Fails with `fts_disabled` when the Library has full-text search off, `invalid_query` when
+   * Calibre cannot parse the query.
+   */
+  ftsSearch(libraryId: string, query: string): Promise<Result<FtsMatches, ContentServerError>>;
+  /**
+   * Snippets of one Book's text around the matches of the same query, each match between the
+   * CALIBRE_HIGHLIGHT markers; an empty list when the Book has none.
+   */
+  ftsSnippets(libraryId: string, bookId: number, query: string): Promise<Result<string[], ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */
 export const CONTENT_SERVER = Symbol("ContentServer");
+
+/** Reduces a word to its stem, so inflections of one word compare equal. */
+export interface Stemmer {
+  /** The stem of one lowercased word; a word it has no rules for comes back unchanged. */
+  stem(lowerWord: string): string;
+}
+
+/** DI token for {@link Stemmer}. */
+export const STEMMER = Symbol("Stemmer");
+
+/** Fresh random values the model cannot predict, such as the nonce of an Untrusted fence. */
+export interface NonceSource {
+  /** A new nonce: 32 lower-case hex digits, different on every call. */
+  nonce(): string;
+}
+
+/** DI token for {@link NonceSource}. */
+export const NONCE_SOURCE = Symbol("NonceSource");
+
+/**
+ * The Server log's events (ADR-0020): one method per event, never a free-form message, so the
+ * `msg` an agent greps for stays stable. Written by the tool call interceptor; use-cases never write it.
+ */
+export interface ServerLog {
+  /** Run one tool call: every line written while `fn` runs carries `tool` and a fresh `call` id. */
+  withCall<T>(tool: string, fn: () => Promise<T>): Promise<T>;
+  /** The `tool call` line that closes the call in progress, at the level its outcome calls for. */
+  toolCallEnded(record: ToolCallRecord): void;
+}
+
+/** DI token for {@link ServerLog}. */
+export const SERVER_LOG = Symbol("ServerLog");
 
 /**
  * DI tokens of the ports that change a Library. A port either reads or writes, so a tool with

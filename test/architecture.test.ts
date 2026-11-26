@@ -70,12 +70,13 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   },
   tools: {
     layers: ["domain", "app", "tools"],
-    packages: /^(?:zod|@nestjs\/common|@nestjs\/mcp)$/,
+    packages: /^(?:zod|rxjs|@nestjs\/common|@nestjs\/mcp)$/,
     fix: "tools/ are Nest providers with @Tool methods over app/ use-cases: inject ports by their token (@Inject(TOKEN)); adapters are bound in src/app.module.ts.",
   },
   adapters: {
     layers: ["domain", "app", "adapters"],
-    packages: /^node:/,
+    // snowball-stemmers: the Snowball stemmer behind the Stemmer port (calibre-mcp #308 repair).
+    packages: /^(?:node:|snowball-stemmers$)/,
     fix: "adapters/ implement ports from src/app/ports.ts and must not reach into tools/ or the framework.",
   },
   root: {
