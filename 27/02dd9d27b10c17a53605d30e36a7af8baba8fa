@@ -1,0 +1,21 @@
+docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md
+  s_e56d0e02b6915d::t_a97cb95421cf2e 1-69
+AGENTS.md
+  s_e56d0e02b6915d::t_aa1ef5b8967f17 71-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2702dd9d27b10c17a53605d30e36a7af8baba8fa",
+  "prompts": {},
+  "sessions": {
+    "s_e56d0e02b6915d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "124a7be0-0cb2-4c59-bdb8-d7cdc50af3d6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
