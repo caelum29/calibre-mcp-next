@@ -1,0 +1,19 @@
+test/tools/internal-error.filter.test.ts
+  s_5c22ef4ead1fb5::t_5d3b3b4d9dd2c5 21,25,27-31,49,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d7182d2ac62aa2978dac89771fc17008359493fc",
+  "prompts": {},
+  "sessions": {
+    "s_5c22ef4ead1fb5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "030a65f1-8a42-4ff0-96d8-de95671cf157",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
