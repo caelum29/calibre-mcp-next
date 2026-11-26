@@ -51,11 +51,15 @@ export function openLogFile(dir: string, facts: ReadmeFacts, broken: (err: unkno
       try {
         // Long-lived servers (Desktop stays up for weeks) prune on each day rollover, not just at start.
         const day = dayStamp(at);
-        if (day !== fileDay) {
+        const file = path.join(dir, `${FILE_PREFIX}${day}.jsonl`);
+        const opening = day !== fileDay;
+        if (opening) {
           fileDay = day;
           pruneOldFiles(dir, at);
         }
-        appendFileSync(path.join(dir, `${FILE_PREFIX}${day}.jsonl`), line, { mode: FILE_MODE });
+        appendFileSync(file, line, { mode: FILE_MODE });
+        // `mode` applies only on create: a day file another process left 0644 is made private on open.
+        if (opening) chmodSync(file, FILE_MODE);
       } catch (error) {
         disable(error);
       }
