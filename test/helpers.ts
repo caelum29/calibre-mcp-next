@@ -36,7 +36,7 @@ export interface PortOverrides {
   server?: ContentServer;
   settings?: Settings;
   /** Any other provider, by DI token: the read-only check swaps write ports for recorders. */
-  more?: { token: symbol; value: object }[];
+  providerOverrides?: { token: symbol; value: object }[];
 }
 
 /** How the test client opens the connection: `legacy` = the 2025 `initialize` handshake. */
@@ -57,8 +57,10 @@ export async function connectStdio(
   extraProviders: Provider[] = [],
   ports: PortOverrides = {},
 ): Promise<Connected> {
-  let builder = Test.createTestingModule({ imports: [AppModule], providers: extraProviders });
-  for (const { token, value } of ports.more ?? []) builder = builder.overrideProvider(token).useValue(value);
+  const builder = (ports.providerOverrides ?? []).reduce(
+    (b, { token, value }) => b.overrideProvider(token).useValue(value),
+    Test.createTestingModule({ imports: [AppModule], providers: extraProviders }),
+  );
   const moduleRef = await builder
     .overrideProvider(RUNTIME_INFO)
     .useValue(fakeRuntime)

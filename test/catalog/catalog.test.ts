@@ -41,7 +41,10 @@ describe("the shipped catalog", () => {
   it("stays under the catalog size cap, and reports its size", async ({ annotate }) => {
     const tools = await listTools(true);
     const size = catalogSize(tools);
-    await annotate(`tools/list: ${tools.length} tools, ${size} chars (cap ${MAX_CATALOG_CHARS})`);
+    const report = `tools/list: ${tools.length} tools, ${size} chars (cap ${MAX_CATALOG_CHARS})`;
+    // stderr, so the size shows in a plain CI log too; stdout belongs to the reporter.
+    process.stderr.write(`catalog size: ${report}\n`);
+    await annotate(report);
     expect(size).toBeLessThanOrEqual(MAX_CATALOG_CHARS);
   });
 

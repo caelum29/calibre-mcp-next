@@ -47,9 +47,13 @@ async function run(
   extra: Parameters<typeof connectStdio>[1] = [],
 ): Promise<Run> {
   const writeCalls: string[] = [];
-  const more = writePorts.map((token) => ({ token, value: recorder(token, writeCalls) }));
+  const providerOverrides = writePorts.map((token) => ({ token, value: recorder(token, writeCalls) }));
   const settings = { ...(scenario.settings ?? fakeSettings), writeEnabled: true };
-  const connected = await connectStdio({ pin: "2026-07-28" }, extra, { server: scenario.server(), settings, more });
+  const connected = await connectStdio({ pin: "2026-07-28" }, extra, {
+    server: scenario.server(),
+    settings,
+    providerOverrides,
+  });
   open.push(connected);
   const { tools } = await connected.client.listTools();
   const readOnly = tools.find((t) => t.name === scenario.tool)?.annotations?.readOnlyHint === true;

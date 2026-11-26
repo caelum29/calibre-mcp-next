@@ -75,6 +75,13 @@ describe("catalog lint", () => {
     expect(rules([typo, reader()])).toEqual(["unknown-tool fx_find_books fx_read_books"]);
   });
 
+  it('fails "use X instead" naming a word that is no tool at all', () => {
+    const vague = aTool({
+      description: aTool().description?.replace("use fx_read_book instead", "use search instead"),
+    });
+    expect(rules([vague, reader()])).toEqual(["unknown-tool fx_find_books search"]);
+  });
+
   it("lets a description name the tool's own snake_case parameters", () => {
     const own = aTool({
       description: `${aTool().description ?? ""} Pass fx_book_id from a search.`,

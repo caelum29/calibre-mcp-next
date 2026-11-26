@@ -28,6 +28,13 @@ describe("CoercedInt", () => {
   it("rejects a string that is not a number", () => {
     expect(CoercedInt().safeParse("forty").success).toBe(false);
   });
+  // z.coerce.number() alone would read these as 0 or 1 without a word.
+  it.each(["", "  ", null, true, false, [], "1e400"])("rejects %j instead of reading it as a number", (input) => {
+    expect(CoercedInt().safeParse(input).success).toBe(false);
+  });
+  it("reads a numeric string with spaces around it", () => {
+    expect(CoercedInt().parse(" 7 ")).toBe(7);
+  });
 });
 
 describe("jsonArray", () => {

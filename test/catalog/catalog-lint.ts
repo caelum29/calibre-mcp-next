@@ -102,21 +102,30 @@ function lintSections(tool: ListedTool, description: string): Violation[] {
   return SECTIONS.flatMap(([rule, re, message]) => (re.test(description) ? [] : [violation({ rule, tool, message })]));
 }
 
-/** A snake_case word that looks like a tool name must be one, or a parameter of this tool. */
+const INSTEAD = /\buse `?([\w.-]+)`? instead\b/gi;
+
+/**
+ * A word that should name a tool must be one: the X of "use X instead", and any snake_case word
+ * with a tool-name prefix that is not a parameter of this tool.
+ */
 function lintReferences(tool: ListedTool, names: Set<string>, prefixes: Set<string>): Violation[] {
   const own = paramsOf(tool);
-  const words = new Set((tool.description ?? "").match(SNAKE_TOKEN) ?? []);
-  return [...words].flatMap((word) =>
-    prefixes.has(word.split("_")[0] ?? "") && !names.has(word) && !own.has(word)
-      ? [
+  const description = tool.description ?? "";
+  const named = [...description.matchAll(INSTEAD)].map((m) => m[1] ?? "");
+  const lookalikes = (description.match(SNAKE_TOKEN) ?? []).filter(
+    (word) => prefixes.has(word.split("_")[0] ?? "") && !own.has(word),
+  );
+  return [...new Set([...named, ...lookalikes])].flatMap((word) =>
+    names.has(word)
+      ? []
+      : [
           violation({
             rule: "unknown-tool",
             tool,
             message: `names "${word}", which is not a tool in the catalog`,
             field: word,
           }),
-        ]
-      : [],
+        ],
   );
 }
 

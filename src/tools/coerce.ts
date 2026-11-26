@@ -17,8 +17,16 @@ function fromJsonString<S extends z.ZodType>(schema: S) {
   }, schema);
 }
 
-/** Integer that may arrive as a numeric string (`"42"` → 42). */
-export const CoercedInt = (): z.ZodType<number> => z.coerce.number().int();
+/**
+ * Integer that may arrive as a numeric string (`"42"` → 42). Only a numeric string is converted:
+ * `z.coerce.number()` alone would read `""`, `null` and `true` as 0 or 1 without a word.
+ */
+export const CoercedInt = (): z.ZodType<number> =>
+  z.preprocess((value) => {
+    if (typeof value !== "string" || value.trim() === "") return value;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : value;
+  }, z.number().int());
 
 /** Array that may arrive as a JSON string (`'["a","b"]'` → `["a", "b"]`). */
 export function jsonArray<T extends z.ZodType>(item: T) {
