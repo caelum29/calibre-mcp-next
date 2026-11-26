@@ -63,6 +63,7 @@ export function openLogFile(dir: string, facts: ReadmeFacts, broken: (err: unkno
   };
 }
 
+// ISO `YYYY-MM-DD`, so days compare as strings.
 function dayStamp(d: Date): string {
   return d.toISOString().slice(0, 10);
 }

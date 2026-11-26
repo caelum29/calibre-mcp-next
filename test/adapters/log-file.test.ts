@@ -111,6 +111,16 @@ describe("the daily log file", () => {
   });
 });
 
+describe("the broken-sink warning", () => {
+  it("is written even at CALIBRE_MCP_LOG_LEVEL=error", () => {
+    const logs = tempDir();
+    chmodSync(logs, 0o500);
+    const { log, stderr } = setup(logs, { now: FIXED }, "error");
+    log.log("filtered out");
+    expect(stderr.filter((l) => l.includes("log file sink disabled"))).toHaveLength(1);
+  });
+});
+
 describe("the README for agents", () => {
   it("is rewritten on start, with every ServerLog event, and marks meta.args.query as untrusted", () => {
     const logs = tempDir();

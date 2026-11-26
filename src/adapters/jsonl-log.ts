@@ -82,8 +82,8 @@ interface LogEvent {
 export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   const min = parseLevel(deps.logLevel);
   let file: LogFile | undefined;
-  const write = ({ lvl, msg, client, meta }: LogEvent): void => {
-    if (!levelEnabled(lvl, min)) return;
+  const write = ({ lvl, msg, client, meta }: LogEvent, always = false): void => {
+    if (!always && !levelEnabled(lvl, min)) return;
     const at = deps.now();
     const scope = callScope.getStore();
     const rec: LogRecord = { ts: at.toISOString(), lvl, msg, pid: deps.pid, ...scope, meta };
@@ -98,7 +98,8 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     file = logFiles.get(dir);
     if (file === undefined) {
       file = openLogFile(dir, facts, (err) =>
-        write({ lvl: "warn", msg: "log file sink disabled", meta: { dir, err } }),
+        // Past the level filter: losing the file must never go unnoticed.
+        write({ lvl: "warn", msg: "log file sink disabled", meta: { dir, err } }, true),
       );
       logFiles.set(dir, file);
     }

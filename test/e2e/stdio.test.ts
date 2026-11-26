@@ -98,7 +98,11 @@ describe("stdio process", () => {
           if (chunk.includes("listening on stdio")) resolve();
         });
       });
+      const exited = new Promise<void>((resolve) => {
+        child.once("exit", () => resolve());
+      });
       child.kill();
+      await exited;
       const logs = join(dataDir, "logs");
       expect(existsSync(join(logs, "README.md"))).toBe(true);
       expect(readdirSync(logs).filter((f) => /^calibre-mcp-\d{4}-\d{2}-\d{2}\.jsonl$/.test(f))).toHaveLength(1);
