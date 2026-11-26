@@ -5,13 +5,38 @@ import { FakeContentServer } from "./fake-content-server.js";
 
 /** The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. */
 const TEST_LIBRARY_BOOKS = [
-  aBook({ id: 3, title: "The Adventures of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
+  aBook({
+    id: 3,
+    uuid: "7daa1264-a587-4de8-9f94-0939b63d9890",
+    title: "The Adventures of Sherlock Holmes",
+    authors: ["Arthur Conan Doyle"],
+    series: { name: "Sherlock Holmes", index: 1 },
+    tags: ["Fiction", "Detective", "Short stories", "Classic"],
+    rating: 5,
+    comments:
+      "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
+    identifiers: { gutenberg: "1661" },
+    published: "1892-10-14T00:00:00+00:00",
+    lastModified: "2026-11-26T07:50:17+00:00",
+    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
+  }),
   aBook({ id: 11, title: "Alice's Adventures in Wonderland", authors: ["Lewis Carroll"] }),
   aBook({ id: 7, title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas", authors: ["Charles Dickens"] }),
   aBook({ id: 4, title: "The Federalist Papers", authors: ["Alexander Hamilton", "John Jay", "James Madison"] }),
   aBook({ id: 10, title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
-  aBook({ id: 8, title: "Pride and Prejudice", authors: ["Jane Austen"] }),
-  aBook({ id: 9, title: "The Time Machine", authors: ["H. G. Wells"] }),
+  aBook({
+    id: 8,
+    title: "Pride and Prejudice",
+    authors: ["Jane Austen"],
+    formats: ["EPUB", "PDF"],
+    identifiers: { isbn: "9780141439518", gutenberg: "1342" },
+  }),
+  aBook({
+    id: 9,
+    title: "The Time Machine",
+    authors: ["H. G. Wells"],
+    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }],
+  }),
   aBook({ id: 5, title: "Красавице, которая нюхала табак", authors: ["Александр Пушкин"] }),
 ];
 

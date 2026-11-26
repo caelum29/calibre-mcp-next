@@ -18,6 +18,7 @@ export function aBook(over: Partial<Book> = {}): Book {
   const id = nextBookId++;
   return {
     id,
+    uuid: `00000000-0000-4000-8000-${String(id).padStart(12, "0")}`,
     title: `Book ${id}`,
     authors: ["Test Author"],
     formats: ["EPUB"],
@@ -25,8 +26,8 @@ export function aBook(over: Partial<Book> = {}): Book {
     rating: 0,
     identifiers: {},
     languages: ["eng"],
-    hasCover: true,
     lastModified: "2026-01-01T00:00:00+00:00",
+    customFields: [],
     ...over,
   };
 }

@@ -19,4 +19,6 @@ export type ErrorCode =
   /** The call names a Library the Content Server does not serve, or none when there is no default. */
   | "library_not_found"
   /** A cursor this server did not issue, or one that continues a different search. */
-  | "invalid_cursor";
+  | "invalid_cursor"
+  /** The Library has no Book with the id or uuid the call gave. Look the id up with a search. */
+  | "book_not_found";

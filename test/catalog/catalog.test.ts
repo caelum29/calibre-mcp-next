@@ -25,7 +25,7 @@ class UndocumentedParamTool {
     title: "Fixture",
     description:
       "Find a fixture book. Use it in tests only. Not for real use: use calibre_list_libraries instead. Never fails.",
-    inputSchema: z.object({ book_id: z.number() }),
+    inputSchema: z.object({ shelf: z.number() }),
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
   run(): string {
@@ -51,15 +51,13 @@ describe("the shipped catalog", () => {
   it("marks the tools most sessions need as always loaded", async () => {
     const tools = await listTools(false);
     const always = tools.filter((t) => t._meta?.["anthropic/alwaysLoad"] === true).map((t) => t.name);
-    expect(always).toEqual(["calibre_status", "calibre_list_libraries", "calibre_find_books"]);
+    expect(always).toEqual(["calibre_status", "calibre_list_libraries", "calibre_find_books", "calibre_get_book"]);
   });
 });
 
 describe("the catalog lint over a served tool", () => {
   it("fails a deliberately broken fixture tool, naming it and its parameter", async () => {
     const found = lintCatalog(await listTools(false, [UndocumentedParamTool]));
-    expect(found.map((v) => v.message)).toEqual([
-      'calibre_fixture_undocumented: parameter "book_id" has no description',
-    ]);
+    expect(found.map((v) => v.message)).toEqual(['calibre_fixture_undocumented: parameter "shelf" has no description']);
   });
 });

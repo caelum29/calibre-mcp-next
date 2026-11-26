@@ -123,6 +123,13 @@ export class FakeContentServer implements ContentServer {
     return Promise.resolve(ok(summaries));
   }
 
+  book(libraryId: string, id: number) {
+    if (this.#failure) return Promise.resolve(err(this.#failure));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    const found = this.#books.get(libraryId)?.find((book) => book.id === id);
+    return Promise.resolve(ok(found && structuredClone(found)));
+  }
+
   #serves(libraryId: string): boolean {
     return this.#info.libraries.some((l) => l.id === libraryId);
   }

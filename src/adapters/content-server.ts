@@ -6,6 +6,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServer, ContentServerSettings } from "../app/ports.js";
 import type { BookSummary } from "../domain/book.js";
+import { parseBookJson } from "./book-json.js";
 import { parseServerHeader } from "../domain/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { JsonObject } from "../domain/json.js";
@@ -169,6 +170,16 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       const res = await getJson(`/ajax/books/${encodeURIComponent(libraryId)}?ids=${ids.join(",")}`);
       if (!res.ok) return res;
       const parsed = parseBookSummaries(res.value.json, ids);
+      return parsed ? ok(parsed) : unreadable();
+    },
+    async book(libraryId, id) {
+      const outcome = await get(`/ajax/book/${id}/${encodeURIComponent(libraryId)}`);
+      if (!outcome.ok) return outcome;
+      // Calibre answers 404 with this text for an id the Library does not have.
+      if (outcome.value.status === 404 && outcome.value.text.startsWith("No book with id")) return ok(undefined);
+      const res = jsonOf(outcome.value);
+      if (!res.ok) return res;
+      const parsed = parseBookJson(res.value.json, id);
       return parsed ? ok(parsed) : unreadable();
     },
   };

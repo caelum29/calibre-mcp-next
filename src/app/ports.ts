@@ -1,7 +1,7 @@
 // Ports: what use-cases need from the outside world, as interfaces. Adapters in src/adapters/
 // implement them; the composition root (src/app.module.ts) binds one to the other through the
 // DI tokens below. Tokens are plain symbols, so app/ stays free of the framework.
-import type { BookSummary } from "../domain/book.js";
+import type { Book, BookSummary } from "../domain/book.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { Result } from "../domain/result.js";
@@ -64,6 +64,8 @@ export interface ContentServer {
   search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>>;
   /** Title and authors of the Books with these ids, in the order given; an id no Book has is left out. */
   bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummary[], ContentServerError>>;
+  /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
+  book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */
