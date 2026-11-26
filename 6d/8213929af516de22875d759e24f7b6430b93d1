@@ -1,0 +1,27 @@
+scripts/worktree-setup.mjs
+  s_e10bcd6def3827::t_96efbccfafbc86 2-3,6,37-42,44-45,47,50,52,55-56,58,81-82
+.env.example
+  s_e10bcd6def3827::t_96efbccfafbc86 1-17
+.gitignore
+  s_e10bcd6def3827::t_96efbccfafbc86 8
+package.json
+  s_e10bcd6def3827::t_96efbccfafbc86 21-22,29
+AGENTS.md
+  s_e10bcd6def3827::t_c98e9c082b9022 107,111,115-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6d8213929af516de22875d759e24f7b6430b93d1",
+  "prompts": {},
+  "sessions": {
+    "s_e10bcd6def3827": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ac5355e-8c8a-4e25-9286-6faf5f80007f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
