@@ -1,0 +1,24 @@
+test/domain/structure/epub-toc.test.ts
+  s_78a028792b40a5::t_9cced7b0b1e9fd 182-189
+test/domain/structure/markup-dos.test.ts
+  s_78a028792b40a5::t_9cced7b0b1e9fd 39
+test/domain/markup-tags.test.ts
+  s_78a028792b40a5::t_9cced7b0b1e9fd 12,29-30
+  s_78a028792b40a5::t_80c6252f68763a 31-32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6e44642f300a216bf681499cb16db8eb0541255d",
+  "prompts": {},
+  "sessions": {
+    "s_78a028792b40a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bdf73c17-2fb5-4483-966a-a92faa7eb183",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
