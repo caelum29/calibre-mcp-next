@@ -1,10 +1,11 @@
 // `pnpm worktree:setup`: makes a fresh checkout or git worktree ready to run `pnpm check`.
-// Installs the locked dependencies when node_modules is missing, links the Test library and .env from
-// the main checkout (gitignored, so a worktree does not get them), and prints what is available.
-// Safe to run again. The SessionStart hook runs it when node_modules is missing.
+// Installs the locked dependencies when node_modules is missing or differs from pnpm-lock.yaml, links
+// the Test library and .env from the main checkout (gitignored, so a worktree does not get them), and
+// prints what is available. Safe to run again. The SessionStart hook runs it under the same condition.
 import { spawnSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
+import { isInstallCurrent } from "./lib/install-current.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const lines = [];
@@ -15,8 +16,8 @@ function git(...args) {
 }
 
 function install() {
-  if (existsSync(join(root, "node_modules"))) {
-    return "dependencies: installed";
+  if (isInstallCurrent(root)) {
+    return "dependencies: up to date";
   }
   const run = spawnSync("pnpm", ["install", "--frozen-lockfile"], {
     cwd: root,

@@ -111,9 +111,11 @@ Code, commits, issues and PRs are in English.
 
 ## Worktrees and the environment
 
-- **Setup:** `pnpm worktree:setup` (the SessionStart hook runs it when `node_modules` is missing)
-  installs the locked dependencies, links the Test library and `.env` and prints what the machine has. Run it
-  first in a fresh worktree. `mise install` gives the pinned Node and pnpm.
+- **Setup:** `pnpm worktree:setup` installs the locked dependencies when
+  `node_modules/.pnpm/lock.yaml` is missing or differs from `pnpm-lock.yaml`, links the Test library
+  and `.env` and prints what the machine has. The SessionStart hook runs it under the same condition,
+  and pnpm itself installs before running a script in a stale checkout (`verifyDepsBeforeRun`). Run
+  it first in a fresh worktree. `mise install` gives the pinned Node and pnpm.
 - **A worktree shares the git history and nothing else.** `node_modules` is its own. Gitignored
   files stay in the main checkout: the Test library (`assets/test-library/`, only for re-recording
   fixtures, [docs/test-library.md](docs/test-library.md)) and `.env` are symlinked by the setup script.
