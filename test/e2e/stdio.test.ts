@@ -4,8 +4,12 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 
 const ROOT = join(import.meta.dirname, "..", "..");
+const PREFIX = "[calibre-mcp] ";
+// z.record keeps the keys in the order they were written.
+const LINE = z.record(z.string(), z.json());
 const SERVER = { command: process.execPath, args: ["--import", "tsx", join(ROOT, "src", "main.ts")], cwd: ROOT };
 
 describe("stdio process", () => {
@@ -52,5 +56,25 @@ describe("stdio process", () => {
     const lines = stdout.split("\n").filter((l) => l.length > 0);
     expect(lines.length).toBeGreaterThanOrEqual(2);
     for (const line of lines) expect(JSON.parse(line)).toMatchObject({ jsonrpc: "2.0" });
+  });
+
+  // ADR-0020: Nest's own startup lines and main.ts's line are Server log records on stderr.
+  it("writes Server log records to stderr, Nest's own lines included", { timeout: 30_000 }, async () => {
+    const env = { ...process.env, CALIBRE_MCP_LOG_LEVEL: "info" };
+    const child = spawn(SERVER.command, SERVER.args, { cwd: ROOT, env, stdio: ["pipe", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    await new Promise<void>((resolve) => {
+      child.stderr.on("data", (chunk: string) => {
+        stderr += chunk;
+        if (stderr.includes("listening on stdio")) resolve();
+      });
+    });
+    child.kill();
+    const ours = stderr.split("\n").filter((l) => l.startsWith(PREFIX));
+    const records = ours.map((l) => LINE.parse(JSON.parse(l.slice(PREFIX.length))));
+    expect(records.every((r) => Object.keys(r).join(" ").startsWith("ts lvl msg pid"))).toBe(true);
+    expect(records.map((r) => r["meta"])).toContainEqual({ context: "InstanceLoader" });
+    expect(records.map((r) => r["msg"])).toContainEqual(expect.stringMatching(/^listening on stdio/));
   });
 });
