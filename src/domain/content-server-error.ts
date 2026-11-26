@@ -13,7 +13,9 @@ export type ContentServerError =
   | { code: Code<"server_error">; retryable: true; url: string; status: number }
   | { code: Code<"bad_response">; retryable: false; url: string; status: number }
   /** `reason` is Calibre's own explanation, shortened. */
-  | { code: Code<"invalid_query">; retryable: false; url: string; query: string; reason: string };
+  | { code: Code<"invalid_query">; retryable: false; url: string; query: string; reason: string }
+  /** Calibre answers HTTP 428 to full-text search in a Library that has it turned off. */
+  | { code: Code<"fts_disabled">; retryable: false; url: string; libraryId: string };
 
 /** What the model reads when a Content Server call failed: the cause and the next step. */
 export function describeContentServerError(error: ContentServerError): string {
@@ -30,6 +32,9 @@ export function describeContentServerError(error: ContentServerError): string {
       return `The Content Server at ${error.url} answered HTTP ${error.status}. Try again in a moment.`;
     case "bad_response":
       return `The Content Server at ${error.url} answered something unexpected (HTTP ${error.status}). Check that CALIBRE_MCP_SERVER_URL points at a Calibre Content Server.`;
+    case "fts_disabled":
+      // Only the human can turn it on, so the message names the steps and no retry.
+      return `Calibre full-text search is off for Library "${error.libraryId}". Ask the user to enable it in Calibre: click the FT button left of the search bar, turn on full text indexing, and let it finish (on a large library that can take hours; Calibre stays usable meanwhile). To find Books by title, author or tag now, use calibre_find_books.`;
     case "invalid_query":
       return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
   }

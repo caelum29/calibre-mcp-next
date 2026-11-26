@@ -5,6 +5,7 @@ import type { Book, BookSummary } from "../domain/book.js";
 import type { BookNotFound } from "../domain/book-details.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { ExtractionError } from "../domain/extraction-error.js";
+import type { FtsMatches } from "../domain/full-text-matches.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { OffsetMap } from "../domain/normalise/offset-map.js";
 import type { Result } from "../domain/result.js";
@@ -72,6 +73,17 @@ export interface ContentServer {
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
   /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
   formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
+  /**
+   * Calibre full-text search: the Books whose text matches an FTS5 query, best first, each once.
+   * Fails with `fts_disabled` when the Library has full-text search off, `invalid_query` when
+   * Calibre cannot parse the query.
+   */
+  ftsSearch(libraryId: string, query: string): Promise<Result<FtsMatches, ContentServerError>>;
+  /**
+   * Snippets of one Book's text around the matches of the same query, each match between the
+   * CALIBRE_HIGHLIGHT markers; an empty list when the Book has none.
+   */
+  ftsSnippets(libraryId: string, bookId: number, query: string): Promise<Result<string[], ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */
@@ -166,6 +178,24 @@ export interface BookTextSource {
 
 /** DI token for {@link BookTextSource}. */
 export const BOOK_TEXT_SOURCE = Symbol("BookTextSource");
+
+/** Reduces a word to its stem, so inflections of one word compare equal. */
+export interface Stemmer {
+  /** The stem of one lowercased word; a word it has no rules for comes back unchanged. */
+  stem(lowerWord: string): string;
+}
+
+/** DI token for {@link Stemmer}. */
+export const STEMMER = Symbol("Stemmer");
+
+/** Fresh random values the model cannot predict, such as the nonce of an Untrusted fence. */
+export interface NonceSource {
+  /** A new nonce: 32 lower-case hex digits, different on every call. */
+  nonce(): string;
+}
+
+/** DI token for {@link NonceSource}. */
+export const NONCE_SOURCE = Symbol("NonceSource");
 
 /**
  * The Server log's events (ADR-0020): one method per event, never a free-form message, so the

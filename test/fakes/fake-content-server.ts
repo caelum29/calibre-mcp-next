@@ -4,6 +4,7 @@
 import type { ContentServer } from "../../src/app/ports.js";
 import type { Book } from "../../src/domain/book.js";
 import type { ContentServerError } from "../../src/domain/content-server-error.js";
+import type { FtsIndexing } from "../../src/domain/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library.js";
 import type { PageRequest } from "../../src/domain/search.js";
 import { err, ok } from "../../src/domain/result.js";
@@ -23,6 +24,13 @@ export interface FakeContentServerOptions {
    * empty expression matches every Book of the Library.
    */
   matches?: Record<string, Record<string, number[]>>;
+  /**
+   * Calibre full-text search per Library ID then query: the matching book ids, best first, and
+   * each Book's snippets with Calibre's highlight markers. A query not named here matches nothing.
+   */
+  fullText?: Record<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
+  /** Calibre's full-text indexing progress; default nothing left of nothing. */
+  ftsIndexing?: FtsIndexing;
   /** The URL errors carry, as the adapter does. */
   url?: string;
   /**
@@ -50,6 +58,10 @@ export class FakeContentServer implements ContentServer {
   readonly #matches: Map<string, Record<string, number[]>>;
   readonly #url: string;
   readonly #files: Map<string, Uint8Array>;
+  readonly #fullText: Map<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
+  readonly #indexing: FtsIndexing;
+  #fullTextFailure: ContentServerError | undefined;
+  readonly #snippetFailures = new Map<number, ContentServerError>();
   /** Every `search` call, in order. */
   readonly searches: SearchCall[] = [];
   #failure: ContentServerError | undefined;
@@ -68,6 +80,8 @@ export class FakeContentServer implements ContentServer {
     this.#matches = new Map(Object.entries(options.matches ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
     this.#files = new Map(Object.entries(options.files ?? {}));
+    this.#fullText = new Map(Object.entries(options.fullText ?? {}));
+    this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
   }
 
   /** Make every call fail with this error until `recover()`. */
@@ -95,12 +109,24 @@ export class FakeContentServer implements ContentServer {
     this.#countFailures.set(libraryId, error);
   }
 
+  /** Make `ftsSearch` and `ftsSnippets` fail, as Calibre does for a query it cannot parse. */
+  failFullTextWith(error: ContentServerError): void {
+    this.#fullTextFailure = error;
+  }
+
+  /** Make only `ftsSnippets` of one Book fail, as when Calibre stalls on a large Book. */
+  failSnippetsWith(bookId: number, error: ContentServerError): void {
+    this.#snippetFailures.set(bookId, error);
+  }
+
   recover(): void {
     this.#failure = undefined;
     this.#ftsFailure = undefined;
     this.#searchFailure = undefined;
     this.#downloadFailure = undefined;
     this.#countFailures.clear();
+    this.#fullTextFailure = undefined;
+    this.#snippetFailures.clear();
   }
 
   libraryInfo() {
@@ -163,6 +189,35 @@ export class FakeContentServer implements ContentServer {
     return Promise.resolve(ok(bytes.slice()));
   }
 
+  ftsSearch(libraryId: string, query: string) {
+    const refused = this.#refuseFullText(libraryId);
+    if (refused) return Promise.resolve(refused);
+    const bookIds = this.#fullText.get(libraryId)?.[query]?.bookIds ?? [];
+    const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
+    const summaries = bookIds.map((id) => {
+      const book = books.get(id);
+      return { id, title: book?.title ?? `Book ${id}`, authors: [...(book?.authors ?? [])] };
+    });
+    return Promise.resolve(ok({ books: summaries, indexing: { ...this.#indexing } }));
+  }
+
+  ftsSnippets(libraryId: string, bookId: number, query: string) {
+    const refused = this.#refuseFullText(libraryId) ?? errOf(this.#snippetFailures.get(bookId));
+    if (refused) return Promise.resolve(refused);
+    return Promise.resolve(ok([...(this.#fullText.get(libraryId)?.[query]?.snippets?.[bookId] ?? [])]));
+  }
+
+  /** What Calibre answers before any full-text work: a failure, 404, or 428 when it is off. */
+  #refuseFullText(libraryId: string) {
+    const failure = this.#failure ?? this.#fullTextFailure;
+    if (failure) return err(failure);
+    if (!this.#serves(libraryId)) return this.#notFound();
+    if (!this.#fts.has(libraryId)) {
+      return err<ContentServerError>({ code: "fts_disabled", retryable: false, url: this.#url, libraryId });
+    }
+    return undefined;
+  }
+
   #serves(libraryId: string): boolean {
     return this.#info.libraries.some((l) => l.id === libraryId);
   }
@@ -172,3 +227,5 @@ export class FakeContentServer implements ContentServer {
     return err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 404 });
   }
 }
+
+const errOf = (error: ContentServerError | undefined) => (error ? err(error) : undefined);

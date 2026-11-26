@@ -118,6 +118,8 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   unreachable: true,
   server_error: true,
   bad_response: true,
+  // Only the human can turn Calibre full-text search on, so it belongs in Recent errors.
+  fts_disabled: true,
   invalid_query: false,
   library_not_found: false,
   invalid_cursor: false,

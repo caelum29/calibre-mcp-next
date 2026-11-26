@@ -9,6 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServer, ContentServerSettings } from "../app/ports.js";
 import type { BookSummary } from "../domain/book.js";
 import { parseBookJson } from "./book-json.js";
+import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../domain/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { JsonObject } from "../domain/json.js";
@@ -42,6 +43,9 @@ type Outcome = Result<Answer, ContentServerError>;
 
 /** How much of Calibre's explanation of a bad search expression reaches the model. */
 const MAX_REASON_CHARS = 300;
+
+/** Calibre's own refusal of a query, shortened for the model. */
+const reasonOf = (body: string): string => body.trim().slice(0, MAX_REASON_CHARS);
 
 /** Why a search failed with a 5xx while the Library itself answers: Calibre 9.19 gives no body. */
 const unparsedReason = (status: number): string =>
@@ -154,6 +158,21 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
   const invalidQuery = (query: string, reason: string) =>
     err<ContentServerError>({ code: "invalid_query", retryable: false, url: base, query, reason });
 
+  /**
+   * A full-text search GET. Calibre answers 428 when the Library has full-text search off and 422
+   * to a query FTS5 cannot parse; neither is retried. Markers and snippet size stay Calibre's
+   * defaults.
+   */
+  async function ftsGet(libraryId: string, query: string, path: string): Promise<Result<unknown, ContentServerError>> {
+    const outcome = await get(`${path}?library_id=${encodeURIComponent(libraryId)}&query=${encodeURIComponent(query)}`);
+    if (!outcome.ok) return outcome;
+    const { status, text } = outcome.value;
+    if (status === 428) return err({ code: "fts_disabled", retryable: false, url: base, libraryId });
+    if (status === 422) return invalidQuery(query, reasonOf(text));
+    const res = jsonOf(outcome.value);
+    return res.ok ? ok(res.value.json) : res;
+  }
+
   async function getJson(target: string): Promise<Result<{ json: unknown; headers: Headers }, ContentServerError>> {
     const outcome = await get(target);
     return outcome.ok ? jsonOf(outcome.value) : outcome;
@@ -206,7 +225,7 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       if (!outcome.ok) return outcome;
       // Calibre 9.19 answers 400 only to a template expression, with its refusal as the body.
       if (outcome.value.status === 400) {
-        return invalidQuery(query, outcome.value.text.trim().slice(0, MAX_REASON_CHARS));
+        return invalidQuery(query, reasonOf(outcome.value.text));
       }
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
@@ -228,6 +247,19 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
       const parsed = parseBookJson(res.value.json, id);
+      return parsed ? ok(parsed) : unreadable();
+    },
+    async ftsSearch(libraryId, query) {
+      const res = await ftsGet(libraryId, query, "/fts/search");
+      if (!res.ok) return res;
+      const parsed = parseFtsMatches(res.value);
+      return parsed ? ok(parsed) : unreadable();
+    },
+    async ftsSnippets(libraryId, bookId, query) {
+      // One Book per call: Calibre holds the Library's lock while it builds snippets.
+      const res = await ftsGet(libraryId, query, `/fts/snippets/${bookId}`);
+      if (!res.ok) return res;
+      const parsed = parseFtsSnippets(res.value, bookId);
       return parsed ? ok(parsed) : unreadable();
     },
   };
