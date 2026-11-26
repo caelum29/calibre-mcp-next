@@ -28,7 +28,8 @@ export function describeServerLogContract(name: string, makeTarget: () => Server
         return 7;
       });
       expect(value).toBe(7);
-      expect(ended()).toEqual([{ tool: "calibre_get_book", call: expect.any(String), isError: false }]);
+      const typed = ended().map((e) => ({ ...e, call: typeof e.call }));
+      expect(typed).toEqual([{ tool: "calibre_get_book", call: "string", isError: false }]);
     });
 
     it("gives overlapping calls their own call ids", async () => {
