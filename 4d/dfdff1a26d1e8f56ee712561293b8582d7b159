@@ -1,0 +1,19 @@
+docs/test-library.md
+  s_012118ef60fe2b::t_20f126d41b758c 45-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ddfdff1a26d1e8f56ee712561293b8582d7b159",
+  "prompts": {},
+  "sessions": {
+    "s_012118ef60fe2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "94111ddf-1b69-45b7-8268-f8fa2a7dbd63",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
