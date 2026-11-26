@@ -88,6 +88,14 @@ export const CHARACTER_RULES: RuleSet = {
 };
 
 /**
+ * The character rules alone, for short strings outside Book text (captions, metadata) that must
+ * compare equal to it. The one helper for that (calibre-mcp #718); printable ASCII has nothing to clean.
+ */
+export function characterClean(text: string): string {
+  return /[^ -~]/.test(text) ? normaliseText(text, [CHARACTER_RULES]).text : text;
+}
+
+/**
  * The rule sets for one extraction backend. Every text gets the character set; the EPUB artefact
  * set joins it for `ebook-convert` Markdown output only (its plain retry has no Markdown).
  */
