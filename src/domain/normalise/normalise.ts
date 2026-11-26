@@ -81,10 +81,14 @@ const nfkc: TextRule = {
   },
 };
 
-/** Controls and Unicode spaces, hyphen joins and the soft hyphen, then NFKC. */
+/**
+ * Controls and Unicode spaces, NFKC, then hyphen joins and the soft hyphen. NFKC goes before the
+ * join: it can turn a symbol into a letter (Ⓐ → A), and a join decided before that would leave a
+ * word split that a second pass then joins (#20, fast-check seed -1239172352).
+ */
 export const CHARACTER_RULES: RuleSet = {
   name: "character",
-  rules: [controlsAndSpaces, hyphenJoin, nfkc],
+  rules: [controlsAndSpaces, nfkc, hyphenJoin],
 };
 
 /**
