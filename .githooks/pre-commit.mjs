@@ -82,6 +82,13 @@ function lintStagedCopy(file) {
 }
 
 function lint(files, partial) {
+  // A partial install: CI's static check still catches lint.
+  if (files.length > 0 && !existsSync(bin("oxlint"))) {
+    process.stderr.write(
+      "pre-commit: node_modules/.bin/oxlint is missing, nothing linted (run `pnpm worktree:setup`)\n",
+    );
+    return [];
+  }
   const whole = files.filter((file) => !partial.has(file));
   const all = whole.length > 0 ? oxlint(whole) : { status: 0 };
   // One run per file only after a failure, to name the files to fix.
