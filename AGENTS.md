@@ -125,6 +125,10 @@ Code, commits, issues and PRs are in English.
 - **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
   session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.
+- **A git pre-commit hook** (`.githooks/pre-commit`, enabled by `pnpm worktree:setup` through
+  `core.hooksPath`, which all worktrees share) formats the staged files and re-stages them, and
+  refuses the commit on lint errors. A partially staged file is only checked: format and stage it
+  yourself.
 - **A running Calibre GUI blocks `calibredb` and `calibre-server`**, even for another library. It
   matters only when rebuilding the Test library.
 
@@ -147,7 +151,9 @@ their own PR, never by hand-edit:
 
 `.claude/settings.json` hooks format and lint each edited file, refuse git commands that bypass
 review (force-push, push to `main`, `--no-verify`, `reset --hard`, `clean -f`), and run
-`pnpm check` when a session stops with uncommitted code changes.
+`pnpm check` when a session stops with uncommitted code changes. The git pre-commit hook (see
+"Worktrees and the environment") also catches files edited through Bash, which the edit hook
+never sees.
 
 ### Issue tracker
 
