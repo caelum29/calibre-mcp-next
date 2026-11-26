@@ -1,0 +1,28 @@
+src/domain/library-listing.ts
+  s_219db0920ddde2::t_46985cbc7b2db2 4,6,12,14,18
+src/tools/list-libraries.tool.ts
+  s_219db0920ddde2::t_de8a0734249e41 1-46,48-49
+  s_219db0920ddde2::t_46985cbc7b2db2 47
+src/tools/registry.ts
+  s_219db0920ddde2::t_de8a0734249e41 4,7
+test/tools/list-libraries.tool.test.ts
+  s_219db0920ddde2::t_4a1780be6887c4 1-72
+test/app-module.test.ts
+  s_219db0920ddde2::t_3acf15d7989fa5 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b413acd5b22166478919c18fbd77ce23dcda563e",
+  "prompts": {},
+  "sessions": {
+    "s_219db0920ddde2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b5e6b18-a792-4162-b345-4c8ce895d3e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
