@@ -1,0 +1,165 @@
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-100-bfb4d871.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-25
+test/tools/tool-call.interceptor.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-241
+test/fixtures/content-server/ajax-book-7-test-library-b2dedd15.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-102
+test/tools/enum-params.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-31
+.gitignore
+  s_cd7b3ac3d5324d::t_5209714b666ddf 17-20
+stryker.config.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-13
+test/fixtures/content-server/ajax-library-info-a7e065ff.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-15
+test/scripts/worktree-setup.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-42
+test/tools/internal-error.filter.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 40,44,50
+test/fakes/recording.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 5-7,16-26,64,73-80,83,85-86
+test/fixtures/content-server/ajax-book-4-test-library-52381286.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-108
+test/fixtures/content-server/ajax-search-test-library-num-100-fdd4a315.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-35
+scripts/worktree-setup.mjs
+  s_cd7b3ac3d5324d::t_5209714b666ddf 2-4,8,19-20
+src/app/ports.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12,170-182
+  s_cd7b3ac3d5324d::t_2cbf195d9e1aed 183
+test/fakes/replay-server.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 66-67
+src/calibre-core.module.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 9,17,46-47
+  s_cd7b3ac3d5324d::t_df99f6d44f7098 49
+test/fixtures/content-server/interface-data-init-library-id-test-library-ea81dcd6.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 11-1497
+scripts/lib/install-current.mjs
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-12
+test/fixtures/content-server/ajax-categories-test-library-2df08a88.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 11-66
+test/fixtures/content-server/ajax-search-test-library-query-series-3A-22-3DSherlock-20Holmes-22-num-100-dc97906e.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-25
+test/contracts/server-log.contract.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-61
+test/fixtures/content-server/fts-search-library-id-test-library-query-darcy-96e2d09b.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-31
+test/helpers.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 7,12,42-53,78-79,81-82,89
+test/scripts/checkout.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-24
+test/fixtures/content-server/ajax-book-11-test-library-a1060bc2.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-106
+src/adapters/jsonl-log.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 4-7,9-11,41-56,58,60-66,70,73-78,89
+src/app.module.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-3,5,11,29-33
+.oxfmtrc.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 4
+test/fixtures/content-server/ajax-book-8-test-library-4263f70a.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-111
+test/fakes/fake-server-log.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-12
+src/tools/enum-params.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-26
+test/architecture.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 73
+test/fixtures/content-server/fts-snippets-8-library-id-test-library-query-darcy-6f66dc56.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-22
+test/toolchain.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 26-33
+src/domain/tool-call.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-178
+test/hooks/session-start.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-44
+test/fixtures/content-server/ajax-book-9-test-library-4d17392b.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-102
+test/fixtures/content-server/ajax-book-5-test-library-c67f4357.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-102
+test/fixtures/content-server/ajax-book-10-test-library-f83e30e3.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-108
+docs/adr/0015-content-server-tests-replay-recorded-responses.md
+  s_cd7b3ac3d5324d::t_5209714b666ddf 18-20
+docs/adr/0018-quality-gates-beyond-coverage.md
+  s_cd7b3ac3d5324d::t_5209714b666ddf 17-21,29-33
+test/test-library-doc.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 114
+test/fixtures/content-server/ajax-books-test-library-ids-3-10-16984986.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-207
+test/fixtures/content-server/fts-search-library-id-test-library-query-ignore-20previous-20instructions-8a0cc17e.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 11-96
+test/fixtures/content-server/ajax-book-12-test-library-e3534b81.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-105
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22detective-num-20-64f4df3f.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-22
+scripts/mutate.mjs
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-43
+test/fixtures/content-server/ajax-search-test-library-query-uuid-3A-22-3D7daa1264-a587-4de8-9f94-0939b63d9890-b80577c6.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-24
+pnpm-workspace.yaml
+  s_cd7b3ac3d5324d::t_5209714b666ddf 5-6
+test/fakes/recording.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-2,4,7-32,41-42,52,54-77,103-131
+  s_cd7b3ac3d5324d::t_27a45ec3cbbdab 132
+test/fixtures/content-server/ajax-book-13-test-library-e59f6540.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-107
+test/fixtures/content-server/ajax-search-test-library-query-title-3Anosuchbook-num-100-603382aa.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-22
+test/fakes/fake-server-log.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-32
+test/domain/tool-call.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-122
+.claude/hooks/session-start.mjs
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-3,5,7,13
+test/adapters/jsonl-log.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 8,160-173
+  s_cd7b3ac3d5324d::t_f9a9ce1af03559 174
+src/tools/tool-call.interceptor.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-86
+src/tools/internal-error.filter.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 2-5
+scripts/lib/install-current.d.mts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-3
+test/domain/tool-call.ported.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-71
+test/fakes/replay-server.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-27
+test/fixtures/content-server/ajax-book-14-test-library-33f6a9b7.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-111
+AGENTS.md
+  s_cd7b3ac3d5324d::t_5209714b666ddf 93-95,103-104,114-118
+test/fixtures/content-server/ajax-book-15-test-library-fec683e6.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-102
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-1-offset-1-1c749664.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-24
+test/fixtures/content-server/fts-search-library-id-test-library-query-zzzznomatchzzzz-c4eae884.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-17
+test/fixtures/content-server/ajax-book-3-test-library-7c6cf4a1.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-108
+test/fixtures/content-server/ajax-books-test-library-ids-3-4-5-7-8-9-10-11-12-13-14-15-231070dd.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 12-1153
+test/scripts/install-current.test.ts
+  s_cd7b3ac3d5324d::t_5209714b666ddf 1-29
+test/fixtures/content-server/ajax-search-test-library-num-0-b75136fa.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 10-22
+package.json
+  s_cd7b3ac3d5324d::t_5209714b666ddf 35,53-54
+pnpm-lock.yaml
+  s_cd7b3ac3d5324d::t_2d261fc4719edd 48-53,87-158,163-166,171-182,188-293,298-301,503-639,1307-1313,1317-1339,1407-1412,1567-1573,1581-1609,1614-1631,1649-1651,1656-1680,1684-1687,1693-1696,1712-1715,1724-1726,1730-1741,1757-1760,1765-1768,1779-1797,1801-1812,1816-1823,1827-1844,1859-1861,1865-1880,1960-1962,1969-1979,1983-1999,2008-2019,2066-2069,2074-2077,2096-2103,2107-2110,2114-2117,2129-2136,2145-2164,2173-2176,2180-2183,2216-2222,2236-2249,2265-2267,2271-2284,2373-2375,2391-2394,2400-2506,2509-2510,2513-2521,2526-2650,2656-2660,2793-2917,3308-3311,3314-3379,3428-3431,3525-3533,3542-3569,3572-3581,3594-3598,3601-3618,3621-3624,3654-3655,3668-3682,3689-3690,3693-3704,3715-3718,3728-3729,3738-3764,3769-3776,3779-3784,3787-3796,3805-3806,3809-3816,3883-3884,3895-3902,3905-3918,3925-3933,4032-4033,4036-4037,4052-4057,4060-4063,4066-4067,4096-4099,4106-4135,4140-4141,4144-4145,4171-4174,4194-4205,4237-4238,4241-4250,4290-4291,4300-4301
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8e33ef9ec4895452f3accd7a5366fe45885927e3",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
