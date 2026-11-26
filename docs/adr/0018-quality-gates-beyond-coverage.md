@@ -14,8 +14,9 @@ in claude-code-mastery-v3, `research/course-ideas-delta.md` there). So:
   normalised text changes nothing, a Cursor survives encoding and decoding, an ISBN checksum accepts
   what it generates. They add to example tests; they do not replace them (`concepts/property-based-testing.md`
   in claude-code-mastery-v3).
-- **Mutation testing (StrykerJS) as a report during the Read Slice.** `pnpm mutate` runs Stryker locally in
-  incremental mode on the files a branch changes. Before a PR, the implementer reads the surviving
+- **Mutation testing (StrykerJS) as a report during the Read Slice.** A planned `pnpm mutate`
+  ([#46](https://github.com/caelum29/calibre-mcp-next/issues/46), not added yet) will run Stryker
+  locally in incremental mode on the files a branch changes. Before a PR, the implementer reads the surviving
   mutants and either adds a test that kills one or marks it equivalent with a reason. CI does not gate
   on a mutation score during the Read Slice.
 - **After the Read Slice, a CI gate on changed lines.** Once the Read Slice is done, CI runs Stryker

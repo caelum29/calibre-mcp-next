@@ -21,9 +21,10 @@ so its adapter is tested against real responses recorded once, not against respo
   [ADR-0007](0007-optional-login-for-remote-content-servers.md).
 - **One contract suite, three targets.** The suite that states what the Content Server port promises
   runs against the in-memory `FakeContentServer` used by use-case tests and against the real adapter
-  over the replay server, so the fake cannot drift from Calibre. `pnpm test:live` runs the same suite
-  against a running Content Server named by an environment variable; it is a local step before a PR
-  that touches the adapter, never part of CI.
+  over the replay server, so the fake cannot drift from Calibre. A planned `pnpm test:live`
+  ([#44](https://github.com/caelum29/calibre-mcp-next/issues/44), not added yet) will run the same
+  suite against a running Content Server named by an environment variable; it is a local step before
+  a PR that touches the adapter, never part of CI.
 
 The first recording needs Artem's Mac (or a Remote Control session on it) when the HTTP adapter ticket
 starts.
