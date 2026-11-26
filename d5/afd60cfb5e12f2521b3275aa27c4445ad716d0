@@ -1,0 +1,129 @@
+test/fixtures/books/variants.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 3-4,34-35,84,102-104,106-108,114,164,169,172
+.env.example
+  s_5617999a1d389a::t_a7a2f2767e1230 15-18
+test/ci-converters.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-10
+test/adapters/local-text-extractor.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-113
+src/domain/normalise/normalise.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-104
+test/adapters/file-text-cache-housekeeping.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-78
+test/domain/extraction-error.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-72
+test/domain/normalise/normalise-epub-once.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-21
+src/domain/error-codes.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 26-40
+test/adapters/converter-edges.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-40
+test/app/book-text.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-139
+src/domain/normalise/offset-map.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-185
+test/adapters/file-text-cache.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-65
+src/adapters/local-text-extractor.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-127
+test/contracts/text-cache-limits.contract.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-39
+test/fakes/in-memory-text-cache.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-5
+test/fixtures/books/README.md
+  s_5617999a1d389a::t_a7a2f2767e1230 9-10,14-15
+test/domain/page-offsets.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-12
+scripts/worktree-setup.mjs
+  s_5617999a1d389a::t_a7a2f2767e1230 95
+test/fakes/fake-text-extractor.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-30
+test/domain/normalise/numero-655.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-17
+test/adapters/data-dir.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-46
+test/domain/normalise/edges.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-20
+src/domain/page-offsets.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-10
+src/app/book-text.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-66
+src/calibre-core.module.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 5,8-9,13,15,17,23-26,29-30,37-49,60
+test/adapters/file-text-cache-format.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-34
+test/domain/normalise/epub-artefacts-560.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-87
+src/adapters/run-converter.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-50
+src/domain/tool-call.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 127-135
+src/domain/normalise/rules.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-78
+src/domain/extraction-error.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-64
+test/app/book-text-converters.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-58
+test/contracts/text-cache.contract.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-67
+test/domain/normalise/epub-empty-heading-560.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-17
+test/domain/normalise/epub-review-560.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-65
+test/domain/normalise/normalise.property.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-79
+test/fakes/record-targets.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 11,46-47,60-63
+src/adapters/file-text-cache.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-141
+test/app/book-text-lookup.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-24
+test/fixtures/books/variants.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 54-58
+.github/workflows/ci.yml
+  s_5617999a1d389a::t_a7a2f2767e1230 49-50
+src/app/ports.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 5,7,10,75-76,93-181
+  s_5617999a1d389a::t_793d559919d0a3 182
+src/adapters/data-dir.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-29
+src/domain/extract-format.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-47
+test/adapters/content-server.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 370-398
+test/fakes/fake-content-server.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 36-40,43-46,60,70-72,82,102-106,126,181-191
+  s_5617999a1d389a::t_7d57003c90748e 192-193
+test/domain/extract-format.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-52
+test/adapters/local-text-extractor-format.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-40
+test/calibre-core-module.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-27
+test/domain/normalise/normalise.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-140
+test/fakes/in-memory-text-cache-limits.test.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-5
+test/fakes/in-memory-text-cache.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-47
+src/adapters/content-server.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 25-40,92,205-212
+src/domain/normalise/epub-artefacts.ts
+  s_5617999a1d389a::t_a7a2f2767e1230 1-194
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5afd60cfb5e12f2521b3275aa27c4445ad716d0",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
