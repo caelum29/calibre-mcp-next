@@ -3,7 +3,7 @@
 // the standard fonts have no Cyrillic. Dates and ids are fixed, so the same input gives the same
 // bytes; an encrypted PDF is the exception (random key and salt).
 import { readFileSync } from "node:fs";
-import { PDFDocument, type PDFFont } from "@cantoo/pdf-lib";
+import { PDFDocument, PDFHexString, PDFName, type PDFFont, type PDFRef } from "@cantoo/pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
 import { pngImage } from "./image.js";
 
@@ -19,6 +19,8 @@ export interface PdfOptions {
   pages?: PdfPage[];
   /** Lock the document with a user password: no text can be read without it. */
   userPassword?: string;
+  /** Bookmarks, top level only, each pointing at a 1-based page. */
+  outline?: { title: string; page: number }[];
 }
 
 const FONT_BYTES = readFileSync(new URL("./font/LiberationSans-subset.ttf", import.meta.url));
@@ -40,6 +42,30 @@ async function drawPage(doc: PDFDocument, font: PDFFont, [page, index]: [PdfPage
   }
 }
 
+/** Adds a flat outline (bookmarks): an /Outlines dictionary with one item per entry. */
+function addOutline(doc: PDFDocument, entries: readonly { title: string; page: number }[]): void {
+  const { context } = doc;
+  const root = context.nextRef();
+  const refs: PDFRef[] = entries.map(() => context.nextRef());
+  entries.forEach((entry, i) => {
+    const item = context.obj({
+      Title: PDFHexString.fromText(entry.title),
+      Parent: root,
+      Dest: [doc.getPage(entry.page - 1).ref, "XYZ", null, null, null],
+    });
+    const prev = refs[i - 1];
+    const next = refs[i + 1];
+    if (prev) item.set(PDFName.of("Prev"), prev);
+    if (next) item.set(PDFName.of("Next"), next);
+    const ref = refs[i];
+    if (ref) context.assign(ref, item);
+  });
+  const [first, last] = [refs[0], refs.at(-1)];
+  if (!first || !last) return;
+  context.assign(root, context.obj({ Type: "Outlines", First: first, Last: last, Count: refs.length }));
+  doc.catalog.set(PDFName.of("Outlines"), root);
+}
+
 /** A PDF as bytes. Defaults to one page of Latin text. */
 export async function buildPdf(options: PdfOptions = {}): Promise<Buffer> {
   const doc = await PDFDocument.create({ updateMetadata: false });
@@ -55,6 +81,7 @@ export async function buildPdf(options: PdfOptions = {}): Promise<Buffer> {
   for (const [index, page] of pages.entries()) {
     await drawPage(doc, font, [page, index]);
   }
+  if (options.outline) addOutline(doc, options.outline);
   if (options.userPassword !== undefined) {
     doc.encrypt({ userPassword: options.userPassword, ownerPassword: `${options.userPassword}-owner` });
   }
