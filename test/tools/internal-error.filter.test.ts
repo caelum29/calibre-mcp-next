@@ -18,13 +18,17 @@ class InstalledLogger extends Logger {
 
 describe("InternalErrorFilter", () => {
   const filter = new InternalErrorFilter();
-  let errors: unknown[][];
+  let logged: unknown[][];
   let previous: LoggerService | undefined;
 
   beforeEach(() => {
-    errors = [];
+    logged = [];
     previous = InstalledLogger.current();
-    Logger.overrideLogger({ log() {}, warn() {}, error: (...entry: unknown[]) => errors.push(entry) });
+    const record =
+      (level: string) =>
+      (...entry: unknown[]) =>
+        logged.push([level, ...entry]);
+    Logger.overrideLogger({ log: record("log"), warn: record("warn"), error: record("error") });
   });
 
   afterEach(() => {
@@ -42,7 +46,7 @@ describe("InternalErrorFilter", () => {
       content: [{ type: "text", text: "[internal] x failed unexpectedly; retry once, then report the bug." }],
       isError: true,
     });
-    expect(errors).toEqual([["tool threw: x", trace, "InternalErrorFilter"]]);
+    expect(logged).toEqual([["error", "tool threw: x", trace, "InternalErrorFilter"]]);
   });
 
   it.each([
@@ -50,6 +54,6 @@ describe("InternalErrorFilter", () => {
     ["a resource read", host("mcp", [{}, { kind: "resource", name: "r" }])],
   ])("rethrows without logging for %s", (_what, h) => {
     expect(() => filter.catch(thrown, h)).toThrow(thrown);
-    expect(errors).toEqual([]);
+    expect(logged).toEqual([]);
   });
 });
