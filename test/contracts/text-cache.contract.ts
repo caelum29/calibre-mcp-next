@@ -1,0 +1,67 @@
+// What the TextCache port promises (ADR-0019), stated once and run against the in-memory fake and
+// the file adapter: the key is Library ID, book id, Format and last_modified, and the least
+// recently used entries go first when the total size passes the limit.
+import { describe, expect, it } from "vitest";
+import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports.js";
+
+/** Makes an empty cache that holds at most `maxBytes`. */
+export type MakeTextCache = (maxBytes: number) => Promise<TextCache>;
+
+const key = (over: Partial<TextCacheKey> = {}): TextCacheKey => ({
+  libraryId: "My Books",
+  bookId: 7,
+  format: "epub",
+  lastModified: "2026-11-01T09:00:00+00:00",
+  ...over,
+});
+
+const entry = (text: string): CachedText => ({
+  format: "epub",
+  text,
+  offsetMap: { edits: [{ inStart: 0, inEnd: 1, outStart: 0, outEnd: 2 }] },
+  converter: "ebook-convert",
+});
+
+export function describeTextCacheContract(name: string, make: MakeTextCache): void {
+  describe(`TextCache contract: ${name}`, () => {
+    it("gives back what was put, Offset map included", async () => {
+      const cache = await make(1_000_000);
+      await cache.put(key(), entry("ﬁ Маяк"));
+      expect(await cache.get(key())).toEqual(entry("ﬁ Маяк"));
+    });
+
+    it("misses a key never put", async () => {
+      expect(await (await make(1_000_000)).get(key())).toBeUndefined();
+    });
+
+    it.each([
+      ["a new last_modified", { lastModified: "2026-11-02T09:00:00+00:00" }],
+      ["another Format", { format: "pdf" }],
+      ["another Book", { bookId: 8 }],
+      ["another Library", { libraryId: "Other" }],
+    ])("misses %s", async (_label, change) => {
+      const cache = await make(1_000_000);
+      await cache.put(key(), entry("text"));
+      expect(await cache.get(key(change))).toBeUndefined();
+    });
+
+    it("replaces the entry put again under the same key", async () => {
+      const cache = await make(1_000_000);
+      await cache.put(key(), entry("old"));
+      await cache.put(key(), entry("new"));
+      expect((await cache.get(key()))?.text).toBe("new");
+    });
+
+    it("evicts the least recently used entry when the total passes the limit", async () => {
+      // three 1000-character texts against a 2500-byte limit: one must go
+      const cache = await make(2500);
+      const [a, b, c] = [key({ bookId: 1 }), key({ bookId: 2 }), key({ bookId: 3 })];
+      await cache.put(a, entry("a".repeat(1000)));
+      await cache.put(b, entry("b".repeat(1000)));
+      await cache.get(a); // a is now more recent than b
+      await cache.put(c, entry("c".repeat(1000)));
+      const kept = await Promise.all([a, b, c].map(async (k) => (await cache.get(k)) !== undefined));
+      expect(kept).toEqual([true, false, true]);
+    });
+  });
+}

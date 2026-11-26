@@ -46,6 +46,8 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           cache: pnpm
+      # pdftotext, so the PDF tests run with the real converter (ADR-0004); ebook-convert (Calibre) is not installed.
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
         if: matrix.node != '24'

@@ -92,7 +92,7 @@ try {
     enableGitHooks(),
     pinned(),
     tool("pnpm"),
-    `${tool("pdftotext", ["-v"])} (PDF text tests; CI gets it with the extraction ticket)`,
+    `${tool("pdftotext", ["-v"])} (PDF text tests; CI installs poppler-utils too)`,
     tool("ebook-convert").replace(/missing/, "missing (EPUB text tests skip)"),
   );
   process.stdout.write(`${lines.join("\n")}\n`);

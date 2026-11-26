@@ -1,6 +1,7 @@
 // The catalog of synthetic books: one row per variant, clean or broken. Tests of the text
 // extractor loop over it with `describe.each`; the dump script writes it to disk for checks by hand.
-// `expect` is free text until the extraction ticket defines the ErrorCodes; then it becomes a code.
+// `expect` says in words what a reader should do; `code` is the ErrorCode extraction gives a broken row.
+import type { ErrorCode } from "../../../src/domain/error-codes.js";
 import { truncateHalf, junkBeforeHeader, wrongStartxref } from "./bytes.js";
 import {
   bareText,
@@ -30,6 +31,8 @@ export interface BookVariant {
   build: () => Promise<Buffer>;
   /** What a reader of this file should do, in words. */
   expect: string;
+  /** The ErrorCode extracting a `broken` row gives (#20); undefined for rows whose text comes out. */
+  code?: ErrorCode;
   /** Strings that must be in the extracted text of a `clean` or `recovered` book. */
   markers: string[];
   /** False when the bytes differ per build (an encrypted PDF has a random key). */
@@ -78,7 +81,7 @@ const row = (base: BookVariant, expect: string, change: Partial<BookVariant> = {
 
 /** Bytes of another format under this row's extension: the file lies about what it is. */
 const lying = (base: BookVariant, bytes: () => Promise<Buffer>, expect: string): BookVariant =>
-  row(base, expect, { kind: "broken", markers: [], build: bytes });
+  row(base, expect, { kind: "broken", markers: [], build: bytes, code: "file_corrupted" });
 
 const cyrillicPdf = (): Promise<Buffer> =>
   buildPdf({ pages: [{ lines: ["Маяк стоял на краю острова.", `Маркер: ${marker("cyr")}.`] }] });
@@ -96,14 +99,19 @@ export const PDF_VARIANTS: BookVariant[] = [
     { ...pdf("liga"), build: ligaturePdf },
     "text keeps the ligature characters U+FB01, U+FB02; the normaliser turns them into letters",
   ),
-  row(pdf("scanned", { pages: [{ image: true }] }, "broken"), "no text layer: a scan, and Calibre has no OCR"),
+  row(pdf("scanned", { pages: [{ image: true }] }, "broken"), "no text layer: a scan, and Calibre has no OCR", {
+    code: "no_text_layer",
+  }),
   {
-    ...row(pdf("encrypted", { userPassword: "secret" }, "broken"), "encrypted: the text needs a password"),
+    ...row(pdf("encrypted", { userPassword: "secret" }, "broken"), "encrypted: the text needs a password", {
+      code: "file_encrypted",
+    }),
     deterministic: false,
   },
   row(
     { ...pdf("truncated", {}, "broken"), build: () => plainPdf("truncated").then(truncateHalf) },
     "corrupt: the file is cut short, the cross-reference table is lost",
+    { code: "file_corrupted" },
   ),
   lying(pdf("zero-bytes"), () => Promise.resolve(Buffer.alloc(0)), "empty file"),
   lying(
@@ -153,13 +161,15 @@ export const EPUB_VARIANTS: BookVariant[] = [
   row(
     epub("drm", "broken", { entries: withEncryption("content") }),
     "DRM: encryption.xml encrypts a chapter, the text cannot be read",
+    { code: "file_encrypted" },
   ),
   row(
     epub("image-only", "broken", { images: "pages", toc: "none" }),
     "no text layer: pages are images, a scan packed as an EPUB",
+    { code: "no_text_layer" },
   ),
   {
-    ...row(epub("truncated", "broken"), "corrupt: the zip is cut short"),
+    ...row(epub("truncated", "broken"), "corrupt: the zip is cut short", { code: "file_corrupted" }),
     build: () => Promise.resolve(truncateHalf(buildEpub({ id: "truncated" }))),
   },
   lying(epub("zero-bytes", "broken"), () => Promise.resolve(Buffer.alloc(0)), "empty file"),

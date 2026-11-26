@@ -33,7 +33,16 @@ export interface FakeContentServerOptions {
   ftsIndexing?: FtsIndexing;
   /** The URL errors carry, as the adapter does. */
   url?: string;
+  /**
+   * File bytes per {@link formatFileKey}. A Format a Book lists but that is not named here is the
+   * UTF-8 of "<FORMAT> of book <id>"; a Format the Book does not list is Calibre's 404.
+   */
+  files?: Record<string, Uint8Array>;
 }
+
+/** Key of {@link FakeContentServerOptions.files}: Library ID, book id and upper-case Format. */
+export const formatFileKey = (libraryId: string, id: number, format: string): string =>
+  `${libraryId}/${id}/${format.toUpperCase()}`;
 
 /** One `search` call as the fake received it, for tests that check what reached the port. */
 export interface SearchCall extends PageRequest {
@@ -48,6 +57,7 @@ export class FakeContentServer implements ContentServer {
   readonly #books: Map<string, Book[]>;
   readonly #matches: Map<string, Record<string, number[]>>;
   readonly #url: string;
+  readonly #files: Map<string, Uint8Array>;
   readonly #fullText: Map<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
   readonly #indexing: FtsIndexing;
   #fullTextFailure: ContentServerError | undefined;
@@ -57,6 +67,9 @@ export class FakeContentServer implements ContentServer {
   #failure: ContentServerError | undefined;
   #ftsFailure: ContentServerError | undefined;
   #searchFailure: ContentServerError | undefined;
+  #downloadFailure: ContentServerError | undefined;
+  /** Every `formatFile` call, as its {@link formatFileKey}, in order. */
+  readonly downloads: string[] = [];
   readonly #countFailures = new Map<string, ContentServerError>();
 
   constructor(options: FakeContentServerOptions = {}) {
@@ -66,6 +79,7 @@ export class FakeContentServer implements ContentServer {
     this.#books = new Map(Object.entries(options.books ?? {}));
     this.#matches = new Map(Object.entries(options.matches ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
+    this.#files = new Map(Object.entries(options.files ?? {}));
     this.#fullText = new Map(Object.entries(options.fullText ?? {}));
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
   }
@@ -83,6 +97,11 @@ export class FakeContentServer implements ContentServer {
   /** Make only `search` fail, as Calibre does for an expression it cannot parse. */
   failSearchWith(error: ContentServerError): void {
     this.#searchFailure = error;
+  }
+
+  /** Make only `formatFile` fail, as a download that times out does. */
+  failDownloadWith(error: ContentServerError): void {
+    this.#downloadFailure = error;
   }
 
   /** Make only `bookCount` of one Library fail. */
@@ -104,6 +123,7 @@ export class FakeContentServer implements ContentServer {
     this.#failure = undefined;
     this.#ftsFailure = undefined;
     this.#searchFailure = undefined;
+    this.#downloadFailure = undefined;
     this.#countFailures.clear();
     this.#fullTextFailure = undefined;
     this.#snippetFailures.clear();
@@ -156,6 +176,19 @@ export class FakeContentServer implements ContentServer {
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const found = this.#books.get(libraryId)?.find((book) => book.id === id);
     return Promise.resolve(ok(found && structuredClone(found)));
+  }
+
+  formatFile(libraryId: string, id: number, format: string) {
+    const key = formatFileKey(libraryId, id, format);
+    this.downloads.push(key);
+    const failure = this.#failure ?? this.#downloadFailure;
+    if (failure) return Promise.resolve(err(failure));
+    const book = this.#books.get(libraryId)?.find((b) => b.id === id);
+    if (!this.#serves(libraryId) || !book?.formats.includes(format.toUpperCase())) {
+      return Promise.resolve(this.#notFound());
+    }
+    const bytes = this.#files.get(key) ?? new TextEncoder().encode(`${format.toUpperCase()} of book ${id}`);
+    return Promise.resolve(ok(bytes.slice()));
   }
 
   ftsSearch(libraryId: string, query: string) {

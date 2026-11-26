@@ -51,6 +51,11 @@ describe("book variants", () => {
     expect(BOOK_VARIANTS.filter((v) => v.expect.trim() === "")).toEqual([]);
   });
 
+  it("names the ErrorCode of every broken row, and only of broken rows", () => {
+    const wrong = BOOK_VARIANTS.filter((v) => (v.kind === "broken") !== (v.code !== undefined)).map((v) => v.id);
+    expect(wrong).toEqual([]);
+  });
+
   describe.each(BOOK_VARIANTS)("$id", (variant) => {
     it.skipIf(!variant.deterministic)("builds the same bytes twice", async () => {
       expect((await variant.build()).equals(await variant.build())).toBe(true);
