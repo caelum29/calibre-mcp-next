@@ -52,6 +52,8 @@ export interface ContentServer {
   libraryInfo(): Promise<Result<LibraryInfo, ContentServerError>>;
   /** Whether Calibre full-text search is enabled for a Library. */
   ftsEnabled(libraryId: string): Promise<Result<boolean, ContentServerError>>;
+  /** How many Books a Library holds. */
+  bookCount(libraryId: string): Promise<Result<number, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */

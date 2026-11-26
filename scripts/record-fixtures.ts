@@ -21,6 +21,8 @@ const q = encodeURIComponent;
 const OPEN_TARGETS: string[] = [
   "/ajax/library-info",
   `/ajax/search/${LIBRARY}?num=100`,
+  // The Book count of a Library: a search with zero results, reading its total.
+  `/ajax/search/${LIBRARY}?num=0`,
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q('series:"=Sherlock Holmes"')}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q("title:nosuchbook")}&num=100`,
@@ -28,6 +30,7 @@ const OPEN_TARGETS: string[] = [
   ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),
   `/ajax/book/99/${LIBRARY}`,
   "/ajax/search/nolib?num=1",
+  "/ajax/search/nolib?num=0",
   `/ajax/categories/${LIBRARY}`,
   `/interface-data/init?library_id=${LIBRARY}`,
   `/fts/search?library_id=${LIBRARY}&query=darcy`,

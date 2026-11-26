@@ -3,12 +3,13 @@ import { describeContentServerContract } from "../contracts/content-server.contr
 import { aLibrary } from "./builders.js";
 import { FakeContentServer } from "./fake-content-server.js";
 
-/** The Test library as the fake knows it: one Library, FTS on, Calibre 9.19.0. */
+/** The Test library as the fake knows it: one Library of 8 Books, FTS on, Calibre 9.19.0. */
 function testLibraryFake(): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
     info: { libraries: [library], defaultLibraryId: library.id },
     ftsLibraryIds: [library.id],
+    bookCounts: { [library.id]: 8 },
   });
 }
 

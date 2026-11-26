@@ -149,3 +149,20 @@ describe("ftsEnabled", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 404 } });
   });
 });
+
+describe("bookCount", () => {
+  it("asks for a search with zero results and reads its total", async () => {
+    const server = await replay();
+    expect(await createContentServer(settings(server.url)).bookCount("test-library")).toEqual({ ok: true, value: 8 });
+    expect(server.requests.map((r) => r.target)).toEqual(["/ajax/search/test-library?num=0"]);
+  });
+
+  it.each(['{"total_num": "8"}', '{"total_num": -1}', "[]"])(
+    "calls a total it cannot read bad_response: %s",
+    async (body) => {
+      const server = await replay({ intercept: () => ({ body }) });
+      const result = await createContentServer(settings(server.url)).bookCount("test-library");
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    },
+  );
+});
