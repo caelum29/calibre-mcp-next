@@ -98,6 +98,7 @@ export const searchInBookPortsProvider = {
   inject: [CONTENT_SERVER, BOOK_TEXT_SOURCE, REGEX_SCANNER],
 };
 
+/** `calibre_search_in_book`: the Passages of one Book that match a phrase, nearby words or a regex. */
 @Injectable()
 export class SearchInBookTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).

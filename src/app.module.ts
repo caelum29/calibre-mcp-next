@@ -16,6 +16,7 @@ import { ToolCallInterceptor } from "./tools/tool-call.interceptor.js";
 
 const runtime = createNodeRuntime();
 
+/** Root module: the Slice modules, the tool safety net and call line, and the stdio MCP server config. */
 @Module({
   imports: [
     McpModule.forRoot({

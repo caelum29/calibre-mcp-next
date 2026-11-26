@@ -92,6 +92,7 @@ function describeError(error: BookOutlineError): string {
   }
 }
 
+/** `calibre_get_book_outline`: the Outline of one Book, its titles inside the Untrusted fence. */
 @Injectable()
 export class GetBookOutlineTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).

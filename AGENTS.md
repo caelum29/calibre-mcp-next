@@ -94,7 +94,10 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   that kills one, or say why it is equivalent. Report only during the Read Slice, not a CI step
   ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)).
 - Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
-  raise the limit.
+  raise the limit. The architecture test adds three more: every `src/` file starts with a `//` or
+  `/** */` header comment, every exported class has a `/** */` JSDoc block above it (and its
+  decorators), and `src/domain/` scans markup with `markup-tags.ts`, never with `[\s\S]*?` or
+  `[^>]*>`, which backtrack on unclosed tags.
 
 ## Commands
 

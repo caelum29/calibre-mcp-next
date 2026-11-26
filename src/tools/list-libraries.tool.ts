@@ -23,6 +23,7 @@ const listLibrariesOutput = z.object({
   unlistedDefault: z.string().nullable(),
 });
 
+/** `calibre_list_libraries`: the Libraries the Content Server serves, and the default one. */
 @Injectable()
 export class ListLibrariesTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
