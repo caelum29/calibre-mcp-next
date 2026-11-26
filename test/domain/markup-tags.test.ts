@@ -9,6 +9,7 @@ describe("visibleText", () => {
   it.each([
     ["tags", "<p>One <b>two</b></p>", "|One |two||"],
     ["a comment, even one holding `>` and tags", "a<!-- x > <p>y</p> -->b", "a|b"],
+    ["a comment whose text starts with `>`", "a<!-->b-->c", "a|c"],
     ["a hidden element with its content, for one joiner", "a<script>if (x < y) z = '<p>';</script>b", "a|b"],
     ["a hidden element whatever its case", "a<STYLE type=x>p{}</Style >b", "a|b"],
     ["each of several hidden elements", "<style>s</style>a<script>t</script>b<style>u</style>", "|a|b|"],
@@ -23,6 +24,10 @@ describe("visibleText", () => {
     ["an unclosed `<` as text", "a < b", "a < b"],
   ])("keeps %s", (_label, html, text) => {
     expect(visibleText(html, HIDDEN, "|")).toBe(text);
+  });
+
+  it("reads on past a stray close tag before a hidden element", () => {
+    expect(visibleText("a</script>b<script>c</script>d", HIDDEN, "|")).toBe("a|b|d");
   });
 
   it("closes a hidden element on its own name only", () => {

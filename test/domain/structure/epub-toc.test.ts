@@ -179,6 +179,14 @@ describe("anchorSpineDocs", () => {
     expect(anchorSpineDocs(text, [docs[1]!, odd]).map((a) => a.href)).toEqual(["ch1.xhtml", "ch2.xhtml"]);
   });
 
+  it("reads only what follows <body>, so markup text before it cannot hide the opening", () => {
+    const skipLinks = `<nav>${"Skip to the next chapter of this book. ".repeat(6)}</nav>`;
+    const html = `<html>${skipLinks}<body><h1>Chapter 1. Getting Started</h1><p>Welcome to the book! We begin with the very basics of the tool.</p></body></html>`;
+    expect(anchorSpineDocs(text, [{ href: "ch1.xhtml", html }])).toEqual([
+      { href: "ch1.xhtml", start: text.indexOf("# **Chapter 1.") },
+    ]);
+  });
+
   it("folds Cyrillic case and NFKC forms", () => {
     const ru = "# ГЛАВА 1. ВВЕДЕНИЕ\n\nДобро пожаловать в книгу о системах контроля версий.";
     const d = doc("ru.xhtml", "<h1>Глава 1. Введение</h1><p>Добро пожаловать в книгу о системах контроля версий.</p>");

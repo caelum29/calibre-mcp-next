@@ -36,6 +36,7 @@ describe("markup parsers on 200 KB of unclosed tags", () => {
     ["parseNcxToc, <navLabel> never closed", () => parseNcxToc(`<navMap>${repeat("<navLabel>x")}`, "toc.ncx"), []],
     // a spine document's body text, read to anchor it in the Book text (#105)
     ["anchorSpineDocs, <script ", () => anchorSpineDocs("text", [spineDoc(repeat("<script "))]), []],
+    ["anchorSpineDocs, <script> never closed", () => anchorSpineDocs("text", [spineDoc(repeat("<script>"))]), []],
     ["anchorSpineDocs, <!-- ", () => anchorSpineDocs("text", [spineDoc(repeat("<!-- "))]), []],
     ["anchorSpineDocs, < ", () => anchorSpineDocs("text", [spineDoc(repeat("< "))]), []],
     ["anchorSpineDocs, <body ", () => anchorSpineDocs("text", [spineDoc(repeat("<body "))]), []],
