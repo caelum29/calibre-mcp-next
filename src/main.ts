@@ -5,9 +5,10 @@
 import { NestFactory } from "@nestjs/core";
 import { McpStdioServer } from "@nestjs/mcp";
 import { AppModule } from "./app.module.js";
-import { createLogger } from "./logging.js";
+import { processLog } from "./adapters/jsonl-log.js";
 
-const logger = createLogger();
+// Installed before Nest starts, so its startup lines are Server log records too (ADR-0020).
+const logger = processLog(process.env);
 
 process.on("uncaughtException", (err) => {
   logger.error("uncaught exception, exiting", err.stack, "Main");

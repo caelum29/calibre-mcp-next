@@ -13,11 +13,12 @@ src/app/          use-cases over domain + ports (src/app/ports.ts, with their DI
                   No adapters, no Nest, no MCP.
 src/tools/        Nest providers whose @Tool methods call app/ use-cases; result builders and the
                   tool safety-net filter. May import zod, @nestjs/common, @nestjs/mcp. No adapters.
-src/adapters/     implement ports (Calibre Content Server, text converters, filesystem, process).
+src/adapters/     implement ports (Calibre Content Server, text converters, filesystem, process),
+                  and the JSON-lines Server log (jsonl-log.ts), which is also Nest's logger.
 src/app.module.ts composition root: binds adapters to port tokens, lists tool providers,
                   configures McpModule.
-src/main.ts       process entry: Nest application context + McpStdioServer.listen(). Nothing else.
-src/logging.ts    stderr JSON-lines logger (Nest LoggerService).
+src/main.ts       process entry: installs the log adapter, Nest application context +
+                  McpStdioServer.listen(). Nothing else.
 ```
 
 `test/architecture.test.ts` enforces these directions; its failure messages name the fix. Add a
@@ -41,9 +42,11 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   tsc) does not emit decorator metadata, so Nest cannot infer types; the architecture test checks it.
 - **No sessions.** One server instance per connection, every tool on a singleton provider. State
   between calls travels as server-issued handles in tool arguments.
-- **stdout is the JSON-RPC stream.** Log with Nest's `new Logger(context)`; main.ts installs the
-  stderr logger from `src/logging.ts`. Enforced by oxlint `no-console`, the architecture test, and
-  the e2e test that parses every stdout line.
+- **stdout is the JSON-RPC stream.** Log with Nest's `new Logger(context)`; main.ts installs
+  `src/adapters/jsonl-log.ts`, which writes Server log records to stderr
+  ([ADR-0020](docs/adr/0020-server-log-written-for-agents.md)), filtered by `CALIBRE_MCP_LOG_LEVEL`.
+  Enforced by oxlint `no-console`, the architecture test, and the e2e test that parses every
+  stdout line.
 - **Return, don't throw.** Handlers return `toolError(code, message)` with a code from
   `src/domain/error-codes.ts`. `InternalErrorFilter` is a safety net that turns a stray throw into
   an `[internal]` result and logs it as a bug.
