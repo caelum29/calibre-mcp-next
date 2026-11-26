@@ -124,6 +124,15 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   library_not_found: false,
   invalid_cursor: false,
   book_not_found: false,
+  // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
+  converter_missing: true,
+  conversion_timeout: true,
+  extraction_failed: true,
+  // the Book itself is the cause: the model picks another Format or Book
+  no_extractable_format: false,
+  no_text_layer: false,
+  file_encrypted: false,
+  file_corrupted: false,
 };
 
 /** A Server fault result is `error`, a result the model fixes by changing its call `warn`, a success `info`. */

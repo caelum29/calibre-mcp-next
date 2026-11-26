@@ -2,9 +2,12 @@
 // implement them; the composition root (src/app.module.ts) binds one to the other through the
 // DI tokens below. Tokens are plain symbols, so app/ stays free of the framework.
 import type { Book, BookSummary } from "../domain/book.js";
+import type { BookNotFound } from "../domain/book-details.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
+import type { ExtractionError } from "../domain/extraction-error.js";
 import type { FtsMatches } from "../domain/full-text-matches.js";
 import type { LibraryInfo } from "../domain/library.js";
+import type { OffsetMap } from "../domain/normalise/offset-map.js";
 import type { Result } from "../domain/result.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
 import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
@@ -69,6 +72,8 @@ export interface ContentServer {
   bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummary[], ContentServerError>>;
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
+  /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
+  formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
   /**
    * Calibre full-text search: the Books whose text matches an FTS5 query, best first, each once.
    * Fails with `fts_disabled` when the Library has full-text search off, `invalid_query` when
@@ -84,6 +89,96 @@ export interface ContentServer {
 
 /** DI token for {@link ContentServer}. */
 export const CONTENT_SERVER = Symbol("ContentServer");
+
+/** One downloaded Format file of a Book. */
+export interface FormatFile {
+  /** Lower case, as `chooseExtractFormat` returns it. */
+  format: string;
+  bytes: Uint8Array;
+}
+
+/** A converter's raw output and which converter made it (the normaliser's rule sets depend on it). */
+export interface RawText {
+  text: string;
+  converter: string;
+}
+
+/** Turns a Format file into raw text with a local converter (ADR-0004); failures are values. */
+export interface TextExtractor {
+  extract(file: FormatFile): Promise<Result<RawText, ExtractionError>>;
+}
+
+/** DI token for {@link TextExtractor}. */
+export const TEXT_EXTRACTOR = Symbol("TextExtractor");
+
+/**
+ * The directory for everything this server persists between runs (ADR-0019): the Book text cache
+ * now, the server log and the Index later. Adapters write under it; use-cases never see a path.
+ */
+export interface DataDir {
+  /** Absolute path; it may not exist yet, the first writer creates it. */
+  root(): string;
+}
+
+/** DI token for {@link DataDir}. */
+export const DATA_DIR = Symbol("DataDir");
+
+/** What a cached Book text is keyed by: a changed Book (new `last_modified`) is a miss, never a stale hit. */
+export interface TextCacheKey {
+  libraryId: string;
+  bookId: number;
+  /** Lower case. */
+  format: string;
+  lastModified: string;
+}
+
+/** A normalised Book text as the cache keeps it. */
+export interface CachedText {
+  format: string;
+  text: string;
+  offsetMap: OffsetMap;
+  converter: string;
+}
+
+/**
+ * Book text that survives restarts (ADR-0019), evicted least recently used first above a total
+ * size. Best effort: an unreadable entry is a miss, and a failed write loses nothing but time.
+ */
+export interface TextCache {
+  get(key: TextCacheKey): Promise<CachedText | undefined>;
+  put(key: TextCacheKey, entry: CachedText): Promise<void>;
+}
+
+/** DI token for {@link TextCache}. */
+export const TEXT_CACHE = Symbol("TextCache");
+
+/** Which Book text to get: a Library ID (already chosen), a book id, a Format to prefer. */
+export interface BookTextRequest {
+  libraryId: string;
+  bookId: number;
+  /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
+  format?: string | undefined;
+}
+
+/** The Book text of one Format, normalised, with its Offset map back to the converter's output. */
+export interface BookText extends CachedText {
+  /** True when it came from the cache, not from a conversion. */
+  cached: boolean;
+}
+
+/** Every way getting a Book text can fail, each a value with its ErrorCode. */
+export type BookTextError = ContentServerError | BookNotFound | ExtractionError;
+
+/**
+ * The Book text every Read use-case that reads inside a Book shares (ADR-0019): read, outline and
+ * search inside a Book depend on this port, never on each other.
+ */
+export interface BookTextSource {
+  bookText(request: BookTextRequest): Promise<Result<BookText, BookTextError>>;
+}
+
+/** DI token for {@link BookTextSource}. */
+export const BOOK_TEXT_SOURCE = Symbol("BookTextSource");
 
 /** Reduces a word to its stem, so inflections of one word compare equal. */
 export interface Stemmer {

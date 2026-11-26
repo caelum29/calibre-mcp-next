@@ -8,6 +8,7 @@ export const LIBRARY = "test-library";
 export const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 const q = encodeURIComponent;
 
+const FORMAT_FILE = `/get/EPUB/3/${LIBRARY}`;
 const TEMPLATE_SEARCH = `/ajax/search/${LIBRARY}?query=${q('template:"{title}#@#:t:Pride"')}&num=20`;
 
 /** Everything the Read slice will replay. One session on the Mac records all of it. */
@@ -42,6 +43,8 @@ export const OPEN_TARGETS: readonly string[] = [
   `/fts/snippets/8?library_id=${LIBRARY}&query=darcy`,
   `/get/thumb/8/${LIBRARY}?sz=120x160`,
   `/get/thumb/9/${LIBRARY}?sz=120x160`,
+  // Book text (#20): a Format file, downloaded to convert it locally (ADR-0004).
+  FORMAT_FILE,
 ];
 
 /** Unauthenticated probes of servers that require a login: the 401 challenge. */
@@ -54,7 +57,10 @@ export const CHALLENGE_TAGS = ["digest", "basic"] as const;
  * Targets added before anyone could record them. An adapter test of such a target runs on a
  * hand-made body (an ADR-0015 exception) until the recording lands; the list only shrinks.
  */
-export const PENDING_RECORDINGS: readonly PendingRecording[] = [{ target: TEMPLATE_SEARCH, issue: "#54" }];
+export const PENDING_RECORDINGS: readonly PendingRecording[] = [
+  { target: TEMPLATE_SEARCH, issue: "#54" },
+  { target: FORMAT_FILE, issue: "#20" },
+];
 
 /** The targets to check and the tags each challenge target is recorded under. */
 export interface RecordTargets {
