@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { createContentServer } from "../../src/adapters/content-server.js";
-import type { ContentServer, Settings } from "../../src/app/ports.js";
+import { BOOK_TEXT_SOURCE, type BookTextSource, type ContentServer, type Settings } from "../../src/app/ports.js";
 import type { Book, BookSummary } from "../../src/domain/book.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected, type PortOverrides } from "../helpers.js";
@@ -57,6 +57,24 @@ function salted(server: ContentServer): ContentServer {
       return r.ok ? { ...r, value: r.value.map((s) => `${s} ${TEXT}`) } : r;
     },
   };
+}
+
+/** A scenario's Book text source, with the text sentinel over the start of every Book text (same length, so offsets hold). */
+type PortOverride = NonNullable<PortOverrides["providerOverrides"]>[number];
+
+const isTextSource = (value: object): value is BookTextSource =>
+  "bookText" in value && typeof value.bookText === "function";
+
+function saltedPort(port: PortOverride): PortOverride {
+  if (port.token !== BOOK_TEXT_SOURCE || !isTextSource(port.value)) return port;
+  const source = port.value;
+  const texts: BookTextSource = {
+    bookText: async (request) => {
+      const r = await source.bookText(request);
+      return r.ok ? { ...r, value: { ...r.value, text: TEXT + r.value.text.slice(TEXT.length) } } : r;
+    },
+  };
+  return { token: port.token, value: texts };
 }
 
 type Sinks = Record<"stderr" | "file" | "statusText" | "statusStructured", string>;
@@ -110,6 +128,7 @@ describe("no secret reaches the Server log or calibre_status", () => {
     const { client, sinks } = await connect({
       server: salted(scenario.server()),
       settings: withLogin(scenario.settings),
+      providerOverrides: (scenario.ports?.() ?? []).map(saltedPort),
     });
     const result = await client.callTool({ name: scenario.tool, arguments: scenario.args });
     toModel.push(JSON.stringify(result));
