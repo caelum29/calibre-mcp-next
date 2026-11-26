@@ -44,9 +44,12 @@ const text = fc
   .array(fc.oneof(fc.constantFrom(...TRICKY), fc.string({ unit: "grapheme", maxLength: 4 })), { maxLength: 40 })
   .map((parts) => parts.join(""));
 
+// The character rule set only (the pdftotext path). The EPUB artefact rules unescape Markdown, so
+// their output can read as Markdown again; normalise-epub-once.test.ts pins that on purpose
+// (Artem decided, 2026-11-26).
 describe("normaliseText", () => {
-  it.each(["pdftotext", "ebook-convert"])("is a fixed point for %s output", (converter) => {
-    const sets = ruleSetsFor(converter);
+  it("is a fixed point for pdftotext output", () => {
+    const sets = ruleSetsFor("pdftotext");
     fc.assert(
       fc.property(text, (raw) => {
         const once = normaliseText(raw, sets).text;
