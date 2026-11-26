@@ -25,8 +25,8 @@ new top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
 
 ## Decisions
 
-Read `GLOSSARY.md` and the ADRs in `docs/adr/` before changing an area; name terms as the glossary
-does. The port plan is [ADR-0001](docs/adr/0001-port-by-vertical-slices.md): three Slices (Read,
+Read `GLOSSARY.md` and the ADRs for the area before changing it (index with one line per ADR:
+[docs/adr/README.md](docs/adr/README.md)); name terms as the glossary does. The port plan is [ADR-0001](docs/adr/0001-port-by-vertical-slices.md): three Slices (Read,
 Write, Semantic search), use-cases before tools. A change that contradicts an ADR says so in its PR.
 
 ## Invariants
