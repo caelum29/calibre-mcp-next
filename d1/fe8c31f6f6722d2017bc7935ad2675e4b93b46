@@ -1,0 +1,33 @@
+docs/test-library.md
+  s_e3bc50cf315e99::t_261bb05996c112 16-29
+  s_e3bc50cf315e99::t_215b94744cd426 31-33
+  s_e3bc50cf315e99::t_a2caeec5a3127e 30
+test/test-library-doc.test.ts
+  s_e3bc50cf315e99::t_4424d3fb8711a6 1-6,8-9,103-106,109,112-125,146
+  s_e3bc50cf315e99::t_116a2a24933fc3 74-82,85-90
+  s_e3bc50cf315e99::t_0e2d9380c74f7e 7,10-24,26-27,33-37,42-43,45-57,59-62,91-92,107-108,110-111
+  s_e3bc50cf315e99::t_215b94744cd426 38-41,44,83-84,141-143
+  s_e3bc50cf315e99::t_0f744a6f7946f6 58,63-73
+  s_e3bc50cf315e99::t_d8f774e34a7ab1 93-102
+  s_e3bc50cf315e99::t_6c28957a69fe5b 25,28-32
+  s_e3bc50cf315e99::t_ef67581001ed83 126-132
+  s_e3bc50cf315e99::t_4a9dbd1ac7b638 133-138
+  s_e3bc50cf315e99::t_c0500360055072 139-140,144-145
+  s_e3bc50cf315e99::t_53cf1d2717b7cb 147-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d1fe8c31f6f6722d2017bc7935ad2675e4b93b46",
+  "prompts": {},
+  "sessions": {
+    "s_e3bc50cf315e99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c217b5f5-65a4-41ec-8f2d-6583a0e79811",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
