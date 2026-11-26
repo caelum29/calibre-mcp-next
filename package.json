@@ -27,6 +27,7 @@
     "format:check": "oxfmt --check .",
     "knip": "knip",
     "record:fixtures": "tsx scripts/record-fixtures.ts",
+    "worktree:setup": "node scripts/worktree-setup.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
