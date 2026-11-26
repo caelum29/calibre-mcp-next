@@ -68,6 +68,18 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   ([ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)). Content Server adapter
   tests replay recorded responses from the Test library
   ([ADR-0015](docs/adr/0015-content-server-tests-replay-recorded-responses.md)).
+- **Use-cases never call use-cases.** Shared logic is a domain service or a port (`BookTextSource`
+  is the first); a use-case's constructor lists only ports
+  ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
+- **One Nest module per Slice.** `CalibreCoreModule` exports only port tokens; `ReadModule` and
+  `WriteModule` never import each other (architecture test); `WriteModule`, with the Confirmation and
+  its HMAC signing, is registered only when writes are enabled; `AppModule` is the root
+  ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
+- **Persistent state goes through ports:** `DataDir` (platform data dir named `calibre-mcp-next` until 1.0, override `CALIBRE_MCP_DATA_DIR`), `TextCache` (key: Library ID,
+  book id, Format, `last_modified`; about 500 MB size LRU; an in-memory fake with the same contract) and
+  `Signer` (HMAC key from `CALIBRE_MCP_SECRET`, else generated into the data directory with mode
+  `0600`). Widget handles are stateless and signed
+  ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Expected failures are `Result` values** tagged with an `ErrorCode`; `throw` only for bugs
   ([ADR-0016](docs/adr/0016-expected-failures-are-result-values.md)).
 - **Porting an old domain module:** first commit is the old code with its old tests, unchanged and

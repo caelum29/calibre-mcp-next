@@ -5,8 +5,15 @@ import type { Provider } from "@nestjs/common";
 import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
 import { AppModule } from "../src/app.module.js";
-import type { RuntimeInfo } from "../src/app/ports.js";
-import { RUNTIME_INFO } from "../src/app/ports.js";
+import {
+  CONTENT_SERVER,
+  RUNTIME_INFO,
+  SETTINGS,
+  type ContentServer,
+  type RuntimeInfo,
+  type Settings,
+} from "../src/app/ports.js";
+import { FakeContentServer } from "./fakes/fake-content-server.js";
 
 export const fakeRuntime: RuntimeInfo = {
   serverName: () => "calibre-mcp-next",
@@ -14,6 +21,21 @@ export const fakeRuntime: RuntimeInfo = {
   nodeVersion: () => "v24.0.0",
   uptimeMs: () => 41.6,
 };
+
+export const fakeSettings: Settings = {
+  serverUrl: "http://localhost:8080",
+  writeEnabled: false,
+  requestTimeoutMs: 1000,
+  maxRetries: 0,
+  retryBaseDelayMs: 1,
+  totalDeadlineMs: 5000,
+};
+
+/** Ports a test replaces; anything not given is a fake, never the real adapter (no network in tests). */
+export interface PortOverrides {
+  server?: ContentServer;
+  settings?: Settings;
+}
 
 /** How the test client opens the connection: `legacy` = the 2025 `initialize` handshake. */
 export type Mode = "legacy" | { pin: string };
@@ -28,10 +50,18 @@ export interface Connected {
  * over a pair of in-memory pipes. The client side frames messages with the SDK's stdio transport
  * too, so the bytes on the pipes are exactly what a spawned process would see.
  */
-export async function connectStdio(mode: Mode, extraProviders: Provider[] = []): Promise<Connected> {
+export async function connectStdio(
+  mode: Mode,
+  extraProviders: Provider[] = [],
+  ports: PortOverrides = {},
+): Promise<Connected> {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule], providers: extraProviders })
     .overrideProvider(RUNTIME_INFO)
     .useValue(fakeRuntime)
+    .overrideProvider(SETTINGS)
+    .useValue(ports.settings ?? fakeSettings)
+    .overrideProvider(CONTENT_SERVER)
+    .useValue(ports.server ?? new FakeContentServer())
     .setLogger({ log() {}, error() {}, warn() {} })
     .compile();
   await moduleRef.init();

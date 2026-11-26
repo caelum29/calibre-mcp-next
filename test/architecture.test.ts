@@ -46,7 +46,7 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/app\//, "app"],
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
-  [/^src\/app\.module\.ts$/, "root"],
+  [/^src\/(?:app|calibre-core|read)\.module\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
   [/^src\/logging\.ts$/, "infra"],
 ];
@@ -80,9 +80,9 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
     fix: "adapters/ implement ports from src/app/ports.ts and must not reach into tools/ or the framework.",
   },
   root: {
-    layers: ["domain", "app", "tools", "adapters", "infra"],
+    layers: ["domain", "app", "tools", "adapters", "infra", "root"],
     packages: /^(?:@nestjs\/common|@nestjs\/core|@nestjs\/mcp)$/,
-    fix: "app.module.ts binds adapters to tokens and lists providers; keep other logic in the layers.",
+    fix: "The *.module.ts files bind adapters to tokens and list providers; keep other logic in the layers.",
   },
   entry: {
     layers: ["root", "infra"],
@@ -116,6 +116,39 @@ function layerViolations(files: readonly SourceFile[]): string[] {
       const fix = importViolation(from, target);
       return fix ? [`${file.path} → ${target}: ${fix}`] : [];
     });
+  });
+}
+
+/**
+ * ADR-0019: use-cases never call use-cases. A file in src/app/ imports the domain and the ports
+ * (src/app/ports.ts) and nothing else from src/app/; shared logic is a domain service or a port.
+ */
+function useCaseViolations(files: readonly SourceFile[]): string[] {
+  return files
+    .filter((f) => f.path.startsWith("src/app/") && f.path !== "src/app/ports.ts")
+    .flatMap((f) =>
+      importsOf(f)
+        .filter((target) => target.startsWith("src/app/") && target !== "src/app/ports.ts")
+        .map(
+          (target) =>
+            `${f.path} → ${target}: a use-case never calls another use-case (ADR-0019). Move the shared logic into src/domain/ or behind a port in src/app/ports.ts.`,
+        ),
+    );
+}
+
+/** ADR-0019: the Read and Write Slice modules never import each other; shared things are ports in the core module. */
+function sliceViolations(files: readonly SourceFile[]): string[] {
+  const slices = ["read", "write"];
+  return files.flatMap((f) => {
+    const own = slices.find((slice) => f.path === `src/${slice}.module.ts`);
+    if (!own) return [];
+    const other = slices.find((slice) => slice !== own);
+    return importsOf(f)
+      .filter((target) => target === `src/${other}.module.ts`)
+      .map(
+        (target) =>
+          `${f.path} → ${target}: Read and Write never import each other (ADR-0019). Put what they share behind a port in src/calibre-core.module.ts.`,
+      );
   });
 }
 
@@ -169,6 +202,14 @@ describe("architecture", () => {
     expect(layerViolations(files)).toEqual([]);
   });
 
+  it("no use-case calls another use-case", () => {
+    expect(useCaseViolations(files)).toEqual([]);
+  });
+
+  it("the Read and Write modules never import each other", () => {
+    expect(sliceViolations(files)).toEqual([]);
+  });
+
   it("nothing in src writes to stdout", () => {
     expect(stdoutViolations(files)).toEqual([]);
   });
@@ -204,7 +245,7 @@ describe("architecture detectors", () => {
 
   it.each([
     ["src/domain/x.ts", `import { readFileSync } from "node:fs";`],
-    ["src/domain/x.ts", `import { ping } from "../app/ping.js";`],
+    ["src/domain/x.ts", `import { getStatus } from "../app/status.js";`],
     ["src/app/x.ts", `import { createNodeRuntime } from "../adapters/node-runtime.js";`],
     ["src/app/x.ts", `import { toolOk } from "../tools/result.js";`],
     ["src/tools/x.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
@@ -212,7 +253,7 @@ describe("architecture detectors", () => {
     ["src/app/x.ts", `import { Injectable } from "@nestjs/common";`],
     ["src/tools/x.ts", `import type { CallToolResult } from "@modelcontextprotocol/core";`],
     ["src/tools/x.ts", `import { createNodeRuntime } from "../adapters/node-runtime.js";`],
-    ["src/adapters/x.ts", `import { PingTool } from "../tools/ping.tool.js";`],
+    ["src/adapters/x.ts", `import { StatusTool } from "../tools/status.tool.js";`],
     ["src/main.ts", `import { toolProviders } from "./tools/registry.js";`],
     ["src/main.ts", `import { serveStdio } from "@modelcontextprotocol/server/stdio";`],
     ["src/app.module.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
@@ -224,13 +265,39 @@ describe("architecture detectors", () => {
   it.each([
     ["src/domain/x.ts", `import type { ProtocolEra } from "./protocol-era.js";`],
     ["src/app/x.ts", `import type { RuntimeInfo } from "./ports.js";`],
-    ["src/tools/x.ts", `import { z } from "zod";\nimport { ping } from "../app/ping.js";`],
+    ["src/tools/x.ts", `import { z } from "zod";\nimport { getStatus } from "../app/status.js";`],
     ["src/tools/x.ts", `import { Inject } from "@nestjs/common";\nimport { Tool } from "@nestjs/mcp";`],
     ["src/adapters/x.ts", `import { readFileSync } from "node:fs";`],
-    ["src/app.module.ts", `import { McpModule } from "@nestjs/mcp";\nimport { PingTool } from "./tools/ping.tool.js";`],
+    [
+      "src/app.module.ts",
+      `import { McpModule } from "@nestjs/mcp";\nimport { StatusTool } from "./tools/status.tool.js";`,
+    ],
     ["src/main.ts", `import { McpStdioServer } from "@nestjs/mcp";\nimport { AppModule } from "./app.module.js";`],
   ])("allows %s importing %j", (path, source) => {
     expect(layerViolations([file(path, source)])).toEqual([]);
+  });
+
+  it("flags a use-case importing another use-case but allows ports and the domain", () => {
+    const bad = file("src/app/a.ts", `import { getStatus } from "./status.js";`);
+    const good = file(
+      "src/app/a.ts",
+      `import type { RuntimeInfo } from "./ports.js";\nimport { ok } from "../domain/result.js";`,
+    );
+    expect(useCaseViolations([bad])).toHaveLength(1);
+    expect(useCaseViolations([good])).toEqual([]);
+    expect(useCaseViolations([file("src/app/ports.ts", `import type { X } from "./a.js";`)])).toEqual([]);
+  });
+
+  it("flags Read importing Write and Write importing Read", () => {
+    expect(
+      sliceViolations([file("src/read.module.ts", `import { WriteModule } from "./write.module.js";`)]),
+    ).toHaveLength(1);
+    expect(
+      sliceViolations([file("src/write.module.ts", `import { ReadModule } from "./read.module.js";`)]),
+    ).toHaveLength(1);
+    expect(
+      sliceViolations([file("src/read.module.ts", `import { CalibreCoreModule } from "./calibre-core.module.js";`)]),
+    ).toEqual([]);
   });
 
   it("flags constructor parameters without @Inject", () => {

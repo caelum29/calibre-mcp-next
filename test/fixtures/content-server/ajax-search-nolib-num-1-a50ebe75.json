@@ -1,0 +1,10 @@
+{
+  "target": "/ajax/search/nolib?num=1",
+  "status": 404,
+  "headers": {
+    "content-length": "25",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "Library 'nolib' not found"
+}

@@ -1,0 +1,70 @@
+// Use-case: the status report. Asks the Content Server what it serves and folds a failure into
+// the report instead of failing the tool: a status check that errors out when Calibre is down
+// would hide exactly the fact it exists to report. Domain + ports only.
+import { describeContentServerError } from "../domain/content-server-error.js";
+import type { LibraryInfo } from "../domain/library.js";
+import type { ProtocolEra } from "../domain/protocol-era.js";
+import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/status.js";
+import type { ContentServer, RuntimeInfo, Settings } from "./ports.js";
+
+export interface StatusPorts {
+  server: ContentServer;
+  settings: Settings;
+  runtime: RuntimeInfo;
+}
+
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** Basic auth sends the password base64-encoded, not encrypted: fine on this machine, not across a network. */
+function basicOverPlainHttp(serverUrl: string, info: LibraryInfo): string[] {
+  const { protocol, hostname } = new URL(serverUrl);
+  const remote = !LOCAL_HOSTS.has(hostname) && !hostname.endsWith(".localhost");
+  if (info.authScheme !== "basic" || protocol !== "http:" || !remote) return [];
+  return [
+    `The Content Server at ${serverUrl} uses basic authentication over plain http://, so the password travels in almost clear text. Use https:// or put a TLS reverse proxy in front of Calibre.`,
+  ];
+}
+
+async function describeLibraries(server: ContentServer, info: LibraryInfo): Promise<LibraryStatus[]> {
+  return Promise.all(
+    info.libraries.map(async (library) => {
+      const fts = await server.ftsEnabled(library.id);
+      const fullTextSearch: FullTextSearch = !fts.ok ? "unknown" : fts.value ? "enabled" : "disabled";
+      return { id: library.id, name: library.name, isDefault: library.id === info.defaultLibraryId, fullTextSearch };
+    }),
+  );
+}
+
+export async function getStatus(ports: StatusPorts, era: ProtocolEra): Promise<StatusReport> {
+  const { server, settings, runtime } = ports;
+  const base = {
+    server: { name: runtime.serverName(), version: runtime.serverVersion() },
+    protocolEra: era,
+    writeGate: settings.writeEnabled ? ("on" as const) : ("off" as const),
+  };
+  const info = await server.libraryInfo();
+  if (!info.ok) {
+    const problem = {
+      code: info.error.code,
+      retryable: info.error.retryable,
+      message: describeContentServerError(info.error),
+    };
+    return {
+      ...base,
+      contentServer: { url: settings.serverUrl, reachable: false, problem },
+      calibreVersion: "unknown",
+      libraries: "unknown",
+      login: "unknown",
+      warnings: [],
+    };
+  }
+  const { value } = info;
+  return {
+    ...base,
+    contentServer: { url: settings.serverUrl, reachable: true, problem: null },
+    calibreVersion: value.calibreVersion === "unknown" ? "unknown" : value.calibreVersion.text,
+    libraries: await describeLibraries(server, value),
+    login: value.authScheme,
+    warnings: basicOverPlainHttp(settings.serverUrl, value),
+  };
+}

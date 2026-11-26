@@ -1,3 +1,16 @@
 // Closed set of error codes a tool result may carry. A new failure mode gets a new member here,
 // never a free-form string, so the model's next step can key off it.
-export type ErrorCode = "internal";
+export type ErrorCode =
+  | "internal"
+  /** The Content Server asks for a login and none is configured (HTTP 401, no credentials). */
+  | "login_required"
+  /** The Content Server refused the configured login or password. */
+  | "login_refused"
+  /** No answer within the request timeout, after the allowed retries. Retryable. */
+  | "timeout"
+  /** Nothing listens at the configured Content Server URL (connection refused, DNS). Retryable. */
+  | "unreachable"
+  /** The Content Server answered 5xx, after the allowed retries. Retryable. */
+  | "server_error"
+  /** The Content Server answered something this server cannot read (unexpected status or body). */
+  | "bad_response";
