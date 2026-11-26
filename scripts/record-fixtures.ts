@@ -31,6 +31,8 @@ const OPEN_TARGETS: string[] = [
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=1&offset=1`,
   `/ajax/search/${LIBRARY}?query=${q('tags:"detective')}&num=20`,
   `/ajax/search/${LIBRARY}?query=${q("(tags:detective")}&num=20`,
+  // #54: the one expression Calibre 9.19 answers with 400 (TemplatesNotAllowed), and its refusal text.
+  `/ajax/search/${LIBRARY}?query=${q('template:"{title}#@#:t:Pride"')}&num=20`,
   `/ajax/books/${LIBRARY}?ids=3,10`,
   `/ajax/books/${LIBRARY}?ids=${BOOK_IDS.join(",")}`,
   ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),

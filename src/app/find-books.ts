@@ -2,7 +2,7 @@
 // with the total. The expression goes to Calibre unchanged; `limit: 0` asks for the count alone.
 // A Cursor continues the search it came from and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server-error.js";
-import type { FoundBooks, InvalidCursor } from "../domain/found-books.js";
+import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/found-books.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
 import { err, ok, type Result } from "../domain/result.js";
 import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/search-cursor.js";
@@ -52,7 +52,7 @@ export async function findBooks(
   return pageAt(ports.server, start, request.limit);
 }
 
-/** One page of the search from `start`: the ids, then their titles and authors, then the next cursor. */
+/** One page of the search from `start`: the ids, then their titles and authors, the next cursor and any hint. */
 async function pageAt(
   server: ContentServer,
   start: SearchPosition,
@@ -66,5 +66,5 @@ async function pageAt(
   if (!books.ok) return books;
   const next = offset + bookIds.length;
   const nextCursor = bookIds.length > 0 && next < total ? encodeSearchCursor({ ...start, offset: next }) : null;
-  return ok({ libraryId, query, total, offset, books: books.value, nextCursor });
+  return ok({ libraryId, query, total, offset, books: books.value, nextCursor, hint: searchHint(query, total) });
 }

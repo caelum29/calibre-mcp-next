@@ -44,6 +44,7 @@ const findBooksOutput = z.object({
   offset: z.number().int(),
   books: z.array(z.object({ id: z.number().int(), title: z.string(), authors: z.array(z.string()) })),
   nextCursor: z.string().nullable(),
+  hint: z.string().nullable(),
 });
 
 function describeError(error: FindBooksError): string {

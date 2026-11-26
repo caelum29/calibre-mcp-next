@@ -33,9 +33,15 @@ and 15 none.
 `/ajax/book` gives a `cover` URL for every Book, Book 9 included, so a missing cover cannot be
 read from it.
 
-Calibre 9.19 never answers 400 to a malformed search expression. `/ajax/search` treats an
-unmatched quote (`tags:"detective`) as a literal and answers 200 with no matches. An unbalanced
-paren (`(tags:detective`) raises an unhandled `ParseException`: 500 with an empty body.
+Calibre 9.19 never answers 400 to a malformed search expression; it sends 400 only to refuse a
+template expression (`template:…`), with its refusal as the body. `/ajax/search` treats an unmatched
+quote (`tags:"detective`) as a literal and answers 200 with no matches: the adapter returns that as 0
+Books, and `calibre_find_books` adds a hint that the expression has an unclosed quote. An unbalanced
+paren (`(tags:detective`) raises an unhandled `ParseException`: 500 with an empty body. The adapter
+does not retry that 500: it probes the same Library with the empty expression (`?num=0`, also
+recorded) and, when that answers, returns `invalid_query`; when the probe fails too, `server_error`.
+The template target is listed in `scripts/record-fixtures.ts` but not yet recorded, so its adapter
+test uses a hand-made 400 body.
 
 Ids 1, 2 and 6 were removed while building the library and are not reused. Full-text search is on
 and indexed (13 of 13 Format files).

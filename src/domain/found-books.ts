@@ -14,7 +14,23 @@ export type FoundBooks = {
   books: BookSummary[];
   /** Continues the search at the next page; null on the last page and for a count (limit 0). */
   nextCursor: string | null;
+  /** What may be wrong with an expression that matched nothing; null when nothing looks wrong. */
+  hint: string | null;
 };
+
+/** An odd number of `"` not escaped with a backslash: one quote is never closed. */
+function hasUnclosedQuote(query: string): boolean {
+  return (query.match(/(?<!\\)"/g) ?? []).length % 2 === 1;
+}
+
+/**
+ * A hint for a search that found no Book. Calibre 9.19 does not refuse an unclosed quote: it
+ * searches the rest of the expression literally, so a typo looks like an empty result.
+ */
+export function searchHint(query: string, total: number): string | null {
+  if (total > 0 || !hasUnclosedQuote(query)) return null;
+  return `The expression has an unclosed quote ("), so Calibre searched the rest of it literally. Closed at the end, it reads ${oneLine(query)}"`;
+}
 
 /** Why a cursor was refused: `unreadable` = not one this server issued, `other_search` = it continues another. */
 export interface InvalidCursor {
@@ -57,7 +73,7 @@ function searchPhrase(found: FoundBooks): string {
 export function formatFoundBooks(found: FoundBooks, limit: number): string {
   const { total, offset, books } = found;
   const search = searchPhrase(found);
-  if (total === 0) return `0 Books${search}.`;
+  if (total === 0) return found.hint === null ? `0 Books${search}.` : `0 Books${search}.\n${found.hint}`;
   if (limit === 0) return `${plural(total)}${search}. None listed for limit 0: pass a limit above 0 to list them.`;
   if (books.length === 0) {
     return `No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`;
