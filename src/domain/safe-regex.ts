@@ -15,6 +15,13 @@ export interface InvalidPattern {
   reason: string;
 }
 
+/** A regex that ran past the RegexScanner's time limit: it backtracks too much on this Book text. */
+export interface PatternTimeout {
+  code: "pattern_timeout";
+  pattern: string;
+  seconds: number;
+}
+
 const MAX_PATTERN_CHARS = 200;
 
 // \1–\9 and \k<name>: a backreference makes matching NP-hard; nothing bounds it.

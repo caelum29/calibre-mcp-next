@@ -14,7 +14,7 @@ const TEXT = "…the event store keeps every event. Event sourcing is a way to p
 function setup() {
   const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
   const texts = new FakeBookTextSource({ "My_Books/1": { epub: TEXT }, "My_Books/2": { pdf: "a".repeat(50_000) } });
-  const ports = { server, texts, regex: createVmRegexScanner() };
+  const ports = { server, texts, scanner: createVmRegexScanner() };
   const search = (request: Partial<SearchInBookRequest>) =>
     searchInBook(ports, { id: 1, query: "event sourcing", mode: "literal", limit: 10, ...request });
   return { server, texts, search };
@@ -76,6 +76,16 @@ describe("searchInBook", () => {
     const result = await search({ id: 2, query: "(a+)+$", mode: "regex" });
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_pattern", pattern: "(a+)+$" } });
     expect(Date.now() - started).toBeLessThan(500);
+  });
+
+  it("stops a regex the guard lets through when it runs past the scanner's time limit", async () => {
+    const { server, texts } = setup();
+    texts.setText({ libraryId: "My_Books", bookId: 3, format: "txt" }, ".".repeat(20_000));
+    const ports = { server, texts, scanner: createVmRegexScanner(50) };
+    const started = Date.now();
+    const result = await searchInBook(ports, { id: 3, query: ".*.*.*x", mode: "regex", limit: 10 });
+    expect(result).toEqual({ ok: false, error: { code: "pattern_timeout", pattern: ".*.*.*x", seconds: 0.05 } });
+    expect(Date.now() - started).toBeLessThan(900);
   });
 
   it("refuses a keyword query with no words", async () => {

@@ -5,22 +5,15 @@
 // Domain + ports only.
 import type { BookPassages } from "../domain/book-passages.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
-import {
-  findKeywords,
-  findLiteral,
-  MAX_MATCHES,
-  passageAt,
-  type PassageMode,
-  type TextMatch,
-} from "../domain/passages.js";
+import { findKeywords, findLiteral, MAX_MATCHES, passageAt, type PassageMode } from "../domain/passages.js";
 import { err, ok, type Result } from "../domain/result.js";
-import { compileSafeRegex, type InvalidPattern } from "../domain/safe-regex.js";
-import type { BookTextError, BookTextSource, ContentServer, PatternTimeout, RegexScanner } from "./ports.js";
+import { compileSafeRegex, type InvalidPattern, type PatternTimeout } from "../domain/safe-regex.js";
+import type { BookTextError, BookTextSource, ContentServer, RegexScan, RegexScanner } from "./ports.js";
 
 export interface SearchInBookPorts {
   server: ContentServer;
   texts: BookTextSource;
-  regex: RegexScanner;
+  scanner: RegexScanner;
 }
 
 export interface SearchInBookRequest {
@@ -46,8 +39,8 @@ export async function searchInBook(
   request: SearchInBookRequest,
 ): Promise<Result<BookPassages, SearchInBookError>> {
   // A refused pattern needs no Book text: refuse it before a possible conversion.
-  const regex = request.mode === "regex" ? compileSafeRegex(request.query) : undefined;
-  if (regex && !regex.ok) return regex;
+  const safeRegex = request.mode === "regex" ? compileSafeRegex(request.query) : undefined;
+  if (safeRegex && !safeRegex.ok) return safeRegex;
   const info = await ports.server.libraryInfo();
   if (!info.ok) return info;
   const library = chooseLibrary(info.value, request.library);
@@ -55,7 +48,7 @@ export async function searchInBook(
   const book = await ports.texts.bookText({ libraryId: library.value, bookId: request.id, format: request.format });
   if (!book.ok) return book;
   const { text, format } = book.value;
-  const found = regex ? ports.regex.scan(regex.value, text, MAX_MATCHES) : textMatches(text, request);
+  const found = safeRegex ? ports.scanner.scan(safeRegex.value, text, MAX_MATCHES) : textMatches(text, request);
   if (!found.ok) return found;
   const { matches, more } = found.value;
   return ok({
@@ -73,10 +66,7 @@ export async function searchInBook(
 }
 
 /** Literal or keyword matches, capped at MAX_MATCHES like the RegexScanner's. */
-function textMatches(
-  text: string,
-  { query, mode }: SearchInBookRequest,
-): Result<{ matches: TextMatch[]; more: boolean }, InvalidPattern> {
+function textMatches(text: string, { query, mode }: SearchInBookRequest): Result<RegexScan, InvalidPattern> {
   const words = query.split(/\s+/).filter(Boolean);
   if (words.length === 0) return err({ code: "invalid_pattern", pattern: query, reason: "it has no words" });
   const all = mode === "keyword" ? findKeywords(text, words) : findLiteral(text, query.trim());

@@ -10,7 +10,7 @@ import type { LibraryInfo } from "../domain/library.js";
 import type { OffsetMap } from "../domain/normalise/offset-map.js";
 import type { TextMatch } from "../domain/passages.js";
 import type { Result } from "../domain/result.js";
-import type { SafeRegex } from "../domain/safe-regex.js";
+import type { PatternTimeout, SafeRegex } from "../domain/safe-regex.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
 import type { ContentServerRetry } from "../domain/content-server-retry.js";
 import type { ServerSnapshot } from "../domain/recent-errors.js";
@@ -182,13 +182,6 @@ export interface BookTextSource {
 
 /** DI token for {@link BookTextSource}. */
 export const BOOK_TEXT_SOURCE = Symbol("BookTextSource");
-
-/** A regex that ran past its time limit: the pattern backtracks too much on this Book text. */
-export interface PatternTimeout {
-  code: "pattern_timeout";
-  pattern: string;
-  seconds: number;
-}
 
 /** Up to `maxMatches` matches of a regex in a text, and whether there were more. */
 export interface RegexScan {

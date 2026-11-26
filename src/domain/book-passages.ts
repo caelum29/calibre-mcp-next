@@ -3,6 +3,7 @@
 // without its nonce. Pure. Types, not interfaces: this is the tool's structuredContent.
 import { oneLine } from "./one-line.js";
 import type { Passage, PassageMode } from "./passages.js";
+import type { InvalidPattern, PatternTimeout } from "./safe-regex.js";
 import type { UntrustedFence } from "./untrusted-fence.js";
 
 export type BookPassages = {
@@ -51,11 +52,11 @@ export function formatBookPassages(found: BookPassages, fence: UntrustedFence, m
 }
 
 /** What the model reads when a pattern was refused. */
-export function describeInvalidPattern(error: { pattern: string; reason: string }): string {
+export function describeInvalidPattern(error: InvalidPattern): string {
   return `The pattern ${JSON.stringify(error.pattern)} was refused: ${error.reason}. Use mode literal for a phrase or keyword for words close together, or simplify the regex (no repeated group that holds a quantifier or a |, no backreferences).`;
 }
 
 /** What the model reads when a regex ran past its time limit. */
-export function describePatternTimeout(error: { pattern: string; seconds: number }): string {
+export function describePatternTimeout(error: PatternTimeout): string {
   return `The pattern ${JSON.stringify(error.pattern)} took longer than ${error.seconds} s on this Book text and was stopped. Use mode literal or keyword, or a simpler regex with fewer .* parts.`;
 }

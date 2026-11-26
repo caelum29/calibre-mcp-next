@@ -20,6 +20,7 @@ import { describeInvalidPattern, describePatternTimeout, formatBookPassages } fr
 import { describeContentServerError } from "../domain/content-server-error.js";
 import { describeExtractionError, isExtractionError } from "../domain/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library-choice.js";
+import { PASSAGE_MODES } from "../domain/passages.js";
 import { untrustedFence } from "../domain/untrusted-fence.js";
 import { CoercedInt, limitParam } from "./coerce.js";
 import { toolError, toolOk } from "./result.js";
@@ -35,7 +36,7 @@ const searchInBookInput = z.object({
     .min(1)
     .describe("What to find: a phrase (literal), words (keyword) or a JavaScript regex (regex). Case-insensitive."),
   mode: z
-    .enum(["literal", "keyword", "regex"])
+    .enum(PASSAGE_MODES)
     .default("literal")
     .describe(
       "literal (default): the exact phrase. keyword: every word within 200 characters, in any order. regex: a JavaScript regular expression; patterns that can backtrack badly are refused.",
@@ -55,7 +56,7 @@ const searchInBookOutput = z.object({
   bookId: z.number().int(),
   format: z.string(),
   query: z.string(),
-  mode: z.enum(["literal", "keyword", "regex"]),
+  mode: z.enum(PASSAGE_MODES),
   total: z.number().int(),
   more: z.boolean(),
   totalChars: z.number().int(),
@@ -89,10 +90,10 @@ export const SEARCH_IN_BOOK_PORTS = Symbol("SearchInBookPorts");
 /** Binds {@link SEARCH_IN_BOOK_PORTS}. */
 export const searchInBookPortsProvider = {
   provide: SEARCH_IN_BOOK_PORTS,
-  useFactory: (...[server, texts, regex]: [ContentServer, BookTextSource, RegexScanner]): SearchInBookPorts => ({
+  useFactory: (...[server, texts, scanner]: [ContentServer, BookTextSource, RegexScanner]): SearchInBookPorts => ({
     server,
     texts,
-    regex,
+    scanner,
   }),
   inject: [CONTENT_SERVER, BOOK_TEXT_SOURCE, REGEX_SCANNER],
 };

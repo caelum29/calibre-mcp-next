@@ -13,7 +13,10 @@ export interface TextMatch {
 export type Passage = { offset: number; excerpt: string };
 
 /** How a query matches: a phrase, all of its words close together, or a regular expression. */
-export type PassageMode = "literal" | "keyword" | "regex";
+export const PASSAGE_MODES = ["literal", "keyword", "regex"] as const;
+
+/** One of {@link PASSAGE_MODES}. */
+export type PassageMode = (typeof PASSAGE_MODES)[number];
 
 /** Most matches a search collects; a query that matches more says so instead of counting on. */
 export const MAX_MATCHES = 1000;
@@ -95,8 +98,9 @@ function spanEnd(hits: Hit[], i: number, wordCount: number): number | undefined 
   const start = hits[i]?.index ?? 0;
   const seen = new Set<number>();
   let end = 0;
-  for (const hit of hits.slice(i)) {
-    if (hit.end - start > KEYWORD_SPAN) return undefined;
+  for (let j = i; j < hits.length; j++) {
+    const hit = hits[j];
+    if (hit === undefined || hit.end - start > KEYWORD_SPAN) return undefined;
     seen.add(hit.word);
     end = Math.max(end, hit.end);
     if (seen.size === wordCount) return end;
