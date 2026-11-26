@@ -1,10 +1,11 @@
 // One or more calls per listed tool, over fakes, shared by the catalog-wide checks (channel parity,
 // read-only, the property over every tool). A new tool adds its scenarios here: the checks fail for
 // a listed tool that has none.
-import { BOOK_TEXT_SOURCE, type Settings } from "../../src/app/ports.js";
+import { BOOK_TEXT_SOURCE, OUTLINE_SOURCES, type Settings } from "../../src/app/ports.js";
 import type { JsonObject } from "../../src/domain/json.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
+import { FakeOutlineSources } from "../fakes/fake-outline-sources.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { fakeSettings } from "../helpers.js";
 
@@ -111,6 +112,28 @@ const lockedText = () => {
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
+/** Book 42 of My_Books: a three-page PDF text whose outline names two chapters. */
+const outlinedBook = () => {
+  const page = "Fluent Python explains the data model. ".repeat(40);
+  const texts = new FakeBookTextSource({
+    "My_Books/42": { pdf: `Cover\n${page}\fData model\n${page}\fSequences\n${page}` },
+  });
+  const outline = [
+    { title: "Data model", page: 2, level: 1 },
+    { title: "Sequences", page: 3, level: 1 },
+  ];
+  return [
+    { token: BOOK_TEXT_SOURCE, value: texts },
+    { token: OUTLINE_SOURCES, value: new FakeOutlineSources({ pdf: { outline } }) },
+  ];
+};
+
+/** Book 42's text has no outline source and no chapter headings. */
+const flatBook = () => [
+  { token: BOOK_TEXT_SOURCE, value: new FakeBookTextSource({ "My_Books/42": { pdf: "Plain text, no headings." } }) },
+  { token: OUTLINE_SOURCES, value: new FakeOutlineSources() },
+];
+
 export const SCENARIOS: Scenario[] = [
   { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries },
   {
@@ -215,6 +238,28 @@ export const SCENARIOS: Scenario[] = [
     tool: "calibre_search_in_book",
     args: { id: 42, query: "x" },
     server: twoLibraries,
+    ports: lockedText,
+  },
+  {
+    title: "PDF outline",
+    tool: "calibre_get_book_outline",
+    args: { id: 42 },
+    server: oneBookShelf,
+    ports: outlinedBook,
+  },
+  {
+    title: "top level only",
+    tool: "calibre_get_book_outline",
+    args: { id: 42, maxLevel: 1 },
+    server: oneBookShelf,
+    ports: outlinedBook,
+  },
+  { title: "no outline", tool: "calibre_get_book_outline", args: { id: 42 }, server: oneBookShelf, ports: flatBook },
+  {
+    title: "encrypted Format",
+    tool: "calibre_get_book_outline",
+    args: { id: 42 },
+    server: oneBookShelf,
     ports: lockedText,
   },
 ];

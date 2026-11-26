@@ -1,13 +1,13 @@
 // TextExtractor adapter (ADR-0004): converts a downloaded Format with the converters installed on
 // this machine. PDF goes through pdftotext (poppler), which keeps page breaks as `\f`; everything
 // else, and a PDF when poppler is missing, through Calibre's ebook-convert. No PyMuPDF.
-import { existsSync } from "node:fs";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import type { FormatFile, RawText, TextExtractor } from "../app/ports.js";
 import { classifyConverterFailure, type Converter, type ExtractionError } from "../domain/extraction-error.js";
 import { err, ok, type Result } from "../domain/result.js";
+import { findBinary } from "./find-binary.js";
 import { runConverter } from "./run-converter.js";
 
 /** Absolute paths of the installed converters; undefined when one is not installed. */
@@ -23,17 +23,9 @@ export interface LocalTextExtractorOptions {
   timeoutMs?: number;
 }
 
-// An MCP client often starts the server with a short PATH that leaves out Homebrew and Calibre.app.
-const EXTRA_DIRS =
-  process.platform === "win32"
-    ? [String.raw`C:\Program Files\Calibre2`]
-    : ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/Applications/calibre.app/Contents/MacOS"];
-
 /** The converters on PATH or in the usual install directories. */
 export function findConverters(env: NodeJS.ProcessEnv, options: { extraDirs?: string[] } = {}): ConverterPaths {
-  const dirs = [...(env["PATH"] ?? "").split(delimiter).filter((d) => d !== ""), ...(options.extraDirs ?? EXTRA_DIRS)];
-  const exe = process.platform === "win32" ? ".exe" : "";
-  const find = (name: string) => dirs.map((dir) => join(dir, name + exe)).find((path) => existsSync(path));
+  const find = (name: string) => findBinary(env, name, options.extraDirs);
   return { pdftotext: find("pdftotext"), ebookConvert: find("ebook-convert") };
 }
 

@@ -6,7 +6,9 @@ import { createDataDir } from "./adapters/data-dir.js";
 import { createCryptoNonceSource } from "./adapters/crypto-nonce.js";
 import { loadSettings } from "./adapters/env-settings.js";
 import { createFileTextCache } from "./adapters/file-text-cache.js";
+import { createLocalOutlineSources } from "./adapters/local-outline-sources.js";
 import { createLocalTextExtractor, findConverters } from "./adapters/local-text-extractor.js";
+import { findBinary } from "./adapters/find-binary.js";
 import { processLog } from "./adapters/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/snowball-stemmer.js";
@@ -17,6 +19,7 @@ import {
   CONTENT_SERVER,
   DATA_DIR,
   NONCE_SOURCE,
+  OUTLINE_SOURCES,
   RUNTIME_INFO,
   SERVER_LOG,
   SETTINGS,
@@ -59,6 +62,11 @@ import {
     { provide: STEMMER, useFactory: createSnowballStemmer },
     { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
     { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
+    // pdftohtml ships with poppler, beside pdftotext
+    {
+      provide: OUTLINE_SOURCES,
+      useFactory: () => createLocalOutlineSources({ pdftohtml: findBinary(process.env, "pdftohtml") }),
+    },
   ],
   exports: [
     RUNTIME_INFO,
@@ -70,6 +78,7 @@ import {
     DATA_DIR,
     BOOK_TEXT_SOURCE,
     REGEX_SCANNER,
+    OUTLINE_SOURCES,
   ],
 })
 export class CalibreCoreModule {}
