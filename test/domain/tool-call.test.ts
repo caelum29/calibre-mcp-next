@@ -5,9 +5,25 @@ import { describe, expect, it } from "vitest";
 import { summarizeArgs, summarizeResult, toolCallLevel } from "../../src/domain/tool-call.js";
 
 describe("summarizeArgs (ADR-0020 rule)", () => {
-  it("keeps ids, numbers, booleans, null and enum-like values verbatim", () => {
+  it("keeps ids, numbers, booleans, null and the values of declared enum parameters verbatim", () => {
     const args = { id: "uuid:6f1e2a", library: "My_Books", limit: 20, fts: true, mode: "meta", cursor: null };
-    expect(summarizeArgs(args)).toEqual(args);
+    expect(summarizeArgs(args, new Set(["mode"]))).toEqual(args);
+  });
+
+  // Review of #86: a short lowercase word is not an enum value unless the tool's schema says so.
+  it("writes a short lowercase word under a parameter that is not a declared enum as its length", () => {
+    expect(summarizeArgs({ author: "herbert", name: "scifi", title: "Dune" })).toEqual({
+      author: "[text, 7 chars]",
+      name: "[text, 5 chars]",
+      title: "[text, 4 chars]",
+    });
+  });
+
+  it("writes a metadata value as its length even when its key is declared an enum", () => {
+    expect(summarizeArgs({ tags: ["sf"], mode: ["fts", "meta"] }, new Set(["tags", "mode"]))).toEqual({
+      tags: ["[text, 2 chars]"],
+      mode: ["fts", "meta"],
+    });
   });
 
   it("keeps a top-level query verbatim up to 512 characters and writes a longer one as its length", () => {
