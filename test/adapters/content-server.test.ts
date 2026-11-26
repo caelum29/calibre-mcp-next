@@ -428,6 +428,24 @@ describe("ftsSearch and ftsSnippets", () => {
     expect(server.requests).toHaveLength(3);
   });
 
+  it("reports HTTP 500 from /fts/search as server_error after retries, not fts_disabled", async () => {
+    const server = await replay({ intercept: () => ({ status: 500 }) });
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy");
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "server_error", retryable: true, url: server.url, status: 500 },
+    });
+  });
+
+  it("reports a timeout on /fts/search as timeout, not fts_disabled", async () => {
+    const server = await replay({ intercept: () => ({ delayMs: 300 }) });
+    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 0 }));
+    expect(await adapter.ftsSearch("test-library", "darcy")).toEqual({
+      ok: false,
+      error: { code: "timeout", retryable: true, url: server.url, attempts: 1 },
+    });
+  });
+
   it("reports a timeout on /fts/snippets as timeout, not fts_disabled", async () => {
     const server = await replay({ intercept: () => ({ delayMs: 300 }) });
     const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 0 }));

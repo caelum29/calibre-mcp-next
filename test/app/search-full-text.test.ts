@@ -133,6 +133,17 @@ describe("searchFullText", () => {
     expect(result.ok && result.value.snippetsStoppedBy).toBe("timeout");
   });
 
+  // The Old server cached "disabled" per Library; this one keeps no state between calls.
+  it("does not report the Library as disabled on the call after a timed-out one", async () => {
+    const server = architectureShelf();
+    const timeout = { code: "timeout", retryable: true, url: "http://x", attempts: 3 } as const;
+    server.failFullTextWith(timeout);
+    expect(await search(server)).toEqual({ ok: false, error: timeout });
+    server.recover();
+    const next = await search(server);
+    expect(next.ok && next.value.books.map((b) => b.id)).toEqual([560, 755, 12]);
+  });
+
   it("passes a query Calibre cannot parse back as invalid_query", async () => {
     const server = architectureShelf();
     const invalid = {
