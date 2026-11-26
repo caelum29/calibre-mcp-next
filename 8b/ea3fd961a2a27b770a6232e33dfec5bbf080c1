@@ -1,0 +1,25 @@
+test/tools/get-book-outline.tool.test.ts
+  s_e5933d51436101::t_b89ffd9e117928 7,61
+test/tools/search-full-text.tool.test.ts
+  s_e5933d51436101::t_b89ffd9e117928 8,80
+test/catalog/channel-parity.ts
+  s_e5933d51436101::t_b89ffd9e117928 4,12,19-21,23,25-26,37-41,45-49,80-86,89-90,92-94,99-100,104
+test/catalog/channel-parity.test.ts
+  s_e5933d51436101::t_b89ffd9e117928 8,58,87,89-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8bea3fd961a2a27b770a6232e33dfec5bbf080c1",
+  "prompts": {},
+  "sessions": {
+    "s_e5933d51436101": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ba418c7-979f-4d65-9757-e5097260a212",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
