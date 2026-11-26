@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import { homedir } from "node:os";
 import type { ServerLog } from "../app/ports.js";
 import { formatRecord, levelEnabled, parseLevel, type LogLevel, type LogRecord } from "../domain/log-record.js";
+import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
 import { toolCallLevel, type ToolCallRecord } from "../domain/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
@@ -64,6 +65,14 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     if (client !== undefined) rec.client = client;
     deps.write(`${PREFIX}${formatRecord(rec, deps.home)}\n`);
   };
+  const counts: RetryCounts = { retries: 0, gaveUps: 0 };
+  // Counted even when the level filters the line out: Recent errors reads the counts, not the lines.
+  const retryEvent = (lvl: LogLevel, msg: string, event: ContentServerRetry): void => {
+    if (lvl === "warn") counts.retries += 1;
+    else counts.gaveUps += 1;
+    counts.lastAt = deps.now().toISOString();
+    write({ lvl, msg, meta: event });
+  };
   const emit =
     (lvl: LogLevel, withStack = false): NestMethod =>
     (message, ...params) => {
@@ -76,6 +85,9 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
       const { client, ...meta } = record;
       write({ lvl: toolCallLevel(record), msg: "tool call", client, meta });
     },
+    contentServerRetry: (event) => retryEvent("warn", "cs retry", event),
+    contentServerGaveUp: (event) => retryEvent("error", "cs gave up", event),
+    retryCounts: () => ({ ...counts }),
     log: emit("info"),
     error: emit("error", true),
     warn: emit("warn"),

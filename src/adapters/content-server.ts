@@ -4,13 +4,14 @@
 // the login of ADR-0007. Retries live here and nowhere above. One exception: a 5xx to a search with
 // a non-empty expression is not retried but probed once with the empty expression, because Calibre
 // answers 500 to an expression it cannot parse. Expected failures are returned as ContentServerError
-// values (ADR-0016).
+// values (ADR-0016). Every retry and give-up is reported to the Server log (ADR-0020).
 import { setTimeout as sleep } from "node:timers/promises";
-import type { ContentServer, ContentServerSettings } from "../app/ports.js";
+import type { ContentServer, ContentServerSettings, ServerLog } from "../app/ports.js";
 import type { BookSummary } from "../domain/book.js";
 import { parseBookJson } from "./book-json.js";
 import { parseServerHeader } from "../domain/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
+import { retryTarget, type ContentServerRetry } from "../domain/content-server-retry.js";
 import type { JsonObject } from "../domain/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../domain/library.js";
 import { err, ok, type Result } from "../domain/result.js";
@@ -40,7 +41,14 @@ function credentialsOf(settings: ContentServerSettings): Credentials | undefined
   return username && password ? { username, password } : undefined;
 }
 
-export function createContentServer(settings: ContentServerSettings): ContentServer {
+/** The Server log events this adapter writes. */
+export type RetryLog = Pick<ServerLog, "contentServerRetry" | "contentServerGaveUp">;
+
+// For callers that read no log; the composition root always passes the real one.
+const NO_RETRY_LOG: RetryLog = { contentServerRetry: () => undefined, contentServerGaveUp: () => undefined };
+
+/** The ContentServer port over HTTP, reporting retries and give-ups to `log`. */
+export function createContentServer(settings: ContentServerSettings, log: RetryLog = NO_RETRY_LOG): ContentServer {
   const base = settings.serverUrl.replace(/\/+$/, "");
   const credentials = credentialsOf(settings);
   let scheme: AuthScheme = "none";
@@ -111,9 +119,13 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       if (!failure?.retryable) return outcome;
       const delay = settings.retryBaseDelayMs * 2 ** (attempt - 1) * (0.5 + Math.random());
       const spent = Date.now() - started;
+      const event: ContentServerRetry = { attempt, retryable: failure.retryable, ...retryTarget(target) };
+      if (failure.code === "server_error") event.httpStatus = failure.status;
       if (attempt > settings.maxRetries || spent + delay >= settings.totalDeadlineMs) {
+        log.contentServerGaveUp(event);
         return err(failure.code === "timeout" ? { ...failure, attempts: attempt } : failure);
       }
+      log.contentServerRetry(event);
       await sleep(delay);
     }
   }

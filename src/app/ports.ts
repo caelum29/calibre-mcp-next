@@ -6,6 +6,7 @@ import type { ContentServerError } from "../domain/content-server-error.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { Result } from "../domain/result.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
+import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
 import type { ToolCallRecord } from "../domain/tool-call.js";
 
 /** Facts about the running server process. */
@@ -81,6 +82,12 @@ export interface ServerLog {
   withCall<T>(tool: string, fn: () => Promise<T>): Promise<T>;
   /** The `tool call` line that closes the call in progress, at the level its outcome calls for. */
   toolCallEnded(record: ToolCallRecord): void;
+  /** `cs retry`: a Content Server request failed and will be tried again. */
+  contentServerRetry(event: ContentServerRetry): void;
+  /** `cs gave up`: the attempts or the deadline ran out. */
+  contentServerGaveUp(event: ContentServerRetry): void;
+  /** This process's retries and give-ups so far. */
+  retryCounts(): RetryCounts;
 }
 
 /** DI token for {@link ServerLog}. */

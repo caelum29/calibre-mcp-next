@@ -2,6 +2,7 @@
 // attributed to, under the same contract as the JSON-lines adapter (test/contracts/server-log.contract.ts).
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerLog } from "../../src/app/ports.js";
+import type { ContentServerRetry, RetryCounts } from "../../src/domain/content-server-retry.js";
 import type { ToolCallRecord } from "../../src/domain/tool-call.js";
 
 /** One `tool call` record as the fake received it. */
@@ -17,6 +18,14 @@ export class FakeServerLog implements ServerLog {
   #calls = 0;
   /** Every `tool call` record, in order. */
   readonly ended: EndedRecord[] = [];
+  /** Every `cs retry` event, in order. */
+  readonly retries: ContentServerRetry[] = [];
+  /** Every `cs gave up` event, in order. */
+  readonly gaveUps: ContentServerRetry[] = [];
+  #lastAt: string | undefined;
+
+  /** `now` dates the last retry or give-up. */
+  constructor(private readonly now: () => Date = () => new Date()) {}
 
   /** Run `fn` as one call, with its own scope. */
   withCall<T>(tool: string, fn: () => Promise<T>): Promise<T> {
@@ -28,5 +37,24 @@ export class FakeServerLog implements ServerLog {
   toolCallEnded(record: ToolCallRecord): void {
     const scope = this.#scope.getStore();
     this.ended.push({ tool: scope?.tool, call: scope?.call, record });
+  }
+
+  /** Keep the retry event. */
+  contentServerRetry(event: ContentServerRetry): void {
+    this.retries.push(event);
+    this.#lastAt = this.now().toISOString();
+  }
+
+  /** Keep the give-up event. */
+  contentServerGaveUp(event: ContentServerRetry): void {
+    this.gaveUps.push(event);
+    this.#lastAt = this.now().toISOString();
+  }
+
+  /** Counts derived from the kept events. */
+  retryCounts(): RetryCounts {
+    const counts: RetryCounts = { retries: this.retries.length, gaveUps: this.gaveUps.length };
+    if (this.#lastAt !== undefined) counts.lastAt = this.#lastAt;
+    return counts;
   }
 }
