@@ -48,6 +48,25 @@ describe("recordFault", () => {
   });
 });
 
+// #94 review: an evicted group that comes back starts over.
+describe("recordFault, eviction and return", () => {
+  it("lets an evicted group re-enter at the front with count 1 and its first and last time the repeat's", () => {
+    let groups: RecentErrorGroup[] = [];
+    for (let i = 0; i < 25; i += 1) groups = recordFault(groups, fault(`tool_${i}`, i));
+    expect(groups.map((g) => g.tool)).not.toContain("tool_3");
+    groups = recordFault(groups, fault("tool_3", 40));
+    expect(groups).toHaveLength(20);
+    expect(groups[0]).toEqual({
+      tool: "tool_3",
+      errorCode: "unreachable",
+      libraryId: "L",
+      count: 1,
+      firstAt: at(40),
+      lastAt: at(40),
+    });
+  });
+});
+
 describe("faultOf", () => {
   const now = at(5);
 
@@ -72,6 +91,11 @@ describe("faultOf", () => {
 
   it("leaves out a success", () => {
     expect(faultOf("calibre_get_book", { isError: false }, now)).toBeUndefined();
+  });
+
+  it("prefers the Library ID the result resolved over the library argument, so one Library is one group", () => {
+    const record = { isError: true, errorCode: "timeout", libraryId: "My_Books", args: { library: "My Books" } };
+    expect(faultOf("calibre_find_books", record, now)?.libraryId).toBe("My_Books");
   });
 
   it("takes the Library ID from the library argument when the result names none, and never a Book id", () => {
