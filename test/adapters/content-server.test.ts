@@ -417,6 +417,26 @@ describe("ftsSearch and ftsSnippets", () => {
     expect(server.requests).toHaveLength(1);
   });
 
+  // Only HTTP 428 means full-text search is off: a stall must not send the user to Calibre's settings.
+  it("reports a persistent 5xx from /fts/search as server_error after retries, not fts_disabled", async () => {
+    const server = await replay({ intercept: () => ({ status: 503 }) });
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy");
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "server_error", retryable: true, url: server.url, status: 503 },
+    });
+    expect(server.requests).toHaveLength(3);
+  });
+
+  it("reports a timeout on /fts/snippets as timeout, not fts_disabled", async () => {
+    const server = await replay({ intercept: () => ({ delayMs: 300 }) });
+    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 0 }));
+    expect(await adapter.ftsSnippets("test-library", 8, "darcy")).toEqual({
+      ok: false,
+      error: { code: "timeout", retryable: true, url: server.url, attempts: 1 },
+    });
+  });
+
   it.each(['{"results": [{"book_id": "8"}]}', '{"metadata": {}, "results": {}}', "[]"])(
     "calls an FTS answer it cannot read bad_response: %s",
     async (body) => {

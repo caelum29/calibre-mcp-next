@@ -3,6 +3,7 @@
 // builds them) and their highlights repaired (calibre-mcp #308). Snippets are a nicety on top of
 // the matches: the first snippet failure stops the loop and keeps the matches. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server-error.js";
+import type { ErrorCode } from "../domain/error-codes.js";
 import { repairSnippets } from "../domain/fts-highlight.js";
 import type { FullTextHit, FullTextHits } from "../domain/full-text-hits.js";
 import { CALIBRE_HIGHLIGHT } from "../domain/full-text-matches.js";
@@ -27,8 +28,8 @@ export interface SearchFullTextRequest {
 
 export type SearchFullTextError = ContentServerError | LibraryNotFound;
 
-/** Where a search stands: its Library and query. */
-interface Search {
+/** One full-text search: the Library it runs in and its query. */
+interface FtsQuery {
   libraryId: string;
   query: string;
 }
@@ -51,19 +52,17 @@ export async function searchFullText(
   return ok({ ...search, total: books.length, books: hits.value.books, indexing, snippetsStoppedBy: hits.value.stop });
 }
 
-type StopCode = ContentServerError["code"];
-
 /**
  * Each Book with its snippets, in order. After the first failure the rest get none (null), except
  * that full-text search turning off fails the whole search: the matches would be stale.
  */
 async function withSnippets(
   ports: SearchFullTextPorts,
-  search: Search,
+  search: FtsQuery,
   books: BookSummary[],
-): Promise<Result<{ books: FullTextHit[]; stop: StopCode | null }, ContentServerError>> {
+): Promise<Result<{ books: FullTextHit[]; stop: ErrorCode | null }, ContentServerError>> {
   const hits: FullTextHit[] = [];
-  let stop: StopCode | null = null;
+  let stop: ErrorCode | null = null;
   for (const book of books) {
     if (stop !== null) {
       hits.push({ ...book, snippets: null });
@@ -76,13 +75,16 @@ async function withSnippets(
     );
     if (!snippets.ok && snippets.error.code === "fts_disabled") return snippets;
     if (!snippets.ok) stop = snippets.error.code;
-    hits.push({ ...book, snippets: snippets.ok ? shown(search.query, snippets.value, ports.stemmer) : null });
+    hits.push({
+      ...book,
+      snippets: snippets.ok ? displayedSnippets(search.query, snippets.value, ports.stemmer) : null,
+    });
   }
   return ok({ books: hits, stop });
 }
 
 /** Repair Calibre's highlights, then show them as `>>match<<`. */
-function shown(query: string, snippets: string[], stemmer: Stemmer): string[] {
+function displayedSnippets(query: string, snippets: string[], stemmer: Stemmer): string[] {
   const repaired = repairSnippets(query, snippets, { ...CALIBRE_HIGHLIGHT, stem: (w) => stemmer.stem(w) });
   return repaired.map((s) => s.replaceAll(CALIBRE_HIGHLIGHT.start, ">>").replaceAll(CALIBRE_HIGHLIGHT.end, "<<"));
 }

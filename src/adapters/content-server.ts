@@ -29,6 +29,9 @@ type Outcome = Result<Answer, ContentServerError>;
 /** How much of Calibre's explanation of a bad search expression reaches the model. */
 const MAX_REASON_CHARS = 300;
 
+/** Calibre's own refusal of a query, shortened for the model. */
+const reasonOf = (body: string): string => body.trim().slice(0, MAX_REASON_CHARS);
+
 /** Why a search failed with a 5xx while the Library itself answers: Calibre 9.19 gives no body. */
 const unparsedReason = (status: number): string =>
   `it answered HTTP ${status} with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause`;
@@ -150,7 +153,7 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
     if (!outcome.ok) return outcome;
     const { status, text } = outcome.value;
     if (status === 428) return err({ code: "fts_disabled", retryable: false, url: base, libraryId });
-    if (status === 422) return invalidQuery(query, text.trim().slice(0, MAX_REASON_CHARS));
+    if (status === 422) return invalidQuery(query, reasonOf(text));
     const res = jsonOf(outcome.value);
     return res.ok ? ok(res.value.json) : res;
   }
@@ -199,7 +202,7 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       if (!outcome.ok) return outcome;
       // Calibre 9.19 answers 400 only to a template expression, with its refusal as the body.
       if (outcome.value.status === 400) {
-        return invalidQuery(query, outcome.value.text.trim().slice(0, MAX_REASON_CHARS));
+        return invalidQuery(query, reasonOf(outcome.value.text));
       }
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
