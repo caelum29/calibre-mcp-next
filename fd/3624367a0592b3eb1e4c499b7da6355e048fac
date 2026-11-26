@@ -1,0 +1,40 @@
+src/tools/search-full-text.tool.ts
+  s_e5933d51436101::t_c95b57019192ba 55-58,104-106
+test/catalog/channel-parity.ts
+  s_e5933d51436101::t_e27047e58308c2 46
+  s_e5933d51436101::t_ddcd3124b94a31 71-76,78,98-99
+  s_e5933d51436101::t_8a4a0fb7c6a55c 4-6,13-14,17-18,21-45,47,62-70,77,79-97,100
+test/tools/get-book-outline.tool.test.ts
+  s_e5933d51436101::t_9a83ed612efaff 59-61,89,95-97,107
+src/tools/get-book-outline.tool.ts
+  s_e5933d51436101::t_c95b57019192ba 123-126
+  s_e5933d51436101::t_a1f14990639b44 66
+test/tools/search-full-text.tool.test.ts
+  s_e5933d51436101::t_4fd7c0c7b09abc 98-99,101-105
+  s_e5933d51436101::t_9a83ed612efaff 61,75-81
+  s_e5933d51436101::t_51dca6e89bb341 110-121
+test/catalog/channel-parity.test.ts
+  s_e5933d51436101::t_e27047e58308c2 62-64
+  s_e5933d51436101::t_b9cf65c902bf56 2-3,11-12,57-61,65-96,117-127
+  s_e5933d51436101::t_f3e4298f5b419e 128-130
+docs/adr/0010-results-readable-in-both-channels.md
+  s_e5933d51436101::t_1bcf33c10ece61 16-17
+GLOSSARY.md
+  s_e5933d51436101::t_1bcf33c10ece61 95-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fd3624367a0592b3eb1e4c499b7da6355e048fac",
+  "prompts": {},
+  "sessions": {
+    "s_e5933d51436101": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2ba418c7-979f-4d65-9757-e5097260a212",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
