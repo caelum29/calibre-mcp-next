@@ -133,7 +133,9 @@ export class FakeContentServer implements ContentServer {
     if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const all = (this.#books.get(libraryId) ?? []).map((book) => book.id);
-    const matched = query === "" ? all : (this.#matches.get(libraryId)?.[query] ?? []);
+    // A Map, so an expression such as `valueOf` finds no Object.prototype member.
+    const named = new Map(Object.entries(this.#matches.get(libraryId) ?? {}));
+    const matched = query === "" ? all : (named.get(query) ?? []);
     const bookIds = matched.slice(page.offset, page.offset + page.limit);
     return Promise.resolve(ok({ total: matched.length, bookIds }));
   }
