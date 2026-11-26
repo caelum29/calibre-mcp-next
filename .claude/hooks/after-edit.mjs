@@ -2,19 +2,23 @@
 // oxlint. Lint errors go back to the agent (exit 2) so it fixes them while the file is fresh,
 // instead of meeting them later in `pnpm check` or CI.
 import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { extname, join, relative } from "node:path";
+import { repoRoot } from "./lib/repo-root.mjs";
 
 const FORMAT = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs", ".json", ".jsonc", ".md", ".yml", ".yaml"]);
 const LINT = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
 
-const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const input = JSON.parse(readFileSync(0, "utf8"));
 const file = input.tool_input?.file_path;
+// The checkout the edited file is in, which in a git worktree is not CLAUDE_PROJECT_DIR.
+const root = typeof file === "string" ? repoRoot(file, process.env.CLAUDE_PROJECT_DIR ?? process.cwd()) : process.cwd();
 const bin = (name) => join(root, "node_modules", ".bin", name);
 
-const insideRepo = typeof file === "string" && !relative(root, file).startsWith("..");
-if (!insideRepo || !existsSync(file) || !existsSync(bin("oxfmt"))) process.exit(0);
+// git reports real paths, so compare against the file's real path (macOS: /tmp is /private/tmp).
+const real = typeof file === "string" && existsSync(file) ? realpathSync(file) : undefined;
+const insideRepo = real !== undefined && !relative(root, real).startsWith("..");
+if (!insideRepo || !existsSync(bin("oxfmt"))) process.exit(0);
 
 const ext = extname(file);
 if (FORMAT.has(ext)) {

@@ -101,6 +101,28 @@ Work on a branch, open a PR, merge to `main` only when CI is green. PR titles ar
 Commits (`feat(read): …`), checked in CI, because the squash commit feeds release-please at 1.0.
 Code, commits, issues and PRs are in English.
 
+## Worktrees and the environment
+
+- **Setup:** `pnpm worktree:setup` (the SessionStart hook runs it when `node_modules` is missing)
+  installs the locked dependencies, links the Test library and `.env` and prints what the machine has. Run it
+  first in a fresh worktree. `mise install` gives the pinned Node and pnpm.
+- **A worktree shares the git history and nothing else.** `node_modules` is its own. Gitignored
+  files stay in the main checkout: the Test library (`assets/test-library/`, only for re-recording
+  fixtures, [docs/test-library.md](docs/test-library.md)) and `.env` are symlinked by the setup script.
+- **Normal tests need no Calibre.** They replay recorded responses and use fakes. A test that needs
+  a real binary (`pdftotext`, `ebook-convert`) skips with the need in its name. Install poppler
+  with `brew install poppler`.
+- **Configuration is plain environment variables.** An MCP client passes them in its server config.
+  For local runs copy `.env.example` to `.env` (gitignored): `pnpm dev`, `pnpm start` and
+  `pnpm record:fixtures` load it through Node's `--env-file-if-exists`, and a variable already set
+  in the shell wins. The setup script links the main checkout's `.env` into a worktree. Never
+  commit a password.
+- **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
+  session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
+  oxlint config error, run `pnpm lint` yourself: it is the source of truth.
+- **A running Calibre GUI blocks `calibredb` and `calibre-server`**, even for another library. It
+  matters only when rebuilding the Test library.
+
 ## Agent skills
 
 Skills in `.claude/skills/` are vendored copies; refresh them in their own PR, never by hand-edit:
