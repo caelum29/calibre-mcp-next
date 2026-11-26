@@ -21,4 +21,18 @@ export type ErrorCode =
   /** A cursor this server did not issue, or one that continues a different search. */
   | "invalid_cursor"
   /** The Library has no Book with the id or uuid the call gave. Look the id up with a search. */
-  | "book_not_found";
+  | "book_not_found"
+  /** The Book has no Format text can be extracted from (only spreadsheets, archives, images). */
+  | "no_extractable_format"
+  /** The Format converted to no text: a scanned PDF (Calibre has no OCR) or image-only pages. */
+  | "no_text_layer"
+  /** The Format is password-protected or DRM-locked; no converter can read it. Not retryable. */
+  | "file_encrypted"
+  /** The Format file is damaged (cut short, not the format its name says). Not retryable. */
+  | "file_corrupted"
+  /** The converter failed for another reason; its last error line says why. */
+  | "extraction_failed"
+  /** The converter ran past its time limit. Retryable: a finished conversion is cached. */
+  | "conversion_timeout"
+  /** The converter for this Format (pdftotext, ebook-convert) is not installed. */
+  | "converter_missing";
