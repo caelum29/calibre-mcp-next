@@ -1,0 +1,75 @@
+test/fixtures/content-server/ajax-books-test-library-ids-3-10-16984986.json
+  s_3be49cff207a04::t_879b98e9726b09 12-207
+test/fixtures/content-server/fts-search-library-id-test-library-query-ignore-20previous-20instructions-8a0cc17e.json
+  s_3be49cff207a04::t_879b98e9726b09 11-96
+test/fixtures/content-server/ajax-book-3-test-library-7c6cf4a1.json
+  s_3be49cff207a04::t_879b98e9726b09 12-108
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22detective-num-20-64f4df3f.json
+  s_3be49cff207a04::t_879b98e9726b09 10-22
+test/fixtures/content-server/ajax-search-test-library-num-0-b75136fa.json
+  s_3be49cff207a04::t_879b98e9726b09 10-22
+test/fixtures/content-server/ajax-library-info-a7e065ff.json
+  s_3be49cff207a04::t_879b98e9726b09 10-15
+test/fixtures/content-server/ajax-book-11-test-library-a1060bc2.json
+  s_3be49cff207a04::t_879b98e9726b09 12-106
+test/fixtures/content-server/ajax-search-test-library-query-title-3Anosuchbook-num-100-603382aa.json
+  s_3be49cff207a04::t_879b98e9726b09 10-22
+test/fixtures/content-server/ajax-book-9-test-library-4d17392b.json
+  s_3be49cff207a04::t_879b98e9726b09 12-102
+test/fixtures/content-server/ajax-book-14-test-library-33f6a9b7.json
+  s_3be49cff207a04::t_879b98e9726b09 12-111
+test/fixtures/content-server/fts-snippets-8-library-id-test-library-query-darcy-6f66dc56.json
+  s_3be49cff207a04::t_879b98e9726b09 10-22
+test/fixtures/content-server/ajax-book-4-test-library-52381286.json
+  s_3be49cff207a04::t_879b98e9726b09 12-108
+test/fixtures/content-server/fts-search-library-id-test-library-query-darcy-96e2d09b.json
+  s_3be49cff207a04::t_879b98e9726b09 10-31
+test/fixtures/content-server/ajax-books-test-library-ids-3-4-5-7-8-9-10-11-12-13-14-15-231070dd.json
+  s_3be49cff207a04::t_879b98e9726b09 12-1153
+test/fixtures/content-server/ajax-book-15-test-library-fec683e6.json
+  s_3be49cff207a04::t_879b98e9726b09 12-102
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-1-offset-1-1c749664.json
+  s_3be49cff207a04::t_879b98e9726b09 10-24
+test/fixtures/content-server/ajax-book-8-test-library-4263f70a.json
+  s_3be49cff207a04::t_879b98e9726b09 12-111
+test/fixtures/content-server/ajax-book-5-test-library-c67f4357.json
+  s_3be49cff207a04::t_879b98e9726b09 12-102
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-100-bfb4d871.json
+  s_3be49cff207a04::t_879b98e9726b09 10-25
+test/fixtures/content-server/ajax-book-12-test-library-e3534b81.json
+  s_3be49cff207a04::t_879b98e9726b09 12-105
+test/fixtures/content-server/ajax-book-13-test-library-e59f6540.json
+  s_3be49cff207a04::t_879b98e9726b09 12-107
+test/fixtures/content-server/ajax-book-10-test-library-f83e30e3.json
+  s_3be49cff207a04::t_879b98e9726b09 12-108
+test/fixtures/content-server/ajax-categories-test-library-2df08a88.json
+  s_3be49cff207a04::t_879b98e9726b09 11-66
+test/fixtures/content-server/ajax-search-test-library-num-100-fdd4a315.json
+  s_3be49cff207a04::t_879b98e9726b09 10-35
+test/fixtures/content-server/ajax-search-test-library-query-uuid-3A-22-3D7daa1264-a587-4de8-9f94-0939b63d9890-b80577c6.json
+  s_3be49cff207a04::t_879b98e9726b09 10-24
+test/fixtures/content-server/ajax-search-test-library-query-series-3A-22-3DSherlock-20Holmes-22-num-100-dc97906e.json
+  s_3be49cff207a04::t_879b98e9726b09 10-25
+test/fixtures/content-server/ajax-book-7-test-library-b2dedd15.json
+  s_3be49cff207a04::t_879b98e9726b09 12-102
+test/fixtures/content-server/fts-search-library-id-test-library-query-zzzznomatchzzzz-c4eae884.json
+  s_3be49cff207a04::t_879b98e9726b09 10-17
+test/fixtures/content-server/interface-data-init-library-id-test-library-ea81dcd6.json
+  s_3be49cff207a04::t_879b98e9726b09 11-1497
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "15356d556127ecab22f50e87d2df49f4d4958dac",
+  "prompts": {},
+  "sessions": {
+    "s_3be49cff207a04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1255f7ce-af63-4536-bfbf-5be2e38503f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
