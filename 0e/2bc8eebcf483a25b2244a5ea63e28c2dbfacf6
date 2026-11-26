@@ -1,0 +1,45 @@
+.gitignore
+  s_e10bcd6def3827::t_f937f3fcbb7e2c 11-13
+package.json
+  s_e10bcd6def3827::t_d213e1139a55e5 29,45,49
+pnpm-lock.yaml
+  s_e10bcd6def3827::t_b757ce00345bb9 33-35,45-47,102-106,862-864,1202-1205,1261-1263,1281-1283,1397-1399,1443-1445,1691-1698,2151-2154,2368-2369,2431-2432,2454-2455,2548-2551,2648-2649
+test/fixtures/books/README.md
+  s_e10bcd6def3827::t_24e437c23fe62a 1-15
+test/fixtures/books/bytes.ts
+  s_e10bcd6def3827::t_1dde02226f6025 1-23
+test/fixtures/books/dump.ts
+  s_e10bcd6def3827::t_2813db70273d7c 1-18
+test/fixtures/books/epub.ts
+  s_e10bcd6def3827::t_4b8d824428131f 1-220
+test/fixtures/books/font/LICENSE.txt
+  s_e10bcd6def3827::t_1e5e57a6b05694 1-102
+test/fixtures/books/image.ts
+  s_e10bcd6def3827::t_358c0efa8cd470 1-33
+test/fixtures/books/pdf.ts
+  s_e10bcd6def3827::t_03a8af4f1f4044 1-62
+test/fixtures/books/text.ts
+  s_e10bcd6def3827::t_0bb47b34938dca 1-42
+test/fixtures/books/variants.test.ts
+  s_e10bcd6def3827::t_17e45468a32c1d 1-119
+test/fixtures/books/variants.ts
+  s_e10bcd6def3827::t_1814afacf8e57c 1-169
+test/fixtures/books/zip.ts
+  s_e10bcd6def3827::t_ce58e384cac48f 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0e2bc8eebcf483a25b2244a5ea63e28c2dbfacf6",
+  "prompts": {},
+  "sessions": {
+    "s_e10bcd6def3827": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ac5355e-8c8a-4e25-9286-6faf5f80007f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
