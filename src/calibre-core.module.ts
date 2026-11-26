@@ -10,6 +10,7 @@ import { createLocalTextExtractor, findConverters } from "./adapters/local-text-
 import { processLog } from "./adapters/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/snowball-stemmer.js";
+import { createVmRegexScanner } from "./adapters/vm-regex-scanner.js";
 import { createBookTextSource } from "./app/book-text.js";
 import {
   BOOK_TEXT_SOURCE,
@@ -28,6 +29,7 @@ import {
   type Settings,
   type TextCache,
   type TextExtractor,
+  REGEX_SCANNER,
 } from "./app/ports.js";
 
 @Module({
@@ -56,7 +58,18 @@ import {
     },
     { provide: STEMMER, useFactory: createSnowballStemmer },
     { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
+    { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
   ],
-  exports: [RUNTIME_INFO, SETTINGS, CONTENT_SERVER, SERVER_LOG, STEMMER, NONCE_SOURCE, DATA_DIR, BOOK_TEXT_SOURCE],
+  exports: [
+    RUNTIME_INFO,
+    SETTINGS,
+    CONTENT_SERVER,
+    SERVER_LOG,
+    STEMMER,
+    NONCE_SOURCE,
+    DATA_DIR,
+    BOOK_TEXT_SOURCE,
+    REGEX_SCANNER,
+  ],
 })
 export class CalibreCoreModule {}

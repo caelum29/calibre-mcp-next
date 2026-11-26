@@ -33,6 +33,8 @@ describe.each([
       "calibre_find_books",
       "calibre_get_book",
       "calibre_search_full_text",
+      "calibre_read_book",
+      "calibre_search_in_book",
     ]);
   });
 

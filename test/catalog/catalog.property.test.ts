@@ -69,7 +69,8 @@ async function connectFor(name: string, extra: Parameters<typeof connectStdio>[1
   const scenario = SCENARIOS.find((s) => s.tool === name);
   const settings = { ...(scenario?.settings ?? fakeSettings), writeEnabled: true };
   const server = scenario?.server() ?? new FakeContentServer();
-  const connected = await connectStdio({ pin: "2026-07-28" }, extra, { server, settings });
+  const providerOverrides = scenario?.ports?.() ?? [];
+  const connected = await connectStdio({ pin: "2026-07-28" }, extra, { server, settings, providerOverrides });
   open.push(connected);
   return connected.client;
 }

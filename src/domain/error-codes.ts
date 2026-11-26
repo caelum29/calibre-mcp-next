@@ -20,8 +20,14 @@ export type ErrorCode =
   | "fts_disabled"
   /** The call names a Library the Content Server does not serve, or none when there is no default. */
   | "library_not_found"
-  /** A cursor this server did not issue, or one that continues a different search. */
+  /** A cursor this server did not issue, or one for a different search, Book, Format or text. */
   | "invalid_cursor"
+  /** The place to read a Book text from is not one: outside the text, or both cursor and offset. */
+  | "invalid_position"
+  /** A regex this server refuses or cannot compile: malformed, too long, or prone to backtracking. */
+  | "invalid_pattern"
+  /** A regex that ran past its time limit on this Book text. Simplify the pattern. */
+  | "pattern_timeout"
   /** The Library has no Book with the id or uuid the call gave. Look the id up with a search. */
   | "book_not_found"
   /** The Book has no Format text can be extracted from (only spreadsheets, archives, images). */

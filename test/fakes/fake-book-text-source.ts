@@ -1,0 +1,47 @@
+// An in-memory BookTextSource for Read use-case tests (#21): Book texts per Library, Book and
+// Format, with no download or conversion. A test can change a text (as a re-conversion would)
+// or make the next call fail.
+import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "../../src/app/ports.js";
+import { IDENTITY_MAP } from "../../src/domain/normalise/offset-map.js";
+import { err, ok, type Result } from "../../src/domain/result.js";
+
+/** Texts per `"<libraryId>/<bookId>"`, then per lower-case Format, in preference order. */
+export type FakeTexts = Record<string, Record<string, string>>;
+
+export class FakeBookTextSource implements BookTextSource {
+  readonly #texts: Map<string, Record<string, string>>;
+  #failure: BookTextError | undefined;
+  /** Every request, in order. */
+  readonly requests: BookTextRequest[] = [];
+
+  constructor(texts: FakeTexts = {}) {
+    this.#texts = new Map(Object.entries(texts));
+  }
+
+  /** Replace one Format's text, as re-converting the Book would. */
+  setText({ libraryId, bookId, format }: { libraryId: string; bookId: number; format: string }, text: string): void {
+    const formats = this.#texts.get(`${libraryId}/${bookId}`) ?? {};
+    this.#texts.set(`${libraryId}/${bookId}`, { ...formats, [format]: text });
+  }
+
+  /** Make every call fail with this error. */
+  failWith(error: BookTextError): void {
+    this.#failure = error;
+  }
+
+  bookText(request: BookTextRequest): Promise<Result<BookText, BookTextError>> {
+    this.requests.push({ ...request });
+    if (this.#failure) return Promise.resolve(err(this.#failure));
+    const { libraryId, bookId } = request;
+    const formats = this.#texts.get(`${libraryId}/${bookId}`);
+    if (!formats) return Promise.resolve(err({ code: "book_not_found", id: String(bookId), libraryId }));
+    const wanted = request.format?.toLowerCase();
+    // As BookTextSource does: the Format asked for when the Book has it, else the first one.
+    const format = wanted !== undefined && wanted in formats ? wanted : Object.keys(formats)[0];
+    const text = format === undefined ? undefined : formats[format];
+    if (format === undefined || text === undefined) {
+      return Promise.resolve(err({ code: "no_extractable_format", retryable: false, formats: [] }));
+    }
+    return Promise.resolve(ok({ format, text, offsetMap: IDENTITY_MAP, converter: "pdftotext", cached: true }));
+  }
+}

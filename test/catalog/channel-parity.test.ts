@@ -62,7 +62,11 @@ describe("channel parity over the catalog", () => {
   it.each(SCENARIOS.map((s) => [`${s.tool}, ${s.title}`, s] as const))(
     "%s: text carries structuredContent",
     async (_, scenario) => {
-      const client = await connect({ server: scenario.server(), settings: scenario.settings ?? fakeSettings });
+      const client = await connect({
+        server: scenario.server(),
+        settings: scenario.settings ?? fakeSettings,
+        providerOverrides: scenario.ports?.() ?? [],
+      });
       const result = await client.callTool({ name: scenario.tool, arguments: scenario.args });
       expect(parityGaps(result.structuredContent, textOf(result.content))).toEqual([]);
     },
