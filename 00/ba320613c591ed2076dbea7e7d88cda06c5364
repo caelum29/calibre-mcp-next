@@ -1,0 +1,38 @@
+test/adapters/wire-tap.test.ts
+  s_5617999a1d389a::t_2425e40b11e0f7 1-17,27-65,76-95
+  s_5617999a1d389a::t_60c42c33aa32a6 18-26,66-75
+src/domain/wire-frames.ts
+  s_5617999a1d389a::t_705aaca7c070c8 1-64
+test/domain/wire-frames.test.ts
+  s_5617999a1d389a::t_349f73b593866f 1-44,49-67,72-75,83-89,93-129,133-135
+  s_5617999a1d389a::t_2d8ed501b6cc14 45-48,68-71,76-82,90-92,130-132
+src/app.module.ts
+  s_5617999a1d389a::t_705aaca7c070c8 4-5,37-44
+test/helpers.ts
+  s_5617999a1d389a::t_82850625bed09e 8,51-52,74-75,108-109,114
+test/tools/wire-tap.seam.test.ts
+  s_5617999a1d389a::t_5de0f72e0f11bb 8,22
+  s_5617999a1d389a::t_5de4a176ccb940 32-35
+  s_5617999a1d389a::t_82850625bed09e 1-7,9-21,23-31,36-84
+test/contracts/sdk-rejections.test.ts
+  s_5617999a1d389a::t_82850625bed09e 1-7,9-19,21-59
+  s_5617999a1d389a::t_5de0f72e0f11bb 8,20
+src/adapters/wire-tap.ts
+  s_5617999a1d389a::t_705aaca7c070c8 1-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "00ba320613c591ed2076dbea7e7d88cda06c5364",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
