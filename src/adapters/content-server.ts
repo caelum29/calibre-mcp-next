@@ -82,9 +82,7 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
   /** GET with retries on timeout, connection error and 5xx only, inside the total deadline. */
   async function get(target: string): Promise<Outcome> {
     const started = Date.now();
-    let attempt = 0;
-    for (;;) {
-      attempt += 1;
+    for (let attempt = 1; ; attempt += 1) {
       const remaining = settings.totalDeadlineMs - (Date.now() - started);
       const outcome = await withLogin(target, Math.max(1, Math.min(settings.requestTimeoutMs, remaining)));
       const failure = !outcome.ok
@@ -92,7 +90,8 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
         : outcome.value.status >= 500
           ? serverError(outcome.value)
           : undefined;
-      if (!failure?.retryable) return outcome.ok && failure ? err(failure) : outcome;
+      // A success, a 4xx or a login problem is final: trying again cannot change it.
+      if (!failure?.retryable) return outcome;
       const delay = settings.retryBaseDelayMs * 2 ** (attempt - 1) * (0.5 + Math.random());
       const spent = Date.now() - started;
       if (attempt > settings.maxRetries || spent + delay >= settings.totalDeadlineMs) {
