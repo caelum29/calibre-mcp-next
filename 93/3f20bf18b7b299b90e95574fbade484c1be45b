@@ -1,0 +1,26 @@
+src/app/book-outline.ts
+  s_cd7b3ac3d5324d::t_8fc6c2cdad78a4 1-39
+test/app/book-outline.test.ts
+  s_cd7b3ac3d5324d::t_133f1cfbd899b5 1-96
+test/fakes/fake-outline-sources.ts
+  s_cd7b3ac3d5324d::t_bd0dcf4eee9b59 1-19
+src/app/ports.ts
+  s_cd7b3ac3d5324d::t_3e579d48ce713a 11,184-194
+  s_cd7b3ac3d5324d::t_856aa5f84e6189 195
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "933f20bf18b7b299b90e95574fbade484c1be45b",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
