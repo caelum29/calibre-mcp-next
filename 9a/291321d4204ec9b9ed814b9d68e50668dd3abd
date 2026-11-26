@@ -1,0 +1,33 @@
+src/app/book-text.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 20
+src/domain/extraction-error.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 8
+src/adapters/local-text-extractor.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 19,57
+test/domain/page-offsets.test.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 1
+src/app/ports.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 141,155
+src/adapters/data-dir.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 9
+test/domain/extract-format.test.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 1
+src/adapters/file-text-cache.ts
+  s_cd7b3ac3d5324d::t_206334dbbcb960 16,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9a291321d4204ec9b9ed814b9d68e50668dd3abd",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
