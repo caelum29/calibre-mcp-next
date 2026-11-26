@@ -193,8 +193,8 @@ describe("search", () => {
   );
 
   it("calls a 400 answer an invalid search expression and keeps Calibre's reason", async () => {
-    // Hand-made body, an ADR-0015 exception until the template target in scripts/record-fixtures.ts
-    // is recorded: Calibre 9.19 answers 400 only to a template expression, with this text.
+    // Hand-made body, an ADR-0015 exception while the template target is on PENDING_RECORDINGS
+    // (test/fakes/record-targets.ts): Calibre 9.19 answers 400 only to a template expression, with this text.
     const reason = "Templates are not allowed in search expressions";
     const query = 'template:"{title}#@#:t:Pride"';
     const server = await replay({ intercept: () => ({ status: 400, body: reason }) });
