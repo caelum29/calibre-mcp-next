@@ -1,0 +1,29 @@
+test/domain/normalise/normalise.property.test.ts
+  s_cd7b3ac3d5324d::t_8a762724e2f3ec 1-71
+  s_cd7b3ac3d5324d::t_e0a2bd5f782fdc 72-74
+  s_5617999a1d389a::t_c484e69924cab9 75-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4de7b34703c638198c06bb9091e9ed7d7854c1c0",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
