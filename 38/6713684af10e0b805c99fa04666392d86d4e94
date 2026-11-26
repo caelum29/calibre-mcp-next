@@ -1,0 +1,129 @@
+test/catalog/scenarios.ts
+  s_5617999a1d389a::t_c0c0062837e411 79-95,130-149
+.claude/hooks/lib/checked-files.mjs
+  s_5617999a1d389a::t_c0c0062837e411 1-18
+test/fakes/fake-nonce-source.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-15
+test/adapters/fts-json.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-47
+test/adapters/crypto-nonce.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-12
+test/hooks/temp-repo.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-52
+test/domain/content-server-error.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 18-21,26-30
+  s_5617999a1d389a::t_4b8e493869fcc3 31
+src/domain/fts-highlight.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-241
+test/hooks/hooks-path.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-39
+test/architecture.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 78-79
+src/domain/error-codes.ts
+  s_5617999a1d389a::t_c0c0062837e411 19-20
+scripts/worktree-setup.mjs
+  s_5617999a1d389a::t_c0c0062837e411 62-69,92
+test/domain/untrusted-fence.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-70
+.claude/hooks/after-edit.mjs
+  s_5617999a1d389a::t_c0c0062837e411 7
+src/app/ports.ts
+  s_5617999a1d389a::t_c0c0062837e411 6,72-82,88-104
+  s_5617999a1d389a::t_0b8c50b9b3c62b 105
+src/domain/full-text-matches.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-18
+src/domain/tool-call.ts
+  s_5617999a1d389a::t_c0c0062837e411 121-122
+test/domain/fts-highlight-overmatch.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-60
+src/tools/registry.ts
+  s_5617999a1d389a::t_c0c0062837e411 7,10
+test/adapters/content-server.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 369-466
+.githooks/pre-commit
+  s_5617999a1d389a::t_c0c0062837e411 1-4
+test/contracts/content-server.contract.ts
+  s_5617999a1d389a::t_c0c0062837e411 153-188
+test/fakes/fake-content-server.ts
+  s_5617999a1d389a::t_c0c0062837e411 7,27-33,51-54,69-70,93-102,108-109,136-138,161-189,199-200
+src/domain/untrusted-fence.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-37
+test/tools/search-full-text.tool.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-157
+src/domain/content-server-error.ts
+  s_5617999a1d389a::t_c0c0062837e411 16-18,35-37
+src/app/search-full-text.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-90
+package.json
+  s_5617999a1d389a::t_c0c0062837e411 45
+src/adapters/content-server.ts
+  s_5617999a1d389a::t_c0c0062837e411 12,33-35,158-172,217,241-253
+src/adapters/snowball-stemmers.d.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-9
+src/adapters/snowball-stemmer.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-24
+src/domain/full-text-hits.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-104
+src/calibre-core.module.ts
+  s_5617999a1d389a::t_c0c0062837e411 5,9-16,18-19,32-33,35
+  s_5617999a1d389a::t_141080b691c9d1 17
+test/domain/fts-highlight-review.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-61
+.githooks/pre-commit.mjs
+  s_5617999a1d389a::t_c0c0062837e411 1-129
+src/adapters/crypto-nonce.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-9
+test/domain/fts-highlight-review2.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-30
+test/app/search-full-text.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-164
+test/domain/fts-highlight.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-86
+test/fakes/fake-content-server.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 2,62-65,82-89,105-139,148-165
+  s_5617999a1d389a::t_50f098834bf8fe 166
+test/domain/fts-highlight-column-terms.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-16
+test/domain/tool-call.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 118
+test/hooks/pre-commit-edges.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-130
+test/hooks/pre-commit-no-oxlint.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-35
+src/adapters/fts-json.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-57
+test/app-module.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 35
+AGENTS.md
+  s_5617999a1d389a::t_c0c0062837e411 133-137,160-162
+test/hooks/pre-commit.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-165
+src/tools/search-full-text.tool.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-103
+test/domain/fts-highlight-edges.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-30
+test/domain/fts-highlight-language.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-35
+test/domain/fts-highlight-colon-in-word.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-18
+test/domain/fts-highlight-stemmer.test.ts
+  s_5617999a1d389a::t_c0c0062837e411 1-73
+pnpm-lock.yaml
+  s_5617999a1d389a::t_ccc647a5ab6f2a 29-31,2172-2174,4144-4145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "386713684af10e0b805c99fa04666392d86d4e94",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
