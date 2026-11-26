@@ -43,14 +43,17 @@ export interface PortOverrides {
   logWriter?: (line: string) => void;
   /** The Server log's clock; LOG_NOW unless given. */
   logNow?: () => Date;
+  /** A directory for the Server log's daily file; no file sink unless given. */
+  logDir?: string;
 }
 
 /** The fixed clock and home of the Server log a test reads through `logWriter`. */
 export const LOG_NOW = new Date("2026-11-26T16:09:45.000Z");
 export const LOG_HOME = "/Users/reader";
 
-function testLog(write: (line: string) => void, now: () => Date = () => LOG_NOW): JsonlLog {
-  return createJsonlLog({ write, now, pid: 4242, home: LOG_HOME, logLevel: "debug" });
+function testLog(write: (line: string) => void, now: () => Date = () => LOG_NOW, logDir?: string): JsonlLog {
+  const deps = { write, now, pid: 4242, home: LOG_HOME, logLevel: "debug" };
+  return createJsonlLog(logDir === undefined ? deps : { ...deps, logDir });
 }
 
 /** How the test client opens the connection: `legacy` = the 2025 `initialize` handshake. */
@@ -76,7 +79,7 @@ export async function connectStdio(
     Test.createTestingModule({ imports: [AppModule], providers: extraProviders }),
   );
   // One adapter for Nest's lines and the ServerLog port, as in production; silent unless the test reads it.
-  const log = testLog(ports.logWriter ?? (() => undefined), ports.logNow);
+  const log = testLog(ports.logWriter ?? (() => undefined), ports.logNow, ports.logDir);
   const moduleRef = await builder
     .overrideProvider(SERVER_LOG)
     .useValue(log)
