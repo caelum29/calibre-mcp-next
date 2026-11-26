@@ -1,5 +1,7 @@
 // AGENTS.md is read by every agent session as if it were true at HEAD. A `pnpm <script>` it names
 // that package.json does not have sends the agent to a command that fails (#57).
+// Scans inline backticked spans only and takes the word after `pnpm` as the script name, so a form
+// like `pnpm run x` or `pnpm -r x` needs PNPM_BUILT_INS widened (or the line reworded) when it first appears.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -40,9 +42,13 @@ describe("AGENTS.md", () => {
 
   it("names only pnpm commands that package.json has", () => {
     const { scripts } = z.object({ scripts: z.record(z.string(), z.string()) }).parse(JSON.parse(read("package.json")));
-    expect(
-      missingPnpmCommands(read("AGENTS.md"), Object.keys(scripts)),
-      "add the script to package.json, or reword the line in plain words and link the issue that adds it",
-    ).toEqual([]);
+    const missing = missingPnpmCommands(read("AGENTS.md"), Object.keys(scripts));
+    const message = missing
+      .map(
+        (command) =>
+          `\`${command}\` is not a package.json script: add the script, or reword the line in plain words and link the issue that adds it`,
+      )
+      .join("\n");
+    expect(missing, message).toEqual([]);
   });
 });

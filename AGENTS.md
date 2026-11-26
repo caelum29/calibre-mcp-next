@@ -87,7 +87,7 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   ([ADR-0016](docs/adr/0016-expected-failures-are-result-values.md)).
 - **Porting an old domain module:** first commit is the old code with its old tests, unchanged and
   green; adapt after ([ADR-0017](docs/adr/0017-port-old-domain-with-its-tests-as-characterization.md)).
-  Reading the surviving mutants before a PR
+- **Mutation testing:** reading the surviving mutants before a PR
   ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)) starts once
   [#46](https://github.com/caelum29/calibre-mcp-next/issues/46) adds the mutate script; until then
   there is nothing to run.
