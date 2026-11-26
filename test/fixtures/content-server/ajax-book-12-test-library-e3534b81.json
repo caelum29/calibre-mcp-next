@@ -9,6 +9,98 @@
     "server": "calibre 9.19.0",
     "transfer-encoding": "chunked"
   },
-  "encoding": "utf8",
-  "body": "{\"timestamp\": \"2026-11-26T08:17:17+00:00\", \"identifiers\": {\"isbn\": \"9781792901690\", \"amazon\": \"1792901690\"}, \"thumbnail\": \"/get/thumb/12/test-library\", \"application_id\": 12, \"last_modified\": \"2026-11-26T08:17:24+00:00\", \"series\": null, \"author_sort\": \"Levin, Oscar\", \"comments\": \"Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.\", \"authors\": [\"Oscar Levin\"], \"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": null, \"#extra#\": null, \"is_multiple2\": {}}}, \"link_maps\": {}, \"uuid\": \"702bc8e6-a86c-4372-a09f-9e050d2be37a\", \"author_sort_map\": {\"Oscar Levin\": \"Levin, Oscar\"}, \"user_categories\": {}, \"pubdate\": \"2018-12-30T22:00:00+00:00\", \"series_index\": null, \"pages\": 414, \"cover\": \"/get/cover/12/test-library\", \"title_sort\": \"Discrete Mathematics: An Open Introduction\", \"rating\": 5.0, \"languages\": [\"eng\"], \"tags\": [\"Mathematics\", \"Textbook\", \"Open license\"], \"title\": \"Discrete Mathematics: An Open Introduction\", \"publisher\": \"Independently published\", \"format_metadata\": {\"pdf\": {\"path\": \"/test-library/Oscar Levin/Discrete Mathematics_ An Open Introduction (12)/Discrete Mathematics_ An Open Introduction - Oscar Levin.pdf\", \"size\": 2899776, \"mtime\": \"2026-11-26T08:17:17.406727+00:00\"}}, \"formats\": [\"pdf\"], \"main_format\": {\"pdf\": \"/get/pdf/12/test-library\"}, \"other_formats\": {}, \"category_urls\": {\"#shelf\": {}, \"series\": {}, \"authors\": {\"Oscar Levin\": \"/ajax/books_in/617574686f7273/3133/test-library\"}, \"languages\": {}, \"tags\": {\"Mathematics\": \"/ajax/books_in/74616773/3430/test-library\", \"Textbook\": \"/ajax/books_in/74616773/3431/test-library\", \"Open license\": \"/ajax/books_in/74616773/3432/test-library\"}, \"publisher\": {\"Independently published\": \"/ajax/books_in/7075626c6973686572/32/test-library\"}}}"
+  "json": {
+    "timestamp": "2026-11-26T08:17:17+00:00",
+    "identifiers": {
+      "isbn": "9781792901690",
+      "amazon": "1792901690"
+    },
+    "thumbnail": "/get/thumb/12/test-library",
+    "application_id": 12,
+    "last_modified": "2026-11-26T08:17:24+00:00",
+    "series": null,
+    "author_sort": "Levin, Oscar",
+    "comments": "Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.",
+    "authors": [
+      "Oscar Levin"
+    ],
+    "user_metadata": {
+      "#shelf": {
+        "table": "custom_column_1",
+        "column": "value",
+        "datatype": "text",
+        "is_multiple": null,
+        "kind": "field",
+        "name": "Shelf",
+        "search_terms": [
+          "#shelf"
+        ],
+        "label": "shelf",
+        "colnum": 1,
+        "display": {},
+        "is_custom": true,
+        "is_category": true,
+        "link_column": "value",
+        "category_sort": "value",
+        "is_csp": false,
+        "is_editable": true,
+        "rec_index": 23,
+        "#value#": null,
+        "#extra#": null,
+        "is_multiple2": {}
+      }
+    },
+    "link_maps": {},
+    "uuid": "702bc8e6-a86c-4372-a09f-9e050d2be37a",
+    "author_sort_map": {
+      "Oscar Levin": "Levin, Oscar"
+    },
+    "user_categories": {},
+    "pubdate": "2018-12-30T22:00:00+00:00",
+    "series_index": null,
+    "pages": 414,
+    "cover": "/get/cover/12/test-library",
+    "title_sort": "Discrete Mathematics: An Open Introduction",
+    "rating": 5,
+    "languages": [
+      "eng"
+    ],
+    "tags": [
+      "Mathematics",
+      "Textbook",
+      "Open license"
+    ],
+    "title": "Discrete Mathematics: An Open Introduction",
+    "publisher": "Independently published",
+    "format_metadata": {
+      "pdf": {
+        "path": "/test-library/Oscar Levin/Discrete Mathematics_ An Open Introduction (12)/Discrete Mathematics_ An Open Introduction - Oscar Levin.pdf",
+        "size": 2899776,
+        "mtime": "2026-11-26T08:17:17.406727+00:00"
+      }
+    },
+    "formats": [
+      "pdf"
+    ],
+    "main_format": {
+      "pdf": "/get/pdf/12/test-library"
+    },
+    "other_formats": {},
+    "category_urls": {
+      "#shelf": {},
+      "series": {},
+      "authors": {
+        "Oscar Levin": "/ajax/books_in/617574686f7273/3133/test-library"
+      },
+      "languages": {},
+      "tags": {
+        "Mathematics": "/ajax/books_in/74616773/3430/test-library",
+        "Textbook": "/ajax/books_in/74616773/3431/test-library",
+        "Open license": "/ajax/books_in/74616773/3432/test-library"
+      },
+      "publisher": {
+        "Independently published": "/ajax/books_in/7075626c6973686572/32/test-library"
+      }
+    }
+  }
 }

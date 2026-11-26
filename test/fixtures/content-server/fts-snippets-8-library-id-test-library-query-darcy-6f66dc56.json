@@ -7,6 +7,17 @@
     "keep-alive": "timeout=120",
     "server": "calibre 9.19.0"
   },
-  "encoding": "utf8",
-  "body": "{\"snippets\": {\"8\": [{\"formats\": [\"PDF\", \"EPUB\"], \"text\": \"…Between him and \\u001cDarcy\\u001e there was a very steady friendship, in spite of a\\ngreat opposition of character. Bingley was endeared to \\u001cDarcy\\u001e by the\\n\\neasiness, openness, and ductility of his temper…\"}]}}"
+  "json": {
+    "snippets": {
+      "8": [
+        {
+          "formats": [
+            "PDF",
+            "EPUB"
+          ],
+          "text": "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…"
+        }
+      ]
+    }
+  }
 }
