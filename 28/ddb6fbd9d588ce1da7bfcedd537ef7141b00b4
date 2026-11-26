@@ -1,0 +1,18 @@
+test/fixtures/books/epub.ts
+  h_e22d73abc85ef9 1-177
+test/fixtures/books/text.ts
+  h_e22d73abc85ef9 1-42
+test/fixtures/books/zip.ts
+  h_e22d73abc85ef9 1-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "28ddb6fbd9d588ce1da7bfcedd537ef7141b00b4",
+  "prompts": {},
+  "humans": {
+    "h_e22d73abc85ef9": {
+      "author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
