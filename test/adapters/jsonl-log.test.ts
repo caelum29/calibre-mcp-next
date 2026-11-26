@@ -158,10 +158,30 @@ describe("the process logger", () => {
   });
 });
 
+describe("Content Server retry lines (#70)", () => {
+  it("writes cs retry at warn and cs gave up at error with the event's fields", () => {
+    const { log, records } = capture();
+    const event = { attempt: 1, httpStatus: 503, retryable: true, path: "/ajax/search/L", libraryId: "L" };
+    log.contentServerRetry(event);
+    log.contentServerGaveUp({ attempt: 2, retryable: true, path: "/ajax/library-info" });
+    expect(records()).toEqual([
+      { ts: NOW.toISOString(), lvl: "warn", msg: "cs retry", pid: 4242, meta: event },
+      {
+        ts: NOW.toISOString(),
+        lvl: "error",
+        msg: "cs gave up",
+        pid: 4242,
+        meta: { attempt: 2, retryable: true, path: "/ajax/library-info" },
+      },
+    ]);
+  });
+});
+
 describeServerLogContract("JSON-lines adapter", () => {
   const { log, records } = capture();
   return {
     log,
+    now: NOW,
     ended: () =>
       records()
         .filter((r) => r["msg"] === "tool call")
