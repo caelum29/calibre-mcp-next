@@ -1,0 +1,21 @@
+docs/adr/0001-port-by-vertical-slices.md
+  s_08518d4185db08::t_aedf8dc4600e3c 12-14,21-23
+  s_08518d4185db08::t_acd8232e474f0f 24-25
+  s_08518d4185db08::t_989d082b831d1a 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ea8c4ae7bd5d25c4d4b83c9a21d46e833d8b033",
+  "prompts": {},
+  "sessions": {
+    "s_08518d4185db08": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "13623d6e-3ca8-4767-ac35-940c176a0dc8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
