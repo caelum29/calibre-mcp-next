@@ -8,6 +8,7 @@ import type { ExtractionError } from "../domain/extraction-error.js";
 import type { FtsMatches } from "../domain/full-text-matches.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { OffsetMap } from "../domain/normalise/offset-map.js";
+import type { DetectOptions } from "../domain/structure/chapters.js";
 import type { Result } from "../domain/result.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
 import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
@@ -179,6 +180,18 @@ export interface BookTextSource {
 
 /** DI token for {@link BookTextSource}. */
 export const BOOK_TEXT_SOURCE = Symbol("BookTextSource");
+
+/**
+ * The Outline sources inside a Format file (ADR-0004): a PDF's outline (bookmarks) or an EPUB's
+ * table of contents anchored in its Book text. Best effort: a Format without one, or one that
+ * cannot be read, gives none, and the chapter detector takes over.
+ */
+export interface OutlineSources {
+  read(file: FormatFile, text: string): Promise<DetectOptions>;
+}
+
+/** DI token for {@link OutlineSources}. */
+export const OUTLINE_SOURCES = Symbol("OutlineSources");
 
 /** Reduces a word to its stem, so inflections of one word compare equal. */
 export interface Stemmer {
