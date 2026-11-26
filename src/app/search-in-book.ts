@@ -1,0 +1,74 @@
+// Use-case: the Passages of one Book text that match a query (calibre-mcp #637). Calibre's
+// full-text search has no location below the Book, so this searches our own Book text from the
+// BookTextSource port; each Passage's offset is where calibre_read_book reads on from. A regex
+// goes through compileSafeRegex and runs on the RegexScanner port, under its time limit.
+// Domain + ports only.
+import type { BookPassages } from "../domain/book-passages.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
+import { findKeywords, findLiteral, MAX_MATCHES, passageAt, type PassageMode } from "../domain/passages.js";
+import { err, ok, type Result } from "../domain/result.js";
+import { compileSafeRegex, type InvalidPattern, type PatternTimeout } from "../domain/safe-regex.js";
+import type { BookTextError, BookTextSource, ContentServer, RegexScan, RegexScanner } from "./ports.js";
+
+export interface SearchInBookPorts {
+  server: ContentServer;
+  texts: BookTextSource;
+  scanner: RegexScanner;
+}
+
+export interface SearchInBookRequest {
+  /** Library ID or display name; omitted = the default one. */
+  library?: string | undefined;
+  id: number;
+  /** A Format to search; omitted = BookTextSource's choice. */
+  format?: string | undefined;
+  query: string;
+  mode: PassageMode;
+  /** Most Passages to give, in text order. */
+  limit: number;
+}
+
+export type SearchInBookError = BookTextError | LibraryNotFound | InvalidPattern | PatternTimeout;
+
+const NO_MATCH_HINT =
+  "No Passage matches. Try fewer words or keyword mode (the words close together, in any order), or calibre_search_full_text to find which Books mention it.";
+
+/** The first `limit` Passages of the Book text that match the query, with how many match in all. */
+export async function searchInBook(
+  ports: SearchInBookPorts,
+  request: SearchInBookRequest,
+): Promise<Result<BookPassages, SearchInBookError>> {
+  // A refused pattern needs no Book text: refuse it before a possible conversion.
+  const safeRegex = request.mode === "regex" ? compileSafeRegex(request.query) : undefined;
+  if (safeRegex && !safeRegex.ok) return safeRegex;
+  const info = await ports.server.libraryInfo();
+  if (!info.ok) return info;
+  const library = chooseLibrary(info.value, request.library);
+  if (!library.ok) return library;
+  const book = await ports.texts.bookText({ libraryId: library.value, bookId: request.id, format: request.format });
+  if (!book.ok) return book;
+  const { text, format } = book.value;
+  const found = safeRegex ? ports.scanner.scan(safeRegex.value, text, MAX_MATCHES) : textMatches(text, request);
+  if (!found.ok) return found;
+  const { matches, more } = found.value;
+  return ok({
+    libraryId: library.value,
+    bookId: request.id,
+    format,
+    query: request.query,
+    mode: request.mode,
+    total: matches.length,
+    more,
+    totalChars: text.length,
+    passages: matches.slice(0, request.limit).map((m) => passageAt(text, m)),
+    hint: matches.length === 0 ? NO_MATCH_HINT : null,
+  });
+}
+
+/** Literal or keyword matches, capped at MAX_MATCHES like the RegexScanner's. */
+function textMatches(text: string, { query, mode }: SearchInBookRequest): Result<RegexScan, InvalidPattern> {
+  const words = query.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return err({ code: "invalid_pattern", pattern: query, reason: "it has no words" });
+  const all = mode === "keyword" ? findKeywords(text, words) : findLiteral(text, query.trim());
+  return ok({ matches: all.slice(0, MAX_MATCHES), more: all.length > MAX_MATCHES });
+}

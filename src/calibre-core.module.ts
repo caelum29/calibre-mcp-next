@@ -12,6 +12,7 @@ import { findBinary } from "./adapters/find-binary.js";
 import { processLog } from "./adapters/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/snowball-stemmer.js";
+import { createVmRegexScanner } from "./adapters/vm-regex-scanner.js";
 import { createBookTextSource } from "./app/book-text.js";
 import {
   BOOK_TEXT_SOURCE,
@@ -31,6 +32,7 @@ import {
   type Settings,
   type TextCache,
   type TextExtractor,
+  REGEX_SCANNER,
 } from "./app/ports.js";
 
 @Module({
@@ -59,6 +61,7 @@ import {
     },
     { provide: STEMMER, useFactory: createSnowballStemmer },
     { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
+    { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
     // pdftohtml ships with poppler, beside pdftotext
     {
       provide: OUTLINE_SOURCES,
@@ -74,6 +77,7 @@ import {
     NONCE_SOURCE,
     DATA_DIR,
     BOOK_TEXT_SOURCE,
+    REGEX_SCANNER,
     OUTLINE_SOURCES,
   ],
 })

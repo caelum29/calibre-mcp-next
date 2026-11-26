@@ -3,10 +3,11 @@ import { Module } from "@nestjs/common";
 import { CalibreCoreModule } from "./calibre-core.module.js";
 import { toolProviders } from "./tools/registry.js";
 import { bookOutlineSourceProvider } from "./tools/get-book-outline.tool.js";
+import { searchInBookPortsProvider } from "./tools/search-in-book.tool.js";
 import { statusPortsProvider } from "./tools/status.tool.js";
 
 @Module({
   imports: [CalibreCoreModule],
-  providers: [statusPortsProvider, bookOutlineSourceProvider, ...toolProviders],
+  providers: [statusPortsProvider, searchInBookPortsProvider, bookOutlineSourceProvider, ...toolProviders],
 })
 export class ReadModule {}
