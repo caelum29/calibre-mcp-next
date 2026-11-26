@@ -1,0 +1,26 @@
+test/contracts/text-cache.contract.ts
+  s_cd7b3ac3d5324d::t_b43ddebf2f9d15 1-67
+test/fakes/in-memory-text-cache.test.ts
+  s_cd7b3ac3d5324d::t_dd931776a856fc 1-5
+test/adapters/data-dir.test.ts
+  s_cd7b3ac3d5324d::t_7fab1171f9047c 13-15,19-21,31-33
+  s_cd7b3ac3d5324d::t_20451096947965 1-12,16-18,22-30,34-46
+test/adapters/file-text-cache.test.ts
+  s_cd7b3ac3d5324d::t_8459ae7667bb9b 1-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e6b9b8bebedfc5c440b464f77aa26a281f62f1bd",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
