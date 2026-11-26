@@ -1,0 +1,19 @@
+src/domain/tool-call.ts
+  s_cd7b3ac3d5324d::t_81e9ec1e0f1b0f 125-133
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5fed161575280196e7c8225dacd6efb0aec093ce",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
