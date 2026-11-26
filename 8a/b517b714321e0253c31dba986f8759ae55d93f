@@ -1,0 +1,42 @@
+src/domain/log-record.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 1-131
+test/domain/log-record.property.test.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 1-29
+test/adapters/jsonl-log.test.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 1-158
+test/domain/log-record.test.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 1-123
+AGENTS.md
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 16-17,20-21,45-49
+src/adapters/jsonl-log.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 1-117
+test/e2e/stdio.test.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 7,10-12,60-78
+  s_cd7b3ac3d5324d::t_98b2585632efb9 79
+test/tools/internal-error.filter.test.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 1,3,12-18,21-32,34-44,49,55-57
+vitest.config.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 14
+test/architecture.test.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 41,82,87-88,90,154-156
+src/main.ts
+  s_cd7b3ac3d5324d::t_fd680e23f918f2 8,10-11
+.env.example
+  s_cd7b3ac3d5324d::t_102dd86ea5f2e0 19-21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8ab517b714321e0253c31dba986f8759ae55d93f",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
