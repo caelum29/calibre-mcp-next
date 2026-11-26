@@ -58,6 +58,7 @@ function describeError(error: GetBookError): string {
   }
 }
 
+/** `calibre_get_book`: every Field and Format of one Book, by id or uuid. */
 @Injectable()
 export class GetBookTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).

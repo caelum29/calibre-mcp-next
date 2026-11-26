@@ -6,7 +6,7 @@
 // IO lives in src/calibre/epub-toc.ts.
 
 import { resolveHref } from "../epub-package.js";
-import { markupTags, openTags, withoutTags, type MarkupTag } from "../markup-tags.js";
+import { markupTags, openTags, visibleText, withoutTags, type MarkupTag } from "../markup-tags.js";
 import type { ChapterSpan } from "./chapters.js";
 import { decodeEntities, findTitleLine, MAX_CHAPTERS, PART_TITLE, pickChapterLevel } from "./pdf-outline.js";
 
@@ -269,15 +269,13 @@ function foldWithMap(text: string): FoldedText {
   return { folded, map };
 }
 
-/** Visible body text of a spine document (head, scripts, styles and tags dropped). */
+// Elements whose content is never visible text.
+const HIDDEN: ReadonlySet<string> = new Set(["script", "style", "head"]);
+
+/** Visible body text of a spine document (head, scripts, styles, comments and tags dropped). */
 function bodyText(html: string): string {
-  const body = /<body\b[^>]*>([\s\S]*)/i.exec(html)?.[1] ?? html;
-  return decodeEntities(
-    body
-      .replaceAll(/<(script|style|head)\b[\s\S]*?<\/\1\s*>/gi, " ")
-      .replaceAll(/<!--[\s\S]*?-->/g, " ")
-      .replaceAll(/<[^>]*>/g, " "),
-  );
+  const body = markupTags(html).find((t) => t.name === "body" && !t.closing);
+  return decodeEntities(visibleText(body ? html.slice(body.end) : html, HIDDEN, " "));
 }
 
 // Probe = this many folded chars from a doc's start. Long enough that a chapter opening

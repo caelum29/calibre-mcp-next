@@ -6,6 +6,7 @@ import { bookOutlineSourceProvider } from "./tools/get-book-outline.tool.js";
 import { searchInBookPortsProvider } from "./tools/search-in-book.tool.js";
 import { statusPortsProvider } from "./tools/status.tool.js";
 
+/** The Read Slice: its tool providers and the ports their use-cases need (ADR-0019). */
 @Module({
   imports: [CalibreCoreModule],
   providers: [statusPortsProvider, searchInBookPortsProvider, bookOutlineSourceProvider, ...toolProviders],

@@ -58,6 +58,7 @@ function describeError(error: FindBooksError): string {
   }
 }
 
+/** `calibre_find_books`: a page of the Books a Calibre search expression matches in one Library. */
 @Injectable()
 export class FindBooksTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).

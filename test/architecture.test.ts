@@ -195,6 +195,86 @@ function splitParams(list: string): string[] {
   return out.filter((p) => p.length > 0);
 }
 
+// ── documentation ───────────────────────────────────────────────────────────────────
+
+// An optional shebang line, then a `//` line comment or a `/** */` block (#105).
+const FILE_HEADER = /^(?:#!.*\r?\n)?(?:\/\/|\/\*\*)/;
+
+/** Every src file opens with a comment saying what it is for (AGENTS.md, lint limits). */
+function headerViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) =>
+    FILE_HEADER.test(f.source)
+      ? []
+      : [
+          `${f.path}: no header comment. Start the file with a 1-3 line \`//\` comment: what it holds and why it exists.`,
+        ],
+  );
+}
+
+const EXPORTED_CLASS = /^export\s+(?:default\s+)?(?:abstract\s+)?class\s+(\w+)/gm;
+
+/** `before` without the decorators at its end (`@Injectable()`, `@Module({ … })`, `@Foo`). */
+function withoutTrailingDecorators(before: string): string {
+  let rest = before.trimEnd();
+  for (;;) {
+    let end = rest.length;
+    if (rest.endsWith(")")) end = openingParen(rest);
+    const name = /@[\w.]+$/.exec(rest.slice(0, end));
+    if (!name) return rest;
+    rest = rest.slice(0, name.index).trimEnd();
+  }
+}
+
+/** Offset of the `(` matching the `)` that ends `text`, or -1. */
+function openingParen(text: string): number {
+  let depth = 0;
+  for (let i = text.length - 1; i >= 0; i--) {
+    depth += text[i] === ")" ? 1 : text[i] === "(" ? -1 : 0;
+    if (depth === 0) return i;
+  }
+  return -1;
+}
+
+// The last comment is a `/** */` block: its body never holds `*/`, so the match is that comment alone.
+const ENDS_WITH_JSDOC = /\/\*\*(?:[^*]|\*(?!\/))*\*\/$/;
+
+/** Every exported class has a JSDoc block directly above it; decorators may sit between. */
+function classDocViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) =>
+    [...f.source.matchAll(EXPORTED_CLASS)].flatMap((m) => {
+      const above = withoutTrailingDecorators(f.source.slice(0, m.index));
+      const documented = ENDS_WITH_JSDOC.test(above);
+      return documented
+        ? []
+        : [
+            `${f.path}: exported class ${m[1]} has no JSDoc. Add a /** … */ comment right above it (above its decorators): what it is for.`,
+          ];
+    }),
+  );
+}
+
+// ── markup parsing ──────────────────────────────────────────────────────────────────
+
+// Forms that rescan to the end of the text from every unclosed tag (#22 review, #105). The
+// markup-dos test is the real guard; this ban points the next parser at the linear scanner.
+const BACKTRACKING_FORMS = [String.raw`[\s\S]*?`, "[^>]*>"];
+
+/** src/domain/ scans markup with markup-tags.ts, never with the backtracking tag regexes. */
+function backtrackingRegexViolations(files: readonly SourceFile[]): string[] {
+  return files
+    .filter((f) => f.path.startsWith("src/domain/") && f.path !== "src/domain/markup-tags.ts")
+    .flatMap((f) => {
+      const code = stripComments(f.source);
+      return BACKTRACKING_FORMS.flatMap((form) =>
+        code.includes(form)
+          ? [
+              `${f.path}: uses ${form}, which backtracks quadratically on unclosed tags. Scan markup with src/domain/markup-tags.ts (markupTags, withoutTags, visibleText), and add the parser to test/domain/structure/markup-dos.test.ts.`,
+            ]
+          : [],
+      );
+    });
+}
+
 describe("architecture", () => {
   const files = readSources();
 
@@ -220,6 +300,18 @@ describe("architecture", () => {
 
   it("every constructor parameter names its DI token", () => {
     expect(injectViolations(files)).toEqual([]);
+  });
+
+  it("every file starts with a header comment", () => {
+    expect(headerViolations(files)).toEqual([]);
+  });
+
+  it("every exported class has JSDoc", () => {
+    expect(classDocViolations(files)).toEqual([]);
+  });
+
+  it("the domain scans markup without backtracking regexes", () => {
+    expect(backtrackingRegexViolations(files)).toEqual([]);
   });
 });
 
@@ -324,5 +416,65 @@ describe("architecture detectors", () => {
     expect(
       stdoutViolations([file("src/a.ts", `listen(tap({ stdin: process.stdin, stdout: process.stdout }))`)]),
     ).toHaveLength(1);
+  });
+
+  it.each([
+    ["a line comment", "// What this holds.\nexport const a = 1;"],
+    ["a JSDoc block", "/** What this holds. */\nexport const a = 1;"],
+    ["a shebang, then a line comment", "#!/usr/bin/env node\n// Process entry.\nmain();"],
+    ["a CRLF shebang, then a line comment", "#!/usr/bin/env node\r\n// Process entry.\r\nmain();"],
+  ])("accepts a file that starts with %s", (_label, source) => {
+    expect(headerViolations([file("src/a.ts", source)])).toEqual([]);
+  });
+
+  it.each([
+    ["code", "export const a = 1;"],
+    ["a blank line", "\n// late header"],
+    ["a plain block comment", "/* not JSDoc */\nexport const a = 1;"],
+    ["a shebang and no comment", "#!/usr/bin/env node\nmain();"],
+  ])("flags a file that starts with %s", (_label, source) => {
+    expect(headerViolations([file("src/a.ts", source)])).toHaveLength(1);
+  });
+
+  it.each([
+    ["JSDoc", "/** Does a. */\nexport class A {}"],
+    ["JSDoc above a decorator", "/** Does a. */\n@Injectable()\nexport class A {}"],
+    [
+      "JSDoc above stacked, multi-line decorators",
+      "/** Does a. */\n@Catch()\n@Module({\n  providers: [f(x)],\n})\nexport class A {}",
+    ],
+    ["JSDoc above a bare decorator", "/** Does a. */\n@Sealed\nexport default class A {}"],
+    ["JSDoc that mentions `/*`", "/** Strips each /* block. */\nexport class A {}"],
+    ["no export", "class A {}"],
+  ])("accepts an exported class with %s", (_label, source) => {
+    expect(classDocViolations([file("src/a.ts", source)])).toEqual([]);
+  });
+
+  it.each([
+    ["no comment", "export class A {}"],
+    ["only a decorator", "@Injectable()\nexport class A {}"],
+    ["a line comment", "// Does a.\n@Injectable()\nexport class A {}"],
+    ["a plain block comment", "/* Does a. */\nexport abstract class A {}"],
+    ["JSDoc on the code above", "/** The b. */\nconst b = 1;\nexport class A {}"],
+    ["a plain block comment after JSDoc further up", "/** The b. */\nconst b = 1;\n/* Does a. */\nexport class A {}"],
+  ])("flags an exported class with %s", (_label, source) => {
+    expect(classDocViolations([file("src/a.ts", source)])).toEqual([
+      "src/a.ts: exported class A has no JSDoc. Add a /** … */ comment right above it (above its decorators): what it is for.",
+    ]);
+  });
+
+  it.each([
+    ["src/domain/structure/x.ts", String.raw`const re = /<!--[\s\S]*?-->/g;`],
+    ["src/domain/x.ts", String.raw`const re = /<item\b[^>]*>/g;`],
+  ])("flags %s using a backtracking tag regex", (path, source) => {
+    expect(backtrackingRegexViolations([file(path, source)])).toHaveLength(1);
+  });
+
+  it.each([
+    ["markup-tags itself", "src/domain/markup-tags.ts", String.raw`const re = /<!--[\s\S]*?-->/g;`],
+    ["a comment naming the form", "src/domain/x.ts", "// the old `<item\\b[^>]*>` rescanned"],
+    ["code outside the domain", "src/adapters/x.ts", String.raw`const re = /<[^>]*>/g;`],
+  ])("allows %s", (_label, path, source) => {
+    expect(backtrackingRegexViolations([file(path, source)])).toEqual([]);
   });
 });

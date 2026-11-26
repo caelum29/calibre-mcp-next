@@ -77,6 +77,7 @@ function describeError(error: ReadBookError): string {
   }
 }
 
+/** `calibre_read_book`: one window of a Book's text inside the Untrusted fence, with the next Cursor. */
 @Injectable()
 export class ReadBookTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).

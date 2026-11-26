@@ -73,6 +73,7 @@ function describeError(error: SearchFullTextError): string {
   }
 }
 
+/** `calibre_search_full_text`: Calibre's full-text search over one Library, snippets fenced. */
 @Injectable()
 export class SearchFullTextTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).

@@ -35,6 +35,7 @@ import {
   REGEX_SCANNER,
 } from "./app/ports.js";
 
+/** The ports every Slice shares, bound to their adapters; exports DI tokens only (ADR-0019). */
 @Module({
   providers: [
     { provide: RUNTIME_INFO, useValue: createNodeRuntime() },

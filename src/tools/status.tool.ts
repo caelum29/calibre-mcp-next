@@ -59,6 +59,7 @@ export const statusPortsProvider = {
   inject: [CONTENT_SERVER, SETTINGS, RUNTIME_INFO, SERVER_LOG],
 };
 
+/** `calibre_status`: Content Server reachability, its Libraries and this server's setup. */
 @Injectable()
 export class StatusTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).

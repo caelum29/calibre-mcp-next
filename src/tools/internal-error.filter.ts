@@ -7,6 +7,7 @@ import { McpExecutionContext, type McpContextType } from "@nestjs/mcp";
 import { toolError } from "./result.js";
 import type { ToolResult } from "./types.js";
 
+/** Turns a throw that escapes a tool handler into an `[internal]` result; a throw here is a bug. */
 @Catch()
 export class InternalErrorFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): ToolResult {
