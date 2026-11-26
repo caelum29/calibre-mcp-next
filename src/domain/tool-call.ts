@@ -33,36 +33,34 @@ const ARG_ARRAY_MAX = 10;
 const ERROR_TEXT_MAX = 300;
 // Ids identify things without saying anything about them, so they are safe verbatim.
 const ID_KEY = /^(?:ids?|library|.*_ids?|.*Ids?)$/;
-// Closed-set values (`fts`, `meta`) look like this; free text rarely does, and metadata keys never pass.
-const ENUM_LIKE = /^[a-z][\d_a-z]{0,31}$/;
 // What a write tool sets on a Book: its text never reaches the log, however short (ADR-0020 change 3).
 const METADATA_KEYS = new Set(["title", "authors", "tags", "comments", "series", "publisher"]);
 
+const NO_ENUMS: ReadonlySet<string> = new Set();
+
 /**
- * Content-free view of tool arguments: ids, numbers, booleans and enum-like values verbatim, the
- * top-level `query` verbatim up to 512 characters, every other string (and every metadata value)
- * as its length. Arrays keep their first 10 items, nested objects shrink to their key names.
+ * Content-free view of tool arguments: ids, numbers, booleans and the values of `enumKeys` (the
+ * parameters the tool declares as closed sets) verbatim, the top-level `query` verbatim up to 512
+ * characters, every other string (and every metadata value) as its length. Arrays keep their first
+ * 10 items, nested objects shrink to their key names.
  */
-export function summarizeArgs(args: unknown): JsonObject | undefined {
+export function summarizeArgs(args: unknown, enumKeys: ReadonlySet<string> = NO_ENUMS): JsonObject | undefined {
   if (!isFields(args)) return undefined;
   const out: JsonObject = {};
   for (const [k, v] of Object.entries(args)) {
     if (v === undefined) continue;
-    out[k] = k === "query" && typeof v === "string" && v.length <= QUERY_ARG_MAX ? v : summarizeValue(k, v);
+    const keep = ID_KEY.test(k) || (enumKeys.has(k) && !METADATA_KEYS.has(k));
+    out[k] = k === "query" && typeof v === "string" && v.length <= QUERY_ARG_MAX ? v : summarizeValue(v, keep);
   }
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
-function summarizeValue(key: string, v: JsonValue): JsonValue {
-  if (typeof v === "string") return keepsString(key, v) ? v : `[text, ${v.length} chars]`;
-  if (Array.isArray(v)) return capArray(v, ARG_ARRAY_MAX, (x) => (isNested(x) ? "{…}" : summarizeValue(key, x)));
+// `keep`: the key is an id or a declared enum, so its strings say nothing about a Book.
+function summarizeValue(v: JsonValue, keep: boolean): JsonValue {
+  if (typeof v === "string") return keep ? v : `[text, ${v.length} chars]`;
+  if (Array.isArray(v)) return capArray(v, ARG_ARRAY_MAX, (x) => (isNested(x) ? "{…}" : summarizeValue(x, keep)));
   if (v !== null && typeof v === "object") return { keys: Object.keys(v) };
   return v;
-}
-
-function keepsString(key: string, v: string): boolean {
-  if (ID_KEY.test(key)) return true;
-  return !METADATA_KEYS.has(key) && ENUM_LIKE.test(v);
 }
 
 /** What a tool's return value tells the line: its sizes, whether it failed and why, and which Library and Books. */
