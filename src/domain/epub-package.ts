@@ -3,8 +3,18 @@
 
 /** Resolve `META-INF/container.xml` to the OPF path. */
 export function parseContainerRootfile(xml: string): string | null {
-  const m = /<rootfile[^>]*full-path="([^"]+)"/.exec(xml);
-  return m?.[1] ?? null;
+  // either quote: real container.xml files use both
+  const m = /<rootfile[^>]*full-path=(?:"([^"]+)"|'([^']+)')/.exec(xml);
+  return m?.[1] ?? m?.[2] ?? null;
+}
+
+/** Percent-decoded, or as written when the escape is malformed (a real file must not throw). */
+function safeDecode(href: string): string {
+  try {
+    return decodeURIComponent(href);
+  } catch {
+    return href;
+  }
 }
 
 /**
@@ -17,7 +27,7 @@ export function parseOpfSpine(opfXml: string, opfPath: string): string[] {
     const tag = item[0];
     const id = /\bid="([^"]+)"/.exec(tag)?.[1];
     const href = /\bhref="([^"]+)"/.exec(tag)?.[1];
-    if (id && href) hrefById.set(id, decodeURIComponent(href));
+    if (id && href) hrefById.set(id, safeDecode(href));
   }
   const opfDir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/")) : "";
   const spine: string[] = [];

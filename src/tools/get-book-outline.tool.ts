@@ -28,10 +28,12 @@ import { CoercedInt, limitParam } from "./coerce.js";
 import { toolError, toolOk } from "./result.js";
 import type { ToolResult } from "./types.js";
 
-// Deeper levels are sub-sub-sections few readers navigate by; two keep a large Book's Outline
-// inside the ADR-0010 result budget.
+// Deeper levels are sub-sub-sections few readers navigate by; the section cap below keeps even a
+// huge outline inside the ADR-0010 result budget.
 const MAX_LEVEL = 4;
 const DEFAULT_LEVEL = 2;
+// About 70 characters a line, in both channels: 150 lines stay near the 8K-token budget.
+const MAX_SECTIONS = 150;
 
 const getBookOutlineInput = z.object({
   id: CoercedInt().describe("The Book's id, as calibre_find_books gives it (42)."),
@@ -55,6 +57,10 @@ const getBookOutlineOutput = z.object({
   source: z.enum(["pdf-outline", "epub-toc", "chapters"]).nullable(),
   totalChars: z.number().int(),
   frontMatterEnd: z.number().int(),
+  totalSections: z
+    .number()
+    .int()
+    .describe("Sections in the whole Outline; more than listed when maxLevel or the cap cut it."),
   sections: z.array(
     z.object({
       title: z.string(),
@@ -112,7 +118,7 @@ export class GetBookOutlineTool {
   async getBookOutline(input: z.infer<typeof getBookOutlineInput>): Promise<ToolResult> {
     const outline = await this.outlines.outline(input);
     if (!outline.ok) return toolError(outline.error.code, describeError(outline.error));
-    const view = limitOutline(outline.value, input.maxLevel);
+    const view = limitOutline(outline.value, { maxLevel: input.maxLevel, maxSections: MAX_SECTIONS });
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
     return toolOk(formatOutline(view, untrustedFence(this.nonces.nonce())), view);
   }

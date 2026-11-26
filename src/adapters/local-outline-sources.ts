@@ -19,8 +19,6 @@ import { parsePdfOutlineXml } from "../domain/structure/pdf-outline.js";
 import { openZip } from "./zip-entries.js";
 import { runConverter } from "./run-converter.js";
 
-export { findBinary } from "./find-binary.js";
-
 /** Where pdftohtml is and how long it may take. */
 export interface LocalOutlineSourcesOptions {
   /** Path of pdftohtml; undefined when poppler is not installed. */
@@ -31,6 +29,8 @@ export interface LocalOutlineSourcesOptions {
 
 // One spine document or TOC file of an EPUB never comes near this; a bigger one is not read.
 const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
+// All spine documents of one EPUB together; a real book's XHTML is a few megabytes.
+const MAX_SPINE_BYTES = 128 * 1024 * 1024;
 
 /** The EPUB's table of contents with its spine documents anchored in `text`, or none. */
 function epubToc(bytes: Uint8Array, text: string): DetectOptions {
@@ -57,9 +57,14 @@ function spineDocs(
   read: (name: string) => string | undefined,
   { opf, opfPath }: { opf: string; opfPath: string },
 ): SpineHtml[] {
-  return parseOpfSpine(opf, opfPath).flatMap((href) => {
-    const html = /\.(?:x?html?|xml)$/i.test(href) ? read(href) : undefined;
-    return html === undefined ? [] : [{ href, html }];
+  // each document once, and all of them within one budget: a spine can repeat a small zip entry
+  // that inflates to the per-entry cap thousands of times
+  let budget = MAX_SPINE_BYTES;
+  return [...new Set(parseOpfSpine(opf, opfPath))].flatMap((href) => {
+    const html = budget > 0 && /\.(?:x?html?|xml)$/i.test(href) ? read(href) : undefined;
+    if (html === undefined) return [];
+    budget -= html.length;
+    return [{ href, html }];
   });
 }
 

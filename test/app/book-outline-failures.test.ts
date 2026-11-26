@@ -1,5 +1,5 @@
-// getBookOutline when a call it depends on fails (#22): an unreachable Content Server, and a
-// download of the Format that times out after the Book text came from the cache.
+// getBookOutline when a call it depends on fails (#22): an unreachable Content Server. A failed
+// Format download is not a failure: book-outline-fallback.test.ts.
 import { describe, expect, it } from "vitest";
 import { getBookOutline } from "../../src/app/book-outline.js";
 import type { ContentServerError } from "../../src/domain/content-server-error.js";
@@ -27,13 +27,5 @@ describe("getBookOutline failures", () => {
     const unreachable: ContentServerError = { code: "unreachable", retryable: true, url };
     p.server.failWith(unreachable);
     expect(await getBookOutline(p, { id: 7 })).toEqual({ ok: false, error: unreachable });
-  });
-
-  it("passes on a download that times out, without reading an outline", async () => {
-    const p = ports();
-    const timeout: ContentServerError = { code: "timeout", retryable: true, url, attempts: 3 };
-    p.server.failDownloadWith(timeout);
-    expect(await getBookOutline(p, { id: 7 })).toEqual({ ok: false, error: timeout });
-    expect(p.sources.reads).toEqual([]);
   });
 });

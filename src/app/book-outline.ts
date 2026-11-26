@@ -42,8 +42,7 @@ export async function getBookOutline(
   const text = await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format });
   if (!text.ok) return text;
   const sources = await outlineSources(ports, { libraryId, bookId: request.id }, text.value);
-  if (!sources.ok) return sources;
-  const outline = buildOutline(text.value.text, sources.value);
+  const outline = buildOutline(text.value.text, sources);
   return ok({
     libraryId,
     bookId: request.id,
@@ -58,9 +57,10 @@ async function outlineSources(
   ports: BookOutlinePorts,
   book: { libraryId: string; bookId: number },
   text: BookText,
-): Promise<Result<DetectOptions, BookOutlineError>> {
-  if (!OUTLINE_FORMATS.has(text.format)) return ok({});
+): Promise<DetectOptions> {
+  if (!OUTLINE_FORMATS.has(text.format)) return {};
   const file = await ports.server.formatFile(book.libraryId, book.bookId, text.format);
-  if (!file.ok) return file;
-  return ok(await ports.sources.read({ format: text.format, bytes: file.value }, text.text));
+  // best effort, like the sources themselves: without the file the chapter detector still works
+  if (!file.ok) return {};
+  return ports.sources.read({ format: text.format, bytes: file.value }, text.text);
 }
