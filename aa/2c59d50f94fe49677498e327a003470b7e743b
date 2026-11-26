@@ -1,0 +1,24 @@
+.claude/skills/nestjs-mcp/SKILL.md
+  s_b32c39877a07b1::t_1058467d5053bb 95
+  s_b32c39877a07b1::t_4c72890edf930e 113
+  s_b32c39877a07b1::t_a5e9d09bbaef4f 54
+  s_b32c39877a07b1::t_5827e8dcf045d1 1-53,55-94,96-112,114-121
+AGENTS.md
+  s_b32c39877a07b1::t_f2865d18f8e039 128-129,139-141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "aa2c59d50f94fe49677498e327a003470b7e743b",
+  "prompts": {},
+  "sessions": {
+    "s_b32c39877a07b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27a5fa8c-d178-4eda-9127-788c196d31ac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
