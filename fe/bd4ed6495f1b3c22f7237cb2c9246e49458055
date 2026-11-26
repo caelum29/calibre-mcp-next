@@ -1,0 +1,28 @@
+test/fakes/recording.ts
+  s_3be49cff207a04::t_879b98e9726b09 5-7,16-20,23-26,64,73-80,83,85-86
+  s_3be49cff207a04::t_941958afeb4d51 21-22
+docs/adr/0015-content-server-tests-replay-recorded-responses.md
+  s_3be49cff207a04::t_879b98e9726b09 18-20
+test/test-library-doc.test.ts
+  s_3be49cff207a04::t_879b98e9726b09 114
+.oxfmtrc.json
+  s_3be49cff207a04::t_065d56cd7990bc 4
+test/fakes/replay-server.ts
+  s_3be49cff207a04::t_879b98e9726b09 66-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "febd4ed6495f1b3c22f7237cb2c9246e49458055",
+  "prompts": {},
+  "sessions": {
+    "s_3be49cff207a04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1255f7ce-af63-4536-bfbf-5be2e38503f1",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
