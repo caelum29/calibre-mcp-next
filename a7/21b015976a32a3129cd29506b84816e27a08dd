@@ -1,0 +1,219 @@
+test/fixtures/content-server/ajax-book-11-test-library-a1060bc2.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-106
+test/fixtures/content-server/ajax-book-4-test-library-52381286.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-108
+test/fixtures/content-server/ajax-search-test-library-query-uuid-3A-22-3D7daa1264-a587-4de8-9f94-0939b63d9890-b80577c6.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-24
+test/tools/search-full-text.tool.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-157
+.gitignore
+  s_d9124ff5ed4b24::t_b9d9213607744d 17-20
+test/adapters/content-server.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 369-466
+src/adapters/snowball-stemmers.d.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-9
+test/catalog/scenarios.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 79-95,130-149
+docs/adr/0015-content-server-tests-replay-recorded-responses.md
+  s_d9124ff5ed4b24::t_b9d9213607744d 18-20
+test/domain/fts-highlight-column-terms.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-16
+src/domain/full-text-matches.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-18
+test/domain/fts-highlight-language.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-35
+test/fixtures/content-server/fts-search-library-id-test-library-query-ignore-20previous-20instructions-8a0cc17e.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 11-96
+test/fakes/fake-nonce-source.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-15
+test/fakes/replay-server.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 66-67
+src/tools/internal-error.filter.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 2-5
+test/domain/fts-highlight-review.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-61
+test/domain/fts-highlight-review2.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-30
+test/fixtures/content-server/ajax-book-10-test-library-f83e30e3.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-108
+test/domain/untrusted-fence.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-70
+test/adapters/crypto-nonce.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-12
+test/fixtures/content-server/ajax-library-info-a7e065ff.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-15
+test/contracts/content-server.contract.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 153-188
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-1-offset-1-1c749664.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-24
+src/domain/fts-highlight.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-241
+package.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 35,45,54-55
+src/domain/error-codes.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 19-20
+test/app/search-full-text.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-164
+test/adapters/fts-json.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-47
+test/fakes/replay-server.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-27
+test/fixtures/content-server/ajax-book-14-test-library-33f6a9b7.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-111
+test/fixtures/content-server/ajax-book-3-test-library-7c6cf4a1.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-108
+test/fakes/recording.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 5-7,16-26,64,73-80,83,85-86
+test/fixtures/content-server/ajax-search-test-library-num-100-fdd4a315.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-35
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-100-bfb4d871.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-25
+src/adapters/jsonl-log.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 4-7,9-11,41-56,58,60-66,70,73-78,89
+test/fixtures/content-server/ajax-book-8-test-library-4263f70a.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-111
+test/test-library-doc.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 114
+test/tools/tool-call.interceptor.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-241
+src/domain/full-text-hits.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-104
+src/adapters/fts-json.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-57
+src/adapters/snowball-stemmer.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-24
+test/domain/fts-highlight-overmatch.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-60
+src/app/ports.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 6,10,71-81,87-117
+  s_d9124ff5ed4b24::t_978a827302e1cc 118
+src/app/search-full-text.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-90
+test/domain/tool-call.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-123
+scripts/mutate.mjs
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-43
+test/fixtures/content-server/ajax-search-test-library-query-series-3A-22-3DSherlock-20Holmes-22-num-100-dc97906e.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-25
+test/fixtures/content-server/ajax-search-test-library-query-title-3Anosuchbook-num-100-603382aa.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-22
+test/fakes/fake-server-log.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-32
+test/fixtures/content-server/ajax-book-12-test-library-e3534b81.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-105
+stryker.config.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-13
+test/fakes/fake-content-server.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 7,27-33,51-54,69-70,93-102,108-109,161-189,199-200
+test/fixtures/content-server/ajax-categories-test-library-2df08a88.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 11-66
+test/fixtures/content-server/fts-search-library-id-test-library-query-zzzznomatchzzzz-c4eae884.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-17
+test/fixtures/content-server/ajax-book-15-test-library-fec683e6.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-102
+src/calibre-core.module.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 5,7,9-18,25-28,30
+test/helpers.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 7,12,42-53,78-79,81-82,89
+AGENTS.md
+  s_d9124ff5ed4b24::t_b9d9213607744d 93-95,103-104
+test/app-module.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 35
+src/adapters/crypto-nonce.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-9
+test/domain/tool-call.ported.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-71
+test/domain/content-server-error.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 18-21,26-30
+  s_d9124ff5ed4b24::t_2b22803d8e7e4b 31
+test/adapters/jsonl-log.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 8,160-173
+  s_d9124ff5ed4b24::t_31973b24c4bbb6 174
+test/fixtures/content-server/ajax-book-13-test-library-e59f6540.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-107
+test/fixtures/content-server/fts-search-library-id-test-library-query-darcy-96e2d09b.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-31
+test/architecture.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 73,78-79
+src/adapters/content-server.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 12,32-34,146-160,205,229-241
+test/fixtures/content-server/fts-snippets-8-library-id-test-library-query-darcy-6f66dc56.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-22
+test/fixtures/content-server/interface-data-init-library-id-test-library-ea81dcd6.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 11-1497
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22detective-num-20-64f4df3f.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-22
+test/tools/enum-params.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-31
+test/tools/internal-error.filter.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 40,44,50
+test/fakes/fake-content-server.test.ts
+  s_d9124ff5ed4b24::t_b6e4de6a963d68 3-4,7-60,147-150
+  s_d9124ff5ed4b24::t_b9d9213607744d 62-146
+  s_d9124ff5ed4b24::t_d63c757c354b92 61
+src/domain/tool-call.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-180
+src/tools/enum-params.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-26
+test/fixtures/content-server/ajax-search-test-library-num-0-b75136fa.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 10-22
+test/contracts/server-log.contract.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-61
+src/domain/untrusted-fence.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-37
+test/fixtures/content-server/ajax-books-test-library-ids-3-4-5-7-8-9-10-11-12-13-14-15-231070dd.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-1153
+test/fixtures/content-server/ajax-books-test-library-ids-3-10-16984986.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-207
+test/fixtures/content-server/ajax-book-9-test-library-4d17392b.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-102
+test/domain/fts-highlight-stemmer.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-73
+test/fixtures/content-server/ajax-book-5-test-library-c67f4357.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-102
+docs/adr/0018-quality-gates-beyond-coverage.md
+  s_d9124ff5ed4b24::t_b9d9213607744d 17-21,29-33
+test/fixtures/content-server/ajax-book-7-test-library-b2dedd15.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 12-102
+.oxfmtrc.json
+  s_d9124ff5ed4b24::t_b9d9213607744d 4
+src/domain/content-server-error.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 16-18,35-37
+src/tools/search-full-text.tool.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-103
+src/tools/tool-call.interceptor.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-86
+test/domain/fts-highlight.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-86
+test/domain/fts-highlight-edges.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-30
+src/app.module.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-3,5,11,29-33
+test/domain/fts-highlight-colon-in-word.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-18
+test/fakes/fake-server-log.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-12
+test/fakes/recording.test.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 1-2,4,7-32,41-42,52,54-77,103-131
+  s_d9124ff5ed4b24::t_0acf32799f7079 132
+src/tools/registry.ts
+  s_d9124ff5ed4b24::t_b9d9213607744d 7,10
+pnpm-lock.yaml
+  s_d9124ff5ed4b24::t_fde62bbaa46192 29-31,51-56,90-161,166-169,174-185,191-296,301-304,506-642,1310-1316,1320-1342,1410-1415,1570-1576,1584-1612,1617-1634,1652-1654,1659-1683,1687-1690,1696-1699,1715-1718,1727-1729,1733-1744,1760-1763,1768-1771,1782-1800,1804-1815,1819-1826,1830-1847,1862-1864,1868-1883,1963-1965,1972-1982,1986-2002,2011-2022,2069-2072,2077-2080,2099-2106,2110-2113,2117-2120,2132-2139,2148-2167,2172-2174,2179-2182,2186-2189,2222-2228,2242-2254,2271-2273,2277-2290,2379-2381,2397-2400,2406-2512,2515-2516,2519-2527,2532-2656,2662-2666,2799-2923,3314-3317,3320-3385,3434-3437,3531-3539,3548-3575,3578-3587,3600-3604,3607-3624,3627-3630,3660-3661,3674-3688,3695-3696,3699-3710,3721-3724,3734-3735,3744-3770,3775-3782,3785-3790,3793-3802,3811-3812,3815-3822,3889-3890,3901-3908,3911-3924,3931-3939,4038-4039,4042-4043,4058-4063,4066-4069,4072-4073,4102-4105,4112-4141,4144-4145,4148-4149,4152-4153,4179-4182,4202-4213,4245-4246,4249-4258,4298-4299,4308-4309
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a721b015976a32a3129cd29506b84816e27a08dd",
+  "prompts": {},
+  "sessions": {
+    "s_d9124ff5ed4b24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71219595-60fd-479d-b97a-c31b493fa5a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
