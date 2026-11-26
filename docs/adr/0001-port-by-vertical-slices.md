@@ -9,13 +9,20 @@ The old server's main problem is its core architecture, not its tool surface: th
 (search, reading a book, figures, annotations) live in large tool modules with no use-case behind
 them, which is why tools grew `mode`/`scope`/`target` parameters. So the rewrite builds use-cases in
 `src/app/` first and keeps tools as thin adapters over them, and it ports in three slices, each usable
-on its own: **Read** (libraries, find books, book details, read a book with a Cursor, search inside a
-book via Calibre full-text search, no Index of ours), then **Write** ([ADR-0002](0002-writes-over-content-server-http.md),
+on its own: **Read** (libraries, find books, book details, Calibre full-text search over the Library,
+read a book with a Cursor, search inside a Book over our own Book text, no Index of ours), then
+**Write** ([ADR-0002](0002-writes-over-content-server-http.md),
 [ADR-0003](0003-confirm-destructive-writes-with-the-human.md)), then **Semantic search**
 ([ADR-0005](0005-port-semantic-search-behind-the-eval-gate.md)). Bundles, figures, duplicates and
 metadata enrichment come after the three slices; so do widgets, except the cover board and the book
 card, which come with search in the Read slice ([ADR-0012](0012-widgets-resolve-handles-not-caches.md)). Artem keeps the old server in use until the
 Semantic slice lands.
+
+The Read slice has two text searches, split by scope. Calibre full-text search answers which Books in
+a Library match, with their ids and snippets; it has no location below the Book (`GLOSSARY.md`).
+Search inside one Book runs over the Book text this server extracts ([ADR-0004](0004-extract-book-text-locally.md)),
+so each Passage carries an offset into the same text `calibre_read_book` returns, and it works on a
+Library whose Calibre full-text index is off or unfinished.
 
 ## What is ported, rewritten or dropped
 
