@@ -1,0 +1,23 @@
+test/hooks/pre-commit.test.ts
+  s_d9124ff5ed4b24::t_9215b19b89853f 1-165
+test/hooks/hooks-path.test.ts
+  s_d9124ff5ed4b24::t_9215b19b89853f 1-39
+test/hooks/temp-repo.ts
+  s_d9124ff5ed4b24::t_9215b19b89853f 1-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2b7f0844c71e22f5ce45a3301257b57e0f8e7c87",
+  "prompts": {},
+  "sessions": {
+    "s_d9124ff5ed4b24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71219595-60fd-479d-b97a-c31b493fa5a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
