@@ -58,25 +58,26 @@ export function repairSnippets(query: string, snippets: string[], how: SnippetRe
 
 /** Keep valid highlights, unmark bad ones, re-highlight the query in the unmarked stretches. */
 function repairOne(snippet: string, repair: Repair): string {
-  const spans = [...snippet.matchAll(repair.span)].filter((m) => m[1]);
+  // Each non-empty highlight with its inner text (group 1).
+  const spans = [...snippet.matchAll(repair.span)].flatMap((m) => (m[1] ? [{ m, inner: m[1] }] : []));
   // No highlight → never inject one; all valid → Calibre got it right.
-  if (spans.every((m) => spanIsValid(m[1] ?? "", repair))) return snippet;
+  if (spans.every(({ inner }) => spanIsValid(inner, repair))) return snippet;
   let out = "";
   let plain = "";
   // Where an unmarked span's edges sit in `plain`: Calibre's markers stood at a word boundary,
   // so `>>foo<<>>bogus<<foo` must not re-match as one word `bogusfoo`.
   let cuts: number[] = [];
   let cursor = 0;
-  for (const m of spans) {
+  for (const { m, inner } of spans) {
     plain += snippet.slice(cursor, m.index);
     cursor = m.index + m[0].length;
-    if (spanIsValid(m[1] ?? "", repair)) {
+    if (spanIsValid(inner, repair)) {
       out += highlight(plain, repair, cuts) + m[0];
       plain = "";
       cuts = [];
     } else {
       cuts.push(plain.length);
-      plain += m[1];
+      plain += inner;
       cuts.push(plain.length);
     }
   }
@@ -128,10 +129,10 @@ interface Word {
 }
 
 // Split words that straddle a cut (an unmarked span's edge) into separate words.
-function splitAt(matches: RegExpMatchArray[], cuts: number[]): Word[] {
+function splitAt(matches: RegExpExecArray[], cuts: number[]): Word[] {
   const out: Word[] = [];
   for (const m of matches) {
-    const start = m.index ?? 0;
+    const start = m.index;
     let from = start;
     const to = from + m[0].length;
     for (const c of cuts) {
@@ -151,10 +152,12 @@ function splitAt(matches: RegExpMatchArray[], cuts: number[]): Word[] {
 function parseQuery(query: string): QueryUnit[] {
   const tokens = query.replaceAll(/,\s*\d+\s*\)/g, ")").match(QUERY_TOKEN) ?? [];
   const units: QueryUnit[] = [];
-  for (let i = 0; i < tokens.length; i++) {
-    const token = tokens[i] ?? "";
+  // Tokens up to this index belong to a NOT operand and are skipped.
+  let skipThrough = -1;
+  for (const [i, token] of tokens.entries()) {
+    if (i <= skipThrough) continue;
     if (token === "NOT") {
-      i = operandEnd(tokens, i + 1);
+      skipThrough = operandEnd(tokens, i + 1);
       continue;
     }
     if (token === "(" || token === ")" || OPERATORS.has(token)) continue;
