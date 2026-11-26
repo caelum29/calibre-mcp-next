@@ -70,7 +70,7 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   },
   tools: {
     layers: ["domain", "app", "tools"],
-    packages: /^(?:zod|@nestjs\/common|@nestjs\/mcp)$/,
+    packages: /^(?:zod|rxjs|@nestjs\/common|@nestjs\/mcp)$/,
     fix: "tools/ are Nest providers with @Tool methods over app/ use-cases: inject ports by their token (@Inject(TOKEN)); adapters are bound in src/app.module.ts.",
   },
   adapters: {
