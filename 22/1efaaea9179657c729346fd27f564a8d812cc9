@@ -1,0 +1,19 @@
+.claude/settings.json
+  s_841c004a68ef33::t_f72e613e576474 14-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "221efaaea9179657c729346fd27f564a8d812cc9",
+  "prompts": {},
+  "sessions": {
+    "s_841c004a68ef33": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "911b48bb-74ef-4123-bad9-e88a3be9e9b6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
