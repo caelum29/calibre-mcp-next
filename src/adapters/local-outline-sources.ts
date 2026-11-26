@@ -16,7 +16,7 @@ import {
   type SpineHtml,
 } from "../domain/structure/epub-toc.js";
 import { parsePdfOutlineXml } from "../domain/structure/pdf-outline.js";
-import { openZip } from "./zip-entries.js";
+import { openZip, type ZipReader } from "./zip-entries.js";
 import { runConverter } from "./run-converter.js";
 
 /** Where pdftohtml is and how long it may take. */
@@ -25,15 +25,17 @@ export interface LocalOutlineSourcesOptions {
   pdftohtml: string | undefined;
   /** Per run; default 20 s (the outline is global, so one page is converted). */
   timeoutMs?: number;
+  /** Inflated bytes of all spine documents of one EPUB together; default 128 MB. */
+  spineBudgetBytes?: number;
 }
 
 // One spine document or TOC file of an EPUB never comes near this; a bigger one is not read.
 const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
 // All spine documents of one EPUB together; a real book's XHTML is a few megabytes.
-const MAX_SPINE_BYTES = 128 * 1024 * 1024;
+const DEFAULT_SPINE_BYTES = 128 * 1024 * 1024;
 
 /** The EPUB's table of contents with its spine documents anchored in `text`, or none. */
-function epubToc(bytes: Uint8Array, text: string): DetectOptions {
+function epubToc(bytes: Uint8Array, text: string, spineBudget: number): DetectOptions {
   const zip = openZip(bytes, MAX_ENTRY_BYTES);
   if (!zip) return {};
   const read = (name: string | undefined): string | undefined => (name ? zip(name)?.toString("utf8") : undefined);
@@ -49,22 +51,27 @@ function epubToc(bytes: Uint8Array, text: string): DetectOptions {
     ncx !== undefined && refs.ncx ? parseNcxToc(ncx, refs.ncx) : [],
   );
   if (entries.length === 0) return {};
-  return { epubToc: { entries, anchors: anchorSpineDocs(text, spineDocs(read, { opf, opfPath })) } };
+  return { epubToc: { entries, anchors: anchorSpineDocs(text, spineDocs(zip, { opf, opfPath }, spineBudget)) } };
 }
 
-/** The spine's (X)HTML documents, in reading order. */
-function spineDocs(
-  read: (name: string) => string | undefined,
-  { opf, opfPath }: { opf: string; opfPath: string },
-): SpineHtml[] {
-  // each document once, and all of them within one budget: a spine can repeat a small zip entry
-  // that inflates to the per-entry cap thousands of times
-  let budget = MAX_SPINE_BYTES;
+/**
+ * The spine's (X)HTML documents, in reading order, each read once and all within `budget`
+ * inflated bytes: a spine can repeat a small zip entry that inflates to the per-entry cap. Each
+ * read gets the budget left as its cap, so the total never overshoots it, and the first document
+ * that does not fit ends the read.
+ */
+function spineDocs(zip: ZipReader, { opf, opfPath }: { opf: string; opfPath: string }, budget: number): SpineHtml[] {
+  let left = budget;
   return [...new Set(parseOpfSpine(opf, opfPath))].flatMap((href) => {
-    const html = budget > 0 && /\.(?:x?html?|xml)$/i.test(href) ? read(href) : undefined;
-    if (html === undefined) return [];
-    budget -= html.length;
-    return [{ href, html }];
+    if (left <= 0 || !/\.(?:x?html?|xml)$/i.test(href)) return [];
+    const bytes = zip(href, left);
+    if (bytes === undefined) {
+      // the budget, not the per-entry cap, may have refused it: stop, so the anchors stay a prefix
+      if (left < MAX_ENTRY_BYTES) left = 0;
+      return [];
+    }
+    left -= bytes.length;
+    return [{ href, html: bytes.toString("utf8") }];
   });
 }
 
@@ -94,7 +101,7 @@ export function createLocalOutlineSources(options: LocalOutlineSourcesOptions): 
 
   return {
     async read(file: FormatFile, text: string) {
-      if (file.format === "epub") return epubToc(file.bytes, text);
+      if (file.format === "epub") return epubToc(file.bytes, text, options.spineBudgetBytes ?? DEFAULT_SPINE_BYTES);
       if (file.format === "pdf" && options.pdftohtml) return pdfOutline(options.pdftohtml, file.bytes);
       return {};
     },

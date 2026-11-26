@@ -32,7 +32,7 @@ describe("markup parsers on 200 KB of unclosed tags", () => {
     ["parseNavToc, <nav> never closed", () => parseNavToc(repeat("<nav>"), "nav.xhtml"), []],
     ["parseNcxToc, <navLabel> never closed", () => parseNcxToc(`<navMap>${repeat("<navLabel>x")}`, "toc.ncx"), []],
   ] as const)("%s: finishes fast with nothing parsed", (_label, call, empty) => {
-    const [result, ms] = timed(call);
+    const [result, ms] = timed<unknown>(call);
     expect([result, ms < 200]).toEqual([empty, true]);
   });
 });

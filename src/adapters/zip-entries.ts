@@ -15,8 +15,8 @@ interface Entry {
   localOffset: number;
 }
 
-/** Reads one entry's bytes; undefined when it is missing, too big or damaged. */
-export type ZipReader = (name: string) => Buffer | undefined;
+/** Reads one entry's bytes, at most `maxBytes` inflated; undefined when it is missing, too big or damaged. */
+export type ZipReader = (name: string, maxBytes?: number) => Buffer | undefined;
 
 function directory(buf: Buffer): Map<string, Entry> | undefined {
   const from = Math.max(0, buf.length - MAX_TAIL);
@@ -65,8 +65,8 @@ export function openZip(bytes: Uint8Array, maxEntryBytes: number): ZipReader | u
   const buf = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const entries = buf.length >= 22 ? directory(buf) : undefined;
   if (!entries) return undefined;
-  return (name) => {
+  return (name, maxBytes = maxEntryBytes) => {
     const entry = entries.get(name);
-    return entry && entryBytes(buf, entry, maxEntryBytes);
+    return entry && entryBytes(buf, entry, Math.min(maxBytes, maxEntryBytes));
   };
 }

@@ -3,6 +3,7 @@
 // RU/UK books. Pure and SDK-free: the XML comes from poppler's `pdftohtml -xml` (see
 // src/calibre/pdf-outline.ts); pages map to char offsets via the text's `\f` page breaks.
 
+import { markupTags, withoutTags } from "../markup-tags.js";
 import { scanPageStarts } from "../page-offsets.js";
 import type { ChapterSpan } from "./chapters.js";
 import { isFrontMatterTitle, normalizeTitle as norm } from "./front-matter-titles.js";
@@ -44,23 +45,31 @@ export function decodeEntities(s: string): string {
 export function parsePdfOutlineXml(xml: string): OutlineEntry[] {
   const out: OutlineEntry[] = [];
   let depth = 0;
-  const TOKEN = /<outline\b[^>]*?(\/?)>|<\/outline\s*>|<item\b([^>]*)>([\s\S]*?)<\/item\s*>/g;
-  for (const m of xml.matchAll(TOKEN)) {
-    const tok = m[0];
-    if (tok.startsWith("</")) {
-      depth = Math.max(0, depth - 1);
-    } else if (tok.startsWith("<outline")) {
-      if (m[1] !== "/") depth++; // <outline/> is an empty subtree
-    } else if (depth > 0) {
-      const pageAttr = /\bpage\s*=\s*"(\d+)"/.exec(m[2] ?? "");
-      const page = pageAttr ? Number(pageAttr[1]) : null;
-      const title = decodeEntities((m[3] ?? "").replaceAll(/<[^>]*>/g, ""))
-        .replaceAll(/\s+/g, " ")
-        .trim();
-      if (title) out.push({ title, page: page !== null && page >= 1 ? page : null, level: depth });
+  // the open <item> whose title runs to the next </item>; a new <item> replaces an unclosed one
+  let item: { attrs: string; bodyStart: number } | null = null;
+  // linear tag scan (markup-tags.ts): a hostile outline must not stall the server
+  for (const tag of markupTags(xml)) {
+    if (tag.name === "outline") {
+      if (tag.closing) depth = Math.max(0, depth - 1);
+      else if (!tag.attrs.trimEnd().endsWith("/")) depth++; // <outline/> is an empty subtree
+    } else if (tag.name === "item" && !tag.closing) {
+      item = { attrs: tag.attrs, bodyStart: tag.end };
+    } else if (tag.name === "item" && item) {
+      const entry = outlineEntry(item.attrs, xml.slice(item.bodyStart, tag.start), depth);
+      if (entry) out.push(entry);
+      item = null;
     }
   }
   return out;
+}
+
+/** One `<item page="N">title</item>` at `depth`; null outside an outline or without a title. */
+function outlineEntry(attrs: string, body: string, depth: number): OutlineEntry | null {
+  if (depth === 0) return null;
+  const pageAttr = /\bpage\s*=\s*"(\d+)"/.exec(attrs);
+  const page = pageAttr ? Number(pageAttr[1]) : null;
+  const title = decodeEntities(withoutTags(body, "")).replaceAll(/\s+/g, " ").trim();
+  return title ? { title, page: page !== null && page >= 1 ? page : null, level: depth } : null;
 }
 
 // A chapter list denser than this is not a chapter list: flat outlines that bookmark every

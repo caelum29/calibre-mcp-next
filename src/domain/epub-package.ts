@@ -1,10 +1,13 @@
-// EPUB package paths: container.xml → OPF → spine, and zip-internal href resolution. Ported from
+// EPUB package paths: container.xml → OPF → spine, and zip-internal href resolution, scanned in
+// linear time (markup-tags.ts). Ported from
 // calibre-mcp src/domain/figures/epub.ts (only these three functions; figures are not ported yet).
+import { markupTags, openTags } from "./markup-tags.js";
 
 /** Resolve `META-INF/container.xml` to the OPF path. */
 export function parseContainerRootfile(xml: string): string | null {
+  const rootfile = openTags(markupTags(xml), "rootfile")[0];
   // either quote: real container.xml files use both
-  const m = /<rootfile[^>]*full-path=(?:"([^"]+)"|'([^']+)')/.exec(xml);
+  const m = rootfile && /\bfull-path=(?:"([^"]+)"|'([^']+)')/.exec(rootfile.attrs);
   return m?.[1] ?? m?.[2] ?? null;
 }
 
@@ -22,17 +25,17 @@ function safeDecode(href: string): string {
  * resolved relative to the OPF's own directory (zip-internal, posix).
  */
 export function parseOpfSpine(opfXml: string, opfPath: string): string[] {
+  const tags = markupTags(opfXml);
   const hrefById = new Map<string, string>();
-  for (const item of opfXml.matchAll(/<item\b[^>]*>/g)) {
-    const tag = item[0];
-    const id = /\bid="([^"]+)"/.exec(tag)?.[1];
-    const href = /\bhref="([^"]+)"/.exec(tag)?.[1];
+  for (const item of openTags(tags, "item")) {
+    const id = /\bid="([^"]+)"/.exec(item.attrs)?.[1];
+    const href = /\bhref="([^"]+)"/.exec(item.attrs)?.[1];
     if (id && href) hrefById.set(id, safeDecode(href));
   }
   const opfDir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/")) : "";
   const spine: string[] = [];
-  for (const ref of opfXml.matchAll(/<itemref\b[^>]*\bidref="([^"]+)"[^>]*>/g)) {
-    const href = hrefById.get(ref[1] ?? "");
+  for (const ref of openTags(tags, "itemref")) {
+    const href = hrefById.get(/\bidref="([^"]+)"/.exec(ref.attrs)?.[1] ?? "");
     if (href) spine.push(resolveHref(opfDir, href));
   }
   return spine;

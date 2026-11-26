@@ -6,6 +6,7 @@
 // IO lives in src/calibre/epub-toc.ts.
 
 import { resolveHref } from "../epub-package.js";
+import { markupTags, openTags, withoutTags, type MarkupTag } from "../markup-tags.js";
 import type { ChapterSpan } from "./chapters.js";
 import { decodeEntities, findTitleLine, MAX_CHAPTERS, PART_TITLE, pickChapterLevel } from "./pdf-outline.js";
 
@@ -53,10 +54,10 @@ const attr = (tag: string, name: string): string | undefined =>
 /** Locate the TOC documents in the OPF manifest (nav by `properties="nav"`, NCX by spine `toc` or media type). */
 export function parseOpfTocRefs(opfXml: string, opfPath: string): OpfTocRefs {
   const opfDir = opfPath.includes("/") ? opfPath.slice(0, opfPath.lastIndexOf("/")) : "";
-  const ncxId = attr(/<spine\b[^>]*>/i.exec(opfXml)?.[0] ?? "", "toc");
+  const tags = markupTags(opfXml);
+  const ncxId = attr(openTags(tags, "spine")[0]?.attrs ?? "", "toc");
   const refs: OpfTocRefs = {};
-  for (const m of opfXml.matchAll(/<item\b[^>]*>/gi)) {
-    const tag = m[0];
+  for (const { attrs: tag } of openTags(tags, "item")) {
     const href = attr(tag, "href");
     if (!href) continue;
     const resolved = resolveHref(opfDir, safeDecode(href));
@@ -93,10 +94,7 @@ function splitHref(raw: string, tocDir: string): HrefTarget | null {
   return target;
 }
 
-const cleanTitle = (html: string): string =>
-  decodeEntities(html.replaceAll(/<[^>]*>/g, " "))
-    .replaceAll(/\s+/g, " ")
-    .trim();
+const cleanTitle = (html: string): string => decodeEntities(withoutTags(html, " ")).replaceAll(/\s+/g, " ").trim();
 
 const dirOf = (p: string): string => (p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "");
 
@@ -105,23 +103,47 @@ const dirOf = (p: string): string => (p.includes("/") ? p.slice(0, p.lastIndexOf
  * nesting depth. Tolerant: no toc nav, junk, or truncated markup yields what could be read.
  */
 export function parseNavToc(xhtml: string, navPath: string): TocEntry[] {
+  const tags = markupTags(xhtml);
   // The toc nav, not the landmarks/page-list navs that share the document.
-  const navs = [...xhtml.matchAll(/<nav\b([^>]*)>([\s\S]*?)<\/nav\s*>/gi)];
-  const toc = navs.find((m) => /\btype\s*=\s*["'][^"']*\btoc\b/i.test(m[1] ?? "")) ?? navs[0];
+  const navs = elements(tags, "nav");
+  const toc = navs.find((n) => /\btype\s*=\s*["'][^"']*\btoc\b/i.test(n.attrs)) ?? navs[0];
   if (!toc) return [];
   const dir = dirOf(navPath);
   const out: TocEntry[] = [];
   let depth = 0;
-  const TOKEN = /<ol\b[^>]*>|<\/ol\s*>|<a\b([^>]*)>([\s\S]*?)<\/a\s*>/gi;
-  for (const m of (toc[2] ?? "").matchAll(TOKEN)) {
-    const tok = m[0].toLowerCase();
-    if (tok.startsWith("</ol")) depth = Math.max(0, depth - 1);
-    else if (tok.startsWith("<ol")) depth++;
-    else {
-      const href = attr(m[1] ?? "", "href");
-      const title = cleanTitle(m[2] ?? "");
+  let anchor: { attrs: string; bodyStart: number } | null = null;
+  for (const tag of tags) {
+    if (tag.start < toc.bodyStart || tag.end > toc.bodyEnd) continue;
+    if (tag.name === "ol") depth = tag.closing ? Math.max(0, depth - 1) : depth + 1;
+    else if (tag.name === "a" && !tag.closing) anchor = { attrs: tag.attrs, bodyStart: tag.end };
+    else if (tag.name === "a" && anchor) {
+      const href = attr(anchor.attrs, "href");
+      const title = cleanTitle(xhtml.slice(anchor.bodyStart, tag.start));
       const target = href ? splitHref(href, dir) : null;
       if (title && target) out.push({ title, level: Math.max(1, depth), ...target });
+      anchor = null;
+    }
+  }
+  return out;
+}
+
+/** An element's opening attributes and the span of its body, between its open and close tags. */
+interface Element {
+  attrs: string;
+  bodyStart: number;
+  bodyEnd: number;
+}
+
+/** Every closed `<name …>…</name>` element, outermost-first by start; nesting is not tracked. */
+function elements(tags: readonly MarkupTag[], name: string): Element[] {
+  const out: Element[] = [];
+  let open: MarkupTag | null = null;
+  for (const tag of tags) {
+    if (tag.name !== name) continue;
+    if (!tag.closing) open ??= tag;
+    else if (open) {
+      out.push({ attrs: open.attrs, bodyStart: open.end, bodyEnd: tag.start });
+      open = null;
     }
   }
   return out;
@@ -129,7 +151,8 @@ export function parseNavToc(xhtml: string, navPath: string): TocEntry[] {
 
 /** Cleaned `<text>` of an NCX `<navLabel>` body. */
 function ncxLabelTitle(labelHtml: string): string {
-  return cleanTitle(/<text\b[^>]*>([\s\S]*?)<\/text\s*>/i.exec(labelHtml)?.[1] ?? "");
+  const [text] = elements(markupTags(labelHtml), "text");
+  return cleanTitle(text ? labelHtml.slice(text.bodyStart, text.bodyEnd) : "");
 }
 
 /** Resolved target of an NCX `<content src>` tag's attributes, or null when absent/external. */
@@ -143,32 +166,56 @@ function ncxTarget(contentAttrs: string, dir: string): HrefTarget | null {
  * Tolerant like {@link parseNavToc}.
  */
 export function parseNcxToc(xml: string, ncxPath: string): TocEntry[] {
-  const map = /<navMap\b[^>]*>([\s\S]*?)(?:<\/navMap\s*>|$)/i.exec(xml)?.[1];
-  if (!map) return [];
-  const dir = dirOf(ncxPath);
-  const out: TocEntry[] = [];
-  let depth = 0;
-  // A navPoint's own label + content precede its children, so open-tag order is document order.
-  let pending: { level: number; title?: string } | null = null;
-  const flush = () => (pending = null);
-  const TOKEN = /<navPoint\b[^>]*>|<\/navPoint\s*>|<navLabel\b[^>]*>([\s\S]*?)<\/navLabel\s*>|<content\b([^>]*)>/gi;
-  for (const m of map.matchAll(TOKEN)) {
-    const tok = m[0].toLowerCase();
-    if (tok.startsWith("</navpoint")) {
-      depth = Math.max(0, depth - 1);
-      flush();
-    } else if (tok.startsWith("<navpoint")) {
-      depth++;
-      pending = { level: depth };
-    } else if (tok.startsWith("<navlabel")) {
-      if (pending && pending.title === undefined) pending.title = ncxLabelTitle(m[1] ?? "");
-    } else if (pending?.title) {
-      const target = ncxTarget(m[2] ?? "", dir);
-      if (target) out.push({ title: pending.title, level: pending.level, ...target });
-      flush();
-    }
+  const tags = markupTags(xml);
+  // the navMap's body, to its close or (truncated file) to the end
+  const mapOpen = openTags(tags, "navmap")[0];
+  if (!mapOpen) return [];
+  const mapClose = tags.find((t) => t.name === "navmap" && t.closing && t.start >= mapOpen.end);
+  const mapEnd = mapClose?.start ?? xml.length;
+  const walk: NcxWalk = { xml, dir: dirOf(ncxPath), out: [], depth: 0, pending: null, label: null };
+  for (const tag of tags) {
+    if (tag.start >= mapOpen.end && tag.end <= mapEnd) ncxStep(walk, tag);
   }
-  return out;
+  return walk.out;
+}
+
+/** Where an NCX walk stands: depth, the navPoint waiting for its content, an open label. */
+interface NcxWalk {
+  xml: string;
+  dir: string;
+  out: TocEntry[];
+  depth: number;
+  // A navPoint's own label + content precede its children, so open-tag order is document order.
+  pending: { level: number; title?: string } | null;
+  /** Body start of the open <navLabel>. */
+  label: number | null;
+}
+
+/** One tag of the navMap. */
+function ncxStep(walk: NcxWalk, tag: MarkupTag): void {
+  if (tag.name === "navpoint") {
+    walk.depth = tag.closing ? Math.max(0, walk.depth - 1) : walk.depth + 1;
+    walk.pending = tag.closing ? null : { level: walk.depth };
+  } else if (tag.name === "navlabel") {
+    ncxLabel(walk, tag);
+  } else if (tag.name === "content" && !tag.closing && walk.pending?.title) {
+    const target = ncxTarget(tag.attrs, walk.dir);
+    if (target) walk.out.push({ title: walk.pending.title, level: walk.pending.level, ...target });
+    walk.pending = null;
+  }
+}
+
+/** A <navLabel> opens or closes; the first label of a navPoint is its title. */
+function ncxLabel(walk: NcxWalk, tag: MarkupTag): void {
+  if (!tag.closing) {
+    walk.label = tag.end;
+    return;
+  }
+  if (walk.label === null) return;
+  if (walk.pending && walk.pending.title === undefined) {
+    walk.pending.title = ncxLabelTitle(walk.xml.slice(walk.label, tag.start));
+  }
+  walk.label = null;
 }
 
 /** Prefer the EPUB 3 nav; fall back to the NCX when the nav is absent or yields nothing. */
