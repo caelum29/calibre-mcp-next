@@ -1,0 +1,20 @@
+test/adapters/local-text-extractor-format.test.ts
+  s_cd7b3ac3d5324d::t_98cc8549e8f9a0 1-14,16-34,39-40
+  s_cd7b3ac3d5324d::t_a1da1bef371013 15,35-38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "77150b7c0424b79edc8001562813035d4302daa4",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
