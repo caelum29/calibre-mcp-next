@@ -27,6 +27,12 @@ const reader = (over: Partial<ListedTool> = {}): ListedTool =>
     ...over,
   });
 
+/** An input schema with one documented integer parameter named `name`. */
+const oneParam = (name: string) => ({
+  type: "object" as const,
+  properties: { [name]: { type: "integer", description: "The Book." } },
+});
+
 const rules = (tools: ListedTool[]) =>
   lintCatalog(tools).map((v) => `${v.rule} ${v.tools.join("+")} ${v.field ?? ""}`.trim());
 
@@ -43,11 +49,7 @@ describe("catalog lint", () => {
   });
 
   it("fails a Book id named `id` in one tool and `bookId` in another, naming both tools", () => {
-    const param = (name: string) => ({
-      type: "object" as const,
-      properties: { [name]: { type: "integer", description: "The Book." } },
-    });
-    const found = lintCatalog([aTool({ inputSchema: param("id") }), reader({ inputSchema: param("bookId") })]);
+    const found = lintCatalog([aTool({ inputSchema: oneParam("id") }), reader({ inputSchema: oneParam("bookId") })]);
     expect(found).toEqual([
       {
         rule: "one-name-per-concept",
