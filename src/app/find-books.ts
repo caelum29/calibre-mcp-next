@@ -3,7 +3,7 @@
 // A Cursor continues the search it came from and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { FoundBooks, InvalidCursor } from "../domain/found-books.js";
-import { chooseLibrary, type UnknownLibrary } from "../domain/library-choice.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
 import { err, ok, type Result } from "../domain/result.js";
 import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/search-cursor.js";
 import type { ContentServer } from "./ports.js";
@@ -22,7 +22,7 @@ export interface FindBooksRequest {
   cursor?: string | undefined;
 }
 
-export type FindBooksError = ContentServerError | UnknownLibrary | InvalidCursor;
+export type FindBooksError = ContentServerError | LibraryNotFound | InvalidCursor;
 
 /** The cursor's position, checked against the query the call repeats; none without a cursor. */
 function positionOf(request: FindBooksRequest): Result<SearchPosition | undefined, InvalidCursor> {

@@ -8,12 +8,12 @@ import { findBooks, type FindBooksError } from "../app/find-books.js";
 import { CONTENT_SERVER, type ContentServer } from "../app/ports.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
 import { describeInvalidCursor, formatFoundBooks } from "../domain/found-books.js";
-import { describeUnknownLibrary } from "../domain/library-choice.js";
+import { describeLibraryNotFound } from "../domain/library-choice.js";
 import { limitParam } from "./coerce.js";
 import { toolError, toolOk } from "./result.js";
 import type { ToolResult } from "./types.js";
 
-const MAX_LIMIT = 100;
+const MAX_LIMIT = 50;
 const DEFAULT_LIMIT = 20;
 
 const findBooksInput = z.object({
@@ -41,14 +41,15 @@ const findBooksOutput = z.object({
   libraryId: z.string(),
   query: z.string(),
   total: z.number().int(),
+  offset: z.number().int(),
   books: z.array(z.object({ id: z.number().int(), title: z.string(), authors: z.array(z.string()) })),
   nextCursor: z.string().nullable(),
 });
 
 function describeError(error: FindBooksError): string {
   switch (error.code) {
-    case "unknown_library":
-      return describeUnknownLibrary(error);
+    case "library_not_found":
+      return describeLibraryNotFound(error);
     case "invalid_cursor":
       return describeInvalidCursor(error);
     default:
@@ -81,7 +82,6 @@ export class FindBooksTool {
   async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
     const found = await findBooks({ server: this.server }, input);
     if (!found.ok) return toolError(found.error.code, describeError(found.error));
-    const { offset: _offset, ...structured } = found.value;
-    return toolOk(formatFoundBooks(found.value, input.limit), structured);
+    return toolOk(formatFoundBooks(found.value, input.limit), found.value);
   }
 }

@@ -11,7 +11,7 @@ import type { ContentServerError } from "../domain/content-server-error.js";
 import type { JsonObject } from "../domain/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../domain/library.js";
 import { err, ok, type Result } from "../domain/result.js";
-import type { SearchPage } from "../domain/search.js";
+import type { PageRequest, SearchPage } from "../domain/search.js";
 import { basicHeader, createDigestSession, parseChallenge, type Credentials, type DigestSession } from "./http-auth.js";
 
 interface Answer {
@@ -37,6 +37,8 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
   const base = settings.serverUrl.replace(/\/+$/, "");
   const credentials = credentialsOf(settings);
   let scheme: AuthScheme = "none";
+  /** A 200 whose body does not have the shape this adapter reads. */
+  const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status: 200 });
   let digest: DigestSession | undefined;
 
   const authHeader = (target: string): string | undefined => {
@@ -134,24 +136,20 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       const res = await getJson("/ajax/library-info");
       if (!res.ok) return res;
       const info = parseLibraryInfo(res.value.json, res.value.headers, scheme);
-      return info ? ok(info) : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return info ? ok(info) : unreadable();
     },
     async ftsEnabled(libraryId) {
       const res = await getJson(`/interface-data/init?library_id=${encodeURIComponent(libraryId)}`);
       if (!res.ok) return res;
       const enabled = isRecord(res.value.json) ? res.value.json["fts_enabled"] : undefined;
-      return typeof enabled === "boolean"
-        ? ok(enabled)
-        : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return typeof enabled === "boolean" ? ok(enabled) : unreadable();
     },
     async bookCount(libraryId) {
       // A search with zero results is the lightest call that reports the Library's total.
       const res = await getJson(`/ajax/search/${encodeURIComponent(libraryId)}?num=0`);
       if (!res.ok) return res;
       const total = isRecord(res.value.json) ? res.value.json["total_num"] : undefined;
-      return typeof total === "number" && Number.isInteger(total) && total >= 0
-        ? ok(total)
-        : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
     async search(libraryId, query, page) {
       const outcome = await get(searchTarget(libraryId, query, page));
@@ -164,14 +162,14 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
       const parsed = parseSearchPage(res.value.json);
-      return parsed ? ok(parsed) : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return parsed ? ok(parsed) : unreadable();
     },
     async bookSummaries(libraryId, ids) {
       if (ids.length === 0) return ok([]);
       const res = await getJson(`/ajax/books/${encodeURIComponent(libraryId)}?ids=${ids.join(",")}`);
       if (!res.ok) return res;
       const parsed = parseBookSummaries(res.value.json, ids);
-      return parsed ? ok(parsed) : err({ code: "bad_response", retryable: false, url: base, status: 200 });
+      return parsed ? ok(parsed) : unreadable();
     },
   };
 }
@@ -197,7 +195,7 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookSummary[
  * `/ajax/search/<library>?query=…&num=…&offset=…`. The expression is percent-encoded as it is,
  * never rewritten; an empty one and a zero offset are left out, as Calibre's own client does.
  */
-function searchTarget(libraryId: string, query: string, page: { offset: number; limit: number }): string {
+function searchTarget(libraryId: string, query: string, page: PageRequest): string {
   const params = [
     ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),
     `num=${page.limit}`,

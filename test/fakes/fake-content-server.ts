@@ -5,6 +5,7 @@ import type { ContentServer } from "../../src/app/ports.js";
 import type { Book } from "../../src/domain/book.js";
 import type { ContentServerError } from "../../src/domain/content-server-error.js";
 import type { LibraryInfo } from "../../src/domain/library.js";
+import type { PageRequest } from "../../src/domain/search.js";
 import { err, ok } from "../../src/domain/result.js";
 import { aLibraryInfo } from "./builders.js";
 
@@ -27,11 +28,9 @@ export interface FakeContentServerOptions {
 }
 
 /** One `search` call as the fake received it, for tests that check what reached the port. */
-export interface SearchCall {
+export interface SearchCall extends PageRequest {
   libraryId: string;
   query: string;
-  offset: number;
-  limit: number;
 }
 
 export class FakeContentServer implements ContentServer {
@@ -102,7 +101,7 @@ export class FakeContentServer implements ContentServer {
     return Promise.resolve(ok(this.#counts.get(libraryId) ?? 0));
   }
 
-  search(libraryId: string, query: string, page: { offset: number; limit: number }) {
+  search(libraryId: string, query: string, page: PageRequest) {
     this.searches.push({ libraryId, query, ...page });
     const failure = this.#failure ?? this.#searchFailure;
     if (failure) return Promise.resolve(err(failure));

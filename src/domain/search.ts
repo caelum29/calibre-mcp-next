@@ -5,3 +5,9 @@ export interface SearchPage {
   total: number;
   bookIds: number[];
 }
+
+/** Which page of a search to fetch: skip `offset` matches, return at most `limit` ids. */
+export interface PageRequest {
+  offset: number;
+  limit: number;
+}

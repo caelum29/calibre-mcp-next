@@ -17,6 +17,6 @@ export type ErrorCode =
   /** Calibre could not parse the search expression (HTTP 400 from a search). Fix the expression. */
   | "invalid_query"
   /** The call names a Library the Content Server does not serve, or none when there is no default. */
-  | "unknown_library"
+  | "library_not_found"
   /** A cursor this server did not issue, or one that continues a different search. */
   | "invalid_cursor";

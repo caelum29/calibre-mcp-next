@@ -5,7 +5,7 @@ import type { BookSummary } from "../domain/book.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { Result } from "../domain/result.js";
-import type { SearchPage } from "../domain/search.js";
+import type { PageRequest, SearchPage } from "../domain/search.js";
 
 /** Facts about the running server process. */
 export interface RuntimeInfo {
@@ -61,11 +61,7 @@ export interface ContentServer {
    * order (by title), plus the total. The expression goes to Calibre unchanged; an empty one
    * matches every Book.
    */
-  search(
-    libraryId: string,
-    query: string,
-    page: { offset: number; limit: number },
-  ): Promise<Result<SearchPage, ContentServerError>>;
+  search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>>;
   /** Title and authors of the Books with these ids, in the order given; an id no Book has is left out. */
   bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummary[], ContentServerError>>;
 }

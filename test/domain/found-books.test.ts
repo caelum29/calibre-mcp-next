@@ -15,7 +15,7 @@ const page = (over: Partial<FoundBooks> = {}): FoundBooks => ({
 describe("formatFoundBooks", () => {
   it("says the last page is the last", () => {
     expect(formatFoundBooks(page(), 20)).toBe(
-      "Showing 1 of 1 Book matching tags:python in Library My_Books (1–1):\n" +
+      "Showing 1 of 1 Book matching tags:python in Library My_Books (offset 0, Books 1–1):\n" +
         "- Book 1: Fluent Python — Luciano Ramalho\n" +
         "This is the last page.",
     );
@@ -23,12 +23,14 @@ describe("formatFoundBooks", () => {
 
   it("numbers a later page from its offset", () => {
     const text = formatFoundBooks(page({ total: 45, offset: 40, books: [{ id: 9, title: "T", authors: ["A"] }] }), 20);
-    expect(text.split("\n")[0]).toBe("Showing 1 of 45 Books matching tags:python in Library My_Books (41–41):");
+    expect(text.split("\n")[0]).toBe(
+      "Showing 1 of 45 Books matching tags:python in Library My_Books (offset 40, Books 41–41):",
+    );
   });
 
   it("tells a cursor past the end to start again, as Books may have gone since", () => {
     expect(formatFoundBooks(page({ total: 12, offset: 20, books: [] }), 20)).toBe(
-      "No Books from position 21 on: 12 Books matching tags:python in Library My_Books in all. Search again without a cursor.",
+      "No Books from offset 20 on: 12 Books matching tags:python in Library My_Books in all. Search again without a cursor.",
     );
   });
 
@@ -42,6 +44,6 @@ describe("formatFoundBooks", () => {
     const line = formatFoundBooks(page({ books: [{ id: 3, title: "x".repeat(5000), authors: ["A"] }] }), 20)
       .split("\n")
       .find((l) => l.startsWith("- Book 3"));
-    expect(line).toBe(`- Book 3: ${"x".repeat(199)}… — A`);
+    expect(line).toBe(`- Book 3: ${"x".repeat(149)}… — A`);
   });
 });
