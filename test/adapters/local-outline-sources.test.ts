@@ -11,6 +11,7 @@ import { buildEpub, type EpubOptions } from "../fixtures/books/epub.js";
 import { buildPdf } from "../fixtures/books/pdf.js";
 import { truncateHalf } from "../fixtures/books/bytes.js";
 import { chapters } from "../fixtures/books/text.js";
+import { unzip } from "../fixtures/books/zip.js";
 
 const PDFTOHTML = findBinary(process.env, "pdftohtml");
 const bin = mkdtempSync(join(tmpdir(), "outline-bin-"));
@@ -94,5 +95,20 @@ describe("PDF outline", () => {
       const sources = createLocalOutlineSources({ pdftohtml: PDFTOHTML });
       expect(await sources.read({ format: "pdf", bytes: new Uint8Array(await buildPdf()) }, "")).toEqual({});
     });
+  });
+});
+
+/** The chapter documents of a default EPUB, by zip name, with their inflated bytes. */
+const chapterDocs = (id: string) =>
+  unzip(buildEpub({ id, toc: "nav" })).filter((e) => /^OEBPS\/.*ch.*\.xhtml$/.test(e.name));
+
+describe("EPUB spine budget", () => {
+  it("anchors only the spine documents that fit the budget, counted in inflated bytes", async () => {
+    const [first, second] = chapterDocs("budget");
+    const budget = (first?.data.length ?? 0) + (second?.data.length ?? 0) - 1;
+    const sources = createLocalOutlineSources({ pdftohtml: undefined, spineBudgetBytes: budget });
+    const bytes = new Uint8Array(buildEpub({ id: "budget", toc: "nav" }));
+    const { epubToc } = await sources.read({ format: "epub", bytes }, epubText("budget"));
+    expect(epubToc?.anchors.map((a) => a.href)).toEqual([first?.name]);
   });
 });
