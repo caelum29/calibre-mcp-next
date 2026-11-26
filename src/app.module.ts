@@ -2,13 +2,16 @@
 // and configures the MCP server. Slice modules bind adapters to the ports' DI tokens (ADR-0019); the
 // Write module joins here only when writes are enabled.
 import { Module, type INestApplicationContext } from "@nestjs/common";
-import type { StdioStreams } from "./adapters/wire-tap.js";
+import { tapStdio, type StdioStreams } from "./adapters/wire-tap.js";
+import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports.js";
+import { createWireWatcher } from "./domain/wire-frames.js";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";
 import { createNodeRuntime } from "./adapters/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
 import { ReadModule } from "./read.module.js";
 import { InternalErrorFilter } from "./tools/internal-error.filter.js";
+import { RegistryToolSchemas } from "./tools/registry-tool-schemas.js";
 import { ToolCallInterceptor } from "./tools/tool-call.interceptor.js";
 
 const runtime = createNodeRuntime();
@@ -31,6 +34,8 @@ const runtime = createNodeRuntime();
     { provide: APP_FILTER, useClass: InternalErrorFilter },
     // Inside the filter: it logs a throw with its duration and rethrows for the filter to answer.
     { provide: APP_INTERCEPTOR, useClass: ToolCallInterceptor },
+    // Next to McpModule, whose registry holds the tool schemas; the interceptor and the wire tap read them.
+    { provide: TOOL_SCHEMAS, useClass: RegistryToolSchemas },
   ],
 })
 export class AppModule {}
@@ -39,6 +44,8 @@ export class AppModule {}
  * Wrap the stdio streams in the wire tap (#72), as main.ts serves them and connectStdio({ tap }) tests
  * them: the SDK's own rejections reach the Server log.
  */
-export function tappedStdio(_app: INestApplicationContext, streams: StdioStreams): StdioStreams {
-  return streams;
+export function tappedStdio(app: INestApplicationContext, streams: StdioStreams): StdioStreams {
+  const schemas = app.get<ToolSchemas>(TOOL_SCHEMAS);
+  const watcher = createWireWatcher(app.get<ServerLog>(SERVER_LOG), (tool) => schemas.enumKeys(tool));
+  return tapStdio(streams, watcher);
 }

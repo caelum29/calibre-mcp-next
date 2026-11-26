@@ -148,10 +148,15 @@ function sliceViolations(files: readonly SourceFile[]): string[] {
   });
 }
 
+// main.ts hands process.stdout to McpStdioServer through the wire tap (#72): the one place the
+// stream is passed on, not written to. Only that exact hand-over is exempt; the e2e test parses stdout.
+const STDIO_HAND_OVER = "{ stdin: process.stdin, stdout: process.stdout }";
+const withoutStdioHandOver = (source: string): string => source.replaceAll(STDIO_HAND_OVER, "");
+
 /** stdout is the JSON-RPC stream on stdio: one stray write corrupts it. */
 function stdoutViolations(files: readonly SourceFile[]): string[] {
   return files.flatMap((f) =>
-    /\bprocess\.stdout\b/.test(stripComments(f.source))
+    /\bprocess\.stdout\b/.test(withoutStdioHandOver(stripComments(f.source)))
       ? [
           `${f.path}: writes to process.stdout. Log with Nest's new Logger(context): src/adapters/jsonl-log.ts writes it to stderr.`,
         ]
@@ -309,5 +314,11 @@ describe("architecture detectors", () => {
   it("flags stdout writes but not comments about them", () => {
     expect(stdoutViolations([file("src/a.ts", `process.stdout.write("x");`)])).toHaveLength(1);
     expect(stdoutViolations([file("src/a.ts", `// never process.stdout here`)])).toEqual([]);
+    expect(
+      stdoutViolations([file("src/main.ts", `listen(tap({ stdin: process.stdin, stdout: process.stdout }))`)]),
+    ).toEqual([]);
+    expect(
+      stdoutViolations([file("src/main.ts", `listen({ stdin, stdout: process.stdout }); process.stdout.write("x")`)]),
+    ).toHaveLength(1);
   });
 });

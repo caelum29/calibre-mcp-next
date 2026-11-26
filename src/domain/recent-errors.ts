@@ -3,6 +3,7 @@
 // the first failure". Pure: the log adapter feeds it, the status reads it.
 import type { RetryCounts } from "./content-server-retry.js";
 import { isServerFault, type ToolCallRecord } from "./tool-call.js";
+import type { ResultRejected } from "./wire-frames.js";
 
 /** Groups kept: enough for a session's distinct faults, small enough to read in a status. */
 export const RECENT_ERRORS_MAX = 20;
@@ -64,4 +65,16 @@ export function faultOf(
   const library = record.args?.["library"];
   const libraryId = record.libraryId ?? (typeof library === "string" ? library : null);
   return { tool, errorCode: record.errorCode, libraryId, at };
+}
+
+/** A result the SDK refused against our own output schema is a bug: an `internal` fault of its tool. */
+export function recordRejectedResult(
+  groups: readonly RecentErrorGroup[],
+  event: ResultRejected,
+  at: Date,
+): RecentErrorGroup[] {
+  const record: Pick<ToolCallRecord, "isError" | "errorCode" | "args"> = { isError: true, errorCode: "internal" };
+  if (event.args !== undefined) record.args = event.args;
+  const fault = faultOf(event.tool, record, at.toISOString());
+  return fault === undefined ? [...groups] : recordFault(groups, fault);
 }

@@ -1,7 +1,8 @@
 // The wire tap (ADR-0020): wraps the stdin and stdout streams the process entry gives McpStdioServer,
 // passing every byte unchanged and handing each newline-delimited frame to a watcher. One adapter, so
 // #64 can delete it once @nestjs/mcp lets us observe the SDK's rejections.
-import type { Readable, Writable } from "node:stream";
+import { StringDecoder } from "node:string_decoder";
+import { Transform, type Readable, type Writable } from "node:stream";
 
 /** What sees the frames; it never changes them. */
 export interface FrameWatcher {
@@ -15,7 +16,51 @@ export interface StdioStreams {
   stdout: Writable;
 }
 
+// A frame longer than this is not watched (a Book's text can be large); its bytes still pass.
+const MAX_FRAME_CHARS = 16 * 1024 * 1024;
+
 /** Wrap `streams` so `watcher` sees every frame; the bytes passed on are the bytes received. */
-export function tapStdio(streams: StdioStreams, _watcher: FrameWatcher): StdioStreams {
-  return streams;
+export function tapStdio(streams: StdioStreams, watcher: FrameWatcher): StdioStreams {
+  const stdin = streams.stdin.pipe(watching((line) => watcher.fromClient(line)));
+  const stdout = watching((line) => watcher.fromServer(line));
+  // pipe() never ends process.stdout itself, so the entry's stdout stays open as before.
+  stdout.pipe(streams.stdout);
+  return { stdin, stdout };
+}
+
+// Watching must never touch the stream: a watcher bug costs one observation, never a frame.
+function safely(watch: () => void): void {
+  try {
+    watch();
+  } catch {
+    // dropped on purpose: the bytes have already been handed on unchanged
+  }
+}
+
+// Hands each chunk on untouched, then splits a decoded copy into frames for the watcher.
+function watching(onFrame: (line: string) => void): Transform {
+  const decoder = new StringDecoder("utf8");
+  let partial = "";
+  let skipping = false;
+  const feed = (text: string): void => {
+    let rest = text;
+    for (let nl = rest.indexOf("\n"); nl !== -1; nl = rest.indexOf("\n")) {
+      const line = (partial + rest.slice(0, nl)).replace(/\r$/, "");
+      rest = rest.slice(nl + 1);
+      partial = "";
+      if (!skipping && line.trim() !== "") safely(() => onFrame(line));
+      skipping = false;
+    }
+    partial += rest;
+    if (partial.length > MAX_FRAME_CHARS) {
+      partial = "";
+      skipping = true;
+    }
+  };
+  return new Transform({
+    transform(chunk: Buffer, _encoding, done) {
+      safely(() => feed(decoder.write(chunk)));
+      done(null, chunk);
+    },
+  });
 }

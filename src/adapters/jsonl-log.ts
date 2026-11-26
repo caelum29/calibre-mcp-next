@@ -19,7 +19,7 @@ import {
   type LogRecord,
 } from "../domain/log-record.js";
 import type { ContentServerRetry, RetryCounts } from "../domain/content-server-retry.js";
-import { faultOf, recordFault, type RecentErrorGroup } from "../domain/recent-errors.js";
+import { faultOf, recordFault, recordRejectedResult, type RecentErrorGroup } from "../domain/recent-errors.js";
 import { toolCallLevel, type ToolCallRecord } from "../domain/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
@@ -57,6 +57,10 @@ export const SERVER_LOG_EVENTS = {
   toolCallEnded: "tool call",
   contentServerRetry: "cs retry",
   contentServerGaveUp: "cs gave up",
+  argumentsRejected: "arguments rejected",
+  resultRejected: "result rejected",
+  unknownTool: "unknown tool",
+  invalidFrame: "invalid frame",
 } as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "snapshot">, string>;
 
 // One sink per directory per process: main.ts's logger and the ServerLog provider are two instances,
@@ -137,6 +141,15 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     },
     contentServerRetry: (event) => retryEvent("retry", event),
     contentServerGaveUp: (event) => retryEvent("gaveUp", event),
+    // The SDK refused the call before Nest saw it: the model sent a shape the schema does not take.
+    argumentsRejected: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.argumentsRejected, meta: event }),
+    // Our structuredContent broke our own output schema: a bug, so a Server fault in Recent errors.
+    resultRejected: (event) => {
+      write({ lvl: "error", msg: SERVER_LOG_EVENTS.resultRejected, meta: event });
+      recentErrors = recordRejectedResult(recentErrors, event, deps.now());
+    },
+    unknownTool: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.unknownTool, meta: event }),
+    invalidFrame: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.invalidFrame, meta: event }),
     snapshot: () => {
       const now = deps.now();
       return {

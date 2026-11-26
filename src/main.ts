@@ -4,7 +4,7 @@
 // `stdio.legacy` option in app.module.ts) clients that open with `initialize` are still served.
 import { NestFactory } from "@nestjs/core";
 import { McpStdioServer } from "@nestjs/mcp";
-import { AppModule } from "./app.module.js";
+import { AppModule, tappedStdio } from "./app.module.js";
 import { processLog } from "./adapters/jsonl-log.js";
 
 // Installed before Nest starts, so its startup lines are Server log records too (ADR-0020).
@@ -18,5 +18,6 @@ process.on("uncaughtException", (err) => {
 const app = await NestFactory.createApplicationContext(AppModule, { logger });
 app.enableShutdownHooks();
 logger.log(`listening on stdio (node ${process.version})`, "Main");
-await app.get(McpStdioServer).listen();
+// The wire tap logs what the SDK refuses before or after Nest (#72); removed by #64.
+await app.get(McpStdioServer).listen(tappedStdio(app, { stdin: process.stdin, stdout: process.stdout }));
 await app.close();
