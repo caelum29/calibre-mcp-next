@@ -11,17 +11,20 @@ export interface EndedRecord {
   record: ToolCallRecord;
 }
 
+/** ServerLog that keeps records in memory; call ids are `call-1`, `call-2`, … in call order. */
 export class FakeServerLog implements ServerLog {
   readonly #scope = new AsyncLocalStorage<{ tool: string; call: string }>();
   #calls = 0;
   /** Every `tool call` record, in order. */
   readonly ended: EndedRecord[] = [];
 
+  /** Run `fn` as one call, with its own scope. */
   withCall<T>(tool: string, fn: () => Promise<T>): Promise<T> {
     this.#calls += 1;
     return this.#scope.run({ tool, call: `call-${this.#calls}` }, fn);
   }
 
+  /** Keep the record with the tool and call in scope. */
   toolCallEnded(record: ToolCallRecord): void {
     const scope = this.#scope.getStore();
     this.ended.push({ tool: scope?.tool, call: scope?.call, record });

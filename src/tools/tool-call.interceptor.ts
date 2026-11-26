@@ -13,6 +13,7 @@ import type { ToolResult } from "./types.js";
 const CLIENT_INFO = "io.modelcontextprotocol/clientInfo";
 const envelopeClient = z.object({ [CLIENT_INFO]: z.object({ name: z.string() }) });
 
+/** Writes the `tool call` line of every tool execution; resources and prompts pass through untouched. */
 @Injectable()
 export class ToolCallInterceptor implements NestInterceptor<ToolResult, ToolResult> {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
@@ -22,7 +23,9 @@ export class ToolCallInterceptor implements NestInterceptor<ToolResult, ToolResu
     const mcp = context.getType<McpContextType>() === "mcp" ? McpExecutionContext.create(context) : undefined;
     if (mcp?.getKind() !== "tool") return next.handle();
     const ctx = mcp.getContext();
-    const base = { ...callContext(ctx), args: summarizeArgs(mcp.getInput()) };
+    const base = callContext(ctx);
+    const args = summarizeArgs(mcp.getInput());
+    if (args !== undefined) base.args = args;
     // next.handle() is called inside withCall, so the handler's own lines carry this call's id.
     return from(this.log.withCall(ctx.name, () => this.#run(next, base)));
   }
@@ -32,19 +35,19 @@ export class ToolCallInterceptor implements NestInterceptor<ToolResult, ToolResu
     const durationMs = (): number => Math.round(performance.now() - started);
     try {
       const result = await lastValueFrom(next.handle());
-      this.log.toolCallEnded(record(base, { durationMs: durationMs(), ...summarizeResult(result) }));
+      this.log.toolCallEnded(closingRecord(base, { durationMs: durationMs(), ...summarizeResult(result) }));
       return result;
     } catch (error) {
       const stack = error instanceof Error && error.stack !== undefined ? error.stack : String(error);
-      this.log.toolCallEnded(record(base, { durationMs: durationMs(), isError: true, errorCode: "internal", stack }));
+      this.log.toolCallEnded(
+        closingRecord(base, { durationMs: durationMs(), isError: true, errorCode: "internal", stack }),
+      );
       throw error;
     }
   }
 }
 
-type CallContext = Pick<ToolCallRecord, "rpcId" | "traceId" | "parentSpanId" | "client"> & {
-  args: ToolCallRecord["args"];
-};
+type CallContext = Pick<ToolCallRecord, "rpcId" | "traceId" | "parentSpanId" | "client" | "args">;
 
 // What @nestjs/mcp 0.0.4 exposes: the JSON-RPC id and `_meta` on both eras, the client's name only
 // in the 2026-07-28 envelope (the legacy `initialize` clientInfo is not reachable from a call).
@@ -54,7 +57,6 @@ function callContext(ctx: McpContext): CallContext {
   const out: CallContext = {
     rpcId: req.id,
     ...parseTraceparent(typeof traceparent === "string" ? traceparent : undefined),
-    args: undefined,
   };
   // The SDK types the envelope as `{}` (2.4.0), so it is parsed for the one key read here.
   const envelope = envelopeClient.safeParse(req.envelope);
@@ -63,9 +65,6 @@ function callContext(ctx: McpContext): CallContext {
 }
 
 // Outcome first, then the call's context, then the arguments last: the order an agent reads it in.
-function record(base: CallContext, outcome: ToolCallRecord): ToolCallRecord {
-  const { args, ...context } = base;
-  const rec: ToolCallRecord = { ...outcome, ...context };
-  if (args !== undefined) rec.args = args;
-  return rec;
+function closingRecord(base: CallContext, outcome: ToolCallRecord): ToolCallRecord {
+  return { ...outcome, ...base };
 }

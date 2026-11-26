@@ -1,7 +1,6 @@
-// Composition root: imports the Slice modules, registers the tool safety net and the tool call
-// line, and configures the
-// MCP server. Slice modules bind adapters to the ports' DI tokens (ADR-0019); the Write module
-// joins here only when writes are enabled.
+// Composition root: imports the Slice modules, registers the tool safety net and the tool call line,
+// and configures the MCP server. Slice modules bind adapters to the ports' DI tokens (ADR-0019); the
+// Write module joins here only when writes are enabled.
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";

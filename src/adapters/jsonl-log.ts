@@ -47,7 +47,7 @@ interface CallScope {
 // instances, and both must see the call in progress.
 const callScope = new AsyncLocalStorage<CallScope>();
 
-interface Event {
+interface LogEvent {
   lvl: LogLevel;
   msg: string;
   client?: string | undefined;
@@ -57,7 +57,7 @@ interface Event {
 /** Build the adapter over injected I/O. */
 export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   const min = parseLevel(deps.logLevel);
-  const write = ({ lvl, msg, client, meta }: Event): void => {
+  const write = ({ lvl, msg, client, meta }: LogEvent): void => {
     if (!levelEnabled(lvl, min)) return;
     const scope = callScope.getStore();
     const rec: LogRecord = { ts: deps.now().toISOString(), lvl, msg, pid: deps.pid, ...scope, meta };
