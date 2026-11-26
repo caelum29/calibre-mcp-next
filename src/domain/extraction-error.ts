@@ -63,7 +63,29 @@ export function classifyConverterFailure(exit: ConverterExit): ExtractionError {
   return { code: "extraction_failed", retryable: false, format, detail: lastLine(exit) };
 }
 
-/** What the model reads when a Format gave no Book text: the cause and the next step. Stub for #21. */
-export function describeExtractionError(_error: ExtractionError): string {
-  return "";
+const OTHER_FORMAT = "Try another Format of the Book with format (calibre_get_book lists them).";
+
+/** What the model reads when a Format gave no Book text: the cause and the next step. */
+export function describeExtractionError(error: ExtractionError): string {
+  if (error.code === "no_extractable_format") {
+    const has = error.formats.length > 0 ? error.formats.join(", ") : "none";
+    return `This Book has no Format with text to read (it has: ${has}). Spreadsheets, archives and images have no Book text.`;
+  }
+  const format = error.format.toUpperCase();
+  switch (error.code) {
+    case "no_text_layer":
+      return `The ${format} has no text layer: ${error.reason} ${OTHER_FORMAT}`;
+    case "file_encrypted":
+      return `The ${format} file is encrypted or DRM-locked, so its text cannot be read. ${OTHER_FORMAT}`;
+    case "file_corrupted":
+      return `The ${format} file looks damaged (${error.detail}). ${OTHER_FORMAT} Or replace the file in Calibre.`;
+    case "extraction_failed":
+      return `Converting the ${format} file to text failed (${error.detail}). ${OTHER_FORMAT}`;
+    case "conversion_timeout":
+      return `Converting the ${format} file to text took longer than ${error.seconds} s. A large Book can take that long; try again in a moment, or try another Format.`;
+    case "converter_missing":
+      return error.converter === "pdftotext"
+        ? `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`
+        : `Reading a ${format} needs ebook-convert, which comes with Calibre and is not on this server's PATH. Ask the user to install Calibre or add its folder to PATH, or try another Format.`;
+  }
 }

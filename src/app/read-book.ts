@@ -1,8 +1,12 @@
-// Use-case: one window of a Book text. Stub for the failing test of #21.
+// Use-case: one window of a Book text (ADR-0004 text, ADR-0010 budget). The text comes from the
+// BookTextSource port; a Cursor continues the window before it and is refused, never restarted
+// at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
+import { chunkText } from "../domain/content-chunk.js";
 import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/book-window.js";
-import type { LibraryNotFound } from "../domain/library-choice.js";
-import type { Result } from "../domain/result.js";
-import type { BookTextError, BookTextSource, ContentServer } from "./ports.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
+import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../domain/read-cursor.js";
+import { err, ok, type Result } from "../domain/result.js";
+import type { BookText, BookTextError, BookTextSource, ContentServer } from "./ports.js";
 
 export interface ReadBookPorts {
   server: ContentServer;
@@ -24,6 +28,69 @@ export interface ReadBookRequest {
 
 export type ReadBookError = BookTextError | LibraryNotFound | InvalidReadCursor | InvalidPosition;
 
-export function readBook(_ports: ReadBookPorts, _request: ReadBookRequest): Promise<Result<BookWindow, ReadBookError>> {
-  throw new Error("not implemented");
+const refuse = (reason: InvalidReadCursor["reason"]) => err<InvalidReadCursor>({ code: "invalid_cursor", reason });
+
+/** The window of the Book text the request names: from its cursor, its offset, or the start. */
+export async function readBook(
+  ports: ReadBookPorts,
+  request: ReadBookRequest,
+): Promise<Result<BookWindow, ReadBookError>> {
+  const cursor = cursorOf(request);
+  if (!cursor.ok) return cursor;
+  const position = cursor.value;
+  const info = await ports.server.libraryInfo();
+  if (!info.ok) return info;
+  const library = chooseLibrary(info.value, request.library ?? position?.libraryId);
+  if (!library.ok) return library;
+  // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
+  if (position && position.libraryId !== library.value) return refuse("other_book");
+  const format = position?.format ?? request.format;
+  const book = await ports.texts.bookText({ libraryId: library.value, bookId: request.id, format });
+  if (!book.ok) return book;
+  return windowOf({ libraryId: library.value, request, position }, book.value);
+}
+
+/** Where a window is read: the Library chosen, the request, and the cursor's position if any. */
+interface ReadAt {
+  libraryId: string;
+  request: ReadBookRequest;
+  position: ReadPosition | undefined;
+}
+
+/** The window of `book` the request names, and the Cursor that continues it. */
+function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Result<BookWindow, ReadBookError> {
+  const { text, format } = book;
+  // A re-converted Book has another text: the old offset would point somewhere else in it.
+  if (position && (format !== position.format || text.length !== position.textLength)) {
+    return refuse("text_changed");
+  }
+  const offset = position?.offset ?? request.offset ?? 0;
+  if (offset < 0 || offset >= text.length) {
+    return err({ code: "invalid_position", reason: "out_of_range", offset, totalChars: text.length });
+  }
+  const window = chunkText(text, { offset, maxChars: request.maxChars, sentenceAware: true });
+  const next: ReadPosition = { libraryId, bookId: request.id, format, textLength: text.length, offset: window.end };
+  return ok({
+    libraryId,
+    bookId: request.id,
+    format,
+    start: window.start,
+    end: window.end,
+    totalChars: text.length,
+    text: window.slice,
+    nextCursor: window.hasMore ? encodeReadCursor(next) : null,
+  });
+}
+
+/** The request's cursor, checked against the Book and Format the call names; none without one. */
+function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, InvalidReadCursor | InvalidPosition> {
+  if (request.cursor === undefined) return ok(undefined);
+  if (request.offset !== undefined) {
+    return err({ code: "invalid_position", reason: "cursor_and_offset", offset: request.offset, totalChars: 0 });
+  }
+  const position = decodeReadCursor(request.cursor);
+  if (!position) return refuse("unreadable");
+  const otherFormat = request.format !== undefined && request.format.toLowerCase() !== position.format;
+  if (position.bookId !== request.id || otherFormat) return refuse("other_book");
+  return ok(position);
 }
