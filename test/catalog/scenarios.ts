@@ -2,6 +2,7 @@
 // read-only, the property over every tool). A new tool adds its scenarios here: the checks fail for
 // a listed tool that has none.
 import type { Settings } from "../../src/app/ports.js";
+import type { JsonObject } from "../../src/domain/json.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { fakeSettings } from "../helpers.js";
@@ -9,7 +10,7 @@ import { fakeSettings } from "../helpers.js";
 export interface Scenario {
   title: string;
   tool: string;
-  args: Record<string, unknown>;
+  args: JsonObject;
   server: () => FakeContentServer;
   settings?: Settings;
 }
