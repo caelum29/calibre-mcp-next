@@ -17,10 +17,18 @@ export interface StdioStreams {
 // A frame longer than this is not watched (a Book's text can be large); its bytes still pass.
 const MAX_FRAME_CHARS = 16 * 1024 * 1024;
 
+/** How the tap watches; tests lower the frame limit. */
+export interface TapOptions {
+  maxFrameChars?: number;
+}
+
 /** Wrap `streams` so `watcher` sees every frame; the bytes passed on are the bytes received. */
-export function tapStdio(streams: StdioStreams, watcher: FrameWatcher): StdioStreams {
-  const stdin = streams.stdin.pipe(watching((line) => watcher.fromClient(line)));
-  const stdout = watching((line) => watcher.fromServer(line));
+export function tapStdio(streams: StdioStreams, watcher: FrameWatcher, options: TapOptions = {}): StdioStreams {
+  const max = options.maxFrameChars ?? MAX_FRAME_CHARS;
+  const stdin = streams.stdin.pipe(watching((line) => watcher.fromClient(line), max));
+  // pipe() does not pass a source error on: forward it, so the server sees its stdin fail as before.
+  streams.stdin.once("error", (error) => stdin.destroy(error));
+  const stdout = watching((line) => watcher.fromServer(line), max);
   // pipe() never ends process.stdout itself, so the entry's stdout stays open as before.
   stdout.pipe(streams.stdout);
   return { stdin, stdout };
@@ -36,7 +44,7 @@ function safely(watch: () => void): void {
 }
 
 // Hands each chunk on untouched, then splits a decoded copy into frames for the watcher.
-function watching(onFrame: (line: string) => void): Transform {
+function watching(onFrame: (line: string) => void, maxFrameChars: number): Transform {
   const decoder = new StringDecoder("utf8");
   let partial = "";
   let skipping = false;
@@ -50,7 +58,7 @@ function watching(onFrame: (line: string) => void): Transform {
       skipping = false;
     }
     partial += rest;
-    if (partial.length > MAX_FRAME_CHARS) {
+    if (partial.length > maxFrameChars) {
       partial = "";
       skipping = true;
     }

@@ -75,7 +75,11 @@ export function createWireWatcher(events: WireEvents, enumKeysOf: (tool: string)
       if (call === undefined) return;
       pending.delete(call.id);
       pending.set(call.id, { tool: call.tool, args: summarizeArgs(call.args, enumKeysOf(call.tool)) });
-      if (pending.size > MAX_PENDING) pending.delete(pending.keys().next().value ?? call.id);
+      // Insertion order is age order: the first key is the oldest call.
+      for (const oldest of pending.keys()) {
+        if (pending.size <= MAX_PENDING) break;
+        pending.delete(oldest);
+      }
     },
     fromServer(line) {
       if (line.trim() === "") return;
