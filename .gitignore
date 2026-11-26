@@ -8,3 +8,6 @@ coverage/
 CLAUDE.local.md
 .claude/settings.local.json
 .claude/worktrees/
+
+# Test library (docs/test-library.md): rebuilt on a machine with Calibre, never committed
+assets/test-library/

@@ -1,0 +1,15 @@
+{
+  "target": "/ajax/book/7/test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "2037",
+    "content-encoding": "gzip",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 26 Nov 2026 07:50:17 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "encoding": "utf8",
+  "body": "{\"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": null, \"#extra#\": null, \"is_multiple2\": {}}}, \"author_sort\": \"Dickens, Charles\", \"pubdate\": \"2004-08-10T21:00:00+00:00\", \"rating\": 5.0, \"series\": null, \"timestamp\": \"2026-11-26T07:39:59+00:00\", \"application_id\": 7, \"author_sort_map\": {\"Charles Dickens\": \"Dickens, Charles\"}, \"user_categories\": {}, \"comments\": \"A ghost story of Christmas. Rating 5 stars, no series.\", \"title\": \"A Christmas Carol in Prose; Being a Ghost Story of Christmas\", \"tags\": [\"Fiction\", \"Christmas\", \"Classic\"], \"authors\": [\"Charles Dickens\"], \"series_index\": null, \"pages\": 75, \"cover\": \"/get/cover/7/test-library\", \"thumbnail\": \"/get/thumb/7/test-library\", \"title_sort\": \"Christmas Carol in Prose; Being a Ghost Story of Christmas, A\", \"identifiers\": {\"gutenberg\": \"46\"}, \"last_modified\": \"2026-11-26T07:50:17+00:00\", \"uuid\": \"e56778c1-1f00-45b6-b93e-d5ccbf26b1bf\", \"link_maps\": {}, \"publisher\": null, \"languages\": [\"eng\"], \"format_metadata\": {\"epub\": {\"path\": \"/test-library/Charles Dickens/A Christmas Carol in Prose; Being a Ghost Story of Christmas (7)/A Christmas Carol in Prose; Being a Ghost - Charles Dickens.epub\", \"size\": 148017, \"mtime\": \"2026-11-26T07:39:59.488424+00:00\"}}, \"formats\": [\"epub\"], \"main_format\": {\"epub\": \"/get/epub/7/test-library\"}, \"other_formats\": {}, \"category_urls\": {\"series\": {}, \"tags\": {\"Fiction\": \"/ajax/books_in/74616773/3237/test-library\", \"Christmas\": \"/ajax/books_in/74616773/3335/test-library\", \"Classic\": \"/ajax/books_in/74616773/3330/test-library\"}, \"authors\": {\"Charles Dickens\": \"/ajax/books_in/617574686f7273/38/test-library\"}, \"#shelf\": {}, \"publisher\": {}, \"languages\": {}}}"
+}

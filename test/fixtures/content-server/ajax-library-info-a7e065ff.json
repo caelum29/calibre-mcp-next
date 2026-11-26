@@ -1,0 +1,12 @@
+{
+  "target": "/ajax/library-info",
+  "status": 200,
+  "headers": {
+    "content-length": "84",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.19.0"
+  },
+  "encoding": "utf8",
+  "body": "{\"library_map\": {\"test-library\": \"test-library\"}, \"default_library\": \"test-library\"}"
+}

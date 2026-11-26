@@ -1,0 +1,15 @@
+{
+  "target": "/ajax/book/4/test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "2194",
+    "content-encoding": "gzip",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 26 Nov 2026 07:50:17 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "encoding": "utf8",
+  "body": "{\"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": null, \"#extra#\": null, \"is_multiple2\": {}}}, \"author_sort\": \"Hamilton, Alexander\", \"pubdate\": \"1998-06-30T21:00:00+00:00\", \"rating\": 0.0, \"series\": null, \"timestamp\": \"2026-11-26T07:39:59+00:00\", \"application_id\": 4, \"author_sort_map\": {\"Alexander Hamilton\": \"Hamilton, Alexander\", \"John Jay\": \"Jay, John\", \"James Madison\": \"Madison, James\"}, \"user_categories\": {}, \"comments\": \"Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.\", \"title\": \"The Federalist Papers\", \"tags\": [\"Politics\", \"History\", \"Nonfiction\"], \"authors\": [\"Alexander Hamilton\", \"John Jay\", \"James Madison\"], \"series_index\": null, \"pages\": 438, \"cover\": \"/get/cover/4/test-library\", \"thumbnail\": \"/get/thumb/4/test-library\", \"title_sort\": \"Federalist Papers, The\", \"identifiers\": {\"gutenberg\": \"1404\"}, \"last_modified\": \"2026-11-26T07:50:17+00:00\", \"uuid\": \"c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5\", \"link_maps\": {}, \"publisher\": null, \"languages\": [\"eng\"], \"format_metadata\": {\"epub\": {\"path\": \"/test-library/Alexander Hamilton/The Federalist Papers (4)/The Federalist Papers - Alexander Hamilton.epub\", \"size\": 521100, \"mtime\": \"2026-11-26T07:39:59.420844+00:00\"}}, \"formats\": [\"epub\"], \"main_format\": {\"epub\": \"/get/epub/4/test-library\"}, \"other_formats\": {}, \"category_urls\": {\"series\": {}, \"tags\": {\"Politics\": \"/ajax/books_in/74616773/3331/test-library\", \"History\": \"/ajax/books_in/74616773/3332/test-library\", \"Nonfiction\": \"/ajax/books_in/74616773/3333/test-library\"}, \"authors\": {\"Alexander Hamilton\": \"/ajax/books_in/617574686f7273/33/test-library\", \"John Jay\": \"/ajax/books_in/617574686f7273/34/test-library\", \"James Madison\": \"/ajax/books_in/617574686f7273/35/test-library\"}, \"#shelf\": {}, \"publisher\": {}, \"languages\": {}}}"
+}

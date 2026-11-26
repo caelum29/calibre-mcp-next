@@ -1,0 +1,12 @@
+{
+  "target": "/fts/snippets/8?library_id=test-library&query=darcy",
+  "status": 200,
+  "headers": {
+    "content-length": "284",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.19.0"
+  },
+  "encoding": "utf8",
+  "body": "{\"snippets\": {\"8\": [{\"formats\": [\"PDF\", \"EPUB\"], \"text\": \"…Between him and \\u001cDarcy\\u001e there was a very steady friendship, in spite of a\\ngreat opposition of character. Bingley was endeared to \\u001cDarcy\\u001e by the\\n\\neasiness, openness, and ductility of his temper…\"}]}}"
+}

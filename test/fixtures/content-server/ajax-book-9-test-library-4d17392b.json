@@ -1,0 +1,15 @@
+{
+  "target": "/ajax/book/9/test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "1829",
+    "content-encoding": "gzip",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 26 Nov 2026 07:50:17 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "encoding": "utf8",
+  "body": "{\"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": null, \"#extra#\": null, \"is_multiple2\": {}}}, \"author_sort\": \"Wells, H. G.\", \"pubdate\": \"None\", \"rating\": 0.0, \"series\": null, \"timestamp\": \"2026-11-26T07:49:51+00:00\", \"application_id\": 9, \"author_sort_map\": {\"H. G. Wells\": \"Wells, H. G.\"}, \"user_categories\": {}, \"comments\": \"A cover-less Book: has_cover is false.\", \"title\": \"The Time Machine\", \"tags\": [\"Fiction\", \"Science fiction\", \"Classic\"], \"authors\": [\"H. G. Wells\"], \"series_index\": null, \"pages\": 98, \"cover\": \"/get/cover/9/test-library\", \"thumbnail\": \"/get/thumb/9/test-library\", \"title_sort\": \"Time Machine, The\", \"identifiers\": {\"gutenberg\": \"35\"}, \"last_modified\": \"2026-11-26T07:50:17+00:00\", \"uuid\": \"cb094739-445e-4c96-bf1a-4ca935284168\", \"link_maps\": {}, \"publisher\": null, \"languages\": [\"eng\"], \"format_metadata\": {\"epub\": {\"path\": \"/test-library/H. G. Wells/The Time Machine (9)/The Time Machine - H. G. Wells.epub\", \"size\": 145996, \"mtime\": \"2026-11-26T07:49:51.603599+00:00\"}}, \"formats\": [\"epub\"], \"main_format\": {\"epub\": \"/get/epub/9/test-library\"}, \"other_formats\": {}, \"category_urls\": {\"series\": {}, \"tags\": {\"Fiction\": \"/ajax/books_in/74616773/3237/test-library\", \"Science fiction\": \"/ajax/books_in/74616773/3337/test-library\", \"Classic\": \"/ajax/books_in/74616773/3330/test-library\"}, \"authors\": {\"H. G. Wells\": \"/ajax/books_in/617574686f7273/3130/test-library\"}, \"#shelf\": {}, \"publisher\": {}, \"languages\": {}}}"
+}

@@ -1,0 +1,15 @@
+{
+  "target": "/ajax/book/3/test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "2272",
+    "content-encoding": "gzip",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 26 Nov 2026 07:50:17 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "encoding": "utf8",
+  "body": "{\"user_metadata\": {\"#shelf\": {\"table\": \"custom_column_1\", \"column\": \"value\", \"datatype\": \"text\", \"is_multiple\": null, \"kind\": \"field\", \"name\": \"Shelf\", \"search_terms\": [\"#shelf\"], \"label\": \"shelf\", \"colnum\": 1, \"display\": {}, \"is_custom\": true, \"is_category\": true, \"link_column\": \"value\", \"category_sort\": \"value\", \"is_csp\": false, \"is_editable\": true, \"rec_index\": 23, \"#value#\": \"Detective shelf\", \"#extra#\": null, \"is_multiple2\": {}}}, \"author_sort\": \"Doyle, Arthur Conan\", \"pubdate\": \"1892-10-14T00:00:00+00:00\", \"rating\": 5.0, \"series\": \"Sherlock Holmes\", \"timestamp\": \"2026-11-26T07:39:59+00:00\", \"application_id\": 3, \"author_sort_map\": {\"Arthur Conan Doyle\": \"Doyle, Arthur Conan\"}, \"user_categories\": {}, \"comments\": \"Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.\", \"title\": \"The Adventures of Sherlock Holmes\", \"tags\": [\"Fiction\", \"Detective\", \"Short stories\", \"Classic\"], \"authors\": [\"Arthur Conan Doyle\"], \"series_index\": 1.0, \"pages\": 236, \"cover\": \"/get/cover/3/test-library\", \"thumbnail\": \"/get/thumb/3/test-library\", \"title_sort\": \"Adventures of Sherlock Holmes, The\", \"identifiers\": {\"gutenberg\": \"1661\"}, \"last_modified\": \"2026-11-26T07:50:17+00:00\", \"uuid\": \"7daa1264-a587-4de8-9f94-0939b63d9890\", \"link_maps\": {}, \"publisher\": null, \"languages\": [\"eng\"], \"format_metadata\": {\"epub\": {\"path\": \"/test-library/Arthur Conan Doyle/The Adventures of Sherlock Holmes (3)/The Adventures of Sherlock Holmes - Arthur Conan Doyle.epub\", \"size\": 378479, \"mtime\": \"2026-11-26T07:39:59.314797+00:00\"}}, \"formats\": [\"epub\"], \"main_format\": {\"epub\": \"/get/epub/3/test-library\"}, \"other_formats\": {}, \"category_urls\": {\"series\": {\"Sherlock Holmes\": \"/ajax/books_in/736572696573/31/test-library\"}, \"tags\": {\"Fiction\": \"/ajax/books_in/74616773/3237/test-library\", \"Detective\": \"/ajax/books_in/74616773/3238/test-library\", \"Short stories\": \"/ajax/books_in/74616773/3239/test-library\", \"Classic\": \"/ajax/books_in/74616773/3330/test-library\"}, \"authors\": {\"Arthur Conan Doyle\": \"/ajax/books_in/617574686f7273/32/test-library\"}, \"#shelf\": {\"Detective shelf\": \"/ajax/books_in/237368656c66/31/test-library\"}, \"publisher\": {}, \"languages\": {}}}"
+}

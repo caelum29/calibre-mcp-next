@@ -1,0 +1,14 @@
+{
+  "target": "/ajax/categories/test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "1112",
+    "content-encoding": "gzip",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "encoding": "utf8",
+  "body": "[{\"name\": \"Newest\", \"url\": \"/ajax/category/6e6577657374/test-library\", \"icon\": \"/icon/forward.png\", \"is_category\": false}, {\"name\": \"All books\", \"url\": \"/ajax/category/616c6c626f6f6b73/test-library\", \"icon\": \"/icon/book.png\", \"is_category\": false}, {\"url\": \"/ajax/category/617574686f7273/test-library\", \"name\": \"Authors\", \"icon\": \"/icon/user_profile.png\", \"is_category\": true}, {\"url\": \"/ajax/category/6c616e677561676573/test-library\", \"name\": \"Languages\", \"icon\": \"/icon/languages.png\", \"is_category\": true}, {\"url\": \"/ajax/category/7075626c6973686572/test-library\", \"name\": \"Publisher\", \"icon\": \"/icon/publisher.png\", \"is_category\": true}, {\"url\": \"/ajax/category/726174696e67/test-library\", \"name\": \"Rating\", \"icon\": \"/icon/rating.png\", \"is_category\": true}, {\"url\": \"/ajax/category/736572696573/test-library\", \"name\": \"Series\", \"icon\": \"/icon/series.png\", \"is_category\": true}, {\"url\": \"/ajax/category/237368656c66/test-library\", \"name\": \"Shelf\", \"icon\": \"/icon/column.png\", \"is_category\": true}, {\"url\": \"/ajax/category/74616773/test-library\", \"name\": \"Tags\", \"icon\": \"/icon/tags.png\", \"is_category\": true}]"
+}
