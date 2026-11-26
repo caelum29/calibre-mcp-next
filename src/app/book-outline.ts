@@ -1,11 +1,19 @@
 // Use-case: the Outline of one Book (#22). Gets the Book text through BookTextSource, reads the
 // PDF outline or EPUB table of contents from the same Format, and builds the Outline from the
 // first source that places. Domain + ports only.
-import { buildOutline, type Outline } from "../domain/book-outline.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
+import { buildOutline, type BookOutlineView } from "../domain/book-outline.js";
+import { chooseLibrary } from "../domain/library-choice.js";
 import { ok, type Result } from "../domain/result.js";
 import type { DetectOptions } from "../domain/structure/chapters.js";
-import type { BookText, BookTextError, BookTextSource, ContentServer, OutlineSources } from "./ports.js";
+import type {
+  BookOutlineError,
+  BookOutlineRequest,
+  BookOutlineSource,
+  BookText,
+  BookTextSource,
+  ContentServer,
+  OutlineSources,
+} from "./ports.js";
 
 // Only these Formats carry an outline source; every other Format goes to the chapter detector.
 const OUTLINE_FORMATS = new Set(["pdf", "epub"]);
@@ -16,29 +24,16 @@ export interface BookOutlinePorts {
   sources: OutlineSources;
 }
 
-export interface BookOutlineRequest {
-  /** Library ID or display name; omitted = the default one. */
-  library?: string | undefined;
-  id: number;
-  /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
-  format?: string | undefined;
+/** A {@link BookOutlineSource} over the given ports. */
+export function createBookOutlineSource(ports: BookOutlinePorts): BookOutlineSource {
+  return { outline: (request) => getBookOutline(ports, request) };
 }
-
-/** The Outline with the Book, Format and text length it was built from. */
-export interface BookOutline extends Outline {
-  libraryId: string;
-  bookId: number;
-  format: string;
-  totalChars: number;
-}
-
-export type BookOutlineError = BookTextError | LibraryNotFound;
 
 /** The Outline of one Book. */
 export async function getBookOutline(
   ports: BookOutlinePorts,
   request: BookOutlineRequest,
-): Promise<Result<BookOutline, BookOutlineError>> {
+): Promise<Result<BookOutlineView, BookOutlineError>> {
   const info = await ports.server.libraryInfo();
   if (!info.ok) return info;
   const library = chooseLibrary(info.value, request.library);

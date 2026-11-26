@@ -18,11 +18,6 @@ export type MatterKind = typeof BODY_KIND | (typeof NON_BODY_KINDS)[number];
 /** Every kind, in a fixed order with body first: the chunk matrix's row code is the index (#691). */
 export const MATTER_KINDS: readonly MatterKind[] = [BODY_KIND, ...NON_BODY_KINDS];
 
-/** A stored kind string as a MatterKind; anything unknown reads as body. */
-export function toMatterKind(raw: unknown): MatterKind {
-  return MATTER_KINDS.find((k) => k === raw) ?? BODY_KIND;
-}
-
 /** Where one chunk sits, for `classifyChunk`. */
 export interface ChunkPlace {
   /** Chunk start ÷ text length, 0–1. */
