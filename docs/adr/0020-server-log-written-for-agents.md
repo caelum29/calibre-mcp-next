@@ -90,8 +90,15 @@ Until `@nestjs/mcp` offers a way to observe them, `src/adapters/wire-tap.ts` wra
 stdout streams that `main.ts` passes to `McpStdioServer.listen()`. It reads frames without changing
 a byte, pairs a `tools/call` request with its response by JSON-RPC id, and logs `arguments rejected`
 (`warn`, with the schema error path and the arguments summary), `result rejected` (`error`, a Server
-fault recorded as `internal`), calls to an unknown tool, and frames that are not valid JSON-RPC. It
-is removed once the upstream hook exists (tracked in its own issue).
+fault recorded as `internal`), calls to an unknown tool, and frames that are not valid JSON-RPC.
+
+The tap is removed by [#64](https://github.com/caelum29/calibre-mcp-next/issues/64) once either
+route ships. The likely first is an SDK extension: the SDK's merged but unreleased extensions API
+(modelcontextprotocol/typescript-sdk#2820, `@experimental`) gives an extension `ctx.use('tools/call',
+…)` middleware around the whole request, validation included, and the `@nestjs/mcp` maintainer
+agreed on nestjs/mcp#47 to pass `extensions` through once an SDK release has it. The other is a
+Nest-side hook or pipeline validation, asked for in nestjs/mcp#50. An extension's `setup` runs per
+connection, so the Recent errors ring stays in the `ServerLog` provider, not in the extension.
 
 ## Recent errors in calibre_status
 
