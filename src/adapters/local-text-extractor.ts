@@ -39,6 +39,9 @@ export function findConverters(env: NodeJS.ProcessEnv, options: { extraDirs?: st
 
 type Extracted = Result<RawText, ExtractionError>;
 
+/** A Format name that is safe as a file extension: no separators, no dots, no spaces. */
+const SAFE_FORMAT = /^[a-z0-9]{1,10}$/i;
+
 /** The Format being converted and the temp files of one conversion. */
 interface Files {
   format: string;
@@ -103,14 +106,19 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
 
   return {
     async extract(file: FormatFile) {
+      // the Format name comes from the Content Server and becomes a file extension below
+      if (!SAFE_FORMAT.test(file.format)) {
+        return err({ code: "no_extractable_format", retryable: false, formats: [file.format] });
+      }
+      const format = file.format.toLowerCase();
       // plain text needs no converter
-      if (file.format === "txt") return ok({ text: new TextDecoder().decode(file.bytes), converter: "raw" });
+      if (format === "txt") return ok({ text: new TextDecoder().decode(file.bytes), converter: "raw" });
       const dir = await mkdtemp(join(tmpdir(), "calibre-mcp-next-"));
       try {
         // the extension tells ebook-convert the input format
-        const input = join(dir, `book.${file.format}`);
-        await writeFile(input, file.bytes);
-        return await convert({ format: file.format, input, output: join(dir, "book.txt") });
+        const input = join(dir, `book.${format}`);
+        await writeFile(input, file.bytes, { mode: 0o600 });
+        return await convert({ format, input, output: join(dir, "book.txt") });
       } finally {
         await rm(dir, { recursive: true, force: true });
       }
