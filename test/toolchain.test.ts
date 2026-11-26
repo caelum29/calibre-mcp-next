@@ -23,3 +23,11 @@ describe("toolchain pins", () => {
     );
   });
 });
+
+describe("pnpm settings", () => {
+  it("installs a changed lockfile before any pnpm run or exec", () => {
+    expect(read("pnpm-workspace.yaml"), "set `verifyDepsBeforeRun: install` in pnpm-workspace.yaml").toMatch(
+      /^verifyDepsBeforeRun: install$/m,
+    );
+  });
+});
