@@ -82,6 +82,20 @@ describe("JSON-lines log as the Nest logger", () => {
     expect(records()).toMatchObject([{ lvl: "error", msg: "boom", meta: { context: "Ctx" } }]);
   });
 
+  // A lone stack-shaped string on error is the stack, not a context: Nest calls it that way without one.
+  it("reads error(msg, stack) with no context as the stack", () => {
+    const { log, records } = capture();
+    log.error("boom", "Error: boom\n    at f (/srv/a.js:1:1)");
+    expect(records()[0]?.["meta"]).toEqual({ stack: "Error: boom | at f (/srv/a.js:1:1)" });
+  });
+
+  // Nest passes an undefined stack before the context; it is dropped, not kept as an extra param.
+  it("reads error(msg, undefined, context) as the context with no stack", () => {
+    const { log, records } = capture();
+    log.error("boom", undefined, "Ctx");
+    expect(records()[0]?.["meta"]).toEqual({ context: "Ctx" });
+  });
+
   it("maps Nest's levels onto the Server log's", () => {
     const { log, records } = capture("debug");
     log.verbose("v", "C");
