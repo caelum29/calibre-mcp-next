@@ -16,7 +16,7 @@ import {
 import { describeBookNotFound } from "../domain/book-details.js";
 import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/book-window.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
-import { describeExtractionError } from "../domain/extraction-error.js";
+import { describeExtractionError, isExtractionError } from "../domain/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library-choice.js";
 import { untrustedFence } from "../domain/untrusted-fence.js";
 import { CoercedInt, limitParam } from "./coerce.js";
@@ -58,7 +58,7 @@ const readBookOutput = z.object({
   start: z.number().int(),
   end: z.number().int(),
   totalChars: z.number().int(),
-  text: z.string(),
+  text: z.string().describe("The window of Book text inside the Untrusted fence, as in the text content."),
   nextCursor: z.string().nullable(),
 });
 
@@ -72,16 +72,8 @@ function describeError(error: ReadBookError): string {
       return describeInvalidReadCursor(error);
     case "invalid_position":
       return describeInvalidPosition(error);
-    case "no_extractable_format":
-    case "no_text_layer":
-    case "file_encrypted":
-    case "file_corrupted":
-    case "extraction_failed":
-    case "conversion_timeout":
-    case "converter_missing":
-      return describeExtractionError(error);
     default:
-      return describeContentServerError(error);
+      return isExtractionError(error) ? describeExtractionError(error) : describeContentServerError(error);
   }
 }
 
@@ -114,6 +106,7 @@ export class ReadBookTool {
     if (!window.ok) return toolError(window.error.code, describeError(window.error));
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
     const fence = untrustedFence(this.nonces.nonce());
-    return toolOk(formatBookWindow(window.value, fence), window.value);
+    // structuredContent carries the same fenced block: some clients show the model only that channel.
+    return toolOk(formatBookWindow(window.value, fence), { ...window.value, text: fence.wrap(window.value.text) });
   }
 }

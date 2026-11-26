@@ -86,7 +86,7 @@ function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Res
 function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, InvalidReadCursor | InvalidPosition> {
   if (request.cursor === undefined) return ok(undefined);
   if (request.offset !== undefined) {
-    return err({ code: "invalid_position", reason: "cursor_and_offset", offset: request.offset, totalChars: 0 });
+    return err({ code: "invalid_position", reason: "cursor_and_offset" });
   }
   const position = decodeReadCursor(request.cursor);
   if (!position) return refuse("unreadable");

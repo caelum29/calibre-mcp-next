@@ -24,13 +24,10 @@ export interface InvalidReadCursor {
   reason: "unreadable" | "other_book" | "text_changed";
 }
 
-/** Why the place to read from is not one. */
-export interface InvalidPosition {
-  code: "invalid_position";
-  reason: "cursor_and_offset" | "out_of_range";
-  offset: number;
-  totalChars: number;
-}
+/** Why the place to read from is not one: both a cursor and an offset, or an offset outside the text. */
+export type InvalidPosition =
+  | { code: "invalid_position"; reason: "cursor_and_offset" }
+  | { code: "invalid_position"; reason: "out_of_range"; offset: number; totalChars: number };
 
 /** How to read the fence, without its nonce, so it cannot be mistaken for the real delimiter. */
 const LEGEND =

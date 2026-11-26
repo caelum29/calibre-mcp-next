@@ -63,6 +63,22 @@ export function classifyConverterFailure(exit: ConverterExit): ExtractionError {
   return { code: "extraction_failed", retryable: false, format, detail: lastLine(exit) };
 }
 
+/** Every ExtractionError code, so a union of errors can tell these apart in one place. */
+const EXTRACTION_CODES: Record<ExtractionError["code"], true> = {
+  no_extractable_format: true,
+  no_text_layer: true,
+  file_encrypted: true,
+  file_corrupted: true,
+  extraction_failed: true,
+  conversion_timeout: true,
+  converter_missing: true,
+};
+
+/** True for an error that says why a Format gave no Book text. */
+export function isExtractionError<E extends { code: string }>(error: E | ExtractionError): error is ExtractionError {
+  return Object.hasOwn(EXTRACTION_CODES, error.code);
+}
+
 const OTHER_FORMAT = "Try another Format of the Book with format (calibre_get_book lists them).";
 
 /** What the model reads when a Format gave no Book text: the cause and the next step. */
