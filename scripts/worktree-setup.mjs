@@ -59,6 +59,14 @@ function linkFromMain(relative, missing) {
   return `${relative}: linked to ${source}`;
 }
 
+// The tracked pre-commit hook (.githooks/). The path is relative, so each worktree runs its own copy;
+// the setting itself is in the config that all worktrees share.
+function enableGitHooks() {
+  return git("config", "core.hooksPath", ".githooks") === undefined
+    ? "git hooks: not enabled (could not set core.hooksPath)"
+    : "git hooks: core.hooksPath = .githooks";
+}
+
 // `ebook-convert` is often a shell alias, which a script cannot see: try the Calibre app on macOS.
 const CALIBRE_APP = "/Applications/calibre.app/Contents/MacOS/";
 
@@ -81,6 +89,7 @@ try {
     install(),
     linkFromMain("assets/test-library", "only needed to re-record fixtures"),
     linkFromMain(".env", "optional: copy .env.example"),
+    enableGitHooks(),
     pinned(),
     tool("pnpm"),
     `${tool("pdftotext", ["-v"])} (PDF text tests; CI gets it with the extraction ticket)`,

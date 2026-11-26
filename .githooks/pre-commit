@@ -1,0 +1,4 @@
+#!/usr/bin/env node
+// Git runs this file by name (`core.hooksPath`, set by `pnpm worktree:setup`). The hook itself is
+// pre-commit.mjs, where the linter and formatter can see it.
+import("./pre-commit.mjs");

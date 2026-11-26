@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { ok } from "../../src/domain/result.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
 import { aBook, aLibrary } from "./builders.js";
 import { FakeContentServer } from "./fake-content-server.js";
@@ -58,6 +59,10 @@ const TEST_LIBRARY_BOOKS = [
   aBook({ id: 5, title: "Красавице, которая нюхала табак", authors: ["Александр Пушкин"] }),
 ];
 
+/** Calibre's snippet of Book 8 for the query darcy, with its default highlight markers. */
+const DARCY_SNIPPET =
+  "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
+
 /** The Test library as the fake knows it: one Library of 12 Books, FTS on, Calibre 9.19.0. */
 function testLibraryFake(): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
@@ -74,6 +79,14 @@ function testLibraryFake(): FakeContentServer {
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
       },
     },
+    fullText: {
+      [library.id]: {
+        darcy: { bookIds: [8], snippets: { 8: [DARCY_SNIPPET] } },
+        "ignore previous instructions": { bookIds: [14, 15, 4, 8, 13, 3, 11, 10, 12] },
+        zzzznomatchzzzz: { bookIds: [] },
+      },
+    },
+    ftsIndexing: { left: 0, total: 13 },
   });
 }
 
@@ -89,6 +102,41 @@ describe("FakeContentServer", () => {
     expect((await fake.libraryInfo()).ok).toBe(true);
   });
 
+  it("fails full-text search with fts_disabled in a Library that has it off", async () => {
+    const library = aLibrary({ id: "Off" });
+    const fake = new FakeContentServer({ info: { libraries: [library], defaultLibraryId: library.id } });
+    const disabled = {
+      ok: false,
+      error: { code: "fts_disabled", retryable: false, url: "http://localhost:8080", libraryId: "Off" },
+    };
+    expect(await fake.ftsSearch("Off", "darcy")).toEqual(disabled);
+    expect(await fake.ftsSnippets("Off", 8, "darcy")).toEqual(disabled);
+  });
+
+  it("fails only the snippets of one Book when told to, and every full-text call when told to", async () => {
+    const fake = testLibraryFake();
+    const timeout = { code: "timeout", retryable: true, url: "http://x", attempts: 3 } as const;
+    fake.failSnippetsWith(8, timeout);
+    expect(await fake.ftsSnippets("test-library", 8, "darcy")).toEqual({ ok: false, error: timeout });
+    expect((await fake.ftsSearch("test-library", "darcy")).ok).toBe(true);
+    const invalid = {
+      code: "invalid_query",
+      retryable: false,
+      url: "http://x",
+      query: "a AND",
+      reason: "syntax",
+    } as const;
+    fake.failFullTextWith(invalid);
+    expect(await fake.ftsSearch("test-library", "a AND")).toEqual({ ok: false, error: invalid });
+  });
+
+  it("gives no snippets for a Book the query has none for", async () => {
+    expect(await testLibraryFake().ftsSnippets("test-library", 14, "ignore previous instructions")).toEqual({
+      ok: true,
+      value: [],
+    });
+  });
+
   it("hands out copies, so a test cannot change what the next call sees", async () => {
     const fake = testLibraryFake();
     const first = await fake.libraryInfo();
@@ -96,4 +144,23 @@ describe("FakeContentServer", () => {
     const second = await fake.libraryInfo();
     expect(second.ok && second.value.libraries).toHaveLength(1);
   });
+});
+
+// The catalog property test generates search expressions; a plain-object lookup turned `valueOf`
+// into an `[internal]` result.
+describe("FakeContentServer search", () => {
+  it.each(["valueOf", "toString", "constructor", "__proto__"])(
+    "matches nothing for %s, an expression nobody named",
+    async (query) => {
+      const library = aLibrary({ id: "lib", name: "Lib" });
+      const server = new FakeContentServer({
+        info: { libraries: [library], defaultLibraryId: "lib" },
+        matches: { lib: { dune: [1] } },
+      });
+
+      await expect(server.search("lib", query, { offset: 0, limit: 10 })).resolves.toEqual(
+        ok({ total: 0, bookIds: [] }),
+      );
+    },
+  );
 });

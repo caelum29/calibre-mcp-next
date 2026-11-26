@@ -4,10 +4,8 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { extname, join, relative } from "node:path";
+import { FORMAT, LINT } from "./lib/checked-files.mjs";
 import { repoRoot } from "./lib/repo-root.mjs";
-
-const FORMAT = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs", ".json", ".jsonc", ".md", ".yml", ".yaml"]);
-const LINT = new Set([".ts", ".mts", ".cts", ".js", ".mjs", ".cjs"]);
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 const file = input.tool_input?.file_path;

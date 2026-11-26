@@ -4,6 +4,7 @@
 import { FindBooksTool } from "./find-books.tool.js";
 import { GetBookTool } from "./get-book.tool.js";
 import { ListLibrariesTool } from "./list-libraries.tool.js";
+import { SearchFullTextTool } from "./search-full-text.tool.js";
 import { StatusTool } from "./status.tool.js";
 
-export const toolProviders = [StatusTool, ListLibrariesTool, FindBooksTool, GetBookTool] as const;
+export const toolProviders = [StatusTool, ListLibrariesTool, FindBooksTool, GetBookTool, SearchFullTextTool] as const;
