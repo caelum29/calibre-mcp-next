@@ -75,7 +75,8 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   },
   adapters: {
     layers: ["domain", "app", "adapters"],
-    packages: /^node:/,
+    // snowball-stemmers: the Snowball stemmer behind the Stemmer port (calibre-mcp #308 repair).
+    packages: /^(?:node:|snowball-stemmers$)/,
     fix: "adapters/ implement ports from src/app/ports.ts and must not reach into tools/ or the framework.",
   },
   root: {

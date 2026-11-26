@@ -15,8 +15,18 @@ describe("describeContentServerError", () => {
       { code: "invalid_query", retryable: false, url, query: 'tags:"python', reason: "Unmatched quote" },
       [String.raw`"tags:\"python"`, "Unmatched quote", "quotes and parentheses"],
     ],
+    [
+      { code: "fts_disabled", retryable: false, url, libraryId: "My_Books" },
+      ['"My_Books"', "FT button left of the search bar", "full text indexing", "calibre_find_books"],
+    ],
   ])("tells the model the cause and the next step for %j", (error, parts) => {
     const message = describeContentServerError(error);
     for (const part of parts) expect(message.toLowerCase()).toContain(part.toLowerCase());
+  });
+
+  // Only the human can turn full-text search on, so a retry from the model cannot help.
+  it("does not tell the model to retry a Library with full-text search off", () => {
+    const message = describeContentServerError({ code: "fts_disabled", retryable: false, url, libraryId: "My_Books" });
+    expect(message).not.toMatch(/try again|retry/i);
   });
 });
