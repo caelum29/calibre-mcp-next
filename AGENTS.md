@@ -104,17 +104,19 @@ Code, commits, issues and PRs are in English.
 ## Worktrees and the environment
 
 - **Setup:** `pnpm worktree:setup` (the SessionStart hook runs it when `node_modules` is missing)
-  installs the locked dependencies, links the Test library and prints what the machine has. Run it
+  installs the locked dependencies, links the Test library and `.env` and prints what the machine has. Run it
   first in a fresh worktree. `mise install` gives the pinned Node and pnpm.
 - **A worktree shares the git history and nothing else.** `node_modules` is its own. Gitignored
   files stay in the main checkout: the Test library (`assets/test-library/`, only for re-recording
-  fixtures, [docs/test-library.md](docs/test-library.md)) is symlinked by the setup script.
+  fixtures, [docs/test-library.md](docs/test-library.md)) and `.env` are symlinked by the setup script.
 - **Normal tests need no Calibre.** They replay recorded responses and use fakes. A test that needs
   a real binary (`pdftotext`, `ebook-convert`) skips with the need in its name. Install poppler
   with `brew install poppler`.
-- **Configuration is plain environment variables.** There is no `.env` file and no dotenv: an MCP
-  client passes the variables in its server config, a script takes them on the command line. Never
-  put a password in the repo.
+- **Configuration is plain environment variables.** An MCP client passes them in its server config.
+  For local runs copy `.env.example` to `.env` (gitignored): `pnpm dev`, `pnpm start` and
+  `pnpm record:fixtures` load it through Node's `--env-file-if-exists`, and a variable already set
+  in the shell wins. The setup script links the main checkout's `.env` into a worktree. Never
+  commit a password.
 - **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
   session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.

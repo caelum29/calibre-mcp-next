@@ -1,9 +1,9 @@
 // `pnpm worktree:setup`: makes a fresh checkout or git worktree ready to run `pnpm check`.
-// Installs the locked dependencies when node_modules is missing, links the Test library from the
-// main checkout (gitignored, so a worktree does not get it), and prints what is available.
+// Installs the locked dependencies when node_modules is missing, links the Test library and .env from
+// the main checkout (gitignored, so a worktree does not get them), and prints what is available.
 // Safe to run again. The SessionStart hook runs it when node_modules is missing.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, existsSync, readFileSync, symlinkSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, symlinkSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
@@ -34,25 +34,28 @@ function mainCheckout() {
   return common === undefined ? undefined : dirname(common);
 }
 
-/** The Test library is gitignored and lives in the main checkout only (docs/test-library.md). */
-function linkTestLibrary() {
+/**
+ * Gitignored files live in the main checkout only: the Test library (docs/test-library.md) and
+ * .env. Link them into this worktree. The shared info/exclude hides the link, because a symlink is
+ * not matched by the directory pattern `assets/test-library/` in .gitignore.
+ */
+function linkFromMain(relative, missing) {
   const main = mainCheckout();
-  const here = join(root, "assets", "test-library");
-  const source = main === undefined ? undefined : join(main, "assets", "test-library");
+  const here = join(root, relative);
+  const source = main === undefined ? undefined : join(main, relative);
   if (existsSync(here)) {
-    return "test library: present";
+    return `${relative}: present`;
   }
   if (source === undefined || main === root || !existsSync(source)) {
-    return "test library: not found (only needed to re-record)";
+    return `${relative}: not found (${missing})`;
   }
-  spawnSync("mkdir", ["-p", join(root, "assets")]);
+  mkdirSync(dirname(here), { recursive: true });
   symlinkSync(source, here);
-  // A symlink is not matched by the directory pattern `assets/test-library/` in .gitignore.
   const exclude = git("rev-parse", "--path-format=absolute", "--git-path", "info/exclude");
-  if (exclude !== undefined && !readFileSync(exclude, "utf8").includes("/assets/test-library\n")) {
-    appendFileSync(exclude, "/assets/test-library\n");
+  if (exclude !== undefined && !readFileSync(exclude, "utf8").includes(`/${relative}\n`)) {
+    appendFileSync(exclude, `/${relative}\n`);
   }
-  return `test library: linked to ${source}`;
+  return `${relative}: linked to ${source}`;
 }
 
 // `ebook-convert` is often a shell alias, which a script cannot see: try the Calibre app on macOS.
@@ -75,7 +78,8 @@ function pinned() {
 try {
   lines.push(
     install(),
-    linkTestLibrary(),
+    linkFromMain("assets/test-library", "only needed to re-record fixtures"),
+    linkFromMain(".env", "optional: copy .env.example"),
     pinned(),
     tool("pnpm"),
     `${tool("pdftotext", ["-v"])} (PDF text tests; CI gets it with the extraction ticket)`,
