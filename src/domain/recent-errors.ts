@@ -73,8 +73,7 @@ export function recordRejectedResult(
   event: ResultRejected,
   at: Date,
 ): RecentErrorGroup[] {
-  const record: Pick<ToolCallRecord, "isError" | "errorCode" | "args"> = { isError: true, errorCode: "internal" };
-  if (event.args !== undefined) record.args = event.args;
-  const fault = faultOf(event.tool, record, at.toISOString());
-  return fault === undefined ? [...groups] : recordFault(groups, fault);
+  const library = event.args?.["library"];
+  const libraryId = typeof library === "string" ? library : null;
+  return recordFault(groups, { tool: event.tool, errorCode: "internal", libraryId, at: at.toISOString() });
 }

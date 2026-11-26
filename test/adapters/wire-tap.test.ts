@@ -92,4 +92,26 @@ describe("tapStdio", () => {
     stdin.end(`${frame(1)}\n`);
     expect((await out).toString()).toBe(`${frame(1)}\n`);
   });
+
+  it("passes a frame over the watch limit unchanged without watching it, and watches the next one", async () => {
+    const seen = lines();
+    const stdin = new PassThrough();
+    const tapped = tapStdio({ stdin, stdout: new PassThrough() }, seen.watcher, { maxFrameChars: 50 });
+    const out = drain(tapped.stdin);
+    const big = `{"jsonrpc":"2.0","id":9,"method":"x","params":{"t":"${"y".repeat(100)}"}}`;
+    stdin.write(big.slice(0, 60));
+    stdin.end(`${big.slice(60)}\n${frame(1)}\n`);
+    expect((await out).toString()).toBe(`${big}\n${frame(1)}\n`);
+    expect(seen.client).toEqual([frame(1)]);
+  });
+
+  it("hands an error of the source stdin on to the stream the server reads", async () => {
+    const stdin = new PassThrough();
+    const tapped = tapStdio({ stdin, stdout: new PassThrough() }, lines().watcher);
+    const failed = new Promise<Error>((resolve) => {
+      tapped.stdin.once("error", resolve);
+    });
+    stdin.destroy(new Error("pipe broke"));
+    expect((await failed).message).toBe("pipe broke");
+  });
 });

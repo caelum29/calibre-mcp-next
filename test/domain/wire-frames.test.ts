@@ -132,4 +132,41 @@ describe("the wire watcher", () => {
     );
     expect(rec.events).toEqual([]); // id 0 was dropped: its answer is no longer paired
   });
+
+  // #95 review: the edges of pairing and of reading a response.
+  it("pairs by exact id: a string id does not answer a number id of the same value", () => {
+    const { rec, w } = watch();
+    w.fromClient(call(5, "no_such_tool"));
+    w.fromServer(
+      JSON.stringify({ jsonrpc: "2.0", id: "5", error: { code: -32_602, message: "Tool no_such_tool not found" } }),
+    );
+    expect([rec.events, w.pending()]).toEqual([[], 1]);
+  });
+
+  it("ignores blank lines on both sides and a response without a usable id", () => {
+    const { rec, w } = watch();
+    w.fromClient("   ");
+    w.fromServer("");
+    w.fromServer(JSON.stringify({ jsonrpc: "2.0", id: null, error: { code: -32_700, message: "Parse error" } }));
+    expect(rec.events).toEqual([]);
+  });
+
+  it("leaves other errors, non-text first blocks and nameless calls unreported", () => {
+    const { rec, w } = watch();
+    w.fromClient(call(1, "calibre_status"));
+    w.fromServer(JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32_603, message: "Internal error" } }));
+    w.fromClient(call(2, "calibre_status"));
+    w.fromServer(
+      JSON.stringify({ jsonrpc: "2.0", id: 2, result: { content: [{ type: "image", data: "" }], isError: true } }),
+    );
+    w.fromClient(JSON.stringify({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { arguments: {} } }));
+    expect([rec.events, w.pending()]).toEqual([[], 0]);
+  });
+
+  it("gives a refusal with no path an empty path and the whole message", () => {
+    const { rec, w } = watch();
+    w.fromClient(call(4, "t"));
+    w.fromServer(result(4, "Input validation error: Invalid arguments for tool t: Required"));
+    expect(rec.events).toEqual([["arguments rejected", { tool: "t", rpcId: 4, path: "", error: "Required" }]]);
+  });
 });
