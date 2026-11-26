@@ -68,11 +68,23 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   ([ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)). Content Server adapter
   tests replay recorded responses from the Test library
   ([ADR-0015](docs/adr/0015-content-server-tests-replay-recorded-responses.md)).
+- **Use-cases never call use-cases.** Shared logic is a domain service or a port (`BookTextSource`
+  is the first); a use-case's constructor lists only ports
+  ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
+- **One Nest module per Slice.** `CalibreCoreModule` exports only port tokens; `ReadModule` and
+  `WriteModule` never import each other (architecture test); `WriteModule`, with the Confirmation and
+  its HMAC signing, is registered only when writes are enabled; `AppModule` is the root
+  ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
+- **Persistent state goes through ports:** `DataDir` (platform data dir named `calibre-mcp-next` until 1.0, override `CALIBRE_MCP_DATA_DIR`), `TextCache` (key: Library ID,
+  book id, Format, `last_modified`; about 500 MB size LRU; an in-memory fake with the same contract) and
+  `Signer` (HMAC key from `CALIBRE_MCP_SECRET`, else generated into the data directory with mode
+  `0600`). Widget handles are stateless and signed
+  ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Expected failures are `Result` values** tagged with an `ErrorCode`; `throw` only for bugs
   ([ADR-0016](docs/adr/0016-expected-failures-are-result-values.md)).
 - **Porting an old domain module:** first commit is the old code with its old tests, unchanged and
   green; adapt after ([ADR-0017](docs/adr/0017-port-old-domain-with-its-tests-as-characterization.md)).
-  Before a PR, read the surviving mutants from `pnpm mutate` (added by its own ticket)
+  Before a PR, read the surviving mutants from `pnpm mutate` (added by [#46](https://github.com/caelum29/calibre-mcp-next/issues/46))
   ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)).
 - Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
   raise the limit.
@@ -88,6 +100,28 @@ raise it, never lower it) · `pnpm dev`.
 Work on a branch, open a PR, merge to `main` only when CI is green. PR titles are Conventional
 Commits (`feat(read): …`), checked in CI, because the squash commit feeds release-please at 1.0.
 Code, commits, issues and PRs are in English.
+
+## Worktrees and the environment
+
+- **Setup:** `pnpm worktree:setup` (the SessionStart hook runs it when `node_modules` is missing)
+  installs the locked dependencies, links the Test library and `.env` and prints what the machine has. Run it
+  first in a fresh worktree. `mise install` gives the pinned Node and pnpm.
+- **A worktree shares the git history and nothing else.** `node_modules` is its own. Gitignored
+  files stay in the main checkout: the Test library (`assets/test-library/`, only for re-recording
+  fixtures, [docs/test-library.md](docs/test-library.md)) and `.env` are symlinked by the setup script.
+- **Normal tests need no Calibre.** They replay recorded responses and use fakes. A test that needs
+  a real binary (`pdftotext`, `ebook-convert`) skips with the need in its name. Install poppler
+  with `brew install poppler`.
+- **Configuration is plain environment variables.** An MCP client passes them in its server config.
+  For local runs copy `.env.example` to `.env` (gitignored): `pnpm dev`, `pnpm start` and
+  `pnpm record:fixtures` load it through Node's `--env-file-if-exists`, and a variable already set
+  in the shell wins. The setup script links the main checkout's `.env` into a worktree. Never
+  commit a password.
+- **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
+  session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
+  oxlint config error, run `pnpm lint` yourself: it is the source of truth.
+- **A running Calibre GUI blocks `calibredb` and `calibre-server`**, even for another library. It
+  matters only when rebuilding the Test library.
 
 ## Agent skills
 

@@ -3,11 +3,14 @@
 // It blocks once per stop: on the retry `stop_hook_active` is true and the session may end.
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { repoRoot } from "./lib/repo-root.mjs";
 
 const PATHS = ["src", "test", "package.json", "pnpm-lock.yaml", "tsconfig*.json", "*.config.ts", "mise.toml", ".nvmrc"];
 
-const root = process.env.CLAUDE_PROJECT_DIR ?? process.cwd();
 const input = JSON.parse(readFileSync(0, "utf8"));
+// The session's own checkout: in a git worktree that is not CLAUDE_PROJECT_DIR.
+const cwd = input.cwd ?? process.cwd();
+const root = repoRoot(cwd, process.env.CLAUDE_PROJECT_DIR ?? cwd);
 if (input.stop_hook_active) process.exit(0);
 
 const status = spawnSync("git", ["status", "--porcelain", "--", ...PATHS], { cwd: root, encoding: "utf8" });

@@ -27,23 +27,22 @@ describe.each([
   it("lists the registry's tools in registry order", async () => {
     const client = await connect(mode);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual(["ping"]);
+    expect(tools.map((t) => t.name)).toEqual(["calibre_status"]);
   });
 
-  it("advertises ping's output schema and read-only hints", async () => {
+  it("advertises calibre_status's output schema and read-only hints", async () => {
     const client = await connect(mode);
     const { tools } = await client.listTools();
-    const pingTool = tools.find((t) => t.name === "ping");
-    expect(pingTool?.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true });
-    expect(pingTool?.outputSchema?.properties).toHaveProperty("protocolEra");
+    const status = tools.find((t) => t.name === "calibre_status");
+    expect(status?.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true });
+    expect(status?.outputSchema?.properties).toHaveProperty("protocolEra");
   });
 
-  it("answers ping with text and matching structured content", async () => {
+  it("answers calibre_status with the connection's protocol era", async () => {
     const client = await connect(mode);
-    const result = await client.callTool({ name: "ping", arguments: {} });
+    const result = await client.callTool({ name: "calibre_status", arguments: {} });
     expect(result.isError).toBeFalsy();
-    expect(result.structuredContent).toMatchObject({ ok: true, version: "1.2.3", protocolEra: era });
-    expect(result.content).toEqual([{ type: "text", text: expect.stringContaining(`protocol era ${era}`) }]);
+    expect(result.structuredContent).toMatchObject({ protocolEra: era });
   });
 });
 

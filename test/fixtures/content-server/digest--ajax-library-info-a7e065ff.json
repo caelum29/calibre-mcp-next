@@ -1,0 +1,11 @@
+{
+  "target": "/ajax/library-info",
+  "status": 401,
+  "headers": {
+    "content-length": "0",
+    "content-type": "text/plain; charset=UTF-8",
+    "www-authenticate": "Digest realm=\"calibre\", nonce=\"412bd1b48f46ddbe0008:66fa184ee096649845409931790fe78b2ab9dd4745d1612d9395aa6826552b5b\", algorithm=\"MD5\", qop=\"auth\""
+  },
+  "encoding": "utf8",
+  "body": ""
+}

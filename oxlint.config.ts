@@ -6,7 +6,7 @@ import { defineConfig } from "oxlint";
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
-  ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**"],
+  ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**", "assets/**", ".claude/worktrees/**"],
   rules: {
     // stdout is the JSON-RPC stream on stdio; log through src/logging.ts (stderr).
     "no-console": "error",

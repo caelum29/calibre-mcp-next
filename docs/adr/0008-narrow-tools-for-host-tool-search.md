@@ -16,9 +16,10 @@ its tool search, which matches words in names and descriptions. The research beh
 
 - **One job and one result shape per tool.** Split a tool when a parameter changes the result shape or
   the side effect (read vs write); keep a parameter that only tunes how the same result is produced
-  (ranking mode, sort, limit). This is the split rule of the draft list in `docs/tool-surface.md`
-  (PR #2), which stays the starting proposal; the actual tools are settled Slice by Slice as they are
-  built.
+  (ranking mode, sort, limit). The actual tools are settled Slice by Slice as they are built, and
+  each Slice's tracking issue lists them (Read:
+  [#14](https://github.com/caelum29/calibre-mcp-next/issues/14), Write:
+  [#30](https://github.com/caelum29/calibre-mcp-next/issues/30)).
 - **No tool-count cap.** The catalog lint and the selection eval below replace it.
 - **A few core read tools load up front.** Four or five tools a session almost always needs (finding
   books, reading one, status) carry `_meta["anthropic/alwaysLoad"]: true`; the rest are found by search.
