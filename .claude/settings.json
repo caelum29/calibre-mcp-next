@@ -11,7 +11,22 @@
       "Bash(pnpm build)",
       "Bash(pnpm exec vitest:*)",
       "Bash(pnpm exec oxlint:*)",
-      "Bash(pnpm exec oxfmt:*)"
+      "Bash(pnpm exec oxfmt:*)",
+      "Bash(pnpm vitest run)",
+      "Bash(pnpm vitest run *)",
+      "Bash(pnpm oxlint *)",
+      "Bash(pnpm oxfmt *)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm worktree:setup)",
+      "Bash(pdftotext * -)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git fetch)",
+      "Bash(git fetch *)",
+      "Bash(git push -u origin claude/*)",
+      "Bash(git push -u origin feat/*)",
+      "Bash(git push -u origin fix/*)",
+      "Bash(git push -u origin chore/*)"
     ]
   },
   "hooks": {
