@@ -12,3 +12,21 @@ export type ContentServerError =
   | { code: Code<"unreachable">; retryable: true; url: string }
   | { code: Code<"server_error">; retryable: true; url: string; status: number }
   | { code: Code<"bad_response">; retryable: false; url: string; status: number };
+
+/** What the model reads when a Content Server call failed: the cause and the next step. */
+export function describeContentServerError(error: ContentServerError): string {
+  switch (error.code) {
+    case "unreachable":
+      return `The Content Server at ${error.url} is unreachable. Start Calibre (or calibre-server), check that CALIBRE_MCP_SERVER_URL points at it, then try again.`;
+    case "timeout":
+      return `The Content Server at ${error.url} did not answer in time (${error.attempts} attempts). Calibre may be busy; try again in a moment.`;
+    case "login_required":
+      return `The Content Server at ${error.url} asks for a login and none is set. Set CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
+    case "login_refused":
+      return `The Content Server at ${error.url} refused the login for user "${error.username}". Check CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
+    case "server_error":
+      return `The Content Server at ${error.url} answered HTTP ${error.status}. Try again in a moment.`;
+    case "bad_response":
+      return `The Content Server at ${error.url} answered something unexpected (HTTP ${error.status}). Check that CALIBRE_MCP_SERVER_URL points at a Calibre Content Server.`;
+  }
+}
