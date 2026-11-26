@@ -20,7 +20,22 @@ import { basicHeader, createDigestSession, parseChallenge, type Credentials, typ
 interface Answer {
   status: number;
   headers: Headers;
-  text: string;
+  bytes: Uint8Array;
+  /** The body as UTF-8, decoded on first use: a Format file is never read as text. */
+  readonly text: string;
+}
+
+function answerOf(status: number, headers: Headers, bytes: Uint8Array): Answer {
+  let text: string | undefined;
+  return {
+    status,
+    headers,
+    bytes,
+    get text() {
+      text ??= new TextDecoder().decode(bytes);
+      return text;
+    },
+  };
 }
 
 type Outcome = Result<Answer, ContentServerError>;
@@ -62,7 +77,7 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
         signal: AbortSignal.timeout(timeoutMs),
         redirect: "manual",
       });
-      return ok({ status: res.status, headers: res.headers, text: await res.text() });
+      return ok(answerOf(res.status, res.headers, new Uint8Array(await res.arrayBuffer())));
     } catch (error) {
       const timedOut = error instanceof Error && error.name === "TimeoutError";
       return err(
@@ -156,6 +171,14 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
   }
 
   return {
+    async formatFile(libraryId, id, format) {
+      const outcome = await get(
+        `/get/${encodeURIComponent(format.toUpperCase())}/${id}/${encodeURIComponent(libraryId)}`,
+      );
+      if (!outcome.ok) return outcome;
+      const { status, bytes } = outcome.value;
+      return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
+    },
     async libraryInfo() {
       const res = await getJson("/ajax/library-info");
       if (!res.ok) return res;
