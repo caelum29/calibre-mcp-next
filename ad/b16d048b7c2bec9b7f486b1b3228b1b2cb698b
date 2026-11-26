@@ -1,0 +1,21 @@
+src/domain/content-chunk.ts
+  s_00816ede788466::t_561e12da4e21d8 1-83
+test/domain/content-chunk.test.ts
+  s_00816ede788466::t_561e12da4e21d8 1-154
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "adb16d048b7c2bec9b7f486b1b3228b1b2cb698b",
+  "prompts": {},
+  "sessions": {
+    "s_00816ede788466": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18050da2-7c38-433a-a434-4d09db2aede4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
