@@ -1,0 +1,71 @@
+// Every record target has its recording under test/fixtures/content-server/, and every recording
+// has its target (ADR-0015): a target added in a cloud session, where nothing can be recorded, is
+// either recorded on the Mac or listed on PENDING_RECORDINGS with the issue that needs it.
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import {
+  CHALLENGE_TAGS,
+  CHALLENGE_TARGETS,
+  OPEN_TARGETS,
+  PENDING_RECORDINGS,
+  recordingProblems,
+} from "./record-targets.js";
+
+// The names the recorder gave the real recordings of /ajax/library-info: an independent source.
+const LIBRARY_INFO = "ajax-library-info-a7e065ff.json";
+const targets = { open: ["/ajax/library-info"], challenge: [], tags: [] };
+
+describe("recordingProblems", () => {
+  it("names a target with no recording that is not pending", () => {
+    const problems = recordingProblems({ targets, pending: [], files: [] });
+    expect(problems).toEqual([expect.objectContaining({ kind: "missing", file: LIBRARY_INFO })]);
+    expect(problems[0]?.message).toContain("/ajax/library-info");
+    expect(problems[0]?.message).toContain("pnpm record:fixtures");
+    expect(problems[0]?.message).toContain("PENDING_RECORDINGS");
+  });
+
+  it("accepts a pending target with no recording", () => {
+    const pending = [{ target: "/ajax/library-info", issue: "#55" }];
+    expect(recordingProblems({ targets, pending, files: [] })).toEqual([]);
+  });
+
+  it("asks to take a pending target off the list once its recording exists", () => {
+    const pending = [{ target: "/ajax/library-info", issue: "#55" }];
+    const problems = recordingProblems({ targets, pending, files: [LIBRARY_INFO] });
+    expect(problems).toEqual([expect.objectContaining({ kind: "no-longer-pending", file: LIBRARY_INFO })]);
+    expect(problems[0]?.message).toContain("remove it from PENDING_RECORDINGS");
+  });
+
+  it("names a pending entry whose target is no longer recorded", () => {
+    const pending = [{ target: "/ajax/gone", issue: "#55" }];
+    const problems = recordingProblems({ targets, pending, files: [LIBRARY_INFO] });
+    expect(problems).toEqual([expect.objectContaining({ kind: "unknown-pending" })]);
+    expect(problems[0]?.message).toContain("/ajax/gone");
+  });
+
+  it("names a fixture file that no target produces", () => {
+    const files = [LIBRARY_INFO, "ajax-gone-0000abcd.json"];
+    const problems = recordingProblems({ targets, pending: [], files });
+    expect(problems).toEqual([expect.objectContaining({ kind: "stale", file: "ajax-gone-0000abcd.json" })]);
+  });
+
+  it("expects a challenge target once per login tag", () => {
+    const challengeOnly = { open: [], challenge: ["/ajax/library-info"], tags: ["digest", "basic"] };
+    const problems = recordingProblems({ targets: challengeOnly, pending: [], files: [] });
+    expect(problems.map(({ kind, file }) => ({ kind, file }))).toEqual([
+      { kind: "missing", file: `digest--${LIBRARY_INFO}` },
+      { kind: "missing", file: `basic--${LIBRARY_INFO}` },
+    ]);
+  });
+});
+
+describe("the committed recordings", () => {
+  it("match the record targets one to one, apart from the pending ones", () => {
+    const dir = join(import.meta.dirname, "..", "fixtures", "content-server");
+    const files = readdirSync(dir).filter((file) => file.endsWith(".json"));
+    const targets = { open: OPEN_TARGETS, challenge: CHALLENGE_TARGETS, tags: CHALLENGE_TAGS };
+    const problems = recordingProblems({ targets, pending: PENDING_RECORDINGS, files });
+    expect(problems.map(({ message }) => message)).toEqual([]);
+  });
+});

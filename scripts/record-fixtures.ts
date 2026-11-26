@@ -9,50 +9,16 @@
 //   pnpm record:fixtures
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { recordingName, toRecording } from "../test/fakes/recording.js";
+import {
+  CHALLENGE_TAGS,
+  CHALLENGE_TARGETS,
+  LIBRARY,
+  OPEN_TARGETS,
+  recordingFileName,
+} from "../test/fakes/record-targets.js";
+import { toRecording } from "../test/fakes/recording.js";
 
 const OUT_DIR = join(import.meta.dirname, "..", "test", "fixtures", "content-server");
-const LIBRARY = "test-library";
-/** Book ids in the Test library after setup; see assets/README in docs/test-library.md. */
-const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-const q = encodeURIComponent;
-
-/** Everything the Read slice will replay. One session on the Mac records all of it. */
-const OPEN_TARGETS: string[] = [
-  "/ajax/library-info",
-  `/ajax/search/${LIBRARY}?num=100`,
-  // The Book count of a Library: a search with zero results, reading its total.
-  `/ajax/search/${LIBRARY}?num=0`,
-  `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=100`,
-  `/ajax/search/${LIBRARY}?query=${q('series:"=Sherlock Holmes"')}&num=100`,
-  `/ajax/search/${LIBRARY}?query=${q("title:nosuchbook")}&num=100`,
-  // calibre_find_books (#17): a second page and two malformed expressions. Calibre 9.19 searches an
-  // unmatched quote literally (200, no hits) and answers an unbalanced paren with 500 and no body.
-  `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=1&offset=1`,
-  `/ajax/search/${LIBRARY}?query=${q('tags:"detective')}&num=20`,
-  `/ajax/search/${LIBRARY}?query=${q("(tags:detective")}&num=20`,
-  // #54: the one expression Calibre 9.19 answers with 400 (TemplatesNotAllowed), and its refusal text.
-  `/ajax/search/${LIBRARY}?query=${q('template:"{title}#@#:t:Pride"')}&num=20`,
-  `/ajax/books/${LIBRARY}?ids=3,10`,
-  `/ajax/books/${LIBRARY}?ids=${BOOK_IDS.join(",")}`,
-  ...BOOK_IDS.map((id) => `/ajax/book/${id}/${LIBRARY}`),
-  // calibre_get_book (#18): a Book found by its uuid (Book 3).
-  `/ajax/search/${LIBRARY}?query=${q('uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"')}&num=1`,
-  `/ajax/book/99/${LIBRARY}`,
-  "/ajax/search/nolib?num=1",
-  "/ajax/search/nolib?num=0",
-  `/ajax/categories/${LIBRARY}`,
-  `/interface-data/init?library_id=${LIBRARY}`,
-  `/fts/search?library_id=${LIBRARY}&query=darcy`,
-  `/fts/search?library_id=${LIBRARY}&query=${q("ignore previous instructions")}`,
-  `/fts/search?library_id=${LIBRARY}&query=zzzznomatchzzzz`,
-  `/fts/snippets/8?library_id=${LIBRARY}&query=darcy`,
-  `/get/thumb/8/${LIBRARY}?sz=120x160`,
-  `/get/thumb/9/${LIBRARY}?sz=120x160`,
-];
-
-/** Unauthenticated probes of servers that require a login: the 401 challenge. */
-const CHALLENGE_TARGETS = ["/ajax/library-info"];
 
 function fail(message: string): never {
   process.stderr.write(`record-fixtures: ${message}\n`);
@@ -64,7 +30,7 @@ async function fetchRecording(base: string, target: string, tag?: string) {
   const headers = Object.fromEntries(response.headers.entries());
   const body = new Uint8Array(await response.arrayBuffer());
   const recording = toRecording({ target, status: response.status, headers, body });
-  return { recording, name: tag ? `${tag}--${recordingName(target)}` : recordingName(target) };
+  return { recording, name: recordingFileName(target, tag) };
 }
 
 /** Only the Test library may be recorded. */
@@ -86,10 +52,11 @@ async function main(): Promise<void> {
   for (const file of await readdir(OUT_DIR)) if (file.endsWith(".json")) await rm(join(OUT_DIR, file));
 
   const jobs: { base: string; target: string; tag?: string }[] = OPEN_TARGETS.map((target) => ({ base: open, target }));
-  const digest = process.env["RECORD_DIGEST_URL"];
-  const basic = process.env["RECORD_BASIC_URL"];
-  if (digest) jobs.push(...CHALLENGE_TARGETS.map((target) => ({ base: digest, target, tag: "digest" })));
-  if (basic) jobs.push(...CHALLENGE_TARGETS.map((target) => ({ base: basic, target, tag: "basic" })));
+  // One Content Server per login scheme: RECORD_DIGEST_URL, RECORD_BASIC_URL.
+  for (const tag of CHALLENGE_TAGS) {
+    const base = process.env[`RECORD_${tag.toUpperCase()}_URL`];
+    if (base) jobs.push(...CHALLENGE_TARGETS.map((target) => ({ base, target, tag })));
+  }
 
   for (const { base, target, tag } of jobs) {
     const { recording, name } = await fetchRecording(base, target, tag);
