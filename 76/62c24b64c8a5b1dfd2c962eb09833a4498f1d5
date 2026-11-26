@@ -1,0 +1,47 @@
+test/domain/found-books.test.ts
+  s_e8600ef264127f::t_94a39848db92de 3,12,51-75
+  s_e8600ef264127f::t_b0fb08cc70eee1 76
+test/tools/find-books.tool.test.ts
+  s_e8600ef264127f::t_2fc9f05ef891cc 139-144,146
+  s_e8600ef264127f::t_e3348e3d211965 5,9-10,13,16,80,137-138,145,147-169
+  s_e8600ef264127f::t_a39df2638c2053 6,19
+  s_e8600ef264127f::t_717242a8b72bb0 170
+src/domain/found-books.ts
+  s_e8600ef264127f::t_1d9de567cbecb8 17-18,21-34,76
+src/app/find-books.ts
+  s_e8600ef264127f::t_d238c5e192686c 5,55,69
+src/tools/find-books.tool.ts
+  s_e8600ef264127f::t_d238c5e192686c 47
+test/adapters/content-server.test.ts
+  s_e8600ef264127f::t_2fc9f05ef891cc 234-237,261-264
+  s_e8600ef264127f::t_fb921c3a6d6dd5 196-199,201,207,210-233,238-243,258-260,265
+  s_e8600ef264127f::t_8a9cd1126e598c 244-257,266
+docs/test-library.md
+  s_e8600ef264127f::t_b5cc6fb3e3f214 36-44
+test/app/find-books.test.ts
+  s_e8600ef264127f::t_587a7fb466d32c 61-63
+  s_e8600ef264127f::t_b5cc6fb3e3f214 138-139,142
+  s_e8600ef264127f::t_2fc9f05ef891cc 44-52
+  s_e8600ef264127f::t_d47e36fea0c8bc 64-65
+scripts/record-fixtures.ts
+  s_e8600ef264127f::t_b5cc6fb3e3f214 34-35
+src/adapters/content-server.ts
+  s_e8600ef264127f::t_8674fce0a70fd6 4-7,31-32,34,96-100,107,128-138,176,180
+  s_e8600ef264127f::t_2fc9f05ef891cc 33,177-178
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7662c24b64c8a5b1dfd2c962eb09833a4498f1d5",
+  "prompts": {},
+  "sessions": {
+    "s_e8600ef264127f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "39bdd838-3b89-45ef-b2ed-a1a4e1c79ee1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
