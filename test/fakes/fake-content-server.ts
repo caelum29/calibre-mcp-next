@@ -48,6 +48,10 @@ export class FakeContentServer implements ContentServer {
   readonly #books: Map<string, Book[]>;
   readonly #matches: Map<string, Record<string, number[]>>;
   readonly #url: string;
+  readonly #fullText: Map<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
+  readonly #indexing: FtsIndexing;
+  #fullTextFailure: ContentServerError | undefined;
+  readonly #snippetFailures = new Map<number, ContentServerError>();
   /** Every `search` call, in order. */
   readonly searches: SearchCall[] = [];
   #failure: ContentServerError | undefined;
@@ -62,6 +66,8 @@ export class FakeContentServer implements ContentServer {
     this.#books = new Map(Object.entries(options.books ?? {}));
     this.#matches = new Map(Object.entries(options.matches ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
+    this.#fullText = new Map(Object.entries(options.fullText ?? {}));
+    this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
   }
 
   /** Make every call fail with this error until `recover()`. */
@@ -85,16 +91,22 @@ export class FakeContentServer implements ContentServer {
   }
 
   /** Make `ftsSearch` and `ftsSnippets` fail, as Calibre does for a query it cannot parse. */
-  failFullTextWith(_error: ContentServerError): void {}
+  failFullTextWith(error: ContentServerError): void {
+    this.#fullTextFailure = error;
+  }
 
   /** Make only `ftsSnippets` of one Book fail, as when Calibre stalls on a large Book. */
-  failSnippetsWith(_bookId: number, _error: ContentServerError): void {}
+  failSnippetsWith(bookId: number, error: ContentServerError): void {
+    this.#snippetFailures.set(bookId, error);
+  }
 
   recover(): void {
     this.#failure = undefined;
     this.#ftsFailure = undefined;
     this.#searchFailure = undefined;
     this.#countFailures.clear();
+    this.#fullTextFailure = undefined;
+    this.#snippetFailures.clear();
   }
 
   libraryInfo() {
@@ -144,16 +156,33 @@ export class FakeContentServer implements ContentServer {
     return Promise.resolve(ok(found && structuredClone(found)));
   }
 
-  ftsSearch(_libraryId: string, _query: string) {
-    return Promise.resolve(
-      err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 0 }),
-    );
+  ftsSearch(libraryId: string, query: string) {
+    const refused = this.#refuseFullText(libraryId);
+    if (refused) return Promise.resolve(refused);
+    const bookIds = this.#fullText.get(libraryId)?.[query]?.bookIds ?? [];
+    const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
+    const summaries = bookIds.map((id) => {
+      const book = books.get(id);
+      return { id, title: book?.title ?? `Book ${id}`, authors: [...(book?.authors ?? [])] };
+    });
+    return Promise.resolve(ok({ books: summaries, indexing: { ...this.#indexing } }));
   }
 
-  ftsSnippets(_libraryId: string, _bookId: number, _query: string) {
-    return Promise.resolve(
-      err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 0 }),
-    );
+  ftsSnippets(libraryId: string, bookId: number, query: string) {
+    const refused = this.#refuseFullText(libraryId) ?? errOf(this.#snippetFailures.get(bookId));
+    if (refused) return Promise.resolve(refused);
+    return Promise.resolve(ok([...(this.#fullText.get(libraryId)?.[query]?.snippets?.[bookId] ?? [])]));
+  }
+
+  /** What Calibre answers before any full-text work: a failure, 404, or 428 when it is off. */
+  #refuseFullText(libraryId: string) {
+    const failure = this.#failure ?? this.#fullTextFailure;
+    if (failure) return err(failure);
+    if (!this.#serves(libraryId)) return this.#notFound();
+    if (!this.#fts.has(libraryId)) {
+      return err<ContentServerError>({ code: "fts_disabled", retryable: false, url: this.#url, libraryId });
+    }
+    return undefined;
   }
 
   #serves(libraryId: string): boolean {
@@ -165,3 +194,5 @@ export class FakeContentServer implements ContentServer {
     return err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 404 });
   }
 }
+
+const errOf = (error: ContentServerError | undefined) => (error ? err(error) : undefined);

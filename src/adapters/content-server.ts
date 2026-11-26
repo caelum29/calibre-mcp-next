@@ -9,6 +9,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServer, ContentServerSettings } from "../app/ports.js";
 import type { BookSummary } from "../domain/book.js";
 import { parseBookJson } from "./book-json.js";
+import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../domain/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { JsonObject } from "../domain/json.js";
@@ -139,6 +140,21 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
   const invalidQuery = (query: string, reason: string) =>
     err<ContentServerError>({ code: "invalid_query", retryable: false, url: base, query, reason });
 
+  /**
+   * A full-text search GET. Calibre answers 428 when the Library has full-text search off and 422
+   * to a query FTS5 cannot parse; neither is retried. Markers and snippet size stay Calibre's
+   * defaults.
+   */
+  async function ftsGet(libraryId: string, query: string, path: string): Promise<Result<unknown, ContentServerError>> {
+    const outcome = await get(`${path}?library_id=${encodeURIComponent(libraryId)}&query=${encodeURIComponent(query)}`);
+    if (!outcome.ok) return outcome;
+    const { status, text } = outcome.value;
+    if (status === 428) return err({ code: "fts_disabled", retryable: false, url: base, libraryId });
+    if (status === 422) return invalidQuery(query, text.trim().slice(0, MAX_REASON_CHARS));
+    const res = jsonOf(outcome.value);
+    return res.ok ? ok(res.value.json) : res;
+  }
+
   async function getJson(target: string): Promise<Result<{ json: unknown; headers: Headers }, ContentServerError>> {
     const outcome = await get(target);
     return outcome.ok ? jsonOf(outcome.value) : outcome;
@@ -207,11 +223,18 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       const parsed = parseBookJson(res.value.json, id);
       return parsed ? ok(parsed) : unreadable();
     },
-    ftsSearch() {
-      return Promise.resolve(unreadable());
+    async ftsSearch(libraryId, query) {
+      const res = await ftsGet(libraryId, query, "/fts/search");
+      if (!res.ok) return res;
+      const parsed = parseFtsMatches(res.value);
+      return parsed ? ok(parsed) : unreadable();
     },
-    ftsSnippets() {
-      return Promise.resolve(unreadable());
+    async ftsSnippets(libraryId, bookId, query) {
+      // One Book per call: Calibre holds the Library's lock while it builds snippets.
+      const res = await ftsGet(libraryId, query, `/fts/snippets/${bookId}`);
+      if (!res.ok) return res;
+      const parsed = parseFtsSnippets(res.value, bookId);
+      return parsed ? ok(parsed) : unreadable();
     },
   };
 }
