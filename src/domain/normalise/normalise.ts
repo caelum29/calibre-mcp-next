@@ -48,7 +48,10 @@ const controlsAndSpaces: TextRule = {
 // A line-end hyphen (- ‐ ‑ or the soft hyphen) after a letter, joined only when the next line
 // (optionally after one blank line) starts lowercase: marker's rule, with \p{Ll} so Cyrillic joins
 // too. Never crosses \f (a page break between the halves keeps both). Any other soft hyphen goes.
-const HYPHEN_RE = /(?<=\p{L})[-\u2010\u2011\u00AD][ \t]*\n(?:[ \t]*\n)?[ \t]*(?=\p{Ll})|\u00AD/gu;
+// Soft hyphens anywhere in the break do not block it: they go anyway, so a join decided after they
+// are gone must be decided now (#20, seeds -821711706 and -1995230229).
+const HYPHEN_RE =
+  /(?<=\p{L}\u00AD*)[-\u2010\u2011\u00AD][ \t\u00AD]*\n(?:[ \t\u00AD]*\n)?[ \t\u00AD]*(?=\p{Ll})|\u00AD/gu;
 
 const hyphenJoin: TextRule = {
   name: "hyphen-join",
@@ -81,10 +84,14 @@ const nfkc: TextRule = {
   },
 };
 
-/** Controls and Unicode spaces, hyphen joins and the soft hyphen, then NFKC. */
+/**
+ * Controls and Unicode spaces, NFKC, then hyphen joins and the soft hyphen. NFKC goes before the
+ * join: it can turn a symbol into a letter (Ⓐ → A), and a join decided before that would leave a
+ * word split that a second pass then joins (#20, fast-check seed -1239172352).
+ */
 export const CHARACTER_RULES: RuleSet = {
   name: "character",
-  rules: [controlsAndSpaces, hyphenJoin, nfkc],
+  rules: [controlsAndSpaces, nfkc, hyphenJoin],
 };
 
 /**
