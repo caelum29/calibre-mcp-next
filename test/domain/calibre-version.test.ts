@@ -34,12 +34,13 @@ describe("parseCalibreVersion (#499)", () => {
   );
 });
 
+const v = (s: string) => {
+  const p = parseCalibreVersion(`calibredb (calibre ${s})`);
+  if (p === "unknown") throw new Error(`fixture ${s} did not parse`);
+  return p;
+};
+
 describe("isAtLeast (#499)", () => {
-  const v = (s: string) => {
-    const p = parseCalibreVersion(`calibredb (calibre ${s})`);
-    if (p === "unknown") throw new Error(`fixture ${s} did not parse`);
-    return p;
-  };
   it.each([
     ["9.18", true],
     ["9.18.1", true],
