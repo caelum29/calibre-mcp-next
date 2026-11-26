@@ -1,0 +1,21 @@
+src/adapters/content-server.ts
+  s_bc93b40ad18210::t_3ea9250c822dfd 69-72
+test/fakes/manual-timeouts.ts
+  s_bc93b40ad18210::t_3ea9250c822dfd 9,28-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f73c299e1215f228f2ca2cb191526bbf6e47549a",
+  "prompts": {},
+  "sessions": {
+    "s_bc93b40ad18210": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4a06c27a-0426-43e5-bd97-dc371d7cf55c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
