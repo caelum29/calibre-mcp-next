@@ -30,3 +30,12 @@ Now:
 
 The cover board and the book card are built in the Read slice, with search. The figures widget comes with
 the figures port, after the three Slices.
+
+## Risk
+
+`@nestjs/mcp` 0.0.4 has no MCP Apps helper. It does advertise a tool's `_meta` as given and serves a
+`@Resource` of any MIME type, which are the two pieces a widget needs: the tool's `_meta.ui` and the
+widget's HTML resource (checked in its `primitive-options.interface.d.ts`, 2026-11-26). Whether that
+works end to end in Claude Desktop is unverified, so "Read 10" (#24) checks it first and says so in
+the ticket before working around a gap. A missing hook would be the same kind of blocker as Tasks (#10)
+and skills over MCP (#11).
