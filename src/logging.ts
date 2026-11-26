@@ -4,6 +4,9 @@
 import type { LoggerService } from "@nestjs/common";
 import { McpStdioLogger } from "@nestjs/mcp";
 
+// TODO: add CALIBRE_MCP_LOG_LEVEL (debug|info|warn|error, default info) -> ConsoleLogger `logLevels`,
+// plus a line in .env.example, before the Content Server adapter starts writing debug logs. The old
+// calibre-mcp had it; its CALIBRE_MCP_WIDGET_DEBUG probe pane is not ported (widgets come later).
 export function createLogger(): LoggerService {
   return new McpStdioLogger({ json: true, colors: false });
 }
