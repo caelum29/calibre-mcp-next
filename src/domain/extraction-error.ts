@@ -62,3 +62,8 @@ export function classifyConverterFailure(exit: ConverterExit): ExtractionError {
   }
   return { code: "extraction_failed", retryable: false, format, detail: lastLine(exit) };
 }
+
+/** What the model reads when a Format gave no Book text: the cause and the next step. Stub for #21. */
+export function describeExtractionError(_error: ExtractionError): string {
+  return "";
+}

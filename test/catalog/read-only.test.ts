@@ -47,7 +47,8 @@ async function run(
   extra: Parameters<typeof connectStdio>[1] = [],
 ): Promise<Run> {
   const writeCalls: string[] = [];
-  const providerOverrides = writePorts.map((token) => ({ token, value: recorder(token, writeCalls) }));
+  const recorders = writePorts.map((token) => ({ token, value: recorder(token, writeCalls) }));
+  const providerOverrides = [...(scenario.ports?.() ?? []), ...recorders];
   const settings = { ...(scenario.settings ?? fakeSettings), writeEnabled: true };
   const connected = await connectStdio({ pin: "2026-07-28" }, extra, {
     server: scenario.server(),
