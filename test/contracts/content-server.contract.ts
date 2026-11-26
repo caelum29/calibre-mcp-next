@@ -1,6 +1,6 @@
 // What the ContentServer port promises, stated once and run against two targets (ADR-0015): the
 // in-memory FakeContentServer and the real adapter over the replay server. The scenario is the
-// Test library: one Library `test-library` of 8 Books, FTS on, Calibre 9.19.0.
+// Test library: one Library `test-library` of 12 Books, FTS on, Calibre 9.19.0.
 import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports.js";
 
@@ -28,6 +28,8 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false } });
     });
 
+    // 8, not 12: the Book count recording predates Books 12 to 15 and is replaced at the next
+    // `pnpm record:fixtures` (docs/test-library.md).
     it("counts the Books in a Library", async () => {
       expect(await (await makeServer()).bookCount("test-library")).toEqual({ ok: true, value: 8 });
     });
@@ -54,7 +56,7 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
 
     it("matches every Book, by title, for the empty expression", async () => {
       const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 100 });
-      expect(result).toEqual({ ok: true, value: { total: 8, bookIds: [3, 11, 7, 4, 10, 8, 9, 5] } });
+      expect(result).toEqual({ ok: true, value: { total: 12, bookIds: [3, 11, 7, 12, 4, 15, 13, 10, 8, 14, 9, 5] } });
     });
 
     it("answers a search that matches nothing with a zero total, not a failure", async () => {
@@ -63,8 +65,10 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
     });
 
     it("gives the title and authors of each Book asked for, in the order asked", async () => {
-      const result = await (await makeServer()).bookSummaries("test-library", [3, 4, 5, 7, 8, 9, 10, 11]);
-      expect(result.ok && result.value.map((b) => b.id)).toEqual([3, 4, 5, 7, 8, 9, 10, 11]);
+      const result = await (
+        await makeServer()
+      ).bookSummaries("test-library", [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+      expect(result.ok && result.value.map((b) => b.id)).toEqual([3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
       expect(result.ok && result.value.slice(0, 3)).toEqual([
         { id: 3, title: "The Adventures of Sherlock Holmes", authors: ["Arthur Conan Doyle"] },
         { id: 4, title: "The Federalist Papers", authors: ["Alexander Hamilton", "John Jay", "James Madison"] },

@@ -28,7 +28,8 @@ of the personal library's metadata is recorded. Ids are the Calibre book ids in 
 | 14  | Structure and Interpretation of Computer Programs, 2nd ed. | Abelson, Sussman, Sussman | PDF        | Long PDF with an outline and code listings; CC BY-SA 4.0                  |
 | 15  | Free as in Freedom                                         | Sam Williams              | EPUB       | Long EPUB; GNU Free Documentation License (text inside the book)          |
 
-Ratings are as recorded: Books 3, 5, 7, 8 and 10 have 5 stars, Book 11 has 4, Books 4 and 9 none.
+Ratings are as recorded: Books 3, 5, 7, 8, 10 and 12 have 5 stars, Book 11 has 4, Books 4, 9, 13, 14
+and 15 none.
 `/ajax/book` gives a `cover` URL for every Book, Book 9 included, so a missing cover cannot be
 read from it.
 
