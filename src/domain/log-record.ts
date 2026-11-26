@@ -86,7 +86,8 @@ function boundError(err: Error, home: string, depth: number): JsonObject {
 
 // The user's home path is PII-ish and pure noise for diagnosis — `~` says the same.
 // Only at a path boundary: with home `/Users/ab`, the sibling `/Users/abc` is someone else's dir.
-function redactHome(s: string, home: string): string {
+/** `s` with the home directory written as `~`, only where a path boundary follows it. */
+export function redactHome(s: string, home: string): string {
   if (home.length <= 1 || !s.includes(home)) return s;
   let out = "";
   let from = 0;

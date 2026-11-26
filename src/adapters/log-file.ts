@@ -16,6 +16,8 @@ const FILE_MODE = 0o600;
 /** One open log directory: appends a finished line (newline included) to the file of its day. */
 export interface LogFile {
   append(line: string, at: Date): void;
+  /** The file of `at`'s day; null once the sink is disabled. */
+  pathAt(at: Date): string | null;
 }
 
 /** What the README needs from the log adapter, so the two never drift apart. */
@@ -45,13 +47,15 @@ export function openLogFile(dir: string, facts: ReadmeFacts, broken: (err: unkno
   } catch (error) {
     disable(error);
   }
+  const fileOf = (at: Date): string => path.join(dir, `${FILE_PREFIX}${dayStamp(at)}.jsonl`);
   return {
+    pathAt: (at) => (disabled ? null : fileOf(at)),
     append(line, at) {
       if (disabled) return;
       try {
         // Long-lived servers (Desktop stays up for weeks) prune on each day rollover, not just at start.
         const day = dayStamp(at);
-        const file = path.join(dir, `${FILE_PREFIX}${day}.jsonl`);
+        const file = fileOf(at);
         const opening = day !== fileDay;
         if (opening) {
           fileDay = day;
