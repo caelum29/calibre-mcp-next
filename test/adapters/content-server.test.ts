@@ -366,3 +366,32 @@ describe("book", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 });
+
+describe("formatFile", () => {
+  // Hand-made bodies, an ADR-0015 exception while /get/EPUB/3/test-library is on PENDING_RECORDINGS
+  // (test/fakes/record-targets.ts).
+  it("downloads the Format's bytes unchanged from /get/<FORMAT>/<id>/<library>", async () => {
+    const body = "%PDF-1.4\nМаяк ﬁnal\n";
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).formatFile("My Books", 3, "pdf");
+    expect(result).toEqual({ ok: true, value: new Uint8Array(Buffer.from(body)) });
+    expect(server.requests.map((r) => r.target)).toEqual(["/get/PDF/3/My%20Books"]);
+  });
+
+  it("calls a 404 (no such Format) a bad response", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "No book format PDF for id 3" }) });
+    const result = await createContentServer(settings(server.url)).formatFile("test-library", 3, "PDF");
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 404 },
+    });
+  });
+
+  it("retries a 5xx like every other GET", async () => {
+    const server = await replay({
+      intercept: (_t, attempt) => (attempt === 1 ? { status: 503 } : { body: "EPUB bytes" }),
+    });
+    const result = await createContentServer(settings(server.url)).formatFile("test-library", 3, "EPUB");
+    expect(result).toEqual({ ok: true, value: new Uint8Array(Buffer.from("EPUB bytes")) });
+  });
+});
