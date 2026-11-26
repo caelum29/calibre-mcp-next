@@ -1,0 +1,44 @@
+// In-memory TextCache with the adapter's contract (ADR-0019): the same key (Library ID, book id,
+// Format, last_modified) and the same least-recently-used eviction by total size. The contract
+// suite in test/contracts/text-cache.contract.ts runs against both.
+import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports.js";
+import { encodeOffsetMap } from "../../src/domain/normalise/offset-map.js";
+
+const keyOf = (key: TextCacheKey): string => JSON.stringify([key.libraryId, key.bookId, key.format, key.lastModified]);
+
+/** Bytes an entry costs: its text and its Offset map, as the adapter stores them. */
+const sizeOf = (entry: CachedText): number =>
+  new TextEncoder().encode(entry.text).length + encodeOffsetMap(entry.offsetMap).length;
+
+export class InMemoryTextCache implements TextCache {
+  // Map keeps insertion order: the first entry is the least recently used.
+  readonly #entries = new Map<string, CachedText>();
+  readonly #maxBytes: number;
+
+  constructor(maxBytes = 500 * 1024 * 1024) {
+    this.#maxBytes = maxBytes;
+  }
+
+  get(key: TextCacheKey) {
+    const id = keyOf(key);
+    const entry = this.#entries.get(id);
+    if (entry) {
+      this.#entries.delete(id);
+      this.#entries.set(id, entry);
+    }
+    return Promise.resolve(entry && structuredClone(entry));
+  }
+
+  put(key: TextCacheKey, entry: CachedText) {
+    const id = keyOf(key);
+    this.#entries.delete(id);
+    this.#entries.set(id, structuredClone(entry));
+    let total = [...this.#entries.values()].reduce((sum, e) => sum + sizeOf(e), 0);
+    for (const [oldest, e] of this.#entries) {
+      if (total <= this.#maxBytes) break;
+      this.#entries.delete(oldest);
+      total -= sizeOf(e);
+    }
+    return Promise.resolve();
+  }
+}
