@@ -10,7 +10,7 @@ import type { ContentServerError } from "../domain/content-server-error.js";
 import type { JsonObject } from "../domain/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../domain/library.js";
 import { err, ok, type Result } from "../domain/result.js";
-import { basicHeader, DigestSession, parseChallenge, type Credentials } from "./http-auth.js";
+import { basicHeader, createDigestSession, parseChallenge, type Credentials, type DigestSession } from "./http-auth.js";
 
 interface Answer {
   status: number;
@@ -74,7 +74,7 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
     });
     if (!challenge || (sent !== undefined && !(challenge.scheme === "digest" && challenge.stale))) return refused;
     scheme = challenge.scheme;
-    if (challenge.scheme === "digest") digest = new DigestSession(challenge);
+    if (challenge.scheme === "digest") digest = createDigestSession(challenge);
     const second = await roundTrip(target, authHeader(target), timeoutMs);
     return second.ok && second.value.status === 401 ? refused : second;
   }

@@ -53,36 +53,37 @@ export function basicHeader({ username, password }: Credentials): string {
   return `Basic ${Buffer.from(`${username}:${password}`).toString("base64")}`;
 }
 
-/** Counts how often one server nonce was used: Digest requires a rising `nc` per nonce. */
-export class DigestSession {
-  #uses = 0;
-  readonly #challenge: Extract<Challenge, { scheme: "digest" }>;
-
-  constructor(challenge: Extract<Challenge, { scheme: "digest" }>) {
-    this.#challenge = challenge;
-  }
-
+/** A Digest session: counts how often one server nonce was used, since Digest requires a rising `nc`. */
+export interface DigestSession {
   /** `Authorization` header value for a GET of `uri` (path plus query). */
-  header(credentials: Credentials, uri: string): string {
-    const { realm, nonce, qop, opaque } = this.#challenge;
-    const ha1 = md5(`${credentials.username}:${realm}:${credentials.password}`);
-    const ha2 = md5(`GET:${uri}`);
-    const fields = [
-      `username="${credentials.username}"`,
-      `realm="${realm}"`,
-      `nonce="${nonce}"`,
-      `uri="${uri}"`,
-      'algorithm="MD5"',
-    ];
-    let response = md5(`${ha1}:${nonce}:${ha2}`);
-    if (qop) {
-      const nc = (++this.#uses).toString(16).padStart(8, "0");
-      const cnonce = randomBytes(8).toString("hex");
-      response = md5(`${ha1}:${nonce}:${nc}:${cnonce}:auth:${ha2}`);
-      fields.push(`qop=auth`, `nc=${nc}`, `cnonce="${cnonce}"`);
-    }
-    fields.push(`response="${response}"`);
-    if (opaque !== undefined) fields.push(`opaque="${opaque}"`);
-    return `Digest ${fields.join(", ")}`;
-  }
+  header(credentials: Credentials, uri: string): string;
+}
+
+export function createDigestSession(challenge: Extract<Challenge, { scheme: "digest" }>): DigestSession {
+  let uses = 0;
+  return {
+    header(credentials, uri) {
+      const { realm, nonce, qop, opaque } = challenge;
+      const ha1 = md5(`${credentials.username}:${realm}:${credentials.password}`);
+      const ha2 = md5(`GET:${uri}`);
+      const fields = [
+        `username="${credentials.username}"`,
+        `realm="${realm}"`,
+        `nonce="${nonce}"`,
+        `uri="${uri}"`,
+        'algorithm="MD5"',
+      ];
+      let response = md5(`${ha1}:${nonce}:${ha2}`);
+      if (qop) {
+        uses += 1;
+        const nc = uses.toString(16).padStart(8, "0");
+        const cnonce = randomBytes(8).toString("hex");
+        response = md5(`${ha1}:${nonce}:${nc}:${cnonce}:auth:${ha2}`);
+        fields.push("qop=auth", `nc=${nc}`, `cnonce="${cnonce}"`);
+      }
+      fields.push(`response="${response}"`);
+      if (opaque !== undefined) fields.push(`opaque="${opaque}"`);
+      return `Digest ${fields.join(", ")}`;
+    },
+  };
 }

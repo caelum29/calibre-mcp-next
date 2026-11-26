@@ -1,6 +1,6 @@
 // Every tool provider, in tools/list order. @nestjs/mcp lists tools in provider discovery order,
 // which follows this array, so tools/list is deterministic across connections (MCP 2026-07-28
 // expects it). A new tool class goes here, and nowhere else.
-import { PingTool } from "./ping.tool.js";
+import { StatusTool } from "./status.tool.js";
 
-export const toolProviders = [PingTool] as const;
+export const toolProviders = [StatusTool] as const;

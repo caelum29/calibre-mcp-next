@@ -17,8 +17,10 @@ describe("stdio process", () => {
     await client.connect(new StdioClientTransport({ ...SERVER, stderr: "ignore" }));
     try {
       expect(client.getNegotiatedProtocolVersion()).toBe(protocol);
-      const result = await client.callTool({ name: "ping", arguments: {} });
-      expect(result.structuredContent).toMatchObject({ ok: true, server: "calibre-mcp-next" });
+      const result = await client.callTool({ name: "calibre_status", arguments: {} });
+      // Nothing listens on the default Content Server port in CI: still a normal result.
+      expect(result.isError).toBeFalsy();
+      expect(result.structuredContent).toMatchObject({ server: { name: "calibre-mcp-next" } });
     } finally {
       await client.close();
     }
@@ -44,7 +46,7 @@ describe("stdio process", () => {
       params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "raw", version: "0" } },
     });
     send({ jsonrpc: "2.0", method: "notifications/initialized" });
-    send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "ping", arguments: {} } });
+    send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "calibre_status", arguments: {} } });
     await answered;
     child.kill();
     const lines = stdout.split("\n").filter((l) => l.length > 0);
