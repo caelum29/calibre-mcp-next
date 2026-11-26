@@ -1,0 +1,21 @@
+test/adapters/call-log.test.ts
+  s_5617999a1d389a::t_1930f1372dd058 1-70
+src/adapters/call-log.ts
+  s_5617999a1d389a::t_3165727dd03a7f 1-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "79cf318bd389406600d86df3f57df3909a09d4a6",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
