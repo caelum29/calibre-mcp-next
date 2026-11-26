@@ -2,12 +2,11 @@
 // included: it opens the call's scope, times the handler and reads its result. A throw is logged
 // here, once, and rethrown, so InternalErrorFilter (which wraps this chain) still answers `[internal]`.
 import { Inject, Injectable, type CallHandler, type ExecutionContext, type NestInterceptor } from "@nestjs/common";
-import { McpExecutionContext, McpRegistry, type McpContext, type McpContextType } from "@nestjs/mcp";
+import { McpExecutionContext, type McpContext, type McpContextType } from "@nestjs/mcp";
 import { from, lastValueFrom, type Observable } from "rxjs";
 import { z } from "zod";
-import { SERVER_LOG, type ServerLog } from "../app/ports.js";
+import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "../app/ports.js";
 import { parseTraceparent, summarizeArgs, summarizeResult, type ToolCallRecord } from "../domain/tool-call.js";
-import { enumParams } from "./enum-params.js";
 import type { ToolResult } from "./types.js";
 
 // The 2026-07-28 envelope key that names the client; a legacy request has no envelope.
@@ -20,30 +19,18 @@ export class ToolCallInterceptor implements NestInterceptor<ToolResult, ToolResu
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(SERVER_LOG) private readonly log: ServerLog,
-    @Inject(McpRegistry) private readonly registry: McpRegistry,
+    @Inject(TOOL_SCHEMAS) private readonly schemas: ToolSchemas,
   ) {}
-
-  // Per tool, once: the schema does not change while the server runs.
-  readonly #enumKeys = new Map<string, ReadonlySet<string>>();
 
   intercept(context: ExecutionContext, next: CallHandler<ToolResult>): Observable<ToolResult> {
     const mcp = context.getType<McpContextType>() === "mcp" ? McpExecutionContext.create(context) : undefined;
     if (mcp?.getKind() !== "tool") return next.handle();
     const ctx = mcp.getContext();
     const base = callContext(ctx);
-    const args = summarizeArgs(mcp.getInput(), this.#enumKeysOf(ctx.name));
+    const args = summarizeArgs(mcp.getInput(), this.schemas.enumKeys(ctx.name));
     if (args !== undefined) base.args = args;
     // next.handle() is called inside withCall, so the handler's own lines carry this call's id.
     return from(this.log.withCall(ctx.name, () => this.#run(next, base)));
-  }
-
-  #enumKeysOf(tool: string): ReadonlySet<string> {
-    let keys = this.#enumKeys.get(tool);
-    if (keys === undefined) {
-      keys = enumParams(this.registry.tools.find((t) => t.name === tool)?.inputSchema);
-      this.#enumKeys.set(tool, keys);
-    }
-    return keys;
   }
 
   async #run(next: CallHandler<ToolResult>, base: CallContext): Promise<ToolResult> {

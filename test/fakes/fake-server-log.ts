@@ -3,7 +3,14 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerLog } from "../../src/app/ports.js";
 import type { ContentServerRetry, RetryCounts } from "../../src/domain/content-server-retry.js";
-import { faultOf, recordFault, type RecentErrorGroup, type ServerSnapshot } from "../../src/domain/recent-errors.js";
+import {
+  faultOf,
+  recordFault,
+  recordRejectedResult,
+  type RecentErrorGroup,
+  type ServerSnapshot,
+} from "../../src/domain/recent-errors.js";
+import type { ArgumentsRejected, InvalidFrame, ResultRejected, UnknownTool } from "../../src/domain/wire-frames.js";
 import type { ToolCallRecord } from "../../src/domain/tool-call.js";
 
 /** One `tool call` record as the fake received it. */
@@ -60,6 +67,30 @@ export class FakeServerLog implements ServerLog {
   contentServerGaveUp(event: ContentServerRetry): void {
     this.gaveUps.push(event);
     this.#lastAt = this.now().toISOString();
+  }
+
+  /** Every wire event (#72), named as in the log, in order. */
+  readonly wire: [string, unknown][] = [];
+
+  /** Keep the event. */
+  argumentsRejected(event: ArgumentsRejected): void {
+    this.wire.push(["arguments rejected", event]);
+  }
+
+  /** Keep the event; a refused result is an `internal` fault, as in the real log. */
+  resultRejected(event: ResultRejected): void {
+    this.wire.push(["result rejected", event]);
+    this.#recentErrors = recordRejectedResult(this.#recentErrors, event, this.now());
+  }
+
+  /** Keep the event. */
+  unknownTool(event: UnknownTool): void {
+    this.wire.push(["unknown tool", event]);
+  }
+
+  /** Keep the event. */
+  invalidFrame(event: InvalidFrame): void {
+    this.wire.push(["invalid frame", event]);
   }
 
   /** The snapshot, with counts derived from the kept events. */
