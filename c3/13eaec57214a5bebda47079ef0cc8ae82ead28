@@ -1,0 +1,33 @@
+src/tools/search-full-text.tool.ts
+  s_00816ede788466::t_16da555463a0c1 86-91
+  s_00816ede788466::t_3b0e30c7985c94 1-85,92-103
+src/tools/registry.ts
+  s_00816ede788466::t_3b0e30c7985c94 7,10
+src/app/search-full-text.ts
+  s_00816ede788466::t_13c1136f036459 1-4,6-10,30-39,41-53,56-63,65,67,71,80-87
+  s_00816ede788466::t_fffd3928d21d81 11,54-55,64,66,68-70,72-79
+test/app-module.test.ts
+  s_00816ede788466::t_0460ef6ef79d02 35
+src/domain/full-text-hits.ts
+  s_00816ede788466::t_586fd42cf28aaf 2-4,7-8,29-102
+src/adapters/crypto-nonce.ts
+  s_00816ede788466::t_13c1136f036459 1-3,6,8
+src/calibre-core.module.ts
+  s_00816ede788466::t_3b0e30c7985c94 5,8-9,16-17,19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c313eaec57214a5bebda47079ef0cc8ae82ead28",
+  "prompts": {},
+  "sessions": {
+    "s_00816ede788466": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18050da2-7c38-433a-a434-4d09db2aede4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
