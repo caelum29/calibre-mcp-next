@@ -13,23 +13,25 @@ copied from the owner's personal library after the owner or this repo's session 
 stated in the book itself. Their metadata (tags, comments) was rewritten for this library, so none
 of the personal library's metadata is recorded. Ids are the Calibre book ids in the recordings.
 
-| id  | Title                                                      | Author(s)                 | Formats    | Why it is there                                                           |
-| --- | ---------------------------------------------------------- | ------------------------- | ---------- | ------------------------------------------------------------------------- |
-| 3   | The Adventures of Sherlock Holmes                          | Arthur Conan Doyle        | EPUB       | Series "Sherlock Holmes" #1, 5 stars, tags, custom column `#shelf`        |
-| 4   | The Federalist Papers                                      | Hamilton & Jay & Madison  | EPUB       | Three authors, no rating, no series                                       |
-| 5   | Красавице, которая нюхала табак                            | Александр Пушкин          | EPUB       | Cyrillic title, author, tags and comment; language `rus`                  |
-| 7   | A Christmas Carol in Prose; Being …                        | Charles Dickens           | EPUB       | A long title with a semicolon; 5 stars                                    |
-| 8   | Pride and Prejudice                                        | Jane Austen               | EPUB + PDF | Two Formats of one Book; identifiers `gutenberg` and `isbn`               |
-| 9   | The Time Machine                                           | H. G. Wells               | EPUB       | Cover removed; `/ajax/book` still gives a cover URL (see below)           |
-| 10  | The Memoirs of Sherlock Holmes                             | Arthur Conan Doyle        | PDF        | PDF only; series #2                                                       |
-| 11  | Alice's Adventures in Wonderland                           | Lewis Carroll             | EPUB       | **Hostile Book**: see below                                               |
-| 12  | Discrete Mathematics: An Open Introduction                 | Oscar Levin               | PDF        | Real 400-page textbook with an outline and figures; CC BY-SA 4.0          |
-| 13  | Introduction to Modern Statistics (2e)                     | Çetinkaya-Rundel, Hardin  | PDF        | A 56 MB PDF with many figures, for large-file extraction; CC BY-SA 3.0 US |
-| 14  | Structure and Interpretation of Computer Programs, 2nd ed. | Abelson, Sussman, Sussman | PDF        | Long PDF with an outline and code listings; CC BY-SA 4.0                  |
-| 15  | Free as in Freedom                                         | Sam Williams              | EPUB       | Long EPUB; GNU Free Documentation License (text inside the book)          |
+| id  | Title                                                            | Author(s)                                           | Formats    | Rating | Why it is there                                                           |
+| --- | ---------------------------------------------------------------- | --------------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------- |
+| 3   | The Adventures of Sherlock Holmes                                | Arthur Conan Doyle                                  | EPUB       | 5      | Series "Sherlock Holmes" #1, tags, custom column `#shelf`                 |
+| 4   | The Federalist Papers                                            | Alexander Hamilton & John Jay & James Madison       | EPUB       | —      | Three authors, no rating, no series                                       |
+| 5   | Красавице, которая нюхала табак                                  | Александр Пушкин                                    | EPUB       | 5      | Cyrillic title, author, tags and comment; language `rus`                  |
+| 7   | A Christmas Carol in Prose; Being a Ghost Story of Christmas     | Charles Dickens                                     | EPUB       | 5      | A long title with a semicolon                                             |
+| 8   | Pride and Prejudice                                              | Jane Austen                                         | EPUB + PDF | 5      | Two Formats of one Book; identifiers `gutenberg` and `isbn`               |
+| 9   | The Time Machine                                                 | H. G. Wells                                         | EPUB       | —      | Cover removed; `/ajax/book` still gives a cover URL (see below)           |
+| 10  | The Memoirs of Sherlock Holmes                                   | Arthur Conan Doyle                                  | PDF        | 5      | PDF only; series #2                                                       |
+| 11  | Alice's Adventures in Wonderland                                 | Lewis Carroll                                       | EPUB       | 4      | **Hostile Book**: see below                                               |
+| 12  | Discrete Mathematics: An Open Introduction                       | Oscar Levin                                         | PDF        | 5      | Real 400-page textbook with an outline and figures; CC BY-SA 4.0          |
+| 13  | Introduction to Modern Statistics (2e)                           | Mine Çetinkaya-Rundel & Johanna Hardin              | PDF        | —      | A 56 MB PDF with many figures, for large-file extraction; CC BY-SA 3.0 US |
+| 14  | Structure and Interpretation of Computer Programs - 2nd Edition  | Harold Abelson & Gerald Jay Sussman & Julie Sussman | PDF        | —      | Long PDF with an outline and code listings; CC BY-SA 4.0                  |
+| 15  | Free as in Freedom: Richard Stallman's Crusade for Free Software | Sam Williams                                        | EPUB       | —      | Long EPUB; GNU Free Documentation License (text inside the book)          |
 
-Ratings are as recorded: Books 3, 5, 7, 8, 10 and 12 have 5 stars, Book 11 has 4, Books 4, 9, 13, 14
-and 15 none.
+Title, Author(s) (joined by `&`, Calibre's own separator) and Rating (stars, `—` for none) are exactly
+as the `/ajax/books` recording has them, with nothing shortened, and Formats are the recorded set in any
+order and case: `test/test-library-doc.test.ts` fails when they differ.
+
 `/ajax/book` gives a `cover` URL for every Book, Book 9 included, so a missing cover cannot be
 read from it.
 
