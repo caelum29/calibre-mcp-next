@@ -1,0 +1,21 @@
+test/adapters/content-server.retry-log.test.ts
+  s_5617999a1d389a::t_25b8f5a175d827 73-84
+src/adapters/jsonl-log.ts
+  s_5617999a1d389a::t_5207c14d8d7b15 70-71,74-78,92-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c2b3be3d232f681bb463faef244878f25e1b0e56",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
