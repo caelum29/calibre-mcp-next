@@ -1,0 +1,19 @@
+test/hooks/pre-commit-edges.test.ts
+  s_d9124ff5ed4b24::t_387d65b047f427 1-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ea3c2af5310627cb0446285bc9527b3db1ead15a",
+  "prompts": {},
+  "sessions": {
+    "s_d9124ff5ed4b24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "71219595-60fd-479d-b97a-c31b493fa5a2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
