@@ -128,7 +128,8 @@ Code, commits, issues and PRs are in English.
 
 ## Agent skills
 
-Skills in `.claude/skills/` are vendored copies; refresh them in their own PR, never by hand-edit:
+Skills in `.claude/skills/` are vendored copies, except `nestjs-mcp`; refresh the vendored ones in
+their own PR, never by hand-edit:
 
 - Matt Pocock's engineering flow (`mattpocock/skills`, commit per skill in `skills-lock.json`).
   `/ask-matt` routes to the right one. Refresh: `npx skills@latest add mattpocock/skills -a
@@ -138,6 +139,9 @@ Skills in `.claude/skills/` are vendored copies; refresh them in their own PR, n
   with decorator metadata; here the invariants above win: explicit `@Inject(TOKEN)` under tsx, and
   logs on stderr only. Current Nest docs: https://docs.nestjs.com/llms.txt; `@nestjs/mcp` is 0.0.x,
   so read https://docs.nestjs.com/mcp/overview.md and the installed package's types over memory.
+- Our own `nestjs-mcp`: `@nestjs/mcp` at the pinned version (tool options, results, modules,
+  testing, limits), each claim checked against the installed package. Edit it in place; a PR that
+  bumps `@nestjs/mcp` re-checks it.
 
 `.claude/settings.json` hooks format and lint each edited file, refuse git commands that bypass
 review (force-push, push to `main`, `--no-verify`, `reset --hard`, `clean -f`), and run
