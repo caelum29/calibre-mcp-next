@@ -70,4 +70,16 @@ describe("Content Server retries in the Server log", () => {
     );
     expect(log.retries.map((r) => r.path)).toEqual([COUNT_PATH]);
   });
+
+  it("gives up on a search that times out every attempt, with no httpStatus and no expression in the path", async () => {
+    const server = await replay({ intercept: () => ({ delayMs: 300 }) });
+    const log = new FakeServerLog();
+    const result = await createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 1 }), log).search(
+      "test-library",
+      "tags:detective",
+      { offset: 0, limit: 20 },
+    );
+    expect(result).toEqual({ ok: false, error: { code: "timeout", retryable: true, url: server.url, attempts: 2 } });
+    expect(log.gaveUps).toEqual([{ attempt: 2, retryable: true, path: COUNT_PATH, libraryId: "test-library" }]);
+  });
 });

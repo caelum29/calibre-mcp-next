@@ -67,11 +67,15 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   };
   const counts: RetryCounts = { retries: 0, gaveUps: 0 };
   // Counted even when the level filters the line out: Recent errors reads the counts, not the lines.
-  const retryEvent = (lvl: LogLevel, msg: string, event: ContentServerRetry): void => {
-    if (lvl === "warn") counts.retries += 1;
+  const retryEvent = (kind: "retry" | "gaveUp", event: ContentServerRetry): void => {
+    if (kind === "retry") counts.retries += 1;
     else counts.gaveUps += 1;
     counts.lastAt = deps.now().toISOString();
-    write({ lvl, msg, meta: event });
+    write(
+      kind === "retry"
+        ? { lvl: "warn", msg: "cs retry", meta: event }
+        : { lvl: "error", msg: "cs gave up", meta: event },
+    );
   };
   const emit =
     (lvl: LogLevel, withStack = false): NestMethod =>
@@ -85,8 +89,8 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
       const { client, ...meta } = record;
       write({ lvl: toolCallLevel(record), msg: "tool call", client, meta });
     },
-    contentServerRetry: (event) => retryEvent("warn", "cs retry", event),
-    contentServerGaveUp: (event) => retryEvent("error", "cs gave up", event),
+    contentServerRetry: (event) => retryEvent("retry", event),
+    contentServerGaveUp: (event) => retryEvent("gaveUp", event),
     retryCounts: () => ({ ...counts }),
     log: emit("info"),
     error: emit("error", true),
