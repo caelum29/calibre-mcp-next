@@ -32,6 +32,7 @@ describe.each([
       "calibre_list_libraries",
       "calibre_find_books",
       "calibre_get_book",
+      "calibre_search_full_text",
     ]);
   });
 
