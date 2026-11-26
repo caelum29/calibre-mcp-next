@@ -1,0 +1,40 @@
+src/tools/search-in-book.tool.ts
+  s_00816ede788466::t_0976b741148f66 7-123
+  s_00816ede788466::t_6f6dceecf66223 1-6,124-130
+src/app/search-in-book.ts
+  s_00816ede788466::t_1bfff523031ced 1-5,7-17,27,30,34,40-46,48-83
+src/read.module.ts
+  s_00816ede788466::t_0976b741148f66 5,10
+src/adapters/vm-regex-scanner.ts
+  s_00816ede788466::t_2f5ffb029f0784 1-4,6-7,9-28,37-44
+  s_00816ede788466::t_5048602d33352d 5,29-36,45-50,52,54-60
+  s_00816ede788466::t_36d1304d620aec 51,53
+src/calibre-core.module.ts
+  s_00816ede788466::t_897be2c32732ed 13,32,61-72
+src/domain/book-passages.ts
+  s_00816ede788466::t_1bfff523031ced 1-3,24-31,33-60
+  s_00816ede788466::t_0976b741148f66 4,32
+src/domain/passages.ts
+  s_00816ede788466::t_a5538aa241856f 1-4,21-90,93-104,107-112
+src/tools/registry.ts
+  s_00816ede788466::t_897be2c32732ed 8,19
+src/domain/safe-regex.ts
+  s_00816ede788466::t_f9b5141072dbda 36,58-59
+  s_00816ede788466::t_a5538aa241856f 1-6,18-26,28-35,37-57,60-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f8cefe92c9534d75722ae8e2e2049d23f55bf595",
+  "prompts": {},
+  "sessions": {
+    "s_00816ede788466": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "18050da2-7c38-433a-a434-4d09db2aede4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
