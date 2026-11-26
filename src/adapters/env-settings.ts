@@ -14,10 +14,23 @@ function isOn(value: string | undefined): boolean {
   return ["1", "true", "yes", "on"].includes(text(value)?.toLowerCase() ?? "");
 }
 
+// The URL is printed in calibre_status and every Content Server error: a login in it would leak (ADR-0007).
+const LOGIN_IN_URL =
+  "CALIBRE_MCP_SERVER_URL must not carry a login (user:password@host). Set CALIBRE_MCP_USERNAME and " +
+  "CALIBRE_MCP_PASSWORD instead, and remove the login from the URL.";
+
 function serverUrl(raw: string | undefined): string {
   const value = text(raw) ?? DEFAULT_URL;
-  const valid = URL.canParse(value) && /^https?:$/.test(new URL(value).protocol);
-  if (!valid) throw new Error(`CALIBRE_MCP_SERVER_URL must be an http:// or https:// URL, got "${value}".`);
+  const url = URL.canParse(value) ? new URL(value) : undefined;
+  if (url && (url.username !== "" || url.password !== "")) throw new Error(LOGIN_IN_URL);
+  if (!url || !/^https?:$/.test(url.protocol)) {
+    // An unparseable value with an `@` may hold a password: say what is wrong without showing it.
+    throw new Error(
+      value.includes("@")
+        ? "CALIBRE_MCP_SERVER_URL must be an http:// or https:// URL; the value given is not one (not shown, as it may hold a password)."
+        : `CALIBRE_MCP_SERVER_URL must be an http:// or https:// URL, got "${value}".`,
+    );
+  }
   return value.replace(/\/+$/, "");
 }
 
