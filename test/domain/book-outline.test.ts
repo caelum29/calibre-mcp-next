@@ -20,10 +20,8 @@ const PAGED_TEXT = pages.join("\f");
 describe("buildOutline", () => {
   it("marks everything before chapter 1 of book 1075 as Front matter, title page included", () => {
     const outline = buildOutline(PAGED_TEXT, { outline: BOOK_1075 });
-    const firstBody = outline.sections.findIndex((s) => !s.frontMatter);
     expect(outline.source).toBe("pdf-outline");
-    expect(outline.sections[firstBody]?.title).toBe("1 Introducing AI-powered search");
-    expect(outline.sections.slice(0, firstBody).map((s) => s.title)).toEqual([
+    expect(outline.sections.filter((s) => s.frontMatter).map((s) => s.title)).toEqual([
       "AI-Powered Search",
       "brief contents",
       "contents",
@@ -31,17 +29,26 @@ describe("buildOutline", () => {
       "preface",
       "acknowledgments",
       "about this book",
+      "Who should read this book",
+      "About the code",
+      "liveBook discussion forum",
       "about the authors",
       "about the cover illustration",
     ]);
+  });
+
+  it("starts the body at chapter 1 of book 1075, inside its Part 1 wrapper", () => {
+    const outline = buildOutline(PAGED_TEXT, { outline: BOOK_1075 });
+    const chapter1 = outline.sections.find((s) => s.title === "1 Introducing AI-powered search");
+    expect([chapter1?.charStart, chapter1?.frontMatter]).toEqual([outline.frontMatterEnd, false]);
+    expect(outline.frontMatterEnd).toBe(39_093);
   });
 
   it("gives each section a character range and its parent, nested by outline level", () => {
     const outline = buildOutline(PAGED_TEXT, { outline: BOOK_1075 });
     const chapter1 = outline.sections.findIndex((s) => s.title === "1 Introducing AI-powered search");
     const child = outline.sections[chapter1 + 1];
-    expect(child?.parent).toBe(chapter1);
-    expect(child?.level).toBe(2);
+    expect([child?.title, child?.level, child?.parent]).toEqual(["1.1 What is AI-powered search?", 3, chapter1]);
     expect(outline.sections.every((s) => s.charStart < s.charEnd && s.charEnd <= PAGED_TEXT.length)).toBe(true);
   });
 
@@ -50,9 +57,11 @@ describe("buildOutline", () => {
     const text = `Chapter 1\n${body}Глава 2\n${body}It ends here; see Chapter 3 above.\n${body}`;
     const outline = buildOutline(text, {});
     expect(outline.source).toBe("chapters");
+    // the detector adds the next line to a bare heading (calibre-mcp behaviour)
+    const line = "The keeper counted the ships that passed in the night.";
     expect(outline.sections.map((s) => [s.title, s.charStart])).toEqual([
-      ["Chapter 1", 0],
-      ["Глава 2", text.indexOf("Глава 2")],
+      [`Chapter 1 — ${line}`, 0],
+      [`Глава 2 — ${line}`, text.indexOf("Глава 2")],
     ]);
   });
 
