@@ -127,8 +127,9 @@ Code, commits, issues and PRs are in English.
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.
 - **A git pre-commit hook** (`.githooks/pre-commit`, enabled by `pnpm worktree:setup` through
   `core.hooksPath`, which all worktrees share) formats the staged files and re-stages them, and
-  refuses the commit on lint errors. A partially staged file is only checked: format and stage it
-  yourself.
+  refuses the commit on lint errors. A partially staged file (and any file in `git commit <path>`)
+  is only checked: format and stage it yourself. Without `node_modules` the hook lets the commit
+  through with a note.
 - **A running Calibre GUI blocks `calibredb` and `calibre-server`**, even for another library. It
   matters only when rebuilding the Test library.
 
