@@ -42,8 +42,8 @@ does not retry that 500: it probes the same Library with the empty expression (`
 recorded) and, when that answers, returns `invalid_query`; when the probe fails too, `server_error`.
 The template target is listed in `test/fakes/record-targets.ts` but not yet recorded: it sits on
 `PENDING_RECORDINGS` with #54, and its adapter test uses a hand-made 400 body. A test there fails on a
-target with no recording that is not pending, on a pending target that has been recorded, and on a
-recording no target produces.
+target with no recording that is not pending, on a pending entry that has been recorded or matches no
+target, and on a recording no target produces.
 
 Ids 1, 2 and 6 were removed while building the library and are not reused. Full-text search is on
 and indexed (13 of 13 Format files).
