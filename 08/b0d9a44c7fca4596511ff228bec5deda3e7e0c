@@ -1,0 +1,32 @@
+test/adapters/content-server.retry-log.test.ts
+  s_5617999a1d389a::t_e7e430725d5c32 56,58,64,66,77-80
+test/tools/cs-retry-join.test.ts
+  s_5617999a1d389a::t_e7e430725d5c32 30
+test/setup/temp-data-dir.ts
+  s_5617999a1d389a::t_ac70d54bd0c443 1-16
+vitest.config.ts
+  s_5617999a1d389a::t_ac70d54bd0c443 7-8
+test/adapters/log-file.test.ts
+  s_5617999a1d389a::t_0d547f1a25c00c 97
+  s_5617999a1d389a::t_fb591cc66418bb 83-96,98-99
+src/adapters/log-file.ts
+  s_5617999a1d389a::t_e4b3915d4cfebd 54-56,60-62
+test/data-dir-guard.test.ts
+  s_5617999a1d389a::t_ed4e0860c4bbc1 1-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "08b0d9a44c7fca4596511ff228bec5deda3e7e0c",
+  "prompts": {},
+  "sessions": {
+    "s_5617999a1d389a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4af016a7-be92-415b-bdb4-23efec6db352",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
