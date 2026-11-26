@@ -1,0 +1,23 @@
+src/domain/calibre-version.ts
+  s_e56d0e02b6915d::t_333296365d74be 1-39
+src/domain/calibredb-banner.ts
+  s_e56d0e02b6915d::t_ec39180cea3028 1-8
+test/domain/calibre-version.test.ts
+  s_e56d0e02b6915d::t_9975dc67e98881 1-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8cce571f2e9e16d7b5226f9b254ed70f1905f5c3",
+  "prompts": {},
+  "sessions": {
+    "s_e56d0e02b6915d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "124a7be0-0cb2-4c59-bdb8-d7cdc50af3d6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
