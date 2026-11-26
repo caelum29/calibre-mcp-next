@@ -7,8 +7,8 @@ import { isServerFault, type ToolCallRecord } from "./tool-call.js";
 /** Groups kept: enough for a session's distinct faults, small enough to read in a status. */
 export const RECENT_ERRORS_MAX = 20;
 
-/** One group of repeated Server faults. Book ids are never part of it. */
 // Type aliases, not interfaces: they travel as structuredContent, which must be plain JSON objects.
+/** One group of repeated Server faults. Book ids are never part of it. */
 export type RecentErrorGroup = {
   tool: string;
   errorCode: string;

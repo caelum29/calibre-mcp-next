@@ -130,6 +130,7 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     toolCallEnded: (record: ToolCallRecord) => {
       const { client, ...meta } = record;
       const scope = callScope.getStore();
+      // Only the interceptor ends calls, always inside withCall; without a scope there is no tool to group by.
       const fault = scope && faultOf(scope.tool, record, deps.now().toISOString());
       if (fault) recentErrors = recordFault(recentErrors, fault);
       write({ lvl: toolCallLevel(record), msg: SERVER_LOG_EVENTS.toolCallEnded, client, meta });

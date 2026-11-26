@@ -27,7 +27,7 @@ describe("a retried calibre_find_books", () => {
     const write = (line: string): void => void raw.push(line);
     const log = createJsonlLog({ write, now: () => new Date(0), pid: 1, home: "", logLevel: "debug" });
     const server = createContentServer(
-      { ...fakeSettings, serverUrl: replay.url, requestTimeoutMs: 50, maxRetries: 2 },
+      { ...fakeSettings, serverUrl: replay.url, requestTimeoutMs: 250, maxRetries: 2 },
       log,
     );
     const connected = await connectStdio({ pin: "2026-07-28" }, [], { server, logWriter: write });

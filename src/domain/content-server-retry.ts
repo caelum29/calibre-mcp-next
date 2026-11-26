@@ -15,8 +15,8 @@ export interface ContentServerRetry {
   libraryId?: string;
 }
 
-/** Retries and give-ups this process has seen, and when the last one happened. */
 // A type alias: it travels as structuredContent in calibre_status.
+/** Retries and give-ups this process has seen, and when the last one happened. */
 export type RetryCounts = {
   retries: number;
   gaveUps: number;

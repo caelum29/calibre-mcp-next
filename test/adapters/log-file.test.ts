@@ -80,6 +80,23 @@ describe("the daily log file", () => {
     expect(readFileSync(path.join(logs, "calibre-mcp-2026-10-31.jsonl"), "utf8")).toContain('"msg":"day two"');
   });
 
+  it("makes an existing day file 0600 when it opens it", () => {
+    const logs = tempDir();
+    const today = path.join(logs, "calibre-mcp-2026-10-30.jsonl");
+    writeFileSync(today, "", { mode: 0o644 });
+    chmodSync(today, 0o644);
+    setup(logs).log.log("a");
+    expect(mode(today)).toBe(0o600);
+  });
+
+  it("leaves files that are not daily logs alone when it prunes", () => {
+    const logs = tempDir();
+    writeFileSync(path.join(logs, "notes.txt"), "mine");
+    writeFileSync(path.join(logs, "calibre-mcp-2026-01-01.jsonl"), "{}\n");
+    setup(logs).log.log("a");
+    expect(new Set(readdirSync(logs))).toEqual(new Set(["README.md", "calibre-mcp-2026-10-30.jsonl", "notes.txt"]));
+  });
+
   it("keeps the sink when an old file cannot be deleted", () => {
     // A directory under an old log name stands in for losing an unlink race to another process.
     const logs = tempDir();
