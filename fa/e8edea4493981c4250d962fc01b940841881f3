@@ -1,0 +1,23 @@
+test/tools/coerce-record.test.ts
+  s_219db0920ddde2::t_6773d35febc9c8 1-16
+src/tools/coerce.ts
+  s_219db0920ddde2::t_6773d35febc9c8 1-138
+test/tools/coerce.test.ts
+  s_219db0920ddde2::t_6773d35febc9c8 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fae8edea4493981c4250d962fc01b940841881f3",
+  "prompts": {},
+  "sessions": {
+    "s_219db0920ddde2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b5e6b18-a792-4162-b345-4c8ce895d3e5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
