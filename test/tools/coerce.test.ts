@@ -1,6 +1,8 @@
-import { describe, it, expect } from "vitest";
+// Domain-function seam: the input-coercion helpers. Started as the Old server's coerce tests
+// (ADR-0017); the examples of issue #16 are added at the end.
+import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { BookId, CoercedBool, CoercedInt, jsonArray, limitParam } from "../../src/tools/coerce.js";
+import { CoercedBool, CoercedInt, jsonArray, jsonRecord, limitParam } from "../../src/tools/coerce.js";
 
 describe("CoercedBool", () => {
   it("treats the string 'false' as false (the -32602 trap)", () => {
@@ -11,21 +13,20 @@ describe("CoercedBool", () => {
     expect(CoercedBool().parse("true")).toBe(true);
     expect(CoercedBool().parse(true)).toBe(true);
   });
+  it.each(["0", "no", "off", "", " FALSE ", 0])("treats %j as false", (input) => {
+    expect(CoercedBool().parse(input)).toBe(false);
+  });
+  it("rejects a word it does not know instead of guessing", () => {
+    expect(CoercedBool().safeParse("maybe").success).toBe(false);
+  });
 });
 
 describe("CoercedInt", () => {
   it("coerces a numeric string", () => {
     expect(CoercedInt().parse("42")).toBe(42);
   });
-});
-
-describe("BookId", () => {
-  it("coerces a numeric id string to a number", () => {
-    expect(BookId().parse("3")).toBe(3);
-  });
-  it("keeps a uuid string as a string", () => {
-    const uuid = "550e8400-e29b-41d4-a716-446655440000";
-    expect(BookId().parse(uuid)).toBe(uuid);
+  it("rejects a string that is not a number", () => {
+    expect(CoercedInt().safeParse("forty").success).toBe(false);
   });
 });
 
@@ -35,6 +36,19 @@ describe("jsonArray", () => {
   });
   it("accepts a real array unchanged", () => {
     expect(jsonArray(z.string()).parse(["a"])).toEqual(["a"]);
+  });
+});
+
+describe("jsonRecord", () => {
+  it("accepts a real object unchanged", () => {
+    expect(jsonRecord(z.string()).parse({ a: "b" })).toEqual({ a: "b" });
+  });
+  it("parses a JSON-string object (the -32602 case)", () => {
+    expect(jsonRecord(z.string()).parse('{"tags":"rust"}')).toEqual({ tags: "rust" });
+  });
+  it("validates values against the inner schema", () => {
+    const union = z.union([z.string(), z.array(z.string())]);
+    expect(jsonRecord(union).parse('{"tags":["a","b"]}')).toEqual({ tags: ["a", "b"] });
   });
 });
 
@@ -48,21 +62,27 @@ describe("limitParam", () => {
   it("defaults on garbage instead of throwing", () => {
     expect(limitParam(50, 20).parse("abc")).toBe(20);
   });
-  // #552: a value below 1 falls back to the default, never a silent 1
-  it.each([
-    [0, "limit", 50, 20],
-    [-5, "topK", 50, 10],
-    [0, "maxChars", 40_000, 8000],
-    [0.5, "fractional below 1", 50, 20],
-    [-0.5, "negative fraction", 50, 20],
-    ["0", "string zero", 50, 20],
-    ["-5", "string negative", 50, 20],
-  ])("falls back to the default for %s (%s)", (input, _name, max, def) => {
-    expect(limitParam(max, def).parse(input)).toBe(def);
+  // A value below 1 falls back to the default, never a silent 1.
+  it.each([0, -5, 0.5, -0.5, "0", "-5"])("falls back to the default for %j", (input) => {
+    expect(limitParam(50, 20).parse(input)).toBe(20);
   });
   it("still truncates fractions >= 1 and clamps to max", () => {
     expect(limitParam(50, 20).parse(1.9)).toBe(1);
     expect(limitParam(50, 20).parse("1")).toBe(1);
     expect(limitParam(50, 20).parse(51)).toBe(50);
+  });
+});
+
+describe("issue #16 examples", () => {
+  const args = z.object({ limit: limitParam(50, 20), ids: jsonArray(z.number()), exact: CoercedBool() });
+
+  it("reads limit '5', ids '[1,2]' and exact 'false' as 5, [1, 2] and false", () => {
+    expect(args.parse({ limit: "5", ids: "[1,2]", exact: "false" })).toEqual({ limit: 5, ids: [1, 2], exact: false });
+  });
+
+  it("rejects an unparsable JSON string with an issue on that argument", () => {
+    const result = args.safeParse({ ids: "[1,", exact: true });
+    expect(result.success).toBe(false);
+    expect(result.error?.issues.map((i) => i.path)).toEqual([["ids"]]);
   });
 });
