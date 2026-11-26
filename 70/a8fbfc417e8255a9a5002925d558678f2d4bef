@@ -1,0 +1,25 @@
+src/adapters/zip-entries.ts
+  s_cd7b3ac3d5324d::t_9a372892ef4c08 1-72
+src/adapters/local-text-extractor.ts
+  s_cd7b3ac3d5324d::t_9a372892ef4c08 6,10,28
+src/adapters/find-binary.ts
+  s_cd7b3ac3d5324d::t_9a372892ef4c08 1-21
+src/adapters/local-outline-sources.ts
+  s_cd7b3ac3d5324d::t_9a372892ef4c08 1-6,8,10-20,22-24,28-52,55-63,67-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "70a8fbfc417e8255a9a5002925d558678f2d4bef",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
