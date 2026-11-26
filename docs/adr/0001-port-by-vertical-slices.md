@@ -48,5 +48,6 @@ outside it) is fixed in the Read slice, because that slice is the first to retur
 
 The tool surface was decided after the tools research in `caelum29/claude-code-mastery-v3`, in
 [ADR-0008](0008-narrow-tools-for-host-tool-search.md) to [ADR-0013](0013-operating-guidance-has-one-owner-per-fact.md).
-The draft list in PR #2 (`docs/tool-surface.md`) is the starting proposal; each Slice settles the tools
-it builds.
+Each Slice settles the tools it builds, and its tracking issue lists them: Read in
+[#14](https://github.com/caelum29/calibre-mcp-next/issues/14), Write in
+[#30](https://github.com/caelum29/calibre-mcp-next/issues/30).
