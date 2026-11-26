@@ -4,6 +4,7 @@
 import type { ContentServer } from "../../src/app/ports.js";
 import type { Book } from "../../src/domain/book.js";
 import type { ContentServerError } from "../../src/domain/content-server-error.js";
+import type { FtsIndexing } from "../../src/domain/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library.js";
 import type { PageRequest } from "../../src/domain/search.js";
 import { err, ok } from "../../src/domain/result.js";
@@ -23,6 +24,13 @@ export interface FakeContentServerOptions {
    * empty expression matches every Book of the Library.
    */
   matches?: Record<string, Record<string, number[]>>;
+  /**
+   * Calibre full-text search per Library ID then query: the matching book ids, best first, and
+   * each Book's snippets with Calibre's highlight markers. A query not named here matches nothing.
+   */
+  fullText?: Record<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
+  /** Calibre's full-text indexing progress; default nothing left of nothing. */
+  ftsIndexing?: FtsIndexing;
   /** The URL errors carry, as the adapter does. */
   url?: string;
 }
@@ -76,6 +84,12 @@ export class FakeContentServer implements ContentServer {
     this.#countFailures.set(libraryId, error);
   }
 
+  /** Make `ftsSearch` and `ftsSnippets` fail, as Calibre does for a query it cannot parse. */
+  failFullTextWith(_error: ContentServerError): void {}
+
+  /** Make only `ftsSnippets` of one Book fail, as when Calibre stalls on a large Book. */
+  failSnippetsWith(_bookId: number, _error: ContentServerError): void {}
+
   recover(): void {
     this.#failure = undefined;
     this.#ftsFailure = undefined;
@@ -128,6 +142,18 @@ export class FakeContentServer implements ContentServer {
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const found = this.#books.get(libraryId)?.find((book) => book.id === id);
     return Promise.resolve(ok(found && structuredClone(found)));
+  }
+
+  ftsSearch(_libraryId: string, _query: string) {
+    return Promise.resolve(
+      err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 0 }),
+    );
+  }
+
+  ftsSnippets(_libraryId: string, _bookId: number, _query: string) {
+    return Promise.resolve(
+      err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 0 }),
+    );
   }
 
   #serves(libraryId: string): boolean {

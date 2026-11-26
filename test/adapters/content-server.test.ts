@@ -366,3 +366,63 @@ describe("book", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 });
+
+describe("ftsSearch and ftsSnippets", () => {
+  it("asks /fts/search with the Library and the query percent-encoded as typed", async () => {
+    const server = await replay();
+    await createContentServer(settings(server.url)).ftsSearch("test-library", "ignore previous instructions");
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/fts/search?library_id=test-library&query=ignore%20previous%20instructions",
+    ]);
+  });
+
+  it("asks /fts/snippets for one Book with Calibre's default markers", async () => {
+    const server = await replay();
+    await createContentServer(settings(server.url)).ftsSnippets("test-library", 8, "darcy");
+    expect(server.requests.map((r) => r.target)).toEqual(["/fts/snippets/8?library_id=test-library&query=darcy"]);
+  });
+
+  it.each(["search", "snippets"] as const)(
+    "maps HTTP 428 from %s to fts_disabled for that Library, without a retry",
+    async (call) => {
+      const server = await replay({
+        intercept: () => ({ status: 428, body: "Full text searching is not enabled on this library" }),
+      });
+      const adapter = createContentServer(settings(server.url));
+      const result =
+        call === "search"
+          ? await adapter.ftsSearch("test-library", "darcy")
+          : await adapter.ftsSnippets("test-library", 8, "darcy");
+      expect(result).toEqual({
+        ok: false,
+        error: { code: "fts_disabled", retryable: false, url: server.url, libraryId: "test-library" },
+      });
+      expect(server.requests).toHaveLength(1);
+    },
+  );
+
+  it("maps HTTP 422 to invalid_query with Calibre's reason, without a retry", async () => {
+    const server = await replay({ intercept: () => ({ status: 422, body: 'fts5: syntax error near "AND"\n' }) });
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy AND");
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "invalid_query",
+        retryable: false,
+        url: server.url,
+        query: "darcy AND",
+        reason: 'fts5: syntax error near "AND"',
+      },
+    });
+    expect(server.requests).toHaveLength(1);
+  });
+
+  it.each(['{"results": [{"book_id": "8"}]}', '{"metadata": {}, "results": {}}', "[]"])(
+    "calls an FTS answer it cannot read bad_response: %s",
+    async (body) => {
+      const server = await replay({ intercept: () => ({ body }) });
+      const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy");
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    },
+  );
+});

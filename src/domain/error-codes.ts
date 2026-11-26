@@ -16,6 +16,8 @@ export type ErrorCode =
   | "bad_response"
   /** Calibre could not parse the search expression (HTTP 400 from a search). Fix the expression. */
   | "invalid_query"
+  /** Calibre full-text search is off for the Library (HTTP 428). Only the human can turn it on. */
+  | "fts_disabled"
   /** The call names a Library the Content Server does not serve, or none when there is no default. */
   | "library_not_found"
   /** A cursor this server did not issue, or one that continues a different search. */

@@ -207,6 +207,12 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       const parsed = parseBookJson(res.value.json, id);
       return parsed ? ok(parsed) : unreadable();
     },
+    ftsSearch() {
+      return Promise.resolve(unreadable());
+    },
+    ftsSnippets() {
+      return Promise.resolve(unreadable());
+    },
   };
 }
 
