@@ -66,8 +66,18 @@ export type RetryLog = Pick<ServerLog, "contentServerRetry" | "contentServerGave
 // For callers that read no log; the composition root always passes the real one.
 const NO_RETRY_LOG: RetryLog = { contentServerRetry: () => undefined, contentServerGaveUp: () => undefined };
 
+/** Where a request's timeout comes from: a signal that aborts with a `TimeoutError` after `ms`. */
+export type TimeoutSignal = (ms: number) => AbortSignal;
+
+// Tests pass a source they fire by hand, so no test races the real clock (#103).
+const realTimeout: TimeoutSignal = (ms) => AbortSignal.timeout(ms);
+
 /** The ContentServer port over HTTP, reporting retries and give-ups to `log`. */
-export function createContentServer(settings: ContentServerSettings, log: RetryLog = NO_RETRY_LOG): ContentServer {
+export function createContentServer(
+  settings: ContentServerSettings,
+  log: RetryLog = NO_RETRY_LOG,
+  timeoutSignal: TimeoutSignal = realTimeout,
+): ContentServer {
   const base = settings.serverUrl.replace(/\/+$/, "");
   const credentials = credentialsOf(settings);
   let scheme: AuthScheme = "none";
@@ -86,7 +96,7 @@ export function createContentServer(settings: ContentServerSettings, log: RetryL
     try {
       const res = await fetch(`${base}${target}`, {
         headers: authorization ? { authorization } : {},
-        signal: AbortSignal.timeout(timeoutMs),
+        signal: timeoutSignal(timeoutMs),
         redirect: "manual",
       });
       return ok(answerOf(res.status, res.headers, new Uint8Array(await res.arrayBuffer())));

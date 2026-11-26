@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { ContentServerSettings } from "../../src/app/ports.js";
 import { createContentServer } from "../../src/adapters/content-server.js";
+import { ManualTimeouts } from "../fakes/manual-timeouts.js";
 import { startReplayServer, type ReplayOptions, type ReplayServer } from "../fakes/replay-server.js";
 
 const started: ReplayServer[] = [];
@@ -89,11 +90,38 @@ describe("failures", () => {
   });
 
   it("times out after the configured retries and says so, retryable", async () => {
-    const server = await replay({ intercept: () => ({ delayMs: 300 }) });
-    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 2 }));
+    const timeouts = new ManualTimeouts();
+    const server = await replay({ intercept: () => timeouts.holdAndExpire() });
+    const adapter = createContentServer(settings(server.url, { maxRetries: 2 }), undefined, timeouts.signal);
     const result = await adapter.libraryInfo();
     expect(result).toEqual({ ok: false, error: { code: "timeout", retryable: true, url: server.url, attempts: 3 } });
     expect(server.requests).toHaveLength(3);
+  });
+
+  it("gives every attempt the configured request timeout", async () => {
+    const timeouts = new ManualTimeouts();
+    const server = await replay({ intercept: () => timeouts.holdAndExpire() });
+    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 700 }), undefined, timeouts.signal);
+    await adapter.libraryInfo();
+    expect(timeouts.requested).toEqual([700, 700, 700]);
+  });
+
+  it("cuts a retry's timeout to what is left of the total deadline", async () => {
+    const timeouts = new ManualTimeouts();
+    const server = await replay({ intercept: () => timeouts.holdAndExpire() });
+    // the retry backoff sleeps at least 1 ms, so the second attempt has strictly less than 5000 ms left
+    const over = { requestTimeoutMs: 10_000, totalDeadlineMs: 5000, maxRetries: 1 };
+    await createContentServer(settings(server.url, over), undefined, timeouts.signal).libraryInfo();
+    expect(timeouts.requested[1]).toBeLessThan(5000);
+  });
+
+  it("times out on the real clock by default when the Content Server never answers", async () => {
+    const server = await replay({ intercept: () => ({ hold: true }) });
+    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 20, maxRetries: 0 }));
+    expect(await adapter.libraryInfo()).toEqual({
+      ok: false,
+      error: { code: "timeout", retryable: true, url: server.url, attempts: 1 },
+    });
   });
 
   it("retries a 5xx on a GET and then succeeds", async () => {
@@ -467,8 +495,9 @@ describe("ftsSearch and ftsSnippets", () => {
   });
 
   it("reports a timeout on /fts/search as timeout, not fts_disabled", async () => {
-    const server = await replay({ intercept: () => ({ delayMs: 300 }) });
-    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 0 }));
+    const timeouts = new ManualTimeouts();
+    const server = await replay({ intercept: () => timeouts.holdAndExpire() });
+    const adapter = createContentServer(settings(server.url, { maxRetries: 0 }), undefined, timeouts.signal);
     expect(await adapter.ftsSearch("test-library", "darcy")).toEqual({
       ok: false,
       error: { code: "timeout", retryable: true, url: server.url, attempts: 1 },
@@ -476,8 +505,9 @@ describe("ftsSearch and ftsSnippets", () => {
   });
 
   it("reports a timeout on /fts/snippets as timeout, not fts_disabled", async () => {
-    const server = await replay({ intercept: () => ({ delayMs: 300 }) });
-    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 50, maxRetries: 0 }));
+    const timeouts = new ManualTimeouts();
+    const server = await replay({ intercept: () => timeouts.holdAndExpire() });
+    const adapter = createContentServer(settings(server.url, { maxRetries: 0 }), undefined, timeouts.signal);
     expect(await adapter.ftsSnippets("test-library", 8, "darcy")).toEqual({
       ok: false,
       error: { code: "timeout", retryable: true, url: server.url, attempts: 1 },

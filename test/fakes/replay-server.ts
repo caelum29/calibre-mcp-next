@@ -20,8 +20,8 @@ export interface Login {
 export interface Canned {
   status?: number;
   body?: string;
-  /** Hold the response this long, to exercise the client's timeout. */
-  delayMs?: number;
+  /** Never answer: the request ends only when the client gives up (see ManualTimeouts). */
+  hold?: true;
 }
 
 export interface ReceivedRequest {
@@ -119,11 +119,9 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     attempts.set(target, attempt);
     requests.push({ target, authorization: req.headers.authorization });
     const canned = options.intercept?.(target, attempt);
+    if (canned?.hold) return;
     if (canned) {
-      setTimeout(
-        () => res.writeHead(canned.status ?? 200, { "content-type": "text/plain" }).end(canned.body ?? ""),
-        canned.delayMs ?? 0,
-      );
+      res.writeHead(canned.status ?? 200, { "content-type": "text/plain" }).end(canned.body ?? "");
       return;
     }
     const { login } = options;
@@ -145,6 +143,8 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     close: () =>
       new Promise((resolve) => {
         server.close(() => resolve());
+        // a held request may still be open; close() alone would wait for it
+        server.closeAllConnections();
       }),
   };
 }
