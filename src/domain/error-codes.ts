@@ -24,6 +24,10 @@ export type ErrorCode =
   | "invalid_cursor"
   /** The place to read a Book text from is not one: outside the text, or both cursor and offset. */
   | "invalid_position"
+  /** A regex this server refuses or cannot compile: malformed, too long, or prone to backtracking. */
+  | "invalid_pattern"
+  /** A regex that ran past its time limit on this Book text. Simplify the pattern. */
+  | "pattern_timeout"
   /** The Library has no Book with the id or uuid the call gave. Look the id up with a search. */
   | "book_not_found"
   /** The Book has no Format text can be extracted from (only spreadsheets, archives, images). */

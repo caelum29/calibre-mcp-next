@@ -124,6 +124,8 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   library_not_found: false,
   invalid_cursor: false,
   invalid_position: false,
+  invalid_pattern: false,
+  pattern_timeout: false,
   book_not_found: false,
   // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
   converter_missing: true,

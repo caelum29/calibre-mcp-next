@@ -8,7 +8,9 @@ import type { ExtractionError } from "../domain/extraction-error.js";
 import type { FtsMatches } from "../domain/full-text-matches.js";
 import type { LibraryInfo } from "../domain/library.js";
 import type { OffsetMap } from "../domain/normalise/offset-map.js";
+import type { TextMatch } from "../domain/passages.js";
 import type { Result } from "../domain/result.js";
+import type { PatternTimeout, SafeRegex } from "../domain/safe-regex.js";
 import type { PageRequest, SearchPage } from "../domain/search.js";
 import type { ContentServerRetry } from "../domain/content-server-retry.js";
 import type { ServerSnapshot } from "../domain/recent-errors.js";
@@ -180,6 +182,23 @@ export interface BookTextSource {
 
 /** DI token for {@link BookTextSource}. */
 export const BOOK_TEXT_SOURCE = Symbol("BookTextSource");
+
+/** Up to `maxMatches` matches of a regex in a text, and whether there were more. */
+export interface RegexScan {
+  matches: TextMatch[];
+  more: boolean;
+}
+
+/**
+ * Runs a user's regex over a Book text under a time limit, so no pattern can stall the server
+ * (calibre-mcp #637). Only patterns from compileSafeRegex reach it.
+ */
+export interface RegexScanner {
+  scan(regex: SafeRegex, text: string, maxMatches: number): Result<RegexScan, PatternTimeout>;
+}
+
+/** DI token for {@link RegexScanner}. */
+export const REGEX_SCANNER = Symbol("RegexScanner");
 
 /** Reduces a word to its stem, so inflections of one word compare equal. */
 export interface Stemmer {
