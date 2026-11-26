@@ -1,0 +1,23 @@
+test/domain/epub-package.test.ts
+  s_cd7b3ac3d5324d::t_52b9ed0e8bb4d9 1-38
+test/adapters/zip-entries.test.ts
+  s_cd7b3ac3d5324d::t_1bbdd8810fdfa9 1-47
+test/app/book-outline-failures.test.ts
+  s_cd7b3ac3d5324d::t_c1b43b78034bc8 1-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e13bf23e2e83b2df3d86269e3981f635db60bdf",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
