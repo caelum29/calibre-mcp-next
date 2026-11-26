@@ -51,7 +51,7 @@ describe("formatFoundBooks", () => {
 
 describe("searchHint", () => {
   const unclosed =
-    'The expression has an unclosed quote ("), so Calibre searched the rest of it literally. Closed, it reads tags:"detective"';
+    'The expression has an unclosed quote ("), so Calibre searched the rest of it literally. Closed at the end, it reads tags:"detective"';
 
   it("points out an unclosed quote when nothing matched", () => {
     expect(searchHint('tags:"detective', 0)).toBe(unclosed);

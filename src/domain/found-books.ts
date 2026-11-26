@@ -29,7 +29,7 @@ function hasUnclosedQuote(query: string): boolean {
  */
 export function searchHint(query: string, total: number): string | null {
   if (total > 0 || !hasUnclosedQuote(query)) return null;
-  return `The expression has an unclosed quote ("), so Calibre searched the rest of it literally. Closed, it reads ${oneLine(query)}"`;
+  return `The expression has an unclosed quote ("), so Calibre searched the rest of it literally. Closed at the end, it reads ${oneLine(query)}"`;
 }
 
 /** Why a cursor was refused: `unreadable` = not one this server issued, `other_search` = it continues another. */

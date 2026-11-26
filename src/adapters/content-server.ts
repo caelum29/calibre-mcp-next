@@ -28,9 +28,9 @@ type Outcome = Result<Answer, ContentServerError>;
 /** How much of Calibre's explanation of a bad search expression reaches the model. */
 const MAX_REASON_CHARS = 300;
 
-/** Why a search failed with a 500 while the Library itself answers: Calibre 9.19 gives no body. */
-const UNPARSED_REASON =
-  "it answered HTTP 500 with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause";
+/** Why a search failed with a 5xx while the Library itself answers: Calibre 9.19 gives no body. */
+const unparsedReason = (status: number): string =>
+  `it answered HTTP ${status} with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause`;
 
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -133,8 +133,11 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
     const probe = await get(searchTarget(libraryId, "", { offset: 0, limit: 0 }));
     if (!probe.ok) return probe;
     if (probe.value.status !== 200) return err(serverError(answer));
-    return err({ code: "invalid_query", retryable: false, url: base, query, reason: UNPARSED_REASON });
+    return invalidQuery(query, unparsedReason(answer.status));
   }
+
+  const invalidQuery = (query: string, reason: string) =>
+    err<ContentServerError>({ code: "invalid_query", retryable: false, url: base, query, reason });
 
   async function getJson(target: string): Promise<Result<{ json: unknown; headers: Headers }, ContentServerError>> {
     const outcome = await get(target);
@@ -173,14 +176,14 @@ export function createContentServer(settings: ContentServerSettings): ContentSer
       return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
     async search(libraryId, query, page) {
+      // Only the empty expression keeps 5xx retries: there is nothing in it for the model to fix.
       const first = await get(searchTarget(libraryId, query, page), query === "");
       const outcome =
         first.ok && first.value.status >= 500 ? await classifyFailedSearch(libraryId, query, first.value) : first;
       if (!outcome.ok) return outcome;
       // Calibre 9.19 answers 400 only to a template expression, with its refusal as the body.
       if (outcome.value.status === 400) {
-        const reason = outcome.value.text.trim().slice(0, MAX_REASON_CHARS);
-        return err({ code: "invalid_query", retryable: false, url: base, query, reason });
+        return invalidQuery(query, outcome.value.text.trim().slice(0, MAX_REASON_CHARS));
       }
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
