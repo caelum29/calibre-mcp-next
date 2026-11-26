@@ -4,7 +4,7 @@
   "headers": {
     "content-length": "0",
     "content-type": "text/plain; charset=UTF-8",
-    "www-authenticate": "Digest realm=\"calibre\", nonce=\"412bd1b48f46ddbe0008:66fa184ee096649845409931790fe78b2ab9dd4745d1612d9395aa6826552b5b\", algorithm=\"MD5\", qop=\"auth\""
+    "www-authenticate": "Digest realm=\"calibre\", nonce=\"412bddaba3daffda0001:9cc52afba7bd9a52d74f464237d8cf1254ef385a4705c4e919b2e5d5981c1f95\", algorithm=\"MD5\", qop=\"auth\""
   },
   "encoding": "utf8",
   "body": ""
