@@ -18,6 +18,7 @@ import type { PageRequest, SearchPage } from "../domain/search.js";
 import type { ContentServerRetry } from "../domain/content-server-retry.js";
 import type { ServerSnapshot } from "../domain/recent-errors.js";
 import type { ToolCallRecord } from "../domain/tool-call.js";
+import type { WireEvents } from "../domain/wire-frames.js";
 
 /** Facts about the running server process. */
 export interface RuntimeInfo {
@@ -257,7 +258,7 @@ export const NONCE_SOURCE = Symbol("NonceSource");
  * The Server log's events (ADR-0020): one method per event, never a free-form message, so the
  * `msg` an agent greps for stays stable. Written by the tool call interceptor; use-cases never write it.
  */
-export interface ServerLog {
+export interface ServerLog extends WireEvents {
   /** Run one tool call: every line written while `fn` runs carries `tool` and a fresh `call` id. */
   withCall<T>(tool: string, fn: () => Promise<T>): Promise<T>;
   /** The `tool call` line that closes the call in progress, at the level its outcome calls for. */
@@ -272,6 +273,15 @@ export interface ServerLog {
 
 /** DI token for {@link ServerLog}. */
 export const SERVER_LOG = Symbol("ServerLog");
+
+/** What the declared tool schemas say, for summaries that must not guess (ADR-0020). */
+export interface ToolSchemas {
+  /** The parameters of `tool` whose values form a closed set; none for an unknown tool. */
+  enumKeys(tool: string): ReadonlySet<string>;
+}
+
+/** DI token for {@link ToolSchemas}. */
+export const TOOL_SCHEMAS = Symbol("ToolSchemas");
 
 /**
  * DI tokens of the ports that change a Library. A port either reads or writes, so a tool with

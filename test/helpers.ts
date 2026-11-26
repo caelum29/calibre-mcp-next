@@ -5,7 +5,7 @@ import type { Provider } from "@nestjs/common";
 import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
 import { createJsonlLog, type JsonlLog } from "../src/adapters/jsonl-log.js";
-import { AppModule } from "../src/app.module.js";
+import { AppModule, tappedStdio } from "../src/app.module.js";
 import {
   CONTENT_SERVER,
   RUNTIME_INFO,
@@ -48,6 +48,8 @@ export interface PortOverrides {
   logDir?: string;
   /** Build the Content Server over the connection's ServerLog, as the composition root does; wins over `server`. */
   serverWith?: (log: ServerLog) => ContentServer;
+  /** Wrap the pipes in the wire tap exactly as main.ts wraps stdin and stdout (#72). */
+  tap?: boolean;
 }
 
 /** The fixed clock and home of the Server log a test reads through `logWriter`. */
@@ -69,6 +71,8 @@ export type Mode = "legacy" | { pin: string };
 export interface Connected {
   client: Client;
   close(): Promise<void>;
+  /** Write raw bytes to the server's stdin, past the client: a frame no client would send. */
+  writeRaw(text: string): void;
 }
 
 /**
@@ -101,11 +105,13 @@ export async function connectStdio(
   await moduleRef.init();
   const toServer = new PassThrough();
   const toClient = new PassThrough();
-  const served = moduleRef.get(McpStdioServer).listen({ stdin: toServer, stdout: toClient });
+  const pipes = { stdin: toServer, stdout: toClient };
+  const served = moduleRef.get(McpStdioServer).listen(ports.tap === true ? tappedStdio(moduleRef, pipes) : pipes);
   const client = new Client({ name: "test", version: "0" }, { versionNegotiation: { mode } });
   await client.connect(new StdioServerTransport(toClient, toServer));
   return {
     client,
+    writeRaw: (text) => void toServer.write(text),
     close: async () => {
       await client.close();
       toServer.end();
