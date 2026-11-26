@@ -1,0 +1,43 @@
+test/domain/normalise/numero-655.test.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-17
+src/domain/page-offsets.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-11
+test/domain/normalise/epub-artefacts-560.test.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-87
+src/domain/normalise/offset-map.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-184
+src/domain/normalise/rules.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-78
+test/domain/normalise/epub-empty-heading-560.test.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-17
+test/domain/page-offsets.test.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-11
+src/domain/normalise/normalise.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-98
+test/domain/normalise/normalise.test.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-140
+test/domain/extract-format.test.ts
+  s_cd7b3ac3d5324d::t_b878cba4bfd301 1-51
+test/domain/normalise/epub-review-560.test.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-65
+src/domain/extract-format.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-47
+src/domain/normalise/epub-artefacts.ts
+  s_cd7b3ac3d5324d::t_90f6cc4d8a7d16 1-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "244c2ec4f1a1b6bc2407b0ccde87744aa9b47c59",
+  "prompts": {},
+  "sessions": {
+    "s_cd7b3ac3d5324d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "96756dab-5cd3-4957-836c-10fd619d7cf0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
