@@ -1,0 +1,19 @@
+test/app/search-in-book-pages.test.ts
+  s_21f22a5a93453d::t_5a6dc70d6c6c99 1-147
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d323ac8245e25a554f5d6fa9152ebdf836fe60d3",
+  "prompts": {},
+  "sessions": {
+    "s_21f22a5a93453d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ce234d8-60a3-4c3f-85b7-9636ed6279d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
