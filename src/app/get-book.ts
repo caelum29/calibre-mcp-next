@@ -41,6 +41,18 @@ export async function getBook(
   return ok({ libraryId, link, book: bookFields(book.value) });
 }
 
+/** getBook bound to its ports: what the tool injects (ADR-0021). */
+export type GetBook = (request: GetBookRequest) => Promise<Result<BookDetails, GetBookError>>;
+
+/** Binds getBook to its ports; the Slice module calls it through provideOverPorts. */
+export const createGetBook =
+  (ports: GetBookPorts): GetBook =>
+  (request) =>
+    getBook(ports, request);
+
+/** DI token for {@link GetBook}. */
+export const GET_BOOK = Symbol("GetBook");
+
 /** The numeric book id the call means; undefined when it names no Book of the Library. */
 async function numericId(
   server: ContentServer,

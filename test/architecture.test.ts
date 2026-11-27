@@ -47,6 +47,8 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
   [/^src\/(?:app|calibre-core|read)\.module\.ts$/, "root"],
+  // the binding helper of the Slice modules (ADR-0021): root, so app/ and tools/ never see a Nest provider
+  [/^src\/provide-over-ports\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
 ];
 
@@ -71,7 +73,7 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   tools: {
     layers: ["domain", "app", "tools"],
     packages: /^(?:zod|rxjs|@nestjs\/common|@nestjs\/mcp)$/,
-    fix: "tools/ are Nest providers with @Tool methods over app/ use-cases: inject ports by their token (@Inject(TOKEN)); adapters are bound in src/app.module.ts.",
+    fix: "tools/ are Nest providers with @Tool methods over app/ use-cases: inject the bound use-case by its token (@Inject(FIND_BOOKS) private readonly run: FindBooks), which the Slice module binds over its ports with provideOverPorts (ADR-0021); adapters are bound in src/calibre-core.module.ts.",
   },
   adapters: {
     layers: ["domain", "app", "adapters"],
@@ -165,14 +167,16 @@ function stdoutViolations(files: readonly SourceFile[]): string[] {
   );
 }
 
+// A constructor's parameter list, one level of nested parentheses deep (a decorator's call).
+const CONSTRUCTOR = /\bconstructor\s*\(((?:[^()]|\([^()]*\))*)\)/g;
+
 /**
  * Nest resolves a constructor parameter from `design:paramtypes` metadata, which neither tsx
  * (esbuild) nor the build emits here. Each parameter therefore names its token with @Inject().
  */
 function injectViolations(files: readonly SourceFile[]): string[] {
-  const ctor = /\bconstructor\s*\(((?:[^()]|\([^()]*\))*)\)/g;
   return files.flatMap((f) =>
-    [...stripComments(f.source).matchAll(ctor)].flatMap(([, params]) =>
+    [...stripComments(f.source).matchAll(CONSTRUCTOR)].flatMap(([, params]) =>
       splitParams(params!).some((p) => !p.startsWith("@Inject("))
         ? [`${f.path}: constructor parameter without @Inject(TOKEN). Add it; decorator metadata is not emitted.`]
         : [],
@@ -193,6 +197,45 @@ function splitParams(list: string): string[] {
   }
   out.push(current.trim());
   return out.filter((p) => p.length > 0);
+}
+
+// ── use-cases in tools (ADR-0021) ──────────────────────────────────────────────────
+
+const USE_CASE_PATTERN =
+  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, or WriteModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
+
+/** A tool never wires providers: a use-case is bound over its ports in its Slice module. */
+function toolProviderViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) =>
+    f.path.startsWith("src/tools/") && /\b(?:provide:|useFactory\b)/.test(stripComments(f.source))
+      ? [`${f.path}: binds a provider (provide: / useFactory) in the tools layer. ${USE_CASE_PATTERN}`]
+      : [],
+  );
+}
+
+// NONCE_SOURCE is the one port a tool takes itself: it fences Book text in the tool's result.
+const TOOL_PORTS = new Set(["NONCE_SOURCE"]);
+
+/** The DI tokens src/app/ports.ts exports. */
+function portTokens(files: readonly SourceFile[]): Set<string> {
+  const ports = files.find((f) => f.path === "src/app/ports.ts");
+  return new Set([...(ports?.source ?? "").matchAll(/^export const (\w+) = Symbol\(/gm)].map(([, name]) => name!));
+}
+
+/** A tool constructor injects its use-case (and NONCE_SOURCE), never the use-case's ports. */
+function toolPortViolations(files: readonly SourceFile[]): string[] {
+  const tokens = portTokens(files);
+  return files
+    .filter((f) => f.path.startsWith("src/tools/") && f.path.endsWith(".tool.ts"))
+    .flatMap((f) =>
+      [...stripComments(f.source).matchAll(CONSTRUCTOR)].flatMap(([, params]) =>
+        [...params!.matchAll(/@Inject\(\s*(\w+)\s*\)/g)].flatMap(([, token]) =>
+          tokens.has(token!) && !TOOL_PORTS.has(token!)
+            ? [`${f.path}: the tool injects the port ${token}. ${USE_CASE_PATTERN}`]
+            : [],
+        ),
+      ),
+    );
 }
 
 // ── documentation ───────────────────────────────────────────────────────────────────
@@ -302,6 +345,14 @@ describe("architecture", () => {
     expect(injectViolations(files)).toEqual([]);
   });
 
+  it("the tools layer binds no providers", () => {
+    expect(toolProviderViolations(files)).toEqual([]);
+  });
+
+  it("a tool injects its use-case, not the use-case's ports", () => {
+    expect(toolPortViolations(files)).toEqual([]);
+  });
+
   it("every file starts with a header comment", () => {
     expect(headerViolations(files)).toEqual([]);
   });
@@ -402,6 +453,36 @@ describe("architecture detectors", () => {
     expect(injectViolations([file("src/tools/x.ts", ok)])).toEqual([]);
     expect(injectViolations([file("src/tools/x.ts", `constructor() {}`)])).toEqual([]);
     expect(injectViolations([file("src/tools/x.ts", bad)])).toHaveLength(1);
+  });
+
+  it("flags provider wiring in the tools layer but not elsewhere or in comments", () => {
+    const provider = `export const p = { provide: X_PORTS, useFactory: (a: A) => ({ a }), inject: [A] };`;
+    expect(toolProviderViolations([file("src/tools/x.tool.ts", provider)])).toHaveLength(1);
+    expect(toolProviderViolations([file("src/tools/x.ts", `const f = { useFactory: make };`)])).toHaveLength(1);
+    expect(toolProviderViolations([file("src/read.module.ts", provider)])).toEqual([]);
+    expect(toolProviderViolations([file("src/tools/x.tool.ts", `// never provide: here`)])).toEqual([]);
+  });
+
+  it("flags a tool constructor injecting a port other than NONCE_SOURCE", () => {
+    const ports = file(
+      "src/app/ports.ts",
+      `export const CONTENT_SERVER = Symbol("ContentServer");\nexport const NONCE_SOURCE = Symbol("NonceSource");`,
+    );
+    const tool = (params: string) => file("src/tools/x.tool.ts", `constructor(${params}) {}`);
+    expect(toolPortViolations([ports, tool(`@Inject(CONTENT_SERVER) private readonly server: ContentServer`)])).toEqual(
+      [expect.stringContaining("CONTENT_SERVER")],
+    );
+    expect(
+      toolPortViolations([
+        ports,
+        tool(
+          `@Inject(FIND_BOOKS) private readonly run: FindBooks, @Inject(NONCE_SOURCE) private readonly n: NonceSource`,
+        ),
+      ]),
+    ).toEqual([]);
+    // the call interceptor is no tool: it reads the Server log and the tool schemas as ports
+    const interceptor = file("src/tools/tool-call.interceptor.ts", `constructor(@Inject(CONTENT_SERVER) s: S) {}`);
+    expect(toolPortViolations([ports, interceptor])).toEqual([]);
   });
 
   it("flags stdout writes but not comments about them", () => {

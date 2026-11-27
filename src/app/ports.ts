@@ -3,8 +3,6 @@
 // DI tokens below. Tokens are plain symbols, so app/ stays free of the framework.
 import type { Book, BookSummary } from "../domain/book.js";
 import type { BookNotFound } from "../domain/book-details.js";
-import type { BookOutlineView } from "../domain/book-outline.js";
-import type { LibraryNotFound } from "../domain/library-choice.js";
 import type { ContentServerError } from "../domain/content-server-error.js";
 import type { ExtractionError } from "../domain/extraction-error.js";
 import type { FtsMatches } from "../domain/full-text-matches.js";
@@ -215,26 +213,6 @@ export interface OutlineSources {
 
 /** DI token for {@link OutlineSources}. */
 export const OUTLINE_SOURCES = Symbol("OutlineSources");
-
-/** Which Book to outline. */
-export interface BookOutlineRequest {
-  /** Library ID or display name; omitted = the default one. */
-  library?: string | undefined;
-  id: number;
-  /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
-  format?: string | undefined;
-}
-
-/** Every way getting an Outline can fail, each a value with its ErrorCode. */
-export type BookOutlineError = BookTextError | LibraryNotFound;
-
-/** The Outline of one Book (#22): the getBookOutline use-case behind a token, for the tool. */
-export interface BookOutlineSource {
-  outline(request: BookOutlineRequest): Promise<Result<BookOutlineView, BookOutlineError>>;
-}
-
-/** DI token for {@link BookOutlineSource}. */
-export const BOOK_OUTLINE_SOURCE = Symbol("BookOutlineSource");
 
 /** Reduces a word to its stem, so inflections of one word compare equal. */
 export interface Stemmer {

@@ -4,20 +4,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { createBookOutlineSource } from "../app/book-outline.js";
-import {
-  BOOK_OUTLINE_SOURCE,
-  BOOK_TEXT_SOURCE,
-  CONTENT_SERVER,
-  NONCE_SOURCE,
-  OUTLINE_SOURCES,
-  type BookOutlineError,
-  type BookOutlineSource,
-  type BookTextSource,
-  type ContentServer,
-  type NonceSource,
-  type OutlineSources,
-} from "../app/ports.js";
+import { GET_BOOK_OUTLINE, type BookOutlineError, type GetBookOutline } from "../app/book-outline.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports.js";
 import { describeBookNotFound } from "../domain/book-details.js";
 import { formatOutline, limitOutline } from "../domain/book-outline.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
@@ -73,14 +61,6 @@ const getBookOutlineOutput = z.object({
   ),
 });
 
-/** Binds {@link BOOK_OUTLINE_SOURCE}: the use-case over its three ports, so the tool takes one. */
-export const bookOutlineSourceProvider = {
-  provide: BOOK_OUTLINE_SOURCE,
-  useFactory: (server: ContentServer, texts: BookTextSource, sources: OutlineSources): BookOutlineSource =>
-    createBookOutlineSource({ server, texts, sources }),
-  inject: [CONTENT_SERVER, BOOK_TEXT_SOURCE, OUTLINE_SOURCES],
-};
-
 function describeError(error: BookOutlineError): string {
   switch (error.code) {
     case "book_not_found":
@@ -97,7 +77,7 @@ function describeError(error: BookOutlineError): string {
 export class GetBookOutlineTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
-    @Inject(BOOK_OUTLINE_SOURCE) private readonly outlines: BookOutlineSource,
+    @Inject(GET_BOOK_OUTLINE) private readonly run: GetBookOutline,
     @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
   ) {}
 
@@ -117,7 +97,7 @@ export class GetBookOutlineTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
   async getBookOutline(input: z.infer<typeof getBookOutlineInput>): Promise<ToolResult> {
-    const outline = await this.outlines.outline(input);
+    const outline = await this.run(input);
     if (!outline.ok) return toolError(outline.error.code, describeError(outline.error));
     const view = limitOutline(outline.value, { maxLevel: input.maxLevel, maxSections: MAX_SECTIONS });
     // A fresh nonce per result, so Book text cannot know the fence it sits in.

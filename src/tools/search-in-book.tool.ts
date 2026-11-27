@@ -4,17 +4,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { searchInBook, type SearchInBookError, type SearchInBookPorts } from "../app/search-in-book.js";
-import {
-  BOOK_TEXT_SOURCE,
-  CONTENT_SERVER,
-  NONCE_SOURCE,
-  REGEX_SCANNER,
-  type BookTextSource,
-  type ContentServer,
-  type NonceSource,
-  type RegexScanner,
-} from "../app/ports.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports.js";
+import { SEARCH_IN_BOOK, type SearchInBook, type SearchInBookError } from "../app/search-in-book.js";
 import { describeBookNotFound } from "../domain/book-details.js";
 import { describeInvalidPattern, describePatternTimeout, formatBookPassages } from "../domain/book-passages.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
@@ -84,26 +75,12 @@ function describeError(error: SearchInBookError): string {
   }
 }
 
-/** DI token for the use-case's ports, bundled: with the nonces they pass a constructor's three-parameter limit. */
-export const SEARCH_IN_BOOK_PORTS = Symbol("SearchInBookPorts");
-
-/** Binds {@link SEARCH_IN_BOOK_PORTS}. */
-export const searchInBookPortsProvider = {
-  provide: SEARCH_IN_BOOK_PORTS,
-  useFactory: (...[server, texts, scanner]: [ContentServer, BookTextSource, RegexScanner]): SearchInBookPorts => ({
-    server,
-    texts,
-    scanner,
-  }),
-  inject: [CONTENT_SERVER, BOOK_TEXT_SOURCE, REGEX_SCANNER],
-};
-
 /** `calibre_search_in_book`: the Passages of one Book that match a phrase, nearby words or a regex. */
 @Injectable()
 export class SearchInBookTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
-    @Inject(SEARCH_IN_BOOK_PORTS) private readonly ports: SearchInBookPorts,
+    @Inject(SEARCH_IN_BOOK) private readonly run: SearchInBook,
     @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
   ) {}
 
@@ -122,7 +99,7 @@ export class SearchInBookTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
   async searchInBook(input: z.infer<typeof searchInBookInput>): Promise<ToolResult> {
-    const found = await searchInBook(this.ports, input);
+    const found = await this.run(input);
     if (!found.ok) return toolError(found.error.code, describeError(found.error));
     // A fresh nonce per result; structuredContent carries the same fenced excerpts.
     const fence = untrustedFence(this.nonces.nonce());

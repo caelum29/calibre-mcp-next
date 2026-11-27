@@ -50,6 +50,18 @@ export async function readBook(
   return windowOf({ libraryId: library.value, request, position }, book.value);
 }
 
+/** readBook bound to its ports: what the tool injects (ADR-0021). */
+export type ReadBook = (request: ReadBookRequest) => Promise<Result<BookWindow, ReadBookError>>;
+
+/** Binds readBook to its ports; the Slice module calls it through provideOverPorts. */
+export const createReadBook =
+  (ports: ReadBookPorts): ReadBook =>
+  (request) =>
+    readBook(ports, request);
+
+/** DI token for {@link ReadBook}. */
+export const READ_BOOK = Symbol("ReadBook");
+
 /** Where a window is read: the Library chosen, the request, and the cursor's position if any. */
 interface ReadAt {
   libraryId: string;

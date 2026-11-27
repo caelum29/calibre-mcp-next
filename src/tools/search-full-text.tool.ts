@@ -4,15 +4,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { searchFullText, type SearchFullTextError } from "../app/search-full-text.js";
-import {
-  CONTENT_SERVER,
-  NONCE_SOURCE,
-  STEMMER,
-  type ContentServer,
-  type NonceSource,
-  type Stemmer,
-} from "../app/ports.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports.js";
+import { SEARCH_FULL_TEXT, type SearchFullText, type SearchFullTextError } from "../app/search-full-text.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
 import { describeFtsQueryError, formatFullTextHits } from "../domain/full-text-hits.js";
 import { describeLibraryNotFound } from "../domain/library-choice.js";
@@ -78,8 +71,7 @@ function describeError(error: SearchFullTextError): string {
 export class SearchFullTextTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
-    @Inject(CONTENT_SERVER) private readonly server: ContentServer,
-    @Inject(STEMMER) private readonly stemmer: Stemmer,
+    @Inject(SEARCH_FULL_TEXT) private readonly run: SearchFullText,
     @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
   ) {}
 
@@ -98,7 +90,7 @@ export class SearchFullTextTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
   async searchFullText(input: z.infer<typeof searchFullTextInput>): Promise<ToolResult> {
-    const found = await searchFullText({ server: this.server, stemmer: this.stemmer }, input);
+    const found = await this.run(input);
     if (!found.ok) return toolError(found.error.code, describeError(found.error));
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
     const fence = untrustedFence(this.nonces.nonce());

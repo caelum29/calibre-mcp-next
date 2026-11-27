@@ -52,6 +52,18 @@ export async function findBooks(
   return pageAt(ports.server, start, request.limit);
 }
 
+/** findBooks bound to its ports: what the tool injects (ADR-0021). */
+export type FindBooks = (request: FindBooksRequest) => Promise<Result<FoundBooks, FindBooksError>>;
+
+/** Binds findBooks to its ports; the Slice module calls it through provideOverPorts. */
+export const createFindBooks =
+  (ports: FindBooksPorts): FindBooks =>
+  (request) =>
+    findBooks(ports, request);
+
+/** DI token for {@link FindBooks}. */
+export const FIND_BOOKS = Symbol("FindBooks");
+
 /** One page of the search from `start`: the ids, then their titles and authors, the next cursor and any hint. */
 async function pageAt(
   server: ContentServer,

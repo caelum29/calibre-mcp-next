@@ -52,6 +52,18 @@ export async function searchFullText(
   return ok({ ...search, total: books.length, books: hits.value.books, indexing, snippetsStoppedBy: hits.value.stop });
 }
 
+/** searchFullText bound to its ports: what the tool injects (ADR-0021). */
+export type SearchFullText = (request: SearchFullTextRequest) => Promise<Result<FullTextHits, SearchFullTextError>>;
+
+/** Binds searchFullText to its ports; the Slice module calls it through provideOverPorts. */
+export const createSearchFullText =
+  (ports: SearchFullTextPorts): SearchFullText =>
+  (request) =>
+    searchFullText(ports, request);
+
+/** DI token for {@link SearchFullText}. */
+export const SEARCH_FULL_TEXT = Symbol("SearchFullText");
+
 /**
  * Each Book with its snippets, in order. After the first failure the rest get none (null), except
  * that full-text search turning off fails the whole search: the matches would be stale.

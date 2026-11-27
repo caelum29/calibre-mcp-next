@@ -15,8 +15,11 @@ src/tools/        Nest providers whose @Tool methods call app/ use-cases; result
                   tool safety-net filter. May import zod, @nestjs/common, @nestjs/mcp. No adapters.
 src/adapters/     implement ports (Calibre Content Server, text converters, filesystem, process),
                   and the JSON-lines Server log (jsonl-log.ts), which is also Nest's logger.
-src/app.module.ts composition root: binds adapters to port tokens, lists tool providers,
-                  configures McpModule.
+src/app.module.ts composition root: imports the core and Slice modules, registers the tool safety
+                  net and call interceptor, configures McpModule.
+src/*.module.ts   calibre-core binds adapters to port tokens; each Slice module (read) binds its
+                  use-cases over their ports and lists its tool providers (ADR-0021).
+src/provide-over-ports.ts  the typed helper those modules bind a use-case with.
 src/main.ts       process entry: installs the log adapter, Nest application context +
                   McpStdioServer.listen(). Nothing else.
 ```

@@ -99,8 +99,6 @@ Source: `services/mcp-registry.service.js`; `src/calibre-core.module.ts`, `src/r
 
 Decided in ADR-0021 (#102). Every tool uses this pattern, also one whose use-case has a single port, and however many ports a use-case needs, the tool's constructor stays at one or two parameters, inside `max-params: 3`.
 
-**Until #102 is implemented** the Read tools on `main` still show the old wiring: ports injected into the tool, and three workarounds (`STATUS_PORTS`, `SEARCH_IN_BOOK_PORTS`, `BOOK_OUTLINE_SOURCE`). Do not copy them; #102 migrates them and adds `src/provide-over-ports.ts`.
-
 The use-case file, `src/app/find-books.ts`:
 
 ```ts
@@ -132,7 +130,7 @@ async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
 ```
 
 - The field is `run`, not the use-case's name, because the `@Tool` method already has that name.
-- `provideOverPorts` checks the port map against `XPorts` at compile time: a missing or extra port does not compile. It hides Nest's positional `inject` and `useFactory`.
+- `provideOverPorts` (`src/provide-over-ports.ts`) checks the port map against `XPorts` at compile time: a missing or extra port does not compile. It hides Nest's positional `inject` and `useFactory`.
 - A use-case takes one request object (the era of `calibre_status` is a field of `StatusRequest`), or no argument when it has no input (`listLibraries`).
 - Request and error types live in the use-case's file; `src/app/ports.ts` holds only ports. A use-case is never a port.
 - A port built over other ports (`BOOK_TEXT_SOURCE`) is bound with the same helper in `CalibreCoreModule`.

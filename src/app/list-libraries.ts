@@ -26,3 +26,15 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
   const unlistedDefault = defaultListed || defaultLibraryId === "" ? null : defaultLibraryId;
   return ok({ libraries: listed, unlistedDefault });
 }
+
+/** listLibraries bound to its ports: what the tool injects (ADR-0021). */
+export type ListLibraries = () => Promise<Result<LibraryListing, ContentServerError>>;
+
+/** Binds listLibraries to its ports; the Slice module calls it through provideOverPorts. */
+export const createListLibraries =
+  (ports: ListLibrariesPorts): ListLibraries =>
+  () =>
+    listLibraries(ports);
+
+/** DI token for {@link ListLibraries}. */
+export const LIST_LIBRARIES = Symbol("ListLibraries");
