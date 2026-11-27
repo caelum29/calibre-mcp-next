@@ -160,8 +160,10 @@ function rawStringsAsLiterals(tokens) {
   return out;
 }
 
-function normalized(tokens) {
-  return rawStringsAsLiterals(tokens)
+/** The form two assertions are compared in: one token stream, spaced, without layout-only differences. */
+function assertionKey(statement) {
+  const tokens = rawStringsAsLiterals(statement);
+  return tokens
     .filter((token, j) => !(token.value === "," && CLOSERS.has(tokens[j + 1]?.value ?? "")))
     .map((token) => (token.kind === "string" ? requote(token.value) : token.value))
     .join(" ")
@@ -180,7 +182,7 @@ function assertionsOf(file) {
       path: file.path,
       line: file.text.slice(0, tokens[k].start).split("\n").length,
       text: source.replaceAll(/\s+/g, " "),
-      key: normalized(statement),
+      key: assertionKey(statement),
     });
     k = end - 1;
   }
