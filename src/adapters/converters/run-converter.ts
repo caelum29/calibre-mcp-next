@@ -26,10 +26,10 @@ export interface RunLimits {
  * A signal that aborts when either one does: an adapter's shutdown signal and a call's own (#151).
  * Undefined when neither is given; a lone signal is passed on as it is.
  */
-export function eitherSignal(a: AbortSignal | undefined, b: AbortSignal | undefined): AbortSignal | undefined {
-  if (a === undefined) return b;
-  if (b === undefined) return a;
-  return AbortSignal.any([a, b]);
+export function anySignal(shutdown: AbortSignal | undefined, call: AbortSignal | undefined): AbortSignal | undefined {
+  if (shutdown === undefined) return call;
+  if (call === undefined) return shutdown;
+  return AbortSignal.any([shutdown, call]);
 }
 
 /** Enough stderr for the last error line of a Python traceback. */

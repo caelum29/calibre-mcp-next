@@ -8,12 +8,13 @@ import type { FormatFile, RawText, TextExtractor } from "../../app/ports/convert
 import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import {
   classifyConverterFailure,
+  conversionAborted,
   type Converter,
   type ExtractionError,
 } from "../../domain/book-text/extraction-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { findBinary } from "./find-binary.js";
-import { eitherSignal, runConverter, type RunLimits } from "./run-converter.js";
+import { anySignal, runConverter, type RunLimits } from "./run-converter.js";
 
 /** Absolute paths of the installed converters; undefined when one is not installed. */
 export interface ConverterPaths {
@@ -68,7 +69,7 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
       return err({ code: "converter_missing", retryable: false, format, converter: job.converter });
     }
     // shutdown (#150) or a cancelled call (#151): nobody reads this, and the use-case caches only successes
-    if (outcome.kind === "aborted") return err({ code: "conversion_aborted", retryable: true, format });
+    if (outcome.kind === "aborted") return err(conversionAborted(format));
     if (outcome.kind === "timeout") {
       return err({ code: "conversion_timeout", retryable: true, format, seconds: timeoutMs / 1000 });
     }
@@ -120,7 +121,7 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
         // the extension tells ebook-convert the input format
         const input = join(dir, `book.${format}`);
         await writeFile(input, file.bytes, { mode: 0o600 });
-        const signal = eitherSignal(options.signal, callSignal);
+        const signal = anySignal(options.signal, callSignal);
         return await convert({ format, input, output: join(dir, "book.txt"), signal });
       } finally {
         await rm(dir, { recursive: true, force: true });

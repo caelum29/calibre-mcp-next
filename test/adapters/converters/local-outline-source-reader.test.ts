@@ -95,6 +95,20 @@ describe("PDF outline", () => {
     expect([result, existsSync(marker)]).toEqual([ok({}), false]);
   });
 
+  it.skipIf(process.platform === "win32")(
+    "gives no outline source when pdftohtml times out, even after writing a full outline (ADR-0023)",
+    async () => {
+      // writes a valid outline to <base>.xml, then hangs past the time limit
+      const stub = join(bin, "hanging-pdftohtml");
+      const xml = '<pdf2xml><outline><item page="1">One</item></outline></pdf2xml>';
+      writeFileSync(stub, `#!/bin/sh\nfor last; do :; done\nprintf '%s' '${xml}' > "$last.xml"\nexec sleep 30\n`);
+      chmodSync(stub, 0o755);
+      const sources = createLocalOutlineSourceReader({ pdftohtml: stub, timeoutMs: 300 });
+      const bytes = new Uint8Array(await buildPdf({ outline: [{ title: "One", page: 1 }] }));
+      expect(await sources.read({ format: "pdf", bytes }, "One")).toEqual(ok({}));
+    },
+  );
+
   it("gives no outline source when pdftohtml is not installed", async () => {
     const sources = createLocalOutlineSourceReader({ pdftohtml: undefined });
     const bytes = new Uint8Array(await buildPdf({ outline: [{ title: "One", page: 1 }] }));

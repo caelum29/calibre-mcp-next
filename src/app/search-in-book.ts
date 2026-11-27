@@ -74,8 +74,12 @@ async function passagesIn(
   ports: SearchInBookPorts,
   { libraryId, request, regex }: InBookSearch,
 ): Promise<Result<BookPassages, PassagesError>> {
-  const { id: bookId, signal } = request;
-  const book = await ports.texts.bookText({ libraryId, bookId, format: request.format, signal });
+  const book = await ports.texts.bookText({
+    libraryId,
+    bookId: request.id,
+    format: request.format,
+    signal: request.signal,
+  });
   if (!book.ok) return book;
   const { text, format } = book.value;
   const found = regex ? ports.scanner.scan(regex, text, MAX_MATCHES) : textMatches(text, request);

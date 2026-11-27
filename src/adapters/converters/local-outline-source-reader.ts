@@ -6,7 +6,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FormatFile, OutlineSourceReader } from "../../app/ports/converters.js";
-import type { ConversionAborted } from "../../domain/book-text/extraction-error.js";
+import { conversionAborted, type ConversionAborted } from "../../domain/book-text/extraction-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { parseContainerRootfile, parseOpfSpine } from "../../domain/outline/epub-package.js";
 import {
@@ -20,7 +20,7 @@ import {
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 import { parsePdfOutlineXml } from "../../domain/outline/pdf-outline.js";
 import { openZip, type ZipReader } from "./zip-entries.js";
-import { eitherSignal, runConverter, type RunLimits } from "./run-converter.js";
+import { anySignal, runConverter, type RunLimits } from "./run-converter.js";
 
 /** Where pdftohtml is and how long it may take. */
 export interface LocalOutlineSourceReaderOptions {
@@ -80,13 +80,17 @@ function spineDocs(zip: ZipReader, { opf, opfPath }: { opf: string; opfPath: str
   });
 }
 
-type Read = Result<OutlineSources, ConversionAborted>;
+type OutlineReadResult = Result<OutlineSources, ConversionAborted>;
 
 /** An {@link OutlineSourceReader} over the local pdftohtml and an in-process EPUB reader. */
 export function createLocalOutlineSourceReader(options: LocalOutlineSourceReaderOptions): OutlineSourceReader {
   const timeoutMs = options.timeoutMs ?? 20_000;
 
-  async function pdfOutline(bin: string, bytes: Uint8Array, signal: AbortSignal | undefined): Promise<Read> {
+  async function pdfOutline(
+    bin: string,
+    bytes: Uint8Array,
+    signal: AbortSignal | undefined,
+  ): Promise<OutlineReadResult> {
     const dir = await mkdtemp(join(tmpdir(), "calibre-mcp-next-outline-"));
     try {
       const input = join(dir, "book.pdf");
@@ -96,7 +100,7 @@ export function createLocalOutlineSourceReader(options: LocalOutlineSourceReader
         timeoutMs,
         signal,
       });
-      if (run.kind === "aborted") return err({ code: "conversion_aborted", retryable: true, format: "pdf" });
+      if (run.kind === "aborted") return err(conversionAborted("pdf"));
       // a timeout or a failed run is "no outline": ADR-0023 caches `{}` and does not retry it
       if (run.kind !== "exited") return ok({});
       const xml = await readFile(join(dir, "out.xml"), "utf8").catch(() => "");
@@ -107,14 +111,19 @@ export function createLocalOutlineSourceReader(options: LocalOutlineSourceReader
     }
   }
 
-  async function sourcesOf(file: FormatFile, text: string, signal: AbortSignal | undefined): Promise<Read> {
+  async function sourcesOf(
+    file: FormatFile,
+    text: string,
+    signal: AbortSignal | undefined,
+  ): Promise<OutlineReadResult> {
     if (file.format === "epub") return ok(epubToc(file.bytes, text, options.spineBudgetBytes ?? DEFAULT_SPINE_BYTES));
     if (file.format === "pdf" && options.pdftohtml) return pdfOutline(options.pdftohtml, file.bytes, signal);
     return ok({});
   }
 
   return {
-    // the read runs on every Book text conversion (ADR-0023): a failure here must not cost the text
-    read: (file, text, signal) => sourcesOf(file, text, eitherSignal(options.signal, signal)).catch((): Read => ok({})),
+    // the read runs on every Book text conversion (ADR-0023): only a stopped run costs the text (#151)
+    read: (file, text, signal) =>
+      sourcesOf(file, text, anySignal(options.signal, signal)).catch((): OutlineReadResult => ok({})),
   };
 }
