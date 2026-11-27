@@ -238,6 +238,36 @@ function toolPortViolations(files: readonly SourceFile[]): string[] {
     );
 }
 
+// ── groups inside layers (ADR-0022) ─────────────────────────────────────────────────
+
+/** The tools root holds only tools: what a tool imports is in kit/, what a module imports in pipeline/. */
+function toolsRootViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) =>
+    /^src\/tools\/[^/]+$/.test(f.path) && !f.path.endsWith(".tool.ts")
+      ? [
+          `${f.path}: only *.tool.ts files sit at the tools root (ADR-0022). Move a helper the tools import into src/tools/kit/, and what the Nest modules import into src/tools/pipeline/.`,
+        ]
+      : [],
+  );
+}
+
+// src/<layer>/<group>/<folder>/…: the folder below a group, private to that group
+const NESTED = /^(src\/[^/]+\/[^/]+\/)[^/]+\/.+/;
+
+/** A group's nested folder is private: only files inside the same group import it (ADR-0022). */
+function nestedFolderViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) =>
+    importsOf(f).flatMap((target) => {
+      const group = NESTED.exec(target)?.[1];
+      return group && !f.path.startsWith(group)
+        ? [
+            `${f.path} → ${target}: a group's nested folder is private to ${group} (ADR-0022). Import the group's root files instead, or move what other groups need to the root of ${group}.`,
+          ]
+        : [];
+    }),
+  );
+}
+
 // ── documentation ───────────────────────────────────────────────────────────────────
 
 // An optional shebang line, then a `//` line comment or a `/** */` block (#105).
@@ -483,6 +513,28 @@ describe("architecture detectors", () => {
     // the call interceptor is no tool: it reads the Server log and the tool schemas as ports
     const interceptor = file("src/tools/tool-call.interceptor.ts", `constructor(@Inject(CONTENT_SERVER) s: S) {}`);
     expect(toolPortViolations([ports, interceptor])).toEqual([]);
+  });
+
+  it("flags a helper file at the tools root but allows a *.tool.ts there and helpers in a group", () => {
+    expect(toolsRootViolations([file("src/tools/result.ts", "")])).toEqual([expect.stringContaining("src/tools/kit/")]);
+    expect(toolsRootViolations([file("src/tools/status.tool.ts", "")])).toEqual([]);
+    expect(toolsRootViolations([file("src/tools/kit/result.ts", "")])).toEqual([]);
+  });
+
+  it("flags an import of a group's nested file from another group but allows it from inside the group", () => {
+    const nested = `import { RULES } from "../book-text/normalise/rules.js";`;
+    expect(nestedFolderViolations([file("src/domain/outline/x.ts", nested)])).toEqual([
+      expect.stringContaining("src/domain/book-text/"),
+    ]);
+    expect(
+      nestedFolderViolations([file("src/domain/book-text/x.ts", `import { RULES } from "./normalise/rules.js";`)]),
+    ).toEqual([]);
+    expect(
+      nestedFolderViolations([file("src/domain/book-text/normalise/x.ts", `import { RULES } from "./rules.js";`)]),
+    ).toEqual([]);
+    expect(
+      nestedFolderViolations([file("src/domain/outline/x.ts", `import { f } from "../book-text/normalise.js";`)]),
+    ).toEqual([]);
   });
 
   it("flags stdout writes but not comments about them", () => {
