@@ -51,33 +51,42 @@ interface FencedText {
 
 const fencedText = (text: string): FencedText => ({ text, regions: fenceRegions(text) });
 
+/** One line of a fenced leaf's Book text, by its index: line i of the Outline's titles is section i. */
+interface LeafLine {
+  index: number;
+  line: string;
+}
+
 /**
  * The lines of a fenced leaf's Book text that the text does not show inside a fence with the same
- * nonce, each with its index. One text fence may hold many leaves, and one leaf many lines.
+ * nonce. One text fence may hold many leaves, and one leaf many lines.
  */
-function linesOutsideFence(fence: { nonce: string; inner: string }, { text, regions }: FencedText): [number, string][] {
+function linesOutsideFence(fence: { nonce: string; inner: string }, { text, regions }: FencedText): LeafLine[] {
   const within = (i: number): boolean => regions.some((r) => r.nonce === fence.nonce && r.start <= i && i < r.end);
   return fence.inner
     .split("\n")
-    .flatMap((line, i): [number, string][] =>
-      line === "" || tokenOffsets(text, line).some(within) ? [] : [[i, line]],
-    );
+    .flatMap((line, index) => (line === "" || tokenOffsets(text, line).some(within) ? [] : [{ index, line }]));
 }
 
-/** How a gap names a fenced leaf: by its path alone, or by path and line when it holds several. */
-function lineLabel(path: string, inner: string, [i, line]: [number, string]): string {
-  return inner.includes("\n") ? `${path} line ${i} ${JSON.stringify(line)}` : path;
+/** How a fenced leaf's gaps are named: `whole` for a one-line leaf, `path` and the line for a longer one. */
+interface LeafNames {
+  path: string;
+  whole: string;
+}
+
+/** The gaps of a fenced leaf, one per line the text does not show inside its fence. */
+function fencedGaps(fence: { nonce: string; inner: string }, fenced: FencedText, { path, whole }: LeafNames): string[] {
+  const multiLine = fence.inner.includes("\n");
+  return linesOutsideFence(fence, fenced).map(({ index, line }) =>
+    multiLine ? `${path} line ${index} ${JSON.stringify(line)}` : whole,
+  );
 }
 
 /** A string fact's gaps: a bare one is a whole token of the text, a fenced one sits in its fence. */
 function stringGaps(at: string, value: string, fenced: FencedText): string[] {
   const fence = unfence(value);
-  if (fence === null) {
-    return value === "" || tokenOffsets(fenced.text, value).length > 0 ? [] : [`${at} ${JSON.stringify(value)}`];
-  }
-  const missing = linesOutsideFence(fence, fenced);
-  if (!fence.inner.includes("\n")) return missing.length === 0 ? [] : [`${at} ${JSON.stringify(value)}`];
-  return missing.map((gap) => lineLabel(at, fence.inner, gap));
+  if (fence !== null) return fencedGaps(fence, fenced, { path: at, whole: `${at} ${JSON.stringify(value)}` });
+  return value === "" || tokenOffsets(fenced.text, value).length > 0 ? [] : [`${at} ${JSON.stringify(value)}`];
 }
 
 /** A number fact appears as that number, not as a digit run inside another one. */
@@ -112,9 +121,9 @@ const RULE =
 function leafFenceGap(path: string, value: string, fenced: FencedText): string[] {
   const fence = unfence(value);
   if (fence !== null) {
-    return linesOutsideFence(fence, fenced).map(
-      (gap) =>
-        `${lineLabel(path, fence.inner, gap)}: fenced with nonce ${fence.nonce}, but the text does not show it inside that fence`,
+    const where = fencedGaps(fence, fenced, { path, whole: path });
+    return where.map(
+      (gap) => `${gap}: fenced with nonce ${fence.nonce}, but the text does not show it inside that fence`,
     );
   }
   const offsets = tokenOffsets(fenced.text, value);

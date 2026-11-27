@@ -25,7 +25,7 @@ export const SETTINGS = Symbol("Settings");
 
 /** Fresh random values the model cannot predict, such as the nonce of an Untrusted fence. */
 export interface NonceSource {
-  /** A new nonce: 32 lower-case hex digits, different on every call. */
+  /** A new nonce: 8 or more lower-case hex digits (the adapter gives 8), different on every call. */
   nonce(): string;
 }
 
