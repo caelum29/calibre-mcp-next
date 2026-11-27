@@ -27,16 +27,20 @@ function git(cwd, args) {
 }
 
 // `git@host:repo.git@sha` holds two @, so the commit is what follows the last one.
-function openOld(spec) {
+function parseOld(spec) {
   const at = spec.lastIndexOf("@");
   if (at <= 0 || at === spec.length - 1) throw new UsageError(HELP);
-  const source = spec.slice(0, at);
-  const sha = spec.slice(at + 1);
-  if (existsSync(source)) return gitTree(source, sha, `the old repository at ${sha.slice(0, 7)}`);
+  return { source: spec.slice(0, at), sha: spec.slice(at + 1) };
+}
+
+// A git URL is cloned without blobs or checkout: only the mapped files are fetched, by `git show`.
+function openOld(source, sha) {
+  const name = `the old repository at ${sha.slice(0, 7)}`;
+  if (existsSync(source)) return gitTree(source, sha, name);
   const dir = mkdtempSync(join(tmpdir(), "port-check-"));
   temporary.push(dir);
   git(tmpdir(), ["clone", "--quiet", "--filter=blob:none", "--no-checkout", source, dir]);
-  return gitTree(dir, sha, `the old repository at ${sha.slice(0, 7)}`);
+  return gitTree(dir, sha, name);
 }
 
 function gitTree(dir, rev, name) {
@@ -85,17 +89,17 @@ function main(argv) {
     allowPositionals: true,
   });
   if (values.old === undefined || positionals.length === 0) throw new UsageError(HELP);
-  const oldTree = openOld(values.old);
+  const { source, sha } = parseOld(values.old);
+  const oldTree = openOld(source, sha);
   const newTree = values.new === undefined ? workTree(process.cwd()) : gitTree(process.cwd(), values.new, values.new);
   const pairs = positionals.map((mapping) => {
     const [oldPath, newPath = oldPath] = mapping.split("=");
     return [filesOf(oldTree, oldPath), filesOf(newTree, newPath)];
   });
-  const sha = values.old.slice(values.old.lastIndexOf("@") + 1, values.old.lastIndexOf("@") + 8);
   return report(
     pairs.flatMap(([old]) => old),
     pairs.flatMap(([, ported]) => ported),
-    sha,
+    sha.slice(0, 7),
   );
 }
 

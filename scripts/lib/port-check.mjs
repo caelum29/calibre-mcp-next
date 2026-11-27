@@ -99,9 +99,12 @@ function significantTokens(text) {
     const kind = kindAt(text, i, tokens.at(-1));
     const end = READERS[kind](text, i);
     const value = text.slice(i, end);
-    if (kind === "space" || kind.endsWith("Comment")) newlineBefore ||= value.includes("\n");
-    else tokens.push({ kind, value, start: i, end, newlineBefore });
-    if (kind !== "space" && !kind.endsWith("Comment")) newlineBefore = false;
+    if (kind === "space" || kind.endsWith("Comment")) {
+      newlineBefore ||= value.includes("\n");
+    } else {
+      tokens.push({ kind, value, start: i, end, newlineBefore });
+      newlineBefore = false;
+    }
     i = end;
   }
   return tokens;
