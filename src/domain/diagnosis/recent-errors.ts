@@ -13,7 +13,7 @@ export const RECENT_ERRORS_MAX = 20;
 export type RecentErrorGroup = {
   tool: string;
   errorCode: string;
-  /** null when the call named no Library and its result none either. */
+  /** null when the call resolved no Library (it failed before, or the tool has none). */
   libraryId: string | null;
   count: number;
   firstAt: string;
@@ -57,14 +57,13 @@ export function recordFault(groups: readonly RecentErrorGroup[], event: FaultEve
 /** The Server fault a finished tool call is, if it is one. */
 export function faultOf(
   tool: string,
-  record: Pick<ToolCallRecord, "isError" | "errorCode" | "libraryId" | "args" | "bookIds">,
+  record: Pick<ToolCallRecord, "isError" | "errorCode" | "libraryId">,
   at: string,
 ): FaultEvent | undefined {
   if (!record.isError || record.errorCode === undefined || !isServerFault(record.errorCode)) return undefined;
-  // A failed call's result rarely names its Library; the `library` argument it was given does.
-  const library = record.args?.["library"];
-  const libraryId = record.libraryId ?? (typeof library === "string" ? library : null);
-  return { tool, errorCode: record.errorCode, libraryId, at };
+  // Only the Library ID the tool resolved, never the `library` argument: a display name would split
+  // one Library's faults into two groups.
+  return { tool, errorCode: record.errorCode, libraryId: record.libraryId ?? null, at };
 }
 
 /** A result the SDK refused against our own output schema is a bug: an `internal` fault of its tool. */
@@ -73,7 +72,6 @@ export function recordRejectedResult(
   event: ResultRejected,
   at: Date,
 ): RecentErrorGroup[] {
-  const library = event.args?.["library"];
-  const libraryId = typeof library === "string" ? library : null;
-  return recordFault(groups, { tool: event.tool, errorCode: "internal", libraryId, at: at.toISOString() });
+  // The refused result never reaches its tool's outcome, so no resolved Library is known.
+  return recordFault(groups, { tool: event.tool, errorCode: "internal", libraryId: null, at: at.toISOString() });
 }

@@ -18,7 +18,7 @@ import { describeLibraryNotFound } from "../domain/library/library-choice.js";
 import { PASSAGE_MODES } from "../domain/passages/passages.js";
 import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { toolError, toolOk } from "./kit/result.js";
+import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const MAX_LIMIT = 30;
@@ -104,10 +104,17 @@ export class SearchInBookTool {
   })
   async searchInBook(input: z.infer<typeof searchInBookInput>): Promise<ToolResult> {
     const found = await this.run(input);
-    if (!found.ok) return toolError(found.error.code, describeError(found.error));
+    const bookIds = [input.id];
+    if (!found.ok) {
+      return toolError(found.error.code, describeError(found.error), {
+        libraryId: failedLibraryId(found.error),
+        bookIds,
+      });
+    }
     // A fresh nonce per result; structuredContent carries the same fenced excerpts.
     const fence = untrustedFence(this.nonces.nonce());
     const passages = found.value.passages.map((p) => ({ ...p, excerpt: fence.wrap(p.excerpt) }));
-    return toolOk(formatBookPassages(found.value, fence, MAX_LIMIT), { ...found.value, passages });
+    const facts = { libraryId: found.value.libraryId, bookIds };
+    return toolOk(formatBookPassages(found.value, fence, MAX_LIMIT), { ...found.value, passages }, facts);
   }
 }

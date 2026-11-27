@@ -6,10 +6,11 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK, type GetBook, type GetBookError } from "../app/get-book.js";
 import { describeBookNotFound, formatBookDetails } from "../domain/book/book-details.js";
+import { parseBookRef } from "../domain/book/book-ref.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
 import { CoercedInt } from "./kit/coerce.js";
-import { toolError, toolOk } from "./kit/result.js";
+import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const getBookInput = z.object({
@@ -80,7 +81,13 @@ export class GetBookTool {
   })
   async getBook(input: z.infer<typeof getBookInput>): Promise<ToolResult> {
     const found = await this.run(input);
-    if (!found.ok) return toolError(found.error.code, describeError(found.error));
-    return toolOk(formatBookDetails(found.value), found.value);
+    if (!found.ok) {
+      // A uuid that matched no Book names no Book id.
+      const ref = parseBookRef(input.id);
+      const facts = { libraryId: failedLibraryId(found.error), bookIds: ref?.kind === "id" ? [ref.id] : [] };
+      return toolError(found.error.code, describeError(found.error), facts);
+    }
+    const { libraryId, book } = found.value;
+    return toolOk(formatBookDetails(found.value), found.value, { libraryId, bookIds: [book.id] });
   }
 }

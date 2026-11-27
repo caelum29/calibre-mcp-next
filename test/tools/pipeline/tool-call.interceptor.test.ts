@@ -5,6 +5,8 @@ import { Injectable } from "@nestjs/common";
 import { Resource, Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { toolError, toolOk } from "../../../src/tools/kit/result.js";
+import type { ToolResult } from "../../../src/tools/kit/types.js";
 import { aBook, aLibrary } from "../../fakes/builders.js";
 import { FakeContentServer } from "../../fakes/fake-content-server.js";
 import { connectStdio, LOG_NOW, type Connected, type Mode } from "../../helpers.js";
@@ -86,6 +88,20 @@ class EchoTool {
   })
   echo(): string {
     return "ok";
+  }
+}
+
+// Hands over facts its result does not show, so the line can only have them from the tool (#120).
+@Injectable()
+class OutcomeTool {
+  @Tool({ name: "test_outcome", description: "Hands over outcome facts, for the log tests." })
+  ok(): ToolResult {
+    return toolOk("done", {}, { libraryId: "Work", bookIds: [7, 9] });
+  }
+
+  @Tool({ name: "test_outcome_error", description: "Fails with outcome facts, for the log tests." })
+  fail(): ToolResult {
+    return toolError("timeout", "slow", { libraryId: "Work", bookIds: [7] });
   }
 }
 
@@ -222,6 +238,27 @@ describe("what the call context gives the line", () => {
       expect(line?.client === undefined ? {} : { client: line.client }).toEqual(client);
     },
   );
+});
+
+describe("what the tool hands the line (#120)", () => {
+  it("writes the Library ID and Book ids the tool handed over, not what its result shows", async () => {
+    const { client, toolCalls } = await connect(shelf(), [OutcomeTool]);
+    const result = await client.callTool({ name: "test_outcome", arguments: {} });
+    const { _meta, ...wire } = result;
+    expect([wire, toolCalls()[0]?.meta]).toEqual([
+      { content: [{ type: "text", text: "done" }], structuredContent: {} },
+      expect.objectContaining({ isError: false, libraryId: "Work", bookIds: [7, 9] }),
+    ]);
+  });
+
+  it("writes the code the tool failed with, and its Library and Book", async () => {
+    const { client, toolCalls } = await connect(shelf(), [OutcomeTool]);
+    await client.callTool({ name: "test_outcome_error", arguments: {} });
+    expect(toolCalls()[0]).toMatchObject({
+      lvl: "error",
+      meta: { isError: true, errorCode: "timeout", libraryId: "Work", bookIds: [7] },
+    });
+  });
 });
 
 // Review of #86: enum values come from the tool's declared schema; other routes pass through untouched.

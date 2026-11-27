@@ -7,9 +7,10 @@ import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeInvalidCursor, formatFoundBooks } from "../domain/book/found-books.js";
+import { decodeSearchCursor } from "../domain/book/search-cursor.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
 import { limitParam } from "./kit/coerce.js";
-import { toolError, toolOk } from "./kit/result.js";
+import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const MAX_LIMIT = 50;
@@ -82,7 +83,16 @@ export class FindBooksTool {
   })
   async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
     const found = await this.run(input);
-    if (!found.ok) return toolError(found.error.code, describeError(found.error));
-    return toolOk(formatFoundBooks(found.value, input.limit), found.value);
+    if (!found.ok) {
+      // A next-page call names its Library through its Cursor even when the call fails.
+      const cursorLibrary = input.cursor === undefined ? undefined : decodeSearchCursor(input.cursor)?.libraryId;
+      const facts = { libraryId: failedLibraryId(found.error, cursorLibrary) };
+      return toolError(found.error.code, describeError(found.error), facts);
+    }
+    const { libraryId, books } = found.value;
+    return toolOk(formatFoundBooks(found.value, input.limit), found.value, {
+      libraryId,
+      bookIds: books.map((b) => b.id),
+    });
   }
 }
