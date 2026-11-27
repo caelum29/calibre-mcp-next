@@ -1,0 +1,19 @@
+test/domain/book-text/fence-legend.test.ts
+  s_681c095cbaf6a0::t_bc7263253a0c66 103-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f334e40bac8347fbfb652d0b7e91052fd7584b5e",
+  "prompts": {},
+  "sessions": {
+    "s_681c095cbaf6a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2598f599-df66-49ac-9cfc-a4559ee2ed70",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
