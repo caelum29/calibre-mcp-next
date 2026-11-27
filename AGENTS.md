@@ -72,8 +72,8 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 
 `mise install` (Node and pnpm from `mise.toml`) · `pnpm install` · `pnpm check` (format, lint,
 typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
-raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` files the branch changes;
-`pnpm mutate --mutate <file>` for another file) · `pnpm dev`.
+raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` lines the branch changes,
+ending with the survivors on them; `pnpm mutate --mutate <file>` for another file) · `pnpm dev`.
 
 ## Process
 
