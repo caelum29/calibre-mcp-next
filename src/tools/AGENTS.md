@@ -1,0 +1,36 @@
+# src/tools/ — MCP tools
+
+Nest providers whose `@Tool` methods call app/ use-cases. A file here may import domain, app,
+zod, rxjs, `@nestjs/common` and `@nestjs/mcp`; never adapters. The root holds only `*.tool.ts`;
+what tools import lives in `kit/` (coercion, enum params, result builders, `ToolResult`), what the
+modules import in `pipeline/` (registry, safety-net filter, call interceptor). This layer binds no
+providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or its test.
+
+## A tool
+
+- **Injects its use-case, never the use-case's ports:**
+  `constructor(@Inject(GET_BOOK) private readonly run: GetBook)`, then `await this.run(input)`.
+  `NONCE_SOURCE` is the one port a tool may inject
+  ([ADR-0021](../../docs/adr/0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md)).
+- **Returns a `ToolResult`**, the SDK-free mirror in `kit/types.ts`, which the module passes
+  through as a `CallToolResult`. Build it with `toolOk(text, data)`: a bare value becomes raw JSON
+  text.
+- **Text carries everything.** Some clients drop `structuredContent`, so the text repeats every
+  fact the model must act on.
+- **Return, don't throw.** A failed `Result` becomes `toolError(code, message)` with a code from
+  `src/domain/kernel/error-codes.ts`. `pipeline/internal-error.filter.ts` is a safety net that
+  turns a stray throw into an `[internal]` result and logs it as a bug.
+- **Number, boolean, array and object parameters** use the helpers in `kit/coerce.ts`, never
+  `z.coerce.boolean()`.
+- **Definitions follow ADR-0008 to ADR-0013**: one job and one result shape per tool, a
+  description on every parameter, all annotations explicit, and write tools unlisted when the Write
+  gate is off. Read them before
+  adding a tool.
+
+## Adding a tool
+
+1. List its class in `toolProviders` (`pipeline/registry.ts`). `tools/list` order is that order,
+   identical on every connection.
+2. Add its calls to `test/catalog/scenarios.ts`. `test/catalog/` checks every listed tool:
+   catalog lint, channel parity, read-only hints against `WRITE_PORTS`, string-form arguments, one
+   fast-check property.
