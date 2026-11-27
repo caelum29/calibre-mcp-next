@@ -70,9 +70,8 @@ function enableGitHooks() {
   }
   const [scope, value] = (git("config", "--show-scope", "--get", "core.hooksPath") ?? "").split("\t");
   const line = `git hooks: core.hooksPath = ${value} (${scope} config)`;
-  return value === ".githooks" && scope === "local"
-    ? line
-    : `${line}, not the relative .githooks set here; the hook still checks this worktree`;
+  // A local value is the one just set: anything else in effect overrides it.
+  return scope === "local" ? line : `${line}, not the relative .githooks set here; the hook still checks this worktree`;
 }
 
 // `ebook-convert` is often a shell alias, which a script cannot see: try the Calibre app on macOS.
