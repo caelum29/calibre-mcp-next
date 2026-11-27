@@ -77,9 +77,15 @@ Format or search is refused, never silently restarted at the beginning.
 _Avoid_: page token, offset (an offset is the cursor-free jump)
 
 **Outline**:
-The chapter map of a Book text: its sections with titles, nesting and character ranges, taken from the
-PDF outline, else the EPUB table of contents, else a chapter detector.
-_Avoid_: TOC (that is only one source of the outline), structure
+The chapter map of a Book text: its sections with titles, nesting and character ranges, built from one
+Outline source.
+_Avoid_: TOC (that is only one Outline source), structure
+
+**Outline source**:
+What an Outline is built from: the PDF outline (bookmarks) or the EPUB table of contents that the Format
+file carries, else the chapter headings a chapter detector finds in the Book text. One is chosen per
+Outline, and its sections and its Front matter both come from that one.
+_Avoid_: structure, TOC (only one of them)
 
 **Front matter**:
 The parts of a Book before its body (cover, title page, contents, preface) that searches rank below
