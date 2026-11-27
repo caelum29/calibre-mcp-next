@@ -5,6 +5,7 @@
 // catches edited and hand-made tokens; a forged offset could only read the same Book anyway.
 // Pure: base64url over JSON.
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
+import { fnv1a } from "../kernel/checksum.js";
 import type { JsonObject } from "../kernel/json.js";
 
 /** Where the next window of one Book text starts, and which text it belongs to. */
@@ -21,16 +22,9 @@ export interface ReadPosition {
 /** Bump when the token's shape changes: older tokens are then refused, never misread. */
 const VERSION = 1;
 
-/** FNV-1a over the fields, in hex: not a secret, only a check that nobody edited the token. */
-function checksum(p: ReadPosition): string {
-  const text = JSON.stringify([p.libraryId, p.bookId, p.format, p.textLength, p.offset]);
-  let hash = 0x81_1c_9d_c5;
-  for (const char of text) {
-    hash ^= char.codePointAt(0) ?? 0;
-    hash = Math.imul(hash, 0x01_00_01_93) >>> 0;
-  }
-  return hash.toString(16);
-}
+/** A check over the fields: not a secret, only that nobody edited the token. */
+const checksum = (p: ReadPosition): string =>
+  fnv1a(JSON.stringify([p.libraryId, p.bookId, p.format, p.textLength, p.offset]));
 
 /** The token for `position`. */
 export function encodeReadCursor(position: ReadPosition): string {
