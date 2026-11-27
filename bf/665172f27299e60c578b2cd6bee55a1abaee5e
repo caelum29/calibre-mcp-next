@@ -1,0 +1,20 @@
+scripts/lib/port-check.mjs
+  s_821c99e0299a64::t_0faac5d8e0c8b4 144-155,157-162,164
+  s_821c99e0299a64::t_d64fd2beef59ee 156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bf665172f27299e60c578b2cd6bee55a1abaee5e",
+  "prompts": {},
+  "sessions": {
+    "s_821c99e0299a64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0e68a75-a59d-4dc2-ab8e-54da35317e10",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
