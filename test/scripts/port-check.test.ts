@@ -82,6 +82,14 @@ describe("missingAssertions", () => {
     expect(missing(old, "").map(({ line }) => line)).toEqual([1, 2, 3]);
   });
 
+  it("passes a string the lint rewrote as String.raw, and reports one whose value changed", () => {
+    const old = 'expect(clean("\\\\[ 1 \\\\]")).toBe("1");\nexpect(clean("a\\\\b")).toBe("ab");\n';
+    const ported = 'expect(clean(String.raw`\\[ 1 \\]`)).toBe("1");\nexpect(clean(String.raw`a\\c`)).toBe("ab");\n';
+    expect(missing(old, ported)).toEqual([
+      { path: "old.test.ts", line: 2, text: String.raw`expect(clean("a\\b")).toBe("ab")` },
+    ]);
+  });
+
   it("finds an assertion the port moved into another file", () => {
     const old = [{ path: "a.test.ts", text: "expect(a).toBe(1);\nexpect(b).toBe(2);\n" }];
     const ported = [
