@@ -1,0 +1,53 @@
+test/calibre-core-shutdown.test.ts
+  s_c03a6b8ff90031::t_8876bce7e54e03 55-56
+src/app/ports/book-text.ts
+  s_c03a6b8ff90031::t_e24dbbdc738796 15-16
+src/app/book-text.ts
+  s_c03a6b8ff90031::t_0514e367f2caf1 3-5,7,54,60,67-77,82-83,85-89
+src/adapters/converters/run-converter.ts
+  s_c03a6b8ff90031::t_74a2af6bba6456 4-5,21,25-32
+  s_c03a6b8ff90031::t_8daeaec56c2afb 33-34
+src/tools/read-book.tool.ts
+  s_c03a6b8ff90031::t_93170d613633c3 5,98-100
+src/domain/book-text/extraction-error.ts
+  s_c03a6b8ff90031::t_e24dbbdc738796 21-23
+src/app/read-book.ts
+  s_c03a6b8ff90031::t_02138bf6a595d6 59-61
+  s_c03a6b8ff90031::t_c1a0b18a96298d 29-30,62
+src/app/book-outline.ts
+  s_c03a6b8ff90031::t_c1a0b18a96298d 24-25,43
+src/app/ports/converters.ts
+  s_c03a6b8ff90031::t_e24dbbdc738796 4,23-24,32-34,37-38
+test/adapters/converters/local-outline-source-reader.test.ts
+  s_c03a6b8ff90031::t_d6570b678acd57 43-49,53,74,84,95,101,116,126,141
+  s_c03a6b8ff90031::t_0d66de95ff41d4 10-12
+src/tools/search-in-book.tool.ts
+  s_c03a6b8ff90031::t_93170d613633c3 5,105-107
+src/adapters/converters/local-text-extractor.ts
+  s_c03a6b8ff90031::t_74a2af6bba6456 16,29,44,49,62,65,70,110,123-124
+src/tools/get-book-outline.tool.ts
+  s_c03a6b8ff90031::t_93170d613633c3 5,99-101
+test/adapters/converters/run-converter.test.ts
+  s_c03a6b8ff90031::t_8876bce7e54e03 134,142
+src/app/search-in-book.ts
+  s_c03a6b8ff90031::t_8874de7be95ac3 77-78
+  s_c03a6b8ff90031::t_c1a0b18a96298d 37-38
+src/adapters/converters/local-outline-source-reader.ts
+  s_c03a6b8ff90031::t_02138bf6a595d6 3-4,9-10,23,31,83-84,89,97,99-101,104,110-113,118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "03725e875b40278646e402bd6592b24954810099",
+  "prompts": {},
+  "sessions": {
+    "s_c03a6b8ff90031": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9a3b9312-3e13-43a0-933b-6f6cb500d584",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
