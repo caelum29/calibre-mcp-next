@@ -107,4 +107,11 @@ describe("searchInBook", () => {
       error: { code: "file_encrypted", retryable: false, format: "pdf", libraryId: "My_Books" },
     });
   });
+
+  it("passes the call's signal on to the Book text, so a cancelled call stops its conversion (#151)", async () => {
+    const { texts, search } = setup();
+    const signal = new AbortController().signal;
+    await search({ signal });
+    expect(texts.requests[0]?.signal).toBe(signal);
+  });
 });

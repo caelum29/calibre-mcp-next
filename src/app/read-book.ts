@@ -26,6 +26,8 @@ export interface ReadBookRequest {
   offset?: number | undefined;
   /** Longest window, in characters. */
   maxChars: number;
+  /** The tool call's signal: cancelling the call stops its conversion (#151). */
+  signal?: AbortSignal | undefined;
 }
 
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
@@ -54,7 +56,10 @@ export async function readBook(
   if (position && position.libraryId !== library.value) return refuse("other_book");
   const libraryId = library.value;
   const format = position?.format ?? request.format;
-  const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId: request.id, format }));
+  const book = inLibrary(
+    libraryId,
+    await ports.texts.bookText({ libraryId, bookId: request.id, format, signal: request.signal }),
+  );
   if (!book.ok) return book;
   // A re-converted Book has another text: the old offset would point somewhere else in it.
   if (position && (book.value.format !== position.format || book.value.text.length !== position.textLength)) {

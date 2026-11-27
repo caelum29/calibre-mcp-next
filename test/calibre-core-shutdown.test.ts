@@ -52,7 +52,8 @@ describe.skipIf(process.platform === "win32")("CalibreCoreModule on shutdown", (
     await app.close();
     expect(Date.now() - started).toBeLessThan(1000);
     expect(await extracted).toMatchObject({ ok: false, error: { code: "conversion_aborted" } });
-    expect(await read).toEqual({});
+    // not `{}`: an aborted read would be cached as "no outline" (#151)
+    expect(await read).toMatchObject({ ok: false, error: { code: "conversion_aborted" } });
     expect(await allGone(pids.flatMap((p) => [p.converter, p.worker]))).toBe(true);
   });
 });

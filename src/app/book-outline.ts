@@ -21,6 +21,8 @@ export interface BookOutlineRequest {
   id: number;
   /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
   format?: string | undefined;
+  /** The tool call's signal: cancelling the call stops its conversion (#151). */
+  signal?: AbortSignal | undefined;
 }
 
 /** Every way getting an Outline can fail, each a value with its ErrorCode. */
@@ -38,7 +40,7 @@ export async function getBookOutline(
   const libraryId = library.value;
   const text = inLibrary(
     libraryId,
-    await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format }),
+    await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format, signal: request.signal }),
   );
   if (!text.ok) return text;
   const outline = buildOutline(text.value.text, text.value.outlineSources);

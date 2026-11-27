@@ -131,7 +131,7 @@ describe.skipIf(process.platform === "win32")("the converter adapters on shutdow
     expect(await allGone([pids.converter, pids.worker])).toBe(true);
   });
 
-  it("gives no Outline sources when the pdftohtml run is aborted", async () => {
+  it("fails the Outline read as aborted, not as no Outline sources, when the pdftohtml run is aborted (#151)", async () => {
     const slow = slowConverter(join(root, "outline"), "pdftohtml");
     const controller = new AbortController();
     const reader = createLocalOutlineSourceReader({ pdftohtml: slow.bin, signal: controller.signal });
@@ -139,7 +139,7 @@ describe.skipIf(process.platform === "win32")("the converter adapters on shutdow
     const pids = await slow.started();
     const started = Date.now();
     controller.abort();
-    expect(await read).toEqual({});
+    expect(await read).toEqual({ ok: false, error: { code: "conversion_aborted", retryable: true, format: "pdf" } });
     expect(Date.now() - started).toBeLessThan(1000);
     expect(await allGone([pids.converter, pids.worker])).toBe(true);
   });

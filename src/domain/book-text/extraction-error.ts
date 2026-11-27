@@ -18,6 +18,16 @@ export type ExtractionError =
   | { code: Code<"conversion_aborted">; retryable: true; format: string }
   | { code: Code<"converter_missing">; retryable: false; format: string; converter: Converter };
 
+/** A converter run stopped by its signal: the call was cancelled or the server is shutting down (#151). */
+export type ConversionAborted = Extract<ExtractionError, { code: "conversion_aborted" }>;
+
+/** The {@link ConversionAborted} of a run on this Format; the one place that builds it. */
+export const conversionAborted = (format: string): ConversionAborted => ({
+  code: "conversion_aborted",
+  retryable: true,
+  format,
+});
+
 /** The local programs that turn a Format into text (ADR-0004). */
 export type Converter = "pdftotext" | "ebook-convert";
 
@@ -102,7 +112,7 @@ export function describeExtractionError(error: ExtractionError): string {
     case "conversion_timeout":
       return `Converting the ${format} file to text took longer than ${error.seconds} s. A large Book can take that long; try again in a moment, or try another Format.`;
     case "conversion_aborted":
-      return `Converting the ${format} file to text was stopped because the server is shutting down. Try again once it is back.`;
+      return `Converting the ${format} file to text was stopped: the call was cancelled or the server is shutting down. Try again, once the server is back if it was shutting down.`;
     case "converter_missing":
       return error.converter === "pdftotext"
         ? `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`

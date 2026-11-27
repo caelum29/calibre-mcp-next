@@ -12,6 +12,8 @@ export interface BookTextRequest {
   bookId: number;
   /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
   format?: string | undefined;
+  /** The tool call's signal: a cancelled call stops its own conversion and caches nothing (#151). */
+  signal?: AbortSignal | undefined;
 }
 
 /** The Book text of one Format, normalised, with the Outline sources its file carries (ADR-0023). */
