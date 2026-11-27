@@ -1,0 +1,25 @@
+scripts/lib/frozen-check.d.mts
+  s_07e5f64f3adb68::t_5cf6a4a0f1ce48 10,12
+scripts/lib/frozen-check.mjs
+  s_07e5f64f3adb68::t_5cf6a4a0f1ce48 17-18,28-30,56,58,111-112,159-167
+  s_07e5f64f3adb68::t_e1431885aa0655 9,19,40,44-48,51,53-55,57,59-61,64,70-71,73-76,78,81,84-88,96,98-102,107,133-140,145-146,180
+scripts/frozen-check.mjs
+  s_07e5f64f3adb68::t_5cf6a4a0f1ce48 33-34,41-42
+  s_07e5f64f3adb68::t_e1431885aa0655 13-23,29,31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "baa5cd5b539c8d1de4fe8aac36553d3a5670fc80",
+  "prompts": {},
+  "sessions": {
+    "s_07e5f64f3adb68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e349c6d8-75b3-4565-9a72-b720c64755f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
