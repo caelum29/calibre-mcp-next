@@ -15,3 +15,8 @@ ones is its own PR:
 - **Our own `nestjs-mcp`**: `@nestjs/mcp` at the pinned version (tool options, results, modules,
   testing, limits), each claim checked against the installed package. Edit it in place; a PR that
   bumps `@nestjs/mcp` re-checks it.
+
+**One copy of each skill.** The source is `.claude/skills/` in this repo. Personal copies of the
+same skills (account skills on claude.ai, `~/.claude/skills/`) are turned off, so a session never
+picks an older copy with another description. A cloud session that clones several repos lists
+each repo's skills under a prefix; call this repo's as `/calibre-mcp-next:<skill>`.

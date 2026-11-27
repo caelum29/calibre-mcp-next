@@ -14,7 +14,7 @@ type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
 ```
 
 `E` is a tagged union whose tag is a member of the closed `ErrorCode` set in
-`src/domain/error-codes.ts`, carrying the facts the message needs (`{ code: "library_not_found",
+`src/domain/kernel/error-codes.ts`, carrying the facts the message needs (`{ code: "library_not_found",
 libraryId, known }`). The type and its two constructors live in `src/domain/`, hand-written, with no
 library. A tool turns a failed `Result` into `toolError(code, message)` through one function per error
 union, which writes the actionable message; adding a member to the union fails the type check until

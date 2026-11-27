@@ -68,9 +68,9 @@ calibre-mcp built this already (`src/logging.ts`, `src/call-log.ts`; its issues 
 
 ## Shape in the code
 
-- `src/adapters/jsonl-log.ts` is one adapter with two faces. It is the Nest `LoggerService` that
+- `src/adapters/log/jsonl-log.ts` is one adapter with two faces. It is the Nest `LoggerService` that
   `main.ts` installs in place of `McpStdioLogger`, so `new Logger(context)` lines and Nest's own use
-  the record above. And it implements the **`ServerLog`** port in `src/app/ports.ts`, whose methods
+  the record above. And it implements the **`ServerLog`** port in `src/app/ports/log.ts`, whose methods
   are the closed set of events: `withCall(tool, fn)`, `toolCallEnded(record)`,
   `contentServerRetry(...)`, `contentServerGaveUp(...)`, `snapshot()`. The `call` id lives in an
   `AsyncLocalStorage` inside the adapter, so the Content Server adapter never handles it.
@@ -86,7 +86,7 @@ its `structuredContent` after it, and answers either failure itself with `isErro
 the interceptor. The first is the class that broke the Old server in Cowork (arrays sent as JSON
 strings); the second is a bug of ours that the interceptor would log as a success.
 
-Until `@nestjs/mcp` offers a way to observe them, `src/adapters/wire-tap.ts` wraps the stdin and
+Until `@nestjs/mcp` offers a way to observe them, `src/adapters/log/wire-tap.ts` wraps the stdin and
 stdout streams that `main.ts` passes to `McpStdioServer.listen()`. It reads frames without changing
 a byte, pairs a `tools/call` request with its response by JSON-RPC id, and logs `arguments rejected`
 (`warn`, with the schema error path and the arguments summary), `result rejected` (`error`, a Server
@@ -107,7 +107,7 @@ connection, so the Recent errors ring stays in the `ServerLog` provider, not in 
   ones. Book ids are not in the key (in the Old server, per-Book faults filled the ring on their
   own); they stay in the log.
 - Only Server faults enter it: the error codes that `SERVER_FAULT` in
-  [src/domain/tool-call.ts](../../src/domain/tool-call.ts) marks `true`, read through
+  [src/domain/diagnosis/tool-call.ts](../../src/domain/diagnosis/tool-call.ts) marks `true`, read through
   `isServerFault`. That table is the one list; it names every `ErrorCode`, so a new code is
   classed when it is added. Codes the model fixes by changing its call, such as `invalid_query`,
   do not.

@@ -10,7 +10,8 @@ tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
   are the text converters ([ADR-0004](../../docs/adr/0004-extract-book-text-locally.md)).
 - **Persistent state goes through ports:** `DataDir` (platform data dir named `calibre-mcp-next`
   until 1.0, override `CALIBRE_MCP_DATA_DIR`), `TextCache` (key: Library ID, book id, Format,
-  `last_modified`; about 500 MB size LRU; an in-memory fake with the same contract) and `Signer`
-  (HMAC key from `CALIBRE_MCP_SECRET`, else generated into the data directory with mode `0600`).
+  `last_modified`; about 500 MB size LRU; an in-memory fake with the same contract) and, from the
+  Write Slice on, `Signer` (HMAC key from `CALIBRE_MCP_SECRET`, else generated into the data directory
+  with mode `0600`; not built yet).
   Widget handles are stateless and signed
   ([ADR-0019](../../docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
