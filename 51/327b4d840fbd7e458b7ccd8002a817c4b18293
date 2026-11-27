@@ -1,0 +1,20 @@
+test/scripts/port-check.test.ts
+  s_821c99e0299a64::t_a7a7f989fcb195 134-141
+  s_821c99e0299a64::t_216eb47537806c 4,151-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51327b4d840fbd7e458b7ccd8002a817c4b18293",
+  "prompts": {},
+  "sessions": {
+    "s_821c99e0299a64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0e68a75-a59d-4dc2-ab8e-54da35317e10",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
