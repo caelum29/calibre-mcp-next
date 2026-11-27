@@ -1,7 +1,7 @@
 // #560 review round 1 (PR #717): escaped stars stay literal, backslash runs unescape in pairs,
 // fences close only on a matching fence, and no rule goes quadratic on a long line.
 import { describe, expect, it } from "vitest";
-import { normaliseText, ruleSetsFor } from "../../../../src/domain/book-text/normalise.js";
+import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 
 const epub = (raw: string) => normaliseText(raw, ruleSetsFor("ebook-convert")).text;
 

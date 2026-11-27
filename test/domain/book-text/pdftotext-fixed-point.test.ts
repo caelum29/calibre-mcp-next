@@ -2,7 +2,7 @@
 // NFKC turned a symbol into a letter after the hyphen join had run, so a second pass joined a word
 // the first pass left split. The join must see the folded characters.
 import { describe, expect, it } from "vitest";
-import { normaliseText, ruleSetsFor } from "../../../../src/domain/book-text/normalise.js";
+import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 
 const pdf = (text: string): string => normaliseText(text, ruleSetsFor("pdftotext")).text;
 

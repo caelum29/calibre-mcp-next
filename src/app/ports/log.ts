@@ -1,5 +1,5 @@
-// Ports of the log adapters (src/adapters/log/): the Server log's events (ADR-0020), and the tool
-// schemas its argument summaries read, implemented by src/tools/pipeline/registry-tool-schemas.ts.
+// The Server log port, implemented in src/adapters/log/ (ADR-0020), and ToolSchemas, which its argument
+// summaries read; ToolSchemas is implemented by src/tools/pipeline/registry-tool-schemas.ts.
 import type { ContentServerRetry } from "../../domain/content-server/content-server-retry.js";
 import type { ServerSnapshot } from "../../domain/diagnosis/recent-errors.js";
 import type { ToolCallRecord } from "../../domain/diagnosis/tool-call.js";

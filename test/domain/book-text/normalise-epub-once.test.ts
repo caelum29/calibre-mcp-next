@@ -3,7 +3,7 @@
 // out bare, which a second pass then reads as Markdown. The normaliser runs once on the converter's
 // output, so the cache is unaffected. Making these rules idempotent must change this test visibly.
 import { describe, expect, it } from "vitest";
-import { normaliseText, ruleSetsFor } from "../../../../src/domain/book-text/normalise.js";
+import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 
 const epub = (text: string): string => normaliseText(text, ruleSetsFor("ebook-convert")).text;
 

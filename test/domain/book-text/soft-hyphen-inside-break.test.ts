@@ -1,7 +1,7 @@
 // A soft hyphen inside the line break itself, between the hyphen and the newline (#20, fast-check
 // seed -1995230229): it blocked the join and was then deleted, so a second pass joined the word.
 import { describe, expect, it } from "vitest";
-import { normaliseText, ruleSetsFor } from "../../../../src/domain/book-text/normalise.js";
+import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 
 const pdf = (text: string): string => normaliseText(text, ruleSetsFor("pdftotext")).text;
 

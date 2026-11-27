@@ -30,9 +30,10 @@ src/main.ts       process entry: installs the log adapter, Nest application cont
 
 `test/architecture.test.ts` enforces these directions; its failure messages name the fix. A
 group's root files are its interface; its nested folder (`domain/book-text/normalise/`,
-`domain/outline/structure/`) is private to it ([ADR-0022](docs/adr/0022-code-layout-groups-inside-layers-and-instructions-per-layer.md)).
-`test/` mirrors `src/` group by group; `test/fakes/`, `test/catalog/`, `test/contracts/` stay. Add a
-new top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
+`domain/outline/structure/`) is private to it
+([ADR-0022](docs/adr/0022-code-layout-groups-inside-layers-and-instructions-per-layer.md)). `test/`
+mirrors `src/` group by group; `test/fakes/`, `test/catalog/`, `test/contracts/` stay. Add a new
+top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
 
 ## Decisions
 
@@ -58,13 +59,13 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   Enforced by oxlint `no-console`, the architecture test, and the e2e test that parses every
   stdout line.
 - **Return, don't throw.** Handlers return `toolError(code, message)` with a code from
-  `src/domain/kernel/error-codes.ts`. `InternalErrorFilter` is a safety net that turns a stray throw into
-  an `[internal]` result and logs it as a bug.
+  `src/domain/kernel/error-codes.ts`. `InternalErrorFilter` is a safety net that turns a stray throw
+  into an `[internal]` result and logs it as a bug.
 - **Text carries everything.** Some clients drop `structuredContent`, so the text content repeats
   every fact the model must act on. Return a `ToolResult` (`toolOk(text, data)`), not a bare value:
   a bare value becomes raw JSON text.
-- **`tools/list` order is `toolProviders` order** (`src/tools/pipeline/registry.ts`), identical on every
-  connection. A new tool class is listed there.
+- **`tools/list` order is `toolProviders` order** (`src/tools/pipeline/registry.ts`), identical on
+  every connection. A new tool class is listed there.
 - **Every Calibre call goes over Content Server HTTP**, writes included; never spawn `calibredb`
   ([ADR-0002](docs/adr/0002-writes-over-content-server-http.md)). Local processes are only the
   text converters ([ADR-0004](docs/adr/0004-extract-book-text-locally.md)).

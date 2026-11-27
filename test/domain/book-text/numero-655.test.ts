@@ -1,7 +1,7 @@
 // #655: the numero sign stays (orchestrator decision under ADR-0033's "keep the meaning" rule; Artem to
 // confirm). NFKC would turn "\u2116 5" into "No 5", an English stop word in Russian text.
 import { describe, expect, it } from "vitest";
-import { CHARACTER_RULES, normaliseText } from "../../../../src/domain/book-text/normalise.js";
+import { CHARACTER_RULES, normaliseText } from "../../../src/domain/book-text/normalise.js";
 
 const clean = (raw: string) => normaliseText(raw, [CHARACTER_RULES]).text;
 

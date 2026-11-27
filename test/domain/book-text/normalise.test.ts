@@ -1,6 +1,6 @@
 // #655 / ADR-0033: the text-normalisation stage (character rule set) and its cleaned→raw offset map.
 import { describe, expect, it } from "vitest";
-import { CHARACTER_RULES, normaliseText } from "../../../../src/domain/book-text/normalise.js";
+import { CHARACTER_RULES, normaliseText } from "../../../src/domain/book-text/normalise.js";
 import {
   composeEdits,
   decodeOffsetMap,
@@ -8,7 +8,7 @@ import {
   insertionEdits,
   toCleaned,
   toRaw,
-} from "../../../../src/domain/book-text/offset-map.js";
+} from "../../../src/domain/book-text/offset-map.js";
 
 const clean = (raw: string) => normaliseText(raw, [CHARACTER_RULES]).text;
 

@@ -1,5 +1,5 @@
-// Ports of the Content Server adapter (src/adapters/content-server/): every Calibre call, reads and
-// writes, goes over its HTTP (ADR-0002). The composition root binds the adapter to the token below.
+// Ports of the Content Server adapter (src/adapters/content-server/), bound in CalibreCoreModule.
+// Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
 import type { Book, BookSummary } from "../../domain/book/book.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -66,7 +66,6 @@ export const CONTENT_SERVER = Symbol("ContentServer");
 /**
  * DI tokens of the ports that change a Library. A port either reads or writes, so a tool with
  * `readOnlyHint: true` must never reach one of these (ADR-0008); test/catalog/read-only.test.ts
- * checks it. A write port's token is listed here when the port is declared. None exist yet; every
- * write goes over the Content Server (ADR-0002), so they are declared in this file.
+ * checks it. A write port's token is listed here when the port is declared. None exist yet.
  */
 export const WRITE_PORTS: readonly symbol[] = [];

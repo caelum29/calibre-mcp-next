@@ -1,8 +1,8 @@
 // #560 / ADR-0033 item 5: the EPUB artefact rule set of the normalisation stage, for ebook-convert
 // (Markdown) text only. Samples are from books 929, 146, 624 and 715 of the live library.
 import { describe, expect, it } from "vitest";
-import { normaliseText, ruleSetsFor } from "../../../../src/domain/book-text/normalise.js";
-import { toRaw } from "../../../../src/domain/book-text/offset-map.js";
+import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
+import { toRaw } from "../../../src/domain/book-text/offset-map.js";
 
 const epub = (raw: string) => normaliseText(raw, ruleSetsFor("ebook-convert")).text;
 

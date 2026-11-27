@@ -1,7 +1,7 @@
 // #560: an empty ATX heading line ("# ", "###### ") keeps its marker as it is: the trailing-space
 // rule must not turn it into a bare "#" (books 395 and 154 have such lines between sections).
 import { describe, expect, it } from "vitest";
-import { normaliseText, ruleSetsFor } from "../../../../src/domain/book-text/normalise.js";
+import { normaliseText, ruleSetsFor } from "../../../src/domain/book-text/normalise.js";
 
 const epub = (raw: string) => normaliseText(raw, ruleSetsFor("ebook-convert")).text;
 

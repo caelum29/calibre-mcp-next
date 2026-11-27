@@ -540,7 +540,12 @@ describe("architecture detectors", () => {
   it("flags an import of a group's nested file from another group but allows it from inside the group", () => {
     const nested = `import { RULES } from "../book-text/normalise/rules.js";`;
     expect(nestedFolderViolations([file("src/domain/outline/x.ts", nested)])).toEqual([
-      expect.stringContaining("src/domain/book-text/"),
+      expect.stringContaining("Import the group's root files instead"),
+    ]);
+    // another layer is outside the group too
+    const fromApp = `import { RULES } from "../domain/book-text/normalise/rules.js";`;
+    expect(nestedFolderViolations([file("src/app/x.ts", fromApp)])).toEqual([
+      expect.stringContaining("private to src/domain/book-text/"),
     ]);
     expect(
       nestedFolderViolations([file("src/domain/book-text/x.ts", `import { RULES } from "./normalise/rules.js";`)]),

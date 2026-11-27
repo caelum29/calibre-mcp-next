@@ -8,7 +8,7 @@ import {
   characterClean,
   normaliseText,
   ruleSetsFor,
-} from "../../../../src/domain/book-text/normalise.js";
+} from "../../../src/domain/book-text/normalise.js";
 
 // Characters the rules act on, mixed into arbitrary text so the generator hits them often.
 const TRICKY = [
