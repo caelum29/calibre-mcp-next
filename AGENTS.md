@@ -88,8 +88,10 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Expected failures are `Result` values** tagged with an `ErrorCode`; `throw` only for bugs
   ([ADR-0016](docs/adr/0016-expected-failures-are-result-values.md)).
-- **Porting an old domain module:** first commit is the old code with its old tests, unchanged and
-  green; adapt after ([ADR-0017](docs/adr/0017-port-old-domain-with-its-tests-as-characterization.md)).
+- **Porting an old domain module:** first commit is the old code with its old tests, changed only as
+  the formatter and linter require, green, no assertion changed; `pnpm port:check` proves it and the
+  PR pastes its output; adapt after
+  ([ADR-0017](docs/adr/0017-port-old-domain-with-its-tests-as-characterization.md)).
 - **Mutation testing:** before a PR, run `pnpm mutate` and read the surviving mutants: add a test
   that kills one, or say why it is equivalent. Report only during the Read Slice, not a CI step
   ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)).
