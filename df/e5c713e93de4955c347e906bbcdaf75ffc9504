@@ -1,0 +1,71 @@
+test/architecture.test.ts
+  s_8945e2da559434::t_042ce40e7c92ad 472-474,478-480
+  s_8945e2da559434::t_facbe7387ba7ba 205
+  s_8945e2da559434::t_1da310be098784 170-172,179,231
+  s_8945e2da559434::t_f3e2be382973a3 209-213,232-236
+  s_8945e2da559434::t_55fb6ed1dcb010 76,202-204,206-208,214-230,237-239
+  s_8945e2da559434::t_63d506767414fa 50-51,348-355,458-471,475-477,481-486
+  s_8945e2da559434::t_552dccff20e761 240,487
+src/tools/list-libraries.tool.ts
+  s_8945e2da559434::t_c8b0e71a41f234 7,29,45
+src/app/list-libraries.ts
+  s_8945e2da559434::t_226e0377810af1 29-40
+src/tools/get-book.tool.ts
+  s_8945e2da559434::t_c8b0e71a41f234 7,64,82
+test/app/status.test.ts
+  s_8945e2da559434::t_949cdbe28207c3 33,54,70,88,107,119,139
+src/app/get-book.ts
+  s_8945e2da559434::t_226e0377810af1 44-55
+src/tools/search-full-text.tool.ts
+  s_8945e2da559434::t_ce1d54e47462fa 7-8,74,93
+src/tools/read-book.tool.ts
+  s_8945e2da559434::t_ce1d54e47462fa 7-8,78,98
+src/tools/get-book-outline.tool.ts
+  s_8945e2da559434::t_b277cbd8be08df 7-8,80,100
+src/calibre-core.module.ts
+  s_8945e2da559434::t_b277cbd8be08df 17,48-52
+test/provide-over-ports.test.ts
+  s_8945e2da559434::t_99c0d3d0435120 1-59
+src/provide-over-ports.ts
+  s_8945e2da559434::t_40d05091f4f0cd 19-22,25-26
+  s_8945e2da559434::t_ce30c9c8c1bda3 1-18,23-24,27-28
+src/app/read-book.ts
+  s_8945e2da559434::t_226e0377810af1 53-64
+src/app/search-in-book.ts
+  s_8945e2da559434::t_226e0377810af1 68-79
+src/tools/search-in-book.tool.ts
+  s_8945e2da559434::t_53105eb12a2f63 7-8,83,102
+src/app/search-full-text.ts
+  s_8945e2da559434::t_226e0377810af1 55-66
+src/app/status.ts
+  s_8945e2da559434::t_5610dbd47319a1 18-23,46,50,82-93
+src/tools/find-books.tool.ts
+  s_8945e2da559434::t_c8b0e71a41f234 7,64,84
+src/app/find-books.ts
+  s_8945e2da559434::t_226e0377810af1 55-66
+src/app/book-outline.ts
+  s_8945e2da559434::t_5610dbd47319a1 8-9,20-26,29-31,55-65
+  s_8945e2da559434::t_c16613324b16bb 66
+src/tools/status.tool.ts
+  s_8945e2da559434::t_f3f84ef1df3ced 7,39,59
+.claude/skills/nestjs-mcp/SKILL.md
+  s_8945e2da559434::t_b9280377e8e62a 133
+src/read.module.ts
+  s_8945e2da559434::t_b277cbd8be08df 3-20,22,25,28-51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "dfe5c713e93de4955c347e906bbcdaf75ffc9504",
+  "prompts": {},
+  "sessions": {
+    "s_8945e2da559434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9218ed2-01f7-4240-9d09-84ba2dd762d0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
