@@ -7,23 +7,36 @@ interface PackageIdentity {
   version: string;
 }
 
-/** Name and version from package.json, three levels above both src/adapters/runtime/ and dist/adapters/runtime/. */
-function readPackage(): PackageIdentity {
-  try {
-    const raw: unknown = JSON.parse(readFileSync(new URL("../../../package.json", import.meta.url), "utf8"));
-    if (typeof raw === "object" && raw !== null && "name" in raw && "version" in raw) {
-      const { name, version } = raw;
-      if (typeof name === "string" && typeof version === "string") return { name, version };
-    }
-  } catch {
-    // fall through: ping must never fail because package.json is unreadable
-  }
-  const fallback: PackageIdentity = { name: "calibre-mcp-next", version: "0.0.0" };
-  return fallback;
+/** package.json three levels above both src/adapters/runtime/ and dist/adapters/runtime/. */
+const PACKAGE_JSON = new URL("../../../package.json", import.meta.url);
+
+const FALLBACK: PackageIdentity = { name: "calibre-mcp-next", version: "0.0.0-unknown" };
+
+/** Name and version from a parsed package.json, or undefined when either is missing or not a string. */
+function toPackageIdentity(json: unknown): PackageIdentity | undefined {
+  if (typeof json !== "object" || json === null) return undefined;
+  const { name, version }: { name?: unknown; version?: unknown } = json;
+  return typeof name === "string" && typeof version === "string" ? { name, version } : undefined;
 }
 
-export function createNodeRuntime(): RuntimeInfo {
-  const pkg = readPackage();
+/** Name and version from the package.json at `packageJson`; ping must never fail because it is unreadable. */
+function readPackage(packageJson: URL): PackageIdentity {
+  let json: unknown = undefined;
+  try {
+    json = JSON.parse(readFileSync(packageJson, "utf8"));
+  } catch {
+    // missing or not JSON: json stays undefined, which is the fallback below
+  }
+  // parsed outside the try on purpose: a parser bug throws instead of passing as the fallback
+  return toPackageIdentity(json) ?? FALLBACK;
+}
+
+/**
+ * RuntimeInfo from the package.json at `packageJson` (this package's by default) and the Node process.
+ * Never throws: an unreadable package.json yields version `0.0.0-unknown`, so ping still answers.
+ */
+export function createNodeRuntime(packageJson: URL = PACKAGE_JSON): RuntimeInfo {
+  const pkg = readPackage(packageJson);
   return {
     serverName: () => pkg.name,
     serverVersion: () => pkg.version,
