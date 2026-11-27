@@ -1,0 +1,31 @@
+test/domain/diagnosis/tool-call.test.ts
+  s_c4d396f1ba2442::t_24449227275df6 133
+src/adapters/converters/run-converter.ts
+  s_c4d396f1ba2442::t_a02cd711983f6f 39-41
+  s_c4d396f1ba2442::t_ce99b8d793c842 44-45,72
+  s_c4d396f1ba2442::t_24449227275df6 49,79-80
+  s_c4d396f1ba2442::t_df9b3513d9c1f9 46
+test/adapters/converters/run-converter.test.ts
+  s_c4d396f1ba2442::t_24449227275df6 5,64-74,78-79,83-84
+  s_c4d396f1ba2442::t_a02cd711983f6f 12,75-77,80-82,85-91
+  s_c4d396f1ba2442::t_5af0ebdabacad7 92
+test/domain/book-text/extraction-error-describe.test.ts
+  s_c4d396f1ba2442::t_24449227275df6 4-8,39-43
+  s_c4d396f1ba2442::t_81a3f75a157486 44-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e8b8c6ad0a0e762d0161c42268168bd3886a336f",
+  "prompts": {},
+  "sessions": {
+    "s_c4d396f1ba2442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baab510f-a10d-47aa-a693-4a0ee6636a5b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
