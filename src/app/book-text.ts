@@ -1,20 +1,23 @@
 // Use-case: the Book text of one Format (ADR-0004). Picks the Format, serves the cache when the
-// Book is unchanged, else downloads the file over the Content Server, converts it locally and
-// normalises it. It implements the BookTextSource port, which read, outline and search inside a
-// Book depend on (ADR-0019). Domain + ports only.
+// Book is unchanged, else downloads the file over the Content Server, converts it locally,
+// normalises it and reads its Outline sources from the same bytes (ADR-0023). It implements the
+// BookTextSource port, which read, outline and search inside a Book depend on (ADR-0019).
+// Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import { chooseExtractFormat, noTextReason } from "../domain/book-text/extract-format.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
+import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
 import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
-import type { TextExtractor } from "./ports/converters.js";
+import type { FormatFile, OutlineSourceReader, TextExtractor } from "./ports/converters.js";
 import type { CachedText, TextCache } from "./ports/storage.js";
 
 /** The ports the Book text use-case composes (ADR-0019): no other use-case. */
 export interface BookTextPorts {
   server: ContentServer;
   extractor: TextExtractor;
+  reader: OutlineSourceReader;
   cache: TextCache;
 }
 
@@ -22,6 +25,9 @@ export interface BookTextPorts {
 export function createBookTextSource(ports: BookTextPorts): BookTextSource {
   return { bookText: (request) => bookText(ports, request) };
 }
+
+/** What a use-case sees of a cache entry: the Offset map and converter label stay in the cache. */
+const bookTextOf = ({ format, text, outlineSources }: CachedText): BookText => ({ format, text, outlineSources });
 
 async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise<Result<BookText, BookTextError>> {
   const { libraryId, bookId } = request;
@@ -34,14 +40,14 @@ async function bookText(ports: BookTextPorts, request: BookTextRequest): Promise
   if (format === undefined) return err({ code: "no_extractable_format", retryable: false, formats });
   const key = { libraryId, bookId, format, lastModified };
   const hit = await ports.cache.get(key);
-  if (hit) return ok({ ...hit, cached: true });
+  if (hit) return ok(bookTextOf(hit));
   const converted = await convert(ports, request, format);
   if (!converted.ok) return converted;
   await ports.cache.put(key, converted.value);
-  return ok({ ...converted.value, cached: false });
+  return ok(bookTextOf(converted.value));
 }
 
-/** Download, convert and normalise one Format. */
+/** Download, convert and normalise one Format, then read its Outline sources from the same bytes. */
 async function convert(
   ports: BookTextPorts,
   { libraryId, bookId }: BookTextRequest,
@@ -49,12 +55,22 @@ async function convert(
 ): Promise<Result<CachedText, BookTextError>> {
   const file = await ports.server.formatFile(libraryId, bookId, format);
   if (!file.ok) return file;
-  const raw = await ports.extractor.extract({ format, bytes: file.value });
+  const formatFile = { format, bytes: file.value };
+  const raw = await ports.extractor.extract(formatFile);
   if (!raw.ok) return raw;
   // An empty result is not cached: a converter installed later, or OCR'd by the user, should get another go.
   if (raw.value.text.trim() === "") {
     return err({ code: "no_text_layer", retryable: false, format, reason: noTextReason(format) });
   }
   const { text, map } = normaliseText(raw.value.text, ruleSetsFor(raw.value.converter));
-  return ok({ format, text, offsetMap: map, converter: raw.value.converter });
+  const outlineSources = await readOutlineSources(ports.reader, formatFile, text);
+  return ok({ format, text, offsetMap: map, converter: raw.value.converter, outlineSources });
+}
+
+/**
+ * The Outline sources of a PDF or EPUB, read after normalisation: EPUB anchors are offsets into
+ * the normalised Book text. Read once: `{}` is cached too, so a failed read is not retried.
+ */
+function readOutlineSources(reader: OutlineSourceReader, file: FormatFile, text: string): Promise<OutlineSources> {
+  return carriesOutlineSources(file.format) ? reader.read(file, text) : Promise.resolve({});
 }

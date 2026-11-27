@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createFileTextCache } from "../../../src/adapters/storage/file-text-cache.js";
-import type { TextCacheKey } from "../../../src/app/ports/storage.js";
+import type { CachedText, TextCacheKey } from "../../../src/app/ports/storage.js";
 import { describeTextCacheContract } from "../../contracts/text-cache.contract.js";
 
 const dirs: string[] = [];
@@ -31,7 +31,13 @@ describeTextCacheContract("files in the Data directory", (maxBytes) => {
 });
 
 const key: TextCacheKey = { libraryId: "Shelf", bookId: 3, format: "pdf", lastModified: "2026-11-01T00:00:00+00:00" };
-const entry = { format: "pdf", text: "Page one.\fPage two.", offsetMap: { edits: [] }, converter: "pdftotext" };
+const entry: CachedText = {
+  format: "pdf",
+  text: "Page one.\fPage two.",
+  offsetMap: { edits: [] },
+  converter: "pdftotext",
+  outlineSources: {},
+};
 
 describe("file TextCache", () => {
   it("keeps entries for a new instance on the same Data directory (a restarted server)", async () => {
@@ -51,7 +57,7 @@ describe("file TextCache", () => {
     const cache = createFileTextCache({ dataDir: { root: () => root } });
     await cache.put(key, entry);
     const [file = ""] = readdirSync(join(root, "text-cache"));
-    writeFileSync(join(root, "text-cache", file), '{"v":1,"text":');
+    writeFileSync(join(root, "text-cache", file), '{"v":2,"text":');
     expect(await cache.get(key)).toBeUndefined();
   });
 

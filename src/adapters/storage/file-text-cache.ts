@@ -1,17 +1,25 @@
 // TextCache adapter (ADR-0019): one JSON file per Book text under <Data directory>/text-cache/, so
 // the cache survives restarts and two server processes share it. A file's mtime is its last use;
-// after each write the least recently used files go until the total is under the limit (~500 MB).
+// after each write, files of other versions go, then the least recently used files until the total
+// is under the limit (~500 MB). An entry keeps the Book text with its Outline sources (ADR-0023).
 // Best effort throughout: an unreadable entry is a miss, a failed write is skipped.
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, stat, unlink, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CachedText, DataDir, TextCache, TextCacheKey } from "../../app/ports/storage.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
+import { isConverterLabel, type ConverterLabel } from "../../domain/book-text/converter-label.js";
 import { decodeOffsetMap, encodeOffsetMap } from "../../domain/book-text/offset-map.js";
+import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
-/** Bump when the stored shape or the normalisation changes: older files then never match a key. */
-const VERSION = 1;
+/**
+ * Bump when the stored fields or the normalisation change: older files then never match a key.
+ * 2: Outline sources stored with the text (ADR-0023).
+ */
+const VERSION = 2;
 const SUFFIX = `.v${VERSION}.json`;
+// an entry file of any version; temp files end in .tmp and never match
+const ANY_VERSION = /\.v\d+\.json$/;
 /** A temp file this old is a crash leftover: no write takes an hour. */
 const STALE_TEMP_MS = 60 * 60 * 1000;
 // whole Book texts: readable by the user who runs the server only, like the Signer key
@@ -45,9 +53,10 @@ export interface FileTextCacheOptions {
 interface StoredText {
   v: number;
   format: string;
-  converter: string;
+  converter: ConverterLabel;
   text: string;
   offsetMap: string;
+  outlineSources: OutlineSources;
 }
 
 const fileName = (key: TextCacheKey): string =>
@@ -58,13 +67,28 @@ const fileName = (key: TextCacheKey): string =>
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The stored entry's fields, or undefined when the shape or the version is wrong. */
+const optional = (value: unknown, test: (v: unknown) => boolean): boolean => value === undefined || test(value);
+
+const isEpubToc = (value: unknown): boolean =>
+  isRecord(value) && Array.isArray(value["entries"]) && Array.isArray(value["anchors"]);
+
+/** Stored Outline sources, or undefined when their shape is wrong: this version wrote them itself. */
+function outlineSourcesOf(value: unknown): OutlineSources | undefined {
+  if (!isRecord(value)) return undefined;
+  const { pdfOutline, epubToc } = value;
+  if (!optional(pdfOutline, Array.isArray) || !optional(epubToc, isEpubToc)) return undefined;
+  return value;
+}
+
+/** The stored entry's fields, or undefined when the shape, the version or the converter label is wrong. */
 function storedFields(value: unknown): StoredText | undefined {
   if (!isRecord(value)) return undefined;
   const { v, format, converter, text, offsetMap } = value;
-  if (v !== VERSION || typeof format !== "string" || typeof converter !== "string") return undefined;
+  if (v !== VERSION || typeof format !== "string") return undefined;
+  if (!isConverterLabel(converter)) return undefined;
   if (typeof text !== "string" || typeof offsetMap !== "string") return undefined;
-  return { v, format, converter, text, offsetMap };
+  const outlineSources = outlineSourcesOf(value["outlineSources"]);
+  return outlineSources && { v, format, converter, text, offsetMap, outlineSources };
 }
 
 /** The stored entry, or undefined when the JSON is damaged or from another version. */
@@ -72,12 +96,26 @@ function parse(raw: string): CachedText | undefined {
   try {
     const stored = storedFields(JSON.parse(raw));
     if (!stored) return undefined;
-    const { format, converter, text } = stored;
+    const { format, converter, text, outlineSources } = stored;
     const map = decodeOffsetMap(stored.offsetMap);
-    return map && { format, converter, text, offsetMap: map };
+    return map && { format, converter, text, offsetMap: map, outlineSources };
   } catch {
     return undefined;
   }
+}
+
+/** The JSON one entry is stored as: exactly the fields of this version. */
+function serialise(entry: CachedText): string {
+  const { format, converter, text, offsetMap, outlineSources } = entry;
+  const stored: StoredText = {
+    v: VERSION,
+    format,
+    converter,
+    text,
+    offsetMap: encodeOffsetMap(offsetMap),
+    outlineSources,
+  };
+  return JSON.stringify(stored);
 }
 
 /** A {@link TextCache} of JSON files under `<Data directory>/text-cache/`. */
@@ -91,12 +129,15 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
   };
 
   /**
-   * Delete crash-leftover temp files, then the least recently used entries until the total fits.
-   * `kept` (the entry just written) never goes. A file another process removed first is skipped.
+   * Delete crash-leftover temp files and entries of other versions (outside the budget, they would
+   * stay forever), then the least recently used entries until the total fits. `kept` (the entry
+   * just written) never goes. A file another process removed first is skipped.
    */
   async function evict(kept: string): Promise<void> {
     const names = await readdir(dir());
     const at = (n: string) => join(dir(), n);
+    const otherVersions = names.filter((n) => ANY_VERSION.test(n) && !n.endsWith(SUFFIX));
+    await Promise.all(otherVersions.map((n) => removeQuietly(at(n))));
     const temps = (await Promise.all(names.filter((n) => n.endsWith(".tmp")).map((n) => statOf(at(n))))).filter(
       (f) => f !== undefined && now() - f.used > STALE_TEMP_MS,
     );
@@ -121,7 +162,7 @@ export function createFileTextCache(options: FileTextCacheOptions): TextCache {
       return entry;
     },
     async put(key, entry) {
-      const stored = JSON.stringify({ v: VERSION, ...entry, offsetMap: encodeOffsetMap(entry.offsetMap) });
+      const stored = serialise(entry);
       // an entry bigger than the whole cache would evict everything, itself included
       if (Buffer.byteLength(stored) > maxBytes) return;
       const path = join(dir(), fileName(key));

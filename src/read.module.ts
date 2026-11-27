@@ -6,7 +6,6 @@ import { createGetBook, GET_BOOK } from "./app/get-book.js";
 import { createListLibraries, LIST_LIBRARIES } from "./app/list-libraries.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
-import { OUTLINE_SOURCES } from "./app/ports/converters.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
 import { RUNTIME_INFO, SETTINGS } from "./app/ports/runtime.js";
@@ -32,11 +31,7 @@ import { toolProviders } from "./tools/pipeline/registry.js";
     provideOverPorts(FIND_BOOKS, createFindBooks, { server: CONTENT_SERVER }),
     provideOverPorts(GET_BOOK, createGetBook, { server: CONTENT_SERVER, settings: SETTINGS }),
     provideOverPorts(READ_BOOK, createReadBook, { server: CONTENT_SERVER, texts: BOOK_TEXT_SOURCE }),
-    provideOverPorts(GET_BOOK_OUTLINE, createGetBookOutline, {
-      server: CONTENT_SERVER,
-      texts: BOOK_TEXT_SOURCE,
-      sources: OUTLINE_SOURCES,
-    }),
+    provideOverPorts(GET_BOOK_OUTLINE, createGetBookOutline, { server: CONTENT_SERVER, texts: BOOK_TEXT_SOURCE }),
     provideOverPorts(SEARCH_FULL_TEXT, createSearchFullText, { server: CONTENT_SERVER, stemmer: STEMMER }),
     provideOverPorts(SEARCH_IN_BOOK, createSearchInBook, {
       server: CONTENT_SERVER,

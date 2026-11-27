@@ -1,8 +1,10 @@
 // What the TextCache port promises (ADR-0019), stated once and run against the in-memory fake and
-// the file adapter: the key is Library ID, book id, Format and last_modified, and the least
-// recently used entries go first when the total size passes the limit.
+// the file adapter: the key is Library ID, book id, Format and last_modified, an entry comes back
+// whole with its Outline sources (ADR-0023), and the least recently used entries go first when the
+// total size passes the limit.
 import { describe, expect, it } from "vitest";
 import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/storage.js";
+import type { OutlineSources } from "../../src/domain/outline/outline-sources.js";
 
 /** Makes an empty cache that holds at most `maxBytes`. */
 export type MakeTextCache = (maxBytes: number) => Promise<TextCache>;
@@ -15,12 +17,36 @@ const key = (over: Partial<TextCacheKey> = {}): TextCacheKey => ({
   ...over,
 });
 
-const entry = (text: string): CachedText => ({
+const entry = (text: string, outlineSources: OutlineSources = {}): CachedText => ({
   format: "epub",
   text,
   offsetMap: { edits: [{ inStart: 0, inEnd: 1, outStart: 0, outEnd: 2 }] },
   converter: "ebook-convert",
+  outlineSources,
 });
+
+// what a reader gives: a PDF outline, an EPUB table of contents anchored in the text, or nothing
+const OUTLINE_SOURCES: [string, OutlineSources][] = [
+  [
+    "a PDF outline",
+    {
+      pdfOutline: [
+        { title: "Маяк", page: 2, level: 1 },
+        { title: "Part A", page: 2, level: 2 },
+      ],
+    },
+  ],
+  [
+    "an EPUB table of contents",
+    {
+      epubToc: {
+        entries: [{ title: "Opening", level: 1, href: "OEBPS/ch1.xhtml", fragment: "start" }],
+        anchors: [{ href: "OEBPS/ch1.xhtml", start: 0 }],
+      },
+    },
+  ],
+  ["no Outline sources", {}],
+];
 
 export function describeTextCacheContract(name: string, make: MakeTextCache): void {
   describe(`TextCache contract: ${name}`, () => {
@@ -28,6 +54,12 @@ export function describeTextCacheContract(name: string, make: MakeTextCache): vo
       const cache = await make(1_000_000);
       await cache.put(key(), entry("ﬁ Маяк"));
       expect(await cache.get(key())).toEqual(entry("ﬁ Маяк"));
+    });
+
+    it.each(OUTLINE_SOURCES)("gives back an entry with %s", async (_label, sources) => {
+      const cache = await make(1_000_000);
+      await cache.put(key(), entry("Chapter one.", sources));
+      expect((await cache.get(key()))?.outlineSources).toEqual(sources);
     });
 
     it("misses a key never put", async () => {

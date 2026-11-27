@@ -2,14 +2,12 @@
 // read-only, the property over every tool). A new tool adds its scenarios here: the checks fail for
 // a listed tool that has none.
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
-import { OUTLINE_SOURCES } from "../../src/app/ports/converters.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
-import { FakeOutlineSources } from "../fakes/fake-outline-sources.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { fakeSettings } from "../helpers.js";
 
@@ -127,22 +125,24 @@ const lockedText = () => {
 const outlinedBook = () => {
   const page = "Fluent Python explains the data model. ".repeat(40);
   const texts = new FakeBookTextSource({
-    "My_Books/42": { pdf: `Cover\n${page}\fData model\n${page}\fSequences\n${page}` },
+    "My_Books/42": {
+      pdf: {
+        text: `Cover\n${page}\fData model\n${page}\fSequences\n${page}`,
+        outlineSources: {
+          pdfOutline: [
+            { title: "Data model", page: 2, level: 1 },
+            { title: "Sequences", page: 3, level: 1 },
+          ],
+        },
+      },
+    },
   });
-  const outline = [
-    { title: "Data model", page: 2, level: 1 },
-    { title: "Sequences", page: 3, level: 1 },
-  ];
-  return [
-    { token: BOOK_TEXT_SOURCE, value: texts },
-    { token: OUTLINE_SOURCES, value: new FakeOutlineSources({ pdf: { outline } }) },
-  ];
+  return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
 /** Book 42's text has no outline source and no chapter headings. */
 const flatBook = () => [
   { token: BOOK_TEXT_SOURCE, value: new FakeBookTextSource({ "My_Books/42": { pdf: "Plain text, no headings." } }) },
-  { token: OUTLINE_SOURCES, value: new FakeOutlineSources() },
 ];
 
 const MY = { libraryId: myBooks.id };

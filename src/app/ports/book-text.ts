@@ -4,7 +4,7 @@ import type { BookNotFound } from "../../domain/book/book-details.js";
 import type { ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
-import type { CachedText } from "./storage.js";
+import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /** Which Book text to get: a Library ID (already chosen), a book id, a Format to prefer. */
 export interface BookTextRequest {
@@ -14,10 +14,13 @@ export interface BookTextRequest {
   format?: string | undefined;
 }
 
-/** The Book text of one Format, normalised, with its Offset map back to the converter's output. */
-export interface BookText extends CachedText {
-  /** True when it came from the cache, not from a conversion. */
-  cached: boolean;
+/** The Book text of one Format, normalised, with the Outline sources its file carries (ADR-0023). */
+export interface BookText {
+  /** Lower case. */
+  format: string;
+  text: string;
+  /** `{}` for a Format other than PDF or EPUB, or when its file had none that could be read. */
+  outlineSources: OutlineSources;
 }
 
 /** Every way getting a Book text can fail, each a value with its ErrorCode. */

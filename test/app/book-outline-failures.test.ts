@@ -1,12 +1,10 @@
-// getBookOutline when a call it depends on fails (#22): an unreachable Content Server. A failed
-// Format download is not a failure: book-outline-fallback.test.ts.
+// getBookOutline when a call it depends on fails (#22): an unreachable Content Server.
 import { describe, expect, it } from "vitest";
 import { getBookOutline } from "../../src/app/book-outline.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
-import { FakeOutlineSources } from "../fakes/fake-outline-sources.js";
 
 const shelf = aLibrary({ id: "Shelf" });
 const url = "http://localhost:8080";
@@ -17,8 +15,7 @@ function ports() {
     books: { [shelf.id]: [aBook({ id: 7, formats: ["PDF"] })] },
   });
   const texts = new FakeBookTextSource({ "Shelf/7": { pdf: "Page one.\fPage two." } });
-  const sources = new FakeOutlineSources();
-  return { server, texts, sources };
+  return { server, texts };
 }
 
 describe("getBookOutline failures", () => {

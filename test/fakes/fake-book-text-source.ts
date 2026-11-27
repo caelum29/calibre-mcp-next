@@ -1,15 +1,18 @@
 // An in-memory BookTextSource for Read use-case tests (#21): Book texts per Library, Book and
-// Format, with no download or conversion. A test can change a text (as a re-conversion would)
-// or make the next call fail.
+// Format, with no download or conversion, each with the Outline sources its file would carry. A
+// test can change a text (as a re-conversion would) or make the next call fail.
 import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "../../src/app/ports/book-text.js";
-import { IDENTITY_MAP } from "../../src/domain/book-text/offset-map.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
+import type { OutlineSources } from "../../src/domain/outline/outline-sources.js";
+
+/** A Format's text alone (no Outline sources), or with the Outline sources its file carries. */
+export type FakeText = string | { text: string; outlineSources: OutlineSources };
 
 /** Texts per `"<libraryId>/<bookId>"`, then per lower-case Format, in preference order. */
-export type FakeTexts = Record<string, Record<string, string>>;
+export type FakeTexts = Record<string, Record<string, FakeText>>;
 
 export class FakeBookTextSource implements BookTextSource {
-  readonly #texts: Map<string, Record<string, string>>;
+  readonly #texts: Map<string, Record<string, FakeText>>;
   #failure: BookTextError | undefined;
   /** Every request, in order. */
   readonly requests: BookTextRequest[] = [];
@@ -38,10 +41,11 @@ export class FakeBookTextSource implements BookTextSource {
     const wanted = request.format?.toLowerCase();
     // As BookTextSource does: the Format asked for when the Book has it, else the first one.
     const format = wanted !== undefined && wanted in formats ? wanted : Object.keys(formats)[0];
-    const text = format === undefined ? undefined : formats[format];
-    if (format === undefined || text === undefined) {
+    const found = format === undefined ? undefined : formats[format];
+    if (format === undefined || found === undefined) {
       return Promise.resolve(err({ code: "no_extractable_format", retryable: false, formats: [] }));
     }
-    return Promise.resolve(ok({ format, text, offsetMap: IDENTITY_MAP, converter: "pdftotext", cached: true }));
+    const { text, outlineSources } = typeof found === "string" ? { text: found, outlineSources: {} } : found;
+    return Promise.resolve(ok({ format, text, outlineSources: structuredClone(outlineSources) }));
   }
 }

@@ -1,6 +1,8 @@
 // Ports of the storage adapters (src/adapters/storage/): the Data directory and the Book text cache,
 // everything this server persists between runs (ADR-0019).
+import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import type { OffsetMap } from "../../domain/book-text/offset-map.js";
+import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /**
  * The directory for everything this server persists between runs (ADR-0019): the Book text cache
@@ -23,12 +25,16 @@ export interface TextCacheKey {
   lastModified: string;
 }
 
-/** A normalised Book text as the cache keeps it. */
+/**
+ * A normalised Book text as the cache keeps it, with what only the cache needs (its Offset map and
+ * converter label) and the Outline sources read from the same file at conversion (ADR-0023).
+ */
 export interface CachedText {
   format: string;
   text: string;
   offsetMap: OffsetMap;
-  converter: string;
+  converter: ConverterLabel;
+  outlineSources: OutlineSources;
 }
 
 /**

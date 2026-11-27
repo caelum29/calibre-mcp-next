@@ -1,8 +1,9 @@
 // Ports of the converter adapters (src/adapters/converters/): the local programs that turn a Format
 // file into raw text and read its Outline sources (ADR-0004).
+import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import type { ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { Result } from "../../domain/kernel/result.js";
-import type { DetectOptions } from "../../domain/outline/chapters.js";
+import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
 /** One downloaded Format file of a Book. */
 export interface FormatFile {
@@ -14,7 +15,7 @@ export interface FormatFile {
 /** A converter's raw output and which converter made it (the normaliser's rule sets depend on it). */
 export interface RawText {
   text: string;
-  converter: string;
+  converter: ConverterLabel;
 }
 
 /** Turns a Format file into raw text with a local converter (ADR-0004); failures are values. */
@@ -26,13 +27,13 @@ export interface TextExtractor {
 export const TEXT_EXTRACTOR = Symbol("TextExtractor");
 
 /**
- * The Outline sources inside a Format file (ADR-0004): a PDF's outline (bookmarks) or an EPUB's
- * table of contents anchored in its Book text. Best effort: a Format without one, or one that
- * cannot be read, gives none, and the chapter detector takes over.
+ * Reads the Outline sources inside a Format file (ADR-0004, ADR-0023): a PDF's outline (bookmarks)
+ * or an EPUB's table of contents anchored in its normalised Book text. Best effort: it never fails;
+ * a Format without one, or one that cannot be read, gives `{}` and the chapter detector takes over.
  */
-export interface OutlineSources {
-  read(file: FormatFile, text: string): Promise<DetectOptions>;
+export interface OutlineSourceReader {
+  read(file: FormatFile, text: string): Promise<OutlineSources>;
 }
 
-/** DI token for {@link OutlineSources}. */
-export const OUTLINE_SOURCES = Symbol("OutlineSources");
+/** DI token for {@link OutlineSourceReader}. */
+export const OUTLINE_SOURCE_READER = Symbol("OutlineSourceReader");

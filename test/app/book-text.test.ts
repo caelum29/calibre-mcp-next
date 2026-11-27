@@ -1,5 +1,5 @@
 // Use-case seam (#20, ADR-0014): the Book text of one Format, over FakeContentServer, a fake
-// TextExtractor and the in-memory TextCache. Read 7 to Read 9 build on this through BookTextSource.
+// TextExtractor, a fake OutlineSourceReader and the in-memory TextCache. Read 7 to Read 9 build on this through BookTextSource.
 import { describe, expect, it } from "vitest";
 import { createBookTextSource } from "../../src/app/book-text.js";
 import type { Book } from "../../src/domain/book/book.js";
@@ -9,6 +9,7 @@ import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 
 const shelf = aLibrary({ id: "Shelf" });
@@ -21,8 +22,9 @@ function setup(books: Book[], files: Record<string, string> = {}) {
     files: encoded,
   });
   const extractor = new FakeTextExtractor();
+  const reader = new FakeOutlineSourceReader();
   const cache = new InMemoryTextCache();
-  return { server, extractor, cache, source: createBookTextSource({ server, extractor, cache }) };
+  return { server, extractor, reader, cache, source: createBookTextSource({ server, extractor, reader, cache }) };
 }
 
 describe("BookTextSource", () => {
@@ -30,7 +32,7 @@ describe("BookTextSource", () => {
     const book = aBook({ formats: ["PDF", "EPUB"] });
     const { source, extractor } = setup([book], { [formatFileKey(shelf.id, book.id, "EPUB")]: "Chapter one." });
     const result = await source.bookText({ libraryId: shelf.id, bookId: book.id });
-    expect(result).toMatchObject({ ok: true, value: { format: "epub", text: "Chapter one.", cached: false } });
+    expect(result).toMatchObject({ ok: true, value: { format: "epub", text: "Chapter one." } });
     expect(extractor.calls.map((c) => c.format)).toEqual(["epub"]);
   });
 
@@ -62,14 +64,20 @@ describe("BookTextSource", () => {
     expect(result).toEqual(err({ code: "book_not_found", id: "77", libraryId: shelf.id }));
   });
 
-  it("normalises the text and keeps an Offset map back to the converter's output", async () => {
+  it("normalises the text and caches an Offset map back to the converter's output", async () => {
     const book = aBook({ formats: ["PDF"] });
     const raw = "ﬁnal soft­hyphen inter-\nnational.";
-    const { source } = setup([book], { [formatFileKey(shelf.id, book.id, "PDF")]: raw });
+    const { source, cache } = setup([book], { [formatFileKey(shelf.id, book.id, "PDF")]: raw });
     const result = await source.bookText({ libraryId: shelf.id, bookId: book.id });
-    if (!result.ok) throw new Error(`expected Book text, got ${result.error.code}`);
-    const { text, offsetMap } = result.value;
-    expect(text).toBe("final softhyphen international.");
+    const entry = await cache.get({
+      libraryId: shelf.id,
+      bookId: book.id,
+      format: "pdf",
+      lastModified: book.lastModified,
+    });
+    if (!result.ok || !entry) throw new Error("expected Book text and its cache entry");
+    const { text, offsetMap } = entry;
+    expect([result.value.text, text]).toEqual(["final softhyphen international.", "final softhyphen international."]);
     // "soft", "hyphen" and "national" in the Book text, back to where the raw text has them
     const positions = [text.indexOf("soft"), text.indexOf("hyphen"), text.indexOf("national")];
     expect(positions.map((p) => toRaw(offsetMap, p))).toEqual([
@@ -84,9 +92,9 @@ describe("BookTextSource", () => {
     const { source, extractor, server } = setup([book]);
     await source.bookText({ libraryId: shelf.id, bookId: book.id });
     const second = await source.bookText({ libraryId: shelf.id, bookId: book.id });
-    expect(second).toMatchObject({
+    expect(second).toEqual({
       ok: true,
-      value: { format: "epub", text: `EPUB of book ${book.id}`, cached: true },
+      value: { format: "epub", text: `EPUB of book ${book.id}`, outlineSources: {} },
     });
     expect([extractor.calls.length, server.downloads.length]).toEqual([1, 1]);
   });
@@ -96,9 +104,8 @@ describe("BookTextSource", () => {
     const first = setup([book]);
     await first.source.bookText({ libraryId: shelf.id, bookId: book.id });
     const changed = setup([{ ...book, lastModified: "2026-11-26T10:00:00+00:00" }]);
-    const source = createBookTextSource({ server: changed.server, extractor: changed.extractor, cache: first.cache });
-    const result = await source.bookText({ libraryId: shelf.id, bookId: book.id });
-    expect(result).toMatchObject({ ok: true, value: { cached: false } });
+    const source = createBookTextSource({ ...changed, cache: first.cache });
+    await source.bookText({ libraryId: shelf.id, bookId: book.id });
     expect(changed.extractor.calls.length).toBe(1);
   });
 
@@ -118,9 +125,9 @@ describe("BookTextSource", () => {
 
   it("passes on the converter's failure and caches nothing", async () => {
     const book = aBook({ formats: ["PDF"] });
-    const { server, cache } = setup([book]);
+    const { server, reader, cache } = setup([book]);
     const extractor = new FakeTextExtractor(() => err({ code: "file_encrypted", retryable: false, format: "pdf" }));
-    const source = createBookTextSource({ server, extractor, cache });
+    const source = createBookTextSource({ server, extractor, reader, cache });
     const first = await source.bookText({ libraryId: shelf.id, bookId: book.id });
     await source.bookText({ libraryId: shelf.id, bookId: book.id });
     expect(first).toEqual(err({ code: "file_encrypted", retryable: false, format: "pdf" }));

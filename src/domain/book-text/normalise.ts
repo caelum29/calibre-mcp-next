@@ -3,6 +3,7 @@
 // character set (here) and the EPUB artefact set. Invariants every rule keeps: `\f` is never
 // deleted (page starts) and heading markers survive.
 
+import type { ConverterLabel } from "./converter-label.js";
 import { EPUB_ARTEFACT_RULES } from "./normalise/epub-artefacts.js";
 import { composeEdits, IDENTITY_MAP, type OffsetMap, type TextEdit } from "./offset-map.js";
 import { replaceMatches, type RuleSet, type TextRule } from "./normalise/rules.js";
@@ -106,6 +107,6 @@ export function characterClean(text: string): string {
  * The rule sets for one extraction backend. Every text gets the character set; the EPUB artefact
  * set joins it for `ebook-convert` Markdown output only (its plain retry has no Markdown).
  */
-export function ruleSetsFor(backend: string): readonly RuleSet[] {
+export function ruleSetsFor(backend: ConverterLabel): readonly RuleSet[] {
   return backend === "ebook-convert" ? [CHARACTER_RULES, EPUB_ARTEFACT_RULES] : [CHARACTER_RULES];
 }

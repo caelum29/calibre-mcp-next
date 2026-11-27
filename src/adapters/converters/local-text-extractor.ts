@@ -5,6 +5,7 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { FormatFile, RawText, TextExtractor } from "../../app/ports/converters.js";
+import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import {
   classifyConverterFailure,
   type Converter,
@@ -50,7 +51,7 @@ interface Job {
   converter: Converter;
   bin: string;
   args: string[];
-  label: string;
+  label: ConverterLabel;
 }
 
 /** A {@link TextExtractor} over the converters installed on this machine; it never throws. */
@@ -81,7 +82,7 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
    */
   async function ebookConvert(bin: string, files: Files): Promise<Extracted> {
     const args = (formatting: string) => [files.input, files.output, `--txt-output-formatting=${formatting}`];
-    const as = (formatting: string, label: string): Promise<Extracted> =>
+    const as = (formatting: string, label: ConverterLabel): Promise<Extracted> =>
       run({ converter: "ebook-convert", bin, args: args(formatting), label }, files);
     const markdown = await as("markdown", "ebook-convert");
     if (markdown.ok || markdown.error.code !== "extraction_failed") return markdown;

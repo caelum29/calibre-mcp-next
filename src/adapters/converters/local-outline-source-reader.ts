@@ -1,12 +1,11 @@
-// OutlineSources adapter (#22, ADR-0004): a PDF's outline (bookmarks) through poppler's pdftohtml,
-// an EPUB's table of contents read from its zip in process and anchored in the Book text. Best
-// effort: a missing pdftohtml, a damaged file or no outline gives no outline source.
+// OutlineSourceReader adapter (#22, ADR-0004, ADR-0023): a PDF's outline (bookmarks) through
+// poppler's pdftohtml, an EPUB's table of contents read from its zip in process and anchored in the
+// Book text. Best effort, never throws: a missing pdftohtml, a damaged file or no outline gives `{}`.
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { FormatFile, OutlineSources } from "../../app/ports/converters.js";
+import type { FormatFile, OutlineSourceReader } from "../../app/ports/converters.js";
 import { parseContainerRootfile, parseOpfSpine } from "../../domain/outline/epub-package.js";
-import type { DetectOptions } from "../../domain/outline/chapters.js";
 import {
   anchorSpineDocs,
   parseNavToc,
@@ -15,12 +14,13 @@ import {
   pickToc,
   type SpineHtml,
 } from "../../domain/outline/epub-toc.js";
+import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 import { parsePdfOutlineXml } from "../../domain/outline/pdf-outline.js";
 import { openZip, type ZipReader } from "./zip-entries.js";
 import { runConverter } from "./run-converter.js";
 
 /** Where pdftohtml is and how long it may take. */
-export interface LocalOutlineSourcesOptions {
+export interface LocalOutlineSourceReaderOptions {
   /** Path of pdftohtml; undefined when poppler is not installed. */
   pdftohtml: string | undefined;
   /** Per run; default 20 s (the outline is global, so one page is converted). */
@@ -35,7 +35,7 @@ const MAX_ENTRY_BYTES = 32 * 1024 * 1024;
 const DEFAULT_SPINE_BYTES = 128 * 1024 * 1024;
 
 /** The EPUB's table of contents with its spine documents anchored in `text`, or none. */
-function epubToc(bytes: Uint8Array, text: string, spineBudget: number): DetectOptions {
+function epubToc(bytes: Uint8Array, text: string, spineBudget: number): OutlineSources {
   const zip = openZip(bytes, MAX_ENTRY_BYTES);
   if (!zip) return {};
   const read = (name: string | undefined): string | undefined => (name ? zip(name)?.toString("utf8") : undefined);
@@ -75,11 +75,11 @@ function spineDocs(zip: ZipReader, { opf, opfPath }: { opf: string; opfPath: str
   });
 }
 
-/** {@link OutlineSources} over the local pdftohtml and an in-process EPUB reader. */
-export function createLocalOutlineSources(options: LocalOutlineSourcesOptions): OutlineSources {
+/** An {@link OutlineSourceReader} over the local pdftohtml and an in-process EPUB reader. */
+export function createLocalOutlineSourceReader(options: LocalOutlineSourceReaderOptions): OutlineSourceReader {
   const timeoutMs = options.timeoutMs ?? 20_000;
 
-  async function pdfOutline(bin: string, bytes: Uint8Array): Promise<DetectOptions> {
+  async function pdfOutline(bin: string, bytes: Uint8Array): Promise<OutlineSources> {
     const dir = await mkdtemp(join(tmpdir(), "calibre-mcp-next-outline-"));
     try {
       const input = join(dir, "book.pdf");
@@ -93,17 +93,20 @@ export function createLocalOutlineSources(options: LocalOutlineSourcesOptions): 
       if (run.kind !== "exited") return {};
       const xml = await readFile(join(dir, "out.xml"), "utf8").catch(() => "");
       const outline = parsePdfOutlineXml(xml);
-      return outline.length > 0 ? { outline } : {};
+      return outline.length > 0 ? { pdfOutline: outline } : {};
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
   }
 
+  async function sourcesOf(file: FormatFile, text: string): Promise<OutlineSources> {
+    if (file.format === "epub") return epubToc(file.bytes, text, options.spineBudgetBytes ?? DEFAULT_SPINE_BYTES);
+    if (file.format === "pdf" && options.pdftohtml) return pdfOutline(options.pdftohtml, file.bytes);
+    return {};
+  }
+
   return {
-    async read(file: FormatFile, text: string) {
-      if (file.format === "epub") return epubToc(file.bytes, text, options.spineBudgetBytes ?? DEFAULT_SPINE_BYTES);
-      if (file.format === "pdf" && options.pdftohtml) return pdfOutline(options.pdftohtml, file.bytes);
-      return {};
-    },
+    // the read runs on every Book text conversion (ADR-0023): a failure here must not cost the text
+    read: (file, text) => sourcesOf(file, text).catch(() => ({})),
   };
 }
