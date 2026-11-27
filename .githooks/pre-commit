@@ -1,4 +1,17 @@
 #!/usr/bin/env node
-// Git runs this file by name (`core.hooksPath`, set by `pnpm worktree:setup`). The hook itself is
-// pre-commit.mjs, where the linter and formatter can see it.
-import("./pre-commit.mjs");
+// Git runs this file by name (`core.hooksPath`). The hook itself is pre-commit.mjs, where the linter
+// and formatter can see it. This copy may be another checkout's: Claude Code writes the main
+// checkout's absolute .githooks into core.hooksPath (#122, docs/agents/environment.md). Git starts
+// the hook at the top level of the worktree the commit runs in, so run that worktree's own module,
+// and this copy's when it has none (a branch older than the module).
+// Dynamic imports only: this file runs as ESM in the repo and as CommonJS without its package.json.
+Promise.all([import("node:child_process"), import("node:fs"), import("node:path"), import("node:url")])
+  .then(([{ execFileSync }, { existsSync }, { join }, { pathToFileURL }]) => {
+    const worktreeRoot = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+    const worktreeModule = join(worktreeRoot, ".githooks", "pre-commit.mjs");
+    return import(existsSync(worktreeModule) ? pathToFileURL(worktreeModule).href : "./pre-commit.mjs");
+  })
+  .catch((error) => {
+    process.stderr.write(`pre-commit: the hook failed: ${error.message}\n`);
+    process.exitCode = 1;
+  });

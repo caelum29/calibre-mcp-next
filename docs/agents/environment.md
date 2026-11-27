@@ -19,10 +19,19 @@
 - **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
   session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.
-- **A git pre-commit hook** (`.githooks/pre-commit`, enabled by `pnpm worktree:setup` through
-  `core.hooksPath`, which all worktrees share) formats the staged files and re-stages them, and
-  refuses the commit on lint errors. It also catches files edited through Bash, which the edit hook
-  never sees. A partially staged file (and any file in `git commit <path>`) is only checked: format
-  and stage it yourself. Without `node_modules` the hook lets the commit through with a note.
+- **A git pre-commit hook** (`.githooks/pre-commit`, enabled through `core.hooksPath`) formats the
+  staged files and re-stages them, and refuses the commit on lint errors. It also catches files
+  edited through Bash, which the edit hook never sees. A partially staged file (and any file in
+  `git commit <path>`) is only checked: format and stage it yourself. Without `node_modules` the
+  hook lets the commit through with a note.
+- **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
+  it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
+  predates it) on that worktree's staged files with its `node_modules`.
+  `core.hooksPath` can come from two writers. `pnpm worktree:setup` sets the relative `.githooks`
+  in the config all worktrees share. Claude Code, when it creates a `.claude/worktrees/*` worktree,
+  rewrites it to the main checkout's absolute `.githooks`, in the shared config or in that
+  worktree's `config.worktree` (which wins). The setup script prints the value in effect with its
+  scope and leaves an override alone. To see every value and where it comes from, run
+  `git config --show-origin --show-scope --get-all core.hooksPath` inside the worktree.
 - **A running Calibre GUI blocks `calibredb` and `calibre-server`**, even for another library. It
   matters only when rebuilding the Test library.

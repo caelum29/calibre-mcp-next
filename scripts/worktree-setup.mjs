@@ -59,12 +59,25 @@ function linkFromMain(relative, missing) {
   return `${relative}: linked to ${source}`;
 }
 
-// The tracked pre-commit hook (.githooks/). The path is relative, so each worktree runs its own copy;
-// the setting itself is in the config that all worktrees share.
+// The tracked pre-commit hook (.githooks/), set relative in the config that all worktrees share.
+// Claude Code's worktree creation can override it with the main checkout's absolute .githooks
+// (#122, docs/agents/environment.md). The hook checks the worktree the commit runs in either way,
+// so print the value in effect and leave an override alone: Claude Code writes it again on the next
+// worktree it creates. To see every value: `git config --show-origin --show-scope --get-all core.hooksPath`.
 function enableGitHooks() {
-  return git("config", "core.hooksPath", ".githooks") === undefined
-    ? "git hooks: not enabled (could not set core.hooksPath)"
-    : "git hooks: core.hooksPath = .githooks";
+  if (git("config", "core.hooksPath", ".githooks") === undefined) {
+    return "git hooks: not enabled (could not set core.hooksPath)";
+  }
+  const effective = git("config", "--show-scope", "--get", "core.hooksPath");
+  if (effective === undefined) {
+    return "git hooks: core.hooksPath = .githooks set, but git could not tell the value in effect";
+  }
+  const [scope, value] = effective.split("\t");
+  const line = `git hooks: core.hooksPath = ${value} (${scope} config)`;
+  // A local value is the one just set: anything else in effect overrides it.
+  return scope === "local"
+    ? line
+    : `${line}, which overrides the shared .githooks set here; the hook still checks this worktree`;
 }
 
 // `ebook-convert` is often a shell alias, which a script cannot see: try the Calibre app on macOS.
