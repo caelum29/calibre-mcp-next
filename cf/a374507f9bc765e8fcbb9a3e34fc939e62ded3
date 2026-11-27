@@ -1,0 +1,25 @@
+.githooks/pre-commit
+  s_cd7f10dfe65b5f::t_b1374087dd6767 4-6,8-17
+scripts/worktree-setup.mjs
+  s_cd7f10dfe65b5f::t_b1374087dd6767 63-66,71-75,78-80
+test/hooks/hooks-path.test.ts
+  s_cd7f10dfe65b5f::t_b1374087dd6767 8,37-39,63
+docs/agents/environment.md
+  s_cd7f10dfe65b5f::t_b1374087dd6767 28-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cfa374507f9bc765e8fcbb9a3e34fc939e62ded3",
+  "prompts": {},
+  "sessions": {
+    "s_cd7f10dfe65b5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8cb882ee-b14d-4036-812d-e47804b8a9b8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
