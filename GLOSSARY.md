@@ -99,7 +99,9 @@ _Avoid_: snippet (a snippet is a short excerpt shown with a library-level hit), 
 **Untrusted fence**:
 The delimiters around Book text and metadata in a tool result that mark it as data the agent must not
 follow as instructions. Book text cannot forge or close it. It wraps Book text in both channels: the text
-and every `structuredContent` field that carries it, with the same nonce.
+and every `structuredContent` field that carries it, with the same nonce. Each fenced result's text
+explains it once with the same short sentence, the fence legend, which names the delimiters without the
+nonce.
 
 ### Figures
 
