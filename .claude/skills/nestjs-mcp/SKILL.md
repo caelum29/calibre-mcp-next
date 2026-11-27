@@ -78,6 +78,7 @@ Return a `ToolResult` from `src/tools/kit/result.ts`. With an `outputSchema`, th
 | Handler returns | Client gets |
 |---|---|
 | `toolOk(text, data)` | `text` as the text block, `data` as `structuredContent`, validated against `outputSchema` |
+| `fencedToolOk(this.nonces, { text, data, fenceData, facts })` (`src/tools/kit/fenced-result.ts`) | What `toolOk` gives, with one fresh Untrusted fence: `text(fence)` writes the text block, `fenceData(data, wrap)` wraps every Book-text field of `structuredContent` |
 | `toolError(code, message)` | `[code] message`, `isError: true` |
 | `{ content }` with neither `structuredContent` nor `isError` | The whole object treated as data: `Output validation error: Invalid structured content ...`, `isError: true` |
 | Any other value | Its JSON as text and as `structuredContent`: the model gets raw JSON, so avoid it |
@@ -122,7 +123,8 @@ The tool:
 
 ```ts
 constructor(@Inject(FIND_BOOKS) private readonly run: FindBooks) {}
-// a tool that fences Book text also takes @Inject(NONCE_SOURCE) private readonly nonces: NonceSource
+// a tool that returns Book text also takes @Inject(NONCE_SOURCE) private readonly nonces: NonceSource
+// and builds its success result with fencedToolOk(this.nonces, …), never untrustedFence itself
 async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
   const found = await this.run(input);
   …
@@ -134,7 +136,7 @@ async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
 - A use-case takes one request object (the era of `calibre_status` is a field of `StatusRequest`), or no argument when it has no input (`listLibraries`).
 - Request and error types live in the use-case's file; `src/app/ports/` holds only ports. A use-case is never a port.
 - A port built over other ports (`BOOK_TEXT_SOURCE`) is bound with the same helper in `CalibreCoreModule`.
-- `test/architecture.test.ts` fails on `provide:` or `useFactory` in a `src/tools/` file, and on a tool constructor that injects a token from `src/app/ports/` other than `NONCE_SOURCE`.
+- `test/architecture.test.ts` fails on `provide:` or `useFactory` in a `src/tools/` file, on a tool constructor that injects a token from `src/app/ports/` other than `NONCE_SOURCE`, and on `untrustedFence(` in `src/tools/` outside `src/tools/kit/fenced-result.ts`.
 - Tests do not change: use-case tests call `findBooks(fakes, request)`, and tool tests override port tokens through `connectStdio`, which the factory then receives.
 
 ## Testing

@@ -243,6 +243,21 @@ function toolPortViolations(files: readonly SourceFile[]): string[] {
     );
 }
 
+// ── fenced results (#117) ───────────────────────────────────────────────────────────
+
+const FENCED_RESULT = "src/tools/kit/fenced-result.ts";
+
+/** A tool fences Book text only through fencedToolOk: one nonce, the same fence in both channels. */
+function fenceViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) =>
+    f.path.startsWith("src/tools/") && f.path !== FENCED_RESULT && /\buntrustedFence\s*\(/.test(stripComments(f.source))
+      ? [
+          `${f.path}: builds an Untrusted fence itself. Return fencedToolOk(this.nonces, { text, data, fenceData, facts }) from ${FENCED_RESULT}: it takes one nonce per result and fences the text and structuredContent with it.`,
+        ]
+      : [],
+  );
+}
+
 // ── groups inside layers (ADR-0022) ─────────────────────────────────────────────────
 
 /** The tools root holds only tools: what a tool imports is in kit/, what a module imports in pipeline/. */
@@ -404,6 +419,10 @@ describe("architecture", () => {
     expect(toolsRootViolations(files)).toEqual([]);
   });
 
+  it("a tool fences Book text only through fencedToolOk", () => {
+    expect(fenceViolations(files)).toEqual([]);
+  });
+
   it("a group's nested folder is imported only from inside the group", () => {
     expect(nestedFolderViolations(files)).toEqual([]);
   });
@@ -529,6 +548,15 @@ describe("architecture detectors", () => {
       `constructor(@Inject(CONTENT_SERVER) s: S) {}`,
     );
     expect(toolPortViolations([...ports, interceptor])).toEqual([]);
+  });
+
+  it("flags an Untrusted fence built in the tools layer outside fencedToolOk", () => {
+    const direct = `const fence = untrustedFence(this.nonces.nonce());`;
+    expect(fenceViolations([file("src/tools/x.tool.ts", direct)])).toEqual([expect.stringContaining("fencedToolOk")]);
+    expect(fenceViolations([file("src/tools/kit/other.ts", direct)])).toHaveLength(1);
+    expect(fenceViolations([file("src/tools/kit/fenced-result.ts", direct)])).toEqual([]);
+    expect(fenceViolations([file("src/domain/x.ts", direct)])).toEqual([]);
+    expect(fenceViolations([file("src/tools/x.tool.ts", `// never untrustedFence( here`)])).toEqual([]);
   });
 
   it("flags a helper file at the tools root but allows a *.tool.ts there and helpers in a group", () => {

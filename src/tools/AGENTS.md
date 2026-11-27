@@ -14,7 +14,8 @@ providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or
   ([ADR-0021](../../docs/adr/0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md)).
 - **Returns a `ToolResult`**, the SDK-free mirror in `kit/types.ts`, which the module passes
   through as a `CallToolResult`. Build it with `toolOk(text, data)`: a bare value becomes raw JSON
-  text.
+  text. A result that carries Book text is built with `fencedToolOk` (`kit/fenced-result.ts`), which
+  fences the text and every Book-text field of `structuredContent` with one fresh nonce (#117).
 - **Text carries everything.** Some clients drop `structuredContent`, so the text repeats every
   fact the model must act on.
 - **Hand the Server log its facts.** Pass `toolOk` and `toolError` a third argument with the

@@ -12,9 +12,9 @@ import { decodeReadCursor } from "../domain/reading/read-cursor.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
-import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk } from "./kit/fenced-result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 // The window appears twice (text and structuredContent), so 12,000 characters stays near the
@@ -104,10 +104,11 @@ export class ReadBookTool {
       const facts = { libraryId: failedLibraryId(window.error, cursorLibrary), bookIds };
       return toolError(window.error.code, describeError(window.error), facts);
     }
-    // A fresh nonce per result, so Book text cannot know the fence it sits in.
-    const fence = untrustedFence(this.nonces.nonce());
-    // structuredContent carries the same fenced block: some clients show the model only that channel.
-    const structured = { ...window.value, text: fence.wrap(window.value.text) };
-    return toolOk(formatBookWindow(window.value, fence), structured, { libraryId: window.value.libraryId, bookIds });
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatBookWindow(window.value, fence),
+      data: window.value,
+      fenceData: (data, wrap) => ({ ...data, text: wrap(data.text) }),
+      facts: { libraryId: window.value.libraryId, bookIds },
+    });
   }
 }
