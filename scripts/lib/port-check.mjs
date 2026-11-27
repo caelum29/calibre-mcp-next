@@ -141,8 +141,27 @@ function requote(raw) {
   return `"${body.replaceAll('"', String.raw`\"`)}"`;
 }
 
+// The lint rewrites "a\\b" as String.raw`a\b` (prefer-string-raw); both become the same "a\\b" token.
+function rawStringsAsLiterals(tokens) {
+  const out = [];
+  for (const token of tokens) {
+    const raw = out.slice(-3).map(({ value }) => value);
+    const isRaw = raw.join("") === "String.raw" && token.kind === "template" && !token.value.includes("${");
+    if (!isRaw) {
+      out.push(token);
+      continue;
+    }
+    const body = token.value
+      .slice(1, -1)
+      .replaceAll("\\", String.raw`\\`)
+      .replaceAll('"', String.raw`\"`);
+    out.splice(-3, 3, { ...token, kind: "string", value: `"${body}"` });
+  }
+  return out;
+}
+
 function normalized(tokens) {
-  return tokens
+  return rawStringsAsLiterals(tokens)
     .filter((token, j) => !(token.value === "," && CLOSERS.has(tokens[j + 1]?.value ?? "")))
     .map((token) => (token.kind === "string" ? requote(token.value) : token.value))
     .join(" ")
