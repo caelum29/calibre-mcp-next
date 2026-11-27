@@ -1,0 +1,21 @@
+test/domain/outline/book-outline-one-source.test.ts
+  s_0cb3f24ff66e7c::t_540338f9b21a90 67-69
+  s_0cb3f24ff66e7c::t_ea2514037f9e67 45-52
+  s_0cb3f24ff66e7c::t_9b93b7437af4f7 1-44,53-66,70-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7088dec62a4e45db8e81f7dddaa332e6159e734d",
+  "prompts": {},
+  "sessions": {
+    "s_0cb3f24ff66e7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf329e9a-2d70-47b3-9641-7ed454112bd3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
