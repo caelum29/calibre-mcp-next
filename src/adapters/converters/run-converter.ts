@@ -25,7 +25,6 @@ const MAX_STDERR = 64 * 1024;
 
 // The converters still running, so process.exit() can kill them: a detached group outlives us.
 const live = new Set<ChildProcess>();
-let exitBackstop = false;
 
 function killGroup(child: ChildProcess): void {
   try {
@@ -37,19 +36,17 @@ function killGroup(child: ChildProcess): void {
   }
 }
 
-// "exit" handlers must be synchronous, and process.kill is; registered once, at the first run.
-function track(child: ChildProcess): void {
-  live.add(child);
-  if (exitBackstop) return;
-  exitBackstop = true;
-  process.on("exit", () => {
-    for (const running of live) killGroup(running);
-  });
+/** SIGKILL every live converter group; the process "exit" handler, so it is synchronous. */
+export function killLiveConverters(): void {
+  for (const running of live) killGroup(running);
 }
+
+// once, when this module loads: process.exit() skips the Nest shutdown hooks
+process.on("exit", killLiveConverters);
 
 /** The pids of the converter runs still live. */
 export function liveConverterPids(): number[] {
-  return [...live].flatMap((child) => (child.pid === undefined ? [] : [child.pid]));
+  return [...live].flatMap((child) => child.pid ?? []);
 }
 
 /** Run `bin` with `args`; never rejects. */
@@ -72,14 +69,15 @@ export function runConverter(bin: string, args: readonly string[], limits: RunLi
     };
     const onAbort = (): void => stop({ kind: "aborted" });
     const child = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"], detached: process.platform !== "win32" });
-    track(child);
+    live.add(child);
     let stderr = "";
     child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", (chunk: string) => {
       stderr = (stderr + chunk).slice(-MAX_STDERR);
     });
     const timer = setTimeout(() => stop({ kind: "timeout" }), timeoutMs);
-    signal?.addEventListener("abort", onAbort, { once: true });
+    // settle removes the listener: a shared signal must not collect one per finished run
+    signal?.addEventListener("abort", onAbort);
     child.on("error", (error: NodeJS.ErrnoException) => {
       settle(error.code === "ENOENT" ? { kind: "missing" } : { kind: "exited", exitCode: null, stderr: error.message });
     });

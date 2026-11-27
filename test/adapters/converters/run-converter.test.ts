@@ -2,13 +2,14 @@
 // worker it started too) and settles at once as its own outcome; a run that ends leaves nothing
 // tracked; process.exit() with a run in flight leaves no converter behind. Real processes.
 import { spawn } from "node:child_process";
+import { getEventListeners } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createLocalOutlineSourceReader } from "../../../src/adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor } from "../../../src/adapters/converters/local-text-extractor.js";
-import { liveConverterPids, runConverter } from "../../../src/adapters/converters/run-converter.js";
+import { killLiveConverters, liveConverterPids, runConverter } from "../../../src/adapters/converters/run-converter.js";
 import { allGone, killStartedConverters, slowConverter } from "../../fakes/slow-converter.js";
 
 const ROOT = join(import.meta.dirname, "..", "..", "..");
@@ -58,6 +59,35 @@ describe.skipIf(process.platform === "win32")("a converter run that is stopped",
     writeFileSync(quick, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
     expect(await runConverter(quick, [], { timeoutMs: 60_000 })).toEqual({ kind: "exited", exitCode: 0, stderr: "" });
     expect(liveConverterPids()).toEqual([]);
+  });
+
+  it("drops its listener from a shared signal once the run ends", async () => {
+    const signal = new AbortController().signal;
+    const quick = join(root, "quick-shared");
+    writeFileSync(quick, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    await runConverter(quick, [], { timeoutMs: 60_000, signal });
+    await runConverter(quick, [], { timeoutMs: 60_000, signal });
+    expect(getEventListeners(signal, "abort")).toEqual([]);
+  });
+
+  it("registers one exit handler for all runs, which kills every live converter group", async () => {
+    const slow = slowConverter(join(root, "exit-handler"), "ebook-convert");
+    const quick = join(root, "quick-exit");
+    writeFileSync(quick, "#!/bin/sh\nexit 0\n", { mode: 0o755 });
+    await runConverter(quick, [], { timeoutMs: 60_000 });
+    const run = runConverter(slow.bin, [], { timeoutMs: 60_000 });
+    const pids = await slow.started();
+    expect(process.listeners("exit").filter((listener) => listener === killLiveConverters)).toHaveLength(1);
+    // what process.exit() runs; called here, so this test process stays alive
+    killLiveConverters();
+    expect(await run).toEqual({ kind: "exited", exitCode: null, stderr: "" });
+    expect(await allGone([pids.converter, pids.worker])).toBe(true);
+  });
+
+  it("tracks no pid for a converter that cannot start", async () => {
+    const run = runConverter(join(root, "not-installed"), [], { timeoutMs: 60_000 });
+    expect(liveConverterPids()).toEqual([]);
+    expect(await run).toEqual({ kind: "missing" });
   });
 
   it("leaves no converter alive when the server calls process.exit() during a run", { timeout: 30_000 }, async () => {
