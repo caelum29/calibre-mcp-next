@@ -1,0 +1,19 @@
+test/calibre-core-shutdown.test.ts
+  s_c4d396f1ba2442::t_578d28fde07145 1-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "019175c9452a58fdfe590aedbb386238886d53ff",
+  "prompts": {},
+  "sessions": {
+    "s_c4d396f1ba2442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baab510f-a10d-47aa-a693-4a0ee6636a5b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
