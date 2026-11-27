@@ -1,8 +1,5 @@
 # Agent skills
 
-Reached from the root `AGENTS.md`. Read it when refreshing a vendored skill or deciding which
-source to trust for Nest or `@nestjs/mcp`.
-
 Skills in `.claude/skills/` are vendored copies, except `nestjs-mcp`. A refresh of the vendored
 ones is its own PR:
 

@@ -86,8 +86,6 @@ describe("instructionFileProblems", () => {
   });
 });
 
-// Every instruction file an agent may load: the root AGENTS.md, each nested AGENTS.md / CLAUDE.md
-// pair, and the docs/agents/ pages the root points at.
 const SKIPPED_DIRS = new Set([
   "node_modules",
   ".git",
@@ -100,6 +98,8 @@ const SKIPPED_DIRS = new Set([
 ]);
 const LAYERS = ["src/domain", "src/app", "src/tools", "src/adapters", "test"];
 
+// Every instruction file an agent may load: the root AGENTS.md, each nested AGENTS.md / CLAUDE.md
+// pair, and the docs/agents/ pages the root points at.
 function instructionFiles(root: string, dir = ""): string[] {
   return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = dir === "" ? entry.name : `${dir}/${entry.name}`;

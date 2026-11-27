@@ -23,8 +23,8 @@ providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or
 - **Number, boolean, array and object parameters** use the helpers in `kit/coerce.ts`, never
   `z.coerce.boolean()`.
 - **Definitions follow ADR-0008 to ADR-0013**: one job and one result shape per tool, a
-  description on every parameter, all annotations explicit, write tools unlisted when the Write gate
-  is off, every fact the model needs in the text as well as `structuredContent`. Read them before
+  description on every parameter, all annotations explicit, and write tools unlisted when the Write
+  gate is off. Read them before
   adding a tool.
 
 ## Adding a tool

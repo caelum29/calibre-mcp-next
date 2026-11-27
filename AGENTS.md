@@ -85,14 +85,16 @@ Code, commits, issues and PRs are in English.
 
 Run `pnpm worktree:setup` first in a fresh worktree. Normal tests need no Calibre: they replay
 recorded responses and use fakes. Configuration is plain environment variables, `.env` for local
-runs; never commit a password. Worktree setup, hooks and the pre-commit check:
-[docs/agents/environment.md](docs/agents/environment.md).
+runs; never commit a password. Read
+[docs/agents/environment.md](docs/agents/environment.md) when a worktree, a hook or the pre-commit
+check surprises you, or a local run needs configuration.
 
 ## Agent skills
 
 Skills in `.claude/skills/` are vendored copies, refreshed in their own PR, never by hand-edit;
-`nestjs-mcp` is ours and edited in place. Sources and refresh commands:
-[docs/agents/skills.md](docs/agents/skills.md).
+`nestjs-mcp` is ours and edited in place. Read
+[docs/agents/skills.md](docs/agents/skills.md) before refreshing a skill or when a Nest skill
+disagrees with this file.
 
 ### Issue tracker
 

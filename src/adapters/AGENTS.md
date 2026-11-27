@@ -14,6 +14,3 @@ tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
   (HMAC key from `CALIBRE_MCP_SECRET`, else generated into the data directory with mode `0600`).
   Widget handles are stateless and signed
   ([ADR-0019](../../docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
-- **Content Server adapter tests replay recorded responses** from the Test library, committed under
-  `test/fixtures/content-server/`
-  ([ADR-0015](../../docs/adr/0015-content-server-tests-replay-recorded-responses.md)).

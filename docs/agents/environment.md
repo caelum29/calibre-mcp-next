@@ -1,8 +1,5 @@
 # Worktrees and the environment
 
-Reached from the root `AGENTS.md`. Read it when setting up a worktree, when a hook or the
-pre-commit check misbehaves, or when a local run needs configuration.
-
 - **Setup:** `pnpm worktree:setup` installs the locked dependencies when
   `node_modules/.pnpm/lock.yaml` is missing or differs from `pnpm-lock.yaml`, links the Test library
   and `.env` and prints what the machine has. The SessionStart hook runs it under the same condition,
@@ -11,8 +8,7 @@ pre-commit check misbehaves, or when a local run needs configuration.
 - **A worktree shares the git history and nothing else.** `node_modules` is its own. Gitignored
   files stay in the main checkout: the Test library (`assets/test-library/`) and `.env` are
   symlinked by the setup script.
-- **Converter binaries:** install poppler with `brew install poppler` for the `pdftotext` tests;
-  `ebook-convert` comes with Calibre.
+- **Converter binaries:** install poppler with `brew install poppler` for the `pdftotext` tests.
 - **Configuration is plain environment variables.** An MCP client passes them in its server config.
   For local runs copy `.env.example` to `.env` (gitignored): `pnpm dev`, `pnpm start` and
   `pnpm record:fixtures` load it through Node's `--env-file-if-exists`, and a variable already set
