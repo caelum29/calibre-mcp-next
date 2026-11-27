@@ -1,0 +1,25 @@
+test/hooks/guard-git.test.ts
+  s_ee0a7c726baa01::t_dcf0d0e991c958 1-51
+docs/agents/environment.md
+  s_ee0a7c726baa01::t_d498975fbcfcf4 17-19
+.claude/hooks/guard-git.mjs
+  s_ee0a7c726baa01::t_4089d002af0d50 30-44
+  s_ee0a7c726baa01::t_8b3ca560392905 6-8
+  s_ee0a7c726baa01::t_32dacb3f889c20 49-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b02de92bd98931059f3dad909baea524a7bbc15c",
+  "prompts": {},
+  "sessions": {
+    "s_ee0a7c726baa01": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "165664ff-ee96-4a63-b992-e6e9f3c79c1a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
