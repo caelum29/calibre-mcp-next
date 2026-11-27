@@ -65,17 +65,17 @@ export function formatBookPassages(found: BookPassages, fence: UntrustedFence): 
   return [summaryLine(found), LEGEND_AND_HINT, ...blocks, length, shownLine(found), lastLine(found)].join("\n");
 }
 
-const RESEARCH = "To go on, search again without a cursor.";
+const SEARCH_AGAIN = "To go on, search again without a cursor.";
 
 /** What the model reads when a Passage Cursor was refused: why, and how to get a good one. */
 export function describeInvalidPassageCursor(error: InvalidPassageCursor): string {
   switch (error.reason) {
     case "unreadable":
-      return `This cursor was not issued by calibre_search_in_book, or it was changed. Pass the cursor exactly as the last result gave it. ${RESEARCH}`;
+      return `This cursor was not issued by calibre_search_in_book, or it was changed. Pass the cursor exactly as the last result gave it. ${SEARCH_AGAIN}`;
     case "other_search":
-      return `This cursor continues another search: another Book, Format, Library, query or mode. Pass it with the same id, query and mode (and format and library, if any) it came from. ${RESEARCH}`;
+      return `This cursor continues another search: another Book, Format, Library, query or mode. Pass it with the same id, query and mode (and format and library, if any) it came from. ${SEARCH_AGAIN}`;
     case "text_changed":
-      return `The Book's text changed since this cursor was issued (the Book was converted again), so its Passages are no longer the same. ${RESEARCH}`;
+      return `The Book's text changed since this cursor was issued (the Book was converted again), so its Passages are no longer the same. ${SEARCH_AGAIN}`;
   }
 }
 

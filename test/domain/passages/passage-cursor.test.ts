@@ -10,6 +10,7 @@ import {
   type PassagePosition,
 } from "../../../src/domain/passages/passage-cursor.js";
 import { PASSAGE_MODES } from "../../../src/domain/passages/passages.js";
+import { fnv1a } from "../../../src/domain/kernel/checksum.js";
 import { encodeReadCursor } from "../../../src/domain/reading/read-cursor.js";
 
 const position: PassagePosition = {
@@ -86,13 +87,13 @@ describe("Passage Cursor", () => {
         fc.record({
           libraryId: fc.string({ unit: "grapheme" }),
           bookId: fc.nat(),
-          format: fc.string({ unit: "grapheme" }),
+          format: fc.string({ unit: "grapheme", minLength: 1 }),
           mode: fc.constantFrom(...PASSAGE_MODES),
           query: fc.string({ unit: "grapheme" }),
-          textLength: fc.nat(),
-          next: fc.nat(),
+          span: fc.nat({ max: 50_000_000 }).chain((n) => fc.tuple(fc.constant(n), fc.nat({ max: n }))),
         }),
-        (p) => {
+        ({ span: [textLength, next], ...rest }) => {
+          const p = { ...rest, textLength, next };
           expect(decodePassageCursor(encodePassageCursor(p))).toEqual(p);
         },
       ),
@@ -105,5 +106,30 @@ describe("Passage Cursor", () => {
         expect(() => decodePassageCursor(token)).not.toThrow();
       }),
     );
+  });
+
+  // Forged with the right checksum: only the field checks stand between such a token and a page.
+  const forged = (fields: Record<string, string | number>): string => {
+    const { l, b, f, m, q, n, i } = fields;
+    return b64({ v: 1, ...fields, c: fnv1a(JSON.stringify([l, b, f, m, q, n, i])) });
+  };
+  const good = { l: "My Books", b: 8, f: "epub", m: "literal", q: "pemberley", n: 700_000, i: 3 };
+
+  it("accepts a token forged with the right checksum and good fields, so the checks below are what refuse", () => {
+    expect(decodePassageCursor(forged(good))).toEqual(position);
+  });
+
+  it.each<[string, Record<string, string | number>]>([
+    ["a number as Library", { l: 7 }],
+    ["a number as Format", { f: 7 }],
+    ["an empty Format", { f: "" }],
+    ["a number as query", { q: 7 }],
+    ["an unknown mode", { m: "fuzzy" }],
+    ["a fractional Book id", { b: 1.5 }],
+    ["a negative text length", { n: -1 }],
+    ["a negative index", { i: -1 }],
+    ["an index past the text length", { i: 700_001 }],
+  ])("refuses a token forged with the right checksum and %s", (_, bad) => {
+    expect(decodePassageCursor(forged({ ...good, ...bad }))).toBeUndefined();
   });
 });

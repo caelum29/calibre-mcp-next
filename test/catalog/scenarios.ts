@@ -385,6 +385,14 @@ export const SCENARIOS: Scenario[] = [
     logged: BOOK_42,
   },
   {
+    title: "next page, Content Server down",
+    tool: "calibre_search_in_book",
+    args: { id: 42, query: "fluent python", cursor: passageCursor },
+    server: unreachable,
+    ports: bookTexts,
+    logged: BOOK_42,
+  },
+  {
     title: "cursor from another query",
     tool: "calibre_search_in_book",
     args: { id: 42, query: "python", cursor: passageCursor },

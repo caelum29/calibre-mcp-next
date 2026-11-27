@@ -117,6 +117,39 @@ describe("searchInBook pages", () => {
 // "x x x …": n matches of "x"
 const many = (n: number): string => "x ".repeat(n);
 
+describe("searchInBook pages, edges", () => {
+  it("accepts the cursor's Format named in another case", async () => {
+    const { search } = setup();
+    const first = page(await search({}));
+    expect((await search({ format: "EPUB", cursor: first.nextCursor ?? "" })).ok).toBe(true);
+  });
+
+  it("refuses a cursor whose index is just past the matches of a text of the same length", async () => {
+    const { texts, search } = setup();
+    const first = page(await search({}));
+    // three matches left, the cursor names the fourth
+    const three = SEVEN.replaceAll(/event(?= [3-6])/g, "evenx");
+    texts.setText({ libraryId: "My_Books", bookId: 1, format: "epub" }, three);
+    expect(await search({ cursor: first.nextCursor ?? "" })).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "text_changed" },
+    });
+  });
+
+  it("refuses a cursor once the Book no longer has its Format, even with a text of the same length", async () => {
+    const { search } = setup();
+    const first = page(await search({}));
+    const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
+    const texts = new FakeBookTextSource({ "My_Books/1": { txt: SEVEN } });
+    const ports = { server, texts, scanner: createVmRegexScanner() };
+    const request = { id: 1, query: "event", mode: "literal" as const, limit: 3, cursor: first.nextCursor ?? "" };
+    expect(await searchInBook(ports, request)).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "text_changed" },
+    });
+  });
+});
+
 describe("searchInBook totalCapped", () => {
   it.each<[string, SearchInBookRequest["mode"], string]>([
     ["literal", "literal", "x"],

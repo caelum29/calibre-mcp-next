@@ -56,7 +56,10 @@ const isMode = (value: unknown): value is PassageMode => PASSAGE_MODES.some((mod
 function positionOf(value: unknown): PassagePosition | undefined {
   if (!isRecord(value) || value["v"] !== VERSION) return undefined;
   const { l, b, f, m, q, n, i } = value;
-  if (typeof l !== "string" || typeof f !== "string" || typeof q !== "string" || !isMode(m)) return undefined;
-  if (!isCount(b) || !isCount(n) || !isCount(i)) return undefined;
+  if (typeof l !== "string" || typeof f !== "string" || f === "" || typeof q !== "string" || !isMode(m)) {
+    return undefined;
+  }
+  // Matches do not overlap and are never empty, so there are no more of them than characters.
+  if (!isCount(b) || !isCount(n) || !isCount(i) || i > n) return undefined;
   return { libraryId: l, bookId: b, format: f, mode: m, query: q, textLength: n, next: i };
 }

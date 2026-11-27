@@ -78,9 +78,7 @@ export async function searchInBook(
   if (!library.ok) return library;
   // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
   if (position && position.libraryId !== library.value) return refuse("other_search");
-  const search = { libraryId: library.value, request, regex: safeRegex?.value, position };
-  const found = await passagesIn(ports, search);
-  return found.ok || found.error.code === "invalid_cursor" ? found : inLibrary(library.value, found);
+  return passagesIn(ports, { libraryId: library.value, request, regex: safeRegex?.value, position });
 }
 
 /** One search inside a Book: the Library already chosen, the request, its regex and cursor if any. */
@@ -91,30 +89,39 @@ interface InBookSearch {
   position: PassagePosition | undefined;
 }
 
-/** The page of Passages of the Book text that match, in the Library already chosen. */
+/**
+ * The page of Passages of the Book text that match, in the Library already chosen. Its failures
+ * carry that Library's ID; a refused Cursor does not (#120).
+ */
 async function passagesIn(
   ports: SearchInBookPorts,
   search: InBookSearch,
-): Promise<Result<BookPassages, PassagesError | InvalidPassageCursor>> {
+): Promise<Result<BookPassages, InLibrary<PassagesError> | InvalidPassageCursor>> {
   const { libraryId, request, regex, position } = search;
   const format = position?.format ?? request.format;
-  const book = await ports.texts.bookText({ libraryId, bookId: request.id, format, signal: request.signal });
+  const book = inLibrary(
+    libraryId,
+    await ports.texts.bookText({ libraryId, bookId: request.id, format, signal: request.signal }),
+  );
   if (!book.ok) return book;
   const { text } = book.value;
   // A re-converted Book has another text: the cursor's index would name another Passage in it.
   if (position && (book.value.format !== position.format || text.length !== position.textLength)) {
     return refuse("text_changed");
   }
-  const found = regex ? ports.scanner.scan(regex, text, MAX_MATCHES) : textMatches(text, request);
+  const scan: Result<RegexScan, InvalidPattern | PatternTimeout> = regex
+    ? ports.scanner.scan(regex, text, MAX_MATCHES)
+    : textMatches(text, request);
+  const found = inLibrary(libraryId, scan);
   if (!found.ok) return found;
-  const { matches, more } = found.value;
+  const { matches, more: capped } = found.value;
   // Every issued cursor names a match: none there means the text is not the one it was issued for.
   if (position && position.next >= matches.length) return refuse("text_changed");
-  return ok(pageOf(search, { text, format: book.value.format, matches, capped: more }));
+  return ok(pageOf(search, { text, format: book.value.format, matches, capped }));
 }
 
 /** What a search found in one Book text: the text, its Format, its matches, and whether they were capped. */
-interface Found {
+interface BookMatches {
   text: string;
   format: string;
   matches: TextMatch[];
@@ -122,13 +129,21 @@ interface Found {
 }
 
 /** The page the request names out of everything found, and the Cursor that continues it. */
-function pageOf({ libraryId, request, position }: InBookSearch, found: Found): BookPassages {
+function pageOf({ libraryId, request, position }: InBookSearch, found: BookMatches): BookPassages {
   const { text, format, matches } = found;
   const start = position?.next ?? 0;
   const shown = matches.slice(start, start + request.limit);
   const next = start + shown.length;
   const { query, mode } = request;
-  const more: PassagePosition = { libraryId, bookId: request.id, format, mode, query, textLength: text.length, next };
+  const nextPosition: PassagePosition = {
+    libraryId,
+    bookId: request.id,
+    format,
+    mode,
+    query,
+    textLength: text.length,
+    next,
+  };
   return {
     libraryId,
     bookId: request.id,
@@ -140,7 +155,7 @@ function pageOf({ libraryId, request, position }: InBookSearch, found: Found): B
     totalChars: text.length,
     first: shown.length === 0 ? 0 : start + 1,
     passages: shown.map((m) => passageAt(text, m)),
-    nextCursor: next < matches.length ? encodePassageCursor(more) : null,
+    nextCursor: next < matches.length ? encodePassageCursor(nextPosition) : null,
     hint: matches.length === 0 ? NO_MATCH_HINT : null,
   };
 }
