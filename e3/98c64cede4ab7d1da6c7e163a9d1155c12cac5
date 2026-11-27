@@ -1,0 +1,568 @@
+test/adapters/converters/converter-edges.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-40
+test/domain/outline/markup-tags.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-40
+test/app/book-outline.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 7-8
+src/adapters/log/log-file.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-142
+src/domain/library/library-listing.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-40
+src/domain/outline/chapters.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-351
+test/adapters/runtime/node-runtime.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-12
+test/adapters/storage/file-text-cache-housekeeping.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-8,10-78
+  s_ec3de296aa433f::t_c5abb85289296c 9
+test/domain/outline/structure/front-matter-625.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-165
+src/app/search-full-text.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-14
+src/domain/diagnosis/protocol-era.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-4
+test/domain/book-text/normalise/normalise.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-140
+test/fakes/fake-book-text-source.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-6
+test/tools/get-book-outline.tool.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 6-9
+test/domain/library/library-choice.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-41
+test/domain/passages/safe-regex.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-54
+src/app/ports/content-server.ts
+  s_ec3de296aa433f::t_7a981dbaa5bb34 1-72
+src/tools/kit/result.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-13
+src/domain/outline/structure/matter-kind.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-210
+src/adapters/content-server/http-auth.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-89
+src/tools/kit/types.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-17
+test/fakes/fake-nonce-source.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 2
+src/app/ports/log.ts
+  s_ec3de296aa433f::t_7a981dbaa5bb34 1-35
+test/adapters/runtime/crypto-nonce.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-12
+src/domain/outline/pdf-outline.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-269
+test/tools/search-full-text.tool.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 6-8
+src/calibre-core.module.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-15,18-24
+src/adapters/converters/zip-entries.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-72
+test/architecture.test.ts
+  s_ec3de296aa433f::t_13ba1dba26e983 120-122
+  s_ec3de296aa433f::t_ae63745451c8f9 447,535,537
+  s_ec3de296aa433f::t_484abcae32dd56 222,224-225,227
+  s_ec3de296aa433f::t_e53af7d0f61e00 66,71,82,125,129,132,135,167,343,349,420,439-440,445,456-457,474,478,527-528,530,616,623
+  s_ec3de296aa433f::t_e7334cd94553a9 510-513
+  s_ec3de296aa433f::t_cbdea38e13e334 402-409
+  s_ec3de296aa433f::t_f1a134300ebac3 515-517,520,531
+  s_ec3de296aa433f::t_fbd6e375b8eadf 429
+  s_ec3de296aa433f::t_923514397c4c09 226,529
+src/domain/outline/structure/sections.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-238
+test/domain/outline/epub-package-review.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-15
+src/adapters/converters/run-converter.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-50
+test/catalog/secrets.test.ts
+  s_ec3de296aa433f::t_ae573b1b61e8e5 11-12
+  s_ec3de296aa433f::t_ecd016a999a98c 9-10,13
+src/domain/passages/user-regex.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-46
+test/fakes/builders.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-7
+src/app/book-text.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-12
+test/scripts/port-check.test.ts
+  s_ec3de296aa433f::t_ae63745451c8f9 55
+test/domain/full-text/fts-highlight-overmatch.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-60
+test/adapters/storage/data-dir.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-46
+src/domain/passages/safe-regex.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-77
+test/tools/cs-retry-join.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-6
+test/domain/book-text/normalise/numero-655.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-17
+src/tools/read-book.tool.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 7,9-17
+test/ci-converters.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4
+test/domain/book/found-books.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-76
+src/domain/kernel/json.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-4
+test/contracts/text-cache.contract.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5
+test/adapters/runtime/env-settings.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-77
+test/app/book-text-lookup.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-6
+test/domain/diagnosis/log-record.property.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-29
+src/domain/book-text/untrusted-fence.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-37
+README.md
+  s_ec3de296aa433f::t_ae63745451c8f9 12
+test/domain/book-text/normalise/epub-artefacts-560.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-87
+src/adapters/converters/local-text-extractor.ts
+  s_ec3de296aa433f::t_c5abb85289296c 7
+  s_ec3de296aa433f::t_95d741573d63fb 8-12
+  s_ec3de296aa433f::t_ecd016a999a98c 1-6,13-123
+src/domain/book-text/page-offsets.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-10
+src/tools/find-books.tool.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-13
+src/tools/pipeline/registry-tool-schemas.ts
+  s_ec3de296aa433f::t_c5abb85289296c 5
+  s_ec3de296aa433f::t_ecd016a999a98c 1-4,6-24
+.claude/skills/nestjs-mcp/SKILL.md
+  s_ec3de296aa433f::t_ae63745451c8f9 17,54,76,135,137,163
+src/domain/book/book.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-44
+test/domain/outline/epub-package.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-38
+src/domain/diagnosis/status.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-77
+src/app/ports/converters.ts
+  s_ec3de296aa433f::t_7a981dbaa5bb34 1-38
+src/domain/outline/structure/front-matter.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-189
+test/app/search-full-text.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4
+test/domain/book-text/normalise/soft-hyphen-join.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-17
+test/domain/full-text/fts-highlight-stemmer.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-73
+test/domain/reading/read-cursor.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-80
+src/adapters/runtime/crypto-nonce.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-3,5-9
+  s_ec3de296aa433f::t_c5abb85289296c 4
+test/adapters/content-server/content-server.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-2,4-525
+  s_ec3de296aa433f::t_c5abb85289296c 3
+src/app/ports/book-text.ts
+  s_ec3de296aa433f::t_7a981dbaa5bb34 1-35
+test/app/status.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 3-4
+test/domain/diagnosis/recent-errors.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-111
+test/domain/outline/structure/matter-kind-605.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-217
+src/app/find-books.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-9
+src/domain/kernel/base64url.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-15
+test/tools/pipeline/internal-error.filter.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-60
+src/tools/pipeline/internal-error.filter.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-19
+src/tools/kit/coerce.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-67
+test/domain/content-server/content-server-error.test.ts
+  s_ec3de296aa433f::t_95d741573d63fb 2-5
+  s_ec3de296aa433f::t_ecd016a999a98c 1,6-35
+test/domain/outline/epub-toc.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-321
+test/tools/read-book.tool.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 6-7
+src/adapters/runtime/env-settings.ts
+  s_ec3de296aa433f::t_c5abb85289296c 3
+  s_ec3de296aa433f::t_ecd016a999a98c 1-2,4-54
+test/adapters/log/jsonl-log.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-200
+test/app/book-text-converters.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 6
+src/tools/search-in-book.tool.ts
+  s_ec3de296aa433f::t_95d741573d63fb 10-14
+  s_ec3de296aa433f::t_ecd016a999a98c 7,9,15-22
+test/domain/outline/structure/matter-kind-722.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-53
+test/domain/full-text/fts-highlight-language.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-35
+test/domain/full-text/fts-highlight-review.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-61
+src/domain/book-text/normalise/epub-artefacts.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-194
+test/adapters/content-server/content-server.retry-log.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-5,7-89
+  s_ec3de296aa433f::t_c5abb85289296c 6
+test/app/book-text.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-8
+test/domain/full-text/fts-highlight-review2.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-30
+test/catalog/catalog.property.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 10
+src/domain/outline/epub-package.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-54
+src/adapters/log/wire-tap.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-72
+test/readme-tools.test.ts
+  s_ec3de296aa433f::t_ae63745451c8f9 59
+test/fakes/fake-content-server.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 2
+test/fakes/fake-outline-sources.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 3-4
+test/contracts/sdk-rejections.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-9
+test/domain/outline/structure/sections-695.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-249
+test/domain/book-text/normalise/pdftotext-fixed-point.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-19
+src/domain/outline/markup-tags.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-115
+test/domain/diagnosis/wire-frames.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-172
+test/adapters/storage/file-text-cache-format.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-7,9-34
+  s_ec3de296aa433f::t_c5abb85289296c 8
+test/domain/outline/structure/matter-kind-contents-605.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-90
+src/app/search-in-book.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 6-13
+test/domain/outline/structure/sections-review-695.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-49
+src/tools/status.tool.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-10
+  s_ec3de296aa433f::t_ae63745451c8f9 30
+test/tools/status.recent-errors.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 10
+test/domain/book-text/extraction-error-describe.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-33
+src/domain/kernel/one-line.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-4
+test/fakes/fake-text-extractor.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-6
+test/domain/content-server/calibre-version.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-54
+test/adapters/converters/local-text-extractor.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-113
+test/domain/book/search-cursor.property.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-33
+GLOSSARY.md
+  s_ec3de296aa433f::t_ae63745451c8f9 209
+src/adapters/converters/local-outline-sources.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-6,8-109
+  s_ec3de296aa433f::t_c5abb85289296c 7
+test/app/list-libraries.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4
+test/domain/outline/structure/chapter-numbers-coverage.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-55
+src/domain/library/library-choice.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-31
+src/adapters/content-server/book-json.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-104
+test/contracts/text-cache-limits.contract.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4
+test/calibre-core-module.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-8
+test/domain/book-text/page-offsets.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-12
+test/tools/wire-tap.seam.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8
+src/domain/book/book-details.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-125
+test/domain/book-text/extraction-error.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-72
+src/tools/pipeline/tool-call.interceptor.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-7,15-78
+  s_ec3de296aa433f::t_95d741573d63fb 9-14
+  s_ec3de296aa433f::t_c5abb85289296c 8
+test/domain/outline/structure/front-matter-625-chapter-like.test.ts
+  s_ec3de296aa433f::t_c9590265e49657 53,58,60
+  s_ec3de296aa433f::t_ecd016a999a98c 1-52,54-57,61-67
+  s_ec3de296aa433f::t_5f4836c99fbafe 59
+test/domain/full-text/fts-highlight.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-86
+test/domain/book-text/untrusted-fence.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-70
+test/domain/full-text/fts-highlight-colon-in-word.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-18
+test/domain/book-text/normalise/normalise-epub-once.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-21
+test/tools/search-in-book.tool.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 6-9
+test/adapters/log/wire-tap.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-117
+test/domain/book-text/normalise/epub-empty-heading-560.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-17
+src/app/status.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-10
+src/domain/book-text/normalise.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-111
+src/app/read-book.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-10
+src/domain/diagnosis/tool-call.ts
+  s_ec3de296aa433f::t_ae63745451c8f9 72
+  s_ec3de296aa433f::t_ecd016a999a98c 1-71,73-193
+src/domain/passages/passages.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-117
+test/domain/kernel/result.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-13
+test/domain/outline/book-outline-limits.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-56
+src/domain/book/found-books.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-85
+test/app/read-book.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5
+test/data-dir-guard.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 6
+src/domain/book/search.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-13
+test/domain/outline/pdf-outline-coverage.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-80
+test/catalog/channel-parity.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-10
+test/domain/reading/content-chunk.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-154
+test/fakes/fake-server-log.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-5,12,19
+  s_ec3de296aa433f::t_95d741573d63fb 13-18
+test/tools/kit/enum-params.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-31
+AGENTS.md
+  s_ec3de296aa433f::t_ae63745451c8f9 47,56,61,66,80
+  s_ec3de296aa433f::t_a6697dc927028a 11-21,31-34
+test/domain/passages/passages.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-89
+src/domain/outline/book-outline.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-124
+src/domain/book-text/extraction-error.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-107
+src/domain/full-text/full-text-matches.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-18
+test/fakes/fake-content-server.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-10
+test/domain/book-text/normalise/soft-hyphen-inside-break.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-17
+test/adapters/matching/vm-regex-scanner.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-34
+src/app/ports/matching.ts
+  s_ec3de296aa433f::t_7a981dbaa5bb34 1-31
+test/adapters/content-server/fts-json.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-47
+test/catalog/read-only.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 7
+src/domain/passages/book-passages.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-62
+src/domain/book/book-ref.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-20
+src/adapters/runtime/node-runtime.ts
+  s_ec3de296aa433f::t_2dc8c9c6fe2b9d 10
+  s_ec3de296aa433f::t_ecd016a999a98c 1-2,4-9,11-12,14-33
+  s_ec3de296aa433f::t_c5abb85289296c 3
+  s_ec3de296aa433f::t_ab48fb32da4d67 13
+src/domain/book-text/offset-map.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-185
+src/domain/outline/structure/chapter-numbers.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-126
+src/domain/kernel/result.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-12
+src/domain/library/library.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-20
+test/domain/content-server/content-server-retry.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-16
+test/domain/outline/structure/matter-kind-numbered-605.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-60
+test/contracts/server-log.contract.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-6
+test/domain/outline/chapters-coverage.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-62
+src/domain/diagnosis/recent-errors.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-79
+test/adapters/storage/file-text-cache.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-7,9-65
+  s_ec3de296aa433f::t_c5abb85289296c 8
+src/read.module.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 7-12,19
+test/adapters/converters/local-outline-sources.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-114
+test/fakes/in-memory-text-cache.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-5
+src/domain/diagnosis/wire-frames.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-169
+test/domain/outline/book-outline.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-71
+test/domain/outline/pdf-outline.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-260
+oxlint.config.ts
+  s_ec3de296aa433f::t_ae63745451c8f9 11
+src/adapters/content-server/content-server.ts
+  s_ec3de296aa433f::t_c5abb85289296c 9-10
+  s_ec3de296aa433f::t_ecd016a999a98c 1-8,11-349
+src/domain/full-text/fts-highlight.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-241
+src/tools/kit/enum-params.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-26
+src/adapters/storage/data-dir.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-4,6-29
+  s_ec3de296aa433f::t_c5abb85289296c 5
+src/domain/full-text/full-text-hits.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-104
+src/adapters/matching/snowball-stemmers.d.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-9
+src/domain/content-server/calibre-version.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-38
+src/app/list-libraries.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-7
+src/domain/outline/structure/front-matter-titles.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-154
+src/domain/reading/read-cursor.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-64
+test/domain/full-text/fts-highlight-edges.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-30
+test/adapters/converters/local-text-extractor-format.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-40
+src/domain/outline/epub-toc.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-390
+test/domain/diagnosis/log-record.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-123
+src/tools/search-full-text.tool.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 7,9-15
+src/adapters/content-server/fts-json.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-57
+src/app/ports/runtime.ts
+  s_ec3de296aa433f::t_7a981dbaa5bb34 1-33
+test/domain/full-text/fts-highlight-column-terms.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-16
+test/catalog/scenarios.ts
+  s_ec3de296aa433f::t_ae573b1b61e8e5 6
+  s_ec3de296aa433f::t_ecd016a999a98c 4-5,7
+test/domain/book-text/extract-format.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-52
+src/adapters/log/jsonl-log.ts
+  s_ec3de296aa433f::t_95d741573d63fb 23-28
+  s_ec3de296aa433f::t_ecd016a999a98c 1-9,11-22,29-247
+  s_ec3de296aa433f::t_c5abb85289296c 10
+src/domain/book/search-cursor.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-38
+src/domain/content-server/content-server-error.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-41
+test/domain/outline/chapters.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-226
+src/adapters/matching/snowball-stemmer.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-4,6-24
+  s_ec3de296aa433f::t_c5abb85289296c 5
+test/domain/outline/structure/front-matter-titles.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-54,56,59-63,65-66
+  s_ec3de296aa433f::t_c9590265e49657 55,57,64
+  s_ec3de296aa433f::t_5f4836c99fbafe 58
+src/domain/reading/content-chunk.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-83
+test/catalog/input-coercion.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-9
+test/tools/pipeline/tool-call.interceptor.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-241
+test/domain/reading/content-chunk-surrogates.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-51
+test/app/book-outline-converters.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-7
+src/domain/content-server/content-server-retry.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-36
+src/domain/diagnosis/log-record.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-135
+test/domain/outline/structure/sections-coverage.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-137
+test/domain/passages/user-regex.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-33
+src/domain/kernel/error-codes.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-46
+test/adapters/content-server/http-auth.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-75
+src/app.module.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 7-10,13-15
+test/domain/diagnosis/tool-call.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-123
+test/domain/outline/structure/front-matter.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-207
+src/tools/get-book.tool.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-13
+test/adapters/content-server/content-server.contract.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-20
+src/adapters/converters/find-binary.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-21
+src/adapters/storage/file-text-cache.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-7,9-141
+  s_ec3de296aa433f::t_c5abb85289296c 8
+src/domain/book-text/normalise/rules.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-78
+src/main.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8
+src/tools/get-book-outline.tool.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-17
+test/contracts/content-server.contract.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5
+test/adapters/converters/zip-entries.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-47
+test/domain/book-text/normalise/normalise.property.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-79
+test/adapters/log/log-file.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-190
+test/app/book-outline-failures.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5
+src/domain/book-text/extract-format.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-47
+src/app/ports/storage.ts
+  s_ec3de296aa433f::t_7a981dbaa5bb34 1-44
+test/domain/book-text/normalise/edges.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-20
+test/fixtures/books/variants.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4
+src/app/get-book.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 3-8
+test/tools/kit/coerce.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-102
+test/domain/outline/epub-toc-coverage.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-163
+test/domain/diagnosis/tool-call.ported.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-71
+test/app/search-in-book.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4
+src/tools/pipeline/registry.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-22
+test/domain/outline/structure/front-matter-coverage.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-100
+src/tools/list-libraries.tool.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 8-11
+src/adapters/matching/vm-regex-scanner.ts
+  s_ec3de296aa433f::t_c5abb85289296c 5
+  s_ec3de296aa433f::t_ecd016a999a98c 1-4,6-61
+test/domain/outline/markup-dos.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-47
+test/domain/book-text/normalise/epub-review-560.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-65
+src/domain/reading/book-window.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 1-71
+test/tools/find-books.tool.test.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 5-6
+src/app/book-outline.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 4-10
+test/helpers.ts
+  s_ec3de296aa433f::t_ecd016a999a98c 7,9-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e398c64cede4ab7d1da6c7e163a9d1155c12cac5",
+  "prompts": {},
+  "sessions": {
+    "s_ec3de296aa433f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35ce55b2-85d8-4148-bc41-49e5184d5870",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
