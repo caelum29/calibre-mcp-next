@@ -13,7 +13,7 @@ import { describeExtractionError, isExtractionError } from "../domain/book-text/
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
 import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { toolError, toolOk } from "./kit/result.js";
+import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 // Deeper levels are sub-sub-sections few readers navigate by; the section cap below keeps even a
@@ -98,12 +98,16 @@ export class GetBookOutlineTool {
   })
   async getBookOutline(input: z.infer<typeof getBookOutlineInput>): Promise<ToolResult> {
     const outline = await this.run(input);
-    if (!outline.ok) return toolError(outline.error.code, describeError(outline.error));
+    const bookIds = [input.id];
+    if (!outline.ok) {
+      const facts = { libraryId: failedLibraryId(outline.error), bookIds };
+      return toolError(outline.error.code, describeError(outline.error), facts);
+    }
     const view = limitOutline(outline.value, { maxLevel: input.maxLevel, maxSections: MAX_SECTIONS });
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
     const fence = untrustedFence(this.nonces.nonce());
     // structuredContent fences each title too: some clients show the model only that channel.
     const sections = view.sections.map((s) => ({ ...s, title: fence.wrap(s.title) }));
-    return toolOk(formatOutline(view, fence), { ...view, sections });
+    return toolOk(formatOutline(view, fence), { ...view, sections }, { libraryId: view.libraryId, bookIds });
   }
 }

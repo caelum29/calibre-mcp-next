@@ -8,12 +8,13 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
 import { describeBookNotFound } from "../domain/book/book-details.js";
 import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/reading/book-window.js";
+import { decodeReadCursor } from "../domain/reading/read-cursor.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
 import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { toolError, toolOk } from "./kit/result.js";
+import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 // The window appears twice (text and structuredContent), so 12,000 characters stays near the
@@ -96,10 +97,17 @@ export class ReadBookTool {
   })
   async readBook(input: z.infer<typeof readBookInput>): Promise<ToolResult> {
     const window = await this.run(input);
-    if (!window.ok) return toolError(window.error.code, describeError(window.error));
+    const bookIds = [input.id];
+    if (!window.ok) {
+      // A call that reads on names its Library through its Cursor even when the call fails.
+      const cursorLibrary = input.cursor === undefined ? undefined : decodeReadCursor(input.cursor)?.libraryId;
+      const facts = { libraryId: failedLibraryId(window.error, cursorLibrary), bookIds };
+      return toolError(window.error.code, describeError(window.error), facts);
+    }
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
     const fence = untrustedFence(this.nonces.nonce());
     // structuredContent carries the same fenced block: some clients show the model only that channel.
-    return toolOk(formatBookWindow(window.value, fence), { ...window.value, text: fence.wrap(window.value.text) });
+    const structured = { ...window.value, text: fence.wrap(window.value.text) };
+    return toolOk(formatBookWindow(window.value, fence), structured, { libraryId: window.value.libraryId, bookIds });
   }
 }

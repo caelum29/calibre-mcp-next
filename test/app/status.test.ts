@@ -132,7 +132,7 @@ describe("status use-case, Server log", () => {
       logFile: "/data/logs/calibre-mcp-2026-11-26.jsonl",
     });
     await log.withCall("calibre_find_books", async () =>
-      log.toolCallEnded({ durationMs: 3, isError: true, errorCode: "unreachable", args: { library: "Main_Books" } }),
+      log.toolCallEnded({ durationMs: 3, isError: true, errorCode: "unreachable", libraryId: "Main_Books" }),
     );
     log.contentServerRetry({ attempt: 1, retryable: true, path: "/ajax/library-info" });
     const server = new FakeContentServer({ info: { libraries: [main], defaultLibraryId: main.id } });

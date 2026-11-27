@@ -12,6 +12,7 @@ import {
   summarizeResult,
   type ToolCallRecord,
 } from "../../domain/diagnosis/tool-call.js";
+import { outcomeOf } from "../kit/result.js";
 import type { ToolResult } from "../kit/types.js";
 
 // The 2026-07-28 envelope key that names the client; a legacy request has no envelope.
@@ -43,7 +44,9 @@ export class ToolCallInterceptor implements NestInterceptor<ToolResult, ToolResu
     const durationMs = (): number => Math.round(performance.now() - started);
     try {
       const result = await lastValueFrom(next.handle());
-      this.log.toolCallEnded(closingRecord(base, { durationMs: durationMs(), ...summarizeResult(result) }));
+      // The error code, Library and Books come from the tool's own builder, never from the text.
+      const summary = summarizeResult(result, outcomeOf(result));
+      this.log.toolCallEnded(closingRecord(base, { durationMs: durationMs(), ...summary }));
       return result;
     } catch (error) {
       const stack = error instanceof Error && error.stack !== undefined ? error.stack : String(error);

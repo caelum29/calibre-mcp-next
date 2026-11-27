@@ -63,22 +63,33 @@ function summarizeValue(v: JsonValue, keep: boolean): JsonValue {
   return v;
 }
 
-/** What a tool's return value tells the line: its sizes, whether it failed and why, and which Library and Books. */
-export function summarizeResult(result: unknown): ResultSummary {
+/**
+ * What a tool hands the line about its call, out of band (never on the wire): the error code it
+ * failed with, the Library ID it resolved and the Book ids it acted on.
+ */
+export interface ToolOutcome {
+  errorCode?: ErrorCode;
+  libraryId?: string;
+  bookIds?: readonly number[];
+}
+
+/**
+ * What a tool's return value tells the line: its sizes and whether it failed, measured on the result;
+ * the error code, Library and Books, as its tool's `outcome` states them (nothing is guessed from text
+ * or shape).
+ */
+export function summarizeResult(result: unknown, outcome: ToolOutcome = {}): ResultSummary {
   const content = isFields(result) ? result["content"] : undefined;
   if (!isFields(result) || !Array.isArray(content)) return { isError: false };
   const texts = content.flatMap((b) => (isFields(b) && typeof b["text"] === "string" ? [b["text"]] : []));
   const out: ResultSummary = { isError: result["isError"] === true };
-  // Error results carry their code only in the text: `[code] message` (src/tools/kit/result.ts).
-  if (out.isError) {
-    const text = texts[0] ?? "";
-    const code = ERROR_PREFIX.exec(text)?.[1];
-    if (code !== undefined) out.errorCode = code;
-    out.error = capString(text, ERROR_TEXT_MAX);
-  }
+  if (outcome.errorCode !== undefined) out.errorCode = outcome.errorCode;
+  if (out.isError) out.error = capString(texts[0] ?? "", ERROR_TEXT_MAX);
   out.textChars = texts.reduce((n, t) => n + t.length, 0);
   const sc = result["structuredContent"];
-  if (isFields(sc)) addStructured(out, sc);
+  if (isFields(sc)) addStructuredSize(out, sc);
+  if (outcome.libraryId !== undefined) out.libraryId = outcome.libraryId;
+  if (outcome.bookIds !== undefined && outcome.bookIds.length > 0) out.bookIds = [...outcome.bookIds];
   return out;
 }
 
@@ -88,25 +99,13 @@ export type ResultSummary = Pick<
   "isError" | "errorCode" | "error" | "textChars" | "structuredChars" | "libraryId" | "bookIds"
 >;
 
-const ERROR_PREFIX = /^\[([a-z_]+)\] /;
-
-function addStructured(out: ResultSummary, sc: Fields): void {
+function addStructuredSize(out: ResultSummary, sc: Fields): void {
   // A bigint or a cycle cannot be measured: logging never changes the call's result.
   try {
     out.structuredChars = JSON.stringify(sc).length;
   } catch {
     // leave the size out
   }
-  if (typeof sc["libraryId"] === "string") out.libraryId = sc["libraryId"];
-  const ids = bookIdsOf(sc);
-  if (ids.length > 0) out.bookIds = ids;
-}
-
-// Book ids, never titles: a single Book (`book.id`) or a page of them (`books[].id`).
-function bookIdsOf(sc: Fields): number[] {
-  const list = sc["books"];
-  const books = Array.isArray(list) ? list : [sc["book"]];
-  return books.flatMap((b) => (isFields(b) && typeof b["id"] === "number" ? [b["id"]] : []));
 }
 
 // Server faults are logged at error, so they reach Recent errors; the model fixes the others itself.

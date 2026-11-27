@@ -68,22 +68,36 @@ describe("calibre_status, Recent errors", () => {
     server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
     const client = await connect({ server });
     for (const query of ["a", "b"]) {
-      await client.callTool({ name: "calibre_find_books", arguments: { query, library: "My_Books" } });
+      await client.callTool({ name: "calibre_find_books", arguments: { query } });
     }
     const { text, serverLog } = await status(client);
     expect(serverLog).toMatchObject({
       recentErrors: [
-        {
-          tool: "calibre_find_books",
-          errorCode: "unreachable",
-          libraryId: "My_Books",
-          count: 2,
-          firstAt: TS,
-          lastAt: TS,
-        },
+        { tool: "calibre_find_books", errorCode: "unreachable", libraryId: null, count: 2, firstAt: TS, lastAt: TS },
       ],
     });
-    expect(text).toContain(`- calibre_find_books · unreachable · My_Books · count 2, first ${TS}, last ${TS}`);
+    expect(text).toContain(`- calibre_find_books · unreachable · no Library · count 2, first ${TS}, last ${TS}`);
+  });
+
+  it("records no Library for a fault before the Library was resolved, whatever the call named (#120)", async () => {
+    const server = shelf();
+    server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    const client = await connect({ server });
+    await client.callTool({ name: "calibre_find_books", arguments: { library: "My Books" } });
+    expect((await status(client)).serverLog).toMatchObject({
+      recentErrors: [{ tool: "calibre_find_books", errorCode: "unreachable", libraryId: null, count: 1 }],
+    });
+  });
+
+  it("puts one Library's faults in one group, named by display name or by Library ID (#120)", async () => {
+    // Full-text search is off in My_Books: a Server fault whose error carries the resolved Library ID.
+    const client = await connect({ server: shelf() });
+    for (const library of ["My Books", "My_Books"]) {
+      await client.callTool({ name: "calibre_search_full_text", arguments: { query: "dune", library } });
+    }
+    expect((await status(client)).serverLog).toMatchObject({
+      recentErrors: [{ tool: "calibre_search_full_text", errorCode: "fts_disabled", libraryId: "My_Books", count: 2 }],
+    });
   });
 
   it("says No server errors since start, with the pid and uptime, after a normal call", async () => {

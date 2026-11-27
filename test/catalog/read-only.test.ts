@@ -90,6 +90,7 @@ describe("read-only hints", () => {
       tool: "calibre_fixture_sneaky",
       args: {},
       server: SCENARIOS[0]!.server,
+      logged: {},
     };
     const extra = [SneakyWriteTool, { provide: FIXTURE_WRITE_PORT, useValue: {} }];
     const { readOnly, writeCalls } = await run(scenario, [...WRITE_PORTS, FIXTURE_WRITE_PORT], extra);

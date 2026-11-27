@@ -1,7 +1,12 @@
 // Recent errors (#71, ADR-0020): the per-process ring of Server fault groups keyed on tool, error
 // code and Library ID, and which tool call results enter it.
 import { describe, expect, it } from "vitest";
-import { faultOf, recordFault, type RecentErrorGroup } from "../../../src/domain/diagnosis/recent-errors.js";
+import {
+  faultOf,
+  recordFault,
+  recordRejectedResult,
+  type RecentErrorGroup,
+} from "../../../src/domain/diagnosis/recent-errors.js";
 
 const at = (minute: number): string => `2026-11-26T10:${String(minute).padStart(2, "0")}:00.000Z`;
 const fault = (tool: string, minute: number, over: { errorCode?: string; libraryId?: string | null } = {}) => ({
@@ -93,19 +98,31 @@ describe("faultOf", () => {
     expect(faultOf("calibre_get_book", { isError: false }, now)).toBeUndefined();
   });
 
-  it("prefers the Library ID the result resolved over the library argument, so one Library is one group", () => {
-    const record = { isError: true, errorCode: "timeout", libraryId: "My_Books", args: { library: "My Books" } };
-    expect(faultOf("calibre_find_books", record, now)?.libraryId).toBe("My_Books");
+  it("never takes the library argument: one Library is one group whatever name the call gave", () => {
+    const named = { isError: true, errorCode: "timeout", libraryId: "My_Books", args: { library: "My Books" } };
+    const byId = { isError: true, errorCode: "timeout", libraryId: "My_Books", args: { library: "My_Books" } };
+    expect([faultOf("calibre_find_books", named, now), faultOf("calibre_find_books", byId, now)]).toEqual([
+      { tool: "calibre_find_books", errorCode: "timeout", libraryId: "My_Books", at: now },
+      { tool: "calibre_find_books", errorCode: "timeout", libraryId: "My_Books", at: now },
+    ]);
   });
 
-  it("takes the Library ID from the library argument when the result names none, and never a Book id", () => {
+  it("records no Library, and never a Book id, when the call resolved none", () => {
     const record = { isError: true, errorCode: "unreachable", bookIds: [42], args: { library: "My_Books", id: 42 } };
     expect(faultOf("calibre_get_book", record, now)).toEqual({
       tool: "calibre_get_book",
       errorCode: "unreachable",
-      libraryId: "My_Books",
+      libraryId: null,
       at: now,
     });
-    expect(faultOf("calibre_get_book", { isError: true, errorCode: "unreachable" }, now)?.libraryId).toBeNull();
+  });
+});
+
+describe("recordRejectedResult", () => {
+  it("adds an internal group with no Library, whatever library argument the call gave", () => {
+    const event = { tool: "calibre_get_book", rpcId: 3, path: "book", error: "bad", args: { library: "My Books" } };
+    expect(recordRejectedResult([], event, new Date(at(7)))).toEqual([
+      { tool: "calibre_get_book", errorCode: "internal", libraryId: null, count: 1, firstAt: at(7), lastAt: at(7) },
+    ]);
   });
 });

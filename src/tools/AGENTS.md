@@ -17,6 +17,10 @@ providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or
   text.
 - **Text carries everything.** Some clients drop `structuredContent`, so the text repeats every
   fact the model must act on.
+- **Hand the Server log its facts.** Pass `toolOk` and `toolError` a third argument with the
+  Library ID the call resolved and the Book ids it acted on, on success and on failure
+  (`failedLibraryId` reads a failure's). They ride beside the result, never on the wire; the
+  `tool call` line takes them, and the error code, from there and never parses text (#120).
 - **Return, don't throw.** A failed `Result` becomes `toolError(code, message)` with a code from
   `src/domain/kernel/error-codes.ts`. `pipeline/internal-error.filter.ts` is a safety net that
   turns a stray throw into an `[internal]` result and logs it as a bug.

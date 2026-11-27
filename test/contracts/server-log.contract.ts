@@ -76,7 +76,7 @@ export function describeServerLogContract(name: string, makeTarget: () => Server
         durationMs: 1,
         isError: true,
         errorCode: "unreachable",
-        args: { library: "L" },
+        libraryId: "L",
       });
       await end("calibre_find_books", { durationMs: 1, isError: true, errorCode: "invalid_query" });
       await end("calibre_get_book", { durationMs: 1, isError: false });
@@ -84,7 +84,7 @@ export function describeServerLogContract(name: string, makeTarget: () => Server
         durationMs: 1,
         isError: true,
         errorCode: "unreachable",
-        args: { library: "L" },
+        libraryId: "L",
       });
       const ts = now.toISOString();
       expect(log.snapshot().recentErrors).toEqual([
