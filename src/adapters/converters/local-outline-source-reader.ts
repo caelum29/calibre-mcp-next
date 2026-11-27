@@ -17,7 +17,7 @@ import {
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 import { parsePdfOutlineXml } from "../../domain/outline/pdf-outline.js";
 import { openZip, type ZipReader } from "./zip-entries.js";
-import { runConverter } from "./run-converter.js";
+import { runConverter, type RunLimits } from "./run-converter.js";
 
 /** Where pdftohtml is and how long it may take. */
 export interface LocalOutlineSourceReaderOptions {
@@ -25,8 +25,7 @@ export interface LocalOutlineSourceReaderOptions {
   pdftohtml: string | undefined;
   /** Per run; default 20 s (the outline is global, so one page is converted). */
   timeoutMs?: number;
-  /** Aborted when the server shuts down: a run in flight is killed. */
-  signal?: AbortSignal;
+  signal?: RunLimits["signal"];
   /** Inflated bytes of all spine documents of one EPUB together; default 128 MB. */
   spineBudgetBytes?: number;
 }

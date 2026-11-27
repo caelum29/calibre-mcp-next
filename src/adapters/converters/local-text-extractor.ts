@@ -13,7 +13,7 @@ import {
 } from "../../domain/book-text/extraction-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { findBinary } from "./find-binary.js";
-import { runConverter } from "./run-converter.js";
+import { runConverter, type RunLimits } from "./run-converter.js";
 
 /** Absolute paths of the installed converters; undefined when one is not installed. */
 export interface ConverterPaths {
@@ -26,8 +26,7 @@ export interface LocalTextExtractorOptions {
   converters: ConverterPaths;
   /** Per conversion; default two minutes. */
   timeoutMs?: number;
-  /** Aborted when the server shuts down: a run in flight is killed. */
-  signal?: AbortSignal;
+  signal?: RunLimits["signal"];
 }
 
 /** The converters on PATH or in the usual install directories. */

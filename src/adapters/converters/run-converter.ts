@@ -17,6 +17,7 @@ export type RunOutcome =
 /** How long a run may take, and the signal that stops it early. */
 export interface RunLimits {
   timeoutMs: number;
+  /** Aborted when the server shuts down (#150): a run in flight is killed with its group. */
   signal?: AbortSignal | undefined;
 }
 
@@ -24,7 +25,7 @@ export interface RunLimits {
 const MAX_STDERR = 64 * 1024;
 
 // The converters still running, so process.exit() can kill them: a detached group outlives us.
-const live = new Set<ChildProcess>();
+const running = new Set<ChildProcess>();
 
 function killGroup(child: ChildProcess): void {
   try {
@@ -38,15 +39,15 @@ function killGroup(child: ChildProcess): void {
 
 /** SIGKILL every live converter group; the process "exit" handler, so it is synchronous. */
 export function killLiveConverters(): void {
-  for (const running of live) killGroup(running);
+  for (const child of running) killGroup(child);
 }
 
 // once, when this module loads: process.exit() skips the Nest shutdown hooks
 process.on("exit", killLiveConverters);
 
-/** The pids of the converter runs still live. */
+/** The pids of the converter runs still live: the tracking that shutdown and process exit kill. */
 export function liveConverterPids(): number[] {
-  return [...live].flatMap((child) => child.pid ?? []);
+  return [...running].flatMap((child) => child.pid ?? []);
 }
 
 /** Run `bin` with `args`; never rejects. */
@@ -60,22 +61,22 @@ export function runConverter(bin: string, args: readonly string[], limits: RunLi
       settled = true;
       clearTimeout(timer);
       signal?.removeEventListener("abort", onAbort);
-      live.delete(child);
+      running.delete(child);
       resolve(outcome);
     };
-    const stop = (outcome: RunOutcome): void => {
+    const killAndSettle = (outcome: RunOutcome): void => {
       killGroup(child);
       settle(outcome);
     };
-    const onAbort = (): void => stop({ kind: "aborted" });
+    const onAbort = (): void => killAndSettle({ kind: "aborted" });
     const child = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"], detached: process.platform !== "win32" });
-    live.add(child);
+    running.add(child);
     let stderr = "";
     child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", (chunk: string) => {
       stderr = (stderr + chunk).slice(-MAX_STDERR);
     });
-    const timer = setTimeout(() => stop({ kind: "timeout" }), timeoutMs);
+    const timer = setTimeout(() => killAndSettle({ kind: "timeout" }), timeoutMs);
     // settle removes the listener: a shared signal must not collect one per finished run
     signal?.addEventListener("abort", onAbort);
     child.on("error", (error: NodeJS.ErrnoException) => {
