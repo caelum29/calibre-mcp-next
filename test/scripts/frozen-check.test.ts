@@ -325,4 +325,42 @@ describe("frozenCheck, edge cases", () => {
       0,
     );
   });
+
+  it("takes bare names when the changed files' names differ", () => {
+    const root = changedFiles("test/read/a.test.ts", "test/write/b.test.ts");
+    expect(check(root, "## Frozen-test exception\n\na.test.ts and b.test.ts: fixtures\n").code).toBe(0);
+  });
+
+  it("recognises a RED commit for an issue number of several digits", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #100", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    commit(root, "feat(read): a", { "test/a.test.ts": "expect(a).toBe(2);\n" });
+    expect(check(root).code).toBe(1);
+  });
+
+  it("does not take a revert of a RED commit for a RED commit", () => {
+    const root = repo();
+    commit(root, 'Revert "test(read): failing test for #7"', { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    commit(root, "feat(read): a", { "test/a.test.ts": "expect(a).toBe(2);\n" });
+    expect(check(root).code).toBe(0);
+  });
+
+  it("freezes .test.mjs files too", () => {
+    const root = repo();
+    commit(root, "test(tooling): failing test for #7", { "test/a.test.mjs": "expect(a).toBe(1);\n" });
+    commit(root, "feat(tooling): a", { "test/a.test.mjs": "expect(a).toBe(2);\n" });
+    expect(check(root).code).toBe(1);
+  });
+
+  it("freezes the new side of a line the RED commit changed, not the old one", () => {
+    const root = repo();
+    git(root, "checkout", "-q", "main");
+    commit(root, "test(read): a", { "test/a.test.ts": "expect(a).toBe(0);\n" });
+    git(root, "checkout", "-q", "-B", "feature");
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    expect(check(root)).toEqual({
+      code: 0,
+      report: "frozen-check: all 1 RED test lines from 1 RED commit are at HEAD",
+    });
+  });
 });
