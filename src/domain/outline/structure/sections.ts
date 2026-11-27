@@ -31,6 +31,12 @@ export interface SectionSpan extends SectionRange {
   matterKind: MatterKind;
 }
 
+/** The spans one Outline source placed, in document order. */
+export interface PlacedSections {
+  source: SectionSource;
+  sections: readonly SectionRange[];
+}
+
 /** All spans of one book in document order; `source` is null when no structure was found. */
 export interface BookSections<S extends SectionRange = SectionRange> {
   source: SectionSource | null;

@@ -41,10 +41,9 @@ function detectOptionsOf({ pdfOutline, epubToc }: OutlineSources): DetectOptions
 /** The Outline of `text`, given the PDF outline or EPUB table of contents read from its Format. */
 export function buildOutline(text: string, outlineSources: OutlineSources): Outline {
   // One placement pass: the sections and the Front matter end come from the same source (#127).
-  const placed = bookSections(text, detectOptionsOf(outlineSources));
-  const { source, sections } = placed;
+  const { source, sections } = bookSections(text, detectOptionsOf(outlineSources));
   if (source === null) return { source, frontMatterEnd: 0, sections: [] };
-  const end = placedFrontMatterEnd(text, placed);
+  const end = placedFrontMatterEnd(text, { source, sections });
   return {
     source,
     frontMatterEnd: end,

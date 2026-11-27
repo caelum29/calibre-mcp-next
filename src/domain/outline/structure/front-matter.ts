@@ -7,7 +7,7 @@ import { chapterNumber, detectChapters, type DetectOptions } from "../chapters.j
 import { isTocPart } from "../epub-toc.js";
 import { pickChapterLevel } from "../pdf-outline.js";
 import { isFrontMatterTitle } from "./front-matter-titles.js";
-import type { BookSections, SectionRange, SectionSource } from "./sections.js";
+import type { PlacedSections, SectionRange, SectionSource } from "./sections.js";
 
 /** Where the leading front matter ends, and which rule decided it. */
 export interface LeadingFrontMatter {
@@ -215,7 +215,6 @@ function firstChapter(source: SectionSource, sections: readonly SectionRange[]):
  * with the cap and the heading rules of {@link frontMatterEnd}. No density veto: a source that
  * placed for the sections places for the Front matter too, so the two never disagree.
  */
-export function placedFrontMatterEnd(text: string, placed: BookSections): number {
-  if (placed.source === null) return 0;
+export function placedFrontMatterEnd(text: string, placed: PlacedSections): number {
   return bodyStartAt(text, firstChapter(placed.source, placed.sections)?.charStart ?? 0);
 }
