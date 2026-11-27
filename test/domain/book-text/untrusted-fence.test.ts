@@ -51,6 +51,12 @@ describe("untrustedFence", () => {
     }
   });
 
+  it("refuses 8 hex digits with anything before or after them: a `]` would end the delimiter", () => {
+    for (const bad of ["0123abcd]", "]0123abcd", "0123abcd x", "x 0123abcd"]) {
+      expect(() => untrustedFence(bad)).toThrow(/nonce/);
+    }
+  });
+
   it("takes an 8-digit nonce, as the NonceSource gives (#147)", () => {
     expect(untrustedFence("0123abcd").wrap("Emma")).toBe("[untrusted 0123abcd]\nEmma\n[/untrusted 0123abcd]");
   });
