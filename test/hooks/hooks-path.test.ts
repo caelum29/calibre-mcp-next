@@ -5,7 +5,7 @@ import { delimiter, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { copyFromRepo, env, git, script, tempDir, write } from "./temp-repo.js";
 
-const SHARED = /^git hooks: core\.hooksPath = \.githooks \(local config\)$/;
+const SHARED_HOOKS_LINE = /^git hooks: core\.hooksPath = \.githooks \(local config\)$/;
 
 function checkout(): string {
   const root = tempDir();
@@ -34,7 +34,9 @@ describe("worktree setup: git hooks", () => {
 
     for (const run of [setup(root), setup(root)]) {
       expect(run.status).toBe(0);
-      expect(run.lines.filter((line) => line.startsWith("git hooks:"))).toEqual([expect.stringMatching(SHARED)]);
+      expect(run.lines.filter((line) => line.startsWith("git hooks:"))).toEqual([
+        expect.stringMatching(SHARED_HOOKS_LINE),
+      ]);
     }
     expect(git(root, "config", "--get-all", "core.hooksPath")).toBe(".githooks\n");
   });
@@ -58,6 +60,6 @@ describe("worktree setup: git hooks", () => {
     const hooks = run.lines.filter((line) => line.startsWith("git hooks:"));
     expect(hooks).toHaveLength(1);
     expect(hooks[0]).toContain(`core.hooksPath = ${absolute} (worktree config)`);
-    expect(hooks[0]).toMatch(/not the relative \.githooks.*the hook still checks this worktree/);
+    expect(hooks[0]).toMatch(/overrides the shared \.githooks.*the hook still checks this worktree/);
   });
 });

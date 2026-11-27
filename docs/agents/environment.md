@@ -25,7 +25,8 @@
   `git commit <path>`) is only checked: format and stage it yourself. Without `node_modules` the
   hook lets the commit through with a note.
 - **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
-  it runs that worktree's own `pre-commit.mjs` on its staged files with its `node_modules`.
+  it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
+  predates it) on that worktree's staged files with its `node_modules`.
   `core.hooksPath` can come from two writers. `pnpm worktree:setup` sets the relative `.githooks`
   in the config all worktrees share. Claude Code, when it creates a `.claude/worktrees/*` worktree,
   rewrites it to the main checkout's absolute `.githooks`, in the shared config or in that
