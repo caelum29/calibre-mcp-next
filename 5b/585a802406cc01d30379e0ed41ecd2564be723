@@ -1,0 +1,21 @@
+AGENTS.md
+  s_07e5f64f3adb68::t_56fc698be7fe9d 61-63,78-79
+.github/workflows/frozen-tests.yml
+  s_07e5f64f3adb68::t_56fc698be7fe9d 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5b585a802406cc01d30379e0ed41ecd2564be723",
+  "prompts": {},
+  "sessions": {
+    "s_07e5f64f3adb68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e349c6d8-75b3-4565-9a72-b720c64755f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
