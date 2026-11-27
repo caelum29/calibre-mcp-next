@@ -106,9 +106,11 @@ connection, so the Recent errors ring stays in the `ServerLog` provider, not in 
   `firstAt` and `lastAt`: a burst of one failure is one entry and never evicts older, different
   ones. Book ids are not in the key (in the Old server, per-Book faults filled the ring on their
   own); they stay in the log.
-- Only Server faults enter it: `timeout`, `unreachable`, `server_error`, `bad_response`,
-  `login_required`, `login_refused`, `internal`. Codes the model fixes by changing its call
-  (`invalid_query`, `library_not_found`, `invalid_cursor`, `book_not_found`) do not.
+- Only Server faults enter it: the error codes that `SERVER_FAULT` in
+  [src/domain/tool-call.ts](../../src/domain/tool-call.ts) marks `true`, read through
+  `isServerFault`. That table is the one list; it names every `ErrorCode`, so a new code is
+  classed when it is added. Codes the model fixes by changing its call, such as `invalid_query`,
+  do not.
 - A Content Server retry count for the process: retries, give-ups, and when the last one happened.
 - The path of today's log file, because another process's errors are only there.
 - In the text and in `structuredContent` ([ADR-0010](0010-results-readable-in-both-channels.md)).

@@ -4,8 +4,21 @@ A from-scratch rewrite of [calibre-mcp](https://github.com/caelum29/calibre-mcp)
 a [Calibre](https://calibre-ebook.com/) ebook library, built for MCP protocol revision 2026-07-28 on
 the TypeScript SDK v2, with [NestJS MCP](https://docs.nestjs.com/mcp/overview).
 
-**Status:** early. The server starts over stdio and answers one tool, `calibre_status`, which reports
-whether the Content Server is reachable and which Libraries it serves. Library features come next.
+**Status:** early. The Read Slice is in progress ([ADR-0001](docs/adr/0001-port-by-vertical-slices.md)):
+the server finds, describes and reads the Books of a Library. Write and Semantic search come next.
+
+## Tools
+
+In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src/tools/registry.ts`):
+
+- `calibre_status`: whether the Content Server is reachable, which Libraries it serves, and Recent errors.
+- `calibre_list_libraries`: the Libraries, with their Library ID and how many Books each has.
+- `calibre_find_books`: Books by title, author, tag, series or any Calibre search expression.
+- `calibre_get_book`: every Field and Format of one Book, with a link to it in Calibre's web UI.
+- `calibre_search_full_text`: Books whose text matches, through Calibre's full-text search.
+- `calibre_read_book`: the text of one Book, a window at a time.
+- `calibre_search_in_book`: where a phrase, words or a regex occur inside one Book.
+- `calibre_get_book_outline`: the chapter map of one Book, with where each part starts.
 
 ## Run
 
