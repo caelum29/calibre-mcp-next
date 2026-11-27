@@ -1,0 +1,25 @@
+src/adapters/runtime/crypto-nonce.ts
+  s_5becd8803c748b::t_41e2249b9eee6c 1-3
+test/catalog/channel-parity.ts
+  s_5becd8803c748b::t_a5448140c78e3d 79
+  s_5becd8803c748b::t_76597596379557 54-59,62,64,68,80-82,89,125-126
+  s_5becd8803c748b::t_41e2249b9eee6c 71-78,88,124
+src/app/ports/runtime.ts
+  s_5becd8803c748b::t_63795680dcb6ad 28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "58911e81105546dccb8ba5ddd4228f63873aa4a4",
+  "prompts": {},
+  "sessions": {
+    "s_5becd8803c748b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bdfb5bb5-e254-4cf9-9d46-7fe7e6bad424",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
