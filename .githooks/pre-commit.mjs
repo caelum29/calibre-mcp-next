@@ -1,12 +1,13 @@
 // Git pre-commit hook: formats the staged files with oxfmt and lints the staged code with oxlint, so
 // files edited through Bash, which the edit hook never sees, cannot be committed broken (#79).
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { FORMAT, LINT } from "../.claude/hooks/lib/checked-files.mjs";
 
-// From the hook's own location: each worktree runs its own copy with its own node_modules.
-const root = join(import.meta.dirname, "..");
+// The worktree the commit runs in, where git starts the hook, not this file's checkout: git may run
+// another checkout's .githooks (#122). Its tools, index and files are the ones to check.
+const root = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const bin = (name) => join(root, "node_modules", ".bin", name);
 
 const run = (command, args, input) =>

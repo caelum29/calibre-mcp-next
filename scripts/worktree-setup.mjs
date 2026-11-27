@@ -59,12 +59,20 @@ function linkFromMain(relative, missing) {
   return `${relative}: linked to ${source}`;
 }
 
-// The tracked pre-commit hook (.githooks/). The path is relative, so each worktree runs its own copy;
-// the setting itself is in the config that all worktrees share.
+// The tracked pre-commit hook (.githooks/), set relative in the config that all worktrees share.
+// Claude Code's worktree creation rewrites it to the main checkout's absolute .githooks, in the
+// shared config or in the worktree's config.worktree, which wins (#122). The hook finds the worktree
+// the commit runs in either way, so print the value in effect and leave an override alone: Claude
+// Code writes it again on the next worktree it creates.
 function enableGitHooks() {
-  return git("config", "core.hooksPath", ".githooks") === undefined
-    ? "git hooks: not enabled (could not set core.hooksPath)"
-    : "git hooks: core.hooksPath = .githooks";
+  if (git("config", "core.hooksPath", ".githooks") === undefined) {
+    return "git hooks: not enabled (could not set core.hooksPath)";
+  }
+  const [scope, value] = (git("config", "--show-scope", "--get", "core.hooksPath") ?? "").split("\t");
+  const line = `git hooks: core.hooksPath = ${value} (${scope} config)`;
+  return value === ".githooks" && scope === "local"
+    ? line
+    : `${line}, not the relative .githooks set here; the hook still checks this worktree`;
 }
 
 // `ebook-convert` is often a shell alias, which a script cannot see: try the Calibre app on macOS.
