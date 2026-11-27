@@ -22,6 +22,25 @@ This is the loop the testing course in claude-code-mastery-v3 describes (the hum
 specification, the agent implements, mutation testing checks the tests before the PR:
 `sources/javascriptninja-testing-in-the-age-of-agents.md`, `research/paid-courses-delta.md` §18 there).
 
+## The RED commit freezes the test
+
+Each cycle's failing test is committed on its own, before the code, as
+`test(<scope>): failing test for #<n>` (one such commit per cycle, several per branch). That commit is
+the specification: a line it adds to a test file (`*.test.*`, `*.contract.*`) must still be in that
+file at HEAD when the PR merges. Lines compare trimmed with whitespace collapsed, so re-indenting
+passes, but a line changed, removed, split or joined does not; a file git sees as renamed is the same
+file; lines added after the RED commit are free to change. Adding lines (a missing setup step, a new
+case) is always allowed.
+
+When the RED commit was wrong (it guessed a fixture, it asserted the wrong value), a later commit may
+change it, and says so: the PR body gets a `## Frozen-test exception` section that names each changed
+test file and why. This applies to renamed setup and tightened assertions too: the check does not
+judge whether a change weakens the test, the reviewer does, from the reason given.
+
+`pnpm frozen:check` checks this locally against `origin/main`; the `Frozen tests` workflow runs it on
+every PR, again when the PR body is edited (#100). RED commits are squashed on merge, so only the PR's
+own commits can be checked. A PR with no RED commit (docs, CI, configuration) passes with a notice.
+
 ## Where tests go
 
 | Seam                         | What it is                                                                                       | Doubles                                                                                                                      | Catches                                                                                                                  |

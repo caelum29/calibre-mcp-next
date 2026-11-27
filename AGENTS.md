@@ -58,7 +58,9 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   its HMAC signing, is registered only when writes are enabled; `AppModule` is the root
   ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;
-  approving the ticket is the seam confirmation the skill asks for
+  approving the ticket is the seam confirmation the skill asks for. The failing test is committed
+  first, as `test(<scope>): failing test for #<n>`. Changing its lines later needs a
+  `## Frozen-test exception` section in the PR body (`pnpm frozen:check`, and CI)
   ([ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)).
 - **Mutation testing:** before a PR, run `pnpm mutate` and read the surviving mutants: add a test
   that kills one, or say why it is equivalent. Report only during the Read Slice, not a CI step
@@ -73,7 +75,8 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 `mise install` (Node and pnpm from `mise.toml`) · `pnpm install` · `pnpm check` (format, lint,
 typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
 raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` lines the branch changes,
-ending with the survivors on them; `pnpm mutate --mutate <file>` for another file) · `pnpm dev`.
+ending with the survivors on them; `pnpm mutate --mutate <file>` for another file) ·
+`pnpm frozen:check` (the branch kept its RED test lines) · `pnpm dev`.
 
 ## Process
 

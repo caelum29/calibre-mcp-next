@@ -1,0 +1,366 @@
+// A RED commit (`test(<scope>): failing test for #<n>`) freezes the lines it adds to test files: a
+// later commit on the branch that changes or removes one needs a Frozen-test exception in the PR body
+// (ADR-0014, #100). Runs against throwaway git repositories: `main`, then a branch off it.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { frozenCheck } from "../../scripts/lib/frozen-check.mjs";
+import { git, tempDir, write } from "../hooks/temp-repo.js";
+
+const TEST = 'it("a", () => {\n  expect(a()).toBe(1);\n  expect(a()).toBe(2);\n});\n';
+const FIX =
+  'Restore it, or add a "## Frozen-test exception" section to the PR body that names each file and why (ADR-0014).';
+
+/** A repository with one commit on `main` and a branch `feature` checked out on top of it. */
+function repo(): string {
+  const root = tempDir();
+  git(root, "init", "-q", "-b", "main");
+  commit(root, "chore: start", { "README.md": "start\n" });
+  git(root, "checkout", "-q", "-b", "feature");
+  return root;
+}
+
+/** Writes `files`, commits them with `message` and returns the short sha the report prints. */
+function commit(root: string, message: string, files: Record<string, string> = {}): string {
+  for (const [path, text] of Object.entries(files)) write(root, path, text);
+  git(root, "add", "-A");
+  git(root, "commit", "-q", "--allow-empty", "-m", message);
+  return git(root, "rev-parse", "HEAD").trim().slice(0, 7);
+}
+
+const check = (root: string, body?: string) => frozenCheck({ cwd: root, base: "main", body });
+
+/** A branch whose second commit changes a line its RED commit added. */
+function changed() {
+  const root = repo();
+  const red = commit(root, "test(read): failing test for #7", { "test/read/a.test.ts": TEST });
+  commit(root, "feat(read): a", { "test/read/a.test.ts": TEST.replace("toBe(2)", "toBe(3)") });
+  return { root, red };
+}
+
+describe("frozenCheck", () => {
+  it("passes with a notice when the branch has no RED commit", () => {
+    const root = repo();
+    commit(root, "docs: explain", { "docs/a.md": "a\n" });
+    expect(check(root)).toEqual({
+      code: 0,
+      report:
+        "frozen-check: no RED commit (`test(<scope>): failing test for #<n>`) on this branch since main, nothing is frozen",
+    });
+  });
+
+  it("passes when every line a RED commit added to a test is still there", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+    commit(root, "feat(read): a", { "src/a.ts": "export const a = () => 1;\n" });
+    expect(check(root)).toEqual({
+      code: 0,
+      report: "frozen-check: all 4 RED test lines from 1 RED commit are at HEAD",
+    });
+  });
+
+  it("fails on a RED line removed later, naming the file, its line, the RED commit and the fix", () => {
+    const root = repo();
+    const red = commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+    commit(root, "feat(read): a", { "test/a.test.ts": 'it("a", () => {\n  expect(a()).toBe(1);\n});\n' });
+    expect(check(root)).toEqual({
+      code: 1,
+      report: [
+        `test/a.test.ts:3 (RED ${red})  expect(a()).toBe(2);`,
+        `frozen-check: 1 of 4 RED test lines changed or removed. ${FIX}`,
+      ].join("\n"),
+    });
+  });
+
+  it("fails on a changed RED line like on a removed one", () => {
+    const root = repo();
+    const red = commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+    commit(root, "feat(read): a", { "test/a.test.ts": TEST.replace("toBe(2)", "toBe(3)") });
+    expect(check(root)).toEqual({
+      code: 1,
+      report: [
+        `test/a.test.ts:3 (RED ${red})  expect(a()).toBe(2);`,
+        `frozen-check: 1 of 4 RED test lines changed or removed. ${FIX}`,
+      ].join("\n"),
+    });
+  });
+
+  it("passes a re-indented RED line: lines compare trimmed, with whitespace collapsed", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+    commit(root, "style: indent", {
+      "test/a.test.ts":
+        'describe("a", () => {\n  it("a",  () => {\n      expect(a()).toBe(1);\n\texpect(a()).toBe(2);\n  });\n});\n',
+    });
+    expect(check(root).code).toBe(0);
+  });
+
+  it("leaves lines added after the RED commit free to change", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+    commit(root, "feat(read): a", { "test/a.test.ts": `${TEST}it("b", () => expect(b()).toBe(1));\n` });
+    commit(root, "fix(read): b", { "test/a.test.ts": `${TEST}it("b", () => expect(b()).toBe(9));\n` });
+    expect(check(root).code).toBe(0);
+  });
+
+  it("fails when one of two equal RED lines is removed", () => {
+    const root = repo();
+    const red = commit(root, "test(read): failing test for #7", {
+      "test/a.test.ts": "expect(a).toBe(1);\nexpect(a).toBe(1);\n",
+    });
+    commit(root, "feat(read): a", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    expect(check(root).report.split("\n")[0]).toBe(`test/a.test.ts:2 (RED ${red})  expect(a).toBe(1);`);
+  });
+
+  it("follows a test file git sees as renamed, and reports it under its new path", () => {
+    const root = repo();
+    const red = commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+    mkdirSync(join(root, "test/read")); // git mv makes no directory
+    git(root, "mv", "test/a.test.ts", "test/read/a.test.ts");
+    commit(root, "refactor: move");
+    expect(check(root).code).toBe(0);
+    commit(root, "feat(read): a", { "test/read/a.test.ts": TEST.replace("toBe(2)", "toBe(3)") });
+    expect(check(root).report.split("\n")[0]).toBe(`test/read/a.test.ts:3 (RED ${red})  expect(a()).toBe(2);`);
+  });
+
+  it("reports every line of a RED test file deleted later", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    git(root, "rm", "-q", "test/a.test.ts");
+    commit(root, "refactor: drop a");
+    expect(check(root).code).toBe(1);
+  });
+
+  it("freezes test and contract files only, not fakes or source", () => {
+    const root = repo();
+    const red = commit(root, "test(read): failing test for #7", {
+      "src/a.ts": "export const a = 1;\n",
+      "test/fakes/a.ts": "export const fake = 1;\n",
+      "test/contracts/a.contract.ts": "expect(a).toBe(1);\n",
+    });
+    commit(root, "feat(read): a", {
+      "src/a.ts": "export const a = 2;\n",
+      "test/fakes/a.ts": "export const fake = 2;\n",
+      "test/contracts/a.contract.ts": "expect(a).toBe(2);\n",
+    });
+    expect(check(root).report).toBe(
+      [
+        `test/contracts/a.contract.ts:1 (RED ${red})  expect(a).toBe(1);`,
+        `frozen-check: 1 of 1 RED test lines changed or removed. ${FIX}`,
+      ].join("\n"),
+    );
+  });
+
+  it("checks the lines of each RED commit on the branch, a subject without a scope included", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    const second = commit(root, "test: failing test for #8", { "test/b.test.ts": "expect(b).toBe(1);\n" });
+    commit(root, "feat(read): b", { "test/b.test.ts": "expect(b).toBe(2);\n" });
+    expect(check(root).report).toBe(
+      [
+        `test/b.test.ts:1 (RED ${second})  expect(b).toBe(1);`,
+        `frozen-check: 1 of 2 RED test lines changed or removed. ${FIX}`,
+      ].join("\n"),
+    );
+  });
+
+  it("ignores RED commits already on the base and commits whose subject only looks alike", () => {
+    const root = repo();
+    git(root, "checkout", "-q", "main");
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    git(root, "checkout", "-q", "-B", "feature");
+    commit(root, "test(read): more tests for #7", { "test/b.test.ts": "expect(b).toBe(1);\n" });
+    commit(root, "feat(read): a", {
+      "test/a.test.ts": "expect(a).toBe(2);\n",
+      "test/b.test.ts": "expect(b).toBe(2);\n",
+    });
+    expect(check(root).code).toBe(0);
+  });
+
+  describe("with a Frozen-test exception in the PR body", () => {
+    it("passes when the section names each changed file, and still lists the lines", () => {
+      const { root, red } = changed();
+      const body = "## Summary\n\nx\n\n## Frozen-test exception\n\n- `a.test.ts`: the RED guessed the fixture wrong.\n";
+      expect(check(root, body)).toEqual({
+        code: 0,
+        report: [
+          `test/read/a.test.ts:3 (RED ${red})  expect(a()).toBe(2);`,
+          'frozen-check: 1 of 4 RED test lines changed or removed, excepted by the PR body\'s "## Frozen-test exception" section',
+        ].join("\n"),
+      });
+    });
+
+    it("fails when the section does not name a changed file", () => {
+      const { root, red } = changed();
+      const body = "## Frozen-test exception\n\nThe fixture was wrong.\n\n## Test plan\n\ntest/read/a.test.ts runs.\n";
+      expect(check(root, body)).toEqual({
+        code: 1,
+        report: [
+          `test/read/a.test.ts:3 (RED ${red})  expect(a()).toBe(2);`,
+          'frozen-check: the PR body\'s "## Frozen-test exception" section does not name test/read/a.test.ts: name each changed file and why',
+        ].join("\n"),
+      });
+    });
+
+    it("fails as with no section when the section is empty or the heading differs", () => {
+      const { root } = changed();
+      expect(check(root, "## Frozen-test exception\n\n## Notes\n\na.test.ts\n").code).toBe(1);
+      expect(check(root, "## Frozen test exceptions\n\na.test.ts: fixture\n").code).toBe(1);
+    });
+  });
+});
+
+// Cases the mutation run of scripts/lib/frozen-check.mjs found untested (ADR-0018).
+/** A branch whose last commit changes one RED line in each of `paths`. */
+function changedFiles(...paths: string[]) {
+  const root = repo();
+  commit(
+    root,
+    "test(read): failing test for #7",
+    Object.fromEntries(paths.map((path) => [path, "expect(a).toBe(1);\n"])),
+  );
+  commit(root, "feat(read): a", Object.fromEntries(paths.map((path) => [path, "expect(a).toBe(2);\n"])));
+  return root;
+}
+
+/** `expect(x).toBe(n);` for each n from `from` to `to`, one per line. */
+const lines = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `expect(x).toBe(${from + i});\n`).join("");
+
+describe("frozenCheck, edge cases", () => {
+  it("fails on a RED line whose inner spaces were removed", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a + b).toBe(1);\n" });
+    commit(root, "style: squeeze", { "test/a.test.ts": "expect(a+b).toBe(1);\n" });
+    expect(check(root).code).toBe(1);
+  });
+
+  it("does not freeze blank lines", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n\nexpect(b).toBe(1);\n" });
+    commit(root, "style: join", { "test/a.test.ts": "expect(a).toBe(1);\nexpect(b).toBe(1);\n" });
+    expect(check(root)).toEqual({
+      code: 0,
+      report: "frozen-check: all 2 RED test lines from 1 RED commit are at HEAD",
+    });
+  });
+
+  it("counts several RED commits in the pass line", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    commit(root, "test(read): failing test for #7", { "test/b.test.ts": "expect(b).toBe(1);\n" });
+    expect(check(root).report).toBe("frozen-check: all 2 RED test lines from 2 RED commits are at HEAD");
+  });
+
+  it("numbers the lines of a RED hunk that starts past line 9 and adds ten or more", () => {
+    const root = repo();
+    commit(root, "test(read): ten lines", { "test/a.test.ts": lines(1, 10) });
+    const red = commit(root, "test(read): failing test for #7", { "test/a.test.ts": lines(1, 21) });
+    commit(root, "feat(read): x", { "test/a.test.ts": lines(1, 20) });
+    expect(check(root).report.split("\n")[0]).toBe(`test/a.test.ts:21 (RED ${red})  expect(x).toBe(21);`);
+  });
+
+  it("follows a rename made in a commit that also changes other files", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "src/a.ts": "export const a = 1;\n", "test/b.test.ts": TEST });
+    mkdirSync(join(root, "test/read"));
+    git(root, "mv", "test/b.test.ts", "test/read/b.test.ts");
+    commit(root, "refactor: move", { "src/a.ts": "export const a = 2;\n" });
+    expect(check(root).code).toBe(0);
+  });
+
+  it("returns exit code 2 with git's message when the base does not exist", () => {
+    const root = repo();
+    const result = frozenCheck({ cwd: root, base: "nowhere" });
+    expect([result.code, result.report]).toEqual([
+      2,
+      expect.stringMatching(/^frozen-check: git log .* failed: fatal: /),
+    ]);
+  });
+
+  it("keeps a ### subheading and a # inside a line within the section", () => {
+    const body =
+      "## Frozen-test exception\n\n### Why\n\nBook # 1075 has other front matter, so a.test.ts expects it.\n";
+    expect(check(changedFiles("test/a.test.ts"), body).code).toBe(0);
+  });
+
+  it("reads a section that ends the body without a newline", () => {
+    expect(check(changedFiles("test/a.test.ts"), "## Frozen-test exception\n\na.test.ts: the fixture").code).toBe(0);
+  });
+
+  it("takes a heading with several spaces after ##", () => {
+    expect(check(changedFiles("test/a.test.ts"), "##   Frozen-test exception\n\na.test.ts: the fixture\n").code).toBe(
+      0,
+    );
+  });
+
+  it("treats a section of blank lines as no section", () => {
+    const body = "## Frozen-test exception\n\n  \n\n## Notes\n\na.test.ts\n";
+    expect(check(changedFiles("test/a.test.ts"), body).report.endsWith(FIX)).toBe(true);
+  });
+
+  it("needs the heading: a body that names the file without it fails", () => {
+    expect(check(changedFiles("test/a.test.ts"), "a.test.ts: the fixture was wrong\n").code).toBe(1);
+  });
+
+  it("needs the heading at the start of a line", () => {
+    const body = "We keep the ## Frozen-test exception rule.\n\na.test.ts: the fixture was wrong\n";
+    expect(check(changedFiles("test/a.test.ts"), body).code).toBe(1);
+  });
+
+  it("names every changed file the section leaves out", () => {
+    const report = check(
+      changedFiles("test/a.test.ts", "test/b.test.ts"),
+      "## Frozen-test exception\n\nfixtures\n",
+    ).report;
+    expect(report.split("\n").at(-1)).toBe(
+      'frozen-check: the PR body\'s "## Frozen-test exception" section does not name test/a.test.ts, test/b.test.ts: name each changed file and why',
+    );
+  });
+
+  it("needs the path, not the bare name, of two changed files that share a name", () => {
+    const root = changedFiles("test/read/a.test.ts", "test/write/a.test.ts");
+    expect(check(root, "## Frozen-test exception\n\na.test.ts: fixtures\n").code).toBe(1);
+    expect(check(root, "## Frozen-test exception\n\ntest/read/a.test.ts, test/write/a.test.ts: fixtures\n").code).toBe(
+      0,
+    );
+  });
+
+  it("takes bare names when the changed files' names differ", () => {
+    const root = changedFiles("test/read/a.test.ts", "test/write/b.test.ts");
+    expect(check(root, "## Frozen-test exception\n\na.test.ts and b.test.ts: fixtures\n").code).toBe(0);
+  });
+
+  it("recognises a RED commit for an issue number of several digits", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #100", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    commit(root, "feat(read): a", { "test/a.test.ts": "expect(a).toBe(2);\n" });
+    expect(check(root).code).toBe(1);
+  });
+
+  it("does not take a revert of a RED commit for a RED commit", () => {
+    const root = repo();
+    commit(root, 'Revert "test(read): failing test for #7"', { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    commit(root, "feat(read): a", { "test/a.test.ts": "expect(a).toBe(2);\n" });
+    expect(check(root).code).toBe(0);
+  });
+
+  it("freezes .test.mjs files too", () => {
+    const root = repo();
+    commit(root, "test(tooling): failing test for #7", { "test/a.test.mjs": "expect(a).toBe(1);\n" });
+    commit(root, "feat(tooling): a", { "test/a.test.mjs": "expect(a).toBe(2);\n" });
+    expect(check(root).code).toBe(1);
+  });
+
+  it("freezes the new side of a line the RED commit changed, not the old one", () => {
+    const root = repo();
+    git(root, "checkout", "-q", "main");
+    commit(root, "test(read): a", { "test/a.test.ts": "expect(a).toBe(0);\n" });
+    git(root, "checkout", "-q", "-B", "feature");
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    expect(check(root)).toEqual({
+      code: 0,
+      report: "frozen-check: all 1 RED test lines from 1 RED commit are at HEAD",
+    });
+  });
+});

@@ -1,0 +1,36 @@
+# A RED commit (`test(<scope>): failing test for #<n>`) freezes the test lines it adds (ADR-0014): a
+# later PR commit that changes one fails, unless the PR body has a `## Frozen-test exception` section.
+# RED commits are squashed on merge, so this runs on the PR's commits, and again on a PR body edit.
+name: Frozen tests
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frozen-tests-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  frozen-red-tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # the PR head, not the merge commit, with the history back to the base
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Check the RED commits' test lines are kept
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s' "$BODY" > "$RUNNER_TEMP/pr-body.md"
+          node scripts/frozen-check.mjs --base "$BASE" --pr-body "$RUNNER_TEMP/pr-body.md"
