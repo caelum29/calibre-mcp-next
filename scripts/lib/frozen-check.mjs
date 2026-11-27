@@ -1,7 +1,7 @@
 // Frozen RED tests (ADR-0014, #100): a RED commit, `test(<scope>): failing test for #<n>`, writes the
 // test as the spec before the code. Each line it adds to a test file must still be in that file at
 // HEAD, unless the PR body's Frozen-test exception section names the file and says why.
-import { execFileSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { basename } from "node:path";
 
 const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;
@@ -14,14 +14,17 @@ const FIX = `Restore it, or add a ${HEADING} section to the PR body that names e
 // re-indentation is not a change; splitting or joining lines is
 const normalise = (line) => line.trim().replaceAll(/\s+/g, " ");
 
+// a failed git call names the command and git's own message, for the CLI to print
 function gitIn(cwd) {
-  return (...args) =>
-    execFileSync("git", ["-c", "core.quotePath=false", ...args], {
+  return (...args) => {
+    const run = spawnSync("git", ["-c", "core.quotePath=false", ...args], {
       cwd,
       encoding: "utf8",
       maxBuffer: 256 * 1024 * 1024,
-      stdio: ["ignore", "pipe", "pipe"],
     });
+    if (run.status !== 0) throw new Error(`git ${args.join(" ")} failed: ${run.stderr.trim()}`);
+    return run.stdout;
+  };
 }
 
 /** The branch's RED commits since `base`, oldest first. */

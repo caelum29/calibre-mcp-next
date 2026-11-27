@@ -34,6 +34,7 @@
     "test:coverage": "vitest run --coverage",
     "mutate": "node scripts/mutate.mjs",
     "port:check": "node scripts/port-check.mjs",
+    "frozen:check": "node scripts/frozen-check.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test"
   },
   "dependencies": {
