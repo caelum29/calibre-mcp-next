@@ -16,9 +16,9 @@ import { describeContentServerError } from "../domain/content-server/content-ser
 import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
 import { PASSAGE_MODES } from "../domain/passages/passages.js";
-import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk } from "./kit/fenced-result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const MAX_LIMIT = 30;
@@ -111,10 +111,14 @@ export class SearchInBookTool {
         bookIds,
       });
     }
-    // A fresh nonce per result; structuredContent carries the same fenced excerpts.
-    const fence = untrustedFence(this.nonces.nonce());
-    const passages = found.value.passages.map((p) => ({ ...p, excerpt: fence.wrap(p.excerpt) }));
-    const facts = { libraryId: found.value.libraryId, bookIds };
-    return toolOk(formatBookPassages(found.value, fence, MAX_LIMIT), { ...found.value, passages }, facts);
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatBookPassages(found.value, fence, MAX_LIMIT),
+      data: found.value,
+      fenceData: (data, wrap) => ({
+        ...data,
+        passages: data.passages.map((p) => ({ ...p, excerpt: wrap(p.excerpt) })),
+      }),
+      facts: { libraryId: found.value.libraryId, bookIds },
+    });
   }
 }

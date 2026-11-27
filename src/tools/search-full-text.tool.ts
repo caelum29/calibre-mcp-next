@@ -9,9 +9,9 @@ import { SEARCH_FULL_TEXT, type SearchFullText, type SearchFullTextError } from 
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeFtsQueryError, formatFullTextHits } from "../domain/full-text/full-text-hits.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
-import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
 import { limitParam } from "./kit/coerce.js";
-import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk } from "./kit/fenced-result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 // Snippets cost Calibre 0.3–4 s per large Book (measured on the Old server), one Book at a time,
@@ -94,11 +94,14 @@ export class SearchFullTextTool {
     if (!found.ok) {
       return toolError(found.error.code, describeError(found.error), { libraryId: failedLibraryId(found.error) });
     }
-    // A fresh nonce per result, so Book text cannot know the fence it sits in.
-    const fence = untrustedFence(this.nonces.nonce());
-    // structuredContent fences each snippet too: some clients show the model only that channel.
-    const books = found.value.books.map((b) => ({ ...b, snippets: b.snippets?.map((s) => fence.wrap(s)) ?? null }));
-    const facts = { libraryId: found.value.libraryId, bookIds: books.map((b) => b.id) };
-    return toolOk(formatFullTextHits(found.value, fence, MAX_LIMIT), { ...found.value, books }, facts);
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatFullTextHits(found.value, fence, MAX_LIMIT),
+      data: found.value,
+      fenceData: (data, wrap) => ({
+        ...data,
+        books: data.books.map((b) => ({ ...b, snippets: b.snippets?.map((s) => wrap(s)) ?? null })),
+      }),
+      facts: { libraryId: found.value.libraryId, bookIds: found.value.books.map((b) => b.id) },
+    });
   }
 }
