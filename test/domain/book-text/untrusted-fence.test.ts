@@ -45,10 +45,20 @@ describe("untrustedFence", () => {
     expect(untrustedFence(NONCE).wrap(text)).toBe(`[untrusted ${NONCE}]\n${text}\n[/untrusted ${NONCE}]`);
   });
 
-  it("refuses a nonce that is not at least 16 lower-case hex digits, as a bug", () => {
-    for (const bad of ["", "abc", "0123456789ABCDEF", "0123456789abcdeg", "0123456789abcde]"]) {
+  it("refuses a nonce that is not at least 8 lower-case hex digits, as a bug", () => {
+    for (const bad of ["", "abc", "0123abc", "0123ABCD", "0123abcg", "0123abc]"]) {
+      expect(() => untrustedFence(bad)).toThrow(/8\+ lower-case hex digits/);
+    }
+  });
+
+  it("refuses 8 hex digits with anything before or after them: a `]` would end the delimiter", () => {
+    for (const bad of ["0123abcd]", "]0123abcd", "0123abcd x", "x 0123abcd"]) {
       expect(() => untrustedFence(bad)).toThrow(/nonce/);
     }
+  });
+
+  it("takes an 8-digit nonce, as the NonceSource gives (#147)", () => {
+    expect(untrustedFence("0123abcd").wrap("Emma")).toBe("[untrusted 0123abcd]\nEmma\n[/untrusted 0123abcd]");
   });
 
   it("for any text, the nonce appears exactly twice: in the opening and in the closing delimiter", () => {

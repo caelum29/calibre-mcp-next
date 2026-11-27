@@ -1,13 +1,13 @@
 // calibre_get_book_outline: the Outline of one Book (#22), split from reading per ADR-0008. Section
-// titles are Book text, so they go inside the Untrusted fence with a fresh nonce per result; each
-// section carries its character range, the offset calibre_read_book starts at. Found by tool search.
+// titles are Book text, so they go inside one Untrusted fence per channel, with a fresh nonce per
+// result (#147); each section carries its character range, the offset calibre_read_book starts at.
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK_OUTLINE, type BookOutlineError, type GetBookOutline } from "../app/book-outline.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeBookNotFound } from "../domain/book/book-details.js";
-import { formatOutline, limitOutline } from "../domain/outline/book-outline.js";
+import { formatOutline, limitOutline, outlineTitles } from "../domain/outline/book-outline.js";
 import { MAX_SECTION_LEVEL } from "../domain/outline/section-depth.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
@@ -45,13 +45,10 @@ const getBookOutlineOutput = z.object({
   source: z.enum(["pdf-outline", "epub-toc", "chapters"]).nullable(),
   totalChars: z.number().int(),
   frontMatterEnd: z.number().int(),
-  totalSections: z
-    .number()
-    .int()
-    .describe("Sections in the whole Outline; more than listed when maxLevel or the cap cut it."),
+  totalSections: z.number().int().describe("All sections; more than listed when maxLevel or the cap cut it."),
+  titles: z.string().describe("One title per line, in sections order, fenced as in the text."),
   sections: z.array(
     z.object({
-      title: z.string().describe("Inside the Untrusted fence, as in the text."),
       level: z.number().int(),
       charStart: z.number().int(),
       charEnd: z.number().int(),
@@ -107,7 +104,12 @@ export class GetBookOutlineTool {
     return fencedToolOk(this.nonces, {
       text: (fence) => formatOutline(view, fence),
       data: view,
-      fenceData: (data, wrap) => ({ ...data, sections: data.sections.map((s) => ({ ...s, title: wrap(s.title) })) }),
+      // One fenced titles field, not a fence per title: a 150-section outline would carry 150 (#147).
+      fenceData: (data, wrap) => ({
+        ...data,
+        titles: outlineTitles(data, { wrap }),
+        sections: data.sections.map(({ title: _title, ...section }) => section),
+      }),
       facts: { libraryId: view.libraryId, bookIds },
     });
   }

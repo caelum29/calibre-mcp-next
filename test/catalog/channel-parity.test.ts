@@ -69,6 +69,35 @@ describe("parityGaps over fenced leaves", () => {
   });
 });
 
+describe("multi-line fenced leaves (#147)", () => {
+  const text = `Outline:\n${fenced(fakeNonce(1), "0. level 1: Chapter One\n1. level 1: Chapter Two")}\nChapter Nine is not listed.`;
+
+  it("pass when each line sits in a text fence with the same nonce", () => {
+    const titles = fenced(fakeNonce(1), "Chapter One\nChapter Two");
+    expect([parityGaps({ titles }, text), fenceGaps({ titles }, text)]).toEqual([[], []]);
+  });
+
+  it("fail naming the line the text does not show inside that fence", () => {
+    const titles = fenced(fakeNonce(1), "Chapter One\nChapter Nine");
+    expect(parityGaps({ titles }, text)).toEqual(['$.titles line 1 "Chapter Nine"']);
+    expect(fenceGaps({ titles }, text)).toEqual([
+      `$.titles line 1 "Chapter Nine": fenced with nonce ${fakeNonce(1)}, but the text does not show it inside that fence`,
+    ]);
+  });
+
+  it("fail every line when the text's fence has another nonce", () => {
+    const titles = fenced(fakeNonce(2), "Chapter One\nChapter Two");
+    expect(parityGaps({ titles }, text)).toEqual(['$.titles line 0 "Chapter One"', '$.titles line 1 "Chapter Two"']);
+  });
+
+  it("matches an 8-digit nonce, as the NonceSource gives", () => {
+    const short = `Outline:\n${fenced("0123abcd", "0. Chapter One\n1. Chapter Two")}`;
+    const titles = fenced("0123abcd", "Chapter One\nChapter Two");
+    expect([parityGaps({ titles }, short), fenceGaps({ titles }, short)]).toEqual([[], []]);
+    expect(fenceGaps({ titles: "Chapter One" }, short)).toHaveLength(1);
+  });
+});
+
 describe("fenceGaps", () => {
   const text = `Book 8: Emma\n${fenced(fakeNonce(1), "It is a truth universally acknowledged.")}`;
 

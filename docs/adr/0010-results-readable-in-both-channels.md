@@ -14,7 +14,9 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
   checks, for every tool, that each field of `structuredContent` the model needs also appears in the
   text.
 - **Book text is fenced in both channels**: a `structuredContent` field holding Book text carries the
-  same Untrusted fence as the text, one nonce per result; the parity test checks it (#99).
+  same Untrusted fence as the text, one nonce per result; the parity test checks it (#99). Several
+  Book-text values of one list may share one fenced field, one value per line, and the parity test
+  matches such a field line by line (#147: the Outline's `titles`).
 - **`outputSchema` stays lean**, about 1,500 characters per tool, because hosts count it against the
   tool's definition; the catalog lint checks it ([ADR-0008](0008-narrow-tools-for-host-tool-search.md)).
   The Old server's semantic search spent 5.8K characters on it.
