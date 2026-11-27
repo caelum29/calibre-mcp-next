@@ -65,7 +65,9 @@ describe("summarizeResult", () => {
   it("measures a success and names the Library and Books its tool handed over", () => {
     const sc = { libraryId: "My_Books", bookId: 42, format: "pdf" };
     const outcome = { libraryId: "My_Books", bookIds: [42] };
-    expect(summarizeResult({ content: [{ type: "text", text: "12345" }], structuredContent: sc }, outcome)).toEqual({
+    expect(
+      summarizeResult({ content: [{ type: "text", text: "12345" }], structuredContent: sc }, outcome),
+    ).toStrictEqual({
       isError: false,
       textChars: 5,
       structuredChars: JSON.stringify(sc).length,
@@ -76,7 +78,7 @@ describe("summarizeResult", () => {
 
   it("guesses no Library or Book from the shape of structuredContent", () => {
     const sc = { libraryId: "L", book: { id: 7 }, books: [{ id: 1 }, { id: 2 }] };
-    expect(summarizeResult({ content: [{ type: "text", text: "" }], structuredContent: sc })).toEqual({
+    expect(summarizeResult({ content: [{ type: "text", text: "" }], structuredContent: sc })).toStrictEqual({
       isError: false,
       textChars: 0,
       structuredChars: JSON.stringify(sc).length,
@@ -84,7 +86,7 @@ describe("summarizeResult", () => {
   });
 
   it("leaves out an empty list of Book ids", () => {
-    expect(summarizeResult({ content: [{ type: "text", text: "" }] }, { bookIds: [] })).toEqual({
+    expect(summarizeResult({ content: [{ type: "text", text: "" }] }, { bookIds: [] })).toStrictEqual({
       isError: false,
       textChars: 0,
     });
@@ -94,7 +96,7 @@ describe("summarizeResult", () => {
     const text = `Calibre could not parse it: ${"r".repeat(300)}`;
     expect(
       summarizeResult({ content: [{ type: "text", text }], isError: true }, { errorCode: "invalid_query" }),
-    ).toEqual({
+    ).toStrictEqual({
       isError: true,
       errorCode: "invalid_query",
       error: `${text.slice(0, 300)}…(+${text.length - 300} chars)`,
@@ -107,8 +109,17 @@ describe("summarizeResult", () => {
     expect(summarizeResult(result).errorCode).toBeUndefined();
   });
 
+  it("keeps an error with no text as an empty error", () => {
+    expect(summarizeResult({ content: [], isError: true }, { errorCode: "internal" })).toStrictEqual({
+      isError: true,
+      errorCode: "internal",
+      error: "",
+      textChars: 0,
+    });
+  });
+
   it("reads a value that is not a tool result as a success with nothing to measure", () => {
-    expect(summarizeResult("bare")).toEqual({ isError: false });
+    expect(summarizeResult("bare")).toStrictEqual({ isError: false });
   });
 });
 

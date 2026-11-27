@@ -44,8 +44,10 @@ function withOutcome(result: ToolResult, facts: OutcomeFacts, errorCode?: ErrorC
  * fts_disabled), else the one its server-issued Cursor names. A library_not_found names only what
  * the call asked for, never a resolved Library.
  */
-export function failedLibraryId(error: { code: string }, cursorLibraryId?: string): string | undefined {
+export function failedLibraryId(
+  error: { code: string; libraryId?: string | null },
+  cursorLibraryId?: string,
+): string | undefined {
   if (error.code === "library_not_found") return undefined;
-  const carried = "libraryId" in error && typeof error.libraryId === "string" ? error.libraryId : undefined;
-  return carried ?? cursorLibraryId;
+  return error.libraryId ?? cursorLibraryId;
 }
