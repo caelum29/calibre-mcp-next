@@ -96,6 +96,41 @@ describe("missingAssertions", () => {
     expect(missing(old, ported)).toEqual([]);
   });
 
+  it("reads a template literal whose ${…} holds braces as one token", () => {
+    const old = "expect(msg(`id ${ { a: 1 }.a } done`)).toBe(`x`);\nexpect(b).toBe(1);\n";
+    const ported = "expect(msg(`id ${ { a: 1 }.a } done`)).toBe(`y`);\nexpect(b).toBe(1);\n";
+    expect(missing(old, ported)).toEqual([
+      { path: "old.test.ts", line: 1, text: "expect(msg(`id ${ { a: 1 }.a } done`)).toBe(`x`)" },
+    ]);
+  });
+
+  it("reads a regex whose character class holds a slash, flags included", () => {
+    expect(missing("expect(url).toMatch(/^https:[/][/]x/i);\n", "expect(url).toMatch(/^https:[/][/]x/);\n")).toEqual([
+      { path: "old.test.ts", line: 1, text: "expect(url).toMatch(/^https:[/][/]x/i)" },
+    ]);
+  });
+
+  it("reads a slash after a value as division, not as the start of a regex", () => {
+    const old = "expect(a / b).toBe(c / 2);\nexpect(d).toBe(1);\n";
+    const ported = "expect(a / b).toBe(c / 2);\nexpect(d).toBe(2);\n";
+    expect(missing(old, ported).map(({ line }) => line)).toEqual([2]);
+  });
+
+  it("reads a regex after return inside an assertion", () => {
+    const old = "expect(() => { return /a;b/.test(s); }).toBe(true);\n";
+    expect(missing(old, "expect(() => { return /a;c/.test(s); }).toBe(true);\n").map(({ line }) => line)).toEqual([1]);
+  });
+
+  it("ends a statement at a line break when the old file has no semicolons", () => {
+    const old = "expect(a).toBe(1)\nexpect(b).toBe(2)\n";
+    const ported = "expect(a).toBe(1); /* kept\n as is */\nexpect(b).toBe(3);\n";
+    expect(missing(old, ported)).toEqual([{ path: "old.test.ts", line: 2, text: "expect(b).toBe(2)" }]);
+  });
+
+  it("passes a last assertion followed by a comment and no line break", () => {
+    expect(missing("expect(a).toBe(1) // end", "expect(a).toBe(1);")).toEqual([]);
+  });
+
   it("finds an assertion the port moved into another file", () => {
     const old = [{ path: "a.test.ts", text: "expect(a).toBe(1);\nexpect(b).toBe(2);\n" }];
     const ported = [
