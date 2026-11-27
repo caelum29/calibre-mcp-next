@@ -1,0 +1,19 @@
+src/calibre-core.module.ts
+  s_c4d396f1ba2442::t_dc61f389d99e9b 3,26-39,47,50-52,74-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c668cdcd6ca1075a22504b0ece49061dd5729fdd",
+  "prompts": {},
+  "sessions": {
+    "s_c4d396f1ba2442": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "baab510f-a10d-47aa-a693-4a0ee6636a5b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
