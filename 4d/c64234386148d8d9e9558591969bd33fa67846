@@ -12,6 +12,7 @@ src/tools/search-in-book.tool.ts
   s_21f22a5a93453d::t_644b99280b9b7c 11,16,49-52,62,64,71,85-86,107-108,120-123,126
 src/domain/passages/book-passages.ts
   s_21f22a5a93453d::t_ee77b1cf822a1d 17-18,20-21,23-24,29-34,41,46-57,60-63,66-79
+  s_21f22a5a93453d::t_18ec54452022ab 65
 ---
 {
   "schema_version": "authorship/3.0.0",
