@@ -4,8 +4,8 @@
 import { describe, expect, it } from "vitest";
 import { getBookOutline } from "../../src/app/book-outline.js";
 import { createBookTextSource } from "../../src/app/book-text.js";
-import type { Book } from "../../src/domain/book.js";
-import type { DetectOptions } from "../../src/domain/structure/chapters.js";
+import type { Book } from "../../src/domain/book/book.js";
+import type { DetectOptions } from "../../src/domain/outline/chapters.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeOutlineSources } from "../fakes/fake-outline-sources.js";

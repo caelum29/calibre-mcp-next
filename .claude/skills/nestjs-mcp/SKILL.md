@@ -14,7 +14,7 @@ Repo rules this skill builds on, owned elsewhere: AGENTS.md "Invariants", ADR-00
 
 1. **Use-case first**, in `src/app/<name>.ts`, over ports only, test-first with the `tdd` skill: the function `fn(ports, request)`, its `XPorts`, and beside them the bound type, the `create<Name>` factory and the DI token (see "A tool's use-case and its ports"). Done when the use-case tests are green with fakes from `test/fakes/`.
 2. **Tool class** in `src/tools/<name>.tool.ts`, modelled on `src/tools/find-books.tool.ts`: `@Injectable()`, `@Inject(TOKEN)` on every constructor parameter, the use-case injected into a field named `run`, one `@Tool` method that calls `this.run(input)` and returns `toolOk(text, data)` or `toolError(code, message)`.
-3. **Register it**: bind the use-case with `provideOverPorts` in the Slice module (`ReadModule` or `WriteModule`). A Read tool goes into `toolProviders` in `src/tools/registry.ts` (its array order is the `tools/list` order; `ReadModule` spreads it). A Write tool goes into `WriteModule`. A new port token is provided and exported by `CalibreCoreModule`.
+3. **Register it**: bind the use-case with `provideOverPorts` in the Slice module (`ReadModule` or `WriteModule`). A Read tool goes into `toolProviders` in `src/tools/pipeline/registry.ts` (its array order is the `tools/list` order; `ReadModule` spreads it). A Write tool goes into `WriteModule`. A new port token is provided and exported by `CalibreCoreModule`.
 4. **Tool test** through the MCP client (see Testing). Done when it asserts `isError`, every fact of `structuredContent` in the text, and the annotations in `tools/list`.
 5. `pnpm check` exits 0.
 
@@ -51,7 +51,7 @@ Source: `utils/schema.util.js`. Zod 4 (`import { z } from "zod"`); the schema is
 
 - The input root is an object: `z.object({ ... })`. Anything else throws a `TypeError` at startup.
 - Every parameter gets `.describe()`: it is the only place a parameter is documented (ADR-0008, ADR-0013).
-- `z.preprocess` works and advertises the inner schema. Some clients send numbers and arrays as strings: wrap those parameters with the coercion helpers in `src/tools/coerce.ts` where that file exists. Parse booleans explicitly; `z.coerce.boolean()` reads `"false"` as `true`.
+- `z.preprocess` works and advertises the inner schema. Some clients send numbers and arrays as strings: wrap those parameters with the coercion helpers in `src/tools/kit/coerce.ts` where that file exists. Parse booleans explicitly; `z.coerce.boolean()` reads `"false"` as `true`.
 - The SDK validates arguments before the handler runs. A failure is an `isError` result with the SDK's own text, `Input validation error: Invalid arguments for tool <name>: <path>: <reason>`, with no `[code]` prefix; guards, filters and `InternalErrorFilter` never see it.
 
 ## The handler and `McpContext`
@@ -73,7 +73,7 @@ What this repo uses from `ctx`:
 
 Source: `utils/results.util.js`, `utils/errors.util.js`.
 
-Return a `ToolResult` from `src/tools/result.ts`. With an `outputSchema`, the module passes a returned result through as it is only when it has `structuredContent` or `isError: true`:
+Return a `ToolResult` from `src/tools/kit/result.ts`. With an `outputSchema`, the module passes a returned result through as it is only when it has `structuredContent` or `isError: true`:
 
 | Handler returns | Client gets |
 |---|---|
@@ -132,9 +132,9 @@ async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
 - The field is `run`, not the use-case's name, because the `@Tool` method already has that name.
 - `provideOverPorts` (`src/provide-over-ports.ts`) checks the port map against `XPorts` at compile time: a missing or extra port does not compile. It hides Nest's positional `inject` and `useFactory`.
 - A use-case takes one request object (the era of `calibre_status` is a field of `StatusRequest`), or no argument when it has no input (`listLibraries`).
-- Request and error types live in the use-case's file; `src/app/ports.ts` holds only ports. A use-case is never a port.
+- Request and error types live in the use-case's file; `src/app/ports/` holds only ports. A use-case is never a port.
 - A port built over other ports (`BOOK_TEXT_SOURCE`) is bound with the same helper in `CalibreCoreModule`.
-- `test/architecture.test.ts` fails on `provide:` or `useFactory` in a `src/tools/` file, and on a tool constructor that injects a token from `src/app/ports.ts` other than `NONCE_SOURCE`.
+- `test/architecture.test.ts` fails on `provide:` or `useFactory` in a `src/tools/` file, and on a tool constructor that injects a token from `src/app/ports/` other than `NONCE_SOURCE`.
 - Tests do not change: use-case tests call `findBooks(fakes, request)`, and tool tests override port tokens through `connectStdio`, which the factory then receives.
 
 ## Testing
@@ -160,4 +160,4 @@ expect(result.structuredContent).toMatchObject({ writeGate: "off" });
 - **Elicitation** is `inputRequired()` and `acceptedContent()` from `@modelcontextprotocol/server`, with answers in `ctx.server.mcpReq.inputResponses` (untrusted, unvalidated). `src/` may not import the SDK (architecture test), so the first ticket that needs it decides the seam.
 - **No hook for MCP extensions** (Tasks, Skills over MCP, MCP Apps): `McpModuleOptions` has no extensions or capabilities field, and the factory builds each `McpServer` privately. Upstream request: https://github.com/nestjs/mcp/issues/47. Leave the module's private fields alone; a feature that needs an extension waits for that issue or gets its own ADR.
 - **No sessions:** `sessionId` is always `undefined` (AGENTS.md "No sessions").
-- `ctx.server.mcpReq.log` is deprecated in 2026-07-28; log with Nest's `Logger`, which `src/adapters/jsonl-log.ts` writes to stderr.
+- `ctx.server.mcpReq.log` is deprecated in 2026-07-28; log with Nest's `Logger`, which `src/adapters/log/jsonl-log.ts` writes to stderr.

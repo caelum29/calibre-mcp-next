@@ -2,8 +2,8 @@
 // and nothing is downloaded or converted.
 import { describe, expect, it } from "vitest";
 import { createBookTextSource } from "../../src/app/book-text.js";
-import type { ContentServerError } from "../../src/domain/content-server-error.js";
-import { err } from "../../src/domain/result.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";

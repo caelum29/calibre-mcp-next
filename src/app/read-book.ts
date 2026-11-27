@@ -1,12 +1,13 @@
 // Use-case: one window of a Book text (ADR-0004 text, ADR-0010 budget). The text comes from the
 // BookTextSource port; a Cursor continues the window before it and is refused, never restarted
 // at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
-import { chunkText } from "../domain/content-chunk.js";
-import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/book-window.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
-import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../domain/read-cursor.js";
-import { err, ok, type Result } from "../domain/result.js";
-import type { BookText, BookTextError, BookTextSource, ContentServer } from "./ports.js";
+import { chunkText } from "../domain/reading/content-chunk.js";
+import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
+import type { ContentServer } from "./ports/content-server.js";
 
 export interface ReadBookPorts {
   server: ContentServer;

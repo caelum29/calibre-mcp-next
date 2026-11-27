@@ -2,8 +2,10 @@
 // DataDir by token. Nothing here touches the disk or a converter.
 import { Test } from "@nestjs/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { createJsonlLog } from "../src/adapters/jsonl-log.js";
-import { BOOK_TEXT_SOURCE, DATA_DIR, SERVER_LOG, type BookTextSource, type DataDir } from "../src/app/ports.js";
+import { createJsonlLog } from "../src/adapters/log/jsonl-log.js";
+import { BOOK_TEXT_SOURCE, type BookTextSource } from "../src/app/ports/book-text.js";
+import { SERVER_LOG } from "../src/app/ports/log.js";
+import { DATA_DIR, type DataDir } from "../src/app/ports/storage.js";
 import { CalibreCoreModule } from "../src/calibre-core.module.js";
 
 afterEach(() => {

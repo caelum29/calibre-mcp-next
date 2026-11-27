@@ -2,15 +2,16 @@
 // then snippets are fetched one shown Book at a time (Calibre holds the Library's lock while it
 // builds them) and their highlights repaired (calibre-mcp #308). Snippets are a nicety on top of
 // the matches: the first snippet failure stops the loop and keeps the matches. Domain + ports only.
-import type { ContentServerError } from "../domain/content-server-error.js";
-import type { ErrorCode } from "../domain/error-codes.js";
-import { repairSnippets } from "../domain/fts-highlight.js";
-import type { FullTextHit, FullTextHits } from "../domain/full-text-hits.js";
-import { CALIBRE_HIGHLIGHT } from "../domain/full-text-matches.js";
-import type { BookSummary } from "../domain/book.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
-import { ok, type Result } from "../domain/result.js";
-import type { ContentServer, Stemmer } from "./ports.js";
+import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import type { ErrorCode } from "../domain/kernel/error-codes.js";
+import { repairSnippets } from "../domain/full-text/fts-highlight.js";
+import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hits.js";
+import { CALIBRE_HIGHLIGHT } from "../domain/full-text/full-text-matches.js";
+import type { BookSummary } from "../domain/book/book.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import { ok, type Result } from "../domain/kernel/result.js";
+import type { ContentServer } from "./ports/content-server.js";
+import type { Stemmer } from "./ports/matching.js";
 
 export interface SearchFullTextPorts {
   server: ContentServer;

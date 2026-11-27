@@ -2,7 +2,7 @@
 // in-memory FakeContentServer and the real adapter over the replay server. The scenario is the
 // Test library: one Library `test-library` of 12 Books, FTS on, Calibre 9.19.0.
 import { describe, expect, it } from "vitest";
-import type { ContentServer } from "../../src/app/ports.js";
+import type { ContentServer } from "../../src/app/ports/content-server.js";
 
 export function describeContentServerContract(name: string, makeServer: () => Promise<ContentServer>): void {
   describe(`ContentServer contract: ${name}`, () => {

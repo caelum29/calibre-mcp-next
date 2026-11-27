@@ -1,13 +1,13 @@
 // In-memory ContentServer for use-case tests (ADR-0014). Built from the builders in builders.ts;
 // the contract suite in test/contracts/ keeps it behaving like the real adapter over the replay
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015).
-import type { ContentServer } from "../../src/app/ports.js";
-import type { Book } from "../../src/domain/book.js";
-import type { ContentServerError } from "../../src/domain/content-server-error.js";
-import type { FtsIndexing } from "../../src/domain/full-text-matches.js";
-import type { LibraryInfo } from "../../src/domain/library.js";
-import type { PageRequest } from "../../src/domain/search.js";
-import { err, ok } from "../../src/domain/result.js";
+import type { ContentServer } from "../../src/app/ports/content-server.js";
+import type { Book } from "../../src/domain/book/book.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
+import type { LibraryInfo } from "../../src/domain/library/library.js";
+import type { PageRequest } from "../../src/domain/book/search.js";
+import { err, ok } from "../../src/domain/kernel/result.js";
 import { aLibraryInfo } from "./builders.js";
 
 export interface FakeContentServerOptions {

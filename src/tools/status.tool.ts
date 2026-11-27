@@ -5,9 +5,9 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_STATUS, type GetStatus } from "../app/status.js";
-import { formatStatus } from "../domain/status.js";
-import { toolOk } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { formatStatus } from "../domain/diagnosis/status.js";
+import { toolOk } from "./kit/result.js";
+import type { ToolResult } from "./kit/types.js";
 
 const fullTextSearch = z.enum(["enabled", "disabled", "unknown"]);
 
@@ -27,7 +27,7 @@ const statusOutput = z.object({
   login: z.enum(["none", "digest", "basic", "unknown"]),
   writeGate: z.enum(["on", "off"]),
   warnings: z.array(z.string()),
-  // Its shape is ServerSnapshot (src/domain/recent-errors.ts); declared open to stay inside the ADR-0010
+  // Its shape is ServerSnapshot (src/domain/diagnosis/recent-errors.ts); declared open to stay inside the ADR-0010
   // schema budget. The text carries every fact of it, as of the rest of the report.
   serverLog: z.looseObject({}),
 });

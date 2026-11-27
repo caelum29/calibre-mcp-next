@@ -1,9 +1,9 @@
 // An in-memory BookTextSource for Read use-case tests (#21): Book texts per Library, Book and
 // Format, with no download or conversion. A test can change a text (as a re-conversion would)
 // or make the next call fail.
-import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "../../src/app/ports.js";
-import { IDENTITY_MAP } from "../../src/domain/normalise/offset-map.js";
-import { err, ok, type Result } from "../../src/domain/result.js";
+import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "../../src/app/ports/book-text.js";
+import { IDENTITY_MAP } from "../../src/domain/book-text/offset-map.js";
+import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 
 /** Texts per `"<libraryId>/<bookId>"`, then per lower-case Format, in preference order. */
 export type FakeTexts = Record<string, Record<string, string>>;

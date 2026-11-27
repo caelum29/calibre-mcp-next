@@ -2,7 +2,7 @@
 // following Cursors, the cursor-free offset, and every way a Cursor or offset is refused.
 import { describe, expect, it } from "vitest";
 import { readBook, type ReadBookRequest } from "../../src/app/read-book.js";
-import { encodeReadCursor } from "../../src/domain/read-cursor.js";
+import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";

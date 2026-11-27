@@ -1,37 +1,27 @@
 // Shared core (ADR-0019): the ports every Slice uses, bound to their adapters. Exports only DI
 // tokens, never a use-case or a tool, so a Slice module depends on ports and on nothing in another Slice.
 import { Module } from "@nestjs/common";
-import { createContentServer } from "./adapters/content-server.js";
-import { createDataDir } from "./adapters/data-dir.js";
-import { createCryptoNonceSource } from "./adapters/crypto-nonce.js";
-import { loadSettings } from "./adapters/env-settings.js";
-import { createFileTextCache } from "./adapters/file-text-cache.js";
-import { createLocalOutlineSources } from "./adapters/local-outline-sources.js";
-import { createLocalTextExtractor, findConverters } from "./adapters/local-text-extractor.js";
-import { findBinary } from "./adapters/find-binary.js";
-import { processLog } from "./adapters/jsonl-log.js";
-import { createNodeRuntime } from "./adapters/node-runtime.js";
-import { createSnowballStemmer } from "./adapters/snowball-stemmer.js";
-import { createVmRegexScanner } from "./adapters/vm-regex-scanner.js";
+import { createContentServer } from "./adapters/content-server/content-server.js";
+import { createDataDir } from "./adapters/storage/data-dir.js";
+import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
+import { loadSettings } from "./adapters/runtime/env-settings.js";
+import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
+import { createLocalOutlineSources } from "./adapters/converters/local-outline-sources.js";
+import { createLocalTextExtractor, findConverters } from "./adapters/converters/local-text-extractor.js";
+import { findBinary } from "./adapters/converters/find-binary.js";
+import { processLog } from "./adapters/log/jsonl-log.js";
+import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
+import { createSnowballStemmer } from "./adapters/matching/snowball-stemmer.js";
+import { createVmRegexScanner } from "./adapters/matching/vm-regex-scanner.js";
 import { createBookTextSource } from "./app/book-text.js";
 import { provideOverPorts } from "./provide-over-ports.js";
-import {
-  BOOK_TEXT_SOURCE,
-  CONTENT_SERVER,
-  DATA_DIR,
-  NONCE_SOURCE,
-  OUTLINE_SOURCES,
-  RUNTIME_INFO,
-  SERVER_LOG,
-  SETTINGS,
-  STEMMER,
-  TEXT_CACHE,
-  TEXT_EXTRACTOR,
-  type DataDir,
-  type ServerLog,
-  type Settings,
-  REGEX_SCANNER,
-} from "./app/ports.js";
+import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
+import { CONTENT_SERVER } from "./app/ports/content-server.js";
+import { OUTLINE_SOURCES, TEXT_EXTRACTOR } from "./app/ports/converters.js";
+import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
+import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
+import { NONCE_SOURCE, RUNTIME_INFO, SETTINGS, type Settings } from "./app/ports/runtime.js";
+import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
 
 /** The ports every Slice shares, bound to their adapters; exports DI tokens only (ADR-0019). */
 @Module({

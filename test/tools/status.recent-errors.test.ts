@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createContentServer } from "../../src/adapters/content-server.js";
+import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";

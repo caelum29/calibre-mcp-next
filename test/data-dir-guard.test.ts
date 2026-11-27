@@ -3,7 +3,7 @@
 import { homedir, tmpdir } from "node:os";
 import { realpathSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { createDataDir } from "../src/adapters/data-dir.js";
+import { createDataDir } from "../src/adapters/storage/data-dir.js";
 
 describe("the Data directory inside vitest", () => {
   it("resolves under the temp dir, never under the home directory", () => {

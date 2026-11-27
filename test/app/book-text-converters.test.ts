@@ -3,7 +3,7 @@
 // each block is skipped, with what it needs in its name, when the binary is not installed. CI
 // installs poppler, not Calibre.
 import { describe, expect, it } from "vitest";
-import { findConverters, createLocalTextExtractor } from "../../src/adapters/local-text-extractor.js";
+import { findConverters, createLocalTextExtractor } from "../../src/adapters/converters/local-text-extractor.js";
 import { createBookTextSource } from "../../src/app/book-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";

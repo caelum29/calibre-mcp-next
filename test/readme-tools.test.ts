@@ -56,7 +56,7 @@ describe("README.md", () => {
     const readme = readmeTools(readFileSync(join(import.meta.dirname, "..", "README.md"), "utf8"));
     expect(
       readme,
-      'README.md: under `## Tools`, give every tool in src/tools/registry.ts one line "- `<name>`: <what it does>", in registry order, and no other tool',
+      'README.md: under `## Tools`, give every tool in src/tools/pipeline/registry.ts one line "- `<name>`: <what it does>", in registry order, and no other tool',
     ).toEqual(registered);
   });
 });

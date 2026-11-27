@@ -7,7 +7,7 @@ import { Tool } from "@nestjs/mcp";
 import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { JsonObject, JsonValue } from "../../src/domain/json.js";
+import type { JsonObject, JsonValue } from "../../src/domain/kernel/json.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 import type { ListedTool } from "./catalog-lint.js";

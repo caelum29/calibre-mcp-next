@@ -5,12 +5,12 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK, type GetBook, type GetBookError } from "../app/get-book.js";
-import { describeBookNotFound, formatBookDetails } from "../domain/book-details.js";
-import { describeContentServerError } from "../domain/content-server-error.js";
-import { describeLibraryNotFound } from "../domain/library-choice.js";
-import { CoercedInt } from "./coerce.js";
-import { toolError, toolOk } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { describeBookNotFound, formatBookDetails } from "../domain/book/book-details.js";
+import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { CoercedInt } from "./kit/coerce.js";
+import { toolError, toolOk } from "./kit/result.js";
+import type { ToolResult } from "./kit/types.js";
 
 const getBookInput = z.object({
   id: z

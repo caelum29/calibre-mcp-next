@@ -1,0 +1,18 @@
+// What Calibre full-text search answers before any snippet: the matching Books, best first, and
+// how far Calibre's own indexing has got. Types, not interfaces: they end up in structuredContent.
+import type { BookSummary } from "../book/book.js";
+
+/** How many Book files Calibre has still to index for full-text search, of how many. */
+export type FtsIndexing = { left: number; total: number };
+
+export type FtsMatches = {
+  /** Each matching Book once, at the rank of its best-matching Format. */
+  books: BookSummary[];
+  indexing: FtsIndexing;
+};
+
+/**
+ * The markers Calibre's `/fts/snippets` puts around a match when the call names none: the ASCII
+ * file and record separators, which Book text does not use, unlike `>>` in C++ code.
+ */
+export const CALIBRE_HIGHLIGHT = { start: "\u001c", end: "\u001e" } as const;

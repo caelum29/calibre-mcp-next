@@ -2,20 +2,14 @@
 // Book is unchanged, else downloads the file over the Content Server, converts it locally and
 // normalises it. It implements the BookTextSource port, which read, outline and search inside a
 // Book depend on (ADR-0019). Domain + ports only.
-import type { BookNotFound } from "../domain/book-details.js";
-import { chooseExtractFormat, noTextReason } from "../domain/extract-format.js";
-import { normaliseText, ruleSetsFor } from "../domain/normalise/normalise.js";
-import { err, ok, type Result } from "../domain/result.js";
-import type {
-  BookText,
-  BookTextError,
-  BookTextRequest,
-  BookTextSource,
-  CachedText,
-  ContentServer,
-  TextCache,
-  TextExtractor,
-} from "./ports.js";
+import type { BookNotFound } from "../domain/book/book-details.js";
+import { chooseExtractFormat, noTextReason } from "../domain/book-text/extract-format.js";
+import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "./ports/book-text.js";
+import type { ContentServer } from "./ports/content-server.js";
+import type { TextExtractor } from "./ports/converters.js";
+import type { CachedText, TextCache } from "./ports/storage.js";
 
 /** The ports the Book text use-case composes (ADR-0019): no other use-case. */
 export interface BookTextPorts {

@@ -2,7 +2,7 @@
 // Format download is not a failure: book-outline-fallback.test.ts.
 import { describe, expect, it } from "vitest";
 import { getBookOutline } from "../../src/app/book-outline.js";
-import type { ContentServerError } from "../../src/domain/content-server-error.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";

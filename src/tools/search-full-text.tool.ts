@@ -4,15 +4,15 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { NONCE_SOURCE, type NonceSource } from "../app/ports.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_FULL_TEXT, type SearchFullText, type SearchFullTextError } from "../app/search-full-text.js";
-import { describeContentServerError } from "../domain/content-server-error.js";
-import { describeFtsQueryError, formatFullTextHits } from "../domain/full-text-hits.js";
-import { describeLibraryNotFound } from "../domain/library-choice.js";
-import { untrustedFence } from "../domain/untrusted-fence.js";
-import { limitParam } from "./coerce.js";
-import { toolError, toolOk } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import { describeFtsQueryError, formatFullTextHits } from "../domain/full-text/full-text-hits.js";
+import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
+import { limitParam } from "./kit/coerce.js";
+import { toolError, toolOk } from "./kit/result.js";
+import type { ToolResult } from "./kit/types.js";
 
 // Snippets cost Calibre 0.3–4 s per large Book (measured on the Old server), one Book at a time,
 // so a page stays small enough to finish inside the client's timeout.

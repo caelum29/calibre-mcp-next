@@ -3,8 +3,10 @@
 // calibre_read_book tool.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createVmRegexScanner } from "../../src/adapters/vm-regex-scanner.js";
-import { BOOK_TEXT_SOURCE, NONCE_SOURCE, REGEX_SCANNER } from "../../src/app/ports.js";
+import { createVmRegexScanner } from "../../src/adapters/matching/vm-regex-scanner.js";
+import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
+import { REGEX_SCANNER } from "../../src/app/ports/matching.js";
+import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";

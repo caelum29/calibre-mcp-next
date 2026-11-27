@@ -1,5 +1,5 @@
 // A NonceSource that counts: nonce n is n in 32 hex digits, so a test can name the fence it expects.
-import type { NonceSource } from "../../src/app/ports.js";
+import type { NonceSource } from "../../src/app/ports/runtime.js";
 
 export class FakeNonceSource implements NonceSource {
   #next = 1;

@@ -2,8 +2,8 @@
 // and the in-memory fake: withCall scopes a call, and the `tool call` record ends up attributed to
 // that call's tool and its own call id, also when calls overlap.
 import { describe, expect, it } from "vitest";
-import type { ServerLog } from "../../src/app/ports.js";
-import type { ToolCallRecord } from "../../src/domain/tool-call.js";
+import type { ServerLog } from "../../src/app/ports/log.js";
+import type { ToolCallRecord } from "../../src/domain/diagnosis/tool-call.js";
 
 /** One `tool call` record as the target saw it, with the call it was attributed to. */
 export interface EndedCall {

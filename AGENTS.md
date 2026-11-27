@@ -8,13 +8,17 @@ served through [NestJS MCP](https://docs.nestjs.com/mcp/overview) (`@nestjs/mcp`
 ## Layers
 
 ```
-src/domain/       pure types + logic. Imports domain only; no node:, no packages.
-src/app/          use-cases over domain + ports (src/app/ports.ts, with their DI tokens).
-                  No adapters, no Nest, no MCP.
-src/tools/        Nest providers whose @Tool methods call app/ use-cases; result builders and the
-                  tool safety-net filter. May import zod, @nestjs/common, @nestjs/mcp. No adapters.
-src/adapters/     implement ports (Calibre Content Server, text converters, filesystem, process),
-                  and the JSON-lines Server log (jsonl-log.ts), which is also Nest's logger.
+src/domain/       pure types + logic, one group per GLOSSARY area (kernel, library, content-server,
+                  book, book-text, outline, reading, passages, full-text, diagnosis). Imports
+                  domain only; no node:, no packages.
+src/app/          use-cases over domain + ports (src/app/ports/<adapter group>.ts, with their DI
+                  tokens). No adapters, no Nest, no MCP.
+src/tools/        Nest providers whose @Tool methods call app/ use-cases: only *.tool.ts at the
+                  root; what tools import in kit/ (coercion, result builders), what the modules
+                  import in pipeline/ (registry, safety-net filter, call interceptor). May import
+                  zod, @nestjs/common, @nestjs/mcp. No adapters.
+src/adapters/     implement ports, one group per kind (content-server, converters, storage, log,
+                  matching, runtime); log/jsonl-log.ts is the Server log and also Nest's logger.
 src/app.module.ts composition root: imports the core and Slice modules, registers the tool safety
                   net and call interceptor, configures McpModule.
 src/*.module.ts   calibre-core binds adapters to port tokens; each Slice module (read) binds its
@@ -24,8 +28,12 @@ src/main.ts       process entry: installs the log adapter, Nest application cont
                   McpStdioServer.listen(). Nothing else.
 ```
 
-`test/architecture.test.ts` enforces these directions; its failure messages name the fix. Add a
-new top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
+`test/architecture.test.ts` enforces these directions; its failure messages name the fix. A
+group's root files are its interface; its nested folder (`domain/book-text/normalise/`,
+`domain/outline/structure/`) is private to it
+([ADR-0022](docs/adr/0022-code-layout-groups-inside-layers-and-instructions-per-layer.md)). `test/`
+mirrors `src/` group by group; `test/fakes/`, `test/catalog/`, `test/contracts/` stay. Add a new
+top-level module to its `LAYER_OF` table on purpose, never to dodge a rule.
 
 ## Decisions
 
@@ -37,7 +45,7 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 
 - **No direct MCP SDK imports in src/.** `@nestjs/mcp` is the seam: it builds the SDK server and
   runs `serveStdio` under `McpStdioServer`. Tools return the SDK-free `ToolResult` mirror
-  (`src/tools/types.ts`), which the module passes through as a `CallToolResult`.
+  (`src/tools/kit/types.ts`), which the module passes through as a `CallToolResult`.
 - **Keep `stdio: { legacy: "serve" }`** in `app.module.ts` until the clients we target (Claude
   Desktop, Claude Code, Cowork) are confirmed to open 2026-07-28 connections. `path: false`: no
   HTTP endpoint.
@@ -46,18 +54,18 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 - **No sessions.** One server instance per connection, every tool on a singleton provider. State
   between calls travels as server-issued handles in tool arguments.
 - **stdout is the JSON-RPC stream.** Log with Nest's `new Logger(context)`; main.ts installs
-  `src/adapters/jsonl-log.ts`, which writes Server log records to stderr
+  `src/adapters/log/jsonl-log.ts`, which writes Server log records to stderr
   ([ADR-0020](docs/adr/0020-server-log-written-for-agents.md)), filtered by `CALIBRE_MCP_LOG_LEVEL`.
   Enforced by oxlint `no-console`, the architecture test, and the e2e test that parses every
   stdout line.
 - **Return, don't throw.** Handlers return `toolError(code, message)` with a code from
-  `src/domain/error-codes.ts`. `InternalErrorFilter` is a safety net that turns a stray throw into
-  an `[internal]` result and logs it as a bug.
+  `src/domain/kernel/error-codes.ts`. `InternalErrorFilter` is a safety net that turns a stray throw
+  into an `[internal]` result and logs it as a bug.
 - **Text carries everything.** Some clients drop `structuredContent`, so the text content repeats
   every fact the model must act on. Return a `ToolResult` (`toolOk(text, data)`), not a bare value:
   a bare value becomes raw JSON text.
-- **`tools/list` order is `toolProviders` order** (`src/tools/registry.ts`), identical on every
-  connection. A new tool class is listed there.
+- **`tools/list` order is `toolProviders` order** (`src/tools/pipeline/registry.ts`), identical on
+  every connection. A new tool class is listed there.
 - **Every Calibre call goes over Content Server HTTP**, writes included; never spawn `calibredb`
   ([ADR-0002](docs/adr/0002-writes-over-content-server-http.md)). Local processes are only the
   text converters ([ADR-0004](docs/adr/0004-extract-book-text-locally.md)).
@@ -70,7 +78,7 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
   adding a tool. `test/catalog/` checks every listed tool (catalog lint, channel parity, read-only
   hints against `WRITE_PORTS`, string-form arguments, one fast-check property); a new tool adds
   its calls to `test/catalog/scenarios.ts`. Number, boolean, array and object parameters use the
-  helpers in `src/tools/coerce.ts`, never `z.coerce.boolean()`.
+  helpers in `src/tools/kit/coerce.ts`, never `z.coerce.boolean()`.
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;
   approving the ticket is the seam confirmation the skill asks for. The main seam is the use-case in
   `src/app/` with in-memory port fakes from `test/fakes/`; no `vi.mock` of our own modules

@@ -5,12 +5,12 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
-import { describeContentServerError } from "../domain/content-server-error.js";
-import { describeInvalidCursor, formatFoundBooks } from "../domain/found-books.js";
-import { describeLibraryNotFound } from "../domain/library-choice.js";
-import { limitParam } from "./coerce.js";
-import { toolError, toolOk } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import { describeInvalidCursor, formatFoundBooks } from "../domain/book/found-books.js";
+import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { limitParam } from "./kit/coerce.js";
+import { toolError, toolOk } from "./kit/result.js";
+import type { ToolResult } from "./kit/types.js";
 
 const MAX_LIMIT = 50;
 const DEFAULT_LIMIT = 20;

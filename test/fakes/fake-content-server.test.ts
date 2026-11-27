@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ok } from "../../src/domain/result.js";
+import { ok } from "../../src/domain/kernel/result.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
 import { aBook, aLibrary } from "./builders.js";
 import { FakeContentServer } from "./fake-content-server.js";

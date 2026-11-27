@@ -2,7 +2,7 @@
 // the file adapter: the key is Library ID, book id, Format and last_modified, and the least
 // recently used entries go first when the total size passes the limit.
 import { describe, expect, it } from "vitest";
-import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports.js";
+import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/storage.js";
 
 /** Makes an empty cache that holds at most `maxBytes`. */
 export type MakeTextCache = (maxBytes: number) => Promise<TextCache>;

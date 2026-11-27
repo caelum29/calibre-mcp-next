@@ -1,9 +1,9 @@
 // In-memory TextExtractor for use-case tests (ADR-0014): by default it "converts" a Format by
 // reading its bytes as UTF-8, so a test writes the converter's raw output straight into the file a
 // FakeContentServer serves. A test that needs a failure gives its own answer per Format.
-import type { FormatFile, RawText, TextExtractor } from "../../src/app/ports.js";
-import type { ExtractionError } from "../../src/domain/extraction-error.js";
-import { ok, type Result } from "../../src/domain/result.js";
+import type { FormatFile, RawText, TextExtractor } from "../../src/app/ports/converters.js";
+import type { ExtractionError } from "../../src/domain/book-text/extraction-error.js";
+import { ok, type Result } from "../../src/domain/kernel/result.js";
 
 type Answer = (file: FormatFile) => Result<RawText, ExtractionError>;
 

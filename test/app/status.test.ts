@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getStatus } from "../../src/app/status.js";
-import type { Settings } from "../../src/app/ports.js";
-import { formatStatus } from "../../src/domain/status.js";
+import type { Settings } from "../../src/app/ports/runtime.js";
+import { formatStatus } from "../../src/domain/diagnosis/status.js";
 import { aLibrary, aLibraryInfo } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeServerLog } from "../fakes/fake-server-log.js";
