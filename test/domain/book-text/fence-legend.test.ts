@@ -100,3 +100,28 @@ describe.each([
     expect(text).toContain(`${UNTRUSTED_FENCE_LEGEND} ${hint}`);
   });
 });
+
+describe("formatFullTextHits without a snippet", () => {
+  it("has no fence, so it carries no legend line either", () => {
+    const text = formatFullTextHits(
+      {
+        libraryId: "Shelf",
+        query: "emma",
+        total: 1,
+        books: [{ id: 1, title: "Emma", authors: ["Jane Austen"], snippets: [] }],
+        indexing: { left: 0, total: 1 },
+        snippetsStoppedBy: null,
+      },
+      fence,
+      50,
+    );
+    expect(text).toBe(
+      [
+        "1 Book matching emma in Library Shelf (Calibre full-text search).",
+        "- Book 1: Emma — Jane Austen",
+        "  (no snippet)",
+        "Calibre has indexed all 1 Book files (0 left).",
+      ].join("\n"),
+    );
+  });
+});
