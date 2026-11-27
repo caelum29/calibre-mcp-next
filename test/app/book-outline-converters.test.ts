@@ -3,7 +3,7 @@
 // it needs in its name, when the binary is missing; CI installs poppler, not Calibre.
 import { describe, expect, it } from "vitest";
 import { findBinary } from "../../src/adapters/converters/find-binary.js";
-import { createLocalOutlineSources } from "../../src/adapters/converters/local-outline-sources.js";
+import { createLocalOutlineSourceReader } from "../../src/adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor, findConverters } from "../../src/adapters/converters/local-text-extractor.js";
 import { getBookOutline } from "../../src/app/book-outline.js";
 import { createBookTextSource } from "../../src/app/book-text.js";
@@ -29,14 +29,10 @@ async function outlineOf(format: "PDF" | "EPUB", bytes: Buffer) {
   const texts = createBookTextSource({
     server,
     extractor: createLocalTextExtractor({ converters }),
+    reader: createLocalOutlineSourceReader({ pdftohtml }),
     cache: new InMemoryTextCache(),
   });
-  const result = await getBookOutline(
-    { server, texts, sources: createLocalOutlineSources({ pdftohtml }) },
-    {
-      id: book.id,
-    },
-  );
+  const result = await getBookOutline({ server, texts }, { id: book.id });
   return result.ok ? { source: result.value.source, titles: result.value.sections.map((s) => s.title) } : result.error;
 }
 

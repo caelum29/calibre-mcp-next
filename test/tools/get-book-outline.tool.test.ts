@@ -4,7 +4,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
-import { OUTLINE_SOURCES } from "../../src/app/ports/converters.js";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import { untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
@@ -12,7 +11,6 @@ import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeNonceSource, fakeNonce } from "../fakes/fake-nonce-source.js";
-import { FakeOutlineSources } from "../fakes/fake-outline-sources.js";
 import { connectStdio, type Connected } from "../helpers.js";
 
 const open: Connected[] = [];
@@ -39,7 +37,6 @@ async function connect(texts: FakeBookTextSource): Promise<Connected["client"]> 
     server,
     providerOverrides: [
       { token: BOOK_TEXT_SOURCE, value: texts },
-      { token: OUTLINE_SOURCES, value: new FakeOutlineSources({ pdf: { outline: OUTLINE } }) },
       { token: NONCE_SOURCE, value: new FakeNonceSource() },
     ],
   });
@@ -47,7 +44,9 @@ async function connect(texts: FakeBookTextSource): Promise<Connected["client"]> 
   return connected.client;
 }
 
-const pdfBook = () => new FakeBookTextSource({ "My_Books/42": { pdf: PDF_TEXT } });
+// the outline travels with the Book text, read when it was converted (ADR-0023)
+const pdfBook = () =>
+  new FakeBookTextSource({ "My_Books/42": { pdf: { text: PDF_TEXT, outlineSources: { pdfOutline: OUTLINE } } } });
 
 function textOf(result: { content: unknown }): string {
   const content = z.array(z.object({ type: z.string(), text: z.string().optional() })).parse(result.content);

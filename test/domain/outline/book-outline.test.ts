@@ -19,7 +19,7 @@ const PAGED_TEXT = pages.join("\f");
 
 describe("buildOutline", () => {
   it("marks everything before chapter 1 of book 1075 as Front matter, title page included", () => {
-    const outline = buildOutline(PAGED_TEXT, { outline: BOOK_1075 });
+    const outline = buildOutline(PAGED_TEXT, { pdfOutline: BOOK_1075 });
     expect(outline.source).toBe("pdf-outline");
     expect(outline.sections.filter((s) => s.frontMatter).map((s) => s.title)).toEqual([
       "AI-Powered Search",
@@ -38,14 +38,14 @@ describe("buildOutline", () => {
   });
 
   it("starts the body at chapter 1 of book 1075, inside its Part 1 wrapper", () => {
-    const outline = buildOutline(PAGED_TEXT, { outline: BOOK_1075 });
+    const outline = buildOutline(PAGED_TEXT, { pdfOutline: BOOK_1075 });
     const chapter1 = outline.sections.find((s) => s.title === "1 Introducing AI-powered search");
     expect([chapter1?.charStart, chapter1?.frontMatter]).toEqual([outline.frontMatterEnd, false]);
     expect(outline.frontMatterEnd).toBe(39_093);
   });
 
   it("gives each section a character range and its parent, nested by outline level", () => {
-    const outline = buildOutline(PAGED_TEXT, { outline: BOOK_1075 });
+    const outline = buildOutline(PAGED_TEXT, { pdfOutline: BOOK_1075 });
     const chapter1 = outline.sections.findIndex((s) => s.title === "1 Introducing AI-powered search");
     const child = outline.sections[chapter1 + 1];
     expect([child?.title, child?.level, child?.parent]).toEqual(["1.1 What is AI-powered search?", 3, chapter1]);

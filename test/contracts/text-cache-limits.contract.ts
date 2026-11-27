@@ -16,6 +16,7 @@ const entry = (text: string): CachedText => ({
   text,
   offsetMap: { edits: [] },
   converter: "ebook-convert",
+  outlineSources: {},
 });
 
 export function describeTextCacheLimits(name: string, make: MakeTextCache): void {

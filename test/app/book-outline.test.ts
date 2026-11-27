@@ -1,57 +1,46 @@
-// Use-case seam (#22): the Outline of a Book over fakes. The text comes through the real
-// BookTextSource use-case on FakeContentServer and FakeTextExtractor (the Format's bytes are its
-// raw text); the PDF outline and EPUB table of contents come from FakeOutlineSources.
+// Use-case seam (#22, #126): the Outline of a Book over FakeContentServer (libraryInfo only) and
+// FakeBookTextSource, whose Book texts carry the Outline sources their file would. No file bytes:
+// the outline use-case never downloads a Format (ADR-0023).
 import { describe, expect, it } from "vitest";
 import { getBookOutline } from "../../src/app/book-outline.js";
-import { createBookTextSource } from "../../src/app/book-text.js";
-import type { Book } from "../../src/domain/book/book.js";
-import type { DetectOptions } from "../../src/domain/outline/chapters.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
-import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
-import { FakeOutlineSources } from "../fakes/fake-outline-sources.js";
-import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
-import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { FakeBookTextSource, type FakeText } from "../fakes/fake-book-text-source.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
 
 const shelf = aLibrary({ id: "Shelf", name: "My Shelf" });
 const prose = "The keeper counted the ships that passed in the night.\n".repeat(20);
 
-function setup(book: Book, text: string, byFormat: Record<string, DetectOptions> = {}) {
-  const files = Object.fromEntries(
-    book.formats.map((f) => [formatFileKey(shelf.id, book.id, f), new TextEncoder().encode(text)]),
-  );
+function setup(formats: Record<string, FakeText>) {
   const server = new FakeContentServer({
     info: { libraries: [shelf], defaultLibraryId: shelf.id },
-    books: { [shelf.id]: [book] },
-    files,
+    books: { [shelf.id]: [aBook({ id: 7, formats: Object.keys(formats).map((f) => f.toUpperCase()) })] },
   });
-  const texts = createBookTextSource({ server, extractor: new FakeTextExtractor(), cache: new InMemoryTextCache() });
-  const sources = new FakeOutlineSources(byFormat);
-  return { sources, ports: { server, texts, sources } };
+  const texts = new FakeBookTextSource({ "Shelf/7": formats });
+  return { server, texts, ports: { server, texts } };
 }
 
 describe("getBookOutline", () => {
-  it("builds the Outline of a PDF from its outline, page by page", async () => {
-    const book = aBook({ formats: ["PDF"] });
+  it("builds the Outline of a PDF from the outline its Book text carries, without downloading the file", async () => {
     const text = `Cover\n${prose}\fChapter One\n${prose}\fChapter Two\n${prose}`;
-    const outline = [
+    const pdfOutline = [
       { title: "Chapter One", page: 2, level: 1 },
       { title: "Chapter Two", page: 3, level: 1 },
     ];
-    const { ports } = setup(book, text, { pdf: { outline } });
-    const result = await getBookOutline(ports, { id: book.id });
+    const { ports, server } = setup({ pdf: { text, outlineSources: { pdfOutline } } });
+    const result = await getBookOutline(ports, { id: 7 });
     expect(result).toMatchObject({
       ok: true,
-      value: { libraryId: shelf.id, bookId: book.id, format: "pdf", source: "pdf-outline", totalChars: text.length },
+      value: { libraryId: shelf.id, bookId: 7, format: "pdf", source: "pdf-outline", totalChars: text.length },
     });
     const sections = result.ok ? result.value.sections : [];
     expect(sections.map((s) => [s.title, s.charStart])).toEqual([
       ["Chapter One", text.indexOf("Chapter One")],
       ["Chapter Two", text.indexOf("Chapter Two")],
     ]);
+    expect(server.downloads).toEqual([]);
   });
 
   it("builds the Outline of an EPUB from its table of contents, one entry per spine document", async () => {
-    const book = aBook({ formats: ["EPUB"] });
     const text = `# Opening\n\n${prose}\n# Middle\n\n${prose}`;
     const epubToc = {
       entries: [
@@ -63,34 +52,36 @@ describe("getBookOutline", () => {
         { href: "OEBPS/ch2.xhtml", start: text.indexOf("# Middle") },
       ],
     };
-    const { ports } = setup(book, text, { epub: { epubToc } });
-    const result = await getBookOutline(ports, { id: book.id, library: "My Shelf" });
+    const { ports } = setup({ epub: { text, outlineSources: { epubToc } } });
+    const result = await getBookOutline(ports, { id: 7, library: "My Shelf" });
     const sections = result.ok ? result.value.sections.map((s) => s.title) : result.error.code;
     expect([result.ok && result.value.source, sections]).toEqual(["epub-toc", ["Opening", "Middle"]]);
   });
 
-  it("uses the chapter detector for a Book whose Format has no outline source", async () => {
-    const book = aBook({ formats: ["TXT"] });
-    const text = `Chapter 1\n${prose}Chapter 2\n${prose}`;
-    const { ports, sources } = setup(book, text);
-    const result = await getBookOutline(ports, { id: book.id });
+  it("uses the chapter detector for a Book text with no Outline sources", async () => {
+    const { ports } = setup({ pdf: `Chapter 1\n${prose}Chapter 2\n${prose}` });
+    const result = await getBookOutline(ports, { id: 7 });
     expect([result.ok && result.value.source, result.ok && result.value.sections.length]).toEqual(["chapters", 2]);
-    expect(sources.reads).toEqual([]);
+  });
+
+  it("asks for the Book text of the chosen Library, Book and Format", async () => {
+    const { ports, texts } = setup({ pdf: prose, epub: prose });
+    await getBookOutline(ports, { id: 7, library: "My Shelf", format: "epub" });
+    expect(texts.requests).toEqual([{ libraryId: shelf.id, bookId: 7, format: "epub" }]);
   });
 
   it("passes on why there is no Book text", async () => {
-    const book = aBook({ formats: ["ODS"] });
-    const { ports } = setup(book, "");
-    expect(await getBookOutline(ports, { id: book.id })).toEqual({
+    const { ports, texts } = setup({ pdf: prose });
+    texts.failWith({ code: "no_extractable_format", retryable: false, formats: ["ODS"] });
+    expect(await getBookOutline(ports, { id: 7 })).toEqual({
       ok: false,
       error: { code: "no_extractable_format", retryable: false, formats: ["ODS"] },
     });
   });
 
   it("names a Library the Content Server does not serve", async () => {
-    const book = aBook({ formats: ["PDF"] });
-    const { ports } = setup(book, prose);
-    const result = await getBookOutline(ports, { id: book.id, library: "Nowhere" });
+    const { ports } = setup({ pdf: prose });
+    const result = await getBookOutline(ports, { id: 7, library: "Nowhere" });
     expect(result.ok ? "outline" : result.error.code).toBe("library_not_found");
   });
 });

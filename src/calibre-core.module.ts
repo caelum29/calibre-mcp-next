@@ -6,7 +6,7 @@ import { createDataDir } from "./adapters/storage/data-dir.js";
 import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
 import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
-import { createLocalOutlineSources } from "./adapters/converters/local-outline-sources.js";
+import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor, findConverters } from "./adapters/converters/local-text-extractor.js";
 import { findBinary } from "./adapters/converters/find-binary.js";
 import { processLog } from "./adapters/log/jsonl-log.js";
@@ -17,7 +17,7 @@ import { createBookTextSource } from "./app/book-text.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
-import { OUTLINE_SOURCES, TEXT_EXTRACTOR } from "./app/ports/converters.js";
+import { OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
 import { NONCE_SOURCE, RUNTIME_INFO, SETTINGS, type Settings } from "./app/ports/runtime.js";
@@ -38,6 +38,7 @@ import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
     provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
       server: CONTENT_SERVER,
       extractor: TEXT_EXTRACTOR,
+      reader: OUTLINE_SOURCE_READER,
       cache: TEXT_CACHE,
     }),
     // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
@@ -52,8 +53,8 @@ import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
     { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
     // pdftohtml ships with poppler, beside pdftotext
     {
-      provide: OUTLINE_SOURCES,
-      useFactory: () => createLocalOutlineSources({ pdftohtml: findBinary(process.env, "pdftohtml") }),
+      provide: OUTLINE_SOURCE_READER,
+      useFactory: () => createLocalOutlineSourceReader({ pdftohtml: findBinary(process.env, "pdftohtml") }),
     },
   ],
   exports: [
@@ -66,7 +67,6 @@ import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
     DATA_DIR,
     BOOK_TEXT_SOURCE,
     REGEX_SCANNER,
-    OUTLINE_SOURCES,
   ],
 })
 export class CalibreCoreModule {}

@@ -1,7 +1,8 @@
 // The Outline of a Book text (GLOSSARY): its sections with titles, nesting, character ranges and
 // whether each is Front matter, from the PDF outline, else the EPUB table of contents, else the
-// chapter detector. Pure: the outline sources are read by an adapter and passed in.
+// chapter detector. Pure: the Outline sources are read by an adapter and passed in.
 import type { DetectOptions } from "./chapters.js";
+import type { OutlineSources } from "./outline-sources.js";
 import { frontMatterEnd } from "./structure/front-matter.js";
 import { isFrontMatterSpan } from "./structure/matter-kind.js";
 import { bookSections, type SectionSource } from "./structure/sections.js";
@@ -29,8 +30,14 @@ export type Outline = {
   sections: OutlineSection[];
 };
 
+/** The chapter detector's input for the Outline sources one Format carries. */
+function detectOptionsOf({ pdfOutline, epubToc }: OutlineSources): DetectOptions {
+  return { ...(pdfOutline && { outline: pdfOutline }), ...(epubToc && { epubToc }) };
+}
+
 /** The Outline of `text`, given the PDF outline or EPUB table of contents read from its Format. */
-export function buildOutline(text: string, sources: DetectOptions): Outline {
+export function buildOutline(text: string, outlineSources: OutlineSources): Outline {
+  const sources = detectOptionsOf(outlineSources);
   // No chunks here: the matter kind of a chunk is the index's business, Front matter is the Outline's.
   const { source, sections } = bookSections(text, sources, { chunks: [], kinds: [] });
   if (source === null) return { source, frontMatterEnd: 0, sections: [] };

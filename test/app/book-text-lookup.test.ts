@@ -7,6 +7,7 @@ import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
 
 describe("BookTextSource, Book lookup", () => {
@@ -17,7 +18,12 @@ describe("BookTextSource, Book lookup", () => {
     const unreachable: ContentServerError = { code: "unreachable", retryable: true, url: "http://localhost:8080" };
     server.failWith(unreachable);
     const extractor = new FakeTextExtractor();
-    const source = createBookTextSource({ server, extractor, cache: new InMemoryTextCache() });
+    const source = createBookTextSource({
+      server,
+      extractor,
+      reader: new FakeOutlineSourceReader(),
+      cache: new InMemoryTextCache(),
+    });
     expect(await source.bookText({ libraryId: shelf.id, bookId: book.id })).toEqual(err(unreachable));
     expect(extractor.calls).toEqual([]);
   });
