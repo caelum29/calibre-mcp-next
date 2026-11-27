@@ -1,0 +1,39 @@
+src/domain/outline/epub-toc.ts
+  s_0cb3f24ff66e7c::t_221b0a49653f1b 336-344,385
+test/tools/get-book-outline.tool.test.ts
+  s_0cb3f24ff66e7c::t_9db9ab8723e07c 9
+  s_0cb3f24ff66e7c::t_9021547a604f31 113-128
+src/tools/get-book-outline.tool.ts
+  s_0cb3f24ff66e7c::t_221b0a49653f1b 10,19-20,35-36
+src/domain/outline/book-outline.ts
+  s_0cb3f24ff66e7c::t_221b0a49653f1b 6,8-11,43-45,47,110
+test/domain/outline/structure/sections-coverage.test.ts
+  s_0cb3f24ff66e7c::t_cc7c5e25a6c519 5,35,58,77,92,100,114,123
+  s_0cb3f24ff66e7c::t_c7d21c66bc99af 45-48
+src/domain/outline/structure/sections.ts
+  s_0cb3f24ff66e7c::t_4b0cd8dabde617 1-3,14-15,26-29,35,37,66-67,69,81-89,161-162
+test/domain/outline/structure/sections-695.test.ts
+  s_0cb3f24ff66e7c::t_cc7c5e25a6c519 60,90,126,188,222
+  s_0cb3f24ff66e7c::t_c7d21c66bc99af 10-15,96-99,143-144,154-157,169-171,236-239
+src/domain/outline/structure/front-matter.ts
+  s_0cb3f24ff66e7c::t_221b0a49653f1b 7-8,10,123,187-196,199-220
+test/domain/outline/structure/sections-review-695.test.ts
+  s_0cb3f24ff66e7c::t_cc7c5e25a6c519 29
+  s_0cb3f24ff66e7c::t_c7d21c66bc99af 5-10
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "35314fd764b5a0cc4b7b994748e1a8d2c1afc47d",
+  "prompts": {},
+  "sessions": {
+    "s_0cb3f24ff66e7c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf329e9a-2d70-47b3-9641-7ed454112bd3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
