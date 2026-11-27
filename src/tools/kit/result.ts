@@ -42,12 +42,14 @@ function withOutcome(result: ToolResult, facts: OutcomeFacts, errorCode?: ErrorC
 /**
  * The Library ID a failed call had resolved, as its error value carries it (book_not_found,
  * fts_disabled), else the one its server-issued Cursor names. A library_not_found names only what
- * the call asked for, never a resolved Library.
+ * the call asked for, and an invalid_cursor a Cursor the call refused: neither is a resolved Library.
  */
 export function failedLibraryId(
-  error: { code: string; libraryId?: string | null },
+  error: { code: ErrorCode; libraryId?: string | null },
   cursorLibraryId?: string,
 ): string | undefined {
   if (error.code === "library_not_found") return undefined;
+  // A refused Cursor is one the call did not act on: its Library may not be the call's.
+  if (error.code === "invalid_cursor") return undefined;
   return error.libraryId ?? cursorLibraryId;
 }

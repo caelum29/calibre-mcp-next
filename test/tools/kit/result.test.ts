@@ -54,6 +54,10 @@ describe("failedLibraryId", () => {
     expect(failedLibraryId({ code: "library_not_found", libraryId: "My Books" }, "Work")).toBeUndefined();
   });
 
+  it("never takes the Library of a Cursor the call refused", () => {
+    expect(failedLibraryId({ code: "invalid_cursor" }, "Work")).toBeUndefined();
+  });
+
   it("reads a null Library ID as none", () => {
     expect(failedLibraryId({ code: "unreachable", libraryId: null }, "Work")).toBe("Work");
   });

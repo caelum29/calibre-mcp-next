@@ -22,7 +22,7 @@ export interface Scenario {
   /** Other ports' fakes by DI token, such as the Book text source of a tool that reads inside a Book. */
   ports?: () => { token: symbol; value: object }[];
   /** What the call's `tool call` line names: the Library ID the tool resolved and the Book ids it acted on (#120). */
-  logs: { libraryId?: string; bookIds?: (number | string)[] };
+  logged: { libraryId?: string; bookIds?: (number | string)[] };
 }
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
@@ -116,7 +116,7 @@ const bookTexts = () => {
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
-/** Every Book text fails: the PDF is encrypted. */
+/** Every Book text fails: the PDF is encrypted. Its error carries no Library ID, so the line names only the Book. */
 const lockedText = () => {
   const texts = new FakeBookTextSource({});
   texts.failWith({ code: "file_encrypted", retryable: false, format: "pdf" });
@@ -148,7 +148,6 @@ const flatBook = () => [
 const MY = { libraryId: myBooks.id };
 const BOOK_42 = { ...MY, bookIds: [42] };
 const NOTHING = {};
-// An extraction error carries no Library ID, so its line names only the Book (follow-up of #120).
 
 // Server-issued cursors into My_Books: a call that carries one names its Library even when it fails.
 const findCursor = encodeSearchCursor({ libraryId: myBooks.id, query: 'tags:"python"', offset: 10 });
@@ -161,31 +160,37 @@ const readCursor = encodeReadCursor({
 });
 
 export const SCENARIOS: Scenario[] = [
-  { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries, logs: NOTHING },
+  { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries, logged: NOTHING },
   {
     title: "basic login over a network, writes on",
     tool: "calibre_status",
     args: {},
     server: () => new FakeContentServer({ info: { authScheme: "basic" } }),
     settings: { ...fakeSettings, serverUrl: "http://calibre.lan:8080", writeEnabled: true },
-    logs: NOTHING,
+    logged: NOTHING,
   },
-  { title: "Content Server unreachable", tool: "calibre_status", args: {}, server: unreachable, logs: NOTHING },
-  { title: "two Libraries", tool: "calibre_list_libraries", args: {}, server: twoLibraries, logs: NOTHING },
+  { title: "Content Server unreachable", tool: "calibre_status", args: {}, server: unreachable, logged: NOTHING },
+  { title: "two Libraries", tool: "calibre_list_libraries", args: {}, server: twoLibraries, logged: NOTHING },
   {
     title: "unlisted default, one count failed",
     tool: "calibre_list_libraries",
     args: {},
     server: slowCount,
-    logs: NOTHING,
+    logged: NOTHING,
   },
-  { title: "Content Server unreachable", tool: "calibre_list_libraries", args: {}, server: unreachable, logs: NOTHING },
+  {
+    title: "Content Server unreachable",
+    tool: "calibre_list_libraries",
+    args: {},
+    server: unreachable,
+    logged: NOTHING,
+  },
   {
     title: "a page with a cursor",
     tool: "calibre_find_books",
     args: { query: 'tags:"python"', limit: 10 },
     server: pythonShelf,
-    logs: { ...MY, bookIds: shelfIds(10) },
+    logged: { ...MY, bookIds: shelfIds(10) },
   },
   {
     title: "every Book, last page",
@@ -193,95 +198,102 @@ export const SCENARIOS: Scenario[] = [
     args: { library: "My Books", limit: 50 },
     server: pythonShelf,
     // The line keeps the first 20 items of an array (log-record.ts).
-    logs: { ...MY, bookIds: [...shelfIds(20), "…(+10 items)"] },
+    logged: { ...MY, bookIds: [...shelfIds(20), "…(+10 items)"] },
   },
   {
     title: "count only",
     tool: "calibre_find_books",
     args: { query: 'tags:"python"', limit: 0 },
     server: pythonShelf,
-    logs: MY,
+    logged: MY,
   },
-  { title: "no match", tool: "calibre_find_books", args: { query: "title:nothing" }, server: pythonShelf, logs: MY },
+  { title: "no match", tool: "calibre_find_books", args: { query: "title:nothing" }, server: pythonShelf, logged: MY },
   {
     title: "unknown Library",
     tool: "calibre_find_books",
     args: { library: "Nope" },
     server: pythonShelf,
-    logs: NOTHING,
+    logged: NOTHING,
   },
-  { title: "Content Server unreachable", tool: "calibre_find_books", args: {}, server: unreachable, logs: NOTHING },
+  { title: "Content Server unreachable", tool: "calibre_find_books", args: {}, server: unreachable, logged: NOTHING },
+  {
+    title: "cursor from another search",
+    tool: "calibre_find_books",
+    args: { cursor: findCursor, query: "title:other" },
+    server: pythonShelf,
+    logged: NOTHING,
+  },
   {
     title: "Content Server unreachable, next page",
     tool: "calibre_find_books",
     args: { cursor: findCursor },
     server: unreachable,
-    logs: MY,
+    logged: MY,
   },
-  { title: "every Field set", tool: "calibre_get_book", args: { id: 42 }, server: oneBookShelf, logs: BOOK_42 },
+  { title: "every Field set", tool: "calibre_get_book", args: { id: 42 }, server: oneBookShelf, logged: BOOK_42 },
   {
     title: "by uuid",
     tool: "calibre_get_book",
     args: { id: `uuid:${detailedBook.uuid}` },
     server: oneBookShelf,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "unknown id",
     tool: "calibre_get_book",
     args: { id: 9999 },
     server: oneBookShelf,
-    logs: { ...MY, bookIds: [9999] },
+    logged: { ...MY, bookIds: [9999] },
   },
   {
     title: "unknown uuid",
     tool: "calibre_get_book",
     args: { id: "uuid:7daa1264-a587-4de8-9f94-0939b63d9890" },
     server: oneBookShelf,
-    logs: MY,
+    logged: MY,
   },
   {
     title: "unknown Library",
     tool: "calibre_get_book",
     args: { id: 42, library: "Nope" },
     server: oneBookShelf,
-    logs: { bookIds: [42] },
+    logged: { bookIds: [42] },
   },
   {
     title: "Content Server unreachable",
     tool: "calibre_get_book",
     args: { id: 42 },
     server: unreachable,
-    logs: { bookIds: [42] },
+    logged: { bookIds: [42] },
   },
   {
     title: "two hits",
     tool: "calibre_search_full_text",
     args: { query: "darcy" },
     server: darcyShelf,
-    logs: { ...MY, bookIds: [8, 42] },
+    logged: { ...MY, bookIds: [8, 42] },
   },
   {
     title: "best one of two",
     tool: "calibre_search_full_text",
     args: { query: "darcy", limit: 1 },
     server: darcyShelf,
-    logs: { ...MY, bookIds: [8] },
+    logged: { ...MY, bookIds: [8] },
   },
-  { title: "no match", tool: "calibre_search_full_text", args: { query: "zzzz" }, server: darcyShelf, logs: MY },
+  { title: "no match", tool: "calibre_search_full_text", args: { query: "zzzz" }, server: darcyShelf, logged: MY },
   {
     title: "full-text search off",
     tool: "calibre_search_full_text",
     args: { query: "darcy", library: "Work" },
     server: darcyShelf,
-    logs: { libraryId: work.id },
+    logged: { libraryId: work.id },
   },
   {
     title: "Content Server unreachable",
     tool: "calibre_search_full_text",
     args: { query: "darcy" },
     server: unreachable,
-    logs: NOTHING,
+    logged: NOTHING,
   },
   {
     title: "first window",
@@ -289,7 +301,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42 },
     server: twoLibraries,
     ports: bookTexts,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "from an offset, last window",
@@ -297,7 +309,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, offset: 25_000, maxChars: 8000 },
     server: twoLibraries,
     ports: bookTexts,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "unknown id",
@@ -305,7 +317,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 9999 },
     server: twoLibraries,
     ports: bookTexts,
-    logs: { ...MY, bookIds: [9999] },
+    logged: { ...MY, bookIds: [9999] },
   },
   {
     title: "hand-made cursor",
@@ -313,7 +325,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, cursor: "x" },
     server: twoLibraries,
     ports: bookTexts,
-    logs: { bookIds: [42] },
+    logged: { bookIds: [42] },
   },
   {
     title: "Content Server unreachable, next window",
@@ -321,7 +333,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, cursor: readCursor },
     server: unreachable,
     ports: bookTexts,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "encrypted Format",
@@ -329,7 +341,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42 },
     server: twoLibraries,
     ports: lockedText,
-    logs: { bookIds: [42] },
+    logged: { bookIds: [42] },
   },
   {
     title: "Passages",
@@ -337,7 +349,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, query: "fluent python", limit: 3 },
     server: twoLibraries,
     ports: bookTexts,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "no match",
@@ -345,7 +357,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, query: "kafka" },
     server: twoLibraries,
     ports: bookTexts,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "regex",
@@ -353,7 +365,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, query: String.raw`flu\w+`, mode: "regex", limit: 2 },
     server: twoLibraries,
     ports: bookTexts,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "nested regex",
@@ -361,7 +373,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, query: "(a+)+", mode: "regex" },
     server: twoLibraries,
     ports: bookTexts,
-    logs: { bookIds: [42] },
+    logged: { bookIds: [42] },
   },
   {
     title: "unknown id",
@@ -369,7 +381,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 9999, query: "x" },
     server: twoLibraries,
     ports: bookTexts,
-    logs: { ...MY, bookIds: [9999] },
+    logged: { ...MY, bookIds: [9999] },
   },
   {
     title: "encrypted Format",
@@ -377,7 +389,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, query: "x" },
     server: twoLibraries,
     ports: lockedText,
-    logs: { bookIds: [42] },
+    logged: { bookIds: [42] },
   },
   {
     title: "PDF outline",
@@ -385,7 +397,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42 },
     server: oneBookShelf,
     ports: outlinedBook,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "top level only",
@@ -393,7 +405,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, maxLevel: 1 },
     server: oneBookShelf,
     ports: outlinedBook,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "no outline",
@@ -401,7 +413,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42 },
     server: oneBookShelf,
     ports: flatBook,
-    logs: BOOK_42,
+    logged: BOOK_42,
   },
   {
     title: "unknown id",
@@ -409,7 +421,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 9999 },
     server: oneBookShelf,
     ports: outlinedBook,
-    logs: { ...MY, bookIds: [9999] },
+    logged: { ...MY, bookIds: [9999] },
   },
   {
     title: "encrypted Format",
@@ -417,6 +429,6 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42 },
     server: oneBookShelf,
     ports: lockedText,
-    logs: { bookIds: [42] },
+    logged: { bookIds: [42] },
   },
 ];

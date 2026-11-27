@@ -34,7 +34,7 @@ describe("the tool call line over the catalog", () => {
         const parsed = toolCallLine.safeParse(JSON.parse(l.slice(PREFIX.length)));
         return parsed.success ? [parsed.data.meta] : [];
       });
-      expect(ends).toEqual([scenario.logs]);
+      expect(ends).toEqual([scenario.logged]);
     },
   );
 });
