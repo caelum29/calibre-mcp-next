@@ -10,7 +10,8 @@ import { write } from "./checkout.js";
 const SCRIPT = join(import.meta.dirname, "../../scripts/port-check.mjs");
 const scratch: string[] = [];
 afterEach(() => {
-  for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true });
+  // Tools that watch git repositories may still write into a fresh .git; removal retries until they stop.
+  for (const dir of scratch.splice(0)) rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 });
 
 function git(cwd: string, ...args: string[]): string {
@@ -26,7 +27,7 @@ function repo(files: Record<string, string>) {
   for (const [path, text] of Object.entries(files)) write(root, path, text);
   git(root, "init", "-q");
   git(root, "add", ".");
-  git(root, "commit", "-q", "-m", "files");
+  git(root, "commit", "-q", "--allow-empty", "-m", "files");
   return { root, sha: git(root, "rev-parse", "HEAD") };
 }
 

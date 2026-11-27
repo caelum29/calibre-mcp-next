@@ -181,3 +181,8 @@ export function missingAssertions(oldFiles, newFiles) {
     })
     .map(({ path, line, text }) => ({ path, line, text }));
 }
+
+/** How many assertion statements the files hold, counted as missingAssertions counts them. */
+export function countAssertions(files) {
+  return files.flatMap(assertionsOf).length;
+}
