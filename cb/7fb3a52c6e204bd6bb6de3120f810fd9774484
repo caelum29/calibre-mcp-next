@@ -1,0 +1,21 @@
+docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md
+  s_07e5f64f3adb68::t_56819d9556a4e5 25-43
+AGENTS.md
+  s_07e5f64f3adb68::t_56819d9556a4e5 61-63,78-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb7fb3a52c6e204bd6bb6de3120f810fd9774484",
+  "prompts": {},
+  "sessions": {
+    "s_07e5f64f3adb68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e349c6d8-75b3-4565-9a72-b720c64755f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
