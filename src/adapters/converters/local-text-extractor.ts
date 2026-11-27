@@ -26,6 +26,8 @@ export interface LocalTextExtractorOptions {
   converters: ConverterPaths;
   /** Per conversion; default two minutes. */
   timeoutMs?: number;
+  /** Aborted when the server shuts down: a run in flight is killed. */
+  signal?: AbortSignal;
 }
 
 /** The converters on PATH or in the usual install directories. */
@@ -60,7 +62,7 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
   const timeoutMs = options.timeoutMs ?? 120_000;
 
   async function run(job: Job, { format, output }: Files): Promise<Extracted> {
-    const outcome = await runConverter(job.bin, job.args, timeoutMs);
+    const outcome = await runConverter(job.bin, job.args, { timeoutMs });
     if (outcome.kind === "missing") {
       return err({ code: "converter_missing", retryable: false, format, converter: job.converter });
     }

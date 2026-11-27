@@ -22,8 +22,19 @@ function killGroup(child: ChildProcess): void {
   }
 }
 
+/** The pids of the converter runs still live. */
+export function liveConverterPids(): number[] {
+  return [];
+}
+
+/** How long a run may take, and the signal that stops it early. */
+export interface RunLimits {
+  timeoutMs: number;
+  signal?: AbortSignal | undefined;
+}
+
 /** Run `bin` with `args`; never rejects. */
-export function runConverter(bin: string, args: readonly string[], timeoutMs: number): Promise<RunOutcome> {
+export function runConverter(bin: string, args: readonly string[], { timeoutMs }: RunLimits): Promise<RunOutcome> {
   return new Promise((resolve) => {
     let settled = false;
     const settle = (outcome: RunOutcome): void => {

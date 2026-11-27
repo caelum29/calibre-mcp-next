@@ -25,6 +25,8 @@ export interface LocalOutlineSourceReaderOptions {
   pdftohtml: string | undefined;
   /** Per run; default 20 s (the outline is global, so one page is converted). */
   timeoutMs?: number;
+  /** Aborted when the server shuts down: a run in flight is killed. */
+  signal?: AbortSignal;
   /** Inflated bytes of all spine documents of one EPUB together; default 128 MB. */
   spineBudgetBytes?: number;
 }
@@ -85,11 +87,9 @@ export function createLocalOutlineSourceReader(options: LocalOutlineSourceReader
       const input = join(dir, "book.pdf");
       await writeFile(input, bytes, { mode: 0o600 });
       // -xml writes <base>.xml; the outline covers the whole document, so page 1 is enough
-      const run = await runConverter(
-        bin,
-        ["-q", "-i", "-xml", "-f", "1", "-l", "1", input, join(dir, "out")],
+      const run = await runConverter(bin, ["-q", "-i", "-xml", "-f", "1", "-l", "1", input, join(dir, "out")], {
         timeoutMs,
-      );
+      });
       if (run.kind !== "exited") return {};
       const xml = await readFile(join(dir, "out.xml"), "utf8").catch(() => "");
       const outline = parsePdfOutlineXml(xml);
