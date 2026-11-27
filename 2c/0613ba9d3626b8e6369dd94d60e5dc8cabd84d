@@ -1,0 +1,28 @@
+scripts/port-check.mjs
+  s_821c99e0299a64::t_1f79df780aa89b 1-110
+scripts/lib/port-check.d.mts
+  s_821c99e0299a64::t_de824266e26f79 18-20
+scripts/lib/port-check.mjs
+  s_821c99e0299a64::t_de824266e26f79 184-188
+test/scripts/port-check-cli.test.ts
+  s_821c99e0299a64::t_b78b7c7d17176f 30
+  s_821c99e0299a64::t_35c999c80ccaf8 13-14
+package.json
+  s_821c99e0299a64::t_c4c635aded5098 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2c0613ba9d3626b8e6369dd94d60e5dc8cabd84d",
+  "prompts": {},
+  "sessions": {
+    "s_821c99e0299a64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0e68a75-a59d-4dc2-ab8e-54da35317e10",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}

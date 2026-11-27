@@ -1,0 +1,22 @@
+docs/adr/0017-port-old-domain-with-its-tests-as-characterization.md
+  s_821c99e0299a64::t_12b49038b0acb4 13-24
+  s_821c99e0299a64::t_e2c1e905ddfa09 39-41
+AGENTS.md
+  s_821c99e0299a64::t_e2c1e905ddfa09 91-94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f0c9577739ec3bc6ff19bfd6205f690c91444eb8",
+  "prompts": {},
+  "sessions": {
+    "s_821c99e0299a64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0e68a75-a59d-4dc2-ab8e-54da35317e10",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
