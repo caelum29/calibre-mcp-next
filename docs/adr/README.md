@@ -8,25 +8,26 @@ A new ADR takes the next number, the frontmatter of its neighbours (`status`, `d
 here. `test/adr-index.test.ts` fails when a row is missing or its title or status differs from
 the file.
 
-| ADR                                                                       | Decision                                                                             | Status   |
-| ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------- |
-| [0001](0001-port-by-vertical-slices.md)                                   | Port the old server in three vertical slices, use-cases first                        | accepted |
-| [0002](0002-writes-over-content-server-http.md)                           | Write through Content Server HTTP routes, never spawn `calibredb`                    | accepted |
-| [0003](0003-confirm-destructive-writes-with-the-human.md)                 | Destructive and bulk writes ask the human through MRTR elicitation                   | accepted |
-| [0004](0004-extract-book-text-locally.md)                                 | Extract Book text locally after downloading the format from the Content Server       | accepted |
-| [0005](0005-port-semantic-search-behind-the-eval-gate.md)                 | Port semantic search behind the old retrieval eval gate, then improve                | accepted |
-| [0006](0006-next-becomes-calibre-mcp-1-0.md)                              | This rewrite ships as `calibre-mcp` 1.0, and lives beside the old server until then  | accepted |
-| [0007](0007-optional-login-for-remote-content-servers.md)                 | Log in to the Content Server only when credentials are set                           | accepted |
-| [0008](0008-narrow-tools-for-host-tool-search.md)                         | Narrow task tools, designed for host tool search                                     | accepted |
-| [0009](0009-write-tools-absent-when-the-gate-is-off.md)                   | Write tools are absent when the Write gate is off                                    | accepted |
-| [0010](0010-results-readable-in-both-channels.md)                         | Results are readable in both channels and stay within a budget                       | accepted |
-| [0011](0011-full-index-build-runs-from-the-cli.md)                        | A full Index build runs from the command line                                        | accepted |
-| [0012](0012-widgets-resolve-handles-not-caches.md)                        | Widgets resolve server-issued handles, never a cache                                 | accepted |
-| [0013](0013-operating-guidance-has-one-owner-per-fact.md)                 | Operating guidance has one owner per fact                                            | accepted |
-| [0014](0014-test-first-at-seams-agreed-in-the-ticket.md)                  | Test first, at seams agreed in the ticket                                            | accepted |
-| [0015](0015-content-server-tests-replay-recorded-responses.md)            | Content Server tests replay recorded responses from a Test library                   | accepted |
-| [0016](0016-expected-failures-are-result-values.md)                       | Expected failures are Result values; throw only for bugs                             | accepted |
-| [0017](0017-port-old-domain-with-its-tests-as-characterization.md)        | Port old domain modules with their tests as characterization tests                   | accepted |
-| [0018](0018-quality-gates-beyond-coverage.md)                             | Quality gates beyond coverage: properties and mutation testing                       | accepted |
-| [0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md) | Use-cases compose through ports, Nest modules follow Slices, state sits behind ports | accepted |
-| [0020](0020-server-log-written-for-agents.md)                             | The Server log is written for agents, and calibre_status shows Recent errors         | accepted |
+| ADR                                                                       | Decision                                                                                | Status   |
+| ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | -------- |
+| [0001](0001-port-by-vertical-slices.md)                                   | Port the old server in three vertical slices, use-cases first                           | accepted |
+| [0002](0002-writes-over-content-server-http.md)                           | Write through Content Server HTTP routes, never spawn `calibredb`                       | accepted |
+| [0003](0003-confirm-destructive-writes-with-the-human.md)                 | Destructive and bulk writes ask the human through MRTR elicitation                      | accepted |
+| [0004](0004-extract-book-text-locally.md)                                 | Extract Book text locally after downloading the format from the Content Server          | accepted |
+| [0005](0005-port-semantic-search-behind-the-eval-gate.md)                 | Port semantic search behind the old retrieval eval gate, then improve                   | accepted |
+| [0006](0006-next-becomes-calibre-mcp-1-0.md)                              | This rewrite ships as `calibre-mcp` 1.0, and lives beside the old server until then     | accepted |
+| [0007](0007-optional-login-for-remote-content-servers.md)                 | Log in to the Content Server only when credentials are set                              | accepted |
+| [0008](0008-narrow-tools-for-host-tool-search.md)                         | Narrow task tools, designed for host tool search                                        | accepted |
+| [0009](0009-write-tools-absent-when-the-gate-is-off.md)                   | Write tools are absent when the Write gate is off                                       | accepted |
+| [0010](0010-results-readable-in-both-channels.md)                         | Results are readable in both channels and stay within a budget                          | accepted |
+| [0011](0011-full-index-build-runs-from-the-cli.md)                        | A full Index build runs from the command line                                           | accepted |
+| [0012](0012-widgets-resolve-handles-not-caches.md)                        | Widgets resolve server-issued handles, never a cache                                    | accepted |
+| [0013](0013-operating-guidance-has-one-owner-per-fact.md)                 | Operating guidance has one owner per fact                                               | accepted |
+| [0014](0014-test-first-at-seams-agreed-in-the-ticket.md)                  | Test first, at seams agreed in the ticket                                               | accepted |
+| [0015](0015-content-server-tests-replay-recorded-responses.md)            | Content Server tests replay recorded responses from a Test library                      | accepted |
+| [0016](0016-expected-failures-are-result-values.md)                       | Expected failures are Result values; throw only for bugs                                | accepted |
+| [0017](0017-port-old-domain-with-its-tests-as-characterization.md)        | Port old domain modules with their tests as characterization tests                      | accepted |
+| [0018](0018-quality-gates-beyond-coverage.md)                             | Quality gates beyond coverage: properties and mutation testing                          | accepted |
+| [0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md) | Use-cases compose through ports, Nest modules follow Slices, state sits behind ports    | accepted |
+| [0020](0020-server-log-written-for-agents.md)                             | The Server log is written for agents, and calibre_status shows Recent errors            | accepted |
+| [0021](0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md)  | A use-case is bound over its ports in its Slice module, and a tool injects the use-case | accepted |

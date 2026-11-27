@@ -8,13 +8,13 @@ compatibility: Verified against @nestjs/mcp 0.0.4 and @modelcontextprotocol/serv
 
 `@nestjs/mcp` is 0.0.x and newer than any training data. Every claim below was checked against the installed package; the source file is named next to each one under `node_modules/@nestjs/mcp/dist/`. When `package.json` pins another version, re-read those files before relying on a claim, and update this skill in the same PR as the bump.
 
-Repo rules this skill builds on, owned elsewhere: AGENTS.md "Invariants", ADR-0008 (descriptions, annotations, alwaysLoad), ADR-0010 (text carries everything), ADR-0019 (modules per Slice). Docs: https://docs.nestjs.com/mcp/primitives.md, https://docs.nestjs.com/mcp/testing.md.
+Repo rules this skill builds on, owned elsewhere: AGENTS.md "Invariants", ADR-0008 (descriptions, annotations, alwaysLoad), ADR-0010 (text carries everything), ADR-0019 (modules per Slice), ADR-0021 (a use-case is bound over its ports in its Slice module). Docs: https://docs.nestjs.com/mcp/primitives.md, https://docs.nestjs.com/mcp/testing.md.
 
 ## Adding a tool
 
-1. **Use-case first**, in `src/app/`, over ports only, test-first with the `tdd` skill. Done when the use-case tests are green with fakes from `test/fakes/`.
-2. **Tool class** in `src/tools/<name>.tool.ts`, modelled on `src/tools/status.tool.ts`: `@Injectable()`, `@Inject(TOKEN)` on every constructor parameter, one `@Tool` method that calls the use-case and returns `toolOk(text, data)` or `toolError(code, message)`.
-3. **Register it**: a Read tool goes into `toolProviders` in `src/tools/registry.ts` (its array order is the `tools/list` order; `ReadModule` spreads it). A Write tool goes into `WriteModule`. A new port token is provided and exported by `CalibreCoreModule`.
+1. **Use-case first**, in `src/app/<name>.ts`, over ports only, test-first with the `tdd` skill: the function `fn(ports, request)`, its `XPorts`, and beside them the bound type, the `create<Name>` factory and the DI token (see "A tool's use-case and its ports"). Done when the use-case tests are green with fakes from `test/fakes/`.
+2. **Tool class** in `src/tools/<name>.tool.ts`, modelled on `src/tools/find-books.tool.ts`: `@Injectable()`, `@Inject(TOKEN)` on every constructor parameter, the use-case injected into a field named `run`, one `@Tool` method that calls `this.run(input)` and returns `toolOk(text, data)` or `toolError(code, message)`.
+3. **Register it**: bind the use-case with `provideOverPorts` in the Slice module (`ReadModule` or `WriteModule`). A Read tool goes into `toolProviders` in `src/tools/registry.ts` (its array order is the `tools/list` order; `ReadModule` spreads it). A Write tool goes into `WriteModule`. A new port token is provided and exported by `CalibreCoreModule`.
 4. **Tool test** through the MCP client (see Testing). Done when it asserts `isError`, every fact of `structuredContent` in the text, and the annotations in `tools/list`.
 5. `pnpm check` exits 0.
 
@@ -93,7 +93,51 @@ Source: `services/mcp-registry.service.js`; `src/calibre-core.module.ts`, `src/r
 - `McpModule.forRoot` has no `include`, so tools are found on the providers of every module in the app. A tool is registered by being a provider; there is nothing else to call.
 - Tool providers are singletons. A request-scoped or transient provider, or one that depends on one, throws at startup.
 - `CalibreCoreModule` provides ports and exports only their tokens. `ReadModule` imports it and lists `toolProviders`. `WriteModule` (it arrives with the Write slice) is imported by `AppModule` only when writes are enabled, so its tools are absent from `tools/list` with the gate off (ADR-0009). `ReadModule` and `WriteModule` never import each other (ADR-0019).
-- Use-cases are plain functions over ports (`getStatus({ server, settings, runtime }, era)`); the tool injects the ports and passes them in.
+- A Slice module provides its tools and their use-cases; a use-case is bound there, never in a tool file (next section).
+
+## A tool's use-case and its ports
+
+Decided in ADR-0021 (#102). Every tool uses this pattern, also one whose use-case has a single port, and however many ports a use-case needs, the tool's constructor stays at one or two parameters, inside `max-params: 3`.
+
+**Until #102 is implemented** the Read tools on `main` still show the old wiring: ports injected into the tool, and three workarounds (`STATUS_PORTS`, `SEARCH_IN_BOOK_PORTS`, `BOOK_OUTLINE_SOURCE`). Do not copy them; #102 migrates them and adds `src/provide-over-ports.ts`.
+
+The use-case file, `src/app/find-books.ts`:
+
+```ts
+export interface FindBooksPorts { server: ContentServer }
+export async function findBooks(ports: FindBooksPorts, request: FindBooksRequest): Promise<Result<…, FindBooksError>> { … }
+
+/** findBooks bound to its ports: what the tool injects. */
+export type FindBooks = (request: FindBooksRequest) => Promise<Result<…, FindBooksError>>;
+export const createFindBooks = (ports: FindBooksPorts): FindBooks => (request) => findBooks(ports, request);
+/** DI token for {@link FindBooks}. */
+export const FIND_BOOKS = Symbol("FindBooks");
+```
+
+The Slice module, `src/read.module.ts`:
+
+```ts
+providers: [provideOverPorts(FIND_BOOKS, createFindBooks, { server: CONTENT_SERVER }), …, ...toolProviders]
+```
+
+The tool:
+
+```ts
+constructor(@Inject(FIND_BOOKS) private readonly run: FindBooks) {}
+// a tool that fences Book text also takes @Inject(NONCE_SOURCE) private readonly nonces: NonceSource
+async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
+  const found = await this.run(input);
+  …
+}
+```
+
+- The field is `run`, not the use-case's name, because the `@Tool` method already has that name.
+- `provideOverPorts` checks the port map against `XPorts` at compile time: a missing or extra port does not compile. It hides Nest's positional `inject` and `useFactory`.
+- A use-case takes one request object (the era of `calibre_status` is a field of `StatusRequest`), or no argument when it has no input (`listLibraries`).
+- Request and error types live in the use-case's file; `src/app/ports.ts` holds only ports. A use-case is never a port.
+- A port built over other ports (`BOOK_TEXT_SOURCE`) is bound with the same helper in `CalibreCoreModule`.
+- `test/architecture.test.ts` fails on `provide:` or `useFactory` in a `src/tools/` file, and on a tool constructor that injects a token from `src/app/ports.ts` other than `NONCE_SOURCE`.
+- Tests do not change: use-case tests call `findBooks(fakes, request)`, and tool tests override port tokens through `connectStdio`, which the factory then receives.
 
 ## Testing
 
