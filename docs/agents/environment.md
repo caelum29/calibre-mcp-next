@@ -14,8 +14,9 @@
   `pnpm record:fixtures` load it through Node's `--env-file-if-exists`, and a variable already set
   in the shell wins. The setup script links the main checkout's `.env` into a worktree.
 - **Claude Code hooks** (`.claude/settings.json`) format and lint each edited file, refuse git
-  commands that bypass review (force-push, push to `main`, `--no-verify`, `reset --hard`,
-  `clean -f`), and run `pnpm check` when a session stops with uncommitted code changes.
+  commands that bypass review or discard work (force-push, push to `main`, `--no-verify`,
+  `reset --hard`, `clean -f`, a whole-tree `checkout`/`restore` of `.` or `:/`, `checkout -f`),
+  and run `pnpm check` when a session stops with uncommitted code changes.
 - **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
   session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.

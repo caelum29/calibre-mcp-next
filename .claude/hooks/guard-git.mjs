@@ -3,6 +3,9 @@
 // shows the agent the reason and the safe alternative.
 import { readFileSync } from "node:fs";
 
+const WHOLE_TREE =
+  "this discards the uncommitted changes in every file. To keep them, commit them first (a WIP commit is fine); otherwise check out or restore the files by name.";
+
 const RULES = [
   {
     pattern: /\bgit\s+push\b[^;&|]*\s(--force|-f)(\s|$)/,
@@ -24,11 +27,29 @@ const RULES = [
     pattern: /\bgit\s+clean\b[^;&|]*\s-[a-zA-Z]*f/,
     reason: "git clean -f deletes untracked files for good. List them with git clean -n and ask Artem.",
   },
+  // A path of `.` or `:/` is the whole tree; `./file` and `.githooks` are not.
+  {
+    pattern: /\bgit\s+checkout\b[^;&|]*\s(\.|:\/)(?=$|[\s;&|)])/,
+    reason: WHOLE_TREE,
+  },
+  {
+    pattern: /\bgit\s+checkout\b[^;&|]*\s(-f|--force)(?=$|\s)/,
+    reason: WHOLE_TREE,
+  },
+  {
+    pattern: /\bgit\s+restore\b[^;&|]*\s(\.|:\/)(?=$|[\s;&|)])/,
+    // unstaging alone leaves every file's content as it is
+    allows: (match) => /\s(--staged|-S)(\s|$)/.test(match) && !/\s(--worktree|-W)(\s|$)/.test(match),
+    reason: WHOLE_TREE,
+  },
 ];
 
 const input = JSON.parse(readFileSync(0, "utf8"));
 const command = input.tool_input?.command ?? "";
-const hit = RULES.find((rule) => rule.pattern.test(command));
+// Every match counts: one command may hold an allowed restore and a refused one.
+const hit = RULES.find((rule) =>
+  [...command.matchAll(new RegExp(rule.pattern, "g"))].some(([match]) => !rule.allows?.(match)),
+);
 if (hit) {
   process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${hit.reason}\n`);
   process.exit(2);
