@@ -1,7 +1,11 @@
 // What the model reads for each way a Format gave no Book text (#21: calibre_read_book is the
 // first tool to show these): the cause and a next step, and no retry where retrying cannot help.
 import { describe, expect, it } from "vitest";
-import { describeExtractionError, type ExtractionError } from "../../../src/domain/book-text/extraction-error.js";
+import {
+  describeExtractionError,
+  isExtractionError,
+  type ExtractionError,
+} from "../../../src/domain/book-text/extraction-error.js";
 
 describe("describeExtractionError", () => {
   it.each<[ExtractionError, string[]]>([
@@ -20,6 +24,7 @@ describe("describeExtractionError", () => {
       ["MOBI", "boom", "another Format"],
     ],
     [{ code: "conversion_timeout", retryable: true, format: "pdf", seconds: 120 }, ["120 s", "try again"]],
+    [{ code: "conversion_aborted", retryable: true, format: "epub" }, ["EPUB", "shutting down", "Try again"]],
     [{ code: "converter_missing", retryable: false, format: "pdf", converter: "pdftotext" }, ["pdftotext", "poppler"]],
     [
       { code: "converter_missing", retryable: false, format: "epub", converter: "ebook-convert" },
@@ -29,5 +34,12 @@ describe("describeExtractionError", () => {
     const message = describeExtractionError(error);
     for (const part of parts) expect(message).toContain(part);
     if (!error.retryable) expect(message).not.toMatch(/try again|retry/i);
+  });
+});
+
+describe("isExtractionError", () => {
+  it("tells an aborted conversion from a Content Server failure", () => {
+    expect(isExtractionError({ code: "conversion_aborted", retryable: true, format: "epub" })).toBe(true);
+    expect(isExtractionError({ code: "unreachable" })).toBe(false);
   });
 });

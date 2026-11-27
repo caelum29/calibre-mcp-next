@@ -42,5 +42,7 @@ export type ErrorCode =
   | "extraction_failed"
   /** The converter ran past its time limit. Retryable: a finished conversion is cached. */
   | "conversion_timeout"
+  /** The conversion was stopped before it ended: the server is shutting down. Retryable. */
+  | "conversion_aborted"
   /** The converter for this Format (pdftotext, ebook-convert) is not installed. */
   | "converter_missing";

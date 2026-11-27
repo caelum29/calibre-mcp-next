@@ -1,6 +1,6 @@
 // Shared core (ADR-0019): the ports every Slice uses, bound to their adapters. Exports only DI
 // tokens, never a use-case or a tool, so a Slice module depends on ports and on nothing in another Slice.
-import { Module } from "@nestjs/common";
+import { Injectable, Module, type BeforeApplicationShutdown } from "@nestjs/common";
 import { createContentServer } from "./adapters/content-server/content-server.js";
 import { createDataDir } from "./adapters/storage/data-dir.js";
 import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
@@ -23,6 +23,20 @@ import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
 import { NONCE_SOURCE, RUNTIME_INFO, SETTINGS, type Settings } from "./app/ports/runtime.js";
 import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
 
+/**
+ * One signal for every converter run, aborted when the application shuts down (#150): a converter
+ * runs in its own process group, which would outlive the server and keep its event loop busy.
+ */
+@Injectable()
+class ConverterShutdown implements BeforeApplicationShutdown {
+  private readonly controller = new AbortController();
+  readonly signal = this.controller.signal;
+
+  beforeApplicationShutdown(): void {
+    this.controller.abort();
+  }
+}
+
 /** The ports every Slice shares, bound to their adapters; exports DI tokens only (ADR-0019). */
 @Module({
   providers: [
@@ -30,9 +44,12 @@ import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
     { provide: SETTINGS, useFactory: () => loadSettings(process.env) },
     { provide: DATA_DIR, useFactory: () => createDataDir(process.env) },
     { provide: TEXT_CACHE, useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir }), inject: [DATA_DIR] },
+    ConverterShutdown,
     {
       provide: TEXT_EXTRACTOR,
-      useFactory: () => createLocalTextExtractor({ converters: findConverters(process.env) }),
+      useFactory: ({ signal }: ConverterShutdown) =>
+        createLocalTextExtractor({ converters: findConverters(process.env), signal }),
+      inject: [ConverterShutdown],
     },
     // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
     provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
@@ -54,7 +71,9 @@ import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
     // pdftohtml ships with poppler, beside pdftotext
     {
       provide: OUTLINE_SOURCE_READER,
-      useFactory: () => createLocalOutlineSourceReader({ pdftohtml: findBinary(process.env, "pdftohtml") }),
+      useFactory: ({ signal }: ConverterShutdown) =>
+        createLocalOutlineSourceReader({ pdftohtml: findBinary(process.env, "pdftohtml"), signal }),
+      inject: [ConverterShutdown],
     },
   ],
   exports: [

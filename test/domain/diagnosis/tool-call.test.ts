@@ -130,6 +130,7 @@ describe("toolCallLevel", () => {
     [true, "book_not_found", "warn"],
     [true, "library_not_found", "warn"],
     [true, "invalid_cursor", "warn"],
+    [true, "conversion_aborted", "warn"],
     [true, undefined, "warn"],
     [true, "unreachable", "error"],
     [true, "timeout", "error"],
