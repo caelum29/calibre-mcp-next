@@ -8,6 +8,7 @@ import { repairSnippets } from "../domain/full-text/fts-highlight.js";
 import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hits.js";
 import { CALIBRE_HIGHLIGHT } from "../domain/full-text/full-text-matches.js";
 import type { BookSummary } from "../domain/book/book.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
@@ -27,7 +28,7 @@ export interface SearchFullTextRequest {
   limit: number;
 }
 
-export type SearchFullTextError = ContentServerError | LibraryNotFound;
+export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError>;
 
 /** One full-text search: the Library it runs in and its query. */
 interface FtsQuery {
@@ -45,12 +46,7 @@ export async function searchFullText(
   const library = chooseLibrary(info.value, request.library);
   if (!library.ok) return library;
   const search = { libraryId: library.value, query: request.query };
-  const matches = await ports.server.ftsSearch(search.libraryId, search.query);
-  if (!matches.ok) return matches;
-  const { books, indexing } = matches.value;
-  const hits = await withSnippets(ports, search, books.slice(0, request.limit));
-  if (!hits.ok) return hits;
-  return ok({ ...search, total: books.length, books: hits.value.books, indexing, snippetsStoppedBy: hits.value.stop });
+  return inLibrary(search.libraryId, await hitsIn(ports, search, request.limit));
 }
 
 /** searchFullText bound to its ports: what the tool injects (ADR-0021). */
@@ -64,6 +60,20 @@ export const createSearchFullText =
 
 /** DI token for {@link SearchFullText}. */
 export const SEARCH_FULL_TEXT = Symbol("SearchFullText");
+
+/** The best `limit` matches of `search` in its Library, with their snippets. */
+async function hitsIn(
+  ports: SearchFullTextPorts,
+  search: FtsQuery,
+  limit: number,
+): Promise<Result<FullTextHits, ContentServerError>> {
+  const matches = await ports.server.ftsSearch(search.libraryId, search.query);
+  if (!matches.ok) return matches;
+  const { books, indexing } = matches.value;
+  const hits = await withSnippets(ports, search, books.slice(0, limit));
+  if (!hits.ok) return hits;
+  return ok({ ...search, total: books.length, books: hits.value.books, indexing, snippetsStoppedBy: hits.value.stop });
+}
 
 /**
  * Each Book with its snippets, in order. After the first failure the rest get none (null), except

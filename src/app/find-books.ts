@@ -3,6 +3,7 @@
 // A Cursor continues the search it came from and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/book/search-cursor.js";
@@ -22,7 +23,8 @@ export interface FindBooksRequest {
   cursor?: string | undefined;
 }
 
-export type FindBooksError = ContentServerError | LibraryNotFound | InvalidCursor;
+/** A refused Cursor names no Library, even after the Library is resolved (#120). */
+export type FindBooksError = ContentServerError | LibraryNotFound | InvalidCursor | InLibrary<ContentServerError>;
 
 /** The cursor's position, checked against the query the call repeats; none without a cursor. */
 function positionOf(request: FindBooksRequest): Result<SearchPosition | undefined, InvalidCursor> {
@@ -49,7 +51,7 @@ export async function findBooks(
   // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
   if (cursor && cursor.libraryId !== library.value) return err({ code: "invalid_cursor", reason: "other_search" });
   const start = cursor ?? { libraryId: library.value, query: request.query ?? "", offset: 0 };
-  return pageAt(ports.server, start, request.limit);
+  return inLibrary(library.value, await pageAt(ports.server, start, request.limit));
 }
 
 /** findBooks bound to its ports: what the tool injects (ADR-0021). */

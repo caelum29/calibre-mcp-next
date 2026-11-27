@@ -75,7 +75,7 @@ describe("getBookOutline", () => {
     texts.failWith({ code: "no_extractable_format", retryable: false, formats: ["ODS"] });
     expect(await getBookOutline(ports, { id: 7 })).toEqual({
       ok: false,
-      error: { code: "no_extractable_format", retryable: false, formats: ["ODS"] },
+      error: { code: "no_extractable_format", retryable: false, formats: ["ODS"], libraryId: shelf.id },
     });
   });
 

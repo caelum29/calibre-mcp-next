@@ -3,6 +3,7 @@
 // at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
 import { chunkText } from "../domain/reading/content-chunk.js";
 import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
 import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -27,7 +28,13 @@ export interface ReadBookRequest {
   maxChars: number;
 }
 
-export type ReadBookError = BookTextError | LibraryNotFound | InvalidReadCursor | InvalidPosition;
+/** A refused Cursor names no Library, even after the Library is resolved (#120). */
+export type ReadBookError =
+  | BookTextError
+  | LibraryNotFound
+  | InvalidReadCursor
+  | InvalidPosition
+  | InLibrary<BookTextError | InvalidPosition>;
 
 const refuse = (reason: InvalidReadCursor["reason"]) => err<InvalidReadCursor>({ code: "invalid_cursor", reason });
 
@@ -45,10 +52,15 @@ export async function readBook(
   if (!library.ok) return library;
   // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
   if (position && position.libraryId !== library.value) return refuse("other_book");
+  const libraryId = library.value;
   const format = position?.format ?? request.format;
-  const book = await ports.texts.bookText({ libraryId: library.value, bookId: request.id, format });
+  const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId: request.id, format }));
   if (!book.ok) return book;
-  return windowOf({ libraryId: library.value, request, position }, book.value);
+  // A re-converted Book has another text: the old offset would point somewhere else in it.
+  if (position && (book.value.format !== position.format || book.value.text.length !== position.textLength)) {
+    return refuse("text_changed");
+  }
+  return inLibrary(libraryId, windowOf({ libraryId, request, position }, book.value));
 }
 
 /** readBook bound to its ports: what the tool injects (ADR-0021). */
@@ -71,12 +83,8 @@ interface ReadAt {
 }
 
 /** The window of `book` the request names, and the Cursor that continues it. */
-function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Result<BookWindow, ReadBookError> {
+function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Result<BookWindow, InvalidPosition> {
   const { text, format } = book;
-  // A re-converted Book has another text: the old offset would point somewhere else in it.
-  if (position && (format !== position.format || text.length !== position.textLength)) {
-    return refuse("text_changed");
-  }
   const offset = position?.offset ?? request.offset ?? 0;
   if (offset < 0 || offset >= text.length) {
     return err({ code: "invalid_position", reason: "out_of_range", offset, totalChars: text.length });

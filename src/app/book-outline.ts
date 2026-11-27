@@ -2,6 +2,7 @@
 // the PDF outline or EPUB table of contents read at conversion (ADR-0023), and builds the Outline
 // from the first source that places. Never downloads a Format itself. Domain + ports only.
 import { buildOutline, type BookOutlineView } from "../domain/outline/book-outline.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { BookTextError, BookTextSource } from "./ports/book-text.js";
@@ -23,7 +24,7 @@ export interface BookOutlineRequest {
 }
 
 /** Every way getting an Outline can fail, each a value with its ErrorCode. */
-export type BookOutlineError = BookTextError | LibraryNotFound;
+export type BookOutlineError = BookTextError | LibraryNotFound | InLibrary<BookTextError>;
 
 /** The Outline of one Book. */
 export async function getBookOutline(
@@ -35,7 +36,10 @@ export async function getBookOutline(
   const library = chooseLibrary(info.value, request.library);
   if (!library.ok) return library;
   const libraryId = library.value;
-  const text = await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format });
+  const text = inLibrary(
+    libraryId,
+    await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format }),
+  );
   if (!text.ok) return text;
   const outline = buildOutline(text.value.text, text.value.outlineSources);
   return ok({

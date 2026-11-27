@@ -114,10 +114,17 @@ const bookTexts = () => {
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
-/** Every Book text fails: the PDF is encrypted. Its error carries no Library ID, so the line names only the Book. */
+/** Every Book text fails: the PDF is encrypted. The use-case stamps the Library it resolved (#138). */
 const lockedText = () => {
   const texts = new FakeBookTextSource({});
   texts.failWith({ code: "file_encrypted", retryable: false, format: "pdf" });
+  return [{ token: BOOK_TEXT_SOURCE, value: texts }];
+};
+
+/** Every Book text fails: pdftotext is not installed, a Server fault after the Library is resolved. */
+const noConverter = () => {
+  const texts = new FakeBookTextSource({});
+  texts.failWith({ code: "converter_missing", retryable: false, format: "pdf", converter: "pdftotext" });
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
@@ -341,7 +348,15 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42 },
     server: twoLibraries,
     ports: lockedText,
-    logged: { bookIds: [42] },
+    logged: BOOK_42,
+  },
+  {
+    title: "converter missing, Library by display name",
+    tool: "calibre_read_book",
+    args: { id: 42, library: "My Books" },
+    server: twoLibraries,
+    ports: noConverter,
+    logged: BOOK_42,
   },
   {
     title: "Passages",
@@ -389,7 +404,7 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42, query: "x" },
     server: twoLibraries,
     ports: lockedText,
-    logged: { bookIds: [42] },
+    logged: BOOK_42,
   },
   {
     title: "PDF outline",
@@ -429,6 +444,6 @@ export const SCENARIOS: Scenario[] = [
     args: { id: 42 },
     server: oneBookShelf,
     ports: lockedText,
-    logged: { bookIds: [42] },
+    logged: BOOK_42,
   },
 ];
