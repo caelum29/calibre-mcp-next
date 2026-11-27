@@ -1,6 +1,8 @@
 // A RED commit (`test(<scope>): failing test for #<n>`) freezes the lines it adds to test files: a
 // later commit on the branch that changes or removes one needs a Frozen-test exception in the PR body
 // (ADR-0014, #100). Runs against throwaway git repositories: `main`, then a branch off it.
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { frozenCheck } from "../../scripts/lib/frozen-check.mjs";
 import { git, tempDir, write } from "../hooks/temp-repo.js";
@@ -113,6 +115,7 @@ describe("frozenCheck", () => {
   it("follows a test file git sees as renamed, and reports it under its new path", () => {
     const root = repo();
     const red = commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+    mkdirSync(join(root, "test/read")); // git mv makes no directory
     git(root, "mv", "test/a.test.ts", "test/read/a.test.ts");
     commit(root, "refactor: move");
     expect(check(root).code).toBe(0);

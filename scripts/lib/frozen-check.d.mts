@@ -4,7 +4,7 @@
 export interface FrozenCheckInput {
   cwd: string;
   base: string;
-  body?: string;
+  body?: string | undefined;
 }
 
 /** The exit code (1: a RED test line changed or removed with no exception) and the lines to print. */
