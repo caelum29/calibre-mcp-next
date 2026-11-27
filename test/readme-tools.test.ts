@@ -1,6 +1,7 @@
 // README.md is the first page a human reads, and its "Tools" list is hand-kept, so it drifts (#104):
 // it said "one tool, calibre_status" long after eight were served. This test holds the list to the
-// tools the server lists with the Write gate on, which are every class in `toolProviders`.
+// server's tools/list with the Write gate on, the one setting under which it lists every class in
+// `toolProviders`.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -11,9 +12,10 @@ const LINE = /^- `([a-z0-9_]+)`:/;
 
 /** The tool names of README's `## Tools` section, in its order; nothing outside that section. */
 function readmeTools(markdown: string): string[] {
-  const start = markdown.split("\n").findIndex((line) => line.trim() === "## Tools");
+  const lines = markdown.split("\n");
+  const start = lines.findIndex((line) => line.trim() === "## Tools");
   if (start === -1) return [];
-  const section = markdown.split("\n").slice(start + 1);
+  const section = lines.slice(start + 1);
   const end = section.findIndex((line) => line.startsWith("## "));
   return (end === -1 ? section : section.slice(0, end)).flatMap((line) => {
     const name = LINE.exec(line)?.[1];
