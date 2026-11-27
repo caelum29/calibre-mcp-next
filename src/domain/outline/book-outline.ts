@@ -5,10 +5,8 @@ import type { DetectOptions } from "./chapters.js";
 import type { OutlineSources } from "./outline-sources.js";
 import { placedFrontMatterEnd } from "./structure/front-matter.js";
 import { isFrontMatterSpan } from "./structure/matter-kind.js";
-import { bookSections, MAX_SECTION_LEVEL, type SectionSource } from "./structure/sections.js";
-
-/** Deepest section level an Outline holds, 1 = top level; the tool's `maxLevel` stops here too. */
-export { MAX_SECTION_LEVEL };
+import { MAX_SECTION_LEVEL } from "./section-depth.js";
+import { bookSections, type SectionSource } from "./structure/sections.js";
 
 /** One section of the Outline, in Book text coordinates. */
 // Types, not interfaces: they are the tool's structuredContent (JSON objects).

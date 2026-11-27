@@ -7,6 +7,7 @@ import { detectChapters, type DetectOptions } from "../chapters.js";
 import type { EpubToc } from "../epub-toc.js";
 import { BODY_KIND, MATTER_KINDS, type MatterKind } from "./matter-kind.js";
 import { findTitleLine, type OutlineEntry } from "../pdf-outline.js";
+import { MAX_SECTION_LEVEL } from "../section-depth.js";
 
 /** Where a book's spans came from, by precedence. */
 export type SectionSource = "pdf-outline" | "epub-toc" | "chapters";
@@ -43,8 +44,6 @@ export interface BookSections<S extends SectionRange = SectionRange> {
   sections: S[];
 }
 
-/** Deepest outline / TOC level kept; deeper entries are sub-sub-sections nobody navigates by. */
-export const MAX_SECTION_LEVEL = 4;
 /** Longest stored title: a run-away outline entry must not bloat every row. */
 export const MAX_SECTION_TITLE = 200;
 // An outline or TOC needs at least this many placed entries to beat the text detectors.

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import { untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
-import { MAX_SECTION_LEVEL } from "../../src/domain/outline/book-outline.js";
+import { MAX_SECTION_LEVEL } from "../../src/domain/outline/section-depth.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -108,6 +108,12 @@ describe("calibre_get_book_outline", () => {
     const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 1 } });
     const titles = sectionsShape.parse(result.structuredContent).sections.map((s) => s.title);
     expect(titles).toEqual([fenced("Chapter One"), fenced("Chapter Two")]);
+  });
+
+  it("names the deepest level in the hint for the sections maxLevel left out", async () => {
+    const client = await connect(pdfBook());
+    const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 1 } });
+    expect(textOf(result)).toContain(`pass a higher maxLevel (up to ${MAX_SECTION_LEVEL}) for the rest`);
   });
 
   it("clamps a maxLevel deeper than the Outline holds instead of rejecting it", async () => {
