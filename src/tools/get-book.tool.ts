@@ -1,6 +1,6 @@
 // calibre_get_book: every Field and Format of one Book, by its id or uuid, with a link to the
 // Book in Calibre's web UI. Always loaded (ADR-0008): after finding a Book, its details are the
-// next step of most tasks. Comments wait for the Untrusted fence (#21).
+// next step of most tasks. Comments and long-text columns are left out (see bookFields).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";

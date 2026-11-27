@@ -118,4 +118,4 @@ expect(result.structuredContent).toMatchObject({ writeGate: "off" });
 - **Elicitation** is `inputRequired()` and `acceptedContent()` from `@modelcontextprotocol/server`, with answers in `ctx.server.mcpReq.inputResponses` (untrusted, unvalidated). `src/` may not import the SDK (architecture test), so the first ticket that needs it decides the seam.
 - **No hook for MCP extensions** (Tasks, Skills over MCP, MCP Apps): `McpModuleOptions` has no extensions or capabilities field, and the factory builds each `McpServer` privately. Upstream request: https://github.com/nestjs/mcp/issues/47. Leave the module's private fields alone; a feature that needs an extension waits for that issue or gets its own ADR.
 - **No sessions:** `sessionId` is always `undefined` (AGENTS.md "No sessions").
-- `ctx.server.mcpReq.log` is deprecated in 2026-07-28; log with Nest's `Logger` to stderr (`src/logging.ts`).
+- `ctx.server.mcpReq.log` is deprecated in 2026-07-28; log with Nest's `Logger`, which `src/adapters/jsonl-log.ts` writes to stderr.

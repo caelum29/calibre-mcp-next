@@ -203,8 +203,10 @@ _Avoid_: error journal, error log (it records successful calls too)
 
 **Server fault**:
 A failure the model cannot fix by changing its call, because Calibre, the configuration or this
-server is at fault: Calibre unreachable or too slow, a refused login, an unreadable answer, a bug.
-Its opposite is a failure the model fixes itself, such as a malformed search or an unknown Book id.
+server is at fault: for example Calibre unreachable or too slow, a refused login, an unreadable
+answer, a bug. Its opposite is a failure the model fixes itself, such as a malformed search or an
+unknown Book id. Which error codes are Server faults is decided by `SERVER_FAULT` in
+`src/domain/tool-call.ts` (`isServerFault`), not listed here.
 
 **Recent errors**:
 The Server faults one server process has seen since it started, a repeated one counted once with how

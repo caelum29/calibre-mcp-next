@@ -50,7 +50,7 @@ export interface BookNotFound {
 
 /**
  * Calibre's comments and long-text (`comments`) columns are free HTML from the web and from
- * files, so they stay out until the Untrusted fence of Read 7 (#21) can hold them.
+ * files, so they are left out. The Untrusted fence (#21) exists now, but no tool wraps them in it yet.
  */
 const isLongText = (field: CustomField): boolean => field.datatype === "comments";
 
