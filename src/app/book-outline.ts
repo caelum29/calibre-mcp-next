@@ -2,10 +2,9 @@
 // PDF outline or EPUB table of contents from the same Format, and builds the Outline from the
 // first source that places. Domain + ports only.
 import { buildOutline, type BookOutlineView } from "../domain/book-outline.js";
-import { chooseLibrary } from "../domain/library-choice.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
 import { ok, type Result } from "../domain/result.js";
 import type { DetectOptions } from "../domain/structure/chapters.js";
-import type { LibraryNotFound } from "../domain/library-choice.js";
 import type { BookText, BookTextError, BookTextSource, ContentServer, OutlineSources } from "./ports.js";
 
 // Only these Formats carry an outline source; every other Format goes to the chapter detector.

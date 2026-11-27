@@ -4,7 +4,7 @@
 import type { FactoryProvider } from "@nestjs/common";
 
 /** One DI token for every port the factory takes, and nothing else. */
-export type PortTokens<P> = { [K in keyof P]-?: symbol };
+type PortTokens<P> = { [K in keyof P]-?: symbol };
 
 /**
  * A Nest provider for `token` whose value is `factory(ports)`, each port resolved from its token in

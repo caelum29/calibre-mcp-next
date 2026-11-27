@@ -202,7 +202,7 @@ function splitParams(list: string): string[] {
 // ── use-cases in tools (ADR-0021) ──────────────────────────────────────────────────
 
 const USE_CASE_PATTERN =
-  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (src/read.module.ts, src/write.module.ts), and inject the bound use-case into the tool's field `run` (ADR-0021).";
+  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, or WriteModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
 
 /** A tool never wires providers: a use-case is bound over its ports in its Slice module. */
 function toolProviderViolations(files: readonly SourceFile[]): string[] {
