@@ -138,4 +138,11 @@ describe("readBook", () => {
     const { read } = setup();
     expect(await read({ library: "Nope" })).toMatchObject({ ok: false, error: { code: "library_not_found" } });
   });
+
+  it("passes the call's signal on to the Book text, so a cancelled call stops its conversion (#151)", async () => {
+    const { texts, read } = setup();
+    const signal = new AbortController().signal;
+    await read({ signal });
+    expect(texts.requests[0]?.signal).toBe(signal);
+  });
 });

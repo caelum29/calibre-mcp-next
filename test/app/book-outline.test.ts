@@ -84,4 +84,11 @@ describe("getBookOutline", () => {
     const result = await getBookOutline(ports, { id: 7, library: "Nowhere" });
     expect(result.ok ? "outline" : result.error.code).toBe("library_not_found");
   });
+
+  it("passes the call's signal on to the Book text, so a cancelled call stops its conversion (#151)", async () => {
+    const { ports, texts } = setup({ pdf: prose });
+    const signal = new AbortController().signal;
+    await getBookOutline(ports, { id: 7, signal });
+    expect(texts.requests[0]?.signal).toBe(signal);
+  });
 });
