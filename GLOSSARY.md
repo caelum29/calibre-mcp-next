@@ -71,9 +71,10 @@ _Avoid_: content (alone), raw text (that is the converter's output)
 Per Book, the edits from Book text positions back to the converter's raw output positions.
 
 **Cursor**:
-An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format, or
-in the results of one search, bound to its Library and search expression. A cursor from another Book,
-Format or search is refused, never silently restarted at the beginning.
+An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
+the results of one search, bound to its Library and search expression; or in the Passages of one search
+inside a Book text, bound to both. A cursor from another Book, Format or search is refused, never silently
+restarted at the beginning.
 _Avoid_: page token, offset (an offset is the cursor-free jump)
 
 **Outline**:

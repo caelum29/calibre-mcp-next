@@ -33,9 +33,11 @@ describe("searchInBook", () => {
         query: "event sourcing",
         mode: "literal",
         total: 1,
-        more: false,
+        totalCapped: false,
         totalChars: TEXT.length,
+        first: 1,
         passages: [{ offset: TEXT.indexOf("Event sourcing"), excerpt: TEXT }],
+        nextCursor: null,
         hint: null,
       },
     });

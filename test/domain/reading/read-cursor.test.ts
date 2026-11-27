@@ -19,6 +19,12 @@ describe("Read cursor", () => {
     expect(decodeReadCursor(encodeReadCursor(position))).toEqual(position);
   });
 
+  it("keeps the token it issued before its checksum moved to the kernel (#148), so open cursors still read on", () => {
+    const issued =
+      "eyJ2IjoxLCJsIjoi0JzQvtGXINC60L3QuNCz0LgiLCJiIjo2NTgsImYiOiJwZGYiLCJuIjoxMDAwMCwibyI6ODAwMCwiYyI6ImM3MjhlYjRhIn0";
+    expect(encodeReadCursor({ ...position, libraryId: "Мої книги" })).toBe(issued);
+  });
+
   it("is URL-safe, so a client cannot mangle it in transit", () => {
     expect(encodeReadCursor({ ...position, libraryId: "Мої книги ??>>" })).toMatch(/^[A-Za-z0-9_-]+$/);
   });

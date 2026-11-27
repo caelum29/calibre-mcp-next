@@ -14,13 +14,23 @@ export type BookPassages = {
   mode: PassageMode;
   /** How many matches were found, up to MAX_MATCHES. */
   total: number;
-  /** True when there were more than MAX_MATCHES. */
-  more: boolean;
+  /** True when `total` is a lower bound: matching stopped at MAX_MATCHES. */
+  totalCapped: boolean;
   totalChars: number;
+  /** Number of the first Passage on this page, from 1; 0 when nothing matched. */
+  first: number;
   passages: Passage[];
+  /** Continues after the last Passage on this page; null on the last page. */
+  nextCursor: string | null;
   /** What to try when nothing matched; null otherwise. */
   hint: string | null;
 };
+
+/** Why a Passage Cursor was refused. */
+export interface InvalidPassageCursor {
+  code: "invalid_cursor";
+  reason: "unreadable" | "other_search" | "text_changed";
+}
 
 /** How to read the fence, then where to read on. */
 const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} Read on with calibre_read_book at a Passage's offset.`;
@@ -28,27 +38,45 @@ const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} Read on with calibre_read_boo
 const plural = (n: number): string => `${n} ${n === 1 ? "Passage" : "Passages"}`;
 
 function summaryLine(found: BookPassages): string {
-  const count = found.more ? `More than ${plural(found.total)}` : plural(found.total);
+  const count = found.totalCapped ? `More than ${plural(found.total)}` : plural(found.total);
   const where = `in Book ${found.bookId} (${found.format}), Library ${found.libraryId}`;
   return `${count} matching "${oneLine(found.query)}" ${where} (${found.mode} match).`;
 }
 
-/** What the text adds after the Passages: the Book text's length and whether more matched. */
-function notes(found: BookPassages, maxLimit: number): string[] {
-  const lines = [`The Book text has ${found.totalChars} characters.`];
-  if (found.passages.length < found.total) {
-    lines.push(
-      `Showing the first ${found.passages.length}: pass a higher limit (up to ${maxLimit}) or a narrower query for more.`,
-    );
-  }
-  return lines;
+/** Which Passages this page shows, of how many. */
+function shownLine({ first, passages, total, totalCapped }: BookPassages): string {
+  const last = first + passages.length - 1;
+  const which = last === first ? `Passage ${first}` : `Passages ${first}–${last}`;
+  return `Showing ${which} of ${totalCapped ? "more than " : ""}${total}.`;
 }
 
-/** The search as text: a summary, how to read the fence, one fenced excerpt per Passage, notes. */
-export function formatBookPassages(found: BookPassages, fence: UntrustedFence, maxLimit: number): string {
-  if (found.total === 0) return [summaryLine(found), found.hint ?? "", ...notes(found, maxLimit)].join("\n");
+/** The last line: the Cursor for the next page, or the end, saying what a capped search leaves out. */
+function lastLine(found: BookPassages): string {
+  if (found.nextCursor !== null) return `Next: cursor ${found.nextCursor}`;
+  if (!found.totalCapped) return "This is the last page.";
+  return `This is the last page: the Passages after the first ${found.total} are not listed. Narrow the query to reach them.`;
+}
+
+/** The search as text: a summary, how to read the fence, one fenced excerpt per Passage, where the page sits. */
+export function formatBookPassages(found: BookPassages, fence: UntrustedFence): string {
+  const length = `The Book text has ${found.totalChars} characters.`;
+  if (found.total === 0) return [summaryLine(found), found.hint ?? "", length].join("\n");
   const blocks = found.passages.map((p) => `- Passage at offset ${p.offset}:\n${fence.wrap(p.excerpt)}`);
-  return [summaryLine(found), LEGEND_AND_HINT, ...blocks, ...notes(found, maxLimit)].join("\n");
+  return [summaryLine(found), LEGEND_AND_HINT, ...blocks, length, shownLine(found), lastLine(found)].join("\n");
+}
+
+const SEARCH_AGAIN = "To go on, search again without a cursor.";
+
+/** What the model reads when a Passage Cursor was refused: why, and how to get a good one. */
+export function describeInvalidPassageCursor(error: InvalidPassageCursor): string {
+  switch (error.reason) {
+    case "unreadable":
+      return `This cursor was not issued by calibre_search_in_book, or it was changed. Pass the cursor exactly as the last result gave it. ${SEARCH_AGAIN}`;
+    case "other_search":
+      return `This cursor continues another search: another Book, Format, Library, query or mode. Pass it with the same id, query and mode (and format and library, if any) it came from. ${SEARCH_AGAIN}`;
+    case "text_changed":
+      return `The Book's text changed since this cursor was issued (the Book was converted again), so its Passages are no longer the same. ${SEARCH_AGAIN}`;
+  }
 }
 
 /** What the model reads when a pattern was refused. */

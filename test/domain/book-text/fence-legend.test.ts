@@ -37,13 +37,14 @@ const passages = formatBookPassages(
     query: "Emma",
     mode: "literal",
     total: 1,
-    more: false,
+    totalCapped: false,
     totalChars: 5,
+    first: 1,
     passages: [{ offset: 0, excerpt: "Emma." }],
+    nextCursor: null,
     hint: null,
   },
   fence,
-  50,
 );
 
 const hits = formatFullTextHits(
