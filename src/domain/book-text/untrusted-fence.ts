@@ -16,15 +16,18 @@ export interface UntrustedFence {
   wrap(text: string): string;
 }
 
-/** Lower-case hex, long enough that Book text cannot guess it. */
-const NONCE = /^[0-9a-f]{16,}$/;
+/**
+ * Lower-case hex. Book text cannot forge it at any length (wrap removes its copies); 8 digits keep
+ * a chance match with real text, which wrap would turn into `?`, rare (#147). Do not go below 8.
+ */
+const NONCE = /^[0-9a-f]{8,}$/;
 
 /**
  * The fence for one tool result. Throws for a malformed nonce: that is a bug in the caller, not
  * an expected failure.
  */
 export function untrustedFence(nonce: string): UntrustedFence {
-  if (!NONCE.test(nonce)) throw new Error(`Untrusted fence nonce must be 16+ lower-case hex digits: ${nonce}`);
+  if (!NONCE.test(nonce)) throw new Error(`Untrusted fence nonce must be 8+ lower-case hex digits: ${nonce}`);
   // `?` is not a hex digit, so a replacement can never complete a new copy of the nonce.
   const copies = new RegExp(nonce, "gi");
   const open = `[untrusted ${nonce}]`;
