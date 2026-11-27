@@ -138,7 +138,7 @@ describe("searchFullText", () => {
     const server = architectureShelf();
     const timeout = { code: "timeout", retryable: true, url: "http://x", attempts: 3 } as const;
     server.failFullTextWith(timeout);
-    expect(await search(server)).toEqual({ ok: false, error: timeout });
+    expect(await search(server)).toEqual({ ok: false, error: { ...timeout, libraryId: "My_Books" } });
     server.recover();
     const next = await search(server);
     expect(next.ok && next.value.books.map((b) => b.id)).toEqual([560, 755, 12]);
@@ -154,7 +154,10 @@ describe("searchFullText", () => {
       reason: "syntax",
     } as const;
     server.failFullTextWith(invalid);
-    expect(await search(server, { query: "a AND" })).toEqual({ ok: false, error: invalid });
+    expect(await search(server, { query: "a AND" })).toEqual({
+      ok: false,
+      error: { ...invalid, libraryId: "My_Books" },
+    });
   });
 
   it("fails with library_not_found for a Library the server does not serve", async () => {

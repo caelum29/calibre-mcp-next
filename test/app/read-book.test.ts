@@ -96,6 +96,14 @@ describe("readBook", () => {
     expect(result).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "text_changed" } });
   });
 
+  it("refuses a Cursor whose Format the Book no longer has, even when the other text is as long", async () => {
+    const { read } = setup();
+    // Book 2 has only a PDF; this Cursor is into an EPUB text of the PDF's length.
+    const cursor = encodeReadCursor({ libraryId: "My_Books", bookId: 2, format: "epub", textLength: 9, offset: 3 });
+    const result = await read({ id: 2, cursor });
+    expect(result).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "text_changed" } });
+  });
+
   it("refuses a cursor and an offset together", async () => {
     const { read } = setup();
     const first = await read({});
@@ -107,15 +115,15 @@ describe("readBook", () => {
     const { read } = setup();
     expect(await read({ offset })).toEqual({
       ok: false,
-      error: { code: "invalid_position", reason: "out_of_range", offset, totalChars: 10_000 },
+      error: { code: "invalid_position", reason: "out_of_range", offset, totalChars: 10_000, libraryId: "My_Books" },
     });
   });
 
-  it("passes a Book text failure through", async () => {
+  it("passes a Book text failure on, with the Library ID it happened in", async () => {
     const { texts, read } = setup();
     const locked = { code: "file_encrypted", retryable: false, format: "pdf" } as const;
     texts.failWith(locked);
-    expect(await read({})).toEqual({ ok: false, error: locked });
+    expect(await read({})).toEqual({ ok: false, error: { ...locked, libraryId: "My_Books" } });
   });
 
   it("fails with book_not_found for an id the Library does not have", async () => {

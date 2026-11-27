@@ -68,6 +68,7 @@ export class FakeContentServer implements ContentServer {
   #ftsFailure: ContentServerError | undefined;
   #searchFailure: ContentServerError | undefined;
   #downloadFailure: ContentServerError | undefined;
+  #bookFailure: ContentServerError | undefined;
   /** Every `formatFile` call, as its {@link formatFileKey}, in order. */
   readonly downloads: string[] = [];
   readonly #countFailures = new Map<string, ContentServerError>();
@@ -104,6 +105,11 @@ export class FakeContentServer implements ContentServer {
     this.#downloadFailure = error;
   }
 
+  /** Make only `book` fail, as a Book lookup that times out after library info answered. */
+  failBookWith(error: ContentServerError): void {
+    this.#bookFailure = error;
+  }
+
   /** Make only `bookCount` of one Library fail. */
   failBookCountWith(libraryId: string, error: ContentServerError): void {
     this.#countFailures.set(libraryId, error);
@@ -124,6 +130,7 @@ export class FakeContentServer implements ContentServer {
     this.#ftsFailure = undefined;
     this.#searchFailure = undefined;
     this.#downloadFailure = undefined;
+    this.#bookFailure = undefined;
     this.#countFailures.clear();
     this.#fullTextFailure = undefined;
     this.#snippetFailures.clear();
@@ -172,7 +179,8 @@ export class FakeContentServer implements ContentServer {
   }
 
   book(libraryId: string, id: number) {
-    if (this.#failure) return Promise.resolve(err(this.#failure));
+    const failure = this.#failure ?? this.#bookFailure;
+    if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const found = this.#books.get(libraryId)?.find((book) => book.id === id);
     return Promise.resolve(ok(found && structuredClone(found)));

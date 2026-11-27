@@ -4,10 +4,16 @@
 // goes through compileSafeRegex and runs on the RegexScanner port, under its time limit.
 // Domain + ports only.
 import type { BookPassages } from "../domain/passages/book-passages.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
 import { findKeywords, findLiteral, MAX_MATCHES, passageAt, type PassageMode } from "../domain/passages/passages.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { compileSafeRegex, type InvalidPattern, type PatternTimeout } from "../domain/passages/safe-regex.js";
+import {
+  compileSafeRegex,
+  type InvalidPattern,
+  type PatternTimeout,
+  type SafeRegex,
+} from "../domain/passages/safe-regex.js";
 import type { BookTextError, BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { RegexScan, RegexScanner } from "./ports/matching.js";
@@ -30,7 +36,10 @@ export interface SearchInBookRequest {
   limit: number;
 }
 
-export type SearchInBookError = BookTextError | LibraryNotFound | InvalidPattern | PatternTimeout;
+/** What can fail once the Library is chosen: reading its Book text, or matching inside it. */
+type PassagesError = BookTextError | InvalidPattern | PatternTimeout;
+
+export type SearchInBookError = PassagesError | LibraryNotFound | InLibrary<PassagesError>;
 
 const NO_MATCH_HINT =
   "No Passage matches. Try fewer words or keyword mode (the words close together, in any order), or calibre_search_full_text to find which Books mention it.";
@@ -47,14 +56,30 @@ export async function searchInBook(
   if (!info.ok) return info;
   const library = chooseLibrary(info.value, request.library);
   if (!library.ok) return library;
-  const book = await ports.texts.bookText({ libraryId: library.value, bookId: request.id, format: request.format });
+  const search = { libraryId: library.value, request, regex: safeRegex?.value };
+  return inLibrary(library.value, await passagesIn(ports, search));
+}
+
+/** One search inside a Book: the Library already chosen, the request, its compiled regex if any. */
+interface InBookSearch {
+  libraryId: string;
+  request: SearchInBookRequest;
+  regex: SafeRegex | undefined;
+}
+
+/** The Passages of the Book text that match, in the Library already chosen. */
+async function passagesIn(
+  ports: SearchInBookPorts,
+  { libraryId, request, regex }: InBookSearch,
+): Promise<Result<BookPassages, PassagesError>> {
+  const book = await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format });
   if (!book.ok) return book;
   const { text, format } = book.value;
-  const found = safeRegex ? ports.scanner.scan(safeRegex.value, text, MAX_MATCHES) : textMatches(text, request);
+  const found = regex ? ports.scanner.scan(regex, text, MAX_MATCHES) : textMatches(text, request);
   if (!found.ok) return found;
   const { matches, more } = found.value;
   return ok({
-    libraryId: library.value,
+    libraryId,
     bookId: request.id,
     format,
     query: request.query,

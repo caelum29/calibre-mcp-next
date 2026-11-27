@@ -8,7 +8,9 @@ import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
+import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, LOG_NOW, type Connected, type PortOverrides } from "../helpers.js";
@@ -97,6 +99,18 @@ describe("calibre_status, Recent errors", () => {
     }
     expect((await status(client)).serverLog).toMatchObject({
       recentErrors: [{ tool: "calibre_search_full_text", errorCode: "fts_disabled", libraryId: "My_Books", count: 2 }],
+    });
+  });
+
+  it("puts a converter fault after the Library is resolved under its Library ID, by name or ID (#138)", async () => {
+    const texts = new FakeBookTextSource({});
+    texts.failWith({ code: "converter_missing", retryable: false, format: "pdf", converter: "pdftotext" });
+    const client = await connect({ server: shelf(), providerOverrides: [{ token: BOOK_TEXT_SOURCE, value: texts }] });
+    for (const library of ["My Books", "My_Books"]) {
+      await client.callTool({ name: "calibre_read_book", arguments: { id: 42, library } });
+    }
+    expect((await status(client)).serverLog).toMatchObject({
+      recentErrors: [{ tool: "calibre_read_book", errorCode: "converter_missing", libraryId: "My_Books", count: 2 }],
     });
   });
 

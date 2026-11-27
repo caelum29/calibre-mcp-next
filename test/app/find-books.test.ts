@@ -139,6 +139,9 @@ describe("findBooks", () => {
       reason: "Calibre failed to parse it",
     };
     server.failSearchWith(refusal);
-    expect(await findBooks({ server }, { query: "(tags:python", limit: 20 })).toEqual({ ok: false, error: refusal });
+    expect(await findBooks({ server }, { query: "(tags:python", limit: 20 })).toEqual({
+      ok: false,
+      error: { ...refusal, libraryId: "My_Books" },
+    });
   });
 });

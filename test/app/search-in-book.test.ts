@@ -84,7 +84,10 @@ describe("searchInBook", () => {
     const ports = { server, texts, scanner: createVmRegexScanner(50) };
     const started = Date.now();
     const result = await searchInBook(ports, { id: 3, query: ".*.*.*x", mode: "regex", limit: 10 });
-    expect(result).toEqual({ ok: false, error: { code: "pattern_timeout", pattern: ".*.*.*x", seconds: 0.05 } });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "pattern_timeout", pattern: ".*.*.*x", seconds: 0.05, libraryId: "My_Books" },
+    });
     expect(Date.now() - started).toBeLessThan(900);
   });
 
@@ -96,9 +99,12 @@ describe("searchInBook", () => {
     });
   });
 
-  it("passes a Book text failure through", async () => {
+  it("passes a Book text failure on, with the Library ID it happened in", async () => {
     const { texts, search } = setup();
     texts.failWith({ code: "file_encrypted", retryable: false, format: "pdf" });
-    expect(await search({})).toEqual({ ok: false, error: { code: "file_encrypted", retryable: false, format: "pdf" } });
+    expect(await search({})).toEqual({
+      ok: false,
+      error: { code: "file_encrypted", retryable: false, format: "pdf", libraryId: "My_Books" },
+    });
   });
 });

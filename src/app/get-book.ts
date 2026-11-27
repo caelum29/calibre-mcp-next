@@ -3,6 +3,7 @@
 import { bookFields, webUiLink, type BookDetails, type BookNotFound } from "../domain/book/book-details.js";
 import { parseBookRef, uuidQuery } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer, ContentServerSettings } from "./ports/content-server.js";
@@ -19,7 +20,7 @@ export interface GetBookRequest {
   library?: string | undefined;
 }
 
-export type GetBookError = ContentServerError | LibraryNotFound | BookNotFound;
+export type GetBookError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | BookNotFound>;
 
 export async function getBook(
   ports: GetBookPorts,
@@ -29,16 +30,7 @@ export async function getBook(
   if (!info.ok) return info;
   const library = chooseLibrary(info.value, request.library);
   if (!library.ok) return library;
-  const libraryId = library.value;
-  const notFound = err<BookNotFound>({ code: "book_not_found", id: String(request.id), libraryId });
-  const id = await numericId(ports.server, libraryId, request.id);
-  if (!id.ok) return id;
-  if (id.value === undefined) return notFound;
-  const book = await ports.server.book(libraryId, id.value);
-  if (!book.ok) return book;
-  if (!book.value) return notFound;
-  const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
-  return ok({ libraryId, link, book: bookFields(book.value) });
+  return inLibrary(library.value, await bookIn(ports, library.value, request.id));
 }
 
 /** getBook bound to its ports: what the tool injects (ADR-0021). */
@@ -52,6 +44,23 @@ export const createGetBook =
 
 /** DI token for {@link GetBook}. */
 export const GET_BOOK = Symbol("GetBook");
+
+/** The Book `id` names in the Library already chosen. */
+async function bookIn(
+  ports: GetBookPorts,
+  libraryId: string,
+  id: number | string,
+): Promise<Result<BookDetails, ContentServerError | BookNotFound>> {
+  const notFound = err<BookNotFound>({ code: "book_not_found", id: String(id), libraryId });
+  const bookId = await numericId(ports.server, libraryId, id);
+  if (!bookId.ok) return bookId;
+  if (bookId.value === undefined) return notFound;
+  const book = await ports.server.book(libraryId, bookId.value);
+  if (!book.ok) return book;
+  if (!book.value) return notFound;
+  const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
+  return ok({ libraryId, link, book: bookFields(book.value) });
+}
 
 /** The numeric book id the call means; undefined when it names no Book of the Library. */
 async function numericId(
