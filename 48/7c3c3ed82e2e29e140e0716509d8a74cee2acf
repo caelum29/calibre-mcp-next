@@ -1,0 +1,39 @@
+src/app/search-in-book.ts
+  s_21f22a5a93453d::t_5038993278377e 112-115
+  s_21f22a5a93453d::t_da3b31d982fac8 81,92-95,99,102-105,117,120,124,132,138-146,158
+src/tools/search-in-book.tool.ts
+  s_21f22a5a93453d::t_b66d9caa834660 108-110
+  s_21f22a5a93453d::t_1de3862c6da943 64
+test/app/search-in-book-pages.test.ts
+  s_21f22a5a93453d::t_35dd06cb31a74e 120-152
+test/domain/reading/read-cursor.test.ts
+  s_21f22a5a93453d::t_11a58221a63fd6 22-27
+GLOSSARY.md
+  s_21f22a5a93453d::t_11a58221a63fd6 74-77
+src/domain/passages/book-passages.ts
+  s_21f22a5a93453d::t_ed1dc5a9db5bec 68,74,76,78
+src/domain/passages/passage-cursor.ts
+  s_21f22a5a93453d::t_3a4c39ad006c0a 59-63
+test/catalog/scenarios.ts
+  s_21f22a5a93453d::t_030ea8f096b460 387-394
+test/domain/passages/book-passages.test.ts
+  s_21f22a5a93453d::t_7701a8ad706c5e 1-16
+test/domain/passages/passage-cursor.test.ts
+  s_21f22a5a93453d::t_3d2a57ce1678f0 13,90,93,95-96,110-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "487c3c3ed82e2e29e140e0716509d8a74cee2acf",
+  "prompts": {},
+  "sessions": {
+    "s_21f22a5a93453d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4ce234d8-60a3-4c3f-85b7-9636ed6279d9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
