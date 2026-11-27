@@ -4,17 +4,17 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { NONCE_SOURCE, type NonceSource } from "../app/ports.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
-import { describeBookNotFound } from "../domain/book-details.js";
-import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/book-window.js";
-import { describeContentServerError } from "../domain/content-server-error.js";
-import { describeExtractionError, isExtractionError } from "../domain/extraction-error.js";
-import { describeLibraryNotFound } from "../domain/library-choice.js";
-import { untrustedFence } from "../domain/untrusted-fence.js";
-import { CoercedInt, limitParam } from "./coerce.js";
-import { toolError, toolOk } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { describeBookNotFound } from "../domain/book/book-details.js";
+import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/reading/book-window.js";
+import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
+import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
+import { CoercedInt, limitParam } from "./kit/coerce.js";
+import { toolError, toolOk } from "./kit/result.js";
+import type { ToolResult } from "./kit/types.js";
 
 // The window appears twice (text and structuredContent), so 12,000 characters stays near the
 // ADR-0010 budget of about 8K tokens.

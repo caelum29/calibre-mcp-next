@@ -1,0 +1,35 @@
+// Ports of the log adapters (src/adapters/log/): the Server log's events (ADR-0020), and the tool
+// schemas its argument summaries read, implemented by src/tools/pipeline/registry-tool-schemas.ts.
+import type { ContentServerRetry } from "../../domain/content-server/content-server-retry.js";
+import type { ServerSnapshot } from "../../domain/diagnosis/recent-errors.js";
+import type { ToolCallRecord } from "../../domain/diagnosis/tool-call.js";
+import type { WireEvents } from "../../domain/diagnosis/wire-frames.js";
+
+/**
+ * The Server log's events (ADR-0020): one method per event, never a free-form message, so the
+ * `msg` an agent greps for stays stable. Written by the tool call interceptor; use-cases never write it.
+ */
+export interface ServerLog extends WireEvents {
+  /** Run one tool call: every line written while `fn` runs carries `tool` and a fresh `call` id. */
+  withCall<T>(tool: string, fn: () => Promise<T>): Promise<T>;
+  /** The `tool call` line that closes the call in progress, at the level its outcome calls for. */
+  toolCallEnded(record: ToolCallRecord): void;
+  /** `cs retry`: a Content Server request failed and will be tried again. */
+  contentServerRetry(event: ContentServerRetry): void;
+  /** `cs gave up`: the attempts or the deadline ran out. */
+  contentServerGaveUp(event: ContentServerRetry): void;
+  /** What calibre_status shows about this process: Recent errors, retries, log file, pid, uptime. */
+  snapshot(): ServerSnapshot;
+}
+
+/** DI token for {@link ServerLog}. */
+export const SERVER_LOG = Symbol("ServerLog");
+
+/** What the declared tool schemas say, for summaries that must not guess (ADR-0020). */
+export interface ToolSchemas {
+  /** The parameters of `tool` whose values form a closed set; none for an unknown tool. */
+  enumKeys(tool: string): ReadonlySet<string>;
+}
+
+/** DI token for {@link ToolSchemas}. */
+export const TOOL_SCHEMAS = Symbol("ToolSchemas");

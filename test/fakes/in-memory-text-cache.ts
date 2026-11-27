@@ -1,8 +1,8 @@
 // In-memory TextCache with the adapter's contract (ADR-0019): the same key (Library ID, book id,
 // Format, last_modified) and the same least-recently-used eviction by total size. The contract
 // suite in test/contracts/text-cache.contract.ts runs against both.
-import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports.js";
-import { encodeOffsetMap } from "../../src/domain/normalise/offset-map.js";
+import type { CachedText, TextCache, TextCacheKey } from "../../src/app/ports/storage.js";
+import { encodeOffsetMap } from "../../src/domain/book-text/offset-map.js";
 
 const keyOf = (key: TextCacheKey): string => JSON.stringify([key.libraryId, key.bookId, key.format, key.lastModified]);
 

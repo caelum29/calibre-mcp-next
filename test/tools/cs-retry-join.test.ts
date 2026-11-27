@@ -2,8 +2,8 @@
 // `call` as that call's `tool call` line, though the Content Server adapter never handles the id.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { createContentServer } from "../../src/adapters/content-server.js";
-import { createJsonlLog } from "../../src/adapters/jsonl-log.js";
+import { createContentServer } from "../../src/adapters/content-server/content-server.js";
+import { createJsonlLog } from "../../src/adapters/log/jsonl-log.js";
 import { ManualTimeouts } from "../fakes/manual-timeouts.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";

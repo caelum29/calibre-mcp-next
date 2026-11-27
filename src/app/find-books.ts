@@ -1,12 +1,12 @@
 // Use-case: the Books a Calibre search expression matches in one Library, one page at a time,
 // with the total. The expression goes to Calibre unchanged; `limit: 0` asks for the count alone.
 // A Cursor continues the search it came from and nothing else. Domain + ports only.
-import type { ContentServerError } from "../domain/content-server-error.js";
-import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/found-books.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
-import { err, ok, type Result } from "../domain/result.js";
-import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/search-cursor.js";
-import type { ContentServer } from "./ports.js";
+import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/book/search-cursor.js";
+import type { ContentServer } from "./ports/content-server.js";
 
 export interface FindBooksPorts {
   server: ContentServer;

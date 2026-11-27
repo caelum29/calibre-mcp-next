@@ -5,16 +5,16 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK_OUTLINE, type BookOutlineError, type GetBookOutline } from "../app/book-outline.js";
-import { NONCE_SOURCE, type NonceSource } from "../app/ports.js";
-import { describeBookNotFound } from "../domain/book-details.js";
-import { formatOutline, limitOutline } from "../domain/book-outline.js";
-import { describeContentServerError } from "../domain/content-server-error.js";
-import { describeExtractionError, isExtractionError } from "../domain/extraction-error.js";
-import { describeLibraryNotFound } from "../domain/library-choice.js";
-import { untrustedFence } from "../domain/untrusted-fence.js";
-import { CoercedInt, limitParam } from "./coerce.js";
-import { toolError, toolOk } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
+import { describeBookNotFound } from "../domain/book/book-details.js";
+import { formatOutline, limitOutline } from "../domain/outline/book-outline.js";
+import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
+import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { untrustedFence } from "../domain/book-text/untrusted-fence.js";
+import { CoercedInt, limitParam } from "./kit/coerce.js";
+import { toolError, toolOk } from "./kit/result.js";
+import type { ToolResult } from "./kit/types.js";
 
 // Deeper levels are sub-sub-sections few readers navigate by; the section cap below keeps even a
 // huge outline inside the ADR-0010 result budget.

@@ -5,8 +5,8 @@ import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { ToolResult } from "../../src/tools/types.js";
-import { SDK_REJECTION } from "../../src/domain/wire-frames.js";
+import type { ToolResult } from "../../src/tools/kit/types.js";
+import { SDK_REJECTION } from "../../src/domain/diagnosis/wire-frames.js";
 import { connectStdio, type Connected, type Mode } from "../helpers.js";
 
 const open: Connected[] = [];

@@ -4,18 +4,11 @@ import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Provider } from "@nestjs/common";
 import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
-import { createJsonlLog, type JsonlLog } from "../src/adapters/jsonl-log.js";
+import { createJsonlLog, type JsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { AppModule, tappedStdio } from "../src/app.module.js";
-import {
-  CONTENT_SERVER,
-  RUNTIME_INFO,
-  SERVER_LOG,
-  SETTINGS,
-  type ContentServer,
-  type RuntimeInfo,
-  type ServerLog,
-  type Settings,
-} from "../src/app/ports.js";
+import { CONTENT_SERVER, type ContentServer } from "../src/app/ports/content-server.js";
+import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
+import { RUNTIME_INFO, SETTINGS, type RuntimeInfo, type Settings } from "../src/app/ports/runtime.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
 
 export const fakeRuntime: RuntimeInfo = {

@@ -5,10 +5,10 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { LIST_LIBRARIES, type ListLibraries } from "../app/list-libraries.js";
-import { describeContentServerError } from "../domain/content-server-error.js";
-import { formatLibraryListing } from "../domain/library-listing.js";
-import { toolError, toolOk } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import { formatLibraryListing } from "../domain/library/library-listing.js";
+import { toolError, toolOk } from "./kit/result.js";
+import type { ToolResult } from "./kit/types.js";
 
 const listLibrariesOutput = z.object({
   libraries: z.array(

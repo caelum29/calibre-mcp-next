@@ -3,8 +3,10 @@
 // which calibre_read_book takes; everything in structuredContent is also in the text.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { BOOK_TEXT_SOURCE, NONCE_SOURCE, OUTLINE_SOURCES } from "../../src/app/ports.js";
-import { untrustedFence } from "../../src/domain/untrusted-fence.js";
+import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
+import { OUTLINE_SOURCES } from "../../src/app/ports/converters.js";
+import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
+import { untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";

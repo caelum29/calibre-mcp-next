@@ -3,9 +3,9 @@
 // and a query Calibre cannot parse.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { NONCE_SOURCE } from "../../src/app/ports.js";
-import type { ContentServerError } from "../../src/domain/content-server-error.js";
-import { untrustedFence } from "../../src/domain/untrusted-fence.js";
+import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";

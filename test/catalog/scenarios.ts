@@ -1,8 +1,10 @@
 // One or more calls per listed tool, over fakes, shared by the catalog-wide checks (channel parity,
 // read-only, the property over every tool). A new tool adds its scenarios here: the checks fail for
 // a listed tool that has none.
-import { BOOK_TEXT_SOURCE, OUTLINE_SOURCES, type Settings } from "../../src/app/ports.js";
-import type { JsonObject } from "../../src/domain/json.js";
+import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
+import { OUTLINE_SOURCES } from "../../src/app/ports/converters.js";
+import type { Settings } from "../../src/app/ports/runtime.js";
+import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeOutlineSources } from "../fakes/fake-outline-sources.js";

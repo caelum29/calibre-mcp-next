@@ -4,7 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
-import { WRITE_PORTS } from "../../src/app/ports.js";
+import { WRITE_PORTS } from "../../src/app/ports/content-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 import { SCENARIOS, type Scenario } from "./scenarios.js";
 

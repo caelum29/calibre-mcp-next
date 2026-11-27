@@ -1,11 +1,11 @@
 // Use-case: every Field and Format of one Book, named by its numeric id or its uuid. A uuid is
 // looked up with a Calibre search first. Domain + ports only.
-import { bookFields, webUiLink, type BookDetails, type BookNotFound } from "../domain/book-details.js";
-import { parseBookRef, uuidQuery } from "../domain/book-ref.js";
-import type { ContentServerError } from "../domain/content-server-error.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
-import { err, ok, type Result } from "../domain/result.js";
-import type { ContentServer, ContentServerSettings } from "./ports.js";
+import { bookFields, webUiLink, type BookDetails, type BookNotFound } from "../domain/book/book-details.js";
+import { parseBookRef, uuidQuery } from "../domain/book/book-ref.js";
+import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import type { ContentServer, ContentServerSettings } from "./ports/content-server.js";
 
 export interface GetBookPorts {
   server: ContentServer;

@@ -1,7 +1,7 @@
 // Use-case seam: listing the Libraries over FakeContentServer (issue #16).
 import { describe, expect, it } from "vitest";
 import { listLibraries } from "../../src/app/list-libraries.js";
-import { formatLibraryListing } from "../../src/domain/library-listing.js";
+import { formatLibraryListing } from "../../src/domain/library/library-listing.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 

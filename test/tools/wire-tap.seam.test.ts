@@ -5,7 +5,7 @@ import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { ToolResult } from "../../src/tools/types.js";
+import type { ToolResult } from "../../src/tools/kit/types.js";
 import { connectStdio, type Connected } from "../helpers.js";
 
 const PREFIX = "[calibre-mcp] ";

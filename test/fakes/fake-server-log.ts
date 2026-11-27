@@ -1,17 +1,22 @@
 // In-memory ServerLog (ADR-0020): keeps every `tool call` record with the tool and call it was
 // attributed to, under the same contract as the JSON-lines adapter (test/contracts/server-log.contract.ts).
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ServerLog } from "../../src/app/ports.js";
-import type { ContentServerRetry, RetryCounts } from "../../src/domain/content-server-retry.js";
+import type { ServerLog } from "../../src/app/ports/log.js";
+import type { ContentServerRetry, RetryCounts } from "../../src/domain/content-server/content-server-retry.js";
 import {
   faultOf,
   recordFault,
   recordRejectedResult,
   type RecentErrorGroup,
   type ServerSnapshot,
-} from "../../src/domain/recent-errors.js";
-import type { ArgumentsRejected, InvalidFrame, ResultRejected, UnknownTool } from "../../src/domain/wire-frames.js";
-import type { ToolCallRecord } from "../../src/domain/tool-call.js";
+} from "../../src/domain/diagnosis/recent-errors.js";
+import type {
+  ArgumentsRejected,
+  InvalidFrame,
+  ResultRejected,
+  UnknownTool,
+} from "../../src/domain/diagnosis/wire-frames.js";
+import type { ToolCallRecord } from "../../src/domain/diagnosis/tool-call.js";
 
 /** One `tool call` record as the fake received it. */
 export interface EndedRecord {

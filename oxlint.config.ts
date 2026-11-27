@@ -8,7 +8,7 @@ export default defineConfig({
   env: cloudflare.env,
   ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**", "assets/**", ".claude/worktrees/**"],
   rules: {
-    // stdout is the JSON-RPC stream on stdio; log with Nest's Logger, which src/adapters/jsonl-log.ts writes to stderr.
+    // stdout is the JSON-RPC stream on stdio; log with Nest's Logger, which src/adapters/log/jsonl-log.ts writes to stderr.
     "no-console": "error",
     complexity: ["error", 15],
     "max-depth": ["error", 3],

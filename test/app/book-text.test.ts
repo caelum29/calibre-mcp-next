@@ -2,10 +2,10 @@
 // TextExtractor and the in-memory TextCache. Read 7 to Read 9 build on this through BookTextSource.
 import { describe, expect, it } from "vitest";
 import { createBookTextSource } from "../../src/app/book-text.js";
-import type { Book } from "../../src/domain/book.js";
-import type { ContentServerError } from "../../src/domain/content-server-error.js";
-import { toRaw } from "../../src/domain/normalise/offset-map.js";
-import { err } from "../../src/domain/result.js";
+import type { Book } from "../../src/domain/book/book.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { toRaw } from "../../src/domain/book-text/offset-map.js";
+import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";

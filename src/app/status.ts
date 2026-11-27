@@ -1,11 +1,13 @@
 // Use-case: the status report. Asks the Content Server what it serves and folds a failure into
 // the report instead of failing the tool: a status check that errors out when Calibre is down
 // would hide exactly the fact it exists to report. Domain + ports only.
-import { describeContentServerError } from "../domain/content-server-error.js";
-import type { LibraryInfo } from "../domain/library.js";
-import type { ProtocolEra } from "../domain/protocol-era.js";
-import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/status.js";
-import type { ContentServer, RuntimeInfo, ServerLog, Settings } from "./ports.js";
+import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import type { LibraryInfo } from "../domain/library/library.js";
+import type { ProtocolEra } from "../domain/diagnosis/protocol-era.js";
+import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/diagnosis/status.js";
+import type { ContentServer } from "./ports/content-server.js";
+import type { ServerLog } from "./ports/log.js";
+import type { RuntimeInfo, Settings } from "./ports/runtime.js";
 
 export interface StatusPorts {
   server: ContentServer;

@@ -3,7 +3,8 @@
 // that tries to close or forge the fence (calibre-mcp #643).
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { BOOK_TEXT_SOURCE, NONCE_SOURCE } from "../../src/app/ports.js";
+import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
+import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";

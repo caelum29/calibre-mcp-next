@@ -1,7 +1,7 @@
 // Use-case seam: Passages of one Book text over the fake text source (#23), and reading on from
 // a Passage's offset through the calibre_read_book use-case.
 import { describe, expect, it } from "vitest";
-import { createVmRegexScanner } from "../../src/adapters/vm-regex-scanner.js";
+import { createVmRegexScanner } from "../../src/adapters/matching/vm-regex-scanner.js";
 import { readBook } from "../../src/app/read-book.js";
 import { searchInBook, type SearchInBookRequest } from "../../src/app/search-in-book.js";
 import { aLibrary } from "../fakes/builders.js";

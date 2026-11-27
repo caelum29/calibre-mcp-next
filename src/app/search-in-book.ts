@@ -3,12 +3,14 @@
 // BookTextSource port; each Passage's offset is where calibre_read_book reads on from. A regex
 // goes through compileSafeRegex and runs on the RegexScanner port, under its time limit.
 // Domain + ports only.
-import type { BookPassages } from "../domain/book-passages.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library-choice.js";
-import { findKeywords, findLiteral, MAX_MATCHES, passageAt, type PassageMode } from "../domain/passages.js";
-import { err, ok, type Result } from "../domain/result.js";
-import { compileSafeRegex, type InvalidPattern, type PatternTimeout } from "../domain/safe-regex.js";
-import type { BookTextError, BookTextSource, ContentServer, RegexScan, RegexScanner } from "./ports.js";
+import type { BookPassages } from "../domain/passages/book-passages.js";
+import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import { findKeywords, findLiteral, MAX_MATCHES, passageAt, type PassageMode } from "../domain/passages/passages.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import { compileSafeRegex, type InvalidPattern, type PatternTimeout } from "../domain/passages/safe-regex.js";
+import type { BookTextError, BookTextSource } from "./ports/book-text.js";
+import type { ContentServer } from "./ports/content-server.js";
+import type { RegexScan, RegexScanner } from "./ports/matching.js";
 
 export interface SearchInBookPorts {
   server: ContentServer;

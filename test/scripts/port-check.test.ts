@@ -52,7 +52,7 @@ describe("missingAssertions", () => {
     ].join("\n");
     const ported = [
       'import { describe, expect, it } from "vitest";',
-      'import { chapterNumber } from "../../../src/domain/structure/chapter-numbers.js";',
+      'import { chapterNumber } from "../../../src/domain/outline/structure/chapter-numbers.js";',
       'it("reads an explicit Latin heading", () => {',
       '  expect(chapterNumber("Chapter 5")).toBe(5);',
       "});",

@@ -5,7 +5,7 @@
 import { NestFactory } from "@nestjs/core";
 import { McpStdioServer } from "@nestjs/mcp";
 import { AppModule, tappedStdio } from "./app.module.js";
-import { processLog } from "./adapters/jsonl-log.js";
+import { processLog } from "./adapters/log/jsonl-log.js";
 
 // Installed before Nest starts, so its startup lines are Server log records too (ADR-0020).
 const logger = processLog(process.env);

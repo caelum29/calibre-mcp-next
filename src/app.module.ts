@@ -4,15 +4,15 @@
 import { Module, type INestApplicationContext } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";
-import { tapStdio, type StdioStreams } from "./adapters/wire-tap.js";
-import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports.js";
-import { createWireWatcher } from "./domain/wire-frames.js";
-import { createNodeRuntime } from "./adapters/node-runtime.js";
+import { tapStdio, type StdioStreams } from "./adapters/log/wire-tap.js";
+import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports/log.js";
+import { createWireWatcher } from "./domain/diagnosis/wire-frames.js";
+import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
 import { ReadModule } from "./read.module.js";
-import { InternalErrorFilter } from "./tools/internal-error.filter.js";
-import { RegistryToolSchemas } from "./tools/registry-tool-schemas.js";
-import { ToolCallInterceptor } from "./tools/tool-call.interceptor.js";
+import { InternalErrorFilter } from "./tools/pipeline/internal-error.filter.js";
+import { RegistryToolSchemas } from "./tools/pipeline/registry-tool-schemas.js";
+import { ToolCallInterceptor } from "./tools/pipeline/tool-call.interceptor.js";
 
 const runtime = createNodeRuntime();
 

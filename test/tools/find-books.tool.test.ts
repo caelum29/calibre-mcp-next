@@ -2,8 +2,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { parityGaps } from "../catalog/channel-parity.js";
-import { createContentServer } from "../../src/adapters/content-server.js";
-import type { ContentServer } from "../../src/app/ports.js";
+import { createContentServer } from "../../src/adapters/content-server/content-server.js";
+import type { ContentServer } from "../../src/app/ports/content-server.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";

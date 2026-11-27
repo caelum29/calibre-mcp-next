@@ -5,8 +5,8 @@ import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import type { JsonObject, JsonValue } from "../../src/domain/json.js";
-import { CoercedBool, CoercedInt, jsonArray, jsonRecord, limitParam } from "../../src/tools/coerce.js";
+import type { JsonObject, JsonValue } from "../../src/domain/kernel/json.js";
+import { CoercedBool, CoercedInt, jsonArray, jsonRecord, limitParam } from "../../src/tools/kit/coerce.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 import type { ListedTool } from "./catalog-lint.js";
 

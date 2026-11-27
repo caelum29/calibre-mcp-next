@@ -1,7 +1,7 @@
 // The catalog of synthetic books: one row per variant, clean or broken. Tests of the text
 // extractor loop over it with `describe.each`; the dump script writes it to disk for checks by hand.
 // `expect` says in words what a reader should do; `code` is the ErrorCode extraction gives a broken row.
-import type { ErrorCode } from "../../../src/domain/error-codes.js";
+import type { ErrorCode } from "../../../src/domain/kernel/error-codes.js";
 import { truncateHalf, junkBeforeHeader, wrongStartxref } from "./bytes.js";
 import {
   bareText,

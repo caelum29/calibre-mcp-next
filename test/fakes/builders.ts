@@ -2,9 +2,9 @@
 // filled, overridable per test. Each call makes a fresh object (never a shared constant) and each
 // Book a fresh id, so tests cannot clash when they run in parallel or shuffled. Later tickets
 // extend these builders; they do not add a second set.
-import type { Book } from "../../src/domain/book.js";
-import type { CalibreVersion } from "../../src/domain/calibre-version.js";
-import type { Library, LibraryInfo } from "../../src/domain/library.js";
+import type { Book } from "../../src/domain/book/book.js";
+import type { CalibreVersion } from "../../src/domain/content-server/calibre-version.js";
+import type { Library, LibraryInfo } from "../../src/domain/library/library.js";
 
 let nextBookId = 1000;
 let nextLibrary = 1;

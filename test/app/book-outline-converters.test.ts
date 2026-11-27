@@ -2,9 +2,9 @@
 // through the use-cases with the real converters and outline readers. Each block skips, with what
 // it needs in its name, when the binary is missing; CI installs poppler, not Calibre.
 import { describe, expect, it } from "vitest";
-import { findBinary } from "../../src/adapters/find-binary.js";
-import { createLocalOutlineSources } from "../../src/adapters/local-outline-sources.js";
-import { createLocalTextExtractor, findConverters } from "../../src/adapters/local-text-extractor.js";
+import { findBinary } from "../../src/adapters/converters/find-binary.js";
+import { createLocalOutlineSources } from "../../src/adapters/converters/local-outline-sources.js";
+import { createLocalTextExtractor, findConverters } from "../../src/adapters/converters/local-text-extractor.js";
 import { getBookOutline } from "../../src/app/book-outline.js";
 import { createBookTextSource } from "../../src/app/book-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";

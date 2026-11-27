@@ -63,12 +63,12 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   domain: {
     layers: ["domain"],
     packages: /^$/,
-    fix: "domain/ is pure: move I/O behind a port in src/app/ports.ts and pass the data in.",
+    fix: "domain/ is pure: move I/O behind a port in src/app/ports/<group>.ts and pass the data in.",
   },
   app: {
     layers: ["domain", "app"],
     packages: /^$/,
-    fix: "app/ holds use-cases over domain + ports, free of Nest: declare a port and its DI token in src/app/ports.ts and implement it in src/adapters/.",
+    fix: "app/ holds use-cases over domain + ports, free of Nest: declare a port and its DI token in src/app/ports/<group>.ts and implement it in src/adapters/.",
   },
   tools: {
     layers: ["domain", "app", "tools"],
@@ -79,7 +79,7 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
     layers: ["domain", "app", "adapters"],
     // snowball-stemmers: the Snowball stemmer behind the Stemmer port (calibre-mcp #308 repair).
     packages: /^(?:node:|snowball-stemmers$)/,
-    fix: "adapters/ implement ports from src/app/ports.ts and must not reach into tools/ or the framework.",
+    fix: "adapters/ implement ports from src/app/ports/<group>.ts and must not reach into tools/ or the framework.",
   },
   root: {
     layers: ["domain", "app", "tools", "adapters", "root"],
@@ -117,19 +117,22 @@ function layerViolations(files: readonly SourceFile[]): string[] {
   });
 }
 
+// One ports file per adapter group (ADR-0022): src/app/ports/<group>.ts.
+const PORTS_DIR = "src/app/ports/";
+
 /**
  * ADR-0019: use-cases never call use-cases. A file in src/app/ imports the domain and the ports
- * (src/app/ports.ts) and nothing else from src/app/; shared logic is a domain service or a port.
+ * (src/app/ports/) and nothing else from src/app/; shared logic is a domain service or a port.
  */
 function useCaseViolations(files: readonly SourceFile[]): string[] {
   return files
-    .filter((f) => f.path.startsWith("src/app/") && f.path !== "src/app/ports.ts")
+    .filter((f) => f.path.startsWith("src/app/") && !f.path.startsWith(PORTS_DIR))
     .flatMap((f) =>
       importsOf(f)
-        .filter((target) => target.startsWith("src/app/") && target !== "src/app/ports.ts")
+        .filter((target) => target.startsWith("src/app/") && !target.startsWith(PORTS_DIR))
         .map(
           (target) =>
-            `${f.path} → ${target}: a use-case never calls another use-case (ADR-0019). Move the shared logic into src/domain/ or behind a port in src/app/ports.ts.`,
+            `${f.path} → ${target}: a use-case never calls another use-case (ADR-0019). Move the shared logic into src/domain/ or behind a port in src/app/ports/<group>.ts.`,
         ),
     );
 }
@@ -161,7 +164,7 @@ function stdoutViolations(files: readonly SourceFile[]): string[] {
   return files.flatMap((f) =>
     /\bprocess\.stdout\b/.test(withoutStdioHandOver(f, stripComments(f.source)))
       ? [
-          `${f.path}: writes to process.stdout. Log with Nest's new Logger(context): src/adapters/jsonl-log.ts writes it to stderr.`,
+          `${f.path}: writes to process.stdout. Log with Nest's new Logger(context): src/adapters/log/jsonl-log.ts writes it to stderr.`,
         ]
       : [],
   );
@@ -216,10 +219,12 @@ function toolProviderViolations(files: readonly SourceFile[]): string[] {
 // NONCE_SOURCE is the one port a tool takes itself: it fences Book text in the tool's result.
 const TOOL_PORTS = new Set(["NONCE_SOURCE"]);
 
-/** The DI tokens src/app/ports.ts exports. */
+/** The DI tokens the files in src/app/ports/ export. */
 function portTokens(files: readonly SourceFile[]): Set<string> {
-  const ports = files.find((f) => f.path === "src/app/ports.ts");
-  return new Set([...(ports?.source ?? "").matchAll(/^export const (\w+) = Symbol\(/gm)].map(([, name]) => name!));
+  const ports = files.filter((f) => f.path.startsWith(PORTS_DIR));
+  return new Set(
+    ports.flatMap((f) => [...f.source.matchAll(/^export const (\w+) = Symbol\(/gm)].map(([, name]) => name!)),
+  );
 }
 
 /** A tool constructor injects its use-case (and NONCE_SOURCE), never the use-case's ports. */
@@ -335,13 +340,13 @@ const BACKTRACKING_FORMS = [String.raw`[\s\S]*?`, "[^>]*>"];
 /** src/domain/ scans markup with markup-tags.ts, never with the backtracking tag regexes. */
 function backtrackingRegexViolations(files: readonly SourceFile[]): string[] {
   return files
-    .filter((f) => f.path.startsWith("src/domain/") && f.path !== "src/domain/markup-tags.ts")
+    .filter((f) => f.path.startsWith("src/domain/") && f.path !== "src/domain/outline/markup-tags.ts")
     .flatMap((f) => {
       const code = stripComments(f.source);
       return BACKTRACKING_FORMS.flatMap((form) =>
         code.includes(form)
           ? [
-              `${f.path}: uses ${form}, which backtracks quadratically on unclosed tags. Scan markup with src/domain/markup-tags.ts (markupTags, withoutTags, visibleText), and add the parser to test/domain/structure/markup-dos.test.ts.`,
+              `${f.path}: uses ${form}, which backtracks quadratically on unclosed tags. Scan markup with src/domain/outline/markup-tags.ts (markupTags, withoutTags, visibleText), and add the parser to test/domain/outline/markup-dos.test.ts.`,
             ]
           : [],
       );
@@ -394,6 +399,14 @@ describe("architecture", () => {
   it("the domain scans markup without backtracking regexes", () => {
     expect(backtrackingRegexViolations(files)).toEqual([]);
   });
+
+  it("the tools root holds only *.tool.ts files", () => {
+    expect(toolsRootViolations(files)).toEqual([]);
+  });
+
+  it("a group's nested folder is imported only from inside the group", () => {
+    expect(nestedFolderViolations(files)).toEqual([]);
+  });
 });
 
 function file(path: string, source: string): SourceFile {
@@ -404,7 +417,7 @@ describe("architecture detectors", () => {
   it("parses every import form and ignores comments", () => {
     const src = [
       `import { a } from "./a.js";`,
-      `import type { B } from '../app/ports.js';`,
+      `import type { B } from '../app/ports/runtime.js';`,
       `export { c } from "./c.js";`,
       `import "./side.js";`,
       `const d = await import("node:fs");`,
@@ -413,7 +426,7 @@ describe("architecture detectors", () => {
     ].join("\n");
     expect(importsOf(file("src/tools/x.ts", src))).toEqual([
       "src/tools/a.ts",
-      "src/app/ports.ts",
+      "src/app/ports/runtime.ts",
       "src/tools/c.ts",
       "src/tools/side.ts",
       "node:fs",
@@ -423,15 +436,15 @@ describe("architecture detectors", () => {
   it.each([
     ["src/domain/x.ts", `import { readFileSync } from "node:fs";`],
     ["src/domain/x.ts", `import { getStatus } from "../app/status.js";`],
-    ["src/app/x.ts", `import { createNodeRuntime } from "../adapters/node-runtime.js";`],
-    ["src/app/x.ts", `import { toolOk } from "../tools/result.js";`],
+    ["src/app/x.ts", `import { createNodeRuntime } from "../adapters/runtime/node-runtime.js";`],
+    ["src/app/x.ts", `import { toolOk } from "../tools/kit/result.js";`],
     ["src/tools/x.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
     ["src/tools/x.ts", `import { NestFactory } from "@nestjs/core";`],
     ["src/app/x.ts", `import { Injectable } from "@nestjs/common";`],
     ["src/tools/x.ts", `import type { CallToolResult } from "@modelcontextprotocol/core";`],
-    ["src/tools/x.ts", `import { createNodeRuntime } from "../adapters/node-runtime.js";`],
+    ["src/tools/x.ts", `import { createNodeRuntime } from "../adapters/runtime/node-runtime.js";`],
     ["src/adapters/x.ts", `import { StatusTool } from "../tools/status.tool.js";`],
-    ["src/main.ts", `import { toolProviders } from "./tools/registry.js";`],
+    ["src/main.ts", `import { toolProviders } from "./tools/pipeline/registry.js";`],
     ["src/main.ts", `import { serveStdio } from "@modelcontextprotocol/server/stdio";`],
     ["src/app.module.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
     ["src/stray.ts", ``],
@@ -440,8 +453,8 @@ describe("architecture detectors", () => {
   });
 
   it.each([
-    ["src/domain/x.ts", `import type { ProtocolEra } from "./protocol-era.js";`],
-    ["src/app/x.ts", `import type { RuntimeInfo } from "./ports.js";`],
+    ["src/domain/diagnosis/x.ts", `import type { ProtocolEra } from "./protocol-era.js";`],
+    ["src/app/x.ts", `import type { RuntimeInfo } from "./ports/runtime.js";`],
     ["src/tools/x.ts", `import { z } from "zod";\nimport { getStatus } from "../app/status.js";`],
     ["src/tools/x.ts", `import { Inject } from "@nestjs/common";\nimport { Tool } from "@nestjs/mcp";`],
     ["src/adapters/x.ts", `import { readFileSync } from "node:fs";`],
@@ -458,11 +471,11 @@ describe("architecture detectors", () => {
     const bad = file("src/app/a.ts", `import { getStatus } from "./status.js";`);
     const good = file(
       "src/app/a.ts",
-      `import type { RuntimeInfo } from "./ports.js";\nimport { ok } from "../domain/result.js";`,
+      `import type { RuntimeInfo } from "./ports/runtime.js";\nimport { ok } from "../domain/kernel/result.js";`,
     );
     expect(useCaseViolations([bad])).toHaveLength(1);
     expect(useCaseViolations([good])).toEqual([]);
-    expect(useCaseViolations([file("src/app/ports.ts", `import type { X } from "./a.js";`)])).toEqual([]);
+    expect(useCaseViolations([file("src/app/ports/runtime.ts", `import type { X } from "./a.js";`)])).toEqual([]);
   });
 
   it("flags Read importing Write and Write importing Read", () => {
@@ -494,31 +507,34 @@ describe("architecture detectors", () => {
   });
 
   it("flags a tool constructor injecting a port other than NONCE_SOURCE", () => {
-    const ports = file(
-      "src/app/ports.ts",
-      `export const CONTENT_SERVER = Symbol("ContentServer");\nexport const NONCE_SOURCE = Symbol("NonceSource");`,
-    );
+    const ports = [
+      file("src/app/ports/content-server.ts", `export const CONTENT_SERVER = Symbol("ContentServer");`),
+      file("src/app/ports/runtime.ts", `export const NONCE_SOURCE = Symbol("NonceSource");`),
+    ];
     const tool = (params: string) => file("src/tools/x.tool.ts", `constructor(${params}) {}`);
-    expect(toolPortViolations([ports, tool(`@Inject(CONTENT_SERVER) private readonly server: ContentServer`)])).toEqual(
-      [expect.stringContaining("CONTENT_SERVER")],
-    );
+    expect(
+      toolPortViolations([...ports, tool(`@Inject(CONTENT_SERVER) private readonly server: ContentServer`)]),
+    ).toEqual([expect.stringContaining("CONTENT_SERVER")]);
     expect(
       toolPortViolations([
-        ports,
+        ...ports,
         tool(
           `@Inject(FIND_BOOKS) private readonly run: FindBooks, @Inject(NONCE_SOURCE) private readonly n: NonceSource`,
         ),
       ]),
     ).toEqual([]);
     // the call interceptor is no tool: it reads the Server log and the tool schemas as ports
-    const interceptor = file("src/tools/tool-call.interceptor.ts", `constructor(@Inject(CONTENT_SERVER) s: S) {}`);
-    expect(toolPortViolations([ports, interceptor])).toEqual([]);
+    const interceptor = file(
+      "src/tools/pipeline/tool-call.interceptor.ts",
+      `constructor(@Inject(CONTENT_SERVER) s: S) {}`,
+    );
+    expect(toolPortViolations([...ports, interceptor])).toEqual([]);
   });
 
   it("flags a helper file at the tools root but allows a *.tool.ts there and helpers in a group", () => {
-    expect(toolsRootViolations([file("src/tools/result.ts", "")])).toEqual([expect.stringContaining("src/tools/kit/")]);
+    expect(toolsRootViolations([file("src/tools/helper.ts", "")])).toEqual([expect.stringContaining("src/tools/kit/")]);
     expect(toolsRootViolations([file("src/tools/status.tool.ts", "")])).toEqual([]);
-    expect(toolsRootViolations([file("src/tools/kit/result.ts", "")])).toEqual([]);
+    expect(toolsRootViolations([file("src/tools/kit/helper.ts", "")])).toEqual([]);
   });
 
   it("flags an import of a group's nested file from another group but allows it from inside the group", () => {
@@ -597,14 +613,14 @@ describe("architecture detectors", () => {
   });
 
   it.each([
-    ["src/domain/structure/x.ts", String.raw`const re = /<!--[\s\S]*?-->/g;`],
+    ["src/domain/outline/structure/x.ts", String.raw`const re = /<!--[\s\S]*?-->/g;`],
     ["src/domain/x.ts", String.raw`const re = /<item\b[^>]*>/g;`],
   ])("flags %s using a backtracking tag regex", (path, source) => {
     expect(backtrackingRegexViolations([file(path, source)])).toHaveLength(1);
   });
 
   it.each([
-    ["markup-tags itself", "src/domain/markup-tags.ts", String.raw`const re = /<!--[\s\S]*?-->/g;`],
+    ["markup-tags itself", "src/domain/outline/markup-tags.ts", String.raw`const re = /<!--[\s\S]*?-->/g;`],
     ["a comment naming the form", "src/domain/x.ts", "// the old `<item\\b[^>]*>` rescanned"],
     ["code outside the domain", "src/adapters/x.ts", String.raw`const re = /<[^>]*>/g;`],
   ])("allows %s", (_label, path, source) => {

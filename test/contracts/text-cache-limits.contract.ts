@@ -1,7 +1,7 @@
 // The TextCache size limit at its edge (PR #89 review): an entry bigger than the whole limit is not
 // cached, and putting it never costs the entries already there. Run against the fake and the adapter.
 import { describe, expect, it } from "vitest";
-import type { CachedText, TextCacheKey } from "../../src/app/ports.js";
+import type { CachedText, TextCacheKey } from "../../src/app/ports/storage.js";
 import type { MakeTextCache } from "./text-cache.contract.js";
 
 const key = (bookId: number): TextCacheKey => ({

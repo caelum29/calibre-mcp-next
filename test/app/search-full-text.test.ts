@@ -1,7 +1,7 @@
 // Use-case seam: Calibre full-text search over FakeContentServer (issue #19): hits with repaired
 // snippets, full-text search off, no match, a limit, and a snippet call that stalls.
 import { describe, expect, it } from "vitest";
-import { createSnowballStemmer } from "../../src/adapters/snowball-stemmer.js";
+import { createSnowballStemmer } from "../../src/adapters/matching/snowball-stemmer.js";
 import { searchFullText, type SearchFullTextRequest } from "../../src/app/search-full-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
