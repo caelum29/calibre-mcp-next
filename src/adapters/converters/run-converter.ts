@@ -1,16 +1,31 @@
 // Runs one converter process with a time limit (ADR-0004). ebook-convert starts worker processes
 // of its own, so the converter gets its own process group and the limit kills the whole group;
-// killing only the parent would leave a worker converting for minutes.
+// killing only the parent would leave a worker converting for minutes. A run also stops when its
+// signal aborts (the server shutting down, #150), and process.exit() kills every live group.
+// SIGKILL of the server runs no handler at all, and macOS has no parent-death signal: that case
+// still leaves the converter running until it finishes.
 import { spawn, type ChildProcess } from "node:child_process";
 
 /** How a converter run ended. */
 export type RunOutcome =
   | { kind: "exited"; exitCode: number | null; stderr: string }
   | { kind: "timeout" }
+  /** Stopped by its signal before it ended. */
+  | { kind: "aborted" }
   | { kind: "missing" };
+
+/** How long a run may take, and the signal that stops it early. */
+export interface RunLimits {
+  timeoutMs: number;
+  signal?: AbortSignal | undefined;
+}
 
 /** Enough stderr for the last error line of a Python traceback. */
 const MAX_STDERR = 64 * 1024;
+
+// The converters still running, so process.exit() can kill them: a detached group outlives us.
+const live = new Set<ChildProcess>();
+let exitBackstop = false;
 
 function killGroup(child: ChildProcess): void {
   try {
@@ -22,37 +37,49 @@ function killGroup(child: ChildProcess): void {
   }
 }
 
-/** The pids of the converter runs still live. */
-export function liveConverterPids(): number[] {
-  return [];
+// "exit" handlers must be synchronous, and process.kill is; registered once, at the first run.
+function track(child: ChildProcess): void {
+  live.add(child);
+  if (exitBackstop) return;
+  exitBackstop = true;
+  process.on("exit", () => {
+    for (const running of live) killGroup(running);
+  });
 }
 
-/** How long a run may take, and the signal that stops it early. */
-export interface RunLimits {
-  timeoutMs: number;
-  signal?: AbortSignal | undefined;
+/** The pids of the converter runs still live. */
+export function liveConverterPids(): number[] {
+  return [...live].flatMap((child) => (child.pid === undefined ? [] : [child.pid]));
 }
 
 /** Run `bin` with `args`; never rejects. */
-export function runConverter(bin: string, args: readonly string[], { timeoutMs }: RunLimits): Promise<RunOutcome> {
+export function runConverter(bin: string, args: readonly string[], limits: RunLimits): Promise<RunOutcome> {
+  const { timeoutMs, signal } = limits;
+  if (signal?.aborted) return Promise.resolve({ kind: "aborted" });
   return new Promise((resolve) => {
     let settled = false;
     const settle = (outcome: RunOutcome): void => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+      live.delete(child);
       resolve(outcome);
     };
+    const stop = (outcome: RunOutcome): void => {
+      killGroup(child);
+      settle(outcome);
+    };
+    const onAbort = (): void => stop({ kind: "aborted" });
     const child = spawn(bin, args, { stdio: ["ignore", "ignore", "pipe"], detached: process.platform !== "win32" });
+    track(child);
     let stderr = "";
     child.stderr?.setEncoding("utf8");
     child.stderr?.on("data", (chunk: string) => {
       stderr = (stderr + chunk).slice(-MAX_STDERR);
     });
-    const timer = setTimeout(() => {
-      killGroup(child);
-      settle({ kind: "timeout" });
-    }, timeoutMs);
+    const timer = setTimeout(() => stop({ kind: "timeout" }), timeoutMs);
+    signal?.addEventListener("abort", onAbort, { once: true });
     child.on("error", (error: NodeJS.ErrnoException) => {
       settle(error.code === "ENOENT" ? { kind: "missing" } : { kind: "exited", exitCode: null, stderr: error.message });
     });

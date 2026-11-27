@@ -20,6 +20,7 @@ describe("describeExtractionError", () => {
       ["MOBI", "boom", "another Format"],
     ],
     [{ code: "conversion_timeout", retryable: true, format: "pdf", seconds: 120 }, ["120 s", "try again"]],
+    [{ code: "conversion_aborted", retryable: true, format: "epub" }, ["EPUB", "shutting down", "Try again"]],
     [{ code: "converter_missing", retryable: false, format: "pdf", converter: "pdftotext" }, ["pdftotext", "poppler"]],
     [
       { code: "converter_missing", retryable: false, format: "epub", converter: "ebook-convert" },

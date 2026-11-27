@@ -130,6 +130,8 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   converter_missing: true,
   conversion_timeout: true,
   extraction_failed: true,
+  // the server stopping is not a fault of the machine or the Book
+  conversion_aborted: false,
   // the Book itself is the cause: the model picks another Format or Book
   no_extractable_format: false,
   no_text_layer: false,

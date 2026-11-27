@@ -89,6 +89,7 @@ export function createLocalOutlineSourceReader(options: LocalOutlineSourceReader
       // -xml writes <base>.xml; the outline covers the whole document, so page 1 is enough
       const run = await runConverter(bin, ["-q", "-i", "-xml", "-f", "1", "-l", "1", input, join(dir, "out")], {
         timeoutMs,
+        signal: options.signal,
       });
       if (run.kind !== "exited") return {};
       const xml = await readFile(join(dir, "out.xml"), "utf8").catch(() => "");

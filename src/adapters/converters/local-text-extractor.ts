@@ -58,14 +58,16 @@ interface Job {
 
 /** A {@link TextExtractor} over the converters installed on this machine; it never throws. */
 export function createLocalTextExtractor(options: LocalTextExtractorOptions): TextExtractor {
-  const { converters } = options;
+  const { converters, signal } = options;
   const timeoutMs = options.timeoutMs ?? 120_000;
 
   async function run(job: Job, { format, output }: Files): Promise<Extracted> {
-    const outcome = await runConverter(job.bin, job.args, { timeoutMs });
+    const outcome = await runConverter(job.bin, job.args, { timeoutMs, signal });
     if (outcome.kind === "missing") {
       return err({ code: "converter_missing", retryable: false, format, converter: job.converter });
     }
+    // the server is shutting down (#150): nobody reads this, and the use-case caches only successes
+    if (outcome.kind === "aborted") return err({ code: "conversion_aborted", retryable: true, format });
     if (outcome.kind === "timeout") {
       return err({ code: "conversion_timeout", retryable: true, format, seconds: timeoutMs / 1000 });
     }

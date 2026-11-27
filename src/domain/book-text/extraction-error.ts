@@ -15,6 +15,7 @@ export type ExtractionError =
   | { code: Code<"file_corrupted">; retryable: false; format: string; detail: string }
   | { code: Code<"extraction_failed">; retryable: false; format: string; detail: string }
   | { code: Code<"conversion_timeout">; retryable: true; format: string; seconds: number }
+  | { code: Code<"conversion_aborted">; retryable: true; format: string }
   | { code: Code<"converter_missing">; retryable: false; format: string; converter: Converter };
 
 /** The local programs that turn a Format into text (ADR-0004). */
@@ -71,6 +72,7 @@ const EXTRACTION_CODES: Record<ExtractionError["code"], true> = {
   file_corrupted: true,
   extraction_failed: true,
   conversion_timeout: true,
+  conversion_aborted: true,
   converter_missing: true,
 };
 
@@ -99,6 +101,8 @@ export function describeExtractionError(error: ExtractionError): string {
       return `Converting the ${format} file to text failed (${error.detail}). ${OTHER_FORMAT}`;
     case "conversion_timeout":
       return `Converting the ${format} file to text took longer than ${error.seconds} s. A large Book can take that long; try again in a moment, or try another Format.`;
+    case "conversion_aborted":
+      return `Converting the ${format} file to text was stopped because the server is shutting down. Try again once it is back.`;
     case "converter_missing":
       return error.converter === "pdftotext"
         ? `Reading a ${format} needs pdftotext, which is not installed where this server runs. Ask the user to install poppler (brew install poppler), or try another Format.`
