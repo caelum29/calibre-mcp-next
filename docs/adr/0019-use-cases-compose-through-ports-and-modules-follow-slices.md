@@ -16,7 +16,8 @@ use-cases need the same logic (for example, "get the Book text of this Format"),
 outline and search inside a Book.
 
 Why: a use-case that calls another use-case inherits its failure modes and its test setup, and the call
-graph hides in the code instead of in the constructor. With ports as the only seam, a use-case test
+graph hides in the code instead of in the ports it is given (a use-case's factory takes only ports, and
+its Slice module binds them: [ADR-0021](0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md)). With ports as the only seam, a use-case test
 needs one set of fakes from `test/fakes/` and nothing else, which is what
 [ADR-0014](0014-test-first-at-seams-agreed-in-the-ticket.md) assumes.
 
