@@ -7,9 +7,9 @@ export interface FrozenCheckInput {
   body?: string | undefined;
 }
 
-/** The exit code (1: a RED test line changed or removed with no exception) and the lines to print. */
+/** The exit code (1: a RED line changed or removed with no exception; 2: git failed) and the report. */
 export interface FrozenCheckResult {
-  code: 0 | 1;
+  code: 0 | 1 | 2;
   report: string;
 }
 

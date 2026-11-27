@@ -10,23 +10,35 @@ const HELP = `${USAGE}
   --base      compare the branch with this ref (default: origin/main)
   --pr-body   a file holding the PR body, read for its "## Frozen-test exception" section`;
 
+/** A mistake in the command line or its inputs: printed without a stack, exit code 2. */
+class UsageError extends Error {}
+
+function readBody(file) {
+  try {
+    return readFileSync(file, "utf8");
+  } catch (error) {
+    throw new UsageError(`frozen-check: cannot read the PR body from ${file}: ${error.message}`);
+  }
+}
+
 function main(argv) {
   let values;
   try {
     ({ values } = parseArgs({ args: argv, options: { base: { type: "string" }, "pr-body": { type: "string" } } }));
   } catch {
-    process.stderr.write(`${HELP}\n`);
-    return 2;
+    throw new UsageError(HELP);
   }
-  const body = values["pr-body"] === undefined ? undefined : readFileSync(values["pr-body"], "utf8");
+  const body = values["pr-body"] === undefined ? undefined : readBody(values["pr-body"]);
   const { code, report } = frozenCheck({ cwd: process.cwd(), base: values.base ?? "origin/main", body });
-  process.stdout.write(`${report}\n`);
+  // a failed git command is not a check result: it goes to stderr, like a usage error
+  (code === 2 ? process.stderr : process.stdout).write(`${report}\n`);
   return code;
 }
 
 try {
   process.exitCode = main(process.argv.slice(2));
 } catch (error) {
-  process.stderr.write(`frozen-check: ${error instanceof Error ? error.message : String(error)}\n`);
+  if (!(error instanceof UsageError)) throw error;
+  process.stderr.write(`${error.message}\n`);
   process.exitCode = 2;
 }
