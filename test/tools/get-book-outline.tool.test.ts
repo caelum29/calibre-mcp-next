@@ -56,8 +56,18 @@ function textOf(result: { content: unknown }): string {
 
 const sectionsShape = z.object({
   source: z.string().nullable(),
-  sections: z.array(z.object({ title: z.string(), level: z.number(), charStart: z.number() })),
+  titles: z.string(),
+  sections: z.array(z.object({ level: z.number(), charStart: z.number() })),
 });
+
+/** A Book of `n` one-page chapters, "Chapter 1" to "Chapter n", each in the PDF outline. */
+const chaptersBook = (n: number) => {
+  const pages = Array.from({ length: n }, (_, i) => `Chapter ${i + 1}\n${prose}`);
+  const pdfOutline = pages.map((_, i) => ({ title: `Chapter ${i + 1}`, page: i + 1, level: 1 }));
+  return new FakeBookTextSource({ "My_Books/42": { pdf: { text: pages.join("\f"), outlineSources: { pdfOutline } } } });
+};
+
+const count = (haystack: string, needle: string): number => haystack.split(needle).length - 1;
 
 /** `text` inside this connection's first fence, as structuredContent carries Book text. */
 const fenced = (text: string): string => untrustedFence(fakeNonce(1)).wrap(text);
@@ -94,20 +104,53 @@ describe("calibre_get_book_outline", () => {
     const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42 } });
     expect(sectionsShape.parse(result.structuredContent)).toEqual({
       source: "pdf-outline",
+      titles: fenced("Chapter One\nOne, part A\nChapter Two"),
       sections: [
-        { title: fenced("Chapter One"), level: 1, charStart: PDF_TEXT.indexOf("Chapter One") },
-        { title: fenced("One, part A"), level: 2, charStart: PDF_TEXT.indexOf("Chapter One") },
-        { title: fenced("Chapter Two"), level: 1, charStart: PDF_TEXT.indexOf("Chapter Two") },
+        { level: 1, charStart: PDF_TEXT.indexOf("Chapter One") },
+        { level: 2, charStart: PDF_TEXT.indexOf("Chapter One") },
+        { level: 1, charStart: PDF_TEXT.indexOf("Chapter Two") },
       ],
     });
     expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
   });
 
+  it("fences the titles once in structuredContent, line i the title of text line i, and no title in sections (#147)", async () => {
+    const client = await connect(pdfBook());
+    const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42 } });
+    const { titles, sections } = sectionsShape.parse(result.structuredContent);
+    const titleLines = splitFence(titles).inside.split("\n").slice(1, -1);
+    const textTitles = splitFence(textOf(result))
+      .inside.split("\n")
+      .slice(1, -1)
+      .map((line) => line.replace(/^\d+\. [^:]*: /, ""));
+    expect([titleLines, textTitles]).toEqual([
+      ["Chapter One", "One, part A", "Chapter Two"],
+      ["Chapter One", "One, part A", "Chapter Two"],
+    ]);
+    const raw = z.object({ sections: z.array(z.record(z.string(), z.unknown())) }).parse(result.structuredContent);
+    expect([sections.length, raw.sections.filter((s) => Object.hasOwn(s, "title"))]).toEqual([3, []]);
+  });
+
+  it.each([
+    ["3 sections", pdfBook],
+    ["61 sections", () => chaptersBook(61)],
+  ])("names the result's nonce exactly four times across both channels, for %s (#147)", async (_, book) => {
+    const client = await connect(book());
+    const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 1 } });
+    const both = textOf(result) + JSON.stringify(result.structuredContent);
+    expect([result.isError, count(both, fakeNonce(1))]).toEqual([undefined, 4]);
+  });
+
+  it("gives no titles and no fence for a Book without an Outline (#147)", async () => {
+    const client = await connect(new FakeBookTextSource({ "My_Books/42": { pdf: "Plain text, no headings." } }));
+    const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42 } });
+    expect(sectionsShape.parse(result.structuredContent)).toEqual({ source: null, titles: "", sections: [] });
+  });
+
   it("keeps only the top levels with maxLevel", async () => {
     const client = await connect(pdfBook());
     const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 1 } });
-    const titles = sectionsShape.parse(result.structuredContent).sections.map((s) => s.title);
-    expect(titles).toEqual([fenced("Chapter One"), fenced("Chapter Two")]);
+    expect(sectionsShape.parse(result.structuredContent).titles).toBe(fenced("Chapter One\nChapter Two"));
   });
 
   it("names the deepest level in the hint for the sections maxLevel left out", async () => {
@@ -119,8 +162,8 @@ describe("calibre_get_book_outline", () => {
   it("clamps a maxLevel deeper than the Outline holds instead of rejecting it", async () => {
     const client = await connect(pdfBook());
     const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 9 } });
-    const titles = sectionsShape.parse(result.structuredContent).sections.map((s) => s.title);
-    expect([result.isError, titles.length]).toEqual([undefined, 3]);
+    const { sections } = sectionsShape.parse(result.structuredContent);
+    expect([result.isError, sections.length]).toEqual([undefined, 3]);
   });
 
   it("names the deepest level in the maxLevel description", async () => {

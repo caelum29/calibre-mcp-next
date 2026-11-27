@@ -129,3 +129,8 @@ export function formatOutline(
     fence.wrap(view.sections.map(sectionLine).join("\n")),
   ].join("\n");
 }
+
+/** The structuredContent titles: one per line, in sections order, inside the fence (#147). */
+export function outlineTitles(_view: Outline, _fence: { wrap(text: string): string }): string {
+  return "";
+}
