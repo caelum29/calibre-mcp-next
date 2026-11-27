@@ -1,0 +1,19 @@
+src/zz/probe.ts
+  s_6f2a5e8d730f5b::t_f7c2a399232430 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef43931e913f72856b67d0d858f97a8f9d7db47a",
+  "prompts": {},
+  "sessions": {
+    "s_6f2a5e8d730f5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "751e5288-4665-4813-9631-1490dbfa91f2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
