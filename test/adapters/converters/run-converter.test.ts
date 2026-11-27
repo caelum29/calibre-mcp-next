@@ -9,7 +9,9 @@ import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
 import { createLocalOutlineSourceReader } from "../../../src/adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor } from "../../../src/adapters/converters/local-text-extractor.js";
-import { killLiveConverters, liveConverterPids, runConverter } from "../../../src/adapters/converters/run-converter.js";
+import { liveConverterPids, runConverter } from "../../../src/adapters/converters/run-converter.js";
+// the process "exit" handler, called in-process by its test
+import { killLiveConverters } from "../../../src/adapters/converters/run-converter.js";
 import { allGone, killStartedConverters, slowConverter } from "../../fakes/slow-converter.js";
 
 const ROOT = join(import.meta.dirname, "..", "..", "..");
