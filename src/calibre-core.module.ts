@@ -14,6 +14,7 @@ import { createNodeRuntime } from "./adapters/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/snowball-stemmer.js";
 import { createVmRegexScanner } from "./adapters/vm-regex-scanner.js";
 import { createBookTextSource } from "./app/book-text.js";
+import { provideOverPorts } from "./provide-over-ports.js";
 import {
   BOOK_TEXT_SOURCE,
   CONTENT_SERVER,
@@ -26,12 +27,9 @@ import {
   STEMMER,
   TEXT_CACHE,
   TEXT_EXTRACTOR,
-  type ContentServer,
   type DataDir,
   type ServerLog,
   type Settings,
-  type TextCache,
-  type TextExtractor,
   REGEX_SCANNER,
 } from "./app/ports.js";
 
@@ -47,12 +45,11 @@ import {
       useFactory: () => createLocalTextExtractor({ converters: findConverters(process.env) }),
     },
     // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
-    {
-      provide: BOOK_TEXT_SOURCE,
-      useFactory: (server: ContentServer, extractor: TextExtractor, cache: TextCache) =>
-        createBookTextSource({ server, extractor, cache }),
-      inject: [CONTENT_SERVER, TEXT_EXTRACTOR, TEXT_CACHE],
-    },
+    provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
+      server: CONTENT_SERVER,
+      extractor: TEXT_EXTRACTOR,
+      cache: TEXT_CACHE,
+    }),
     // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
     { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
     {

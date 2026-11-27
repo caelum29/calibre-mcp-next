@@ -4,8 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { findBooks, type FindBooksError } from "../app/find-books.js";
-import { CONTENT_SERVER, type ContentServer } from "../app/ports.js";
+import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
 import { describeInvalidCursor, formatFoundBooks } from "../domain/found-books.js";
 import { describeLibraryNotFound } from "../domain/library-choice.js";
@@ -62,7 +61,7 @@ function describeError(error: FindBooksError): string {
 @Injectable()
 export class FindBooksTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(CONTENT_SERVER) private readonly server: ContentServer) {}
+  constructor(@Inject(FIND_BOOKS) private readonly run: FindBooks) {}
 
   @Tool({
     name: "calibre_find_books",
@@ -82,7 +81,7 @@ export class FindBooksTool {
     _meta: { "anthropic/alwaysLoad": true },
   })
   async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
-    const found = await findBooks({ server: this.server }, input);
+    const found = await this.run(input);
     if (!found.ok) return toolError(found.error.code, describeError(found.error));
     return toolOk(formatFoundBooks(found.value, input.limit), found.value);
   }

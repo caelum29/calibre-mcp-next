@@ -5,15 +5,8 @@ import { buildOutline, type BookOutlineView } from "../domain/book-outline.js";
 import { chooseLibrary } from "../domain/library-choice.js";
 import { ok, type Result } from "../domain/result.js";
 import type { DetectOptions } from "../domain/structure/chapters.js";
-import type {
-  BookOutlineError,
-  BookOutlineRequest,
-  BookOutlineSource,
-  BookText,
-  BookTextSource,
-  ContentServer,
-  OutlineSources,
-} from "./ports.js";
+import type { LibraryNotFound } from "../domain/library-choice.js";
+import type { BookText, BookTextError, BookTextSource, ContentServer, OutlineSources } from "./ports.js";
 
 // Only these Formats carry an outline source; every other Format goes to the chapter detector.
 const OUTLINE_FORMATS = new Set(["pdf", "epub"]);
@@ -24,10 +17,17 @@ export interface BookOutlinePorts {
   sources: OutlineSources;
 }
 
-/** A {@link BookOutlineSource} over the given ports. */
-export function createBookOutlineSource(ports: BookOutlinePorts): BookOutlineSource {
-  return { outline: (request) => getBookOutline(ports, request) };
+/** Which Book to outline. */
+export interface BookOutlineRequest {
+  /** Library ID or display name; omitted = the default one. */
+  library?: string | undefined;
+  id: number;
+  /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
+  format?: string | undefined;
 }
+
+/** Every way getting an Outline can fail, each a value with its ErrorCode. */
+export type BookOutlineError = BookTextError | LibraryNotFound;
 
 /** The Outline of one Book. */
 export async function getBookOutline(
@@ -51,6 +51,18 @@ export async function getBookOutline(
     ...outline,
   });
 }
+
+/** getBookOutline bound to its ports: what the tool injects (ADR-0021). */
+export type GetBookOutline = (request: BookOutlineRequest) => Promise<Result<BookOutlineView, BookOutlineError>>;
+
+/** Binds getBookOutline to its ports; the Slice module calls it through provideOverPorts. */
+export const createGetBookOutline =
+  (ports: BookOutlinePorts): GetBookOutline =>
+  (request) =>
+    getBookOutline(ports, request);
+
+/** DI token for {@link GetBookOutline}. */
+export const GET_BOOK_OUTLINE = Symbol("GetBookOutline");
 
 /** The PDF outline or EPUB table of contents of the Format the Book text came from. */
 async function outlineSources(

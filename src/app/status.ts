@@ -15,6 +15,12 @@ export interface StatusPorts {
   log: Pick<ServerLog, "snapshot">;
 }
 
+/** What the status report is asked for. */
+export interface StatusRequest {
+  /** The protocol era of this connection, which the report names. */
+  era: ProtocolEra;
+}
+
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** Basic auth sends the password base64-encoded, not encrypted: fine on this machine, not across a network. */
@@ -37,11 +43,11 @@ async function describeLibraries(server: ContentServer, info: LibraryInfo): Prom
   );
 }
 
-export async function getStatus(ports: StatusPorts, era: ProtocolEra): Promise<StatusReport> {
+export async function getStatus(ports: StatusPorts, request: StatusRequest): Promise<StatusReport> {
   const { server, settings, runtime } = ports;
   const base = {
     server: { name: runtime.serverName(), version: runtime.serverVersion() },
-    protocolEra: era,
+    protocolEra: request.era,
     writeGate: settings.writeEnabled ? ("on" as const) : ("off" as const),
   };
   const info = await server.libraryInfo();
@@ -73,3 +79,15 @@ export async function getStatus(ports: StatusPorts, era: ProtocolEra): Promise<S
     serverLog: ports.log.snapshot(),
   };
 }
+
+/** getStatus bound to its ports: what the tool injects (ADR-0021). */
+export type GetStatus = (request: StatusRequest) => Promise<StatusReport>;
+
+/** Binds getStatus to its ports; the Slice module calls it through provideOverPorts. */
+export const createGetStatus =
+  (ports: StatusPorts): GetStatus =>
+  (request) =>
+    getStatus(ports, request);
+
+/** DI token for {@link GetStatus}. */
+export const GET_STATUS = Symbol("GetStatus");

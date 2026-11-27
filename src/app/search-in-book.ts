@@ -65,6 +65,18 @@ export async function searchInBook(
   });
 }
 
+/** searchInBook bound to its ports: what the tool injects (ADR-0021). */
+export type SearchInBook = (request: SearchInBookRequest) => Promise<Result<BookPassages, SearchInBookError>>;
+
+/** Binds searchInBook to its ports; the Slice module calls it through provideOverPorts. */
+export const createSearchInBook =
+  (ports: SearchInBookPorts): SearchInBook =>
+  (request) =>
+    searchInBook(ports, request);
+
+/** DI token for {@link SearchInBook}. */
+export const SEARCH_IN_BOOK = Symbol("SearchInBook");
+
 /** Literal or keyword matches, capped at MAX_MATCHES like the RegexScanner's. */
 function textMatches(text: string, { query, mode }: SearchInBookRequest): Result<RegexScan, InvalidPattern> {
   const words = query.split(/\s+/).filter(Boolean);

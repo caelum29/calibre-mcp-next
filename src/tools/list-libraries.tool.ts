@@ -4,8 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { listLibraries } from "../app/list-libraries.js";
-import { CONTENT_SERVER, type ContentServer } from "../app/ports.js";
+import { LIST_LIBRARIES, type ListLibraries } from "../app/list-libraries.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
 import { formatLibraryListing } from "../domain/library-listing.js";
 import { toolError, toolOk } from "./result.js";
@@ -27,7 +26,7 @@ const listLibrariesOutput = z.object({
 @Injectable()
 export class ListLibrariesTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(CONTENT_SERVER) private readonly server: ContentServer) {}
+  constructor(@Inject(LIST_LIBRARIES) private readonly run: ListLibraries) {}
 
   @Tool({
     name: "calibre_list_libraries",
@@ -43,7 +42,7 @@ export class ListLibrariesTool {
     _meta: { "anthropic/alwaysLoad": true },
   })
   async listLibraries(): Promise<ToolResult> {
-    const listing = await listLibraries({ server: this.server });
+    const listing = await this.run();
     if (!listing.ok) return toolError(listing.error.code, describeContentServerError(listing.error));
     return toolOk(formatLibraryListing(listing.value), listing.value);
   }

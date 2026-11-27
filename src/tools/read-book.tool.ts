@@ -4,15 +4,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { readBook, type ReadBookError } from "../app/read-book.js";
-import {
-  BOOK_TEXT_SOURCE,
-  CONTENT_SERVER,
-  NONCE_SOURCE,
-  type BookTextSource,
-  type ContentServer,
-  type NonceSource,
-} from "../app/ports.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports.js";
+import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
 import { describeBookNotFound } from "../domain/book-details.js";
 import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/book-window.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
@@ -82,8 +75,7 @@ function describeError(error: ReadBookError): string {
 export class ReadBookTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
-    @Inject(CONTENT_SERVER) private readonly server: ContentServer,
-    @Inject(BOOK_TEXT_SOURCE) private readonly texts: BookTextSource,
+    @Inject(READ_BOOK) private readonly run: ReadBook,
     @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
   ) {}
 
@@ -103,7 +95,7 @@ export class ReadBookTool {
     _meta: { "anthropic/alwaysLoad": true },
   })
   async readBook(input: z.infer<typeof readBookInput>): Promise<ToolResult> {
-    const window = await readBook({ server: this.server, texts: this.texts }, input);
+    const window = await this.run(input);
     if (!window.ok) return toolError(window.error.code, describeError(window.error));
     // A fresh nonce per result, so Book text cannot know the fence it sits in.
     const fence = untrustedFence(this.nonces.nonce());

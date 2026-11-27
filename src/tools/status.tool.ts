@@ -4,17 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
-import {
-  CONTENT_SERVER,
-  RUNTIME_INFO,
-  SERVER_LOG,
-  SETTINGS,
-  type ContentServer,
-  type RuntimeInfo,
-  type ServerLog,
-  type Settings,
-} from "../app/ports.js";
-import { getStatus, type StatusPorts } from "../app/status.js";
+import { GET_STATUS, type GetStatus } from "../app/status.js";
 import { formatStatus } from "../domain/status.js";
 import { toolOk } from "./result.js";
 import type { ToolResult } from "./types.js";
@@ -42,28 +32,11 @@ const statusOutput = z.object({
   serverLog: z.looseObject({}),
 });
 
-/** DI token for the ports of the status use-case, gathered once. */
-export const STATUS_PORTS = Symbol("StatusPorts");
-
-/** Binds {@link STATUS_PORTS}: the status reads four ports, past the three-parameter limit of a constructor. */
-export const statusPortsProvider = {
-  provide: STATUS_PORTS,
-  useFactory: (
-    ...[server, settings, runtime, log]: [ContentServer, Settings, RuntimeInfo, ServerLog]
-  ): StatusPorts => ({
-    server,
-    settings,
-    runtime,
-    log,
-  }),
-  inject: [CONTENT_SERVER, SETTINGS, RUNTIME_INFO, SERVER_LOG],
-};
-
 /** `calibre_status`: Content Server reachability, its Libraries and this server's setup. */
 @Injectable()
 export class StatusTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(STATUS_PORTS) private readonly ports: StatusPorts) {}
+  constructor(@Inject(GET_STATUS) private readonly run: GetStatus) {}
 
   @Tool({
     name: "calibre_status",
@@ -83,7 +56,7 @@ export class StatusTool {
     _meta: { "anthropic/alwaysLoad": true },
   })
   async status(_input: unknown, ctx: McpContext): Promise<ToolResult> {
-    const report = await getStatus(this.ports, ctx.era);
+    const report = await this.run({ era: ctx.era });
     return toolOk(formatStatus(report), report);
   }
 }

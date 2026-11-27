@@ -4,8 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { getBook, type GetBookError } from "../app/get-book.js";
-import { CONTENT_SERVER, SETTINGS, type ContentServer, type Settings } from "../app/ports.js";
+import { GET_BOOK, type GetBook, type GetBookError } from "../app/get-book.js";
 import { describeBookNotFound, formatBookDetails } from "../domain/book-details.js";
 import { describeContentServerError } from "../domain/content-server-error.js";
 import { describeLibraryNotFound } from "../domain/library-choice.js";
@@ -62,10 +61,7 @@ function describeError(error: GetBookError): string {
 @Injectable()
 export class GetBookTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(
-    @Inject(CONTENT_SERVER) private readonly server: ContentServer,
-    @Inject(SETTINGS) private readonly settings: Settings,
-  ) {}
+  constructor(@Inject(GET_BOOK) private readonly run: GetBook) {}
 
   @Tool({
     name: "calibre_get_book",
@@ -83,7 +79,7 @@ export class GetBookTool {
     _meta: { "anthropic/alwaysLoad": true },
   })
   async getBook(input: z.infer<typeof getBookInput>): Promise<ToolResult> {
-    const found = await getBook({ server: this.server, settings: this.settings }, input);
+    const found = await this.run(input);
     if (!found.ok) return toolError(found.error.code, describeError(found.error));
     return toolOk(formatBookDetails(found.value), found.value);
   }
