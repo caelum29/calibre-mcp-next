@@ -1,7 +1,7 @@
 // ADR-0017 lets a port change old tests only mechanically; `pnpm port:check` proves no assertion of
 // the old tests was changed or dropped, and that formatting and import changes do not count (#101).
 import { describe, expect, it } from "vitest";
-import { missingAssertions } from "../../scripts/lib/port-check.mjs";
+import { countAssertions, missingAssertions } from "../../scripts/lib/port-check.mjs";
 
 const missing = (old: string, ported: string) =>
   missingAssertions([{ path: "old.test.ts", text: old }], [{ path: "new.test.ts", text: ported }]);
@@ -131,6 +131,14 @@ describe("missingAssertions", () => {
     expect(missing("expect(a).toBe(1) // end", "expect(a).toBe(1);")).toEqual([]);
   });
 
+  it("prints a multi-line old assertion on one line, and passes a longer arrow parameter in parens", () => {
+    const old = "expect(items.map(item => item.id))\n  .toEqual([1,   2]);\n";
+    expect(missing(old, "expect(items.map((item) => item.id)).toEqual([1, 2]);\n")).toEqual([]);
+    expect(missing(old, "")).toEqual([
+      { path: "old.test.ts", line: 1, text: "expect(items.map(item => item.id)) .toEqual([1, 2])" },
+    ]);
+  });
+
   it("finds an assertion the port moved into another file", () => {
     const old = [{ path: "a.test.ts", text: "expect(a).toBe(1);\nexpect(b).toBe(2);\n" }];
     const ported = [
@@ -138,5 +146,15 @@ describe("missingAssertions", () => {
       { path: "a-split.test.ts", text: "expect(b).toBe(2);\n" },
     ];
     expect(missingAssertions(old, ported)).toEqual([]);
+  });
+});
+
+describe("countAssertions", () => {
+  it("counts the assertion statements of all files, not the matcher calls inside them", () => {
+    const files = [
+      { path: "a.test.ts", text: "expect(a).toBe(1);\nexpect(b)\n  .toBe(2);\n" },
+      { path: "b.test.ts", text: "assert.equal(c, 3);\n// expect(d).toBe(4);\n" },
+    ];
+    expect(countAssertions(files)).toBe(3);
   });
 });
