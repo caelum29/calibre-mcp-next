@@ -16,6 +16,9 @@ import { type OutlineEntry, outlineChapters } from "./pdf-outline.js";
 
 export { chapterNumber } from "./structure/chapter-numbers.js";
 
+/** Whether a title is a numbered chapter ("Chapter 3", "Глава 3."): what makes an EPUB TOC entry a part. */
+export const isNumberedChapterTitle = (title: string): boolean => chapterNumber(title) !== null;
+
 /** One detected chapter as a span over the extracted text. */
 export interface ChapterSpan {
   /** Chapter number (explicit "Chapter N"), or a 1-based ordinal for structural/outline headings. */
@@ -235,7 +238,7 @@ function authoredChapters(text: string, opts: DetectOptions): Pick<StructureResu
     if (chapters) return { chapters, detector: "pdf-outline" };
   }
   if (opts.epubToc && opts.epubToc.entries.length > 0) {
-    const chapters = epubTocChapters(text, opts.epubToc, (t) => chapterNumber(t) !== null);
+    const chapters = epubTocChapters(text, opts.epubToc, isNumberedChapterTitle);
     if (chapters) return { chapters, detector: "epub-toc" };
   }
   return null;
