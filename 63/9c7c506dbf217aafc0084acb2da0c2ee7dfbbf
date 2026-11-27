@@ -1,0 +1,19 @@
+test/domain/book-text/untrusted-fence.test.ts
+  s_5becd8803c748b::t_03e98756306274 54-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "639c7c506dbf217aafc0084acb2da0c2ee7dfbbf",
+  "prompts": {},
+  "sessions": {
+    "s_5becd8803c748b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bdfb5bb5-e254-4cf9-9d46-7fe7e6bad424",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
