@@ -1,0 +1,32 @@
+test/adapters/runtime/node-runtime.test.ts
+  s_5259cb823155e3::t_532f16711db2c1 35-41,43,45,52-53
+  s_5259cb823155e3::t_7ff0b28207566e 1,46-48,50
+  s_5259cb823155e3::t_2b6c550c03211f 18,25,44
+  s_5259cb823155e3::t_6158080c4a7cde 30-34
+  s_5259cb823155e3::t_e5290a26d0f0dc 42
+  s_5259cb823155e3::t_ccdb00eaa50372 55,58-59
+  s_5259cb823155e3::t_552f4ce0ecc006 2-5,9-17,19-24,26-29,54
+  s_5259cb823155e3::t_89605f34866beb 49,51
+src/adapters/runtime/node-runtime.ts
+  s_5259cb823155e3::t_108b2473a921ef 34-37
+  s_5259cb823155e3::t_fc458a9590ff35 24,28
+  s_5259cb823155e3::t_643dd057ec393a 13-14,20-23
+  s_5259cb823155e3::t_2d30193268361d 10-12,38-39
+  s_5259cb823155e3::t_bf5db1d2c7cdb0 15-19,26,30-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4b8233c5a0ad8b940c3bfe0f4b61c269d9a91d15",
+  "prompts": {},
+  "sessions": {
+    "s_5259cb823155e3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "22683e11-858c-4bf0-aabb-7adb8cf56bf9",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
