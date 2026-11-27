@@ -3,9 +3,12 @@
 // chapter detector. Pure: the Outline sources are read by an adapter and passed in.
 import type { DetectOptions } from "./chapters.js";
 import type { OutlineSources } from "./outline-sources.js";
-import { frontMatterEnd } from "./structure/front-matter.js";
+import { placedFrontMatterEnd } from "./structure/front-matter.js";
 import { isFrontMatterSpan } from "./structure/matter-kind.js";
-import { bookSections, type SectionSource } from "./structure/sections.js";
+import { bookSections, MAX_SECTION_LEVEL, type SectionSource } from "./structure/sections.js";
+
+/** Deepest section level an Outline holds, 1 = top level; the tool's `maxLevel` stops here too. */
+export { MAX_SECTION_LEVEL };
 
 /** One section of the Outline, in Book text coordinates. */
 // Types, not interfaces: they are the tool's structuredContent (JSON objects).
@@ -37,11 +40,11 @@ function detectOptionsOf({ pdfOutline, epubToc }: OutlineSources): DetectOptions
 
 /** The Outline of `text`, given the PDF outline or EPUB table of contents read from its Format. */
 export function buildOutline(text: string, outlineSources: OutlineSources): Outline {
-  const sources = detectOptionsOf(outlineSources);
-  // No chunks here: the matter kind of a chunk is the index's business, Front matter is the Outline's.
-  const { source, sections } = bookSections(text, sources, { chunks: [], kinds: [] });
+  // One placement pass: the sections and the Front matter end come from the same source (#127).
+  const placed = bookSections(text, detectOptionsOf(outlineSources));
+  const { source, sections } = placed;
   if (source === null) return { source, frontMatterEnd: 0, sections: [] };
-  const end = frontMatterEnd(text, sources);
+  const end = placedFrontMatterEnd(text, placed);
   return {
     source,
     frontMatterEnd: end,
@@ -104,7 +107,7 @@ function sectionLine(s: OutlineSection, i: number): string {
 function restHint(view: Outline & { totalSections: number }): string {
   if (view.sections.length === view.totalSections) return "";
   const deepest = Math.max(0, ...view.sections.map((s) => s.level));
-  return `, down to level ${deepest}; pass a higher maxLevel (up to 4) for the rest`;
+  return `, down to level ${deepest}; pass a higher maxLevel (up to ${MAX_SECTION_LEVEL}) for the rest`;
 }
 
 /** The text of an Outline result: a header, then the sections inside the Untrusted fence. */

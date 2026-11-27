@@ -2,7 +2,12 @@
 // nested spans (levels 1..3) belongs to the next span only.
 
 import { describe, expect, it } from "vitest";
-import { bookSections, sectionPathAt, type SectionSpan } from "../../../../src/domain/outline/structure/sections.js";
+import {
+  bookSections,
+  sectionPathAt,
+  withMatterKinds,
+  type SectionSpan,
+} from "../../../../src/domain/outline/structure/sections.js";
 
 const prose = (topic: string, n: number) => `The ${topic} section explains one idea in plain words. `.repeat(n);
 
@@ -21,7 +26,7 @@ describe("bookSections: a span with no overlapping chunk (#695 review)", () => {
     const text = `Chapter 1: Roots\n${prose("roots", 30)}\nChapter 2: Leaves\n${prose("leaves", 30)}`;
     const two = text.indexOf("Chapter 2");
     // Only chapter 1 is chunked (a keyword-only or truncated book); chapter 2 gets no votes.
-    const r = bookSections(text, {}, { chunks: [{ charStart: 0, charEnd: two }], kinds: ["front"] });
+    const r = withMatterKinds(bookSections(text, {}), { chunks: [{ charStart: 0, charEnd: two }], kinds: ["front"] });
     expect(r.sections.map((s) => [s.title, s.matterKind])).toEqual([
       ["Chapter 1: Roots", "front"],
       ["Chapter 2: Leaves", "body"],

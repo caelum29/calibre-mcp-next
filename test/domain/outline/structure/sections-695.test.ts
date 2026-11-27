@@ -7,7 +7,12 @@ import { describe, expect, it } from "vitest";
 import { matterKinds, type MatterKind } from "../../../../src/domain/outline/structure/matter-kind.js";
 import type { EpubToc } from "../../../../src/domain/outline/epub-toc.js";
 import type { OutlineEntry } from "../../../../src/domain/outline/pdf-outline.js";
-import { bookSections, sectionPathAt, type SectionSpan } from "../../../../src/domain/outline/structure/sections.js";
+import {
+  bookSections,
+  sectionPathAt,
+  withMatterKinds,
+  type SectionSpan,
+} from "../../../../src/domain/outline/structure/sections.js";
 
 const prose = (topic: string, n: number) => `The ${topic} section explains one idea in plain words. `.repeat(n);
 
@@ -52,7 +57,7 @@ const PAGE_KINDS: MatterKind[] = ["front", "front", "body", "body", "body", "bac
 const brief = (s: SectionSpan) => [s.title, s.level, s.charStart, s.charEnd, s.parent, s.matterKind];
 
 describe("bookSections: PDF outline (#695)", () => {
-  const r = bookSections(PDF, { outline: OUTLINE }, { chunks: PAGE_CHUNKS, kinds: PAGE_KINDS });
+  const r = withMatterKinds(bookSections(PDF, { outline: OUTLINE }), { chunks: PAGE_CHUNKS, kinds: PAGE_KINDS });
 
   it("uses the outline as the source", () => {
     expect(r.source).toBe("pdf-outline");
@@ -82,17 +87,16 @@ describe("bookSections: PDF outline (#695)", () => {
       { title: "Contents", page: 2, level: 1 },
       { title: "2 Going Further", page: 4, level: 1 },
     ];
-    const s = bookSections(PDF, { outline }, { chunks: PAGE_CHUNKS, kinds: PAGE_KINDS });
+    const s = withMatterKinds(bookSections(PDF, { outline }), { chunks: PAGE_CHUNKS, kinds: PAGE_KINDS });
     expect(s.sections.map((x) => x.title)).toEqual(["1 Getting Started", "2 Going Further"]);
   });
 
   it("falls back to the chapter detectors when the text has no page breaks", () => {
     const text = `Chapter 1: Roots\n${prose("roots", 30)}\nChapter 2: Leaves\n${prose("leaves", 30)}`;
-    const s = bookSections(
-      text,
-      { outline: OUTLINE },
-      { chunks: [{ charStart: 0, charEnd: text.length }], kinds: ["body"] },
-    );
+    const s = withMatterKinds(bookSections(text, { outline: OUTLINE }), {
+      chunks: [{ charStart: 0, charEnd: text.length }],
+      kinds: ["body"],
+    });
     expect([s.source, s.sections.map((x) => x.title)]).toEqual(["chapters", ["Chapter 1: Roots", "Chapter 2: Leaves"]]);
   });
 });
@@ -119,7 +123,7 @@ describe("bookSections: EPUB TOC (#695)", () => {
     { charStart: 0, charEnd: PRE.length },
     { charStart: PRE.length, charEnd: TEXT.length },
   ];
-  const r = bookSections(TEXT, { epubToc: TOC }, { chunks, kinds: ["front", "body"] });
+  const r = withMatterKinds(bookSections(TEXT, { epubToc: TOC }), { chunks, kinds: ["front", "body"] });
 
   it("uses the TOC, snaps a fragment entry to its title line, and nests it", () => {
     const steps = TEXT.indexOf("First Steps\n");
@@ -136,7 +140,8 @@ describe("bookSections: EPUB TOC (#695)", () => {
 
   it("prefers the PDF outline when both are usable", () => {
     expect(
-      bookSections(PDF, { outline: OUTLINE, epubToc: TOC }, { chunks: PAGE_CHUNKS, kinds: PAGE_KINDS }).source,
+      withMatterKinds(bookSections(PDF, { outline: OUTLINE, epubToc: TOC }), { chunks: PAGE_CHUNKS, kinds: PAGE_KINDS })
+        .source,
     ).toBe("pdf-outline");
   });
 });
@@ -146,7 +151,10 @@ describe("bookSections: chapter-detector fallback (#695)", () => {
   const two = TEXT.indexOf("Chapter 2");
 
   it("gives level-1 spans from the detected chapters", () => {
-    const r = bookSections(TEXT, {}, { chunks: [{ charStart: 0, charEnd: TEXT.length }], kinds: ["body"] });
+    const r = withMatterKinds(bookSections(TEXT, {}), {
+      chunks: [{ charStart: 0, charEnd: TEXT.length }],
+      kinds: ["body"],
+    });
     expect([r.source, r.sections.map(brief)]).toEqual([
       "chapters",
       [
@@ -158,7 +166,9 @@ describe("bookSections: chapter-detector fallback (#695)", () => {
 
   it("returns no source and no spans for a text without structure", () => {
     const text = prose("flat", 50);
-    expect(bookSections(text, {}, { chunks: [{ charStart: 0, charEnd: text.length }], kinds: ["body"] })).toEqual({
+    expect(
+      withMatterKinds(bookSections(text, {}), { chunks: [{ charStart: 0, charEnd: text.length }], kinds: ["body"] }),
+    ).toEqual({
       source: null,
       sections: [],
     });
@@ -175,7 +185,7 @@ describe("bookSections: matter kind from the chunk classifier (#695, #605)", () 
       { charStart: 30, charEnd: two + 10 },
       { charStart: two + 10, charEnd: text.length },
     ];
-    const r = bookSections(text, {}, { chunks, kinds: ["front", "body", "back_biblio"] });
+    const r = withMatterKinds(bookSections(text, {}), { chunks, kinds: ["front", "body", "back_biblio"] });
     expect(r.sections.map((s) => s.matterKind)).toEqual(["body", "back_biblio"]);
   });
 
@@ -209,7 +219,7 @@ describe("bookSections: matter kind from the chunk classifier (#695, #605)", () 
       charEnd: Math.min(text.length, (i + 1) * 200),
     }));
     const kinds = matterKinds(text, chunks, { outline });
-    const r = bookSections(text, { outline }, { chunks, kinds });
+    const r = withMatterKinds(bookSections(text, { outline }), { chunks, kinds });
     expect(r.sections.map((s) => [s.title, s.charStart, s.matterKind])).toEqual([
       ["AI-Powered Search", 0, "front"],
       ["brief contents", starts[1], "front"],
@@ -223,7 +233,10 @@ describe("bookSections: matter kind from the chunk classifier (#695, #605)", () 
 });
 
 describe("sectionPathAt (#695)", () => {
-  const { sections } = bookSections(PDF, { outline: OUTLINE }, { chunks: PAGE_CHUNKS, kinds: PAGE_KINDS });
+  const { sections } = withMatterKinds(bookSections(PDF, { outline: OUTLINE }), {
+    chunks: PAGE_CHUNKS,
+    kinds: PAGE_KINDS,
+  });
   const path = (offset: number) => sectionPathAt(sections, offset).map((s) => s.title);
 
   it("returns the chain from the top level to the deepest span holding the offset", () => {

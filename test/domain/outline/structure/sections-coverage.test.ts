@@ -2,7 +2,7 @@
 // cleaning, ordering drops and the majority matter kind. Pins current behaviour.
 import { describe, expect, it } from "vitest";
 import type { TocEntry } from "../../../../src/domain/outline/epub-toc.js";
-import { bookSections, sectionPathAt } from "../../../../src/domain/outline/structure/sections.js";
+import { bookSections, sectionPathAt, withMatterKinds } from "../../../../src/domain/outline/structure/sections.js";
 
 const EMPTY_MATTER = { chunks: [], kinds: [] };
 const PDF = "Intro page\f# One\nbody\fTwo\nbody\fThree\nbody";
@@ -32,7 +32,7 @@ describe("bookSections from a PDF outline", () => {
       outline("Two", 3),
       outline("Three", 4),
     ];
-    const result = bookSections(PDF, { outline: entries }, EMPTY_MATTER);
+    const result = withMatterKinds(bookSections(PDF, { outline: entries }), EMPTY_MATTER);
     expect(result.sections.map((s) => [s.title, s.charStart, s.charEnd])).toEqual([
       ["One", 11, 22],
       ["Two", 22, 31],
@@ -42,7 +42,10 @@ describe("bookSections from a PDF outline", () => {
   });
   it("finds no sections when the text has no page breaks and no headings", () => {
     const entries = [outline("A", 1), outline("B", 1)];
-    expect(bookSections("no breaks", { outline: entries }, EMPTY_MATTER)).toEqual({ source: null, sections: [] });
+    expect(withMatterKinds(bookSections("no breaks", { outline: entries }), EMPTY_MATTER)).toEqual({
+      source: null,
+      sections: [],
+    });
   });
   it("cleans titles, truncates long ones and drops blank or out-of-order entries", () => {
     const entries = [
@@ -52,7 +55,7 @@ describe("bookSections from a PDF outline", () => {
       outline("Same", 4, 2),
       outline("Back", 1),
     ];
-    const { sections } = bookSections(PDF, { outline: entries }, EMPTY_MATTER);
+    const { sections } = withMatterKinds(bookSections(PDF, { outline: entries }), EMPTY_MATTER);
     expect(sections).toEqual([
       { title: "One heading", level: 1, charStart: 11, charEnd: 22, parent: null, matterKind: "body" },
       { title: "L".repeat(200), level: 1, charStart: 22, charEnd: 41, parent: null, matterKind: "body" },
@@ -71,7 +74,7 @@ describe("bookSections from an EPUB TOC", () => {
       { title: "Sub", level: 2, href: "b.xhtml", fragment: "g" },
       { title: "Three", level: 1, href: "c.xhtml", fragment: "h" },
     ];
-    const result = bookSections(TEXT, { epubToc: { anchors: ANCHORS, entries } }, EMPTY_MATTER);
+    const result = withMatterKinds(bookSections(TEXT, { epubToc: { anchors: ANCHORS, entries } }), EMPTY_MATTER);
     expect(result.source).toBe("epub-toc");
     expect(result.sections.map((s) => [s.title, s.level, s.charStart, s.charEnd, s.parent])).toEqual([
       ["One", 1, 0, 16, null],
@@ -86,7 +89,7 @@ describe("bookSections from an EPUB TOC", () => {
       { title: "One again", level: 1, href: "a.xhtml", fragment: "y" },
       tocEntry("Two", "b.xhtml"),
     ];
-    const result = bookSections(TEXT, { epubToc: { anchors: ANCHORS, entries } }, EMPTY_MATTER);
+    const result = withMatterKinds(bookSections(TEXT, { epubToc: { anchors: ANCHORS, entries } }), EMPTY_MATTER);
     expect(result.sections.map((s) => [s.title, s.charStart, s.charEnd])).toEqual([
       ["One", 0, 16],
       ["Two", 16, 37],
@@ -94,7 +97,7 @@ describe("bookSections from an EPUB TOC", () => {
   });
   it("uses the chapter detectors when the TOC places only one entry", () => {
     const toc = { anchors: ANCHORS, entries: [tocEntry("One", "a.xhtml")] };
-    expect(bookSections(TEXT, { epubToc: toc }, EMPTY_MATTER).source).toBe("chapters");
+    expect(withMatterKinds(bookSections(TEXT, { epubToc: toc }), EMPTY_MATTER).source).toBe("chapters");
   });
 });
 
@@ -108,7 +111,7 @@ describe("bookSections matter kinds", () => {
       ],
       kinds: ["front", "back_index"] as const,
     };
-    const { sections } = bookSections(TEXT, {}, matter);
+    const { sections } = withMatterKinds(bookSections(TEXT, {}), matter);
     expect(sections.map((s) => [s.title, s.matterKind])).toEqual([
       ["One", "front"],
       ["Two", "back_index"],
@@ -117,7 +120,7 @@ describe("bookSections matter kinds", () => {
   });
   it("labels a span with no chunk evidence as body", () => {
     const matter = { chunks: [{ charStart: 0, charEnd: 10 }], kinds: ["front"] as const };
-    const { sections } = bookSections(TEXT, {}, matter);
+    const { sections } = withMatterKinds(bookSections(TEXT, {}), matter);
     expect(sections.map((s) => s.matterKind)).toEqual(["front", "body", "body"]);
   });
 });

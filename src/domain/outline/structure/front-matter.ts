@@ -4,7 +4,10 @@
 // detector sees a "chapter" at char 0 — the leading-heading rules below cover those (#102).
 
 import { chapterNumber, detectChapters, type DetectOptions } from "../chapters.js";
+import { isTocPart } from "../epub-toc.js";
+import { pickChapterLevel } from "../pdf-outline.js";
 import { isFrontMatterTitle } from "./front-matter-titles.js";
+import type { BookSections, SectionRange, SectionSource } from "./sections.js";
 
 /** Where the leading front matter ends, and which rule decided it. */
 export interface LeadingFrontMatter {
@@ -117,7 +120,7 @@ export function anchorNumber(title: string): number | null {
  * Either boundary deeper than min(FM_MAX_FRACTION, FM_MAX_CHARS) is rejected (returns 0).
  */
 export function leadingFrontMatter(text: string): LeadingFrontMatter {
-  const cap = Math.min(FM_MAX_FRACTION * text.length, FM_MAX_CHARS);
+  const cap = capOf(text);
   const hs = scanHeadings(text);
   if (hs.length === 0) return { end: 0, rule: "none" };
   return anchorRule(hs, text, cap) ?? runRule(hs, text, cap);
@@ -181,9 +184,38 @@ function runRule(hs: Heading[], text: string, cap: number): LeadingFrontMatter {
  */
 export function frontMatterEnd(text: string, opts: DetectOptions = {}): number {
   const { chapters } = detectChapters(text, opts);
-  const cap = Math.min(FM_MAX_FRACTION * text.length, FM_MAX_CHARS);
-  const first = chapters[0]?.startChar ?? 0;
+  return bodyStartAt(text, chapters[0]?.startChar ?? 0);
+}
+
+/** The deepest boundary any rule may claim: min(FM_MAX_FRACTION, FM_MAX_CHARS) of the text. */
+function capOf(text: string): number {
+  return Math.min(FM_MAX_FRACTION * text.length, FM_MAX_CHARS);
+}
+
+/** The later of a first chapter within the cap and the heading-structured boundary. */
+function bodyStartAt(text: string, first: number): number {
   // A title-page heading at char ~0 is a "chapter" to the structural detector; the
   // heading rules only ever move the boundary later, never earlier.
-  return Math.max(first > cap ? 0 : first, leadingFrontMatter(text).end);
+  return Math.max(first > capOf(text) ? 0 : first, leadingFrontMatter(text).end);
+}
+
+// Numbered children make an EPUB TOC entry a part, as the chapter detector reads TOCs.
+const TOC_PART = isTocPart((title) => chapterNumber(title) !== null);
+
+/** The first section at the chapter level of an authored source, as the chapter detector picks it. */
+function firstChapter(source: SectionSource, sections: readonly SectionRange[]): SectionRange | undefined {
+  if (source === "chapters") return sections[0]; // detected chapters are all chapter level
+  const picked = source === "epub-toc" ? pickChapterLevel([...sections], TOC_PART) : pickChapterLevel([...sections]);
+  return picked[0];
+}
+
+/**
+ * Where the body starts, from the sections one Outline source placed (#127, ADR-0023): the first
+ * chapter-level section (leading front matter dropped, parts expanded, wrapper levels descended),
+ * with the cap and the heading rules of {@link frontMatterEnd}. No density veto: a source that
+ * placed for the sections places for the Front matter too, so the two never disagree.
+ */
+export function placedFrontMatterEnd(text: string, placed: BookSections): number {
+  if (placed.source === null) return 0;
+  return bodyStartAt(text, firstChapter(placed.source, placed.sections)?.charStart ?? 0);
 }

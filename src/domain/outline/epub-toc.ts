@@ -333,6 +333,15 @@ export type ChapterTitleTest = (title: string) => boolean;
 // under parts far more often than PDF outlines do.
 const MIN_NUMBERED_CHILDREN = 2;
 
+/**
+ * The part test of EPUB TOCs: a "Part N" title, or children of which at least two are numbered
+ * chapters (per `isChapterTitle`). Shared with the Outline's Front matter end (#127).
+ */
+export function isTocPart(isChapterTitle: ChapterTitleTest) {
+  return (entry: { title: string }, kids: readonly { title: string }[]): boolean =>
+    PART_TITLE.test(entry.title) || kids.filter((k) => isChapterTitle(k.title)).length >= MIN_NUMBERED_CHILDREN;
+}
+
 /** Start offset per picked TOC entry: its doc anchor, or its title line inside that doc. */
 function chapterStarts(text: string, toc: EpubToc, picked: TocEntry[]): { heading: string; startChar: number }[] {
   const docIndex = new Map(toc.anchors.map((a, i) => [a.href, i]));
@@ -373,11 +382,7 @@ export function epubTocChapters(
   isChapterTitle: ChapterTitleTest = () => false,
 ): ChapterSpan[] | null {
   if (toc.anchors.length < 2) return null;
-  const picked = pickChapterLevel(
-    toc.entries,
-    (e, kids) =>
-      PART_TITLE.test(e.title) || kids.filter((k) => isChapterTitle(k.title)).length >= MIN_NUMBERED_CHILDREN,
-  );
+  const picked = pickChapterLevel(toc.entries, isTocPart(isChapterTitle));
   const starts = chapterStarts(text, toc, picked);
   if (starts.length < 2 || starts.length > MAX_CHAPTERS) return null;
 

@@ -6,6 +6,7 @@ import { z } from "zod";
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
 import { untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
+import { MAX_SECTION_LEVEL } from "../../src/domain/outline/book-outline.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -107,6 +108,22 @@ describe("calibre_get_book_outline", () => {
     const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 1 } });
     const titles = sectionsShape.parse(result.structuredContent).sections.map((s) => s.title);
     expect(titles).toEqual([fenced("Chapter One"), fenced("Chapter Two")]);
+  });
+
+  it("clamps a maxLevel deeper than the Outline holds instead of rejecting it", async () => {
+    const client = await connect(pdfBook());
+    const result = await client.callTool({ name: "calibre_get_book_outline", arguments: { id: 42, maxLevel: 9 } });
+    const titles = sectionsShape.parse(result.structuredContent).sections.map((s) => s.title);
+    expect([result.isError, titles.length]).toEqual([undefined, 3]);
+  });
+
+  it("names the deepest level in the maxLevel description", async () => {
+    const client = await connect(pdfBook());
+    const { tools } = await client.listTools();
+    const input = z
+      .object({ properties: z.object({ maxLevel: z.object({ description: z.string() }) }) })
+      .parse(tools.find((t) => t.name === "calibre_get_book_outline")?.inputSchema);
+    expect(input.properties.maxLevel.description).toContain(`to ${MAX_SECTION_LEVEL};`);
   });
 
   it("says why an encrypted Book has no Outline", async () => {

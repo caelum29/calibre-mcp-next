@@ -1,6 +1,6 @@
-// Section spans of a book's extracted text (#695): level, title, parent and matter kind per
-// span, stored at index time for display and navigation (never embedded, #620). Precedence:
-// PDF outline, else EPUB TOC, else the chapter detectors. Pure and SDK-free.
+// Section spans of a book's extracted text (#695): level, title, parent and range per span, from
+// one Outline source placed once (#127). Precedence: PDF outline, else EPUB TOC, else the chapter
+// detectors. The index adds a matter kind per span on top (never embedded, #620). Pure and SDK-free.
 
 import { scanPageStarts } from "../../book-text/page-offsets.js";
 import { detectChapters, type DetectOptions } from "../chapters.js";
@@ -11,8 +11,8 @@ import { findTitleLine, type OutlineEntry } from "../pdf-outline.js";
 /** Where a book's spans came from, by precedence. */
 export type SectionSource = "pdf-outline" | "epub-toc" | "chapters";
 
-/** One section of the book text, in the chunks' character coordinates. */
-export interface SectionSpan {
+/** One section of the book text, in the Book text's character coordinates. */
+export interface SectionRange {
   /** Title, whitespace collapsed, at most MAX_SECTION_TITLE chars. */
   title: string;
   /** Nesting depth, 1 = top level (parts are a level of their own). */
@@ -23,14 +23,18 @@ export interface SectionSpan {
   charEnd: number;
   /** Index of the parent span in the same array; null at top level. */
   parent: number | null;
+}
+
+/** A section as the index stores it: its range and the matter kind of the chunks it covers. */
+export interface SectionSpan extends SectionRange {
   /** The kind of the chunks covering most of the span (one classifier, #605). */
   matterKind: MatterKind;
 }
 
 /** All spans of one book in document order; `source` is null when no structure was found. */
-export interface BookSections {
+export interface BookSections<S extends SectionRange = SectionRange> {
   source: SectionSource | null;
-  sections: SectionSpan[];
+  sections: S[];
 }
 
 /** Deepest outline / TOC level kept; deeper entries are sub-sub-sections nobody navigates by. */
@@ -59,10 +63,10 @@ export interface ChunkMatter {
 
 /**
  * The section spans of `text`: from its PDF outline, else its EPUB TOC, else the chapter
- * detectors (level 1 only). `matter` holds the book's chunk spans and their matter kinds
- * from `matterKinds`, so a span's kind always agrees with the chunks it covers.
+ * detectors (level 1 only). One placement pass: whatever else the Outline says (its Front
+ * matter end) is derived from this result, never from a second pass (#127).
  */
-export function bookSections(text: string, structure: DetectOptions, matter: ChunkMatter): BookSections {
+export function bookSections(text: string, structure: DetectOptions): BookSections {
   const pick = (): { source: SectionSource; placed: Placed[] } | null => {
     const outline = structure.outline ? placeOutline(text, structure.outline) : [];
     if (outline.length >= MIN_ENTRIES) return { source: "pdf-outline", placed: outline };
@@ -74,9 +78,15 @@ export function bookSections(text: string, structure: DetectOptions, matter: Chu
   };
   const picked = pick();
   if (!picked) return { source: null, sections: [] };
-  const spans = nest(text.length, inOrder(picked.placed));
-  for (const s of spans) s.matterKind = majorityKind(s, matter);
-  return { source: picked.source, sections: spans };
+  return { source: picked.source, sections: nest(text.length, inOrder(picked.placed)) };
+}
+
+/**
+ * The spans with the matter kind of each: `matter` holds the book's chunk spans and their kinds
+ * from `matterKinds`, so a span's kind always agrees with the chunks it covers.
+ */
+export function withMatterKinds(placed: BookSections, matter: ChunkMatter): BookSections<SectionSpan> {
+  return { ...placed, sections: placed.sections.map((s) => ({ ...s, matterKind: majorityKind(s, matter) })) };
 }
 
 /** Outline entries → offsets: the entry's page start, snapped to its title line on that page. */
@@ -148,8 +158,8 @@ function cleanTitle(raw: string): string {
 }
 
 /** Flat leveled starts → nested spans; a span ends where the next one at its level or above starts. */
-function nest(textLength: number, items: readonly Placed[]): SectionSpan[] {
-  const out: SectionSpan[] = [];
+function nest(textLength: number, items: readonly Placed[]): SectionRange[] {
+  const out: SectionRange[] = [];
   const open: number[] = [];
   for (const it of items) {
     for (;;) {
@@ -165,7 +175,6 @@ function nest(textLength: number, items: readonly Placed[]): SectionSpan[] {
       charStart: it.start,
       charEnd: textLength,
       parent: open.at(-1) ?? null,
-      matterKind: BODY_KIND,
     });
     open.push(out.length - 1);
   }

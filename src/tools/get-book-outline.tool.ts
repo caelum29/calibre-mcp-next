@@ -7,7 +7,7 @@ import { z } from "zod";
 import { GET_BOOK_OUTLINE, type BookOutlineError, type GetBookOutline } from "../app/book-outline.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeBookNotFound } from "../domain/book/book-details.js";
-import { formatOutline, limitOutline } from "../domain/outline/book-outline.js";
+import { formatOutline, limitOutline, MAX_SECTION_LEVEL } from "../domain/outline/book-outline.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
@@ -16,9 +16,8 @@ import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
-// Deeper levels are sub-sub-sections few readers navigate by; the section cap below keeps even a
-// huge outline inside the ADR-0010 result budget.
-const MAX_LEVEL = 4;
+// The Outline holds no deeper level; the section cap below keeps even a huge outline inside the
+// ADR-0010 result budget.
 const DEFAULT_LEVEL = 2;
 // About 70 characters a line, in both channels: 150 lines stay near the 8K-token budget.
 const MAX_SECTIONS = 150;
@@ -33,8 +32,8 @@ const getBookOutlineInput = z.object({
     .string()
     .optional()
     .describe("A Format to outline (EPUB, PDF, …). Omit for the best Format with text, as calibre_read_book picks."),
-  maxLevel: limitParam(MAX_LEVEL, DEFAULT_LEVEL).describe(
-    `Deepest section level to list, 1 (chapters or parts only) to ${MAX_LEVEL}; default ${DEFAULT_LEVEL}.`,
+  maxLevel: limitParam(MAX_SECTION_LEVEL, DEFAULT_LEVEL).describe(
+    `Deepest section level to list, 1 (chapters or parts only) to ${MAX_SECTION_LEVEL}; default ${DEFAULT_LEVEL}.`,
   ),
 });
 
