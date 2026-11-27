@@ -90,6 +90,12 @@ describe("missingAssertions", () => {
     ]);
   });
 
+  it("drops a trailing comma that follows a String.raw rewrite", () => {
+    const old = 'expect(f("a\\\\b", 1)).toBe(1);\n';
+    const ported = "expect(f(String.raw`a\\b`, 1,)).toBe(1);\n";
+    expect(missing(old, ported)).toEqual([]);
+  });
+
   it("finds an assertion the port moved into another file", () => {
     const old = [{ path: "a.test.ts", text: "expect(a).toBe(1);\nexpect(b).toBe(2);\n" }];
     const ported = [
