@@ -51,7 +51,7 @@ describe("pnpm frozen:check", () => {
     );
   });
 
-  it("exits 2 with the usage on an unknown option", () => {
+  it("exits 2 and prints the usage on an unknown option", () => {
     const result = frozenCheck(changedRed(), "--bse", "main");
     expect([result.status, result.stderr.split("\n")[0]]).toEqual([
       2,
