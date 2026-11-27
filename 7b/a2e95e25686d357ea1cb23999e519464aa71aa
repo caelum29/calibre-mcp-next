@@ -1,0 +1,26 @@
+test/architecture.test.ts
+  s_8945e2da559434::t_d6b07e7019fd10 205
+src/app/book-outline.ts
+  s_8945e2da559434::t_d6b07e7019fd10 5
+AGENTS.md
+  s_8945e2da559434::t_d6b07e7019fd10 20-22
+  s_8945e2da559434::t_07e2d156786704 18-19
+src/provide-over-ports.ts
+  s_8945e2da559434::t_d6b07e7019fd10 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ba2e95e25686d357ea1cb23999e519464aa71aa",
+  "prompts": {},
+  "sessions": {
+    "s_8945e2da559434": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9218ed2-01f7-4240-9d09-84ba2dd762d0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
