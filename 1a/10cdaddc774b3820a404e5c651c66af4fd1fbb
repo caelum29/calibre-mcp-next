@@ -1,0 +1,21 @@
+src/tools/kit/fenced-result.ts
+  s_0bae4aa99f0a99::t_d7f33a05dddedb 1-27
+test/tools/kit/fenced-result.test.ts
+  s_0bae4aa99f0a99::t_aba0009fcbf7d9 1-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1a10cdaddc774b3820a404e5c651c66af4fd1fbb",
+  "prompts": {},
+  "sessions": {
+    "s_0bae4aa99f0a99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5d3f5477-f4e1-4742-b42a-520951417e9f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
