@@ -1,0 +1,19 @@
+test/scripts/frozen-check-cli.test.ts
+  s_07e5f64f3adb68::t_8da3382cace2f1 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3f5f118e262fb3fb950a256616c1448e6d76bafe",
+  "prompts": {},
+  "sessions": {
+    "s_07e5f64f3adb68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e349c6d8-75b3-4565-9a72-b720c64755f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
