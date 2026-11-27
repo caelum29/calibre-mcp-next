@@ -1,0 +1,45 @@
+AGENTS.md
+  s_ec3de296aa433f::t_6c838b40363913 33-36,62-63,67-68
+test/domain/book-text/pdftotext-fixed-point.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-19
+src/app/ports/content-server.ts
+  s_ec3de296aa433f::t_00f6eca7b2be75 1-2,69
+test/domain/book-text/epub-artefacts-560.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-87
+test/domain/book-text/soft-hyphen-inside-break.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-17
+test/domain/book-text/normalise-epub-once.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-21
+test/domain/book-text/epub-review-560.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-65
+test/domain/book-text/normalise.property.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-79
+test/domain/book-text/normalise.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-140
+test/domain/book-text/numero-655.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-17
+test/domain/book-text/soft-hyphen-join.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-17
+test/architecture.test.ts
+  s_ec3de296aa433f::t_72f426c361f08e 543-548
+test/domain/book-text/epub-empty-heading-560.test.ts
+  s_ec3de296aa433f::t_8ea4b3ed638558 1-17
+src/app/ports/log.ts
+  s_ec3de296aa433f::t_00f6eca7b2be75 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "066c037ec1f19404471e3ad31062ad6145313183",
+  "prompts": {},
+  "sessions": {
+    "s_ec3de296aa433f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35ce55b2-85d8-4148-bc41-49e5184d5870",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
