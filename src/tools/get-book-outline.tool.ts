@@ -2,7 +2,7 @@
 // titles are Book text, so they go inside the Untrusted fence with a fresh nonce per result; each
 // section carries its character range, the offset calibre_read_book starts at. Found by tool search.
 import { Inject, Injectable } from "@nestjs/common";
-import { Tool } from "@nestjs/mcp";
+import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK_OUTLINE, type BookOutlineError, type GetBookOutline } from "../app/book-outline.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
@@ -96,8 +96,9 @@ export class GetBookOutlineTool {
     outputSchema: getBookOutlineOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
-  async getBookOutline(input: z.infer<typeof getBookOutlineInput>): Promise<ToolResult> {
-    const outline = await this.run(input);
+  async getBookOutline(input: z.infer<typeof getBookOutlineInput>, ctx: McpContext): Promise<ToolResult> {
+    // a cancelled call stops the conversion it started (#151)
+    const outline = await this.run({ ...input, signal: ctx.signal });
     const bookIds = [input.id];
     if (!outline.ok) {
       const facts = { libraryId: failedLibraryId(outline.error), bookIds };

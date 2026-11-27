@@ -7,6 +7,9 @@ import { join } from "node:path";
 import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
 import { findBinary } from "../../../src/adapters/converters/find-binary.js";
 import { createLocalOutlineSourceReader } from "../../../src/adapters/converters/local-outline-source-reader.js";
+import type { OutlineSourceReader } from "../../../src/app/ports/converters.js";
+import { ok } from "../../../src/domain/kernel/result.js";
+import type { OutlineSources } from "../../../src/domain/outline/outline-sources.js";
 import { buildEpub, type EpubOptions } from "../../fixtures/books/epub.js";
 import { buildPdf } from "../../fixtures/books/pdf.js";
 import { truncateHalf } from "../../fixtures/books/bytes.js";
@@ -37,10 +40,17 @@ function epubText(id: string): string {
     .join("");
 }
 
+/** The Outline sources of a read that must succeed: only a stopped run fails (#151). */
+async function sourcesOf(read: ReturnType<OutlineSourceReader["read"]>): Promise<OutlineSources> {
+  const result = await read;
+  if (!result.ok) throw new Error(`the read failed: ${result.error.code}`);
+  return result.value;
+}
+
 async function readEpub(id: string, options: EpubOptions = {}) {
   const sources = createLocalOutlineSourceReader({ pdftohtml: undefined });
   const bytes = new Uint8Array(buildEpub({ id, ...options }));
-  return sources.read({ format: "epub", bytes }, epubText(id));
+  return sourcesOf(sources.read({ format: "epub", bytes }, epubText(id)));
 }
 
 describe("EPUB table of contents", () => {
@@ -61,7 +71,7 @@ describe("EPUB table of contents", () => {
   it("gives no outline source for a zip cut short", async () => {
     const sources = createLocalOutlineSourceReader({ pdftohtml: undefined });
     const bytes = new Uint8Array(truncateHalf(buildEpub({ id: "cut" })));
-    expect(await sources.read({ format: "epub", bytes }, epubText("cut"))).toEqual({});
+    expect(await sourcesOf(sources.read({ format: "epub", bytes }, epubText("cut")))).toEqual({});
   });
 });
 
@@ -71,7 +81,7 @@ describe("PDF outline", () => {
     vi.stubEnv("TMPDIR", join(bin, "no-such-dir"));
     const sources = createLocalOutlineSourceReader({ pdftohtml: join(bin, "pdftohtml") });
     const bytes = new Uint8Array(await buildPdf({ outline: [{ title: "One", page: 1 }] }));
-    expect(await sources.read({ format: "pdf", bytes }, "One")).toEqual({});
+    expect(await sourcesOf(sources.read({ format: "pdf", bytes }, "One"))).toEqual({});
   });
 
   it("never runs pdftohtml on a Format other than PDF", async () => {
@@ -82,13 +92,13 @@ describe("PDF outline", () => {
     chmodSync(stub, 0o755);
     const sources = createLocalOutlineSourceReader({ pdftohtml: stub });
     const result = await sources.read({ format: "mobi", bytes: new Uint8Array(await buildPdf()) }, "");
-    expect([result, existsSync(marker)]).toEqual([{}, false]);
+    expect([result, existsSync(marker)]).toEqual([ok({}), false]);
   });
 
   it("gives no outline source when pdftohtml is not installed", async () => {
     const sources = createLocalOutlineSourceReader({ pdftohtml: undefined });
     const bytes = new Uint8Array(await buildPdf({ outline: [{ title: "One", page: 1 }] }));
-    expect(await sources.read({ format: "pdf", bytes }, "One")).toEqual({});
+    expect(await sourcesOf(sources.read({ format: "pdf", bytes }, "One"))).toEqual({});
   });
 
   describe.skipIf(PDFTOHTML === undefined)("through pdftohtml (needs poppler)", () => {
@@ -103,7 +113,7 @@ describe("PDF outline", () => {
           ],
         }),
       );
-      expect(await sources.read({ format: "pdf", bytes }, "")).toEqual({
+      expect(await sourcesOf(sources.read({ format: "pdf", bytes }, ""))).toEqual({
         pdfOutline: [
           { title: "Chapter One", page: 2, level: 1 },
           { title: "Глава Два", page: 3, level: 1 },
@@ -113,7 +123,7 @@ describe("PDF outline", () => {
 
     it("gives no outline source for a PDF without bookmarks", async () => {
       const sources = createLocalOutlineSourceReader({ pdftohtml: PDFTOHTML });
-      expect(await sources.read({ format: "pdf", bytes: new Uint8Array(await buildPdf()) }, "")).toEqual({});
+      expect(await sourcesOf(sources.read({ format: "pdf", bytes: new Uint8Array(await buildPdf()) }, ""))).toEqual({});
     });
   });
 });
@@ -128,7 +138,7 @@ describe("EPUB spine budget", () => {
     const budget = (first?.data.length ?? 0) + (second?.data.length ?? 0) - 1;
     const sources = createLocalOutlineSourceReader({ pdftohtml: undefined, spineBudgetBytes: budget });
     const bytes = new Uint8Array(buildEpub({ id: "budget", toc: "nav" }));
-    const { epubToc } = await sources.read({ format: "epub", bytes }, epubText("budget"));
+    const { epubToc } = await sourcesOf(sources.read({ format: "epub", bytes }, epubText("budget")));
     expect(epubToc?.anchors.map((a) => a.href)).toEqual([first?.name]);
   });
 });

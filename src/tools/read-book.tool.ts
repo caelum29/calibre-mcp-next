@@ -2,7 +2,7 @@
 // result, ending with the Cursor for the next window. Always loaded (ADR-0008): reading a Book is
 // a core step. The window stays inside the result budget (ADR-0010).
 import { Inject, Injectable } from "@nestjs/common";
-import { Tool } from "@nestjs/mcp";
+import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
@@ -95,8 +95,9 @@ export class ReadBookTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { "anthropic/alwaysLoad": true },
   })
-  async readBook(input: z.infer<typeof readBookInput>): Promise<ToolResult> {
-    const window = await this.run(input);
+  async readBook(input: z.infer<typeof readBookInput>, ctx: McpContext): Promise<ToolResult> {
+    // a cancelled call stops the conversion it started (#151)
+    const window = await this.run({ ...input, signal: ctx.signal });
     const bookIds = [input.id];
     if (!window.ok) {
       // A call that reads on names its Library through its Cursor even when the call fails.

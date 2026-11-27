@@ -1,7 +1,8 @@
 // Runs one converter process with a time limit (ADR-0004). ebook-convert starts worker processes
 // of its own, so the converter gets its own process group and the limit kills the whole group;
 // killing only the parent would leave a worker converting for minutes. A run also stops when its
-// signal aborts (the server shutting down, #150), and process.exit() kills every live group.
+// signal aborts (the server shutting down, #150, or the tool call cancelled, #151), and
+// process.exit() kills every live group.
 // SIGKILL of the server runs no handler at all, and macOS has no parent-death signal: that case
 // still leaves the converter running until it finishes.
 import { spawn, type ChildProcess } from "node:child_process";
@@ -17,8 +18,18 @@ export type RunOutcome =
 /** How long a run may take, and the signal that stops it early. */
 export interface RunLimits {
   timeoutMs: number;
-  /** Aborted when the server shuts down (#150): a run in flight is killed with its group. */
+  /** Aborted on shutdown (#150) or a cancelled call (#151): a run in flight is killed with its group. */
   signal?: AbortSignal | undefined;
+}
+
+/**
+ * A signal that aborts when either one does: an adapter's shutdown signal and a call's own (#151).
+ * Undefined when neither is given; a lone signal is passed on as it is.
+ */
+export function eitherSignal(a: AbortSignal | undefined, b: AbortSignal | undefined): AbortSignal | undefined {
+  if (a === undefined) return b;
+  if (b === undefined) return a;
+  return AbortSignal.any([a, b]);
 }
 
 /** Enough stderr for the last error line of a Python traceback. */

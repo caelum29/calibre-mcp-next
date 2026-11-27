@@ -18,6 +18,9 @@ export type ExtractionError =
   | { code: Code<"conversion_aborted">; retryable: true; format: string }
   | { code: Code<"converter_missing">; retryable: false; format: string; converter: Converter };
 
+/** A converter run stopped by its signal: the call was cancelled or the server is shutting down (#151). */
+export type ConversionAborted = Extract<ExtractionError, { code: "conversion_aborted" }>;
+
 /** The local programs that turn a Format into text (ADR-0004). */
 export type Converter = "pdftotext" | "ebook-convert";
 

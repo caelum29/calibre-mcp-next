@@ -34,6 +34,8 @@ export interface SearchInBookRequest {
   mode: PassageMode;
   /** Most Passages to give, in text order. */
   limit: number;
+  /** The tool call's signal: cancelling the call stops its conversion (#151). */
+  signal?: AbortSignal | undefined;
 }
 
 /** What can fail once the Library is chosen: reading its Book text, or matching inside it. */
@@ -72,7 +74,8 @@ async function passagesIn(
   ports: SearchInBookPorts,
   { libraryId, request, regex }: InBookSearch,
 ): Promise<Result<BookPassages, PassagesError>> {
-  const book = await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format });
+  const { id: bookId, signal } = request;
+  const book = await ports.texts.bookText({ libraryId, bookId, format: request.format, signal });
   if (!book.ok) return book;
   const { text, format } = book.value;
   const found = regex ? ports.scanner.scan(regex, text, MAX_MATCHES) : textMatches(text, request);

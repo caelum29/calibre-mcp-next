@@ -13,7 +13,7 @@ import {
 } from "../../domain/book-text/extraction-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { findBinary } from "./find-binary.js";
-import { runConverter, type RunLimits } from "./run-converter.js";
+import { eitherSignal, runConverter, type RunLimits } from "./run-converter.js";
 
 /** Absolute paths of the installed converters; undefined when one is not installed. */
 export interface ConverterPaths {
@@ -26,6 +26,7 @@ export interface LocalTextExtractorOptions {
   converters: ConverterPaths;
   /** Per conversion; default two minutes. */
   timeoutMs?: number;
+  /** The shutdown signal (#150); each call can add its own (#151). */
   signal?: RunLimits["signal"];
 }
 
@@ -40,11 +41,12 @@ type Extracted = Result<RawText, ExtractionError>;
 /** A Format name that is safe as a file extension: no separators, no dots, no spaces. */
 const SAFE_FORMAT = /^[a-z0-9]{1,10}$/i;
 
-/** The Format being converted and the temp files of one conversion. */
+/** The Format being converted, the temp files of one conversion and the signal that stops it. */
 interface Files {
   format: string;
   input: string;
   output: string;
+  signal: AbortSignal | undefined;
 }
 
 /** One conversion job: the converter's binary, its arguments and how to label its output. */
@@ -57,15 +59,15 @@ interface Job {
 
 /** A {@link TextExtractor} over the converters installed on this machine; it never throws. */
 export function createLocalTextExtractor(options: LocalTextExtractorOptions): TextExtractor {
-  const { converters, signal } = options;
+  const { converters } = options;
   const timeoutMs = options.timeoutMs ?? 120_000;
 
-  async function run(job: Job, { format, output }: Files): Promise<Extracted> {
+  async function run(job: Job, { format, output, signal }: Files): Promise<Extracted> {
     const outcome = await runConverter(job.bin, job.args, { timeoutMs, signal });
     if (outcome.kind === "missing") {
       return err({ code: "converter_missing", retryable: false, format, converter: job.converter });
     }
-    // the server is shutting down (#150): nobody reads this, and the use-case caches only successes
+    // shutdown (#150) or a cancelled call (#151): nobody reads this, and the use-case caches only successes
     if (outcome.kind === "aborted") return err({ code: "conversion_aborted", retryable: true, format });
     if (outcome.kind === "timeout") {
       return err({ code: "conversion_timeout", retryable: true, format, seconds: timeoutMs / 1000 });
@@ -105,7 +107,7 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
   }
 
   return {
-    async extract(file: FormatFile) {
+    async extract(file: FormatFile, callSignal?: AbortSignal) {
       // the Format name comes from the Content Server and becomes a file extension below
       if (!SAFE_FORMAT.test(file.format)) {
         return err({ code: "no_extractable_format", retryable: false, formats: [file.format] });
@@ -118,7 +120,8 @@ export function createLocalTextExtractor(options: LocalTextExtractorOptions): Te
         // the extension tells ebook-convert the input format
         const input = join(dir, `book.${format}`);
         await writeFile(input, file.bytes, { mode: 0o600 });
-        return await convert({ format, input, output: join(dir, "book.txt") });
+        const signal = eitherSignal(options.signal, callSignal);
+        return await convert({ format, input, output: join(dir, "book.txt"), signal });
       } finally {
         await rm(dir, { recursive: true, force: true });
       }

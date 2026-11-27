@@ -2,7 +2,7 @@
 // together, or a regex, each with the offset calibre_read_book reads on from. Excerpts are Book
 // text inside the Untrusted fence. Found by tool search, not always loaded (ADR-0008).
 import { Inject, Injectable } from "@nestjs/common";
-import { Tool } from "@nestjs/mcp";
+import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_IN_BOOK, type SearchInBook, type SearchInBookError } from "../app/search-in-book.js";
@@ -102,8 +102,9 @@ export class SearchInBookTool {
     outputSchema: searchInBookOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
-  async searchInBook(input: z.infer<typeof searchInBookInput>): Promise<ToolResult> {
-    const found = await this.run(input);
+  async searchInBook(input: z.infer<typeof searchInBookInput>, ctx: McpContext): Promise<ToolResult> {
+    // a cancelled call stops the conversion it started (#151)
+    const found = await this.run({ ...input, signal: ctx.signal });
     const bookIds = [input.id];
     if (!found.ok) {
       return toolError(found.error.code, describeError(found.error), {
