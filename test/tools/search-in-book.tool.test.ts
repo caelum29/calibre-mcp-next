@@ -22,10 +22,17 @@ afterEach(async () => {
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const TEXT = "…the event store keeps every event. Event sourcing is a way to persist state as events.";
 const AT = TEXT.indexOf("Event sourcing");
+// "event 0. event 1. … event 6.": seven Passages of "event"
+const SEVEN = Array.from({ length: 7 }, (_, i) => `event ${i}.`).join(" ");
 
 async function connect(more: { token: symbol; value: object }[] = []): Promise<Connected["client"]> {
   const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
-  const texts = new FakeBookTextSource({ "My_Books/1": { epub: TEXT }, "My_Books/2": { txt: ".".repeat(20_000) } });
+  const texts = new FakeBookTextSource({
+    "My_Books/1": { epub: TEXT },
+    "My_Books/2": { txt: ".".repeat(20_000) },
+    "My_Books/3": { txt: SEVEN },
+    "My_Books/4": { txt: "x ".repeat(1001) },
+  });
   const connected = await connectStdio({ pin: "2026-07-28" }, [], {
     server,
     providerOverrides: [
@@ -105,5 +112,74 @@ describe("calibre_search_in_book", () => {
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[invalid_pattern\] .*nested.*literal/);
+  });
+
+  it("ends a page with the cursor for the next one, in both channels, and the last page says so", async () => {
+    const client = await connect();
+    const search = (more: object) =>
+      client.callTool({ name: "calibre_search_in_book", arguments: { id: 3, query: "event", limit: 3, ...more } });
+    const first = await search({});
+    const data = z.object({ first: z.number(), nextCursor: z.string().nullable(), totalCapped: z.boolean() });
+    const page = data.parse(first.structuredContent);
+    expect(page).toMatchObject({ first: 1, totalCapped: false });
+    const lines = textOf(first).split("\n");
+    expect(lines.slice(-2)).toEqual(["Showing Passages 1–3 of 7.", `Next: cursor ${page.nextCursor ?? ""}`]);
+    expect(parityGaps(first.structuredContent, textOf(first))).toEqual([]);
+    const second = data.parse((await search({ cursor: page.nextCursor })).structuredContent);
+    const last = await search({ cursor: second.nextCursor });
+    expect(data.parse(last.structuredContent)).toMatchObject({ first: 7, nextCursor: null });
+    expect(textOf(last).split("\n").slice(-2)).toEqual(["Showing Passage 7 of 7.", "This is the last page."]);
+    expect(parityGaps(last.structuredContent, textOf(last))).toEqual([]);
+  });
+
+  it("reports a capped search as totalCapped and says the Passages past the cap are not listed", async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: "calibre_search_in_book", arguments: { id: 4, query: "x" } });
+    expect(z.object({ total: z.number(), totalCapped: z.boolean() }).parse(result.structuredContent)).toEqual({
+      total: 1000,
+      totalCapped: true,
+    });
+    expect(textOf(result).split("\n")[0]).toMatch(/^More than 1000 Passages matching "x"/);
+    expect(textOf(result)).toContain("Showing Passages 1–10 of more than 1000.");
+  });
+
+  it("says on a capped search's last page that the Passages after the first 1000 are not listed", async () => {
+    const client = await connect();
+    const page = (cursor: string | undefined) =>
+      client.callTool({ name: "calibre_search_in_book", arguments: { id: 4, query: "x", limit: 30, cursor } });
+    let cursor: string | null | undefined;
+    let text = "";
+    for (let pages = 0; cursor !== null && pages < 40; pages++) {
+      const result = await page(cursor);
+      cursor = z.object({ nextCursor: z.string().nullable() }).parse(result.structuredContent).nextCursor;
+      text = textOf(result);
+    }
+    expect(text.split("\n").at(-1)).toBe(
+      "This is the last page: the Passages after the first 1000 are not listed. Narrow the query to reach them.",
+    );
+  });
+
+  it("refuses a cursor from another search with how to go on", async () => {
+    const client = await connect();
+    const first = await client.callTool({
+      name: "calibre_search_in_book",
+      arguments: { id: 3, query: "event", limit: 3 },
+    });
+    const { nextCursor } = z.object({ nextCursor: z.string() }).parse(first.structuredContent);
+    const result = await client.callTool({
+      name: "calibre_search_in_book",
+      arguments: { id: 3, query: "event 1", cursor: nextCursor },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_cursor\] This cursor continues another search.*without a cursor\.$/);
+  });
+
+  it("refuses a cursor it did not issue", async () => {
+    const client = await connect();
+    const result = await client.callTool({
+      name: "calibre_search_in_book",
+      arguments: { id: 3, query: "event", cursor: "not-a-cursor" },
+    });
+    expect(textOf(result)).toMatch(/^\[invalid_cursor\] This cursor was not issued by calibre_search_in_book/);
   });
 });

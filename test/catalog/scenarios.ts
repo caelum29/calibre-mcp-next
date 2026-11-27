@@ -5,6 +5,7 @@ import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
+import { encodePassageCursor } from "../../src/domain/passages/passage-cursor.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -164,6 +165,15 @@ const readCursor = encodeReadCursor({
   format: "pdf",
   textLength: 30_000,
   offset: 8000,
+});
+const passageCursor = encodePassageCursor({
+  libraryId: myBooks.id,
+  bookId: 42,
+  format: "pdf",
+  mode: "literal",
+  query: "fluent python",
+  textLength: 30_000,
+  next: 3,
 });
 
 export const SCENARIOS: Scenario[] = [
@@ -365,6 +375,22 @@ export const SCENARIOS: Scenario[] = [
     server: twoLibraries,
     ports: bookTexts,
     logged: BOOK_42,
+  },
+  {
+    title: "next page",
+    tool: "calibre_search_in_book",
+    args: { id: 42, query: "fluent python", limit: 3, cursor: passageCursor },
+    server: twoLibraries,
+    ports: bookTexts,
+    logged: BOOK_42,
+  },
+  {
+    title: "cursor from another query",
+    tool: "calibre_search_in_book",
+    args: { id: 42, query: "python", cursor: passageCursor },
+    server: twoLibraries,
+    ports: bookTexts,
+    logged: { bookIds: [42] },
   },
   {
     title: "no match",
