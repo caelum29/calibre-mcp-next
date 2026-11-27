@@ -209,3 +209,120 @@ describe("frozenCheck", () => {
     });
   });
 });
+
+// Cases the mutation run of scripts/lib/frozen-check.mjs found untested (ADR-0018).
+/** A branch whose last commit changes one RED line in each of `paths`. */
+function changedFiles(...paths: string[]) {
+  const root = repo();
+  commit(
+    root,
+    "test(read): failing test for #7",
+    Object.fromEntries(paths.map((path) => [path, "expect(a).toBe(1);\n"])),
+  );
+  commit(root, "feat(read): a", Object.fromEntries(paths.map((path) => [path, "expect(a).toBe(2);\n"])));
+  return root;
+}
+
+/** `expect(x).toBe(n);` for each n from `from` to `to`, one per line. */
+const lines = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => `expect(x).toBe(${from + i});\n`).join("");
+
+describe("frozenCheck, edge cases", () => {
+  it("fails on a RED line whose inner spaces were removed", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a + b).toBe(1);\n" });
+    commit(root, "style: squeeze", { "test/a.test.ts": "expect(a+b).toBe(1);\n" });
+    expect(check(root).code).toBe(1);
+  });
+
+  it("does not freeze blank lines", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n\nexpect(b).toBe(1);\n" });
+    commit(root, "style: join", { "test/a.test.ts": "expect(a).toBe(1);\nexpect(b).toBe(1);\n" });
+    expect(check(root)).toEqual({
+      code: 0,
+      report: "frozen-check: all 2 RED test lines from 1 RED commit are at HEAD",
+    });
+  });
+
+  it("counts several RED commits in the pass line", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": "expect(a).toBe(1);\n" });
+    commit(root, "test(read): failing test for #7", { "test/b.test.ts": "expect(b).toBe(1);\n" });
+    expect(check(root).report).toBe("frozen-check: all 2 RED test lines from 2 RED commits are at HEAD");
+  });
+
+  it("numbers the lines of a RED hunk that starts past line 9 and adds ten or more", () => {
+    const root = repo();
+    commit(root, "test(read): ten lines", { "test/a.test.ts": lines(1, 10) });
+    const red = commit(root, "test(read): failing test for #7", { "test/a.test.ts": lines(1, 21) });
+    commit(root, "feat(read): x", { "test/a.test.ts": lines(1, 20) });
+    expect(check(root).report.split("\n")[0]).toBe(`test/a.test.ts:21 (RED ${red})  expect(x).toBe(21);`);
+  });
+
+  it("follows a rename made in a commit that also changes other files", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "src/a.ts": "export const a = 1;\n", "test/b.test.ts": TEST });
+    mkdirSync(join(root, "test/read"));
+    git(root, "mv", "test/b.test.ts", "test/read/b.test.ts");
+    commit(root, "refactor: move", { "src/a.ts": "export const a = 2;\n" });
+    expect(check(root).code).toBe(0);
+  });
+
+  it("returns exit code 2 with git's message when the base does not exist", () => {
+    const root = repo();
+    const result = frozenCheck({ cwd: root, base: "nowhere" });
+    expect([result.code, result.report]).toEqual([
+      2,
+      expect.stringMatching(/^frozen-check: git log .* failed: fatal: /),
+    ]);
+  });
+
+  it("keeps a ### subheading and a # inside a line within the section", () => {
+    const body =
+      "## Frozen-test exception\n\n### Why\n\nBook # 1075 has other front matter, so a.test.ts expects it.\n";
+    expect(check(changedFiles("test/a.test.ts"), body).code).toBe(0);
+  });
+
+  it("reads a section that ends the body without a newline", () => {
+    expect(check(changedFiles("test/a.test.ts"), "## Frozen-test exception\n\na.test.ts: the fixture").code).toBe(0);
+  });
+
+  it("takes a heading with several spaces after ##", () => {
+    expect(check(changedFiles("test/a.test.ts"), "##   Frozen-test exception\n\na.test.ts: the fixture\n").code).toBe(
+      0,
+    );
+  });
+
+  it("treats a section of blank lines as no section", () => {
+    const body = "## Frozen-test exception\n\n  \n\n## Notes\n\na.test.ts\n";
+    expect(check(changedFiles("test/a.test.ts"), body).report.endsWith(FIX)).toBe(true);
+  });
+
+  it("needs the heading: a body that names the file without it fails", () => {
+    expect(check(changedFiles("test/a.test.ts"), "a.test.ts: the fixture was wrong\n").code).toBe(1);
+  });
+
+  it("needs the heading at the start of a line", () => {
+    const body = "We keep the ## Frozen-test exception rule.\n\na.test.ts: the fixture was wrong\n";
+    expect(check(changedFiles("test/a.test.ts"), body).code).toBe(1);
+  });
+
+  it("names every changed file the section leaves out", () => {
+    const report = check(
+      changedFiles("test/a.test.ts", "test/b.test.ts"),
+      "## Frozen-test exception\n\nfixtures\n",
+    ).report;
+    expect(report.split("\n").at(-1)).toBe(
+      'frozen-check: the PR body\'s "## Frozen-test exception" section does not name test/a.test.ts, test/b.test.ts: name each changed file and why',
+    );
+  });
+
+  it("needs the path, not the bare name, of two changed files that share a name", () => {
+    const root = changedFiles("test/read/a.test.ts", "test/write/a.test.ts");
+    expect(check(root, "## Frozen-test exception\n\na.test.ts: fixtures\n").code).toBe(1);
+    expect(check(root, "## Frozen-test exception\n\ntest/read/a.test.ts, test/write/a.test.ts: fixtures\n").code).toBe(
+      0,
+    );
+  });
+});
