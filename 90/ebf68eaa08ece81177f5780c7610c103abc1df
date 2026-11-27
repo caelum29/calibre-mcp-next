@@ -1,0 +1,37 @@
+test/readme-tools.test.ts
+  s_bc8992eccd5888::t_0a93e2ce4972d4 1-49,51-56,58-60
+  s_bc8992eccd5888::t_cc1749938be767 50
+  s_bc8992eccd5888::t_74d27b407346c1 57
+docs/adr/0020-server-log-written-for-agents.md
+  s_bc8992eccd5888::t_72b0dc57863202 109-113
+src/domain/book-details.ts
+  s_bc8992eccd5888::t_72b0dc57863202 53
+.claude/skills/nestjs-mcp/SKILL.md
+  s_bc8992eccd5888::t_72b0dc57863202 121
+oxlint.config.ts
+  s_bc8992eccd5888::t_72b0dc57863202 11
+src/tools/get-book.tool.ts
+  s_bc8992eccd5888::t_72b0dc57863202 3
+README.md
+  s_bc8992eccd5888::t_8499ab90f17753 7-21
+GLOSSARY.md
+  s_bc8992eccd5888::t_72b0dc57863202 206-209
+docs/adr/0004-extract-book-text-locally.md
+  s_bc8992eccd5888::t_8639221fcc459e 14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "90ebf68eaa08ece81177f5780c7610c103abc1df",
+  "prompts": {},
+  "sessions": {
+    "s_bc8992eccd5888": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb9b7982-6b18-4f65-acb3-4190254a84dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
