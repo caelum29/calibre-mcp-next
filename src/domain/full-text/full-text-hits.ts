@@ -32,7 +32,7 @@ const MAX_TITLE_CHARS = 150;
 const MAX_AUTHORS_CHARS = 100;
 
 /** How to read the fence, then how a snippet marks its match. */
-const LEGEND = `${UNTRUSTED_FENCE_LEGEND} >>…<< marks a match.`;
+const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} >>…<< marks a match.`;
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
@@ -81,7 +81,7 @@ function notes(hits: FullTextHits, maxLimit: number): string[] {
 export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence, maxLimit: number): string {
   if (hits.total === 0) return [summaryLine(hits), ...notes(hits, maxLimit)].join("\n");
   const fenced = hits.books.some((b) => b.snippets !== null && b.snippets.length > 0);
-  const legend = fenced ? [LEGEND] : [];
+  const legend = fenced ? [LEGEND_AND_HINT] : [];
   return [summaryLine(hits), ...legend, ...hits.books.map((b) => hitText(b, fence)), ...notes(hits, maxLimit)].join(
     "\n",
   );

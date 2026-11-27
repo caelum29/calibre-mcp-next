@@ -23,7 +23,7 @@ export type BookPassages = {
 };
 
 /** How to read the fence, then where to read on. */
-const LEGEND = `${UNTRUSTED_FENCE_LEGEND} Read on with calibre_read_book at a Passage's offset.`;
+const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} Read on with calibre_read_book at a Passage's offset.`;
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Passage" : "Passages"}`;
 
@@ -48,7 +48,7 @@ function notes(found: BookPassages, maxLimit: number): string[] {
 export function formatBookPassages(found: BookPassages, fence: UntrustedFence, maxLimit: number): string {
   if (found.total === 0) return [summaryLine(found), found.hint ?? "", ...notes(found, maxLimit)].join("\n");
   const blocks = found.passages.map((p) => `- Passage at offset ${p.offset}:\n${fence.wrap(p.excerpt)}`);
-  return [summaryLine(found), LEGEND, ...blocks, ...notes(found, maxLimit)].join("\n");
+  return [summaryLine(found), LEGEND_AND_HINT, ...blocks, ...notes(found, maxLimit)].join("\n");
 }
 
 /** What the model reads when a pattern was refused. */
