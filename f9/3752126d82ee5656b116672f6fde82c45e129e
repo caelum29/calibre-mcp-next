@@ -1,0 +1,23 @@
+test/domain/diagnosis/tool-call.test.ts
+  s_a406099c6e7545::t_03f84ae8f46af7 68-70,81,89,99,112-120,122
+src/tools/kit/result.ts
+  s_a406099c6e7545::t_011af0916798ce 47-50,52
+test/tools/kit/result.test.ts
+  s_a406099c6e7545::t_03f84ae8f46af7 4,9,20,27,40-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f93752126d82ee5656b116672f6fde82c45e129e",
+  "prompts": {},
+  "sessions": {
+    "s_a406099c6e7545": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "41cf0fa7-0eef-4d58-ba6f-2a3d12da67bd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
