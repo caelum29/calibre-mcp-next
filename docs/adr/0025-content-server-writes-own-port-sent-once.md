@@ -5,6 +5,10 @@ date: 2026-11-28
 
 # Content Server writes have their own port over one transport, and are sent once
 
+Amended by [ADR-0027](0027-an-unconfirmed-write-is-checked-by-one-read.md): after
+`write_unconfirmed` the use-case makes one read of what it wrote, and reports a Committed write when
+the Library already holds it.
+
 Decided with Artem in the grilling of the 2026-11-28 architecture review, before
 [#31](https://github.com/caelum29/calibre-mcp-next/issues/31). The Content Server adapter could only
 send GET requests: `roundTrip` took no method or body, the digest login hashed `GET:` into every

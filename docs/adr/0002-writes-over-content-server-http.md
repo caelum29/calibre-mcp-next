@@ -5,6 +5,9 @@ date: 2026-11-25
 
 # Write through Content Server HTTP routes, never spawn `calibredb`
 
+Amended by [ADR-0024](0024-content-server-endpoints-map-to-task-tools.md): a `/cdb/cmd` command is
+checked per call against the Calibre version (`calibre_too_old`), not by a startup probe.
+
 The old server spawned `calibredb --with-library http://…/#<libId>` for every write. In that mode
 `calibredb` changes nothing itself: it is an HTTP client that POSTs to the Content Server's
 `/cdb/cmd/{which}/{version}` route, and the server runs the same command against the library it already

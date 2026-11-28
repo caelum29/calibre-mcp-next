@@ -189,8 +189,10 @@ is never reported as failed.
 
 **Unconfirmed write**:
 A write sent to the Content Server whose outcome this server does not know, because no answer came
-back or the answer was a server error. It is reported as neither a **Committed write** nor a failure,
-and the model checks the Library before it tries again.
+back or the answer was a server error, and one read afterwards did not show the Library holding what
+the write asked for ([ADR-0027](docs/adr/0027-an-unconfirmed-write-is-checked-by-one-read.md)). It is
+reported as neither a **Committed write** nor a failure, and the model checks the Library before it
+tries again.
 _Avoid_: failed write (when no answer came)
 
 ### Serving
