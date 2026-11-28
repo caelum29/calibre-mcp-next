@@ -181,6 +181,12 @@ _Avoid_: approval (by the model)
 A write the Content Server has applied, whether or not its reply reached this server. A committed write
 is never reported as failed.
 
+**Unconfirmed write**:
+A write sent to the Content Server whose outcome this server does not know, because no answer came
+back or the answer was a server error. It is reported as neither a **Committed write** nor a failure,
+and the model checks the Library before it tries again.
+_Avoid_: failed write (when no answer came)
+
 ### Serving
 
 **Handle**:
