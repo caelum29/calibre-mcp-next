@@ -41,6 +41,15 @@ A named piece of Book metadata: a built-in one (title, authors, tags, identifier
 column (`#rating`). The set of Fields can differ between Libraries.
 _Avoid_: column (except for custom column)
 
+**Category**:
+A Field whose values Calibre groups across the Library and counts (authors, tags, series, publisher,
+languages, rating, formats, a custom column). It answers "which tags do I have?", not "which Books
+have this tag?".
+_Avoid_: tag browser (Calibre's GUI panel that shows them)
+
+**Category item**:
+One value of a Category (the tag `Python`, the author `Tolkien`) with the number of Books that carry it.
+
 ### Library filtering
 
 **Saved search** _(from calibre-mcp)_:
