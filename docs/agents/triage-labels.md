@@ -16,11 +16,12 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 
 ## Other labels
 
-| Label                                         | Meaning                                                                                                 |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| `P1`, `P2`                                    | Priority: P1 blocks the current Slice, P2 does not.                                                     |
-| `slice:read`, `slice:write`, `slice:semantic` | The Slice the work belongs to (`docs/adr/0001-port-by-vertical-slices.md`).                             |
-| `port`                                        | Ports a module of the old server; filed from the "Module port" template.                                |
-| `bug`, `enhancement`                          | GitHub defaults: something wrong, something new.                                                        |
-| `afk`                                         | An agent can finish it unattended once the ticket is approved.                                          |
-| `hitl`                                        | Needs Artem at a named step: a recording on his Mac, a check in Claude Desktop, a review of eval cases. |
+| Label                                         | Meaning                                                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `P1`, `P2`, `P3`                              | Priority: P1 blocks the current Slice, P2 does not, P3 waits until after 1.0 or a later Slice.             |
+| `blocked`                                     | Waits on something outside this repo (an upstream release or hook); the issue names it and how to recheck. |
+| `slice:read`, `slice:write`, `slice:semantic` | The Slice the work belongs to (`docs/adr/0001-port-by-vertical-slices.md`).                                |
+| `port`                                        | Ports a module of the old server; filed from the "Module port" template.                                   |
+| `bug`, `enhancement`                          | GitHub defaults: something wrong, something new.                                                           |
+| `afk`                                         | An agent can finish it unattended once the ticket is approved.                                             |
+| `hitl`                                        | Needs Artem at a named step: a recording on his Mac, a check in Claude Desktop, a review of eval cases.    |

@@ -18,6 +18,7 @@ ones is its own PR:
 
 **The repo's copy wins.** The source is `.claude/skills/` in this repo. A personal copy with the
 same name (an account skill on claude.ai, `~/.claude/skills/`) may be older and describe another
-layout (`CONTEXT.md` instead of `GLOSSARY.md`), so a session uses this repo's copy. A cloud session
-that clones several repos lists each repo's skills under a prefix; call this repo's as
+layout (`CONTEXT.md` instead of `GLOSSARY.md`), so a session uses this repo's copy. Artem keeps
+the account copies of the vendored skills turned off (#137 Q11). A cloud session that clones
+several repos lists each repo's skills under a prefix; call this repo's as
 `/calibre-mcp-next:<skill>`.
