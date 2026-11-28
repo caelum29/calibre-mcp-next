@@ -41,3 +41,4 @@ names in an ADR are pointers, not the decision: fix them in place when the code 
 | [0023](0023-outline-sources-are-read-at-conversion-and-cached-with-the-book-text.md) | Outline sources are read at conversion and cached with the Book text                    | accepted |
 | [0024](0024-content-server-endpoints-map-to-task-tools.md)                           | Content Server endpoints become tools only where a user task needs them                 | accepted |
 | [0025](0025-content-server-writes-own-port-sent-once.md)                             | Content Server writes have their own port over one transport, and are sent once         | accepted |
+| [0026](0026-writes-name-their-library-when-more-than-one-is-served.md)               | Writes name their Library when more than one is served                                  | accepted |
