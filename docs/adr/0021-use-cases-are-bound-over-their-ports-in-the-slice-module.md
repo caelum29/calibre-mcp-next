@@ -42,12 +42,12 @@ every tool, so every write tool would have copied one of them.
 - **A use-case takes one request object.** `calibre_status`'s era is a field of `StatusRequest`, not a
   second argument. A use-case with no input (`listLibraries`) takes no argument rather than an empty
   request.
-- **`src/app/ports.ts` holds only ports.** A use-case's request and error types live in its own file.
+- **`src/app/ports/` holds only ports.** A use-case's request and error types live in its own file.
 
 ## Enforced by
 
 `test/architecture.test.ts` fails when a file under `src/tools/` contains `provide:` or `useFactory`,
-or when a tool constructor injects a token from `src/app/ports.ts` other than `NONCE_SOURCE`. Its
+or when a tool constructor injects a port token from `src/app/ports/` other than `NONCE_SOURCE`. Its
 message names `provideOverPorts` and the Slice module. A type-level test holds the helper to its
 port map.
 

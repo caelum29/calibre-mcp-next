@@ -5,6 +5,9 @@ date: 2026-11-25
 
 # Use-cases compose through ports, Nest modules follow Slices, state sits behind ports
 
+Amended by [ADR-0021](0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md): how a
+use-case is bound over its ports in the Slice module and injected into its tool.
+
 Three decisions about the shape of the code that every [Slice](0001-port-by-vertical-slices.md) will
 copy. They are made before the first adapter exists so that later tickets do not each invent their own.
 
@@ -31,7 +34,7 @@ needs one set of fakes from `test/fakes/` and nothing else, which is what
   exist ([ADR-0009](0009-write-tools-absent-when-the-gate-is-off.md)) and no write code is even
   constructed.
 - `SemanticModule` comes with the Semantic search Slice ([ADR-0005](0005-port-semantic-search-behind-the-eval-gate.md)).
-- `AppModule` stays the composition root: it imports the modules, binds adapters to tokens, and
+- `AppModule` stays the composition root: it imports the modules (`CalibreCoreModule` binds the adapters to their port tokens) and
   configures `McpModule`.
 - **`ReadModule` and `WriteModule` never import each other.** What they share goes into
   `CalibreCoreModule` as a port. An architecture test enforces it, in the same way as the layer rules

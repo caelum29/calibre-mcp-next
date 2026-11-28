@@ -8,6 +8,12 @@ A new ADR takes the next number, the frontmatter of its neighbours (`status`, `d
 here. `test/adr-index.test.ts` fails when a row is missing or its title or status differs from
 the file.
 
+**An ADR's decision does not change after it is accepted.** A later decision that replaces it is a
+new ADR; the old one gets `status: superseded` and a `Superseded by [ADR-NNNN](…)` line under its
+title, and its row here says `superseded`. A later ADR that only narrows or refines one adds an
+`Amended by [ADR-NNNN](…)` line to it, and the status stays `accepted`. File paths, links and code
+names in an ADR are pointers, not the decision: fix them in place when the code moves.
+
 | ADR                                                                                  | Decision                                                                                | Status   |
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- | -------- |
 | [0001](0001-port-by-vertical-slices.md)                                              | Port the old server in three vertical slices, use-cases first                           | accepted |

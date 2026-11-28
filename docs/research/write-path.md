@@ -1,6 +1,6 @@
 # Write path: Content Server HTTP vs `calibredb`
 
-Status: research note, 2026-11-25. Accepted as [ADR-0002](adr/0002-writes-over-content-server-http.md). Basis: calibre source at
+Status: research note, 2026-11-25. Accepted as [ADR-0002](../adr/0002-writes-over-content-server-http.md). Basis: calibre source at
 [`2977900`](https://github.com/kovidgoyal/calibre/tree/297790066652cbef004680f00614d3ea3baf359b)
 (version 9.19.0, `src/calibre/srv/`), and the write calls in `caelum29/calibre-mcp` (read-only reference).
 

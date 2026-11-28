@@ -4,8 +4,9 @@ A from-scratch rewrite of [calibre-mcp](https://github.com/caelum29/calibre-mcp)
 a [Calibre](https://calibre-ebook.com/) ebook library, built for MCP protocol revision 2026-07-28 on
 the TypeScript SDK v2, with [NestJS MCP](https://docs.nestjs.com/mcp/overview).
 
-**Status:** early. The Read Slice is in progress ([ADR-0001](docs/adr/0001-port-by-vertical-slices.md)):
-the server finds, describes and reads the Books of a Library. Write and Semantic search come next.
+**Status:** early. The Read Slice is nearly done ([ADR-0001](docs/adr/0001-port-by-vertical-slices.md)):
+the server finds, describes and reads the Books of a Library. The Write Slice comes next, then
+Semantic search.
 
 ## Tools
 
@@ -34,10 +35,8 @@ Claude Desktop / Claude Code config:
 { "mcpServers": { "calibre-next": { "command": "node", "args": ["/path/to/calibre-mcp-next/dist/main.js"] } } }
 ```
 
-Settings are environment variables: `CALIBRE_MCP_SERVER_URL` (default `http://localhost:8080`),
-`CALIBRE_MCP_USERNAME` and `CALIBRE_MCP_PASSWORD` (set both for a Content Server that asks for a
-login, [ADR-0007](docs/adr/0007-optional-login-for-remote-content-servers.md)), and
-`CALIBRE_MCP_ENABLE_WRITE` (write tools are listed only when on).
+Settings are environment variables, listed with their defaults in [.env.example](.env.example).
+Write tools are listed only when `CALIBRE_MCP_ENABLE_WRITE` is on.
 
 Until it ships as `calibre-mcp` 1.0 (`docs/adr/0006-next-becomes-calibre-mcp-1-0.md`), it runs
 beside the old server under its own name, `calibre-mcp-next`, with its own data directory, so both
