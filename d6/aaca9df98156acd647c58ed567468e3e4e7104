@@ -1,0 +1,27 @@
+GLOSSARY.md
+  s_8c5a0555c91f51::t_d1df28785be851 184-189
+docs/adr/0024-content-server-endpoints-map-to-task-tools.md
+  s_8c5a0555c91f51::t_d1df28785be851 8-10
+docs/adr/0015-content-server-tests-replay-recorded-responses.md
+  s_8c5a0555c91f51::t_d1df28785be851 8-10
+docs/adr/0025-content-server-writes-own-port-sent-once.md
+  s_8c5a0555c91f51::t_b6bdb67bb61149 1-93
+docs/adr/README.md
+  s_8c5a0555c91f51::t_fe0b5fbee924c4 43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d6aaca9df98156acd647c58ed567468e3e4e7104",
+  "prompts": {},
+  "sessions": {
+    "s_8c5a0555c91f51": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b92c5de1-7725-49af-bbb7-2cbac05edb7b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
