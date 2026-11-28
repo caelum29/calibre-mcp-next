@@ -5,6 +5,9 @@ date: 2026-11-28
 
 # Content Server endpoints become tools only where a user task needs them
 
+Amended by [ADR-0025](0025-content-server-writes-own-port-sent-once.md): the `ErrorCode` a refused
+`/cdb/cmd` read returns is `write_access_denied`, the same one a refused write returns.
+
 Decided with Artem in the grilling of [#153](https://github.com/caelum29/calibre-mcp-next/issues/153).
 [ADR-0008](0008-narrow-tools-for-host-tool-search.md) removed the tool-count cap but did not say which
 parts of the Content Server deserve a tool. The map, one row per endpoint, is

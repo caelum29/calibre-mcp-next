@@ -5,6 +5,9 @@ date: 2026-11-25
 
 # Content Server tests replay recorded responses from a Test library
 
+Amended by [ADR-0025](0025-content-server-writes-own-port-sent-once.md): recordings of writes are keyed by
+method, target and body, and the recorder serves a throwaway copy of the Test library for them.
+
 CI has no Calibre, and the Content Server's response shapes are what broke the Old server most often,
 so its adapter is tested against real responses recorded once, not against responses written by hand.
 
