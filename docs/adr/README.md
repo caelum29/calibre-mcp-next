@@ -33,3 +33,4 @@ the file.
 | [0021](0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md)             | A use-case is bound over its ports in its Slice module, and a tool injects the use-case | accepted |
 | [0022](0022-code-layout-groups-inside-layers-and-instructions-per-layer.md)          | Code layout: groups inside layers, and instructions per layer                           | accepted |
 | [0023](0023-outline-sources-are-read-at-conversion-and-cached-with-the-book-text.md) | Outline sources are read at conversion and cached with the Book text                    | accepted |
+| [0024](0024-content-server-endpoints-map-to-task-tools.md)                           | Content Server endpoints become tools only where a user task needs them                 | accepted |
