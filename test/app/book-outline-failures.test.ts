@@ -1,5 +1,6 @@
 // getBookOutline when a call it depends on fails (#22): an unreachable Content Server.
 import { describe, expect, it } from "vitest";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { getBookOutline } from "../../src/app/book-outline.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
@@ -15,7 +16,7 @@ function ports() {
     books: { [shelf.id]: [aBook({ id: 7, formats: ["PDF"] })] },
   });
   const texts = new FakeBookTextSource({ "Shelf/7": { pdf: "Page one.\fPage two." } });
-  return { server, texts };
+  return { server, libraries: createLibraryResolver({ server }), texts };
 }
 
 describe("getBookOutline failures", () => {

@@ -13,7 +13,6 @@ import {
   describePatternTimeout,
   formatBookPassages,
 } from "../domain/passages/book-passages.js";
-import { decodePassageCursor } from "../domain/passages/passage-cursor.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
@@ -117,9 +116,7 @@ export class SearchInBookTool {
     const found = await this.run({ ...input, signal: ctx.signal });
     const bookIds = [input.id];
     if (!found.ok) {
-      // A call that pages on names its Library through its Cursor even when the call fails.
-      const cursorLibrary = input.cursor === undefined ? undefined : decodePassageCursor(input.cursor)?.libraryId;
-      const facts = { libraryId: failedLibraryId(found.error, cursorLibrary), bookIds };
+      const facts = { libraryId: failedLibraryId(found.error), bookIds };
       return toolError(found.error.code, describeError(found.error), facts);
     }
     return fencedToolOk(this.nonces, {

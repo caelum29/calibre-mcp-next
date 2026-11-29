@@ -3,14 +3,14 @@
 // from the first source that places. Never downloads a Format itself. Domain + ports only.
 import { buildOutline, type BookOutlineView } from "../domain/outline/book-outline.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { BookTextError, BookTextSource } from "./ports/book-text.js";
-import type { ContentServer } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
 
-/** The ports the outline use-case composes: the Content Server for `libraryInfo` only. */
+/** The ports the outline use-case composes: which Library, then its Book text. */
 export interface BookOutlinePorts {
-  server: ContentServer;
+  libraries: LibraryResolver;
   texts: BookTextSource;
 }
 
@@ -33,9 +33,7 @@ export async function getBookOutline(
   ports: BookOutlinePorts,
   request: BookOutlineRequest,
 ): Promise<Result<BookOutlineView, BookOutlineError>> {
-  const info = await ports.server.libraryInfo();
-  if (!info.ok) return info;
-  const library = chooseLibrary(info.value, request.library);
+  const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   const libraryId = library.value;
   const text = inLibrary(

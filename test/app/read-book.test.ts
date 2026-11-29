@@ -1,6 +1,7 @@
 // Use-case seam: reading a Book text a window at a time over a fake BookTextSource (issue #21):
 // following Cursors, the cursor-free offset, and every way a Cursor or offset is refused.
 import { describe, expect, it } from "vitest";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { readBook, type ReadBookRequest } from "../../src/app/read-book.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { aLibrary } from "../fakes/builders.js";
@@ -21,7 +22,7 @@ function setup() {
     "Work/1": { pdf: "Work Book one." },
   });
   const read = (request: Partial<ReadBookRequest>) =>
-    readBook({ server, texts }, { id: 1, maxChars: 4000, ...request });
+    readBook({ libraries: createLibraryResolver({ server }), texts }, { id: 1, maxChars: 4000, ...request });
   return { texts, read };
 }
 

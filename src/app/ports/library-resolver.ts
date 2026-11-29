@@ -16,8 +16,15 @@ export type LibraryResolutionError =
   | LibraryNotFound
   | BoundToOtherLibrary;
 
+/** A call bound to no Library: nothing it carries can be bound to another Library. */
+export type UnboundLibraryRequest = Omit<LibraryRequest, "boundLibraryId"> & { boundLibraryId?: undefined };
+
+/** How a call bound to no Library can fail: library info, or no Library to choose. */
+export type UnboundResolutionError = ContentServerError | LibraryNotFound;
+
 /** Which Library ID a call means, for Read and Write use-cases alike (ADR-0026). */
 export interface LibraryResolver {
+  resolve(request: UnboundLibraryRequest): Promise<Result<string, UnboundResolutionError>>;
   resolve(request: LibraryRequest): Promise<Result<string, LibraryResolutionError>>;
 }
 

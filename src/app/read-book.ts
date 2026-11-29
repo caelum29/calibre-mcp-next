@@ -4,14 +4,14 @@
 import { chunkText } from "../domain/reading/content-chunk.js";
 import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
-import type { ContentServer } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
 
 export interface ReadBookPorts {
-  server: ContentServer;
+  libraries: LibraryResolver;
   texts: BookTextSource;
 }
 
@@ -48,12 +48,12 @@ export async function readBook(
   const cursor = cursorOf(request);
   if (!cursor.ok) return cursor;
   const position = cursor.value;
-  const info = await ports.server.libraryInfo();
-  if (!info.ok) return info;
-  const library = chooseLibrary(info.value, request.library ?? position?.libraryId);
-  if (!library.ok) return library;
-  // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
-  if (position && position.libraryId !== library.value) return refuse("other_book");
+  const library = await ports.libraries.resolve({
+    requested: request.library,
+    boundLibraryId: position?.libraryId,
+    purpose: "read",
+  });
+  if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_book") : err(library.error);
   const libraryId = library.value;
   const format = position?.format ?? request.format;
   const book = inLibrary(

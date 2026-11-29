@@ -6,7 +6,7 @@
 // another search or an older text (#148). Domain + ports only.
 import type { BookPassages, InvalidPassageCursor } from "../domain/passages/book-passages.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import {
   findKeywords,
   findLiteral,
@@ -24,11 +24,11 @@ import {
   type SafeRegex,
 } from "../domain/passages/safe-regex.js";
 import type { BookTextError, BookTextSource } from "./ports/book-text.js";
-import type { ContentServer } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { RegexScan, RegexScanner } from "./ports/matching.js";
 
 export interface SearchInBookPorts {
-  server: ContentServer;
+  libraries: LibraryResolver;
   texts: BookTextSource;
   scanner: RegexScanner;
 }
@@ -72,12 +72,12 @@ export async function searchInBook(
   // A refused pattern needs no Book text: refuse it before a possible conversion.
   const safeRegex = request.mode === "regex" ? compileSafeRegex(request.query) : undefined;
   if (safeRegex && !safeRegex.ok) return safeRegex;
-  const info = await ports.server.libraryInfo();
-  if (!info.ok) return info;
-  const library = chooseLibrary(info.value, request.library ?? position?.libraryId);
-  if (!library.ok) return library;
-  // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
-  if (position && position.libraryId !== library.value) return refuse("other_search");
+  const library = await ports.libraries.resolve({
+    requested: request.library,
+    boundLibraryId: position?.libraryId,
+    purpose: "read",
+  });
+  if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_search") : err(library.error);
   return passagesIn(ports, { libraryId: library.value, request, regex: safeRegex?.value, position });
 }
 

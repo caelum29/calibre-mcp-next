@@ -2,6 +2,7 @@
 // a Passage's offset through the calibre_read_book use-case.
 import { describe, expect, it } from "vitest";
 import { createVmRegexScanner } from "../../src/adapters/matching/vm-regex-scanner.js";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { readBook } from "../../src/app/read-book.js";
 import { searchInBook, type SearchInBookRequest } from "../../src/app/search-in-book.js";
 import { aLibrary } from "../fakes/builders.js";
@@ -14,7 +15,7 @@ const TEXT = "…the event store keeps every event. Event sourcing is a way to p
 function setup() {
   const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
   const texts = new FakeBookTextSource({ "My_Books/1": { epub: TEXT }, "My_Books/2": { pdf: "a".repeat(50_000) } });
-  const ports = { server, texts, scanner: createVmRegexScanner() };
+  const ports = { libraries: createLibraryResolver({ server }), texts, scanner: createVmRegexScanner() };
   const search = (request: Partial<SearchInBookRequest>) =>
     searchInBook(ports, { id: 1, query: "event sourcing", mode: "literal", limit: 10, ...request });
   return { server, texts, search };
@@ -42,7 +43,10 @@ describe("searchInBook", () => {
       },
     });
     const offset = result.ok ? (result.value.passages[0]?.offset ?? -1) : -1;
-    const window = await readBook({ server, texts }, { id: 1, offset, maxChars: 500 });
+    const window = await readBook(
+      { libraries: createLibraryResolver({ server }), texts },
+      { id: 1, offset, maxChars: 500 },
+    );
     expect(window.ok && window.value.text.startsWith("Event sourcing")).toBe(true);
   });
 
@@ -83,7 +87,7 @@ describe("searchInBook", () => {
   it("stops a regex the guard lets through when it runs past the scanner's time limit", async () => {
     const { server, texts } = setup();
     texts.setText({ libraryId: "My_Books", bookId: 3, format: "txt" }, ".".repeat(20_000));
-    const ports = { server, texts, scanner: createVmRegexScanner(50) };
+    const ports = { libraries: createLibraryResolver({ server }), texts, scanner: createVmRegexScanner(50) };
     const started = Date.now();
     const result = await searchInBook(ports, { id: 3, query: ".*.*.*x", mode: "regex", limit: 10 });
     expect(result).toEqual({

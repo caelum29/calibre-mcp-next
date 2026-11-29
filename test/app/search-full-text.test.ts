@@ -2,6 +2,7 @@
 // snippets, full-text search off, no match, a limit, and a snippet call that stalls.
 import { describe, expect, it } from "vitest";
 import { createSnowballStemmer } from "../../src/adapters/matching/snowball-stemmer.js";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { searchFullText, type SearchFullTextRequest } from "../../src/app/search-full-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -46,7 +47,10 @@ function architectureShelf(): FakeContentServer {
 }
 
 const search = (server: FakeContentServer, request: Partial<SearchFullTextRequest> = {}) =>
-  searchFullText({ server, stemmer: createSnowballStemmer() }, { query: QUERY, limit: 5, ...request });
+  searchFullText(
+    { server, libraries: createLibraryResolver({ server }), stemmer: createSnowballStemmer() },
+    { query: QUERY, limit: 5, ...request },
+  );
 
 describe("searchFullText", () => {
   it("gives the matching Books best first, with snippets whose shifted highlights are repaired", async () => {
