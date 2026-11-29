@@ -172,7 +172,7 @@ describe("before the Library is resolved", () => {
   it.each(useCaseNames)("%s: library_not_found names only what the call asked for", async (name) => {
     expect(await everyUseCase(server(), "Nope")[name]()).toEqual({
       ok: false,
-      error: { code: "library_not_found", libraryId: "Nope", known: ["My_Books"] },
+      error: { code: "library_not_found", reason: "unknown", libraryId: "Nope", known: ["My_Books"] },
     });
   });
 

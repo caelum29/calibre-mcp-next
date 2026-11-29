@@ -96,7 +96,7 @@ describe("findBooks", () => {
     const result = await findBooks({ server: pythonShelf() }, { library: "Nope", limit: 20 });
     expect(result).toEqual({
       ok: false,
-      error: { code: "library_not_found", libraryId: "Nope", known: ["My_Books", "Work"] },
+      error: { code: "library_not_found", reason: "unknown", libraryId: "Nope", known: ["My_Books", "Work"] },
     });
   });
 

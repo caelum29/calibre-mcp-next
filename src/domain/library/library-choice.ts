@@ -3,9 +3,17 @@
 import type { LibraryInfo } from "./library.js";
 import { err, ok, type Result } from "../kernel/result.js";
 
-/** The call named no served Library (`libraryId` null: it named none and there is no usable default). */
+/**
+ * Why no Library could be chosen: the call named one the Content Server does not serve (`unknown`),
+ * named none and there is no usable Default Library (`no_default`), or is a write that named none
+ * while more than one Library is served (`write_needs_library`, ADR-0026).
+ */
+export type LibraryNotFoundReason = "unknown" | "no_default" | "write_needs_library";
+
+/** The call named no served Library (`libraryId` null: it named none). */
 export interface LibraryNotFound {
   code: "library_not_found";
+  reason: LibraryNotFoundReason;
   libraryId: string | null;
   /** The Library IDs the Content Server serves, so the message can offer them. */
   known: string[];
@@ -18,7 +26,26 @@ export function chooseLibrary(info: LibraryInfo, requested: string | undefined):
   const byId = info.libraries.find((library) => library.id === wanted);
   const byName = info.libraries.find((library) => library.name === wanted);
   const chosen = byId ?? (requested === undefined ? undefined : byName);
-  return chosen ? ok(chosen.id) : err({ code: "library_not_found", libraryId: requested ?? null, known });
+  return chosen
+    ? ok(chosen.id)
+    : err({ code: "library_not_found", reason: "unknown", libraryId: requested ?? null, known });
+}
+
+/** Whether the call reads a Library or changes it: a write may not fall back on the Default Library. */
+export type LibraryPurpose = "read" | "write";
+
+/** What a call says about its Library. */
+export interface LibraryRequest {
+  /** The `library` argument: a Library ID or display name. */
+  requested?: string | undefined;
+  /** The Library ID a Cursor, Handle or Confirmation of the call is bound to. */
+  boundLibraryId?: string | undefined;
+  purpose: LibraryPurpose;
+}
+
+/** The call's Cursor, Handle or Confirmation is bound to another Library than the one it names. */
+export interface BoundToOtherLibrary {
+  code: "bound_to_other_library";
 }
 
 export function describeLibraryNotFound(error: LibraryNotFound): string {
