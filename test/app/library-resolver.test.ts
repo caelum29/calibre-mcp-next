@@ -97,6 +97,13 @@ describe("LibraryResolver", () => {
     expect(await libraries.resolve({ requested: "Work", purpose: "read" })).toEqual({ ok: false, error: unreachable });
   });
 
+  it("adds no libraryId key at all to a library info failure of a call bound to none", async () => {
+    const { server, libraries } = twoLibraries();
+    server.failWith(unreachable);
+    // toStrictEqual: a `libraryId: undefined` key would still be a Library the line could read
+    expect(await libraries.resolve({ purpose: "read" })).toStrictEqual({ ok: false, error: unreachable });
+  });
+
   it("names the bound Library on a library info failure, so the tool call line can", async () => {
     const { server, libraries } = twoLibraries();
     server.failWith(unreachable);
