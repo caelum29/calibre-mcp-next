@@ -139,7 +139,18 @@ of Settle 4 are recorded: `WRITE_TARGETS` in `test/fakes/record-targets.ts`, che
 
 ### 3. GUI edit dialog against a `set-fields` write
 
-PENDING: Artem's run in the GUI.
+Run by Artem in the Calibre 9.19.0 GUI, which had a disposable copy of the Test library open, and its
+own Content Server (port 8080, local writes on):
+
+1. Book 3 opened in the edit-metadata dialog, its tags `Fiction, Detective, Short stories, Classic`.
+2. With the dialog open, `set-fields` over HTTP set the tags to `["probe-http"]` (200, the stored
+   Book with that tag).
+3. In the dialog only Publisher was changed (to `test`), then OK.
+4. A read of Book 3 over HTTP: tags `['probe-http']`, publisher `test`.
+
+**The HTTP write is not overwritten** when the dialog saves a change to another field: the dialog
+did not write back the stale tags it had loaded. Not tried: saving the dialog with no change, and
+editing the same field (tags) in the dialog, which would be the dialog's own, later write of it.
 
 ### 4. Response shapes
 
