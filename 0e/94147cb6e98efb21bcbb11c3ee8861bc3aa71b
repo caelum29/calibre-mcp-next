@@ -1,0 +1,20 @@
+test/scripts/red.test.ts
+  s_e45085ef7c8582::t_cb1c33901e6c71 161-165
+  s_e45085ef7c8582::t_0fc42b501a285a 159-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0e94147cb6e98efb21bcbb11c3ee8861bc3aa71b",
+  "prompts": {},
+  "sessions": {
+    "s_e45085ef7c8582": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "17d346ca-723d-466f-acc7-ce0f62ad9222",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
