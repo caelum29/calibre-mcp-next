@@ -4,12 +4,14 @@ import { bookFields, webUiLink, type BookDetails, type BookNotFound } from "../d
 import { parseBookRef, uuidQuery } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer, ContentServerSettings } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
 
 export interface GetBookPorts {
   server: ContentServer;
+  libraries: LibraryResolver;
   settings: Pick<ContentServerSettings, "serverUrl">;
 }
 
@@ -26,9 +28,7 @@ export async function getBook(
   ports: GetBookPorts,
   request: GetBookRequest,
 ): Promise<Result<BookDetails, GetBookError>> {
-  const info = await ports.server.libraryInfo();
-  if (!info.ok) return info;
-  const library = chooseLibrary(info.value, request.library);
+  const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   return inLibrary(library.value, await bookIn(ports, library.value, request.id));
 }

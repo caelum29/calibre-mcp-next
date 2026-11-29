@@ -9,13 +9,15 @@ import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hi
 import { CALIBRE_HIGHLIGHT } from "../domain/full-text/full-text-matches.js";
 import type { BookSummary } from "../domain/book/book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Stemmer } from "./ports/matching.js";
 
 export interface SearchFullTextPorts {
   server: ContentServer;
+  libraries: LibraryResolver;
   stemmer: Stemmer;
 }
 
@@ -41,9 +43,7 @@ export async function searchFullText(
   ports: SearchFullTextPorts,
   request: SearchFullTextRequest,
 ): Promise<Result<FullTextHits, SearchFullTextError>> {
-  const info = await ports.server.libraryInfo();
-  if (!info.ok) return info;
-  const library = chooseLibrary(info.value, request.library);
+  const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   const search = { libraryId: library.value, query: request.query };
   return inLibrary(search.libraryId, await hitsIn(ports, search, request.limit));

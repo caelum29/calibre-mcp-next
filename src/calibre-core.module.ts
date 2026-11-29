@@ -14,9 +14,11 @@ import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/matching/snowball-stemmer.js";
 import { createVmRegexScanner } from "./adapters/matching/vm-regex-scanner.js";
 import { createBookTextSource } from "./app/book-text.js";
+import { createLibraryResolver } from "./app/library-resolver.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
+import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
@@ -58,6 +60,8 @@ class ConverterShutdown implements BeforeApplicationShutdown {
       reader: OUTLINE_SOURCE_READER,
       cache: TEXT_CACHE,
     }),
+    // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
+    provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER }),
     // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
     { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
     {
@@ -85,6 +89,7 @@ class ConverterShutdown implements BeforeApplicationShutdown {
     NONCE_SOURCE,
     DATA_DIR,
     BOOK_TEXT_SOURCE,
+    LIBRARY_RESOLVER,
     REGEX_SCANNER,
   ],
 })

@@ -42,23 +42,23 @@ describe("outcomeOf", () => {
 });
 
 describe("failedLibraryId", () => {
-  it("takes the Library ID a failure carries over the Cursor's", () => {
-    expect(failedLibraryId({ code: "book_not_found", libraryId: "My_Books" }, "Work")).toBe("My_Books");
+  it("takes the Library ID a failure carries", () => {
+    expect(failedLibraryId({ code: "book_not_found", libraryId: "My_Books" })).toBe("My_Books");
   });
 
-  it("falls back on the Cursor's Library ID when the failure carries none", () => {
-    expect(failedLibraryId({ code: "unreachable" }, "Work")).toBe("Work");
+  it("names no Library for a failure that carries none", () => {
+    expect(failedLibraryId({ code: "unreachable" })).toBeUndefined();
   });
 
-  it("never takes what a library_not_found was asked for, nor its Cursor's", () => {
-    expect(failedLibraryId({ code: "library_not_found", libraryId: "My Books" }, "Work")).toBeUndefined();
+  it("never takes what a library_not_found was asked for", () => {
+    expect(failedLibraryId({ code: "library_not_found", libraryId: "My Books" })).toBeUndefined();
   });
 
   it("never takes the Library of a Cursor the call refused", () => {
-    expect(failedLibraryId({ code: "invalid_cursor" }, "Work")).toBeUndefined();
+    expect(failedLibraryId({ code: "invalid_cursor", libraryId: "Work" })).toBeUndefined();
   });
 
   it("reads a null Library ID as none", () => {
-    expect(failedLibraryId({ code: "unreachable", libraryId: null }, "Work")).toBe("Work");
+    expect(failedLibraryId({ code: "unreachable", libraryId: null })).toBeUndefined();
   });
 });

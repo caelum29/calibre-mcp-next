@@ -1,11 +1,15 @@
 // Use-case seam: finding Books with a Calibre search expression over FakeContentServer (issue #17).
 import { describe, expect, it } from "vitest";
 import { findBooks } from "../../src/app/find-books.js";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const work = aLibrary({ id: "Work", name: "Work" });
+
+/** The use-case's ports over one fake Content Server, with the real LibraryResolver over it. */
+const over = (server: FakeContentServer) => ({ server, libraries: createLibraryResolver({ server }) });
 
 /** My_Books holds 212 Books tagged python, in Calibre's order; Work holds 3 other Books. */
 function pythonShelf(): FakeContentServer {
@@ -23,14 +27,14 @@ const idsOf = (books: { id: number }[]) => books.map((b) => b.id);
 describe("findBooks", () => {
   it("gives the first page of matching Books with the total and a cursor that continues it", async () => {
     const server = pythonShelf();
-    const first = await findBooks({ server }, { query: 'tags:"python"', limit: 20 });
+    const first = await findBooks(over(server), { query: 'tags:"python"', limit: 20 });
     if (!first.ok) throw new Error(JSON.stringify(first.error));
     expect(first.value).toMatchObject({ libraryId: "My_Books", query: 'tags:"python"', total: 212, offset: 0 });
     expect(first.value.books).toHaveLength(20);
     expect(first.value.books[0]).toMatchObject({ title: "Python 001", authors: ["Test Author"] });
     expect(first.value.nextCursor).toEqual(expect.any(String));
 
-    const second = await findBooks({ server }, { limit: 20, cursor: first.value.nextCursor ?? "" });
+    const second = await findBooks(over(server), { limit: 20, cursor: first.value.nextCursor ?? "" });
     if (!second.ok) throw new Error(JSON.stringify(second.error));
     expect(second.value).toMatchObject({ libraryId: "My_Books", query: 'tags:"python"', total: 212, offset: 20 });
     expect(second.value.books[0]).toMatchObject({ title: "Python 021" });
@@ -38,7 +42,7 @@ describe("findBooks", () => {
   });
 
   it("gives only the total for limit 0, with no Books and no cursor", async () => {
-    const result = await findBooks({ server: pythonShelf() }, { query: 'tags:"python"', limit: 0 });
+    const result = await findBooks(over(pythonShelf()), { query: 'tags:"python"', limit: 0 });
     expect(result).toEqual({
       ok: true,
       value: {
@@ -54,18 +58,18 @@ describe("findBooks", () => {
   });
 
   it("answers a search that matches nothing with an empty page, not a failure", async () => {
-    const result = await findBooks({ server: pythonShelf() }, { query: 'authors:"Tolkein"', limit: 20 });
+    const result = await findBooks(over(pythonShelf()), { query: 'authors:"Tolkein"', limit: 20 });
     expect(result).toMatchObject({ ok: true, value: { total: 0, books: [], nextCursor: null } });
   });
 
   it("points out an unclosed quote in an expression that matched nothing", async () => {
-    const result = await findBooks({ server: pythonShelf() }, { query: 'tags:"detective', limit: 20 });
+    const result = await findBooks(over(pythonShelf()), { query: 'tags:"detective', limit: 20 });
     expect(result).toMatchObject({ ok: true, value: { total: 0, hint: expect.stringMatching(/unclosed quote/) } });
   });
 
   it("hands the Calibre expression to the Content Server unchanged", async () => {
     const server = pythonShelf();
-    await findBooks({ server }, { query: 'series:"=Dune" and rating:>=4', limit: 20 });
+    await findBooks(over(server), { query: 'series:"=Dune" and rating:>=4', limit: 20 });
     expect(server.searches).toEqual([
       { libraryId: "My_Books", query: 'series:"=Dune" and rating:>=4', offset: 0, limit: 20 },
     ]);
@@ -73,57 +77,54 @@ describe("findBooks", () => {
 
   it("gives no cursor on the last page", async () => {
     const server = pythonShelf();
-    const first = await findBooks({ server }, { query: 'tags:"python"', limit: 200 });
-    const last = await findBooks({ server }, { limit: 200, cursor: (first.ok && first.value.nextCursor) || "" });
+    const first = await findBooks(over(server), { query: 'tags:"python"', limit: 200 });
+    const last = await findBooks(over(server), { limit: 200, cursor: (first.ok && first.value.nextCursor) || "" });
     expect(last).toMatchObject({ ok: true, value: { offset: 200, nextCursor: null } });
     expect(last.ok && last.value.books).toHaveLength(12);
   });
 
   it("searches every Book of the named Library when there is no expression", async () => {
-    const result = await findBooks({ server: pythonShelf() }, { library: "Work", limit: 20 });
+    const result = await findBooks(over(pythonShelf()), { library: "Work", limit: 20 });
     expect(result).toMatchObject({ ok: true, value: { libraryId: "Work", query: "", total: 3 } });
   });
 
   it("takes a Library's display name for its Library ID", async () => {
-    const result = await findBooks(
-      { server: pythonShelf() },
-      { library: "My Books", query: 'tags:"python"', limit: 1 },
-    );
+    const result = await findBooks(over(pythonShelf()), { library: "My Books", query: 'tags:"python"', limit: 1 });
     expect(result).toMatchObject({ ok: true, value: { libraryId: "My_Books", total: 212 } });
   });
 
   it("refuses a Library the Content Server does not serve, naming the ones it does", async () => {
-    const result = await findBooks({ server: pythonShelf() }, { library: "Nope", limit: 20 });
+    const result = await findBooks(over(pythonShelf()), { library: "Nope", limit: 20 });
     expect(result).toEqual({
       ok: false,
-      error: { code: "library_not_found", libraryId: "Nope", known: ["My_Books", "Work"] },
+      error: { code: "library_not_found", reason: "unknown", libraryId: "Nope", known: ["My_Books", "Work"] },
     });
   });
 
   it("refuses a cursor this server did not issue", async () => {
     for (const cursor of ["garbage", "eyJ2IjoxfQ", ""]) {
-      const result = await findBooks({ server: pythonShelf() }, { limit: 20, cursor });
+      const result = await findBooks(over(pythonShelf()), { limit: 20, cursor });
       expect(result).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "unreadable" } });
     }
   });
 
   it("refuses a cursor repeated with another query or Library, never restarting at the first page", async () => {
     const server = pythonShelf();
-    const first = await findBooks({ server }, { query: 'tags:"python"', limit: 20 });
+    const first = await findBooks(over(server), { query: 'tags:"python"', limit: 20 });
     const cursor = (first.ok && first.value.nextCursor) || "";
-    const otherQuery = await findBooks({ server }, { query: "tags:rust", limit: 20, cursor });
-    const otherLibrary = await findBooks({ server }, { library: "Work", limit: 20, cursor });
+    const otherQuery = await findBooks(over(server), { query: "tags:rust", limit: 20, cursor });
+    const otherLibrary = await findBooks(over(server), { library: "Work", limit: 20, cursor });
     const refused = { ok: false, error: { code: "invalid_cursor", reason: "other_search" } };
     expect(otherQuery).toEqual(refused);
     expect(otherLibrary).toEqual(refused);
-    const sameAgain = await findBooks({ server }, { library: "My Books", query: 'tags:"python"', limit: 20, cursor });
+    const sameAgain = await findBooks(over(server), { library: "My Books", query: 'tags:"python"', limit: 20, cursor });
     expect(sameAgain).toMatchObject({ ok: true, value: { offset: 20 } });
   });
 
   it("passes a Content Server failure through as a value", async () => {
     const server = pythonShelf();
     server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
-    expect(await findBooks({ server }, { query: "", limit: 20 })).toEqual({
+    expect(await findBooks(over(server), { query: "", limit: 20 })).toEqual({
       ok: false,
       error: { code: "unreachable", retryable: true, url: "http://localhost:8080" },
     });
@@ -139,7 +140,7 @@ describe("findBooks", () => {
       reason: "Calibre failed to parse it",
     };
     server.failSearchWith(refusal);
-    expect(await findBooks({ server }, { query: "(tags:python", limit: 20 })).toEqual({
+    expect(await findBooks(over(server), { query: "(tags:python", limit: 20 })).toEqual({
       ok: false,
       error: { ...refusal, libraryId: "My_Books" },
     });

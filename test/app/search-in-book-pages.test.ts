@@ -3,6 +3,7 @@
 // text, and totalCapped says when the total stopped counting at MAX_MATCHES.
 import { describe, expect, it } from "vitest";
 import { createVmRegexScanner } from "../../src/adapters/matching/vm-regex-scanner.js";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { searchInBook, type SearchInBookRequest } from "../../src/app/search-in-book.js";
 import type { BookPassages } from "../../src/domain/passages/book-passages.js";
 import type { Result } from "../../src/domain/kernel/result.js";
@@ -25,7 +26,7 @@ function setup() {
   });
   const search = (request: Partial<SearchInBookRequest>) =>
     searchInBook(
-      { server, texts, scanner: createVmRegexScanner() },
+      { libraries: createLibraryResolver({ server }), texts, scanner: createVmRegexScanner() },
       { id: 1, query: "event", mode: "literal", limit: 3, ...request },
     );
   return { texts, search };
@@ -141,7 +142,7 @@ describe("searchInBook pages, edges", () => {
     const first = page(await search({}));
     const server = new FakeContentServer({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id } });
     const texts = new FakeBookTextSource({ "My_Books/1": { txt: SEVEN } });
-    const ports = { server, texts, scanner: createVmRegexScanner() };
+    const ports = { libraries: createLibraryResolver({ server }), texts, scanner: createVmRegexScanner() };
     const request = { id: 1, query: "event", mode: "literal" as const, limit: 3, cursor: first.nextCursor ?? "" };
     expect(await searchInBook(ports, request)).toEqual({
       ok: false,

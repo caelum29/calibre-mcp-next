@@ -40,17 +40,14 @@ function withOutcome(result: ToolResult, facts: OutcomeFacts, errorCode?: ErrorC
 }
 
 /**
- * The Library ID a failed call had resolved, as its error value carries it (a use-case stamps every
- * failure after it resolved the Library, #138), else the one its server-issued Cursor names. A
- * library_not_found names only what the call asked for, and an invalid_cursor a Cursor the call
- * refused: neither is a resolved Library.
+ * The Library ID a failed call had resolved, as its error value carries it: a use-case stamps every
+ * failure after it resolved the Library (#138), and the LibraryResolver stamps a library info failure
+ * with the Library the call's Cursor is bound to (#193). A library_not_found names only what the call
+ * asked for, and an invalid_cursor a Cursor the call refused: neither is a resolved Library.
  */
-export function failedLibraryId(
-  error: { code: ErrorCode; libraryId?: string | null },
-  cursorLibraryId?: string,
-): string | undefined {
+export function failedLibraryId(error: { code: ErrorCode; libraryId?: string | null }): string | undefined {
   if (error.code === "library_not_found") return undefined;
   // A refused Cursor is one the call did not act on: its Library may not be the call's.
   if (error.code === "invalid_cursor") return undefined;
-  return error.libraryId ?? cursorLibraryId;
+  return error.libraryId ?? undefined;
 }

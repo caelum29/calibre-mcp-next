@@ -8,7 +8,6 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
 import { describeBookNotFound } from "../domain/book/book-details.js";
 import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/reading/book-window.js";
-import { decodeReadCursor } from "../domain/reading/read-cursor.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
 import { describeLibraryNotFound } from "../domain/library/library-choice.js";
@@ -100,9 +99,7 @@ export class ReadBookTool {
     const window = await this.run({ ...input, signal: ctx.signal });
     const bookIds = [input.id];
     if (!window.ok) {
-      // A call that reads on names its Library through its Cursor even when the call fails.
-      const cursorLibrary = input.cursor === undefined ? undefined : decodeReadCursor(input.cursor)?.libraryId;
-      const facts = { libraryId: failedLibraryId(window.error, cursorLibrary), bookIds };
+      const facts = { libraryId: failedLibraryId(window.error), bookIds };
       return toolError(window.error.code, describeError(window.error), facts);
     }
     return fencedToolOk(this.nonces, {

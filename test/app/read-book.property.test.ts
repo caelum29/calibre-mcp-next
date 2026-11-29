@@ -2,6 +2,7 @@
 // to the end gives the whole text exactly once, in order, and the last window has no Cursor.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { readBook } from "../../src/app/read-book.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -23,7 +24,10 @@ describe("readBook, followed to the end", () => {
           let read = "";
           let cursor: string | undefined;
           for (let calls = 0; calls <= text.length; calls++) {
-            const window = await readBook({ server, texts }, { id: 1, maxChars, cursor });
+            const window = await readBook(
+              { libraries: createLibraryResolver({ server }), texts },
+              { id: 1, maxChars, cursor },
+            );
             if (!window.ok) throw new Error(JSON.stringify(window.error));
             read += window.value.text;
             if (window.value.nextCursor === null) break;

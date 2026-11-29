@@ -21,21 +21,32 @@ describe("chooseLibrary", () => {
     const noDefault = aLibraryInfo({ libraries: [myBooks], defaultLibraryId: "" });
     expect(chooseLibrary(noDefault, undefined)).toEqual({
       ok: false,
-      error: { code: "library_not_found", libraryId: null, known: ["My_Books"] },
+      error: { code: "library_not_found", reason: "no_default", libraryId: null, known: ["My_Books"] },
     });
   });
 });
 
 describe("describeLibraryNotFound", () => {
   it("offers the served Library IDs", () => {
-    expect(describeLibraryNotFound({ code: "library_not_found", libraryId: "Nope", known: ["A", "B"] })).toBe(
+    expect(
+      describeLibraryNotFound({ code: "library_not_found", reason: "unknown", libraryId: "Nope", known: ["A", "B"] }),
+    ).toBe(
       'The Content Server serves no Library "Nope". Pass library as one of these Library IDs: A, B (calibre_list_libraries lists them with their names).',
     );
   });
 
   it("says when no Library was named and there is no default to fall back on", () => {
-    expect(describeLibraryNotFound({ code: "library_not_found", libraryId: null, known: [] })).toMatch(
-      /^No library was named and the Content Server has no default Library it serves\. .*: none /,
+    expect(
+      describeLibraryNotFound({ code: "library_not_found", reason: "no_default", libraryId: null, known: [] }),
+    ).toMatch(/^No library was named and the Content Server has no default Library it serves\. .*: none /);
+  });
+
+  it("says a write changes a Library and must name one of those served (ADR-0026)", () => {
+    const known = ["A", "B"];
+    expect(
+      describeLibraryNotFound({ code: "library_not_found", reason: "write_needs_library", libraryId: null, known }),
+    ).toBe(
+      "This call changes a Library and the Content Server serves more than one, so it must name which. Pass library as one of these Library IDs: A, B (calibre_list_libraries lists them with their names).",
     );
   });
 });

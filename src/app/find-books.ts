@@ -4,13 +4,15 @@
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
-import { chooseLibrary, type LibraryNotFound } from "../domain/library/library-choice.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/book/search-cursor.js";
 import type { ContentServer } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
 
 export interface FindBooksPorts {
   server: ContentServer;
+  libraries: LibraryResolver;
 }
 
 export interface FindBooksRequest {
@@ -44,12 +46,16 @@ export async function findBooks(
   const position = positionOf(request);
   if (!position.ok) return position;
   const cursor = position.value;
-  const info = await ports.server.libraryInfo();
-  if (!info.ok) return info;
-  const library = chooseLibrary(info.value, request.library ?? cursor?.libraryId);
-  if (!library.ok) return library;
-  // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
-  if (cursor && cursor.libraryId !== library.value) return err({ code: "invalid_cursor", reason: "other_search" });
+  const library = await ports.libraries.resolve({
+    requested: request.library,
+    boundLibraryId: cursor?.libraryId,
+    purpose: "read",
+  });
+  if (!library.ok) {
+    return library.error.code === "bound_to_other_library"
+      ? err({ code: "invalid_cursor", reason: "other_search" })
+      : err(library.error);
+  }
   const start = cursor ?? { libraryId: library.value, query: request.query ?? "", offset: 0 };
   return inLibrary(library.value, await pageAt(ports.server, start, request.limit));
 }

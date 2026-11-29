@@ -2,6 +2,7 @@
 // FakeBookTextSource, whose Book texts carry the Outline sources their file would. No file bytes:
 // the outline use-case never downloads a Format (ADR-0023).
 import { describe, expect, it } from "vitest";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { getBookOutline } from "../../src/app/book-outline.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource, type FakeText } from "../fakes/fake-book-text-source.js";
@@ -16,7 +17,7 @@ function setup(formats: Record<string, FakeText>) {
     books: { [shelf.id]: [aBook({ id: 7, formats: Object.keys(formats).map((f) => f.toUpperCase()) })] },
   });
   const texts = new FakeBookTextSource({ "Shelf/7": formats });
-  return { server, texts, ports: { server, texts } };
+  return { server, texts, ports: { libraries: createLibraryResolver({ server }), texts } };
 }
 
 describe("getBookOutline", () => {

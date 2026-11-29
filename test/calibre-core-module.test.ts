@@ -4,9 +4,13 @@ import { Test } from "@nestjs/testing";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createJsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { BOOK_TEXT_SOURCE, type BookTextSource } from "../src/app/ports/book-text.js";
+import { CONTENT_SERVER } from "../src/app/ports/content-server.js";
+import { LIBRARY_RESOLVER, type LibraryResolver } from "../src/app/ports/library-resolver.js";
 import { SERVER_LOG } from "../src/app/ports/log.js";
 import { DATA_DIR, type DataDir } from "../src/app/ports/storage.js";
 import { CalibreCoreModule } from "../src/calibre-core.module.js";
+import { aLibrary } from "./fakes/builders.js";
+import { FakeContentServer } from "./fakes/fake-content-server.js";
 
 afterEach(() => {
   vi.unstubAllEnvs();
@@ -38,5 +42,25 @@ describe("CalibreCoreModule", () => {
   it("binds a BookTextSource for the Read use-cases", async () => {
     const source = (await core()).get<BookTextSource>(BOOK_TEXT_SOURCE);
     expect(typeof source.bookText).toBe("function");
+  });
+
+  it("exports a LibraryResolver over the Content Server, so the Write Slice can inject it too (#193)", async () => {
+    const work = aLibrary({ id: "Work", name: "Work" });
+    const server = new FakeContentServer({ info: { libraries: [work], defaultLibraryId: work.id } });
+    // A provider outside the core injects the token: only an exported token resolves here.
+    const SLICE = Symbol("slice");
+    const moduleRef = await Test.createTestingModule({
+      imports: [CalibreCoreModule],
+      providers: [
+        { provide: SLICE, useFactory: (libraries: LibraryResolver) => libraries, inject: [LIBRARY_RESOLVER] },
+      ],
+    })
+      .overrideProvider(SERVER_LOG)
+      .useValue(silentLog)
+      .overrideProvider(CONTENT_SERVER)
+      .useValue(server)
+      .compile();
+    const libraries = moduleRef.get<LibraryResolver>(SLICE);
+    expect(await libraries.resolve({ purpose: "write" })).toEqual({ ok: true, value: "Work" });
   });
 });

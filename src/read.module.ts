@@ -6,6 +6,7 @@ import { createGetBook, GET_BOOK } from "./app/get-book.js";
 import { createListLibraries, LIST_LIBRARIES } from "./app/list-libraries.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
+import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
 import { RUNTIME_INFO, SETTINGS } from "./app/ports/runtime.js";
@@ -28,13 +29,21 @@ import { toolProviders } from "./tools/pipeline/registry.js";
       log: SERVER_LOG,
     }),
     provideOverPorts(LIST_LIBRARIES, createListLibraries, { server: CONTENT_SERVER }),
-    provideOverPorts(FIND_BOOKS, createFindBooks, { server: CONTENT_SERVER }),
-    provideOverPorts(GET_BOOK, createGetBook, { server: CONTENT_SERVER, settings: SETTINGS }),
-    provideOverPorts(READ_BOOK, createReadBook, { server: CONTENT_SERVER, texts: BOOK_TEXT_SOURCE }),
-    provideOverPorts(GET_BOOK_OUTLINE, createGetBookOutline, { server: CONTENT_SERVER, texts: BOOK_TEXT_SOURCE }),
-    provideOverPorts(SEARCH_FULL_TEXT, createSearchFullText, { server: CONTENT_SERVER, stemmer: STEMMER }),
-    provideOverPorts(SEARCH_IN_BOOK, createSearchInBook, {
+    provideOverPorts(FIND_BOOKS, createFindBooks, { server: CONTENT_SERVER, libraries: LIBRARY_RESOLVER }),
+    provideOverPorts(GET_BOOK, createGetBook, {
       server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+      settings: SETTINGS,
+    }),
+    provideOverPorts(READ_BOOK, createReadBook, { libraries: LIBRARY_RESOLVER, texts: BOOK_TEXT_SOURCE }),
+    provideOverPorts(GET_BOOK_OUTLINE, createGetBookOutline, { libraries: LIBRARY_RESOLVER, texts: BOOK_TEXT_SOURCE }),
+    provideOverPorts(SEARCH_FULL_TEXT, createSearchFullText, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+      stemmer: STEMMER,
+    }),
+    provideOverPorts(SEARCH_IN_BOOK, createSearchInBook, {
+      libraries: LIBRARY_RESOLVER,
       texts: BOOK_TEXT_SOURCE,
       scanner: REGEX_SCANNER,
     }),
