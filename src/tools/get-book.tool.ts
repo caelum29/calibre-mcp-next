@@ -4,11 +4,10 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { GET_BOOK, type GetBook, type GetBookError } from "../app/get-book.js";
-import { describeBookNotFound, formatBookDetails } from "../domain/book/book-details.js";
+import { GET_BOOK, type GetBook } from "../app/get-book.js";
+import { formatBookDetails } from "../domain/book/book-details.js";
 import { parseBookRef } from "../domain/book/book-ref.js";
-import { describeContentServerError } from "../domain/content-server/content-server-error.js";
-import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -47,17 +46,6 @@ const getBookOutput = z.object({
   }),
 });
 
-function describeError(error: GetBookError): string {
-  switch (error.code) {
-    case "book_not_found":
-      return describeBookNotFound(error);
-    case "library_not_found":
-      return describeLibraryNotFound(error);
-    default:
-      return describeContentServerError(error);
-  }
-}
-
 /** `calibre_get_book`: every Field and Format of one Book, by id or uuid. */
 @Injectable()
 export class GetBookTool {
@@ -85,7 +73,7 @@ export class GetBookTool {
       // A uuid that matched no Book names no Book id.
       const ref = parseBookRef(input.id);
       const facts = { libraryId: failedLibraryId(found.error), bookIds: ref?.kind === "id" ? [ref.id] : [] };
-      return toolError(found.error.code, describeError(found.error), facts);
+      return toolError(found.error.code, describeSharedError(found.error), facts);
     }
     const { libraryId, book } = found.value;
     return toolOk(formatBookDetails(found.value), found.value, { libraryId, bookIds: [book.id] });

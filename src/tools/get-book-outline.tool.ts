@@ -4,14 +4,11 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
-import { GET_BOOK_OUTLINE, type BookOutlineError, type GetBookOutline } from "../app/book-outline.js";
+import { GET_BOOK_OUTLINE, type GetBookOutline } from "../app/book-outline.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
-import { describeBookNotFound } from "../domain/book/book-details.js";
 import { formatOutline, limitOutline, outlineTitles } from "../domain/outline/book-outline.js";
 import { MAX_SECTION_LEVEL } from "../domain/outline/section-depth.js";
-import { describeContentServerError } from "../domain/content-server/content-server-error.js";
-import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
-import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -58,17 +55,6 @@ const getBookOutlineOutput = z.object({
   ),
 });
 
-function describeError(error: BookOutlineError): string {
-  switch (error.code) {
-    case "book_not_found":
-      return describeBookNotFound(error);
-    case "library_not_found":
-      return describeLibraryNotFound(error);
-    default:
-      return isExtractionError(error) ? describeExtractionError(error) : describeContentServerError(error);
-  }
-}
-
 /** `calibre_get_book_outline`: the Outline of one Book, its titles inside the Untrusted fence. */
 @Injectable()
 export class GetBookOutlineTool {
@@ -99,7 +85,7 @@ export class GetBookOutlineTool {
     const bookIds = [input.id];
     if (!outline.ok) {
       const facts = { libraryId: failedLibraryId(outline.error), bookIds };
-      return toolError(outline.error.code, describeError(outline.error), facts);
+      return toolError(outline.error.code, describeSharedError(outline.error), facts);
     }
     const view = limitOutline(outline.value, { maxLevel: input.maxLevel, maxSections: MAX_SECTIONS });
     return fencedToolOk(this.nonces, {

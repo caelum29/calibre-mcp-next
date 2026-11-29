@@ -6,9 +6,8 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_FULL_TEXT, type SearchFullText, type SearchFullTextError } from "../app/search-full-text.js";
-import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeFtsQueryError, formatFullTextHits } from "../domain/full-text/full-text-hits.js";
-import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -57,12 +56,10 @@ const searchFullTextOutput = z.object({
 
 function describeError(error: SearchFullTextError): string {
   switch (error.code) {
-    case "library_not_found":
-      return describeLibraryNotFound(error);
     case "invalid_query":
       return describeFtsQueryError(error.query, error.reason);
     default:
-      return describeContentServerError(error);
+      return describeSharedError(error);
   }
 }
 

@@ -6,11 +6,8 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
-import { describeBookNotFound } from "../domain/book/book-details.js";
 import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/reading/book-window.js";
-import { describeContentServerError } from "../domain/content-server/content-server-error.js";
-import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
-import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -57,16 +54,12 @@ const readBookOutput = z.object({
 
 function describeError(error: ReadBookError): string {
   switch (error.code) {
-    case "book_not_found":
-      return describeBookNotFound(error);
-    case "library_not_found":
-      return describeLibraryNotFound(error);
     case "invalid_cursor":
       return describeInvalidReadCursor(error);
     case "invalid_position":
       return describeInvalidPosition(error);
     default:
-      return isExtractionError(error) ? describeExtractionError(error) : describeContentServerError(error);
+      return describeSharedError(error);
   }
 }
 
