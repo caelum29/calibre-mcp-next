@@ -28,6 +28,14 @@ export const CoercedInt = (): z.ZodType<number> =>
     return Number.isFinite(n) ? n : value;
   }, z.number().int());
 
+/** Number that may arrive as a numeric string (`"4.5"` → 4.5); only a numeric string is converted. */
+export const CoercedNumber = (): z.ZodType<number> =>
+  z.preprocess((value) => {
+    if (typeof value !== "string" || value.trim() === "") return value;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : value;
+  }, z.number());
+
 /** Array that may arrive as a JSON string (`'["a","b"]'` → `["a", "b"]`). */
 export function jsonArray<T extends z.ZodType>(item: T) {
   return fromJsonString(z.array(item));

@@ -3,6 +3,8 @@
 // them (ADR-0027), and the diff of only the Fields that changed (#202). Pure: the use-case in
 // app/update-book.ts reads the Book and sends the write.
 import type { Book } from "../book/book.js";
+import type { JsonValue } from "../kernel/json.js";
+import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import {
   matchesIntended,
@@ -49,15 +51,15 @@ export interface InvalidInput {
   known: string[];
 }
 
-/** One Field the write changed: its value before and after, as stored. */
-export interface FieldDiff {
+/** One Field the write changed: its value before and after, as stored. A type: it is structuredContent. */
+export type FieldDiff = {
   field: string;
-  before: FieldValue;
-  after: FieldValue;
-}
+  before: JsonValue;
+  after: JsonValue;
+};
 
-/** What one update did to one Book. */
-export interface BookUpdate {
+/** What one update did to one Book; the tool's structuredContent. */
+export type BookUpdate = {
   libraryId: string;
   bookId: number;
   title: string;
@@ -65,7 +67,7 @@ export interface BookUpdate {
   changed: FieldDiff[];
   /** The write's answer was lost, and one read of the Book showed every Field it set (ADR-0027). */
   confirmedByReRead: boolean;
-}
+};
 
 /** The built-in Fields a call may set, in the order a diff lists them. */
 const BUILT_IN = [
@@ -129,6 +131,48 @@ export function changesHeld(stored: StoredFields, changes: FieldChanges): boolea
 /** The Fields `changes` names whose stored value differs between `before` and `after`. */
 export function fieldDiff(before: StoredFields, after: StoredFields, changes: FieldChanges): FieldDiff[] {
   return Object.keys(changes)
-    .map((field) => ({ field, before: before[field] ?? null, after: after[field] ?? null }))
-    .filter((diff) => !sameFieldValue(diff.before, diff.after));
+    .filter((field) => !sameFieldValue(before[field], after[field]))
+    .map((field) => ({ field, before: jsonOf(before[field]), after: jsonOf(after[field]) }));
+}
+
+/** A Field value as JSON: absent is null. */
+function jsonOf(value: FieldValue): JsonValue {
+  if (value === undefined) return null;
+  if (Array.isArray(value)) return value.map((item: FieldValue) => jsonOf(item));
+  if (typeof value !== "object" || value === null) return value;
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, jsonOf(item)]));
+}
+
+/** Longest value a diff line shows: a Field the model set may be long. */
+const MAX_SHOWN_VALUE = 120;
+
+function shown(value: JsonValue): string {
+  const json = JSON.stringify(value);
+  return json.length > MAX_SHOWN_VALUE ? `${json.slice(0, MAX_SHOWN_VALUE - 1)}…` : json;
+}
+
+/** The update as text: what changed, each changed Field before → after, and how it was confirmed. */
+export function formatBookUpdate(update: BookUpdate): string {
+  const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
+  const changed =
+    update.changed.length === 0
+      ? " No Field changed: each already held the value asked for."
+      : ` Changed: ${update.changed.map((diff) => diff.field).join(", ")}.`;
+  const lines = [head + changed, ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`)];
+  if (update.confirmedByReRead) {
+    // The model must not repeat a write that already landed (#342, #413).
+    lines.push(
+      "Confirmed by re-read: the Content Server's answer to the write was lost, and a read of the Book shows every Field the call set. Do not send it again.",
+    );
+  }
+  return lines.join("\n");
+}
+
+/** What the model reads when the Field edits cannot be written, and what it may pass instead. */
+export function describeInvalidInput(error: InvalidInput): string {
+  if (error.reason === "no_fields") {
+    return "The call sets no Field. Pass at least one Field to set, such as tags or identifiers.";
+  }
+  const known = error.known.length > 0 ? error.known.join(", ") : "none";
+  return `The Book has no custom column ${error.unknown.join(", ")} that this tool can set (long-text columns are left out). Its custom columns: ${known}. Check the names with calibre_get_book.`;
 }

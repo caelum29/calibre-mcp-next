@@ -1,6 +1,7 @@
 // Every tool provider, in tools/list order. @nestjs/mcp lists tools in provider discovery order,
-// which follows this array, so tools/list is deterministic across connections (MCP 2026-07-28
-// expects it). A new tool class goes here, and nowhere else.
+// which follows these arrays, so tools/list is deterministic across connections (MCP 2026-07-28
+// expects it). A new tool class goes here, and nowhere else: a Read tool into toolProviders, a
+// Write tool into writeToolProviders, which only the Write module lists (ADR-0009).
 import { FindBooksTool } from "../find-books.tool.js";
 import { GetBookOutlineTool } from "../get-book-outline.tool.js";
 import { GetBookTool } from "../get-book.tool.js";
@@ -9,6 +10,7 @@ import { ReadBookTool } from "../read-book.tool.js";
 import { SearchInBookTool } from "../search-in-book.tool.js";
 import { SearchFullTextTool } from "../search-full-text.tool.js";
 import { StatusTool } from "../status.tool.js";
+import { UpdateBookTool } from "../update-book.tool.js";
 
 export const toolProviders = [
   StatusTool,
@@ -20,3 +22,6 @@ export const toolProviders = [
   SearchInBookTool,
   GetBookOutlineTool,
 ] as const;
+
+/** The Write tools, listed after the Read tools and only with the Write gate on. */
+export const writeToolProviders = [UpdateBookTool] as const;

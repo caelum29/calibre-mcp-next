@@ -176,6 +176,9 @@ const passageCursor = encodePassageCursor({
   next: 3,
 });
 
+/** A write tool is listed only with the Write gate on (ADR-0009). */
+const WRITES_ON: Settings = { ...fakeSettings, writeEnabled: true };
+
 export const SCENARIOS: Scenario[] = [
   { title: "two Libraries", tool: "calibre_status", args: {}, server: twoLibraries, logged: NOTHING },
   {
@@ -479,5 +482,51 @@ export const SCENARIOS: Scenario[] = [
     server: oneBookShelf,
     ports: lockedText,
     logged: BOOK_42,
+  },
+  {
+    title: "tags, identifiers and a custom column",
+    tool: "calibre_update_book",
+    settings: WRITES_ON,
+    args: {
+      id: 42,
+      library: "My_Books",
+      tags: ["python"],
+      identifiers: { isbn: "9781492056356" },
+      custom_fields: { "#shelf": "Attic" },
+    },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "a write whose answer was lost, confirmed by re-read",
+    tool: "calibre_update_book",
+    settings: WRITES_ON,
+    args: { id: 42, library: "My_Books", rating: 5 },
+    server: () => {
+      const server = oneBookShelf();
+      server.failNext(
+        "setFields",
+        { code: "write_unconfirmed", retryable: false, url: fakeSettings.serverUrl },
+        { afterApplying: true },
+      );
+      return server;
+    },
+    logged: BOOK_42,
+  },
+  {
+    title: "no Library named while two are served",
+    tool: "calibre_update_book",
+    settings: WRITES_ON,
+    args: { id: 42, tags: ["python"] },
+    server: oneBookShelf,
+    logged: { bookIds: [42] },
+  },
+  {
+    title: "unknown id",
+    tool: "calibre_update_book",
+    settings: WRITES_ON,
+    args: { id: 9999, library: "My_Books", tags: ["python"] },
+    server: oneBookShelf,
+    logged: { ...MY, bookIds: [9999] },
   },
 ];

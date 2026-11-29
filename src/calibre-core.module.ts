@@ -1,7 +1,14 @@
 // Shared core (ADR-0019): the ports every Slice uses, bound to their adapters. Exports only DI
 // tokens, never a use-case or a tool, so a Slice module depends on ports and on nothing in another Slice.
-import { Injectable, Module, type BeforeApplicationShutdown } from "@nestjs/common";
-import { createContentServer } from "./adapters/content-server/content-server.js";
+import {
+  Global,
+  Injectable,
+  Module,
+  type BeforeApplicationShutdown,
+  type DynamicModule,
+  type Provider,
+} from "@nestjs/common";
+import { createContentServerPorts, type ContentServerPorts } from "./adapters/content-server/content-server-writes.js";
 import { createDataDir } from "./adapters/storage/data-dir.js";
 import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
 import { loadSettings } from "./adapters/runtime/env-settings.js";
@@ -17,7 +24,7 @@ import { createBookTextSource } from "./app/book-text.js";
 import { createLibraryResolver } from "./app/library-resolver.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
-import { CONTENT_SERVER } from "./app/ports/content-server.js";
+import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
@@ -39,58 +46,92 @@ class ConverterShutdown implements BeforeApplicationShutdown {
   }
 }
 
-/** The ports every Slice shares, bound to their adapters; exports DI tokens only (ADR-0019). */
-@Module({
-  providers: [
-    { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
-    { provide: SETTINGS, useFactory: () => loadSettings(process.env) },
-    { provide: DATA_DIR, useFactory: () => createDataDir(process.env) },
-    { provide: TEXT_CACHE, useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir }), inject: [DATA_DIR] },
-    ConverterShutdown,
-    {
-      provide: TEXT_EXTRACTOR,
-      useFactory: ({ signal }: ConverterShutdown) =>
-        createLocalTextExtractor({ converters: findConverters(process.env), signal }),
-      inject: [ConverterShutdown],
-    },
-    // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
-    provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
-      server: CONTENT_SERVER,
-      extractor: TEXT_EXTRACTOR,
-      reader: OUTLINE_SOURCE_READER,
-      cache: TEXT_CACHE,
-    }),
-    // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
-    provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER }),
-    // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
-    { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
-    {
-      provide: CONTENT_SERVER,
-      useFactory: (settings: Settings, log: ServerLog) => createContentServer(settings, log),
-      inject: [SETTINGS, SERVER_LOG],
-    },
-    { provide: STEMMER, useFactory: createSnowballStemmer },
-    { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
-    { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
-    // pdftohtml ships with poppler, beside pdftotext
-    {
-      provide: OUTLINE_SOURCE_READER,
-      useFactory: ({ signal }: ConverterShutdown) =>
-        createLocalOutlineSourceReader({ pdftohtml: findBinary(process.env, "pdftohtml"), signal }),
-      inject: [ConverterShutdown],
-    },
-  ],
-  exports: [
-    RUNTIME_INFO,
-    SETTINGS,
-    CONTENT_SERVER,
-    SERVER_LOG,
-    STEMMER,
-    NONCE_SOURCE,
-    DATA_DIR,
-    BOOK_TEXT_SOURCE,
-    LIBRARY_RESOLVER,
-    REGEX_SCANNER,
-  ],
-})
-export class CalibreCoreModule {}
+/** Both Content Server adapters over one transport; private to this module, not a port. */
+const CONTENT_SERVER_HTTP = Symbol("ContentServerHttp");
+
+/** The write port, bound only with the Write gate on: with it off no write code is built (ADR-0019). */
+const writeProviders = (settings: Settings): Provider[] =>
+  settings.writeEnabled
+    ? [
+        {
+          provide: CONTENT_SERVER_WRITES,
+          useFactory: (http: ContentServerPorts) => http.writes,
+          inject: [CONTENT_SERVER_HTTP],
+        },
+      ]
+    : [];
+
+/** Every port of the core, bound to its adapter for these settings. */
+const coreProviders = (settings: Settings): Provider[] => [
+  { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
+  // Read once, before the module graph is built: it decides whether the Write module joins (ADR-0009).
+  { provide: SETTINGS, useValue: settings },
+  { provide: DATA_DIR, useFactory: () => createDataDir(process.env) },
+  { provide: TEXT_CACHE, useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir }), inject: [DATA_DIR] },
+  ConverterShutdown,
+  {
+    provide: TEXT_EXTRACTOR,
+    useFactory: ({ signal }: ConverterShutdown) =>
+      createLocalTextExtractor({ converters: findConverters(process.env), signal }),
+    inject: [ConverterShutdown],
+  },
+  // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
+  provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
+    server: CONTENT_SERVER,
+    extractor: TEXT_EXTRACTOR,
+    reader: OUTLINE_SOURCE_READER,
+    cache: TEXT_CACHE,
+  }),
+  // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
+  provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER }),
+  // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
+  { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
+  // One transport for the read and the write port, so they share one login (ADR-0025).
+  {
+    provide: CONTENT_SERVER_HTTP,
+    useFactory: (log: ServerLog) => createContentServerPorts(settings, log),
+    inject: [SERVER_LOG],
+  },
+  { provide: CONTENT_SERVER, useFactory: (http: ContentServerPorts) => http.server, inject: [CONTENT_SERVER_HTTP] },
+  { provide: STEMMER, useFactory: createSnowballStemmer },
+  { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
+  { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
+  // pdftohtml ships with poppler, beside pdftotext
+  {
+    provide: OUTLINE_SOURCE_READER,
+    useFactory: ({ signal }: ConverterShutdown) =>
+      createLocalOutlineSourceReader({ pdftohtml: findBinary(process.env, "pdftohtml"), signal }),
+    inject: [ConverterShutdown],
+  },
+  ...writeProviders(settings),
+];
+
+/**
+ * The ports every Slice shares, bound to their adapters; exports DI tokens only (ADR-0019). Global,
+ * so the Slice modules inject its tokens without importing it: AppModule registers it once with the
+ * settings it read before choosing the Slices.
+ */
+@Global()
+@Module({})
+export class CalibreCoreModule {
+  /** The core for these settings; the environment's when none are given. */
+  static forRoot(settings: Settings = loadSettings(process.env)): DynamicModule {
+    return {
+      module: CalibreCoreModule,
+      providers: coreProviders(settings),
+      exports: [
+        RUNTIME_INFO,
+        SETTINGS,
+        CONTENT_SERVER,
+        SERVER_LOG,
+        STEMMER,
+        NONCE_SOURCE,
+        DATA_DIR,
+        BOOK_TEXT_SOURCE,
+        LIBRARY_RESOLVER,
+        REGEX_SCANNER,
+        ...(settings.writeEnabled ? [CONTENT_SERVER_WRITES] : []),
+      ],
+    };
+  }
+}

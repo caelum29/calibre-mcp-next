@@ -46,7 +46,7 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/app\//, "app"],
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
-  [/^src\/(?:app|calibre-core|read)\.module\.ts$/, "root"],
+  [/^src\/(?:app|calibre-core|read|write)\.module\.ts$/, "root"],
   // the binding helper of the Slice modules (ADR-0021): root, so app/ and tools/ never see a Nest provider
   [/^src\/provide-over-ports\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
