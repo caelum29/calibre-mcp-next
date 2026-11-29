@@ -62,10 +62,11 @@ export interface DigestSession {
 export function createDigestSession(challenge: Extract<Challenge, { scheme: "digest" }>): DigestSession {
   let uses = 0;
   return {
-    header(credentials, _method, uri) {
+    header(credentials, method, uri) {
       const { realm, nonce, qop, opaque } = challenge;
       const ha1 = md5(`${credentials.username}:${realm}:${credentials.password}`);
-      const ha2 = md5(`GET:${uri}`);
+      // Calibre computes HA2 from the request's own method (ADR-0025).
+      const ha2 = md5(`${method}:${uri}`);
       const fields = [
         `username="${credentials.username}"`,
         `realm="${realm}"`,
