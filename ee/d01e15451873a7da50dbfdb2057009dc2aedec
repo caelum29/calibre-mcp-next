@@ -1,0 +1,34 @@
+src/tools/pipeline/tool-call.interceptor.ts
+  s_5294624a71a8c3::t_d670c1ec875b61 63
+test/tools/pipeline/tool-call.interceptor.test.ts
+  s_5294624a71a8c3::t_d670c1ec875b61 219
+docs/adr/0011-full-index-build-runs-from-the-cli.md
+  s_5294624a71a8c3::t_d670c1ec875b61 10
+docs/adr/0003-confirm-destructive-writes-with-the-human.md
+  s_5294624a71a8c3::t_d670c1ec875b61 31
+docs/adr/0013-operating-guidance-has-one-owner-per-fact.md
+  s_5294624a71a8c3::t_d670c1ec875b61 28
+.claude/skills/nestjs-mcp/SKILL.md
+  s_5294624a71a8c3::t_dc1bb01a6c5469 76
+  s_5294624a71a8c3::t_0089b8611d6661 4,23,27,84,87-91,104-115,180
+docs/adr/0012-widgets-resolve-handles-not-caches.md
+  s_5294624a71a8c3::t_d670c1ec875b61 36,38
+docs/adr/0020-server-log-written-for-agents.md
+  s_5294624a71a8c3::t_d670c1ec875b61 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eed01e15451873a7da50dbfdb2057009dc2aedec",
+  "prompts": {},
+  "sessions": {
+    "s_5294624a71a8c3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a6f31d6b-78d0-40c7-a7ee-80d84c011423",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
