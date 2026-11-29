@@ -1,9 +1,12 @@
 import { defineConfig } from "vitest/config";
+import { testTimeouts } from "./scripts/lib/test-timeout.mjs";
 
 export default defineConfig({
   test: {
     include: ["test/**/*.test.ts"],
     environment: "node",
+    // Under load, CALIBRE_MCP_TEST_TIMEOUT_MS raises both timeouts; unset keeps Vitest's defaults (#212).
+    ...testTimeouts(process.env.CALIBRE_MCP_TEST_TIMEOUT_MS),
     // A temp Data directory for every test file: no test writes into the real home (#69).
     setupFiles: ["test/setup/temp-data-dir.ts"],
     coverage: {
