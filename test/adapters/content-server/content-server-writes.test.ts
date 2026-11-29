@@ -94,23 +94,23 @@ describe("set-fields over HTTP", () => {
 
   it("keeps the Fields and custom columns of the answer, as they are, and leaves out the rest", async () => {
     const body =
-      '{"3": {"series_index": 2, "format_sizes": {"EPUB": 1}, "#shelf": "Desk", "rating": "x", "uuid": "u"}}';
+      '{"3": {"series_index": 2, "format_sizes": {"EPUB": 1}, "#shelf": "Desk", "rating": "x", "uuid": "u", "publisher": "P", "pubdate": "2020-01-01T00:00:00+00:00"}}';
     const { writes } = await writesOver({ intercept: () => ({ status: 200, body }) });
     expect(await writes.setFields("test-library", 3, { series_index: 2 })).toEqual({
       ok: true,
-      value: { series_index: 2, "#shelf": "Desk", rating: "x" },
+      value: { series_index: 2, "#shelf": "Desk", rating: "x", publisher: "P", pubdate: "2020-01-01T00:00:00+00:00" },
     });
   });
 
   it("is bad_response for an answer that is not JSON, or not a 200", async () => {
     const notJson = await writesOver({ intercept: () => ({ status: 200, body: "<html>" }) });
-    const notOk = await writesOver({ intercept: () => ({ status: 404, body: "No book with id: 3" }) });
+    const notOk = await writesOver({ intercept: () => ({ status: 404, body: '{"3": {"title": "T"}}' }) });
     expect([
       await notJson.writes.setFields("test-library", 3, { title: "T" }),
       await notOk.writes.setFields("test-library", 3, { title: "T" }),
     ]).toMatchObject([
-      { ok: false, error: { code: "bad_response", status: 200 } },
-      { ok: false, error: { code: "bad_response", status: 404 } },
+      { ok: false, error: { code: "bad_response", retryable: false, status: 200 } },
+      { ok: false, error: { code: "bad_response", retryable: false, status: 404 } },
     ]);
   });
 });

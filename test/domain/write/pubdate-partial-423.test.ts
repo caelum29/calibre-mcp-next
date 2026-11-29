@@ -24,7 +24,10 @@ describe("#423 partial pubdate", () => {
   it.each(["2020-12", "2020-01"])("pins %s, a real month at either end", (value) => {
     expect(normalisePubdate(value)).toBe(`${value}-01`);
   });
-  it.each(["2020-13", "2020-00", "x2020", "2020x", "20201", "2020-05x", "May 2020"])("leaves %s as typed", (value) => {
-    expect(normalisePubdate(value)).toBe(value);
-  });
+  it.each(["2020-13", "2020-00", "x2020", "2020x", "20201", "2020-05x", "x2020-05", "May 2020"])(
+    "leaves %s as typed",
+    (value) => {
+      expect(normalisePubdate(value)).toBe(value);
+    },
+  );
 });

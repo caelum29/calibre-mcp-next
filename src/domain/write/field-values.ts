@@ -24,9 +24,10 @@ export type StoredFields = Readonly<Record<string, FieldValue>>;
 
 /**
  * Whether a re-read value is the value we asked for, allowing only for how Calibre stores it:
- * list strings split like calibredb does, tags/languages as case-insensitive sets (Calibre sorts
- * them and keeps the library's spelling), authors in order, a pubdate on the same day (it adds a
- * time and may shift by the timezone), and numeric strings for series_index/rating.
+ * surrounding spaces stripped, tags/languages as case-insensitive sets (Calibre sorts them and
+ * keeps the library's spelling), authors in order, and a pubdate on the same day (it adds a time
+ * and may shift by the timezone). Adapted from the Old server: set-fields takes JSON arrays and
+ * numbers, so the calibredb rules for a list given as one string and a number given as text are gone.
  */
 export function matchesIntended(field: string, after: FieldValue, intended: ChangeValue): boolean {
   const want = tidy(field, intended);
@@ -34,15 +35,13 @@ export function matchesIntended(field: string, after: FieldValue, intended: Chan
   if (sameFieldValue(got, want)) return true;
   if (field === "tags" || field === "languages") return sameNameSet(got, want);
   if (field === "authors") return sameNameList(got, want);
-  if (field === "pubdate") return sameDay(got, want);
-  if (field === "series_index" || field === "rating") return sameNumber(got, want);
-  return false;
+  return field === "pubdate" && sameDay(got, want);
 }
 
 // Calibre strips surrounding whitespace and splits an "A & B" author entry, so compare
 // both sides that way: a landed write must not read as unverified over a space (#380 review).
 function tidy(field: string, v: FieldValue): FieldValue {
-  if (typeof v === "string") return splitListString(field, v.trim());
+  if (typeof v === "string") return v.trim();
   if (!isList(v)) return v;
   return v.flatMap((x): FieldValue[] => {
     if (typeof x !== "string") return [x];
@@ -76,13 +75,6 @@ function sameDay(a: FieldValue, b: FieldValue): boolean {
   return Number.isFinite(da) && Number.isFinite(db) && Math.abs(da - db) <= DAY_MS;
 }
 
-const num = (v: FieldValue): number =>
-  typeof v === "number" || (typeof v === "string" && v.trim() !== "") ? Number(v) : Number.NaN;
-
-function sameNumber(a: FieldValue, b: FieldValue): boolean {
-  return Number.isFinite(num(a)) && num(a) === num(b);
-}
-
 // Calibre reads a cleared field back as absent, "", [] or {} depending on the field, so
 // clearing an already-empty field must not show up as a change (#202).
 function isEmptyValue(v: FieldValue): boolean {
@@ -108,21 +100,6 @@ export function sameFieldValue(a: FieldValue, b: FieldValue): boolean {
     return ka.length === Object.keys(b).length && ka.every((k) => k in b && sameFieldValue(a[k], b[k]));
   }
   return false;
-}
-
-/**
- * A string given for a list field is split by calibredb on its separator (authors ` & `,
- * tags/languages `,`), so the preview must count it as a list too.
- */
-function splitListString(field: string, v: FieldValue): FieldValue {
-  if (typeof v !== "string") return v;
-  const sep = field === "authors" ? " & " : field === "tags" || field === "languages" ? "," : undefined;
-  return sep
-    ? v
-        .split(sep)
-        .map((x) => x.trim())
-        .filter(Boolean)
-    : v;
 }
 
 /**

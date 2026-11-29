@@ -6,7 +6,7 @@ import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBook, type UpdateBookRequest } from "../../src/app/update-book.js";
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
-import { err } from "../../src/domain/kernel/result.js";
+import { err, ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 
@@ -44,6 +44,16 @@ class ReadOnceThenFail extends FakeContentServer {
   override book(libraryId: string, id: number) {
     this.#reads += 1;
     return this.#reads === 1 ? super.book(libraryId, id) : Promise.resolve(err(dropped));
+  }
+}
+
+/** A fake whose first Book read finds the Book and every later one finds none, as a delete in the GUI. */
+class ReadOnceThenGone extends FakeContentServer {
+  #reads = 0;
+
+  override book(libraryId: string, id: number) {
+    this.#reads += 1;
+    return this.#reads === 1 ? super.book(libraryId, id) : Promise.resolve(ok(undefined));
   }
 }
 
@@ -218,5 +228,34 @@ describe("updateBook", () => {
   it("names the Book by the title the write stored", async () => {
     const result = await update(shelf(), { fields: { title: "A Christmas Carol in Prose" } });
     expect(result.ok && result.value.title).toBe("A Christmas Carol in Prose");
+  });
+
+  it("keeps a write whose answer was lost unconfirmed when the Book is gone from the read", async () => {
+    const server = new ReadOnceThenGone({
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [book7()] },
+    });
+    server.failNext("setFields", dropped, { afterApplying: true });
+    const result = await update(server, { fields: { tags: ["Classic"] } });
+    expect(result).toEqual({ ok: false, error: { ...dropped, libraryId: "test-library" } });
+  });
+
+  it("keeps the title it read when the answer has none, and shows a Field left out of the answer as null", async () => {
+    const server = shelf(false, [aBook({ id: 7, title: "Before", publisher: "P" })]);
+    const writes = { setFields: () => Promise.resolve(ok({})) };
+    const result = await updateBook(
+      { ...over(server), writes },
+      { id: 7, library: testLibrary.id, fields: { publisher: "" } },
+    );
+    expect(result).toEqual({
+      ok: true,
+      value: {
+        libraryId: "test-library",
+        bookId: 7,
+        title: "Before",
+        changed: [{ field: "publisher", before: "P", after: null }],
+        confirmedByReRead: false,
+      },
+    });
   });
 });

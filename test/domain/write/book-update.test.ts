@@ -2,7 +2,13 @@
 // the Old server's changesSatisfied cases (test/domain/book-fields.test.ts at dfe9a8e): custom
 // columns are verifiable now, since /ajax/book carries them. And the text of an update.
 import { describe, expect, it } from "vitest";
-import { changesFor, changesHeld, formatBookUpdate, storedFieldsOf } from "../../../src/domain/write/book-update.js";
+import {
+  changesFor,
+  changesHeld,
+  describeInvalidInput,
+  formatBookUpdate,
+  storedFieldsOf,
+} from "../../../src/domain/write/book-update.js";
 import { aBook } from "../../fakes/builders.js";
 
 const stored = (over: Parameters<typeof aBook>[0] = {}) =>
@@ -60,6 +66,28 @@ describe("changesHeld", () => {
     expect(changesHeld(back, { authors: ["Mark Twain", "Jane Austen"] })).toBe(false);
   });
 
+  it("strips spaces around a value and drops empty list entries, as Calibre stores them", () => {
+    const back = stored({ title: "T", tags: ["Classic"] });
+    expect(changesHeld(back, { title: " T ", tags: [" Classic ", ""] })).toBe(true);
+  });
+
+  it("needs every tag asked for, and none missing from the read", () => {
+    expect(changesHeld(stored({ tags: ["Fiction"] }), { tags: ["Fiction", "Classic"] })).toBe(false);
+    expect(changesHeld(stored({ tags: [] }), { tags: ["Fiction"] })).toBe(false);
+  });
+
+  it("keeps a tag with an ampersand whole; only authors are split", () => {
+    expect(changesHeld(stored({ tags: ["Rock", "Roll"] }), { tags: ["Rock & Roll"] })).toBe(false);
+  });
+
+  it("needs as many authors as asked for", () => {
+    expect(changesHeld(stored({ authors: ["A"] }), { authors: ["A", "B"] })).toBe(false);
+  });
+
+  it("allows a day's shift for pubdate only", () => {
+    expect(changesHeld(stored({ title: "2020-05-11" }), { title: "2020-05-10" })).toBe(false);
+  });
+
   it("takes a rating and a series index as numbers", () => {
     const back = stored({ rating: 4, series: { name: "S", index: 2 } });
     expect(changesHeld(back, { rating: 4, series_index: 2, series: "S" })).toBe(true);
@@ -85,6 +113,21 @@ describe("changesFor", () => {
 describe("formatBookUpdate", () => {
   const update = { libraryId: "L", bookId: 3, title: "T\nU", confirmedByReRead: false };
 
+  it("names every changed Field, one line each", () => {
+    const changed = [
+      { field: "tags", before: [], after: ["a"] },
+      { field: "rating", before: 0, after: 4 },
+    ];
+    expect(formatBookUpdate({ ...update, changed })).toBe(
+      ["Updated Book 3 in Library L: T U. Changed: tags, rating.", '- tags: [] → ["a"]', "- rating: 0 → 4"].join("\n"),
+    );
+  });
+
+  it("shows a value of exactly the longest length whole", () => {
+    const text = formatBookUpdate({ ...update, changed: [{ field: "title", before: "a".repeat(118), after: "b" }] });
+    expect(text.split("\n")[1]).toBe(`- title: "${"a".repeat(118)}" → "b"`);
+  });
+
   it("says no Field changed when the diff is empty", () => {
     expect(formatBookUpdate({ ...update, changed: [] })).toBe(
       "Updated Book 3 in Library L: T U. No Field changed: each already held the value asked for.",
@@ -100,5 +143,19 @@ describe("formatBookUpdate", () => {
     const text = formatBookUpdate({ ...update, changed: [], confirmedByReRead: true });
     expect(text).toContain("Confirmed by re-read");
     expect(text).toContain("Do not send it again.");
+  });
+});
+
+describe("describeInvalidInput", () => {
+  it("names the unknown custom columns and the ones the Book has", () => {
+    const error = {
+      code: "invalid_input",
+      reason: "unknown_custom_field",
+      unknown: ["#a", "#b"],
+      known: ["#shelf", "#read"],
+    } as const;
+    expect(describeInvalidInput({ ...error, unknown: [...error.unknown], known: [...error.known] })).toBe(
+      "The Book has no custom column #a, #b that this tool can set (long-text columns are left out). Its custom columns: #shelf, #read. Check the names with calibre_get_book.",
+    );
   });
 });

@@ -67,6 +67,16 @@ describe("calibre_update_book", () => {
   it("is listed after the Read tools, with honest write annotations, when the Write gate is on", async () => {
     const { tools } = await (await connect(shelf(), true)).listTools();
     expect(tools.at(-1)?.name).toBe("calibre_update_book");
+    expect(Object.keys(tools.at(-1)?.outputSchema?.properties ?? {})).toEqual([
+      "libraryId",
+      "bookId",
+      "title",
+      "changed",
+      "confirmedByReRead",
+    ]);
+    expect(tools.at(-1)?.outputSchema).toMatchObject({
+      properties: { changed: { items: { properties: { field: {}, before: {}, after: {} } } } },
+    });
     expect(tools.at(-1)?.annotations).toEqual({
       readOnlyHint: false,
       destructiveHint: true,
@@ -114,5 +124,15 @@ describe("calibre_update_book", () => {
     expect(textOf(result)).toBe(
       "[invalid_input] The Book has no custom column #genre that this tool can set (long-text columns are left out). Its custom columns: none. Check the names with calibre_get_book.",
     );
+  });
+
+  it("rejects an empty title before the use-case runs", async () => {
+    const client = await connect(shelf(), true);
+    const result = await client.callTool({
+      name: "calibre_update_book",
+      arguments: { id: 7, library: "test-library", title: "" },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^Input validation error: .*title/);
   });
 });
