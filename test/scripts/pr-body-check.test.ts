@@ -50,6 +50,25 @@ describe("checkPrBody", () => {
     },
   );
 
+  it.each(["Nothing is not done here. Closes #5", "Is it done? Not yet!\nCloses #5", "It does not leak.\n\nCloses #5"])(
+    "passes a negation that ends its sentence before the keyword: %j",
+    (body) => {
+      expect(checkPrBody(body)).toEqual({ ok: true });
+    },
+  );
+
+  it("fails only the negated reference when a later keyword follows it", () => {
+    failsOn("This does not close #5 closes #6", "#5");
+  });
+
+  it("passes a word that only ends like a negation", () => {
+    expect(checkPrBody("Tie the knot, closes #5")).toEqual({ ok: true });
+  });
+
+  it.each(["Part of: #31. Closes #31", "Part\nof #31. Closes #31"])("fails %j on #31", (body) => {
+    failsOn(body, "#31");
+  });
+
   it("passes a word that only starts like a negation", () => {
     expect(checkPrBody("Notably, this closes #5")).toEqual({ ok: true });
   });
