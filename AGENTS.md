@@ -76,7 +76,9 @@ Write, Semantic search), use-cases before tools. A change that contradicts an AD
 typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
 raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` lines the branch changes,
 ending with the survivors on them; `pnpm mutate --mutate <file>` for another file) ·
-`pnpm frozen:check` (the branch kept its RED test lines) · `pnpm dev`.
+`pnpm frozen:check` (the branch kept its RED test lines) · `pnpm red <test files>` (they fail on
+the merge-base's `src/`, run in a throwaway worktree; `--repeat <n>` probes a flake there,
+`--count` prints the base's test totals) · `pnpm dev`.
 
 ## Process
 
