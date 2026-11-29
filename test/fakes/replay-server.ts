@@ -70,7 +70,7 @@ function receivedBodyHash(contentType: string | undefined, body: Buffer): string
     try {
       return bodyHash({ json: JSON.parse(body.toString("utf8")) });
     } catch {
-      return bodyHash({ bytes: body });
+      // not JSON after all: hashed as bytes below
     }
   }
   return bodyHash({ bytes: body });

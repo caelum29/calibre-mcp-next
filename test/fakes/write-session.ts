@@ -49,6 +49,6 @@ export async function withWriteSession<T>(
       await server.stop();
     }
   } finally {
-    await rm(dir, { recursive: true, force: true });
+    await rm(dir, { recursive: true });
   }
 }

@@ -52,7 +52,7 @@ export interface RequestKey {
 /** Hex sha-256 of a body: of its canonical JSON (keys sorted), or of its bytes. */
 export function bodyHash(body: RequestBody | StoredRequestBody): string {
   if ("sha256" in body) return body.sha256;
-  const bytes = "bytes" in body ? body.bytes : Buffer.from(canonicalJson(body.json), "utf8");
+  const bytes = "bytes" in body ? body.bytes : Buffer.from(canonicalJson(body.json));
   return createHash("sha256").update(bytes).digest("hex");
 }
 
@@ -72,8 +72,8 @@ export function recordingName(target: string, request?: RequestKey): string {
     .replaceAll(/[^A-Za-z0-9]+/g, "-")
     .replaceAll(/^-+|-+$/g, "")
     .slice(0, 80);
-  // a GET without a body keeps the name it had before writes were recorded
-  if (!request || (request.method === "GET" && request.bodyHash === undefined)) return `${slug}-${shortHash(target)}`;
+  // a GET (never sent with a body) keeps the name it had before writes were recorded
+  if (!request || request.method === "GET") return `${slug}-${shortHash(target)}`;
   const { method, bodyHash: hash = "" } = request;
   return `${method.toLowerCase()}-${slug}-${shortHash(`${method} ${target} ${hash}`)}`;
 }

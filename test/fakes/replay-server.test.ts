@@ -34,6 +34,10 @@ const ADD_BOOK = "/cdb/add-book/1/n/a.txt/test-library";
 // sha-256 of the literal text in the comment, from `shasum -a 256`
 const SHA_OF_PROBE = "bdb1ce08c77186b74f1f2261797fcf3c2c0fa95b4fd9230ff89632e722d31164"; // {"changes":{"tags":["probe"]}}
 const SHA_OF_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"; // abc
+const SHA_OF_B1_A2 = "a1d46c3cdb4e5795c8d637f80daeb578ebb1a9a65dc1ed5f11f51794c3c89f3a"; // {"b":1,"a":2}
+const SHA_OF_BROKEN = "e7c88b76d4a69327d3a28463d819031a22489cc3b71c1eb67576132bc0aa4fa4"; // {"broken
+const RAW_JSON_FILE = "/cdb/add-book/2/n/b.json/test-library";
+const BROKEN = "/cdb/set-fields/4/test-library";
 
 const written: Recording[] = [
   {
@@ -59,6 +63,23 @@ const written: Recording[] = [
     status: 200,
     headers: { "content-type": "application/json" },
     json: { book_id: 16 },
+  },
+  {
+    method: "POST",
+    target: RAW_JSON_FILE,
+    request: { sha256: SHA_OF_B1_A2 },
+    status: 200,
+    headers: { "content-type": "application/json" },
+    json: { book_id: 17 },
+  },
+  {
+    method: "POST",
+    target: BROKEN,
+    request: { sha256: SHA_OF_BROKEN },
+    status: 400,
+    headers: { "content-type": "text/plain" },
+    encoding: "utf8",
+    body: "not JSON",
   },
 ];
 
@@ -109,6 +130,40 @@ describe("replaying a write", () => {
       body: "abc",
     });
     expect(await response.json()).toEqual({ book_id: 16 });
+  });
+
+  it("hashes the bytes of a body sent without a JSON content type, even when they parse as JSON", async () => {
+    const body = new TextEncoder().encode('{"b":1,"a":2}');
+    const response = await fetch(`${server.url}${RAW_JSON_FILE}`, { method: "POST", body });
+    expect(await response.json()).toEqual({ book_id: 17 });
+  });
+
+  it("hashes the bytes of an octet-stream body that parses as JSON", async () => {
+    const response = await fetch(`${server.url}${RAW_JSON_FILE}`, {
+      method: "POST",
+      headers: { "content-type": "application/octet-stream" },
+      body: '{"b":1,"a":2}',
+    });
+    expect(await response.json()).toEqual({ book_id: 17 });
+  });
+
+  it("hashes a JSON body that does not parse by its bytes", async () => {
+    const response = await postJson(`${server.url}${BROKEN}`, '{"broken');
+    expect(response.status).toBe(400);
+  });
+
+  it("reads a JSON content type with a charset", async () => {
+    const response = await fetch(`${server.url}${SET_FIELDS}`, {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=UTF-8" },
+      body: '{ "changes": { "tags": ["probe"] } }',
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("answers a request with no recording as plain text", async () => {
+    const response = await fetch(`${server.url}/ajax/nothing-here`);
+    expect(response.headers.get("content-type")).toBe("text/plain");
   });
 
   it("records the method and body hash of each request", async () => {

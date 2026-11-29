@@ -155,6 +155,26 @@ describe("the request a recording answers", () => {
     expect(bodyHash({ json: { id: 3, changes: { tags: ["probe"], title: "t" } } })).toBe(bodyHash({ json: nested }));
   });
 
+  it("hashes a JSON body that holds null", () => {
+    expect(bodyHash({ json: { b: null, a: [null] } })).toBe(bodyHash({ json: { a: [null], b: null } }));
+  });
+
+  it("names a POST without a body apart from a GET of its target", () => {
+    const target = "/cdb/cmd/list/0";
+    expect(recordingName(target, { method: "POST" })).toMatch(/^post-cdb-cmd-list-0-[0-9a-f]{8}$/);
+  });
+
+  it("leaves the method out of a GET recording even when it is named", () => {
+    const recording = toRecording({
+      method: "GET",
+      target: "/x",
+      status: 200,
+      headers: { "content-type": "text/plain" },
+      body: new TextEncoder().encode("ok"),
+    });
+    expect(Object.keys(recording)).toEqual(["target", "status", "headers", "encoding", "body"]);
+  });
+
   it("keeps the order of array items in a JSON body", () => {
     expect(bodyHash({ json: { tags: ["a", "b"] } })).not.toBe(bodyHash({ json: { tags: ["b", "a"] } }));
   });
