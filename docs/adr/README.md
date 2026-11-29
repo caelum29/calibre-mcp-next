@@ -43,3 +43,4 @@ names in an ADR are pointers, not the decision: fix them in place when the code 
 | [0025](0025-content-server-writes-own-port-sent-once.md)                             | Content Server writes have their own port over one transport, and are sent once         | accepted |
 | [0026](0026-writes-name-their-library-when-more-than-one-is-served.md)               | Writes name their Library when more than one is served                                  | accepted |
 | [0027](0027-an-unconfirmed-write-is-checked-by-one-read.md)                          | A use-case checks an Unconfirmed write with one read before it reports it               | accepted |
+| [0030](0030-mutation-runs-are-fresh-on-the-changed-lines.md)                         | Mutation runs are fresh, on the lines a branch changes                                  | accepted |
