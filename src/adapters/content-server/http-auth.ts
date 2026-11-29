@@ -55,14 +55,14 @@ export function basicHeader({ username, password }: Credentials): string {
 
 /** A Digest session: counts how often one server nonce was used, since Digest requires a rising `nc`. */
 export interface DigestSession {
-  /** `Authorization` header value for a GET of `uri` (path plus query). */
-  header(credentials: Credentials, uri: string): string;
+  /** `Authorization` header value for a request of `method` to `uri` (path plus query). */
+  header(credentials: Credentials, method: string, uri: string): string;
 }
 
 export function createDigestSession(challenge: Extract<Challenge, { scheme: "digest" }>): DigestSession {
   let uses = 0;
   return {
-    header(credentials, uri) {
+    header(credentials, _method, uri) {
       const { realm, nonce, qop, opaque } = challenge;
       const ha1 = md5(`${credentials.username}:${realm}:${credentials.password}`);
       const ha2 = md5(`GET:${uri}`);

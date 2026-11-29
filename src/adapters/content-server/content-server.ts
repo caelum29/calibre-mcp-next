@@ -91,7 +91,7 @@ export function createContentServer(
   const authHeader = (target: string): string | undefined => {
     if (!credentials) return undefined;
     if (scheme === "basic") return basicHeader(credentials);
-    return scheme === "digest" ? digest?.header(credentials, target) : undefined;
+    return scheme === "digest" ? digest?.header(credentials, "GET", target) : undefined;
   };
 
   /** One HTTP round trip; connection problems and timeouts become failed Results. */
