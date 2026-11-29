@@ -111,6 +111,10 @@ of Settle 4 are recorded: `WRITE_TARGETS` in `test/fakes/record-targets.ts`, che
   `WWW-Authenticate: Digest realm="calibre", nonce="…", algorithm="MD5", qop="auth"`; a wrong
   digest password gets 401 again. This confirms ADR-0025: `auto` is digest over plain HTTP, for
   writes as for reads.
+- **`--auth-mode basic`**: the same POST with basic credentials is answered 200; without
+  credentials it gets 401 with `WWW-Authenticate: Basic realm="calibre", charset="UTF-8"`, and a
+  client that offers only digest gets that Basic challenge again (401). A write accepts exactly
+  the one scheme the server challenges with, so the transport's login from the challenge holds.
 - **Read-only user** (digest): 403 `The user reader does not have permission to make changes`, for
   `set-fields` and for `/cdb/cmd/trash`.
 - **Anonymous from localhost**: with `--enable-local-write` and no auth, every write below is
@@ -118,7 +122,8 @@ of Settle 4 are recorded: `WRITE_TARGETS` in `test/fakes/record-targets.ts`, che
 
 ### 2. `add-book` upload limit
 
-- Under the default limit (500 MB) a 56 MB PDF (Book 13) was added in 0.7 s and a 200 MB file in
+- Under the default limit (500 MB) a 56 MB PDF (Book 13, standing in for the ~50 MB one) was added
+  in 0.7 s, and a 200 MB file of zero bytes named `.pdf` (no real PDF that large is at hand) in
   3.4 s with curl, 3.2 s with Node `fetch`.
 - The option is `--max-request-body-size`, in MB, a float. A body of exactly the limit is
   accepted; one byte more gets **413** `The entity sent with the request exceeds the maximum
@@ -153,6 +158,9 @@ PENDING: Artem's run in the GUI.
   `saved_searches` and `trash` (version 0), refuse with the same 403 and text: Calibre checks write
   access before it reads the module version or the arguments. `list` (a read-only module) answers
   without write access, and an exception inside a module comes back as 200 `{"err", "tb"}`, not as
-  an HTTP error.
+  an HTTP error. Recorded: the anonymous 403 for `set-fields` and for `saved_searches`. The
+  read-only user's 403 and the 401 on a write are not, because the recorder never logs in, so no
+  recording can hold a credential; both have the shape of the recorded 403 and of the 401
+  challenges recorded for reads.
 - **`Server: calibre 9.19.0`** is on every 200 answer, and missing from Calibre's plain 401, 403 and
   413 answers.
