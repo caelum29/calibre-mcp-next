@@ -5,7 +5,8 @@ const REFERENCE = String.raw`((?:[\w.-]+\/[\w.-]+)?#\d+)`;
 // GitHub's closing keywords, then an optional colon, then an issue reference
 const CLOSING = new RegExp(String.raw`\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b(?::\s*|\s+)${REFERENCE}`, "gi");
 const PART_OF = new RegExp(String.raw`\bpart of\s+${REFERENCE}`, "gi");
-const NEGATION = /^(?:not|never|.*n['’]t)$/;
+// a word ending in one: "not", "cannot", "never", "won't", "isn’t"
+const NEGATION = /(?:not|never|n['’]t)$/;
 // a negation further back than this belongs to another clause: "doesn't fix #12, but closes #13"
 const WINDOW = 3;
 

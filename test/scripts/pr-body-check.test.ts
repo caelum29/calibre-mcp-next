@@ -43,6 +43,17 @@ describe("checkPrBody", () => {
     expect(checkPrBody("Not that this one fixes #5, it does.")).toEqual({ ok: true });
   });
 
+  it.each(["It won't really ever fix #5", "This *not* closes #5", "It cannot close #5"])(
+    "fails a negation at the window's edge, in markdown emphasis, or inside a word: %j",
+    (body) => {
+      failsOn(body, "#5");
+    },
+  );
+
+  it("passes a word that only starts like a negation", () => {
+    expect(checkPrBody("Notably, this closes #5")).toEqual({ ok: true });
+  });
+
   it("fails `Part of #N` with a closing keyword for the same #N", () => {
     failsOn("Part of #31.\n\nFixes #31", "#31");
   });
