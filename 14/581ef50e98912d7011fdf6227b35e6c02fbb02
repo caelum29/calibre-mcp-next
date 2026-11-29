@@ -1,0 +1,19 @@
+src/adapters/content-server/http/transport.ts
+  s_e87311325baa7d::t_dff84d8c597145 180,182,192-193,201
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "14581ef50e98912d7011fdf6227b35e6c02fbb02",
+  "prompts": {},
+  "sessions": {
+    "s_e87311325baa7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf23a9f6-c643-42b2-a498-db728074fa68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
