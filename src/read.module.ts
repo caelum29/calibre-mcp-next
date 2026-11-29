@@ -18,8 +18,10 @@ import { createGetStatus, GET_STATUS } from "./app/status.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { toolProviders } from "./tools/pipeline/registry.js";
 
-// No import of CalibreCoreModule: AppModule registers it once, global, with the settings (ADR-0009).
-/** The Read Slice: each Read use-case bound over its ports (ADR-0021), and the tools that inject them. */
+/**
+ * The Read Slice: each Read use-case bound over its ports (ADR-0021), and the tools that inject
+ * them. It imports no CalibreCoreModule: AppModule registers that once, global, with the settings.
+ */
 @Module({
   providers: [
     provideOverPorts(GET_STATUS, createGetStatus, {

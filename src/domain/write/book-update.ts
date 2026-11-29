@@ -42,14 +42,16 @@ export interface FieldEdits {
 }
 
 /** Why the call's Field edits cannot be written: it sets none, or a custom column the Book lacks. */
-export interface InvalidInput {
-  code: "invalid_input";
-  reason: "no_fields" | "unknown_custom_field";
-  /** The custom column keys the call named that the Book does not have. */
-  unknown: string[];
-  /** The custom column keys the Book has that a call may set. */
-  known: string[];
-}
+export type InvalidInput =
+  | { code: "invalid_input"; reason: "no_fields" }
+  | {
+      code: "invalid_input";
+      reason: "unknown_custom_field";
+      /** The custom column keys the call named that the Book does not have. */
+      unknown: string[];
+      /** The custom column keys the Book has that a call may set. */
+      known: string[];
+    };
 
 /** One Field the write changed: its value before and after, as stored. A type: it is structuredContent. */
 export type FieldDiff = {
@@ -70,7 +72,7 @@ export type BookUpdate = {
 };
 
 /** The built-in Fields a call may set, in the order a diff lists them. */
-const BUILT_IN = [
+export const BUILT_IN_FIELDS = [
   "title",
   "authors",
   "tags",
@@ -90,7 +92,7 @@ const settableColumns = (book: Book): string[] =>
 /** The set-fields changes a call's edits become on `book`, or why they cannot be written. */
 export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, InvalidInput> {
   const changes: Record<string, ChangeValue> = {};
-  for (const field of BUILT_IN) {
+  for (const field of BUILT_IN_FIELDS) {
     const value = edits[field];
     if (value !== undefined) changes[field] = value;
   }
@@ -100,7 +102,7 @@ export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, 
   const unknown = custom.map(([key]) => key).filter((key) => !known.includes(key));
   if (unknown.length > 0) return err({ code: "invalid_input", reason: "unknown_custom_field", unknown, known });
   for (const [key, value] of custom) changes[key] = value;
-  if (Object.keys(changes).length === 0) return err({ code: "invalid_input", reason: "no_fields", unknown, known });
+  if (Object.keys(changes).length === 0) return err({ code: "invalid_input", reason: "no_fields" });
   // set-fields replaces the whole map, so the Book's other schemes are written back with it (#563)
   return ok(mergeIdentifierChanges(book, changes));
 }

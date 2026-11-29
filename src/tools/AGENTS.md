@@ -37,6 +37,6 @@ providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or
 1. List its class in `toolProviders` (`pipeline/registry.ts`), or a Write tool in
    `writeToolProviders`, which only the Write module lists. `tools/list` order is that order,
    identical on every connection.
-2. Add its calls to `test/catalog/scenarios.ts` (a Write tool's with `writeEnabled` settings). `test/catalog/` checks every listed tool:
-   catalog lint, channel parity, read-only hints against `WRITE_PORTS`, string-form arguments, one
-   fast-check property.
+2. Add its calls to `test/catalog/scenarios.ts` (a Write tool's with `writeEnabled` settings).
+   `test/catalog/` checks every listed tool: catalog lint, channel parity, read-only hints against
+   `WRITE_PORTS`, string-form arguments, one fast-check property.

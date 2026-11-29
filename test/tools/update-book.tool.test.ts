@@ -135,4 +135,14 @@ describe("calibre_update_book", () => {
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^Input validation error: .*title/);
   });
+
+  it("rejects identifiers that are not a map of scheme to value as invalid arguments, not an internal error (#421)", async () => {
+    const client = await connect(shelf(), true);
+    const result = await client.callTool({
+      name: "calibre_update_book",
+      arguments: { id: 7, library: "test-library", identifiers: ["isbn:9780132350884"] },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^Input validation error: .*identifiers/);
+  });
 });

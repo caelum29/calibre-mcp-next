@@ -19,12 +19,14 @@ import type { FieldChanges, StoredFields } from "../domain/write/field-values.js
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
+/** The ports updateBook reads and writes through. */
 export interface UpdateBookPorts {
   server: ContentServer;
   writes: ContentServerWrites;
   libraries: LibraryResolver;
 }
 
+/** One call: the Book, its Library, and the Fields to set. */
 export interface UpdateBookRequest {
   /** Numeric book id. */
   id: number;
@@ -33,12 +35,14 @@ export interface UpdateBookRequest {
   fields: FieldEdits;
 }
 
+/** Every way an update can fail; after the Library is resolved, a failure names it (#138). */
 export type UpdateBookError =
   | ContentServerError
   | LibraryNotFound
   | InvalidInput
   | InLibrary<ContentServerError | BookNotFound | InvalidInput>;
 
+/** Set the Fields `request` names on one Book, sending one write, and report what changed. */
 export async function updateBook(
   ports: UpdateBookPorts,
   request: UpdateBookRequest,
@@ -60,7 +64,7 @@ async function updateIn(
   if (!before.value) return err({ code: "book_not_found", id: String(id), libraryId });
   const changes = changesFor(before.value, fields);
   if (!changes.ok) return changes;
-  const after = await written(ports, { libraryId, bookId: id, changes: changes.value });
+  const after = await fieldsAfterWrite(ports, { libraryId, bookId: id, changes: changes.value });
   if (!after.ok) return after;
   const title = after.value.fields["title"];
   return ok({
@@ -72,7 +76,8 @@ async function updateIn(
   });
 }
 
-interface Write {
+/** One set-fields write: which Book, and the changes it sends. */
+interface SetFieldsCall {
   libraryId: string;
   bookId: number;
   changes: FieldChanges;
@@ -82,9 +87,9 @@ interface Write {
  * The Book's Fields after the write: its answer, or one read when no answer came. The write is
  * sent once; the read is not a retry (ADR-0027).
  */
-async function written(
+async function fieldsAfterWrite(
   ports: UpdateBookPorts,
-  { libraryId, bookId, changes }: Write,
+  { libraryId, bookId, changes }: SetFieldsCall,
 ): Promise<Result<{ fields: StoredFields; confirmedByReRead: boolean }, ContentServerError>> {
   const sent = await ports.writes.setFields(libraryId, bookId, changes);
   if (sent.ok) return ok({ fields: sent.value, confirmedByReRead: false });

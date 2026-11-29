@@ -1,22 +1,11 @@
-// Reads the Book set-fields answers with (Calibre's book_as_json, unlike /ajax/book) into its
-// Fields by name: a custom column is a flat `#key`, a rating is twice its stars, an unset date is
-// "None" (or the year-101 sentinel), and a Field Calibre has no value for is left out.
+// Reads set-fields' answer (Calibre's book_as_json, not /ajax/book's shape) into Fields by name:
+// a flat `#key` per custom column, a rating twice its stars, an unset date "None" or year 101.
 import type { JsonObject } from "../../domain/kernel/json.js";
+import { BUILT_IN_FIELDS } from "../../domain/write/book-update.js";
 import type { FieldValue, StoredFields } from "../../domain/write/field-values.js";
 
-/** The built-in Fields a write sets, as book_as_json names them. */
-const FIELDS = new Set([
-  "title",
-  "authors",
-  "tags",
-  "series",
-  "series_index",
-  "rating",
-  "publisher",
-  "pubdate",
-  "languages",
-  "identifiers",
-]);
+// What a write can set, so the answer reads back exactly those Fields.
+const FIELDS: ReadonlySet<string> = new Set(BUILT_IN_FIELDS);
 
 const isUnsetDate = (value: FieldValue): boolean =>
   typeof value === "string" && (value === "None" || value.startsWith("0101-01-01"));

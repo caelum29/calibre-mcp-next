@@ -11,7 +11,7 @@ import { CoercedInt, CoercedNumber, jsonArray, jsonRecord } from "./kit/coerce.j
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
-const names = (what: string) => jsonArray(z.string().min(1)).optional().describe(what);
+const nameList = (what: string) => jsonArray(z.string().min(1)).optional().describe(what);
 
 const updateBookInput = z.object({
   id: CoercedInt().describe("The Book's id, as calibre_find_books or calibre_get_book gives it (42)."),
@@ -22,8 +22,8 @@ const updateBookInput = z.object({
       "Library ID (or display name) from calibre_list_libraries. Required when the Content Server serves more than one Library.",
     ),
   title: z.string().min(1).optional().describe("New title."),
-  authors: names("All authors, in order; replaces the list."),
-  tags: names("All tags; replaces the list, so include the ones to keep."),
+  authors: nameList("All authors, in order; replaces the list."),
+  tags: nameList("All tags; replaces the list, so include the ones to keep."),
   series: z.string().optional().describe('Series name; "" removes the Book from its series.'),
   series_index: CoercedNumber().optional().describe("Position in the series (1, 2.5)."),
   rating: CoercedNumber()
@@ -37,7 +37,7 @@ const updateBookInput = z.object({
     .describe(
       'Publication date, 2020-05-17; a bare year (2020) or year-month (2020-05) means its first day. "" clears it.',
     ),
-  languages: names("All languages, as names or ISO codes (eng, ukr); replaces the list."),
+  languages: nameList("All languages, as names or ISO codes (eng, ukr); replaces the list."),
   identifiers: jsonRecord(z.string().min(1).nullable())
     .optional()
     .describe(

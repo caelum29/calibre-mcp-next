@@ -17,24 +17,21 @@ function fromJsonString<S extends z.ZodType>(schema: S) {
   }, schema);
 }
 
+/** A numeric string as its number; anything else, `""` included, is left for the schema to judge. */
+const fromNumericString = (value: unknown) => {
+  if (typeof value !== "string" || value.trim() === "") return value;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : value;
+};
+
 /**
  * Integer that may arrive as a numeric string (`"42"` → 42). Only a numeric string is converted:
  * `z.coerce.number()` alone would read `""`, `null` and `true` as 0 or 1 without a word.
  */
-export const CoercedInt = (): z.ZodType<number> =>
-  z.preprocess((value) => {
-    if (typeof value !== "string" || value.trim() === "") return value;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : value;
-  }, z.number().int());
+export const CoercedInt = (): z.ZodType<number> => z.preprocess(fromNumericString, z.number().int());
 
-/** Number that may arrive as a numeric string (`"4.5"` → 4.5); only a numeric string is converted. */
-export const CoercedNumber = (): z.ZodType<number> =>
-  z.preprocess((value) => {
-    if (typeof value !== "string" || value.trim() === "") return value;
-    const n = Number(value);
-    return Number.isFinite(n) ? n : value;
-  }, z.number());
+/** Number that may arrive as a numeric string (`"4.5"` → 4.5), converted as {@link CoercedInt} is. */
+export const CoercedNumber = (): z.ZodType<number> => z.preprocess(fromNumericString, z.number());
 
 /** Array that may arrive as a JSON string (`'["a","b"]'` → `["a", "b"]`). */
 export function jsonArray<T extends z.ZodType>(item: T) {
