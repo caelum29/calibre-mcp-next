@@ -8,6 +8,14 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
 - **The main seam is the use-case** in `src/app/`, driven with the in-memory port fakes from
   `fakes/` through its public interface; no `vi.mock` of our own modules
   ([ADR-0014](../docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)).
+- **A RED commit** (`test(<scope>): failing test for #<n>`,
+  [ADR-0014](../docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)) is the failing tests
+  plus the smallest `src/` change that lets lint and typecheck pass: a typed stub that throws
+  `not implemented` for each new export or method the tests call, or the new signature of an
+  existing function with its old body. A stub defined inside a factory function captures one of
+  its closure variables (name it in the error message); a stub that captures nothing fails
+  `unicorn/consistent-function-scoping`. Behaviour waits for the GREEN commit, so only the tests
+  fail. The pre-commit hook formats the staged files, so the commit needs no formatter run first.
 - **Content Server adapter tests replay recorded responses** from the Test library, committed
   under `fixtures/content-server/`
   ([ADR-0015](../docs/adr/0015-content-server-tests-replay-recorded-responses.md)).
