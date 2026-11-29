@@ -49,6 +49,10 @@ export interface RequestKey {
   bodyHash?: string | undefined;
 }
 
+/** True for a GET, which a recording names by leaving its method out. */
+export const isGet = (method: string | undefined): method is "GET" | undefined =>
+  method === undefined || method === "GET";
+
 /** Hex sha-256 of a body: of its canonical JSON (keys sorted), or of its bytes. */
 export function bodyHash(body: RequestBody | StoredRequestBody): string {
   if ("sha256" in body) return body.sha256;
@@ -73,7 +77,7 @@ export function recordingName(target: string, request?: RequestKey): string {
     .replaceAll(/^-+|-+$/g, "")
     .slice(0, 80);
   // a GET (never sent with a body) keeps the name it had before writes were recorded
-  if (!request || request.method === "GET") return `${slug}-${shortHash(target)}`;
+  if (!request || isGet(request.method)) return `${slug}-${shortHash(target)}`;
   const { method, bodyHash: hash = "" } = request;
   return `${method.toLowerCase()}-${slug}-${shortHash(`${method} ${target} ${hash}`)}`;
 }
@@ -124,7 +128,7 @@ export function toRecording(raw: {
 
 /** The method, target and stored body of a recording, in that order; a GET leaves out the method. */
 function requestPart(method: string | undefined, target: string, body: RequestBody | undefined): RecordedRequest {
-  const part: RecordedRequest = method === undefined || method === "GET" ? { target } : { method, target };
+  const part: RecordedRequest = isGet(method) ? { target } : { method, target };
   if (body) part.request = "json" in body ? { json: body.json } : { sha256: bodyHash(body) };
   return part;
 }

@@ -6,10 +6,13 @@ import { cp, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { LIBRARY } from "./record-targets.js";
 
+// loopback only: Calibre allows local writes without a login only to local clients
+const HOST = "127.0.0.1";
+
 /** Starts a Content Server; the recorder's runs calibre-server, tests pass a fake. */
 export interface ServerSpawner {
-  /** Resolves once the server answers on its port; rejects when it cannot start. */
-  start(args: readonly string[]): Promise<RunningServer>;
+  /** Resolves once the server answers at `base`; rejects when it cannot start. */
+  start(args: readonly string[], base: string): Promise<RunningServer>;
 }
 
 /** A Content Server the session started. */
@@ -41,10 +44,11 @@ export async function withWriteSession<T>(
     // Calibre takes the Library ID from the directory name: the copy keeps `test-library`.
     const library = join(dir, LIBRARY);
     await cp(source, library, { recursive: true });
-    const args = ["--port", String(port), "--listen-on", "127.0.0.1", "--enable-local-write", library];
-    const server = await spawner.start(args);
+    const args = ["--port", String(port), "--listen-on", HOST, "--enable-local-write", library];
+    const base = `http://${HOST}:${port}`;
+    const server = await spawner.start(args, base);
     try {
-      return await record(`http://127.0.0.1:${port}`);
+      return await record(base);
     } finally {
       await server.stop();
     }

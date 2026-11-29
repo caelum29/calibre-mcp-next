@@ -34,6 +34,7 @@ import { type RunningServer, type ServerSpawner, withWriteSession } from "../tes
 const OUT_DIR = join(import.meta.dirname, "..", "test", "fixtures", "content-server");
 const TEST_LIBRARY = join(import.meta.dirname, "..", "assets", "test-library");
 const START_TIMEOUT_MS = 60_000;
+const STOP_TIMEOUT_MS = 10_000;
 
 function fail(message: string): never {
   process.stderr.write(`record-fixtures: ${message}\n`);
@@ -59,9 +60,12 @@ async function assertTestLibrary(base: string): Promise<void> {
   }
 }
 
+/** Sends one write target and builds its recording, named by method, target and body hash. */
 async function fetchWriteRecording(base: string, write: WriteTarget) {
   const { method, target, body } = write;
+  // a redirect is recorded as Calibre sent it, like the reads
   const init: RequestInit = { method, redirect: "manual" };
+  // the replay server hashes a body as JSON only under this content type, as the transport sends it
   if (body && "json" in body) {
     init.headers = { "content-type": "application/json" };
     init.body = JSON.stringify(body.json);
@@ -96,18 +100,30 @@ async function waitUntilServing(base: string, exited: Promise<unknown>): Promise
   throw new Error(gone ? "the Content Server exited before it served" : "the Content Server did not answer in time");
 }
 
+/** True when something already answers at `base`. */
+const answers = (base: string): Promise<boolean> =>
+  fetch(new URL("/ajax/library-info", base)).then(
+    () => true,
+    () => false,
+  );
+
 /** Starts `command` with the session's arguments; stopping it waits for the process to exit. */
-function calibreServer(command: string, port: number): ServerSpawner {
+function calibreServer(command: string): ServerSpawner {
   return {
-    async start(args): Promise<RunningServer> {
+    async start(args, base): Promise<RunningServer> {
+      // a server already on the port would take the writes and pass the readiness poll
+      if (await answers(base)) throw new Error(`${base} already answers: stop that server or set RECORD_WRITE_PORT`);
       const child = spawn(command, args, { stdio: ["ignore", "inherit", "inherit"] });
       const exited = once(child, "exit");
       const stop = async () => {
         if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
+        // a server that ignores SIGTERM must not keep the copy from being deleted
+        const killer = setTimeout(() => child.kill("SIGKILL"), STOP_TIMEOUT_MS);
         await exited.catch(() => undefined);
+        clearTimeout(killer);
       };
       try {
-        await waitUntilServing(`http://127.0.0.1:${port}`, exited);
+        await waitUntilServing(base, exited);
       } catch (error) {
         await stop();
         throw error;
@@ -117,11 +133,14 @@ function calibreServer(command: string, port: number): ServerSpawner {
   };
 }
 
-/** Records the write targets in their fixed order, each on the same fresh copy of the Test library. */
+/**
+ * Records the write targets in their fixed order on one fresh copy of the Test library. Runs after
+ * the reads, which the fixture directory was emptied for: if it fails, `git restore` the fixtures.
+ */
 async function recordWrites(): Promise<void> {
   if (WRITE_TARGETS.length === 0) return;
   const port = Number(process.env["RECORD_WRITE_PORT"] ?? "8096");
-  const spawner = calibreServer(process.env["RECORD_CALIBRE_SERVER"] ?? "calibre-server", port);
+  const spawner = calibreServer(process.env["RECORD_CALIBRE_SERVER"] ?? "calibre-server");
   await withWriteSession({ source: TEST_LIBRARY, tmpRoot: tmpdir(), port, spawner }, async (base) => {
     await assertTestLibrary(base);
     for (const write of WRITE_TARGETS) {

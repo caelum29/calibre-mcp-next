@@ -2,7 +2,7 @@
 // the test that holds test/fixtures/content-server/ to it: reads, login challenges and, on a copy
 // of the Library, writes (ADR-0025). A target is added here in any session; recording it needs the
 // Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
-import { bodyHash, recordingName, type RequestBody } from "./recording.js";
+import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
 
 export const LIBRARY = "test-library";
 /** Book ids in the Test library after setup; see assets/README in docs/test-library.md. */
@@ -139,7 +139,7 @@ function expectedRecordings(targets: RecordTargets): ExpectedRecording[] {
 function label(recording: RecordTarget): string {
   const { target, tag, method } = recording;
   if (tag) return `${tag} challenge target ${target}`;
-  if (method === undefined || method === "GET") return `target ${target}`;
+  if (isGet(method)) return `target ${target}`;
   const hash = hashOf(recording);
   return `write target ${method} ${target}${hash ? ` (body sha-256 ${hash.slice(0, 12)})` : ""}`;
 }
