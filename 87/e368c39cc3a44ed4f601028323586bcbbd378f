@@ -1,0 +1,21 @@
+scripts/lib/red.mjs
+  s_e45085ef7c8582::t_e6f661b9fe2499 60-61,63-66
+scripts/red.mjs
+  s_e45085ef7c8582::t_450a167db56745 5,26,30,40-41,50-52,72,74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "87e368c39cc3a44ed4f601028323586bcbbd378f",
+  "prompts": {},
+  "sessions": {
+    "s_e45085ef7c8582": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "17d346ca-723d-466f-acc7-ce0f62ad9222",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
