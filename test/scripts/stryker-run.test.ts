@@ -1,7 +1,8 @@
 // `pnpm mutate` ends with the survivors section on every path, and says which tests broke a dry run
 // (#168, retro 7 and 8): agents grep'd the clear-text log for `--mutate` runs and re-ran failed dry runs.
+// On a loaded machine it raises the test and dry-run timeouts itself, and names a timed-out dry run (#212).
 import { describe, expect, it } from "vitest";
-import { failedTests, recheckArgs, strykerArgs } from "../../scripts/lib/stryker-run.mjs";
+import { dryRunReport, failedTests, loadAware, recheckArgs, strykerArgs } from "../../scripts/lib/stryker-run.mjs";
 
 const REPORTING = ["--reporters", "clear-text,progress,json", "--fileLogLevel", "error"];
 
@@ -140,5 +141,102 @@ describe("failedTests edge cases (#168 mutants)", () => {
 
   it("reads no name from tab-indented lines when the log has no failed-tests block at all", () => {
     expect(failedTests(`\tstray line\n${record("Unexpected error occurred while running Stryker")}`)).toEqual([]);
+  });
+});
+
+describe("loadAware (#212)", () => {
+  it("raises the test timeout and the dry-run timeout when the load per core is above 1, and says so", () => {
+    expect(loadAware({ load: 84.13, cpus: 10, env: {}, argv: ["--concurrency", "2"] })).toEqual({
+      env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "60000" },
+      args: ["--dryRunTimeoutMinutes", "30"],
+      line: "mutate: load 84.1 on 10 cores, running with a 60 s test timeout and a 30 min dry run\n",
+    });
+  });
+
+  it("changes nothing at or below one runnable process per core", () => {
+    expect(loadAware({ load: 10, cpus: 10, env: {}, argv: [] })).toBeNull();
+    expect(loadAware({ load: 3.2, cpus: 10, env: {}, argv: [] })).toBeNull();
+  });
+
+  it("keeps a test timeout the caller exported, and adds only the dry-run timeout", () => {
+    expect(loadAware({ load: 20, cpus: 10, env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "120000" }, argv: [] })).toEqual({
+      env: {},
+      args: ["--dryRunTimeoutMinutes", "30"],
+      line: "mutate: load 20.0 on 10 cores, running with a 30 min dry run\n",
+    });
+  });
+
+  it("keeps a --dryRunTimeoutMinutes the caller passed, in both forms, and adds only the test timeout", () => {
+    const expected = {
+      env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "60000" },
+      args: [],
+      line: "mutate: load 12.5 on 4 cores, running with a 60 s test timeout\n",
+    };
+    expect(loadAware({ load: 12.5, cpus: 4, env: {}, argv: ["--dryRunTimeoutMinutes", "5"] })).toEqual(expected);
+    expect(loadAware({ load: 12.5, cpus: 4, env: {}, argv: ["--dryRunTimeoutMinutes=5"] })).toEqual(expected);
+  });
+
+  it("adds nothing when the caller set both", () => {
+    expect(
+      loadAware({
+        load: 50,
+        cpus: 10,
+        env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "1000" },
+        argv: ["--dryRunTimeoutMinutes", "5"],
+      }),
+    ).toBeNull();
+  });
+});
+
+const TIMEOUT_HINT =
+  "likely machine load; re-run with CALIBRE_MCP_TEST_TIMEOUT_MS=60000 and --dryRunTimeoutMinutes 30 " +
+  "(pnpm mutate sets both itself when the load per core is above 1)";
+
+describe("dryRunReport (#212)", () => {
+  it("names a dry run that timed out, from the log, with the variable and the flag", () => {
+    expect(dryRunReport(record("Initial test run timed out!"), "Error: stack\n    at x")).toBe(
+      `mutate: the dry run timed out, no mutant ran: ${TIMEOUT_HINT}\n`,
+    );
+  });
+
+  it("names a dry run that timed out, from stderr when the log has no record of it", () => {
+    expect(dryRunReport("", "ERROR DryRunExecutor Initial test run timed out!\n")).toBe(
+      `mutate: the dry run timed out, no mutant ran: ${TIMEOUT_HINT}\n`,
+    );
+  });
+
+  it("names the failed tests, with the hint when one failed on Vitest's test timeout", () => {
+    expect(dryRunReport(FAILED_DRY_RUN, "")).toBe(
+      "mutate: the dry run failed, no mutant ran; failed test(s): " +
+        "test/e2e/stdio.test.ts > stdio > answers tools/list; " +
+        `test/hooks/after-edit.test.ts > after-edit > formats the file; a test timed out: ${TIMEOUT_HINT}\n`,
+    );
+  });
+
+  it("names the failed tests without the hint when none timed out", () => {
+    const log = [
+      record("One or more tests failed in the initial test run:"),
+      "\ttest/a.test.ts > a",
+      "\t\tAssertionError: expected 1 to be 2",
+      record("There were failed tests in the initial test run."),
+    ].join("\n");
+    expect(dryRunReport(log, "")).toBe(
+      "mutate: the dry run failed, no mutant ran; failed test(s): test/a.test.ts > a\n",
+    );
+  });
+
+  it("looks for Vitest's timeout only in the failed-tests block", () => {
+    const log = [
+      record("Test timed out in 5000ms elsewhere"),
+      record("One or more tests failed in the initial test run:"),
+      "\ttest/a.test.ts > a",
+    ].join("\n");
+    expect(dryRunReport(log, "")).toBe(
+      "mutate: the dry run failed, no mutant ran; failed test(s): test/a.test.ts > a\n",
+    );
+  });
+
+  it("has nothing to say for another failure, so Stryker's stderr is shown", () => {
+    expect(dryRunReport(record("Unexpected error occurred while running Stryker"), "Error: boom")).toBeNull();
   });
 });

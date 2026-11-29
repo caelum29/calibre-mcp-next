@@ -74,3 +74,13 @@ export function failedTests(log) {
     .map((line) => NAME.exec(line)?.[1])
     .filter((name) => name !== undefined);
 }
+
+/** On a loaded machine, the env and args that raise the test and dry-run timeouts, and the line saying so; else null. */
+export function loadAware({ load, cpus, env, argv }) {
+  throw new Error(`not implemented: load ${load} on ${cpus}, ${Object.keys(env).length} env, ${argv.length} args`);
+}
+
+/** The line that explains a failed dry run instead of Stryker's stack: a timeout, the failed tests, or null. */
+export function dryRunReport(log, stderr) {
+  throw new Error(`not implemented: ${log.length}, ${stderr.length}`);
+}
