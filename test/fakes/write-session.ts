@@ -1,6 +1,10 @@
 // The recorder's write session (ADR-0025): `pnpm record:fixtures` records writes from a Content
 // Server it starts itself on a fresh copy of the Test library, so every run starts from the same
 // Library and a write can never reach the Test library itself or a personal Library.
+import { existsSync } from "node:fs";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { LIBRARY } from "./record-targets.js";
 
 /** Starts a Content Server; the recorder's runs calibre-server, tests pass a fake. */
 export interface ServerSpawner {
@@ -24,6 +28,27 @@ export interface WriteSessionOptions {
 }
 
 /** Run `record` against a Content Server with local writes on a fresh copy of the Test library. */
-export function withWriteSession<T>(_options: WriteSessionOptions, _record: (base: string) => Promise<T>): Promise<T> {
-  throw new Error("not implemented");
+export async function withWriteSession<T>(
+  options: WriteSessionOptions,
+  record: (base: string) => Promise<T>,
+): Promise<T> {
+  const { source, tmpRoot, port, spawner } = options;
+  if (!existsSync(join(source, "metadata.db"))) {
+    throw new Error(`${source} has no metadata.db, so it is no Calibre library: refusing to record writes from it.`);
+  }
+  const dir = await mkdtemp(join(tmpRoot, "calibre-mcp-record-"));
+  try {
+    // Calibre takes the Library ID from the directory name: the copy keeps `test-library`.
+    const library = join(dir, LIBRARY);
+    await cp(source, library, { recursive: true });
+    const args = ["--port", String(port), "--listen-on", "127.0.0.1", "--enable-local-write", library];
+    const server = await spawner.start(args);
+    try {
+      return await record(`http://127.0.0.1:${port}`);
+    } finally {
+      await server.stop();
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 }
