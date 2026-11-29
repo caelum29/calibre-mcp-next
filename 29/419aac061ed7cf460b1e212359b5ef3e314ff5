@@ -1,0 +1,19 @@
+src/adapters/content-server/http/clock.ts
+  s_e87311325baa7d::t_5d056649baf376 6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "29419aac061ed7cf460b1e212359b5ef3e314ff5",
+  "prompts": {},
+  "sessions": {
+    "s_e87311325baa7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bf23a9f6-c643-42b2-a498-db728074fa68",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
