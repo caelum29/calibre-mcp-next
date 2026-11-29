@@ -1,7 +1,7 @@
 ---
 name: nestjs-mcp
 description: How @nestjs/mcp behaves at the version this repo pins - @Tool options, Zod input and output schemas, McpContext, what a returned value becomes, wiring a tool into a Slice module, testing it through the MCP client, and the module's known limits. Use when adding or changing an MCP tool or its test, touching McpModule config, or when a tool result or tools/list entry looks wrong.
-compatibility: Verified against @nestjs/mcp 0.0.4 and @modelcontextprotocol/server 2.4.0 (2026-11-26).
+compatibility: Verified against @nestjs/mcp 0.0.5 and @modelcontextprotocol/server 2.4.0 (2026-11-29).
 ---
 
 # @nestjs/mcp in calibre-mcp-next
@@ -20,11 +20,11 @@ Repo rules this skill builds on, owned elsewhere: AGENTS.md "Invariants", ADR-00
 
 ## `@Tool` options
 
-Source: `interfaces/primitive-options.interface.d.ts`, `services/mcp-server.factory.js`.
+Source: `interfaces/primitive-options.interface.d.ts`, `services/mcp-server.factory.js`; name checks in `utils/names.util.js` and `services/mcp-registry.service.js`.
 
 | Option | Here |
 |---|---|
-| `name` | Required by convention (`calibre_<verb>_<noun>`); the default would be the method name. 1-128 chars of `A-Z a-z 0-9 _ - .`; a duplicate name fails at startup. |
+| `name` | Required by convention (`calibre_<verb>_<noun>`); the default would be the method name. 1-128 chars of `A-Z a-z 0-9 _ - .`, starting and ending with a letter, digit or `_`; an invalid or duplicate name fails at startup. |
 | `title` | Always set (ADR-0008). |
 | `description` | First sentence in the user's words, ~1,000 chars (ADR-0008). |
 | `inputSchema` | Omit for a no-argument tool. |
@@ -73,7 +73,7 @@ What this repo uses from `ctx`:
 
 Source: `utils/results.util.js`, `utils/errors.util.js`.
 
-Return a `ToolResult` from `src/tools/kit/result.ts`. With an `outputSchema`, the module passes a returned result through as it is only when it has `structuredContent` or `isError: true`:
+Return a `ToolResult` from `src/tools/kit/result.ts`. With an `outputSchema`, the module passes a returned result through as it is only when it has `structuredContent` or `isError: true`, and a non-empty `content` (or only a result's keys):
 
 | Handler returns | Client gets |
 |---|---|
@@ -81,9 +81,14 @@ Return a `ToolResult` from `src/tools/kit/result.ts`. With an `outputSchema`, th
 | `fencedToolOk(this.nonces, { text, data, fenceData, facts })` (`src/tools/kit/fenced-result.ts`) | What `toolOk` gives, with one fresh Untrusted fence: `text(fence)` writes the text block, `fenceData(data, wrap)` wraps every Book-text field of `structuredContent` |
 | `toolError(code, message)` | `[code] message`, `isError: true` |
 | `{ content }` with neither `structuredContent` nor `isError` | The whole object treated as data: `Output validation error: Invalid structured content ...`, `isError: true` |
+| An empty `content: []` beside a key a `CallToolResult` does not have (`{ name, content: [] }`) | Treated as data, with or without an `outputSchema` (0.0.5); a result's keys are `content`, `structuredContent`, `isError`, `resultType`, `_meta` |
 | Any other value | Its JSON as text and as `structuredContent`: the model gets raw JSON, so avoid it |
 
-A thrown error becomes an `isError` result: an `HttpException` keeps its message, anything else reads `Internal server error`. Here the global `InternalErrorFilter` catches it first and returns `[internal] <tool> failed unexpectedly ...`. Expected failures are `Result` values turned into `toolError` (ADR-0016); a throw is a bug.
+`ToolResult` from the kit always has a non-empty `content` and only result keys, so it is passed through; keep it that way rather than adding keys to a result (out-of-band facts ride in a `WeakMap`, `src/tools/kit/result.ts`).
+
+A thrown error becomes an `isError` result: an `HttpException` or a `ProtocolError` keeps its message, anything else reads `Internal server error`. Here the global `InternalErrorFilter` catches it first and returns `[internal] <tool> failed unexpectedly ...`. Expected failures are `Result` values turned into `toolError` (ADR-0016); a throw is a bug. An exception filter may return an Observable; the module resolves it (0.0.5).
+
+Resources and prompts (none here yet): a resource method's value passes through only when it is a valid `ReadResourceResult` with a non-empty `contents` or only result keys; otherwise it is the resource's data, as JSON. Bytes are any `ArrayBuffer` or view (`Uint8Array`, `Buffer`, `DataView`), sent as a base64 blob.
 
 Text parity (ADR-0010): `formatX(report)` in `src/domain/` writes every fact the model acts on; the tool test checks each one is in the text.
 
@@ -95,6 +100,18 @@ Source: `services/mcp-registry.service.js`; `src/calibre-core.module.ts`, `src/r
 - Tool providers are singletons. A request-scoped or transient provider, or one that depends on one, throws at startup.
 - `CalibreCoreModule` provides ports and exports only their tokens. `ReadModule` imports it and lists `toolProviders`. `WriteModule` (it arrives with the Write slice) is imported by `AppModule` only when writes are enabled, so its tools are absent from `tools/list` with the gate off (ADR-0009). `ReadModule` and `WriteModule` never import each other (ADR-0019).
 - A Slice module provides its tools and their use-cases; a use-case is bound there, never in a tool file (next section).
+
+### The `filter` option (not used here)
+
+Source: `interfaces/mcp-module-options.interface.d.ts`, `interfaces/mcp-serving.interface.d.ts`, `services/mcp-server.factory.js` (`select`, `subset`).
+
+`McpModule.forRoot({ filter: (primitives, serving) => ({ tools: primitives.tools.filter(...) }) })` picks the primitives one server instance registers. A primitive left out is neither listed nor callable there: a call gets the SDK's unknown-tool error before any guard runs.
+
+- It runs once per server instance: over stdio, once per connection, and once more when the connection opens with a `server/discover` probe whose instance is discarded, so it may run twice on one connection with a different `serving.era`.
+- `serving` over stdio is only `{ era, transport: "stdio" }`: no client name, no capabilities, nothing from `initialize`.
+- It returns subsets of the entries it was given (a made-up entry, a non-array or no object throws, and the connection fails); a kind it leaves out keeps all of that kind. A kind left empty is not advertised: `tools/list` then answers "Method not found", not an empty list.
+
+We do not use it for the Write gate: `WriteModule` is registered only when writes are on (ADR-0009), so its tools never reach the registry. Nor for Toolsets (#178): the tool list is fixed for the process, identical on every connection. A change that wants per-connection visibility needs its own ADR first.
 
 ## A tool's use-case and its ports
 
@@ -160,6 +177,6 @@ expect(result.structuredContent).toMatchObject({ writeGate: "off" });
 
 - **Client capabilities have no shortcut on `McpContext`.** On a modern request they are in the envelope: `ctx.server.mcpReq.envelope?.["io.modelcontextprotocol/clientCapabilities"]` (typed `{}`; cast it). On a legacy connection the envelope is empty and the `initialize` capabilities sit on the SDK `Server`, which the module does not expose, so they are unknown. Code that branches on `elicitation` (ADR-0003) handles "unknown".
 - **Elicitation** is `inputRequired()` and `acceptedContent()` from `@modelcontextprotocol/server`, with answers in `ctx.server.mcpReq.inputResponses` (untrusted, unvalidated). `src/` may not import the SDK (architecture test), so the first ticket that needs it decides the seam.
-- **No hook for MCP extensions** (Tasks, Skills over MCP, MCP Apps): `McpModuleOptions` has no extensions or capabilities field, and the factory builds each `McpServer` privately. Upstream request: https://github.com/nestjs/mcp/issues/47. Leave the module's private fields alone; a feature that needs an extension waits for that issue or gets its own ADR.
+- **No hook for MCP extensions** (Tasks, Skills over MCP, MCP Apps): `McpModuleOptions` has no extensions or capabilities field in 0.0.5 either (`filter` only picks primitives), and the factory builds each `McpServer` privately. Upstream request: https://github.com/nestjs/mcp/issues/47. Leave the module's private fields alone; a feature that needs an extension waits for that issue or gets its own ADR.
 - **No sessions:** `sessionId` is always `undefined` (AGENTS.md "No sessions").
 - `ctx.server.mcpReq.log` is deprecated in 2026-07-28; log with Nest's `Logger`, which `src/adapters/log/jsonl-log.ts` writes to stderr.

@@ -25,7 +25,7 @@ one home:
 Claude Code loads skills served over MCP only on 2026-07-28 stdio connections, and nothing was found for
 Claude Desktop chat or Cowork
 ([claude-code-mastery-v3 `research/mcp-skills-over-mcp.md`](https://github.com/caelum29/claude-code-mastery-v3/blob/main/research/mcp-skills-over-mcp.md)).
-`@nestjs/mcp` 0.0.4 has no hook to attach a skill catalog. So:
+`@nestjs/mcp` 0.0.5 has no hook to attach a skill catalog. So:
 
 - The skill is published as an account skill; at 1.0 it replaces the Old server's 22 KB skill.
 - The server serves the same skill over MCP once `@nestjs/mcp` offers a supported hook (issue #11),

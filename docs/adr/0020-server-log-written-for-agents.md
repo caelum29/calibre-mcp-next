@@ -53,7 +53,7 @@ calibre-mcp built this already (`src/logging.ts`, `src/call-log.ts`; its issues 
 ## The four changes
 
 1. **Seam.** A global `APP_INTERCEPTOR` replaces the Old server's `withCallLog` wrapper: it opens
-   the call context and writes the `tool call` line. `@nestjs/mcp` 0.0.4 builds every handler
+   the call context and writes the `tool call` line. `@nestjs/mcp` 0.0.5 builds every handler
    through `ExternalContextCreator` with interceptors enabled, the path that already runs
    `InternalErrorFilter`. The filter wraps the interceptor chain, so the interceptor sees a throw as
    an error notification, logs it with its duration and rethrows for the filter to answer.

@@ -7,7 +7,7 @@ date: 2026-11-25
 
 Building the Index for a whole Library takes from minutes to hours. A tool call that long outlives client
 timeouts, and a stdio server dies with the client that started it. The MCP Tasks extension is meant for
-long work, but `@nestjs/mcp` 0.0.4 gives no way to register its handlers (issue #10; findings in
+long work, but `@nestjs/mcp` 0.0.5 gives no way to register its handlers (issue #10; findings in
 [claude-code-mastery-v3 `research/mcp-tasks-extension.md`](https://github.com/caelum29/claude-code-mastery-v3/blob/main/research/mcp-tasks-extension.md)).
 So:
 

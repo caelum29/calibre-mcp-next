@@ -60,7 +60,7 @@ export class ToolCallInterceptor implements NestInterceptor<ToolResult, ToolResu
 
 type CallContext = Pick<ToolCallRecord, "rpcId" | "traceId" | "parentSpanId" | "client" | "args">;
 
-// What @nestjs/mcp 0.0.4 exposes: the JSON-RPC id and `_meta` on both eras, the client's name only
+// What @nestjs/mcp 0.0.5 exposes: the JSON-RPC id and `_meta` on both eras, the client's name only
 // in the 2026-07-28 envelope (the legacy `initialize` clientInfo is not reachable from a call).
 function callContext(ctx: McpContext): CallContext {
   const req = ctx.server.mcpReq;
