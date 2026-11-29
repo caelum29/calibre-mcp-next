@@ -1,0 +1,36 @@
+test/app/failure-library-id.test.ts
+  s_78756422c83433::t_42bf6fa97d8a12 175
+test/app/library-resolver.test.ts
+  s_78756422c83433::t_d34eeafbd0261a 1-112
+  s_78756422c83433::t_a18d7293032f52 113-115
+test/app/find-books.test.ts
+  s_78756422c83433::t_42bf6fa97d8a12 99
+src/app/ports/library-resolver.ts
+  s_78756422c83433::t_029b4859e52bcc 1-25
+test/domain/library/library-choice.test.ts
+  s_78756422c83433::t_42bf6fa97d8a12 24,31-33,39-40,43,46-47
+  s_78756422c83433::t_02ac1e0db84774 41-42
+  s_78756422c83433::t_b5163e0b7d74c2 44-45
+  s_78756422c83433::t_38e2e9856ca727 48-49
+src/app/library-resolver.ts
+  s_78756422c83433::t_029b4859e52bcc 1-19
+src/domain/library/library-choice.ts
+  s_78756422c83433::t_029b4859e52bcc 6-13,16,29-47
+  s_78756422c83433::t_e4bbe4ff3f7377 48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "91e90a0a846e837f399b2886d744dcfd74a75c05",
+  "prompts": {},
+  "sessions": {
+    "s_78756422c83433": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c744499f-9124-476f-ad81-f87ab63209d3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
