@@ -1,6 +1,7 @@
 # The PR title becomes the squash-merge commit subject, which release-please will read to pick the
 # next version and write the changelog (docs/adr/0006-next-becomes-calibre-mcp-1-0.md), so it must
-# be a Conventional Commit.
+# be a Conventional Commit. The same job checks the body: GitHub closes #N on any closing keyword in
+# it, negated or not (#213), and the job is a required check, so its name stays.
 name: PR title
 
 on:
@@ -13,7 +14,7 @@ permissions:
 jobs:
   conventional-title:
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
       - name: Check the PR title is a Conventional Commit
         env:
@@ -30,3 +31,12 @@ jobs:
             }
             console.log(`ok: ${title}`);
           '
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # the body reaches the script as an environment variable, never as an expression in it
+      - name: Check no closing keyword in the PR body closes an issue it says it leaves open
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/pr-body-check.mjs

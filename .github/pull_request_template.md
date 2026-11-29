@@ -1,6 +1,6 @@
 ## Summary
 
-<!-- What changes and why, in GLOSSARY.md terms. Link the issue: Closes #N. -->
+<!-- What changes and why, in GLOSSARY.md terms. Link the issue: Closes #N; a partial PR writes `Refs #N`. -->
 
 ## Decisions
 
