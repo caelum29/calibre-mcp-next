@@ -1,7 +1,7 @@
 // What `pnpm record:fixtures` records from the Test library (ADR-0015), shared by the recorder and
 // the test that holds test/fixtures/content-server/ to it. A target is added here in any session;
 // recording it needs the Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
-import { recordingName } from "./recording.js";
+import { recordingName, type RequestBody } from "./recording.js";
 
 export const LIBRARY = "test-library";
 /** Book ids in the Test library after setup; see assets/README in docs/test-library.md. */
@@ -62,11 +62,27 @@ export const PENDING_RECORDINGS: readonly PendingRecording[] = [
   { target: FORMAT_FILE, issue: "#20" },
 ];
 
+/** A write the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025). */
+export interface WriteTarget {
+  method: string;
+  target: string;
+  body?: RequestBody;
+}
+
+/** The writes the recorder records, in this order. Empty until #31 records them on the Mac. */
+export const WRITE_TARGETS: readonly WriteTarget[] = [];
+
 /** The targets to check and the tags each challenge target is recorded under. */
 export interface RecordTargets {
   open: readonly string[];
   challenge: readonly string[];
   tags: readonly string[];
+  write?: readonly WriteTarget[];
+}
+
+/** File name (without extension) the recorder writes for a write target. */
+export function writeRecordingName(_write: WriteTarget): string {
+  throw new Error("not implemented");
 }
 
 /** One recording the recorder makes: a target, tagged with its login scheme for a challenge probe. */
