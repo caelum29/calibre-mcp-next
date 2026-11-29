@@ -1,0 +1,36 @@
+src/adapters/content-server/http-auth.ts
+  s_59622a26ec6b7e::t_0d39d6fbb76d2c 58-59,65,68-69
+src/adapters/content-server/http/transport.ts
+  s_59622a26ec6b7e::t_0d39d6fbb76d2c 1-184
+test/adapters/content-server/http/transport.test.ts
+  s_59622a26ec6b7e::t_0d39d6fbb76d2c 1-5,7-13,32-175
+  s_59622a26ec6b7e::t_25e42f6cd52bc0 6,14-31
+src/adapters/content-server/content-server.ts
+  s_59622a26ec6b7e::t_0d39d6fbb76d2c 1-5,16-23,49-50,54-56,65,115
+test/fakes/replay-server.ts
+  s_59622a26ec6b7e::t_0d39d6fbb76d2c 23-24,35-37,114-124,127-129,147,155,166,181
+  s_59622a26ec6b7e::t_915fe3be8013f6 72,76,160-162,176-177
+test/fakes/replay-server.test.ts
+  s_59622a26ec6b7e::t_a1ee94fd34176b 184
+  s_59622a26ec6b7e::t_49227612453b43 187-194,197
+  s_59622a26ec6b7e::t_0d39d6fbb76d2c 5,185-186,195-196,198-219
+  s_59622a26ec6b7e::t_5d21be581d86ef 220
+test/adapters/content-server/http-auth.test.ts
+  s_59622a26ec6b7e::t_0d39d6fbb76d2c 3,53-54,62-71,75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4cb2751279d6e2783675de406e3999e1d24f54c2",
+  "prompts": {},
+  "sessions": {
+    "s_59622a26ec6b7e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "53b73fbe-fa50-4539-bef4-a3c355a68cdb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
