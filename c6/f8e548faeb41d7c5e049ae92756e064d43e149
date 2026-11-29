@@ -1,0 +1,22 @@
+test/scripts/pr-body-check.test.ts
+  s_c2dec8ab54878f::t_1ee5f2dcb3e144 60-71
+  s_c2dec8ab54878f::t_11294c717a598f 53-59
+scripts/lib/pr-body-check.mjs
+  s_c2dec8ab54878f::t_1ee5f2dcb3e144 7-8,11-12,14,21,36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c6f8e548faeb41d7c5e049ae92756e064d43e149",
+  "prompts": {},
+  "sessions": {
+    "s_c2dec8ab54878f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7fcc8ead-98e2-4f3f-9eb3-14eb6bb69ad6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
