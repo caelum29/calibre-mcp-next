@@ -240,3 +240,10 @@ describe("dryRunReport (#212)", () => {
     expect(dryRunReport(record("Unexpected error occurred while running Stryker"), "Error: boom")).toBeNull();
   });
 });
+
+describe("loadAware edge cases (review of #212)", () => {
+  it("treats a machine that reports no CPU as idle", () => {
+    expect(loadAware({ load: 0, cpus: 0, env: {}, argv: [] })).toBeNull();
+    expect(loadAware({ load: 3, cpus: 0, env: {}, argv: [] })?.args).toEqual(["--dryRunTimeoutMinutes", "30"]);
+  });
+});

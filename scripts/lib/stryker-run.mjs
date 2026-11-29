@@ -84,13 +84,15 @@ export function failedTests(log) {
 const LOADED_TEST_TIMEOUT_MS = 60_000;
 const LOADED_DRY_RUN_MINUTES = 30;
 const DRY_RUN_FLAG = "--dryRunTimeoutMinutes";
+// above one runnable process per core, the 5 s Vitest default times converter and e2e tests out
+const MAX_LOAD_PER_CORE = 1;
 
 /** On a loaded machine, the env and args that raise the test and dry-run timeouts, and the line saying so; else null. */
 export function loadAware({ load, cpus, env, argv }) {
-  // above one runnable process per core, the 5 s Vitest default times converter and e2e tests out
-  if (load / cpus <= 1) return null;
+  // negated so that no CPU count (NaN) reads as an idle machine, not a loaded one
+  if (!(load / cpus > MAX_LOAD_PER_CORE)) return null;
   const added = { env: {}, args: [], parts: [] };
-  // the caller's own value wins
+  // a value the caller set already fits this machine, or was chosen on purpose
   if (env[TEST_TIMEOUT_ENV] === undefined) {
     added.env[TEST_TIMEOUT_ENV] = String(LOADED_TEST_TIMEOUT_MS);
     added.parts.push(`a ${LOADED_TEST_TIMEOUT_MS / 1000} s test timeout`);
@@ -108,7 +110,7 @@ const DRY_RUN_TIMED_OUT = "Initial test run timed out";
 const TEST_TIMED_OUT = "Test timed out in";
 const TIMEOUT_HINT =
   `likely machine load; re-run with ${TEST_TIMEOUT_ENV}=${LOADED_TEST_TIMEOUT_MS} and ` +
-  `${DRY_RUN_FLAG} ${LOADED_DRY_RUN_MINUTES} (pnpm mutate sets both itself when the load per core is above 1)`;
+  `${DRY_RUN_FLAG} ${LOADED_DRY_RUN_MINUTES} (pnpm mutate sets both itself when the load per core is above ${MAX_LOAD_PER_CORE})`;
 
 /** The line that explains a failed dry run instead of Stryker's stack: a timeout, the failed tests, or null. */
 export function dryRunReport(log, stderr) {

@@ -10,4 +10,4 @@ export interface TestTimeouts {
 }
 
 /** The Vitest `testTimeout`/`hookTimeout` for the variable's value: none when unset; throws on an invalid one. */
-export function testTimeouts(value: string | undefined): TestTimeouts | Record<string, never>;
+export function testTimeouts(value: string | undefined): Partial<TestTimeouts>;

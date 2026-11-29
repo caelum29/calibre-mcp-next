@@ -21,3 +21,13 @@ describe("testTimeouts", () => {
     },
   );
 });
+
+describe("testTimeouts edge cases (review of #212)", () => {
+  it("takes Node's largest timer delay", () => {
+    expect(testTimeouts("2147483647")).toEqual({ testTimeout: 2_147_483_647, hookTimeout: 2_147_483_647 });
+  });
+
+  it("refuses a delay past it, which Node would fire after 1 ms", () => {
+    expect(() => testTimeouts("2147483648")).toThrow('from 1 to 2147483647, got "2147483648"');
+  });
+});

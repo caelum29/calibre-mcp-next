@@ -4,16 +4,19 @@
 /** The variable `vitest.config.ts` reads and `pnpm mutate` sets on a loaded machine. */
 export const TEST_TIMEOUT_ENV = "CALIBRE_MCP_TEST_TIMEOUT_MS";
 
+// Node's setTimeout fires after 1 ms past this, so a larger value would time every test out at once
+const MAX_TIMEOUT_MS = 2_147_483_647;
+
 /** The Vitest `testTimeout`/`hookTimeout` for the variable's value: none when unset; throws on an invalid one. */
 export function testTimeouts(value) {
   // unset must not set hookTimeout: Vitest's default is 10 s, a single value would lower it
   if (value === undefined) return {};
   // a silent NaN or 0 would turn every timeout off or fail every test
-  if (!/^[1-9]\d*$/.test(value)) {
+  const ms = /^[1-9]\d*$/.test(value) ? Number(value) : Number.NaN;
+  if (!(ms <= MAX_TIMEOUT_MS)) {
     throw new Error(
-      `${TEST_TIMEOUT_ENV} must be a positive whole number of milliseconds, got ${JSON.stringify(value)}`,
+      `${TEST_TIMEOUT_ENV} must be a whole number of milliseconds from 1 to ${MAX_TIMEOUT_MS}, got ${JSON.stringify(value)}`,
     );
   }
-  const ms = Number(value);
   return { testTimeout: ms, hookTimeout: ms };
 }
