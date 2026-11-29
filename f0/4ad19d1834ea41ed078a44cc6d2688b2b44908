@@ -1,0 +1,48 @@
+test/calibre-core-module.test.ts
+  s_b7cc44439f6ee1::t_8144be498f1951 29,53
+src/app.module.ts
+  s_b7cc44439f6ee1::t_4a2f89a72cf301 14-15,23,25-53
+src/tools/pipeline/registry.ts
+  s_b7cc44439f6ee1::t_4a2f89a72cf301 2-4,13,25-27
+src/tools/update-book.tool.ts
+  s_b7cc44439f6ee1::t_7e29c4c2c5a2d6 1-28,33-36,40-42,46-47,51-82,89-107
+  s_b7cc44439f6ee1::t_555918af718824 29-32,37-39,43-45,48-50,83-88
+src/calibre-core.module.ts
+  s_b7cc44439f6ee1::t_4a2f89a72cf301 3-11,27,49-137
+test/calibre-core-shutdown.test.ts
+  s_b7cc44439f6ee1::t_8144be498f1951 43
+test/catalog/scenarios.ts
+  s_b7cc44439f6ee1::t_275f4efe751be9 486-488,490-502,504-518,520-526,528-531
+  s_b7cc44439f6ee1::t_c8c6777f3a2873 179-181,489,503,519,527
+README.md
+  s_b7cc44439f6ee1::t_d0ed6b0e99024d 23
+src/read.module.ts
+  s_b7cc44439f6ee1::t_4a2f89a72cf301 1-2,21
+src/main.ts
+  s_b7cc44439f6ee1::t_4a2f89a72cf301 18
+test/architecture.test.ts
+  s_b7cc44439f6ee1::t_8144be498f1951 49
+src/write.module.ts
+  s_b7cc44439f6ee1::t_4a2f89a72cf301 1-22
+src/tools/kit/coerce.ts
+  s_b7cc44439f6ee1::t_3701a73e885e91 31-38
+src/domain/write/book-update.ts
+  s_b7cc44439f6ee1::t_2caa6e25d1455c 6,54-55,57-59,61-62,70,134-143,149-150
+  s_b7cc44439f6ee1::t_3701a73e885e91 7,144-148,151-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "f04ad19d1834ea41ed078a44cc6d2688b2b44908",
+  "prompts": {},
+  "sessions": {
+    "s_b7cc44439f6ee1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1103616d-7ef3-4d48-a68d-998132ea6e29",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
