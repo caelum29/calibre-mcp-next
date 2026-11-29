@@ -1,0 +1,34 @@
+src/tools/kit/coerce.ts
+  s_b7cc44439f6ee1::t_76f0819aaca902 20,22-24,26,31-34
+  s_b7cc44439f6ee1::t_e2cf85f6c89fe5 21,25
+src/read.module.ts
+  s_b7cc44439f6ee1::t_76f0819aaca902 21-24
+test/tools/update-book.tool.test.ts
+  s_b7cc44439f6ee1::t_90bf6e38f8d2aa 138-147
+src/app/update-book.ts
+  s_b7cc44439f6ee1::t_76f0819aaca902 22,29,38,45,67,79-80,90,92
+src/tools/update-book.tool.ts
+  s_b7cc44439f6ee1::t_76f0819aaca902 14,25-26,40
+src/domain/write/book-update.ts
+  s_b7cc44439f6ee1::t_76f0819aaca902 45-54,75,95,105
+src/adapters/content-server/stored-fields-json.ts
+  s_b7cc44439f6ee1::t_76f0819aaca902 1-2,4,7-8
+src/tools/AGENTS.md
+  s_b7cc44439f6ee1::t_76f0819aaca902 40-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eb6bbd08dff8b2446a05587c63c5e6372684163f",
+  "prompts": {},
+  "sessions": {
+    "s_b7cc44439f6ee1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1103616d-7ef3-4d48-a68d-998132ea6e29",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
