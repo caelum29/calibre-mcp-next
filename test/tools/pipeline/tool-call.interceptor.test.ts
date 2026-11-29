@@ -216,7 +216,7 @@ describe("the tool call line", () => {
 describe("what the call context gives the line", () => {
   const TRACEPARENT = "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01";
 
-  // @nestjs/mcp 0.0.4 exposes the JSON-RPC id and the request _meta on both eras, but the client's
+  // @nestjs/mcp 0.0.5 exposes the JSON-RPC id and the request _meta on both eras, but the client's
   // name only through the 2026-07-28 envelope: a legacy line has no `client` (gap noted on #64).
   const eras: [Mode, { client?: string }][] = [
     [{ pin: "2026-07-28" }, { client: "test" }],

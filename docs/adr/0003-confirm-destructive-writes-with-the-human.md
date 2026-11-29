@@ -28,7 +28,7 @@ repeats the call with the answer (MRTR). So:
 Legacy-era connections are covered by the SDK: `@modelcontextprotocol/server` 2.4.0 turns an
 `input_required` result into a real `elicitation/create` request on 2025-era connections (its
 `inputRequired.legacyShim`, on by default), so handlers are written once for both eras.
-`@nestjs/mcp` 0.0.4 passes an `inputRequired()` return from a `@Tool` method through as is.
+`@nestjs/mcp` 0.0.5 passes an `inputRequired()` return from a `@Tool` method through as is.
 
 ## Considered options
 
