@@ -1,5 +1,7 @@
-// Which Library a tool call means: the one it names, by Library ID or by display name, else the
-// Content Server's default. Pure: the use-case passes in what `/ajax/library-info` said.
+// Which Library a tool call means: the one it names, by Library ID or by display name, through its
+// argument or the Cursor, Handle or Confirmation it carries, else the Content Server's default. A
+// write may not fall back on that default while more than one Library is served (ADR-0026). Pure:
+// the LibraryResolver passes in what `/ajax/library-info` said.
 import type { LibraryInfo } from "./library.js";
 import { err, ok, type Result } from "../kernel/result.js";
 
@@ -26,9 +28,9 @@ export function chooseLibrary(info: LibraryInfo, requested: string | undefined):
   const byId = info.libraries.find((library) => library.id === wanted);
   const byName = info.libraries.find((library) => library.name === wanted);
   const chosen = byId ?? (requested === undefined ? undefined : byName);
-  return chosen
-    ? ok(chosen.id)
-    : err({ code: "library_not_found", reason: "unknown", libraryId: requested ?? null, known });
+  if (chosen) return ok(chosen.id);
+  const reason = requested === undefined ? "no_default" : "unknown";
+  return err({ code: "library_not_found", reason, libraryId: requested ?? null, known });
 }
 
 /** Whether the call reads a Library or changes it: a write may not fall back on the Default Library. */
@@ -48,11 +50,39 @@ export interface BoundToOtherLibrary {
   code: "bound_to_other_library";
 }
 
+/**
+ * The Library ID a call means, from what it names and what it is bound to. A bound Library counts
+ * as named, and must be the Library the argument names, if any.
+ */
+export function resolveLibrary(
+  info: LibraryInfo,
+  { requested, boundLibraryId, purpose }: LibraryRequest,
+): Result<string, LibraryNotFound | BoundToOtherLibrary> {
+  const named = requested ?? boundLibraryId;
+  // The Default Library need not be the one open in the GUI: a write must not land there unasked (ADR-0026).
+  if (purpose === "write" && named === undefined && info.libraries.length > 1) {
+    const known = info.libraries.map((library) => library.id);
+    return err({ code: "library_not_found", reason: "write_needs_library", libraryId: null, known });
+  }
+  const chosen = chooseLibrary(info, named);
+  // Checked after the name is resolved: "My Books" and "My_Books" are the same Library.
+  if (chosen.ok && boundLibraryId !== undefined && boundLibraryId !== chosen.value) {
+    return err({ code: "bound_to_other_library" });
+  }
+  return chosen;
+}
+
+/** What the model reads when no Library could be chosen, and the Library IDs it may pass instead. */
 export function describeLibraryNotFound(error: LibraryNotFound): string {
   const known = error.known.length > 0 ? error.known.join(", ") : "none";
-  const what =
-    error.libraryId === null
-      ? "No library was named and the Content Server has no default Library it serves."
-      : `The Content Server serves no Library "${error.libraryId}".`;
-  return `${what} Pass library as one of these Library IDs: ${known} (calibre_list_libraries lists them with their names).`;
+  return `${notFoundCause(error)} Pass library as one of these Library IDs: ${known} (calibre_list_libraries lists them with their names).`;
+}
+
+function notFoundCause(error: LibraryNotFound): string {
+  if (error.reason === "write_needs_library") {
+    return "This call changes a Library and the Content Server serves more than one, so it must name which.";
+  }
+  return error.libraryId === null
+    ? "No library was named and the Content Server has no default Library it serves."
+    : `The Content Server serves no Library "${error.libraryId}".`;
 }
