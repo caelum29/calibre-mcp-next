@@ -1,13 +1,12 @@
 // `pnpm mutate`: mutation testing of the src/ lines this branch changes against main (ADR-0018).
 // Report only: the exit code is 0 whatever the score. It ends with the surviving mutants on the
 // changed lines, the ones to kill or explain. A moved file counts only its edited lines (retro 6).
-// `pnpm mutate --mutate <files>` mutates other files (whole, or the `file:start-end` ranges given)
-// and ends with the same section; further arguments go to `stryker run`. Every run is fresh: no
-// incremental reuse. A Timeout mutant on those lines is re-run with a 60 s timeout before it counts.
+// `pnpm mutate --mutate <files>` mutates other files and ends with the same section; further
+// arguments go to `stryker run`. Runs are fresh; a Timeout mutant is re-run with a long timeout.
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { changedLines, recheckedSurvivors, recheckTargets, survivorsOn } from "./lib/changed-lines.mjs";
-import { failedTests, recheckArgs, strykerArgs } from "./lib/stryker-run.mjs";
+import { RECHECK_TIMEOUT_MS, failedTests, recheckArgs, strykerArgs } from "./lib/stryker-run.mjs";
 
 const REPORT = "reports/mutation/mutation.json";
 const LOG = "stryker.log";
@@ -42,7 +41,7 @@ function stryker(args) {
   return run.status ?? 1;
 }
 
-const survivors = (lines) => survivorsOn(JSON.parse(readFileSync(REPORT, "utf8")), lines);
+const readSurvivors = (lines) => survivorsOn(JSON.parse(readFileSync(REPORT, "utf8")), lines);
 
 function printSurvivors(list, heading, timeout) {
   const lines = list.map(
@@ -60,17 +59,20 @@ function mutate(argv) {
   }
   const status = stryker(run.args);
   if (status !== 0) return status;
-  const first = survivors(run.lines);
+  const first = readSurvivors(run.lines);
   printSurvivors(first, "", "Timeout (unverified)");
   const targets = recheckTargets(first);
   if (targets.length === 0) return 0;
-  process.stdout.write(`\nmutate: re-running ${targets.length} line(s) with a Timeout mutant, --timeoutMS 60000\n`);
-  const again = stryker(recheckArgs(targets, argv));
-  if (again !== 0) {
+  const seconds = RECHECK_TIMEOUT_MS / 1000;
+  process.stdout.write(
+    `\nmutate: re-running ${targets.length} line(s) with a Timeout mutant at a ${seconds} s timeout\n`,
+  );
+  const recheck = stryker(recheckArgs(targets, argv));
+  if (recheck !== 0) {
     process.stdout.write("mutate: the re-run failed; the Timeout mutants above stay unverified.\n");
-    return again;
+    return recheck;
   }
-  printSurvivors(recheckedSurvivors(first, survivors(run.lines)), ", after the Timeout re-run", "Timeout");
+  printSurvivors(recheckedSurvivors(first, readSurvivors(run.lines)), ", after the Timeout re-run", "Timeout");
   return 0;
 }
 

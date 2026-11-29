@@ -128,6 +128,7 @@ describe("survivorsOn", () => {
       {
         file: "src/app/a.ts",
         line: 3,
+        endLine: 3,
         column: 5,
         status: "Survived",
         mutator: "ConditionalExpression",
@@ -136,6 +137,7 @@ describe("survivorsOn", () => {
       {
         file: "src/app/a.ts",
         line: 12,
+        endLine: 12,
         column: 5,
         status: "NoCoverage",
         mutator: "ConditionalExpression",
@@ -204,6 +206,47 @@ describe("recheckedSurvivors", () => {
       survivor("src/app/a.ts", 3, "Survived"),
       survivor("src/app/a.ts", 12, "Survived"),
       survivor("src/app/b.ts", 7, "Timeout"),
+    ]);
+  });
+});
+
+describe("#168 mutants", () => {
+  it("takes no hunk before the first file header, and counts a hunk of ten lines or more", () => {
+    expect(changedLines("@@ -1 +1 @@\n+++ b/src/app/a.ts\n@@ -1,0 +2,12 @@\n")).toEqual({ "src/app/a.ts": [[2, 13]] });
+  });
+
+  it("drops the second run's mutants off the re-checked lines", () => {
+    const first = [survivor("src/app/a.ts", 12, "Timeout")];
+    expect(
+      recheckedSurvivors(first, [survivor("src/app/a.ts", 12, "Survived"), survivor("src/app/a.ts", 30, "Survived")]),
+    ).toEqual([survivor("src/app/a.ts", 12, "Survived")]);
+  });
+});
+
+const spanning = (line: number, endLine: number, status: string) => ({
+  ...survivor("src/app/a.ts", line, status),
+  endLine,
+});
+
+describe("re-checking a mutant that spans lines (#168 review)", () => {
+  it("reaches the last line of every survivor starting on a timed-out line, since Stryker mutates only whole mutants", () => {
+    expect(
+      recheckTargets([spanning(12, 15, "Timeout"), spanning(12, 18, "Survived"), spanning(20, 30, "Survived")]),
+    ).toEqual(["src/app/a.ts:12-18"]);
+  });
+
+  it("reports a survivor's last line from the Stryker report", () => {
+    const report = {
+      files: {
+        "src/app/a.ts": {
+          mutants: [
+            { ...mutant(12, "Timeout"), location: { start: { line: 12, column: 5 }, end: { line: 15, column: 1 } } },
+          ],
+        },
+      },
+    };
+    expect(survivorsOn(report, { "src/app/a.ts": [[12, 12]] })).toEqual([
+      expect.objectContaining({ line: 12, endLine: 15 }),
     ]);
   });
 });

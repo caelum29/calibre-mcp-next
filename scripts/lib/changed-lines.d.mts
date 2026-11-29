@@ -8,13 +8,15 @@ export interface ReportMutant {
   mutatorName: string;
   replacement?: string;
   status: string;
-  location: { start: { line: number; column: number } };
+  location: { start: { line: number; column: number }; end: { line: number } };
 }
 
 /** A mutant no test killed, or one that timed out, on a line the branch changed. */
 export interface Survivor {
   file: string;
   line: number;
+  /** The mutant's last line; absent counts as `line`. */
+  endLine?: number;
   column: number;
   status: string;
   mutator: string;
@@ -33,7 +35,10 @@ export function survivorsOn(
   changed: ChangedLines,
 ): Survivor[];
 
-/** Stryker `--mutate` entries for the second run: one `file:line-line` per line holding a Timeout mutant. */
+/**
+ * Stryker `--mutate` entries for the second run: one `file:line-end` per line holding a Timeout
+ * mutant, reaching the last line of every survivor that starts there.
+ */
 export function recheckTargets(survivors: Survivor[]): string[];
 
 /** The first run's survivors, with those on the re-checked lines replaced by the second run's. */

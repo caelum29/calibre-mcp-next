@@ -99,3 +99,42 @@ describe("failedTests", () => {
     expect(failedTests("10:23:01 (4242) ERROR Stryker Unexpected error occurred while running Stryker\n")).toEqual([]);
   });
 });
+
+describe("strykerArgs edge cases (#168 mutants)", () => {
+  it("names multi-digit columns and keeps a path whose folder looks like a range whole", () => {
+    expect(strykerArgs(["-m", "a.mjs:20:14-22:10,odd:1-2/b.mjs"], untouched)?.lines).toEqual({
+      "a.mjs": [[20, 22]],
+      "odd:1-2/b.mjs": [[1, Number.POSITIVE_INFINITY]],
+    });
+  });
+
+  it("covers no file for a --mutate without a value, and leaves the refusal to Stryker", () => {
+    expect(strykerArgs(["--mutate"], untouched)).toEqual({ args: [...REPORTING, "--mutate"], lines: {} });
+  });
+});
+
+const record = (message: string) => `10:24:45 (4242) ERROR Stryker ${message}`;
+
+describe("failedTests edge cases (#168 mutants)", () => {
+  it("reads only the failed-tests block, not tab-indented lines of other records", () => {
+    const log = [
+      record("Earlier error"),
+      "\tnot a test before",
+      record("One or more tests failed in the initial test run:"),
+      "\ttest/a.test.ts > a",
+      record("There were failed tests in the initial test run."),
+      "\tnot a test after",
+    ].join("\n");
+    expect(failedTests(log)).toEqual(["test/a.test.ts > a"]);
+  });
+
+  it("reads a block that ends the log without a newline", () => {
+    expect(failedTests(`${record("One or more tests failed in the initial test run:")}\n\tlast test`)).toEqual([
+      "last test",
+    ]);
+  });
+
+  it("reads no name when the log has no failed-tests block", () => {
+    expect(failedTests(`${record("Unexpected error occurred while running Stryker")}\n\tat somewhere`)).toEqual([]);
+  });
+});

@@ -4,8 +4,8 @@ import { mutateTargets } from "./changed-lines.mjs";
 
 // stryker.log at error level holds the dry run's failed tests, without the stdout noise
 const REPORTING = ["--reporters", "clear-text,progress,json", "--fileLogLevel", "error"];
-// the default timeout counted 13 of 39 mutants as Timeout in #130; 60 s showed 9 of them survived
-const RECHECK_TIMEOUT = ["--timeoutMS", "60000"];
+/** The second run's per-mutant timeout: in #130, 60 s showed 9 of 13 Timeout mutants survived. */
+export const RECHECK_TIMEOUT_MS = 60_000;
 
 const WHOLE_FILE = [1, Number.POSITIVE_INFINITY];
 // Stryker's `file:startLine[:startColumn]-endLine[:endColumn]`
@@ -27,7 +27,7 @@ function splitMutate(argv) {
 /** The lines named by `--mutate` values: the ranges they give, else the whole file. */
 function namedLines(specs) {
   const lines = {};
-  for (const spec of specs.flatMap((value) => value.split(","))) {
+  for (const spec of specs.flatMap((value) => value.split(",")).filter(Boolean)) {
     const range = RANGE.exec(spec);
     const file = range ? range[1] : spec;
     (lines[file] ??= []).push(range ? [Number(range[2]), Number(range[3])] : WHOLE_FILE);
@@ -48,7 +48,14 @@ export function strykerArgs(argv, branchLines) {
 
 /** The second run: only the `targets` lines, with a long timeout, and argv's other arguments. */
 export function recheckArgs(targets, argv) {
-  return [...splitMutate(argv).rest, "--mutate", targets.join(","), ...REPORTING, ...RECHECK_TIMEOUT];
+  return [
+    ...splitMutate(argv).rest,
+    "--mutate",
+    targets.join(","),
+    ...REPORTING,
+    "--timeoutMS",
+    String(RECHECK_TIMEOUT_MS),
+  ];
 }
 
 const FAILED = "One or more tests failed in the initial test run:";

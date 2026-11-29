@@ -7,6 +7,9 @@ export interface StrykerRun {
   lines: ChangedLines;
 }
 
+/** The second run's per-mutant timeout: in #130, 60 s showed 9 of 13 Timeout mutants survived. */
+export const RECHECK_TIMEOUT_MS: number;
+
 /** The first run for `pnpm mutate <argv>`: the named files, or else the branch's lines; null when there are none. */
 export function strykerArgs(argv: string[], branchLines: () => ChangedLines): StrykerRun | null;
 
