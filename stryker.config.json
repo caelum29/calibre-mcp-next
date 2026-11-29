@@ -6,7 +6,7 @@
   "plugins": ["@stryker-mutator/vitest-runner"],
   "mutate": ["src/**/*.ts"],
   "allowEmpty": true,
-  "incremental": true,
+  "incremental": false,
   "reporters": ["clear-text", "progress"],
   "clearTextReporter": { "allowColor": false, "logTests": false },
   "ignorePatterns": ["assets", ".claude/worktrees", "dist", "coverage", "reports"]

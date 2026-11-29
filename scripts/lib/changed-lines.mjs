@@ -29,9 +29,11 @@ export function mutateTargets(changed) {
   return Object.entries(changed).flatMap(([file, ranges]) => ranges.map(([start, end]) => `${file}:${start}-${end}`));
 }
 
-const UNKILLED = new Set(["Survived", "NoCoverage"]);
+// Stryker counts a Timeout as killed, yet a hung test proves nothing: at a 60 s timeout 9 of 13
+// such mutants survived (#130), so a Timeout is listed until a re-run settles it
+const UNKILLED = new Set(["Survived", "NoCoverage", "Timeout"]);
 
-/** The Survived and NoCoverage mutants of a Stryker JSON report that start on a changed line. */
+/** The Survived, NoCoverage and Timeout mutants of a Stryker JSON report that start on a changed line. */
 export function survivorsOn(report, changed) {
   return Object.entries(report.files).flatMap(([path, { mutants }]) => {
     // the report may key a file by its absolute path
@@ -42,6 +44,7 @@ export function survivorsOn(report, changed) {
       .map(({ status, location, mutatorName, replacement }) => ({
         file,
         line: location.start.line,
+        endLine: location.end.line,
         column: location.start.column,
         status,
         mutator: mutatorName,
@@ -51,3 +54,27 @@ export function survivorsOn(report, changed) {
 }
 
 const within = (ranges, line) => ranges.some(([start, end]) => line >= start && line <= end);
+
+const lineKey = ({ file, line }) => `${file}:${line}`;
+
+/**
+ * Stryker `--mutate` entries for the second run: one `file:line-end` per line holding a Timeout
+ * mutant, reaching the last line of every survivor that starts there.
+ */
+export function recheckTargets(survivors) {
+  const timedOut = new Set(survivors.filter(({ status }) => status === "Timeout").map(lineKey));
+  const ends = new Map();
+  for (const survivor of survivors.filter((s) => timedOut.has(lineKey(s)))) {
+    // Stryker mutates only what a range holds whole, and a timed-out block spans lines
+    const end = Math.max(ends.get(lineKey(survivor)) ?? 0, survivor.endLine ?? survivor.line);
+    ends.set(lineKey(survivor), end);
+  }
+  return [...ends].map(([key, end]) => `${key}-${end}`);
+}
+
+/** The first run's survivors, with those on the re-checked lines replaced by the second run's. */
+export function recheckedSurvivors(first, second) {
+  const rechecked = new Set(first.filter(({ status }) => status === "Timeout").map(lineKey));
+  const isRechecked = (survivor) => rechecked.has(lineKey(survivor));
+  return [...first.filter((s) => !isRechecked(s)), ...second.filter(isRechecked)];
+}
