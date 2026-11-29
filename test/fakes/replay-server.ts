@@ -20,6 +20,8 @@ export interface Login {
 export interface Canned {
   status?: number;
   body?: string;
+  /** Headers sent with it, such as a fresh `www-authenticate` challenge. */
+  headers?: Record<string, string>;
   /** Never answer: the request ends only when the client gives up (see ManualTimeouts). */
   hold?: true;
 }
@@ -137,7 +139,7 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     const canned = options.intercept?.(target, attempt);
     if (canned?.hold) return;
     if (canned) {
-      res.writeHead(canned.status ?? 200, { "content-type": "text/plain" }).end(canned.body ?? "");
+      res.writeHead(canned.status ?? 200, { "content-type": "text/plain", ...canned.headers }).end(canned.body ?? "");
       return;
     }
     const { login } = options;

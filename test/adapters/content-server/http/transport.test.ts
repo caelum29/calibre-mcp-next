@@ -93,3 +93,67 @@ describe("a digest login on a POST", () => {
     expect(server.requests).toHaveLength(3);
   });
 });
+
+describe("the login state", () => {
+  const login = { scheme: "digest", username: "reader", password: "pw" } as const;
+  const FRESH = 'Digest realm="calibre", nonce="fresh", algorithm="MD5", qop="auth"';
+
+  /** A replay server whose third request to a target answers 401 with `challenge`. */
+  const challengeOnThird = (challenge: string): ReplayOptions => ({
+    login,
+    intercept: (_target, attempt) => {
+      if (attempt === 3) return { status: 401, headers: { "www-authenticate": challenge } };
+      // what the fresh nonce opens, once the transport answers the new challenge
+      return attempt === 4 ? { body: "{}" } : undefined;
+    },
+  });
+
+  it("answers a stale nonce with a new digest session instead of refusing the login", async () => {
+    const server = await replay(challengeOnThird(`${FRESH}, stale=true`));
+    const transport = transportFor(server.url, { username: "reader", password: "pw" });
+    await transport.read({ method: "GET", target: "/ajax/library-info" });
+    const outcome = await transport.read({ method: "GET", target: "/ajax/library-info" });
+    expect(outcome.ok && outcome.value.status).toBe(200);
+    const retried = server.requests[3]?.authorization ?? "";
+    expect(retried).toContain('nonce="fresh"');
+    expect(retried).toContain("nc=00000001");
+  });
+
+  it("refuses the login when a header it sent is challenged again without stale", async () => {
+    const server = await replay(challengeOnThird(FRESH));
+    const transport = transportFor(server.url, { username: "reader", password: "pw" });
+    await transport.read({ method: "GET", target: "/ajax/library-info" });
+    expect(await transport.read({ method: "GET", target: "/ajax/library-info" })).toEqual({
+      ok: false,
+      error: { code: "login_refused", retryable: false, url: server.url, username: "reader" },
+    });
+    expect(server.requests).toHaveLength(3);
+  });
+
+  it("logs in only with both a username and a password", async () => {
+    const server = await replay({ login });
+    const outcome = await transportFor(server.url, { username: "reader" }).read({
+      method: "GET",
+      target: "/ajax/library-info",
+    });
+    expect(outcome).toEqual({ ok: false, error: { code: "login_required", retryable: false, url: server.url } });
+  });
+});
+
+describe("reads", () => {
+  it("retries a 5xx to a POST read, as to a GET", async () => {
+    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? { status: 503 } : undefined) });
+    const outcome = await transportFor(server.url).read({
+      method: "POST",
+      target: "/ajax/library-info",
+      body: { json: {} },
+    });
+    expect(outcome.ok && outcome.value.status).toBe(200);
+    expect(server.requests.map((r) => r.method)).toEqual(["POST", "POST"]);
+  });
+
+  it("names the server without the trailing slashes of its configured URL", async () => {
+    const server = await replay();
+    expect(transportFor(`${server.url}//`).url).toBe(server.url);
+  });
+});
