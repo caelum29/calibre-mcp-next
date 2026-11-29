@@ -144,6 +144,7 @@ describe("recordingProblems for write targets", () => {
     const problems = recordingProblems({ targets: { ...writes, write: [probe, refused] }, pending: [], files });
     expect(problems.map(({ kind, file }) => ({ kind, file }))).toEqual([{ kind: "duplicate", file: files[0] }]);
     expect(problems[0]?.message).toContain("POST /cdb/set-fields/3/test-library on the read-only server");
+    expect(problems[0]?.message).toContain("another target in test/fakes/record-targets.ts");
   });
 
   it("calls a write recording stale once its target is gone", () => {

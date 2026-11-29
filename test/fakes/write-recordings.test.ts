@@ -5,7 +5,13 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { type WriteServer, WRITE_TARGETS, type WriteTarget, writeRecordingName } from "./record-targets.js";
+import {
+  type WriteServer,
+  WRITE_SERVER_FLAGS,
+  WRITE_TARGETS,
+  type WriteTarget,
+  writeRecordingName,
+} from "./record-targets.js";
 import { startReplayServer, type ReplayServer } from "./replay-server.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
@@ -154,5 +160,13 @@ describe("a write over the request body limit", () => {
       413,
       "The entity sent with the request exceeds the maximum allowed bytes (1048).",
     ]);
+  });
+
+  // Calibre takes the limit in MB and keeps the whole bytes of it
+  it("names the limit the small-body-limit server starts with, a server that takes local writes", () => {
+    const flags = WRITE_SERVER_FLAGS["small-body-limit"];
+    const megabytes = Number(flags[flags.indexOf("--max-request-body-size") + 1]);
+    expect(flags).toContain("--enable-local-write");
+    expect(Math.floor(megabytes * 1024 * 1024)).toBe(1048);
   });
 });
