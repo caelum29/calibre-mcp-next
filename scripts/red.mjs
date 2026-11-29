@@ -2,7 +2,7 @@
 // origin/main, in a throwaway worktree, to prove a RED test fails without the branch's code
 // (ADR-0014). `--repeat <n>` is the flake probe; `--count` prints the base's own test totals.
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve, sep } from "node:path";
 import { countLine, redArgs, redReport, vitestRun } from "./lib/red.mjs";
@@ -23,11 +23,11 @@ const EXIT = Symbol("exit code");
 const fatal = (message) => Object.assign(new Error(message), { [EXIT]: 2 });
 
 // Ctrl-C or a TERM signal: the worktree is still removed, then the exit code is 128 + the signal
-const SIGNAL_NUMBER = { SIGINT: 2, SIGTERM: 15 };
+const SIGNAL_NUMBER = { SIGHUP: 1, SIGINT: 2, SIGTERM: 15 };
 const interrupted = (signal) => Object.assign(new Error(""), { [EXIT]: 128 + SIGNAL_NUMBER[signal] });
 
 const signals = { received: undefined, child: undefined };
-for (const signal of ["SIGINT", "SIGTERM"]) {
+for (const signal of Object.keys(SIGNAL_NUMBER)) {
   process.on(signal, () => {
     signals.received ??= signal;
     // a terminal's Ctrl-C reaches vitest by itself; a signal sent to this process alone does not
@@ -37,6 +37,8 @@ for (const signal of ["SIGINT", "SIGTERM"]) {
 
 function git(cwd, ...args) {
   const run = spawnSync("git", args, { cwd, encoding: "utf8" });
+  // a Ctrl-C reaches git too: that is an interruption, not a git error
+  checkSignal();
   if (run.status !== 0) throw fatal(`red: git ${args.join(" ")} failed: ${run.stderr.trim()}`);
   return run.stdout.trim();
 }
@@ -45,10 +47,12 @@ function git(cwd, ...args) {
 function namedFiles(cwd, files) {
   return files.map((file) => {
     const path = relative(cwd, resolve(cwd, file));
+    if (!statSync(join(cwd, path), { throwIfNoEntry: false })?.isFile()) {
+      throw fatal(`red: ${file} is not a file in this checkout`);
+    }
     if (!path.startsWith(`test${sep}`)) {
       throw fatal(`red: ${file} is not under test/, the only folder copied onto the base`);
     }
-    if (!existsSync(join(cwd, path))) throw fatal(`red: ${file} is not in this checkout`);
     return path;
   });
 }
@@ -65,8 +69,9 @@ function removeWorktree(cwd, { temp, tree }) {
   // the link goes first, so nothing that removes the tree can reach into the checkout's node_modules
   rmSync(join(tree, "node_modules"), { force: true });
   spawnSync("git", ["worktree", "remove", "--force", tree], { cwd });
-  spawnSync("git", ["worktree", "prune"], { cwd });
+  // prune after the directory is gone, so a failed remove leaves no worktree entry behind either
   rmSync(temp, { recursive: true, force: true });
+  spawnSync("git", ["worktree", "prune"], { cwd });
 }
 
 function checkSignal() {

@@ -57,13 +57,13 @@ export function redReport({ base, files, runs }) {
     missing: runs.filter((run) => run.files[file] === undefined).length,
   }));
   const lines = counted.map((count) => (runs.length === 1 ? onceLine(count) : repeatLine(count, runs.length)));
-  const short = counted.filter(({ failed }) => failed < runs.length).length;
-  const all = runs.length === 1 ? "" : ` in all ${runs.length} runs`;
+  const notRed = counted.filter(({ failed }) => failed < runs.length).length;
+  const inAllRuns = runs.length === 1 ? "" : ` in all ${runs.length} runs`;
   const summary =
-    short === 0
-      ? `red: every named file fails on base ${base}${all}`
-      : `red: ${short} of ${files.length} named files did not fail on base ${base}${all}`;
-  return { code: short === 0 ? 0 : 1, lines: [...lines, summary] };
+    notRed === 0
+      ? `red: every named file fails on base ${base}${inAllRuns}`
+      : `red: ${notRed} of ${files.length} named files did not fail on base ${base}${inAllRuns}`;
+  return { code: notRed === 0 ? 0 : 1, lines: [...lines, summary] };
 }
 
 function onceLine({ file, failed, missing }) {
