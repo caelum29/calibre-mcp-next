@@ -8,7 +8,7 @@ A file here imports domain and app files only: no adapters, no Nest, no MCP, no 
   (`getBook(ports, request)`), plus the bound type the tool injects (`GetBook`), its token
   (`GET_BOOK`) and a factory over the ports only (`createGetBook`), which the Slice module binds
   with `provideOverPorts` ([ADR-0021](../../docs/adr/0021-use-cases-are-bound-over-their-ports-in-the-slice-module.md)).
-- **Use-cases never call use-cases.** Shared logic is a domain service or a port (`BookTextSource`
-  is the first), so a use-case's factory lists only ports
+- **Use-cases never call use-cases.** Shared logic is a domain service or a port (`BookTextSource`,
+  `LibraryResolver`), so a use-case's factory lists only ports
   ([ADR-0019](../../docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
   The architecture test checks it.
