@@ -1,0 +1,44 @@
+src/domain/kernel/error-codes.ts
+  s_b7cc44439f6ee1::t_534e571617002c 37-38
+test/fakes/fake-content-server.ts
+  s_b7cc44439f6ee1::t_817401fbcd6398 266-270
+  s_b7cc44439f6ee1::t_823f88134c14bf 2-5,12-13,15,57-72,94-96,150-161,254-265,271-275
+src/app/update-book.ts
+  s_b7cc44439f6ee1::t_0e997c1324b3a9 1-51
+src/domain/write/merge-identifiers.ts
+  s_b7cc44439f6ee1::t_3ecdfd957e6b59 15
+src/app/ports/content-server.ts
+  s_b7cc44439f6ee1::t_0e997c1324b3a9 9,67-87
+  s_b7cc44439f6ee1::t_43d252fa4cac74 91,93
+src/domain/diagnosis/tool-call.ts
+  s_b7cc44439f6ee1::t_534e571617002c 134
+src/domain/write/field-values.ts
+  s_b7cc44439f6ee1::t_534e571617002c 5-9,22-23
+  s_b7cc44439f6ee1::t_c094a5a1cebf7c 24
+src/domain/write/book-update.ts
+  s_b7cc44439f6ee1::t_671ed652c3ac11 1-5,7-62,64-79
+  s_b7cc44439f6ee1::t_ab37a92fcf1d63 6
+  s_b7cc44439f6ee1::t_056fa97d7806a8 63
+test/app/update-book.test.ts
+  s_b7cc44439f6ee1::t_2a2bcdbfb427c2 1-165
+  s_b7cc44439f6ee1::t_b76d40b0f66440 166-168
+  s_b7cc44439f6ee1::t_51d705c4ee117b 169-175
+test/fakes/apply-changes.ts
+  s_b7cc44439f6ee1::t_6cdd43da991212 1-78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "01b658e7e16a721be41eed9c8a8632743b65bed1",
+  "prompts": {},
+  "sessions": {
+    "s_b7cc44439f6ee1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1103616d-7ef3-4d48-a68d-998132ea6e29",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
