@@ -32,12 +32,12 @@ export interface WriteSessionOptions {
   flags?: readonly string[];
 }
 
-/** Run `record` against a Content Server with local writes on a fresh copy of the Test library. */
+/** Run `record` against a Content Server started with `flags` on a fresh copy of the Test library. */
 export async function withWriteSession<T>(
   options: WriteSessionOptions,
   record: (base: string) => Promise<T>,
 ): Promise<T> {
-  const { source, tmpRoot, port, spawner } = options;
+  const { source, tmpRoot, port, spawner, flags = ["--enable-local-write"] } = options;
   if (!existsSync(join(source, "metadata.db"))) {
     throw new Error(`${source} has no metadata.db, so it is no Calibre library: refusing to record writes from it.`);
   }
@@ -45,8 +45,9 @@ export async function withWriteSession<T>(
   try {
     // Calibre takes the Library ID from the directory name: the copy keeps `test-library`.
     const library = join(dir, LIBRARY);
-    await cp(source, library, { recursive: true });
-    const args = ["--port", String(port), "--listen-on", HOST, "--enable-local-write", library];
+    // a worktree's assets/test-library is a link to the main checkout's: copy what it points to
+    await cp(source, library, { recursive: true, dereference: true });
+    const args = ["--port", String(port), "--listen-on", HOST, ...flags, library];
     const base = `http://${HOST}:${port}`;
     const server = await spawner.start(args, base);
     try {

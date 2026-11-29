@@ -1,0 +1,24 @@
+{
+  "method": "POST",
+  "target": "/cdb/set-fields/4/test-library",
+  "request": {
+    "json": {
+      "changes": {
+        "tags": [
+          "probe"
+        ]
+      },
+      "loaded_book_ids": [
+        4
+      ]
+    }
+  },
+  "status": 403,
+  "headers": {
+    "connection": "close",
+    "content-length": "47",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "Anonymous users are not allowed to make changes"
+}

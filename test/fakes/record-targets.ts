@@ -72,8 +72,8 @@ export const PENDING_RECORDINGS: readonly PendingRecording[] = [
 export type WriteServer = "local-write" | "read-only" | "small-body-limit";
 
 /**
- * The flags each write server starts with, before the Library. calibre-server also reads the GUI's
- * server settings, where local writes may be on, so the read-only server turns them off by name.
+ * The flags each write server starts with, before the Library. Local writes are off by default; the
+ * read-only server still turns them off by name, so it refuses writes whatever the default becomes.
  */
 export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>> = {
   "local-write": ["--enable-local-write"],
@@ -104,8 +104,44 @@ export interface WriteTarget {
   server?: WriteServer;
 }
 
-/** The writes the recorder records, in this order. Empty until #31 records them on the Mac. */
-export const WRITE_TARGETS: readonly WriteTarget[] = [];
+const SET_PROBE_TAG = { changes: { tags: ["probe"] }, loaded_book_ids: [3] };
+// `add-book/<job id>/<add duplicates>/<file name>`: Calibre echoes the job id, so each add has its own
+const addProbe = (jobId: number): WriteTarget => ({
+  method: "POST",
+  target: `/cdb/add-book/${jobId}/n/write-probe.epub/${LIBRARY}`,
+  body: { bytes: PROBE_EPUB },
+});
+
+/**
+ * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
+ * local-write server sees one story: a tag set on Book 3, the probe EPUB added as Book 16 and again
+ * as a duplicate, Book 16 deleted and then listed in Calibre's trash, and a delete of a Book that
+ * never existed.
+ */
+export const WRITE_TARGETS: readonly WriteTarget[] = [
+  { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: SET_PROBE_TAG } },
+  addProbe(1),
+  addProbe(2),
+  { method: "POST", target: `/cdb/delete-books/16/${LIBRARY}` },
+  { method: "POST", target: `/cdb/cmd/trash/0?library_id=${LIBRARY}`, body: { json: ["list"] } },
+  { method: "POST", target: `/cdb/delete-books/99/${LIBRARY}` },
+  // Book 4, not 3: the file name leaves the server out, so the refusal needs a request of its own
+  {
+    method: "POST",
+    target: `/cdb/set-fields/4/${LIBRARY}`,
+    body: { json: { ...SET_PROBE_TAG, loaded_book_ids: [4] } },
+    server: "read-only",
+  },
+  // saved searches need write access even to list them (ADR-0024); notes, annotations and the
+  // trash give the same refusal (docs/research/write-path.md, "Live probe")
+  {
+    method: "POST",
+    target: `/cdb/cmd/saved_searches/0?library_id=${LIBRARY}`,
+    body: { json: ["list"] },
+    server: "read-only",
+  },
+  { ...addProbe(3), server: "small-body-limit" },
+];
 
 /** One server the recorder starts, with the write targets it sends there in order. */
 export interface WriteSessionPlan {
@@ -115,8 +151,15 @@ export interface WriteSessionPlan {
 }
 
 /** The write targets grouped by server, each server in the order it first appears. */
-export function writeSessions(_writes: readonly WriteTarget[]): WriteSessionPlan[] {
-  throw new Error("not implemented: writeSessions");
+export function writeSessions(writes: readonly WriteTarget[]): WriteSessionPlan[] {
+  const plans = new Map<WriteServer, WriteSessionPlan>();
+  for (const write of writes) {
+    const server = write.server ?? "local-write";
+    const plan = plans.get(server) ?? { server, flags: WRITE_SERVER_FLAGS[server], writes: [] };
+    plan.writes.push(write);
+    plans.set(server, plan);
+  }
+  return [...plans.values()];
 }
 
 /** The targets to check and the tags each challenge target is recorded under. */
@@ -143,6 +186,7 @@ interface RecordTarget {
   tag?: string | undefined;
   method?: string | undefined;
   body?: RequestBody | undefined;
+  server?: WriteServer | undefined;
 }
 
 /** A target whose recording is still to be made on the Mac, and the issue that needs it. */
@@ -183,11 +227,12 @@ function expectedRecordings(targets: RecordTargets): ExpectedRecording[] {
 }
 
 function label(recording: RecordTarget): string {
-  const { target, tag, method } = recording;
+  const { target, tag, method, server = "local-write" } = recording;
   if (tag) return `${tag} challenge target ${target}`;
   if (isGet(method)) return `target ${target}`;
   const hash = hashOf(recording);
-  return `write target ${method} ${target}${hash ? ` (body sha-256 ${hash.slice(0, 12)})` : ""}`;
+  const on = server === "local-write" ? "" : ` on the ${server} server`;
+  return `write target ${method} ${target}${on}${hash ? ` (body sha-256 ${hash.slice(0, 12)})` : ""}`;
 }
 
 /** The problem with one expected recording, if any. */
@@ -230,6 +275,23 @@ const staleProblem = (file: string): RecordingProblem => ({
     "test/fakes/record-targets.ts and re-record with `pnpm record:fixtures`.",
 });
 
+// The file name leaves the server out (ADR-0025 keys a recording by its request alone), so two
+// targets with one request would record to one file, and the replay could answer only one of them.
+function duplicateProblems(expected: readonly ExpectedRecording[]): RecordingProblem[] {
+  const first = new Map<string, ExpectedRecording>();
+  return expected.flatMap((recording) => {
+    const earlier = first.get(recording.file);
+    if (!earlier) {
+      first.set(recording.file, recording);
+      return [];
+    }
+    const message =
+      `${label(recording)} records to ${recording.file}, as ${label(earlier)} does: give one of them ` +
+      "another target in test/fakes/record-targets.ts (another job id or Book id).";
+    return [{ kind: "duplicate" as const, file: recording.file, message }];
+  });
+}
+
 /** Every disagreement between the record targets, the pending list and the fixture files. */
 export function recordingProblems(input: {
   targets: RecordTargets;
@@ -251,5 +313,5 @@ export function recordingProblems(input: {
     .filter((entry) => !expected.some((recording) => sameTarget(entry, recording)))
     .map(unknownPendingProblem);
   const stale = input.files.filter((file) => !produced.has(file)).map(staleProblem);
-  return [...perRecording, ...unknownPending, ...stale];
+  return [...duplicateProblems(expected), ...perRecording, ...unknownPending, ...stale];
 }

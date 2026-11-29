@@ -1,0 +1,15 @@
+{
+  "method": "POST",
+  "target": "/cdb/add-book/3/n/write-probe.epub/test-library",
+  "request": {
+    "sha256": "240ada8cacfd180b6b34599256a40a016b34142ea3d56068837e283147bbd4c5"
+  },
+  "status": 413,
+  "headers": {
+    "connection": "close",
+    "content-length": "74",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "The entity sent with the request exceeds the maximum allowed bytes (1048)."
+}
