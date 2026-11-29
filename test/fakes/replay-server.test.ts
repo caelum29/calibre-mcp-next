@@ -2,6 +2,7 @@
 // parses to the value Calibre sent (ADR-0015).
 import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { createDigestSession, parseChallenge } from "../../src/adapters/content-server/http-auth.js";
 import { BOOK_IDS, LIBRARY } from "./record-targets.js";
 import { type ReplayServer, startReplayServer } from "./replay-server.js";
 
@@ -23,5 +24,34 @@ describe("replaying a recording", () => {
     expect(response.headers.get("content-length")).toBe(String(body.length));
     const value: unknown = JSON.parse(body.toString("utf8"));
     expect(createHash("sha256").update(JSON.stringify(value)).digest("hex")).toBe(BEFORE_MIGRATION);
+  });
+});
+
+describe("the digest check", () => {
+  const login = { scheme: "digest", username: "reader", password: "pw" } as const;
+  let server: ReplayServer;
+  beforeAll(async () => {
+    server = await startReplayServer({ login });
+  });
+  afterAll(() => server.close());
+
+  /** The header a client builds for `method` after the replay server's challenge. */
+  async function headerFor(method: string): Promise<string> {
+    const first = await fetch(`${server.url}/ajax/library-info`);
+    const challenge = parseChallenge(first.headers.get("www-authenticate"));
+    if (challenge?.scheme !== "digest") throw new Error("the replay server must challenge with digest");
+    return createDigestSession(challenge).header(login, method, "/ajax/library-info");
+  }
+
+  it("accepts a POST whose header was hashed with POST", async () => {
+    const authorization = await headerFor("POST");
+    const response = await fetch(`${server.url}/ajax/library-info`, { method: "POST", headers: { authorization } });
+    expect(response.status).toBe(200);
+  });
+
+  it("rejects a POST whose header was hashed with GET", async () => {
+    const authorization = await headerFor("GET");
+    const response = await fetch(`${server.url}/ajax/library-info`, { method: "POST", headers: { authorization } });
+    expect(response.status).toBe(401);
   });
 });

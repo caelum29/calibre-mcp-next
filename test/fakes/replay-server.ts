@@ -20,13 +20,19 @@ export interface Login {
 export interface Canned {
   status?: number;
   body?: string;
+  /** Headers sent with it, such as a fresh `www-authenticate` challenge. */
+  headers?: Record<string, string>;
   /** Never answer: the request ends only when the client gives up (see ManualTimeouts). */
   hold?: true;
 }
 
 export interface ReceivedRequest {
+  method: string;
   target: string;
   authorization: string | undefined;
+  contentType: string | undefined;
+  /** The request body as sent; empty for a GET. */
+  body: Uint8Array;
 }
 
 export interface ReplayOptions {
@@ -78,15 +84,21 @@ function digestParams(header: string): Map<string, string> {
   return params;
 }
 
-/** Verify an RFC 7616 `Authorization: Digest` header (MD5, qop=auth) against the login. */
-export function digestValid(authorization: string, login: Login, nonce: string): boolean {
-  if (!authorization.startsWith("Digest ")) return false;
-  const p = digestParams(authorization.slice("Digest ".length));
-  const ha1 = md5(`${login.username}:${p.get("realm")}:${login.password}`);
-  const ha2 = md5(`GET:${p.get("uri")}`);
-  const expected = md5(`${ha1}:${nonce}:${p.get("nc")}:${p.get("cnonce")}:${p.get("qop")}:${ha2}`);
-  return p.get("username") === login.username && p.get("nonce") === nonce && p.get("response") === expected;
+/** A verifier of RFC 7616 `Authorization: Digest` headers (MD5, qop=auth) for requests of `method`. */
+export function digestCheck(method: string): (authorization: string, login: Login, nonce: string) => boolean {
+  return (authorization, login, nonce) => {
+    if (!authorization.startsWith("Digest ")) return false;
+    const p = digestParams(authorization.slice("Digest ".length));
+    const ha1 = md5(`${login.username}:${p.get("realm")}:${login.password}`);
+    // Calibre hashes the request's own method into HA2.
+    const ha2 = md5(`${method}:${p.get("uri")}`);
+    const expected = md5(`${ha1}:${nonce}:${p.get("nc")}:${p.get("cnonce")}:${p.get("qop")}:${ha2}`);
+    return p.get("username") === login.username && p.get("nonce") === nonce && p.get("response") === expected;
+  };
 }
+
+/** The digest check for a GET, which every read test sends. */
+export const digestValid = digestCheck("GET");
 
 function basicValid(authorization: string, login: Login): boolean {
   const expected = Buffer.from(`${login.username}:${login.password}`).toString("base64");
@@ -105,7 +117,7 @@ function authorized(req: IncomingMessage, login: Login, challenge: Recording): b
   if (!header) return false;
   if (login.scheme === "basic") return basicValid(header, login);
   const nonce = digestParams(challenge.headers["www-authenticate"] ?? "").get("nonce") ?? "";
-  return digestValid(header, login, nonce);
+  return digestCheck(req.method ?? "GET")(header, login, nonce);
 }
 
 /** Start a replay server; call `close()` in `afterAll`. */
@@ -113,15 +125,21 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
   const recordings = loadRecordings();
   const requests: ReceivedRequest[] = [];
   const attempts = new Map<string, number>();
-  const handle = (req: IncomingMessage, res: ServerResponse): void => {
+  const handle = (req: IncomingMessage, res: ServerResponse, body: Uint8Array): void => {
     const target = req.url ?? "/";
     const attempt = (attempts.get(target) ?? 0) + 1;
     attempts.set(target, attempt);
-    requests.push({ target, authorization: req.headers.authorization });
+    requests.push({
+      method: req.method ?? "GET",
+      target,
+      authorization: req.headers.authorization,
+      contentType: req.headers["content-type"],
+      body,
+    });
     const canned = options.intercept?.(target, attempt);
     if (canned?.hold) return;
     if (canned) {
-      res.writeHead(canned.status ?? 200, { "content-type": "text/plain" }).end(canned.body ?? "");
+      res.writeHead(canned.status ?? 200, { "content-type": "text/plain", ...canned.headers }).end(canned.body ?? "");
       return;
     }
     const { login } = options;
@@ -131,7 +149,12 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     if (recording) return send(res, recording);
     res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${target}`);
   };
-  const server: Server = createServer(handle);
+  // The body is read in full before the request is answered, so a test can check what was sent.
+  const server: Server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk: Buffer) => chunks.push(chunk));
+    req.on("end", () => handle(req, res, new Uint8Array(Buffer.concat(chunks))));
+  });
   await new Promise<void>((resolve) => {
     server.listen(0, "127.0.0.1", resolve);
   });
