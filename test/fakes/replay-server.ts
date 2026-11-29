@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { bodyBytes, type Recording } from "./recording.js";
+import { bodyBytes, bodyHash, type Recording } from "./recording.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const HOP_HEADERS = new Set(["content-length", "connection", "keep-alive", "transfer-encoding"]);
@@ -29,6 +29,8 @@ export interface Canned {
 export interface ReceivedRequest {
   method: string;
   target: string;
+  /** Hex sha-256 of the body (canonical JSON for `application/json`); absent without a body. */
+  bodyHash: string | undefined;
   authorization: string | undefined;
   contentType: string | undefined;
   /** The request body as sent; empty for a GET. */
@@ -39,7 +41,9 @@ export interface ReplayOptions {
   /** Require this login, answering with the challenge recorded from a real Calibre. */
   login?: Login;
   /** Decide per request; `attempt` counts requests for the same target from 1. */
-  intercept?: (target: string, attempt: number) => Canned | undefined;
+  intercept?: (target: string, attempt: number, method: string) => Canned | undefined;
+  /** Hand-made recordings served next to the committed ones, such as a write no one recorded yet. */
+  extraRecordings?: readonly Recording[];
 }
 
 export interface ReplayServer {
@@ -49,20 +53,43 @@ export interface ReplayServer {
 }
 
 interface Recordings {
+  /** By {@link requestKey}: a write answers only its own method, target and body (ADR-0025). */
   open: Map<string, Recording>;
   digest: Recording;
   basic: Recording;
 }
 
-function loadRecordings(): Recordings {
-  const open = new Map<string, Recording>();
+const requestKey = (method: string, target: string, hash: string | undefined): string =>
+  `${method} ${target} ${hash ?? ""}`;
+
+const recordingKey = (recording: Recording): string =>
+  requestKey(recording.method ?? "GET", recording.target, recording.request && bodyHash(recording.request));
+
+/**
+ * The hash a recording of this body carries. A JSON body is hashed as canonical JSON, so its key
+ * order does not matter; one that does not parse is hashed as bytes and matches no JSON recording.
+ */
+function receivedBodyHash(contentType: string | undefined, body: Uint8Array): string | undefined {
+  if (body.length === 0) return undefined;
+  if (contentType?.startsWith("application/json")) {
+    try {
+      return bodyHash({ json: JSON.parse(new TextDecoder().decode(body)) });
+    } catch {
+      // not JSON after all: hashed as bytes below
+    }
+  }
+  return bodyHash({ bytes: body });
+}
+
+function loadRecordings(extra: readonly Recording[]): Recordings {
+  const open = new Map<string, Recording>(extra.map((recording) => [recordingKey(recording), recording]));
   const challenge: Partial<Record<"digest" | "basic", Recording>> = {};
   for (const file of readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))) {
     const recording: unknown = JSON.parse(readFileSync(join(FIXTURES, file), "utf8"));
     if (!isRecording(recording)) throw new Error(`${file} is not a recording`);
     const tag = /^(digest|basic)--/.exec(file)?.[1];
     if (tag === "digest" || tag === "basic") challenge[tag] = recording;
-    else open.set(recording.target, recording);
+    else open.set(recordingKey(recording), recording);
   }
   if (!challenge.digest || !challenge.basic) throw new Error("fixtures lack the digest/basic challenge recordings");
   return { open, digest: challenge.digest, basic: challenge.basic };
@@ -122,21 +149,18 @@ function authorized(req: IncomingMessage, login: Login, challenge: Recording): b
 
 /** Start a replay server; call `close()` in `afterAll`. */
 export async function startReplayServer(options: ReplayOptions = {}): Promise<ReplayServer> {
-  const recordings = loadRecordings();
+  const recordings = loadRecordings(options.extraRecordings ?? []);
   const requests: ReceivedRequest[] = [];
   const attempts = new Map<string, number>();
   const handle = (req: IncomingMessage, res: ServerResponse, body: Uint8Array): void => {
+    const method = req.method ?? "GET";
     const target = req.url ?? "/";
     const attempt = (attempts.get(target) ?? 0) + 1;
     attempts.set(target, attempt);
-    requests.push({
-      method: req.method ?? "GET",
-      target,
-      authorization: req.headers.authorization,
-      contentType: req.headers["content-type"],
-      body,
-    });
-    const canned = options.intercept?.(target, attempt);
+    const contentType = req.headers["content-type"];
+    const hash = receivedBodyHash(contentType, body);
+    requests.push({ method, target, bodyHash: hash, authorization: req.headers.authorization, contentType, body });
+    const canned = options.intercept?.(target, attempt, method);
     if (canned?.hold) return;
     if (canned) {
       res.writeHead(canned.status ?? 200, { "content-type": "text/plain", ...canned.headers }).end(canned.body ?? "");
@@ -145,11 +169,12 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     const { login } = options;
     const challenge = login && recordings[login.scheme];
     if (login && challenge && !authorized(req, login, challenge)) return send(res, challenge);
-    const recording = recordings.open.get(target);
+    const recording = recordings.open.get(requestKey(method, target, hash));
     if (recording) return send(res, recording);
-    res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${target}`);
+    res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${method} ${target}`);
   };
-  // The body is read in full before the request is answered, so a test can check what was sent.
+  // The body is read in full first: a test checks what was sent, and the recording to answer
+  // with depends on its hash.
   const server: Server = createServer((req, res) => {
     const chunks: Buffer[] = [];
     req.on("data", (chunk: Buffer) => chunks.push(chunk));

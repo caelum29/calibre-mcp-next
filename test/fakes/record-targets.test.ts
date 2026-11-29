@@ -10,6 +10,8 @@ import {
   OPEN_TARGETS,
   PENDING_RECORDINGS,
   recordingProblems,
+  WRITE_TARGETS,
+  writeRecordingName,
 } from "./record-targets.js";
 
 // The names the recorder gave the real recordings of /ajax/library-info: an independent source.
@@ -23,6 +25,13 @@ describe("recordingProblems", () => {
     expect(problems[0]?.message).toContain("/ajax/library-info");
     expect(problems[0]?.message).toContain("pnpm record:fixtures");
     expect(problems[0]?.message).toContain("PENDING_RECORDINGS");
+    expect(problems[0]?.message).toMatch(/^target \/ajax\/library-info has no recording/);
+  });
+
+  it("names a pending entry that says GET as a plain target", () => {
+    const pending = [{ target: "/ajax/gone", method: "GET", issue: "#55" }];
+    const problems = recordingProblems({ targets, pending, files: [LIBRARY_INFO] });
+    expect(problems[0]?.message).toMatch(/^target \/ajax\/gone is on PENDING_RECORDINGS/);
   });
 
   it("accepts a pending target with no recording", () => {
@@ -60,11 +69,83 @@ describe("recordingProblems", () => {
   });
 });
 
+// ADR-0025: the recorder sends each write target to its own Content Server.
+describe("recordingProblems for write targets", () => {
+  const probe = {
+    method: "POST",
+    target: "/cdb/set-fields/3/test-library",
+    body: { json: { changes: { tags: ["probe"] } } },
+  };
+  const writes = { open: [], challenge: [], tags: [], write: [probe] };
+
+  it("names a write target that has neither a recording nor a pending entry", () => {
+    const problems = recordingProblems({ targets: writes, pending: [], files: [] });
+    expect(problems).toEqual([expect.objectContaining({ kind: "missing" })]);
+    expect(problems[0]?.file).toMatch(/^post-cdb-set-fields-3-test-library-[0-9a-f]{8}\.json$/);
+    expect(problems[0]?.message).toContain("POST /cdb/set-fields/3/test-library");
+  });
+
+  it("accepts a write target pending with its body", () => {
+    const pending = [{ ...probe, issue: "#31" }];
+    expect(recordingProblems({ targets: writes, pending, files: [] })).toEqual([]);
+  });
+
+  it("does not take a pending entry with another body for the write target", () => {
+    const pending = [{ ...probe, body: { json: { changes: { tags: ["x"] } } }, issue: "#31" }];
+    const problems = recordingProblems({ targets: writes, pending, files: [] });
+    expect(problems.map(({ kind }) => kind)).toEqual(["missing", "unknown-pending"]);
+  });
+
+  it("accepts the recording the recorder names for the write target", () => {
+    const files = [`${writeRecordingName(probe)}.json`];
+    expect(recordingProblems({ targets: writes, pending: [], files })).toEqual([]);
+  });
+
+  it("does not take a pending entry with another method for the write target", () => {
+    const pending = [{ ...probe, method: "PUT", issue: "#31" }];
+    const problems = recordingProblems({ targets: writes, pending, files: [] });
+    expect(problems.map(({ kind }) => kind)).toEqual(["missing", "unknown-pending"]);
+  });
+
+  it("names the method, target and body of a pending write that matches no write target", () => {
+    const pending = [{ ...probe, issue: "#31" }];
+    const problems = recordingProblems({ targets: { ...writes, write: [] }, pending, files: [] });
+    // the body hash is sha-256 of {"changes":{"tags":["probe"]}}, from `shasum -a 256`
+    expect(problems[0]?.message).toContain(
+      "write target POST /cdb/set-fields/3/test-library (body sha-256 bdb1ce08c771)",
+    );
+  });
+
+  it("names a write without a body by its method and target alone", () => {
+    const bare = { method: "POST", target: "/cdb/cmd/list/0" };
+    const problems = recordingProblems({ targets: { ...writes, write: [bare] }, pending: [], files: [] });
+    expect(problems[0]?.message).toMatch(/^write target POST \/cdb\/cmd\/list\/0 has no recording/);
+  });
+
+  it("names a challenge target by its login tag", () => {
+    const challengeOnly = { open: [], challenge: ["/ajax/library-info"], tags: ["digest"] };
+    const problems = recordingProblems({ targets: challengeOnly, pending: [], files: [] });
+    expect(problems[0]?.message).toMatch(/^digest challenge target \/ajax\/library-info has no recording/);
+  });
+
+  it("does not take a pending entry tagged with a login scheme for an open target", () => {
+    const pending = [{ target: "/ajax/library-info", tag: "digest", issue: "#55" }];
+    const problems = recordingProblems({ targets, pending, files: [] });
+    expect(problems.map(({ kind }) => kind)).toEqual(["missing", "unknown-pending"]);
+  });
+
+  it("calls a write recording stale once its target is gone", () => {
+    const files = [`${writeRecordingName(probe)}.json`];
+    const problems = recordingProblems({ targets: { ...writes, write: [] }, pending: [], files });
+    expect(problems.map(({ kind }) => kind)).toEqual(["stale"]);
+  });
+});
+
 describe("the committed recordings", () => {
   it("match the record targets one to one, apart from the pending ones", () => {
     const dir = join(import.meta.dirname, "..", "fixtures", "content-server");
     const files = readdirSync(dir).filter((file) => file.endsWith(".json"));
-    const targets = { open: OPEN_TARGETS, challenge: CHALLENGE_TARGETS, tags: CHALLENGE_TAGS };
+    const targets = { open: OPEN_TARGETS, challenge: CHALLENGE_TARGETS, tags: CHALLENGE_TAGS, write: WRITE_TARGETS };
     const problems = recordingProblems({ targets, pending: PENDING_RECORDINGS, files });
     expect(problems.map(({ message }) => message)).toEqual([]);
   });

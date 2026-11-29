@@ -1,0 +1,58 @@
+// The recorder's write session (ADR-0025): `pnpm record:fixtures` records writes from a Content
+// Server it starts itself on a fresh copy of the Test library, so every run starts from the same
+// Library and a write can never reach the Test library itself or a personal Library.
+import { existsSync } from "node:fs";
+import { cp, mkdtemp, rm } from "node:fs/promises";
+import { join } from "node:path";
+import { LIBRARY } from "./record-targets.js";
+
+// loopback only: Calibre allows local writes without a login only to local clients
+const HOST = "127.0.0.1";
+
+/** Starts a Content Server; the recorder's runs calibre-server, tests pass a fake. */
+export interface ServerSpawner {
+  /** Resolves once the server answers at `base`; rejects when it cannot start. */
+  start(args: readonly string[], base: string): Promise<RunningServer>;
+}
+
+/** A Content Server the session started. */
+export interface RunningServer {
+  stop(): Promise<void>;
+}
+
+/** Where the Test library is, where its copy goes, and how to serve it. */
+export interface WriteSessionOptions {
+  /** The Test library (assets/test-library): copied, never served or written. */
+  source: string;
+  /** The directory the copy's own temp directory is made in. */
+  tmpRoot: string;
+  port: number;
+  spawner: ServerSpawner;
+}
+
+/** Run `record` against a Content Server with local writes on a fresh copy of the Test library. */
+export async function withWriteSession<T>(
+  options: WriteSessionOptions,
+  record: (base: string) => Promise<T>,
+): Promise<T> {
+  const { source, tmpRoot, port, spawner } = options;
+  if (!existsSync(join(source, "metadata.db"))) {
+    throw new Error(`${source} has no metadata.db, so it is no Calibre library: refusing to record writes from it.`);
+  }
+  const dir = await mkdtemp(join(tmpRoot, "calibre-mcp-record-"));
+  try {
+    // Calibre takes the Library ID from the directory name: the copy keeps `test-library`.
+    const library = join(dir, LIBRARY);
+    await cp(source, library, { recursive: true });
+    const args = ["--port", String(port), "--listen-on", HOST, "--enable-local-write", library];
+    const base = `http://${HOST}:${port}`;
+    const server = await spawner.start(args, base);
+    try {
+      return await record(base);
+    } finally {
+      await server.stop();
+    }
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+}

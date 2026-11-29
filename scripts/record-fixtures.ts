@@ -7,18 +7,34 @@
 //   RECORD_DIGEST_URL=http://localhost:8098 \   # optional: server with --enable-auth (digest)
 //   RECORD_BASIC_URL=http://localhost:8097 \    # optional: server with --auth-mode basic
 //   pnpm record:fixtures
+//
+// Write targets (ADR-0025) are sent to a Content Server this script starts itself, with
+// --enable-local-write, on a fresh copy of assets/test-library in a temp directory it deletes after.
+// RECORD_CALIBRE_SERVER names the command that starts it (default `calibre-server`; a calibre-debug
+// wrapper while the Calibre GUI runs, see docs/test-library.md); RECORD_WRITE_PORT its port (8096).
+import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   CHALLENGE_TAGS,
   CHALLENGE_TARGETS,
   LIBRARY,
   OPEN_TARGETS,
   recordingFileName,
+  WRITE_TARGETS,
+  type WriteTarget,
+  writeRecordingName,
 } from "../test/fakes/record-targets.js";
 import { toRecording } from "../test/fakes/recording.js";
+import { type RunningServer, type ServerSpawner, withWriteSession } from "../test/fakes/write-session.js";
 
 const OUT_DIR = join(import.meta.dirname, "..", "test", "fixtures", "content-server");
+const TEST_LIBRARY = join(import.meta.dirname, "..", "assets", "test-library");
+const START_TIMEOUT_MS = 60_000;
+const STOP_TIMEOUT_MS = 10_000;
 
 function fail(message: string): never {
   process.stderr.write(`record-fixtures: ${message}\n`);
@@ -44,6 +60,97 @@ async function assertTestLibrary(base: string): Promise<void> {
   }
 }
 
+/** Sends one write target and builds its recording, named by method, target and body hash. */
+async function fetchWriteRecording(base: string, write: WriteTarget) {
+  const { method, target, body } = write;
+  // a redirect is recorded as Calibre sent it, like the reads
+  const init: RequestInit = { method, redirect: "manual" };
+  // the replay server hashes a body as JSON only under this content type, as the transport sends it
+  if (body && "json" in body) {
+    init.headers = { "content-type": "application/json" };
+    init.body = JSON.stringify(body.json);
+  } else if (body) {
+    init.headers = { "content-type": "application/octet-stream" };
+    init.body = body.bytes;
+  }
+  const response = await fetch(new URL(target, base), init);
+  const headers = Object.fromEntries(response.headers.entries());
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  const recording = toRecording({ method, target, requestBody: body, status: response.status, headers, body: bytes });
+  return { recording, name: writeRecordingName(write) };
+}
+
+/** Polls the server until it answers, failing when its process exits first or it never answers. */
+async function waitUntilServing(base: string, exited: Promise<unknown>): Promise<void> {
+  let gone = false;
+  // a spawn error (no such command) rejects `exited`: that is a process gone too
+  const markGone = () => {
+    gone = true;
+  };
+  void exited.then(markGone, markGone);
+  const deadline = Date.now() + START_TIMEOUT_MS;
+  while (!gone && Date.now() < deadline) {
+    const answered = await fetch(new URL("/ajax/library-info", base)).then(
+      (response) => response.ok,
+      () => false,
+    );
+    if (answered) return;
+    await sleep(250);
+  }
+  throw new Error(gone ? "the Content Server exited before it served" : "the Content Server did not answer in time");
+}
+
+/** True when something already answers at `base`. */
+const answers = (base: string): Promise<boolean> =>
+  fetch(new URL("/ajax/library-info", base)).then(
+    () => true,
+    () => false,
+  );
+
+/** Starts `command` with the session's arguments; stopping it waits for the process to exit. */
+function calibreServer(command: string): ServerSpawner {
+  return {
+    async start(args, base): Promise<RunningServer> {
+      // a server already on the port would take the writes and pass the readiness poll
+      if (await answers(base)) throw new Error(`${base} already answers: stop that server or set RECORD_WRITE_PORT`);
+      const child = spawn(command, args, { stdio: ["ignore", "inherit", "inherit"] });
+      const exited = once(child, "exit");
+      const stop = async () => {
+        if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
+        // a server that ignores SIGTERM must not keep the copy from being deleted
+        const killer = setTimeout(() => child.kill("SIGKILL"), STOP_TIMEOUT_MS);
+        await exited.catch(() => undefined);
+        clearTimeout(killer);
+      };
+      try {
+        await waitUntilServing(base, exited);
+      } catch (error) {
+        await stop();
+        throw error;
+      }
+      return { stop };
+    },
+  };
+}
+
+/**
+ * Records the write targets in their fixed order on one fresh copy of the Test library. Runs after
+ * the reads, which the fixture directory was emptied for: if it fails, `git restore` the fixtures.
+ */
+async function recordWrites(): Promise<void> {
+  if (WRITE_TARGETS.length === 0) return;
+  const port = Number(process.env["RECORD_WRITE_PORT"] ?? "8096");
+  const spawner = calibreServer(process.env["RECORD_CALIBRE_SERVER"] ?? "calibre-server");
+  await withWriteSession({ source: TEST_LIBRARY, tmpRoot: tmpdir(), port, spawner }, async (base) => {
+    await assertTestLibrary(base);
+    for (const write of WRITE_TARGETS) {
+      const { recording, name } = await fetchWriteRecording(base, write);
+      await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
+      process.stderr.write(`${recording.status} write ${write.method} ${write.target}\n`);
+    }
+  });
+}
+
 async function main(): Promise<void> {
   const open = process.env["CALIBRE_MCP_SERVER_URL"];
   if (!open) fail("set CALIBRE_MCP_SERVER_URL to a Content Server serving assets/test-library");
@@ -63,6 +170,7 @@ async function main(): Promise<void> {
     await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
     process.stderr.write(`${recording.status} ${tag ?? "open"} ${target}\n`);
   }
+  await recordWrites();
 }
 
 await main();

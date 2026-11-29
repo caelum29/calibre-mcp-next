@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createDigestSession, parseChallenge } from "../../src/adapters/content-server/http-auth.js";
 import { BOOK_IDS, LIBRARY } from "./record-targets.js";
+import type { Recording } from "./recording.js";
 import { type ReplayServer, startReplayServer } from "./replay-server.js";
 
 // SHA-256 of JSON.stringify(JSON.parse(body)) of the /ajax/books recording as committed at 48e35d6,
@@ -27,11 +28,173 @@ describe("replaying a recording", () => {
   });
 });
 
-describe("the digest check", () => {
-  const login = { scheme: "digest", username: "reader", password: "pw" } as const;
+// ADR-0025: a write is replayed only for its own method, target and body. These recordings are
+// hand-made for this test; the committed fixtures hold no write yet (#31 records them).
+const SET_FIELDS = "/cdb/set-fields/3/test-library";
+const ADD_BOOK = "/cdb/add-book/1/n/a.txt/test-library";
+// sha-256 of the literal text in the comment, from `shasum -a 256`
+const SHA_OF_PROBE = "bdb1ce08c77186b74f1f2261797fcf3c2c0fa95b4fd9230ff89632e722d31164"; // {"changes":{"tags":["probe"]}}
+const SHA_OF_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"; // abc
+const SHA_OF_B1_A2 = "a1d46c3cdb4e5795c8d637f80daeb578ebb1a9a65dc1ed5f11f51794c3c89f3a"; // {"b":1,"a":2}
+const SHA_OF_BROKEN = "e7c88b76d4a69327d3a28463d819031a22489cc3b71c1eb67576132bc0aa4fa4"; // {"broken
+const RAW_JSON_FILE = "/cdb/add-book/2/n/b.json/test-library";
+const BROKEN = "/cdb/set-fields/4/test-library";
+
+const written: Recording[] = [
+  {
+    method: "POST",
+    target: SET_FIELDS,
+    request: { json: { changes: { tags: ["probe"] } } },
+    status: 200,
+    headers: { "content-type": "application/json" },
+    json: { "3": { tags: ["probe"] } },
+  },
+  {
+    method: "POST",
+    target: SET_FIELDS,
+    request: { json: { changes: { title: "T", tags: ["two"] } } },
+    status: 200,
+    headers: { "content-type": "application/json" },
+    json: { "3": { tags: ["two"] } },
+  },
+  {
+    method: "POST",
+    target: ADD_BOOK,
+    request: { sha256: SHA_OF_ABC },
+    status: 200,
+    headers: { "content-type": "application/json" },
+    json: { book_id: 16 },
+  },
+  {
+    method: "POST",
+    target: RAW_JSON_FILE,
+    request: { sha256: SHA_OF_B1_A2 },
+    status: 200,
+    headers: { "content-type": "application/json" },
+    json: { book_id: 17 },
+  },
+  {
+    method: "POST",
+    target: BROKEN,
+    request: { sha256: SHA_OF_BROKEN },
+    status: 400,
+    headers: { "content-type": "text/plain" },
+    encoding: "utf8",
+    body: "not JSON",
+  },
+];
+
+const postJson = (url: string, text: string) =>
+  fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: text });
+
+describe("replaying a write", () => {
+  const seen: { target: string; attempt: number; method: string }[] = [];
   let server: ReplayServer;
   beforeAll(async () => {
-    server = await startReplayServer({ login });
+    server = await startReplayServer({
+      extraRecordings: written,
+      intercept: (target, attempt, method) => {
+        seen.push({ target, attempt, method });
+        return undefined;
+      },
+    });
+  });
+  afterAll(() => server.close());
+
+  it("answers a POST with the recording of its body", async () => {
+    const response = await postJson(`${server.url}${SET_FIELDS}`, '{"changes":{"tags":["probe"]}}');
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ "3": { tags: ["probe"] } });
+  });
+
+  it("answers the same POST with another body with 404 naming the method and target", async () => {
+    const response = await postJson(`${server.url}${SET_FIELDS}`, '{"changes":{"tags":["x"]}}');
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain(`POST ${SET_FIELDS}`);
+  });
+
+  it("answers a GET of a written target with 404 naming GET", async () => {
+    const response = await fetch(`${server.url}${SET_FIELDS}`);
+    expect(response.status).toBe(404);
+    expect(await response.text()).toContain(`GET ${SET_FIELDS}`);
+  });
+
+  it("matches a JSON body whose keys come in another order", async () => {
+    const response = await postJson(`${server.url}${SET_FIELDS}`, '{"changes":{"tags":["two"],"title":"T"}}');
+    expect(await response.json()).toEqual({ "3": { tags: ["two"] } });
+  });
+
+  it("matches a file body by the sha-256 of its bytes", async () => {
+    const response = await fetch(`${server.url}${ADD_BOOK}`, {
+      method: "POST",
+      headers: { "content-type": "application/octet-stream" },
+      body: "abc",
+    });
+    expect(await response.json()).toEqual({ book_id: 16 });
+  });
+
+  it("hashes the bytes of a body sent without a JSON content type, even when they parse as JSON", async () => {
+    const body = new TextEncoder().encode('{"b":1,"a":2}');
+    const response = await fetch(`${server.url}${RAW_JSON_FILE}`, { method: "POST", body });
+    expect(await response.json()).toEqual({ book_id: 17 });
+  });
+
+  it("hashes the bytes of an octet-stream body that parses as JSON", async () => {
+    const response = await fetch(`${server.url}${RAW_JSON_FILE}`, {
+      method: "POST",
+      headers: { "content-type": "application/octet-stream" },
+      body: '{"b":1,"a":2}',
+    });
+    expect(await response.json()).toEqual({ book_id: 17 });
+  });
+
+  it("hashes a JSON body that does not parse by its bytes", async () => {
+    const response = await postJson(`${server.url}${BROKEN}`, '{"broken');
+    expect(response.status).toBe(400);
+  });
+
+  it("reads a JSON content type with a charset", async () => {
+    const response = await fetch(`${server.url}${SET_FIELDS}`, {
+      method: "POST",
+      headers: { "content-type": "application/json; charset=UTF-8" },
+      body: '{ "changes": { "tags": ["probe"] } }',
+    });
+    expect(response.status).toBe(200);
+  });
+
+  it("answers a request with no recording as plain text", async () => {
+    const response = await fetch(`${server.url}/ajax/nothing-here`);
+    expect(response.headers.get("content-type")).toBe("text/plain");
+  });
+
+  it("records the method and body hash of each request", async () => {
+    await postJson(`${server.url}${SET_FIELDS}`, '{ "changes": { "tags": ["probe"] } }');
+    await fetch(`${server.url}/ajax/library-info`);
+    expect(server.requests.slice(-2).map(({ method, target, bodyHash }) => ({ method, target, bodyHash }))).toEqual([
+      { method: "POST", target: SET_FIELDS, bodyHash: SHA_OF_PROBE },
+      { method: "GET", target: "/ajax/library-info", bodyHash: undefined },
+    ]);
+  });
+
+  it("tells intercept the method of each request", async () => {
+    await postJson(`${server.url}${SET_FIELDS}`, '{"changes":{"tags":["probe"]}}');
+    expect(seen.at(-1)).toMatchObject({ target: SET_FIELDS, method: "POST" });
+  });
+});
+
+describe("the digest check", () => {
+  const login = { scheme: "digest", username: "reader", password: "pw" } as const;
+  // a POST is answered only from a POST recording (ADR-0025): a hand-made one with no body
+  const posted: Recording = {
+    method: "POST",
+    target: "/ajax/library-info",
+    status: 200,
+    headers: { "content-type": "application/json" },
+    json: {},
+  };
+  let server: ReplayServer;
+  beforeAll(async () => {
+    server = await startReplayServer({ login, extraRecordings: [posted] });
   });
   afterAll(() => server.close());
 

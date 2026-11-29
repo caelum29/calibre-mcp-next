@@ -80,3 +80,11 @@ with that guard stubbed for this throwaway library only. Never point them at a p
    `RECORD_DIGEST_URL` (a second server started with `--enable-auth`) and `RECORD_BASIC_URL`
    (`--auth-mode basic`) it also records the 401 challenges. The script refuses a server that serves
    anything but `test-library`, and scrubs the local path Calibre reports for Format files.
+6. Writes ([ADR-0025](adr/0025-content-server-writes-own-port-sent-once.md)): the same run sends
+   each write target (`WRITE_TARGETS` in `test/fakes/record-targets.ts`, in its order) to a
+   Content Server it starts itself with `--enable-local-write` on a fresh copy of this library at
+   `<tmp>/<random>/test-library`, and deletes the copy afterwards, also when a step fails. The
+   Library itself is never served for writes. Set `RECORD_CALIBRE_SERVER` to the wrapper of step 2
+   while the GUI runs (default `calibre-server`) and `RECORD_WRITE_PORT` to move it off 8096. A
+   write recording is named by method, target and a hash of its body: a JSON body is stored in the
+   recording, a file body only as its sha-256.

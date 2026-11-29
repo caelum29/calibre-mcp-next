@@ -3,6 +3,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import type { ContentServerSettings } from "../../../../src/app/ports/content-server.js";
 import { createTransport } from "../../../../src/adapters/content-server/http/transport.js";
+import { bodyHash, type Recording, type RequestBody } from "../../../fakes/recording.js";
 import { digestCheck, startReplayServer, type ReplayOptions, type ReplayServer } from "../../../fakes/replay-server.js";
 
 const started: ReplayServer[] = [];
@@ -10,8 +11,24 @@ afterEach(async () => {
   await Promise.all(started.splice(0).map((s) => s.close()));
 });
 
-async function replay(options?: ReplayOptions): Promise<ReplayServer> {
-  const server = await startReplayServer(options);
+// The replay server answers a POST only from a recording of that body (ADR-0025, #190), so the
+// POST bodies these tests send get hand-made answers next to the committed GET recording.
+const POSTED: RequestBody[] = [
+  { json: { changes: { tags: ["probe"] } } },
+  { json: {} },
+  { bytes: new Uint8Array([0, 255, 13, 10, 128]) },
+];
+const POST_ANSWERS: Recording[] = POSTED.map((body) => ({
+  method: "POST",
+  target: "/ajax/library-info",
+  request: "json" in body ? { json: body.json } : { sha256: bodyHash(body) },
+  status: 200,
+  headers: { "content-type": "application/json" },
+  json: {},
+}));
+
+async function replay(options: ReplayOptions = {}): Promise<ReplayServer> {
+  const server = await startReplayServer({ extraRecordings: POST_ANSWERS, ...options });
   started.push(server);
   return server;
 }
