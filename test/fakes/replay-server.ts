@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import { bodyBytes, type Recording } from "./recording.js";
+import { bodyBytes, bodyHash, type Recording } from "./recording.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const HOP_HEADERS = new Set(["content-length", "connection", "keep-alive", "transfer-encoding"]);
@@ -48,20 +48,43 @@ export interface ReplayServer {
 }
 
 interface Recordings {
+  /** By {@link requestKey}: a write answers only its own method, target and body (ADR-0025). */
   open: Map<string, Recording>;
   digest: Recording;
   basic: Recording;
 }
 
-function loadRecordings(): Recordings {
-  const open = new Map<string, Recording>();
+const requestKey = (method: string, target: string, hash: string | undefined): string =>
+  `${method} ${target} ${hash ?? ""}`;
+
+const recordingKey = (recording: Recording): string =>
+  requestKey(recording.method ?? "GET", recording.target, recording.request && bodyHash(recording.request));
+
+/**
+ * The hash a recording of this body carries. A JSON body is hashed as canonical JSON, so its key
+ * order does not matter; one that does not parse is hashed as bytes and matches no JSON recording.
+ */
+function receivedBodyHash(contentType: string | undefined, body: Buffer): string | undefined {
+  if (body.length === 0) return undefined;
+  if (contentType?.startsWith("application/json")) {
+    try {
+      return bodyHash({ json: JSON.parse(body.toString("utf8")) });
+    } catch {
+      return bodyHash({ bytes: body });
+    }
+  }
+  return bodyHash({ bytes: body });
+}
+
+function loadRecordings(extra: readonly Recording[]): Recordings {
+  const open = new Map<string, Recording>(extra.map((recording) => [recordingKey(recording), recording]));
   const challenge: Partial<Record<"digest" | "basic", Recording>> = {};
   for (const file of readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))) {
     const recording: unknown = JSON.parse(readFileSync(join(FIXTURES, file), "utf8"));
     if (!isRecording(recording)) throw new Error(`${file} is not a recording`);
     const tag = /^(digest|basic)--/.exec(file)?.[1];
     if (tag === "digest" || tag === "basic") challenge[tag] = recording;
-    else open.set(recording.target, recording);
+    else open.set(recordingKey(recording), recording);
   }
   if (!challenge.digest || !challenge.basic) throw new Error("fixtures lack the digest/basic challenge recordings");
   return { open, digest: challenge.digest, basic: challenge.basic };
@@ -115,15 +138,17 @@ function authorized(req: IncomingMessage, login: Login, challenge: Recording): b
 
 /** Start a replay server; call `close()` in `afterAll`. */
 export async function startReplayServer(options: ReplayOptions = {}): Promise<ReplayServer> {
-  const recordings = loadRecordings();
+  const recordings = loadRecordings(options.extraRecordings ?? []);
   const requests: ReceivedRequest[] = [];
   const attempts = new Map<string, number>();
-  const handle = (req: IncomingMessage, res: ServerResponse): void => {
+  const handle = (req: IncomingMessage, res: ServerResponse, body: Buffer): void => {
+    const method = req.method ?? "GET";
     const target = req.url ?? "/";
     const attempt = (attempts.get(target) ?? 0) + 1;
     attempts.set(target, attempt);
-    requests.push({ method: "GET", target, bodyHash: undefined, authorization: req.headers.authorization });
-    const canned = options.intercept?.(target, attempt, "GET");
+    const hash = receivedBodyHash(req.headers["content-type"], body);
+    requests.push({ method, target, bodyHash: hash, authorization: req.headers.authorization });
+    const canned = options.intercept?.(target, attempt, method);
     if (canned?.hold) return;
     if (canned) {
       res.writeHead(canned.status ?? 200, { "content-type": "text/plain" }).end(canned.body ?? "");
@@ -132,11 +157,16 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     const { login } = options;
     const challenge = login && recordings[login.scheme];
     if (login && challenge && !authorized(req, login, challenge)) return send(res, challenge);
-    const recording = recordings.open.get(target);
+    const recording = recordings.open.get(requestKey(method, target, hash));
     if (recording) return send(res, recording);
-    res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${target}`);
+    res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${method} ${target}`);
   };
-  const server: Server = createServer(handle);
+  // The body is read in full first: the recording to answer with depends on its hash.
+  const server: Server = createServer((req, res) => {
+    const chunks: Buffer[] = [];
+    req.on("data", (chunk: Buffer) => chunks.push(chunk));
+    req.on("end", () => handle(req, res, Buffer.concat(chunks)));
+  });
   await new Promise<void>((resolve) => {
     server.listen(0, "127.0.0.1", resolve);
   });
