@@ -4,7 +4,7 @@
 import { existsSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { LIBRARY } from "./record-targets.js";
+import { LIBRARY, WRITE_SERVER_FLAGS } from "./record-targets.js";
 
 // loopback only: Calibre allows local writes without a login only to local clients
 const HOST = "127.0.0.1";
@@ -37,7 +37,7 @@ export async function withWriteSession<T>(
   options: WriteSessionOptions,
   record: (base: string) => Promise<T>,
 ): Promise<T> {
-  const { source, tmpRoot, port, spawner, flags = ["--enable-local-write"] } = options;
+  const { source, tmpRoot, port, spawner, flags = WRITE_SERVER_FLAGS["local-write"] } = options;
   if (!existsSync(join(source, "metadata.db"))) {
     throw new Error(`${source} has no metadata.db, so it is no Calibre library: refusing to record writes from it.`);
   }

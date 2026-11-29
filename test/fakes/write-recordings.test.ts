@@ -5,13 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import {
-  type WriteServer,
-  WRITE_SERVER_FLAGS,
-  WRITE_TARGETS,
-  type WriteTarget,
-  writeRecordingName,
-} from "./record-targets.js";
+import { type WriteServer, WRITE_TARGETS, type WriteTarget, writeRecordingName } from "./record-targets.js";
+import { WRITE_SERVER_FLAGS } from "./record-targets.js";
 import { startReplayServer, type ReplayServer } from "./replay-server.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");

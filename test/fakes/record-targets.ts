@@ -104,7 +104,7 @@ export interface WriteTarget {
   server?: WriteServer;
 }
 
-const SET_PROBE_TAG = { changes: { tags: ["probe"] }, loaded_book_ids: [3] };
+const PROBE_TAG_BODY = { changes: { tags: ["probe"] }, loaded_book_ids: [3] };
 // `add-book/<job id>/<add duplicates>/<file name>`: Calibre echoes the job id, so each add has its own
 const addProbe = (jobId: number): WriteTarget => ({
   method: "POST",
@@ -119,7 +119,7 @@ const addProbe = (jobId: number): WriteTarget => ({
  * never existed.
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
-  { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: SET_PROBE_TAG } },
+  { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: PROBE_TAG_BODY } },
   addProbe(1),
   addProbe(2),
   { method: "POST", target: `/cdb/delete-books/16/${LIBRARY}` },
@@ -129,7 +129,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   {
     method: "POST",
     target: `/cdb/set-fields/4/${LIBRARY}`,
-    body: { json: { ...SET_PROBE_TAG, loaded_book_ids: [4] } },
+    body: { json: { ...PROBE_TAG_BODY, loaded_book_ids: [4] } },
     server: "read-only",
   },
   // saved searches need write access even to list them (ADR-0024); notes, annotations and the
