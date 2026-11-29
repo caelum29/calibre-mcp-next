@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { bodyBytes, isTextual, recordingName, scrubLocalPaths, toRecording } from "./recording.js";
+import { bodyBytes, bodyHash, isTextual, recordingName, scrubLocalPaths, toRecording } from "./recording.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const MAX_LINE = 500;
@@ -128,5 +128,71 @@ describe("recording line length", () => {
       return isJson && (!("json" in recording) || "body" in recording);
     });
     expect(unparsed.map(({ file }) => file)).toEqual([]);
+  });
+});
+
+// ADR-0025: a recording answers one method, target and body hash. The digests below are sha-256 of
+// the literal text in their comment, computed with `shasum -a 256`, not with the code under test.
+const SHA_OF_A1_B2 = "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"; // {"a":1,"b":2}
+const SHA_OF_ABC = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"; // abc
+
+describe("the request a recording answers", () => {
+  it("keeps the name of a GET without a body, as the committed fixtures have it", () => {
+    expect(recordingName("/ajax/library-info", { method: "GET" })).toBe("ajax-library-info-a7e065ff");
+  });
+
+  it("names a POST apart from a GET of its target and from the same POST with another body", () => {
+    const target = "/cdb/set-fields/3/test-library";
+    const probe = recordingName(target, { method: "POST", bodyHash: bodyHash({ json: { tags: ["probe"] } }) });
+    const other = recordingName(target, { method: "POST", bodyHash: bodyHash({ json: { tags: ["x"] } }) });
+    expect(probe).toMatch(/^post-cdb-set-fields-3-test-library-[0-9a-f]{8}$/);
+    expect(new Set([probe, other, recordingName(target)]).size).toBe(3);
+  });
+
+  it("hashes a JSON body as canonical JSON, with its keys sorted at every depth", () => {
+    expect(bodyHash({ json: { b: 2, a: 1 } })).toBe(SHA_OF_A1_B2);
+    const nested = { changes: { title: "t", tags: ["probe"] }, id: 3 };
+    expect(bodyHash({ json: { id: 3, changes: { tags: ["probe"], title: "t" } } })).toBe(bodyHash({ json: nested }));
+  });
+
+  it("keeps the order of array items in a JSON body", () => {
+    expect(bodyHash({ json: { tags: ["a", "b"] } })).not.toBe(bodyHash({ json: { tags: ["b", "a"] } }));
+  });
+
+  it("hashes a file body as the sha-256 of its bytes, and a stored hash as itself", () => {
+    expect(bodyHash({ bytes: new TextEncoder().encode("abc") })).toBe(SHA_OF_ABC);
+    expect(bodyHash({ sha256: SHA_OF_ABC })).toBe(SHA_OF_ABC);
+  });
+
+  it("stores the method and the JSON body of a write, where a diff shows them", () => {
+    const recording = toRecording({
+      method: "POST",
+      target: "/cdb/set-fields/3/test-library",
+      requestBody: { json: { changes: { tags: ["probe"] } } },
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: new TextEncoder().encode('{"3": {}}'),
+    });
+    expect(recording).toStrictEqual({
+      method: "POST",
+      target: "/cdb/set-fields/3/test-library",
+      request: { json: { changes: { tags: ["probe"] } } },
+      status: 200,
+      headers: { "content-type": "application/json" },
+      json: { "3": {} },
+    });
+  });
+
+  it("stores a file body only as its sha-256, never its bytes", () => {
+    const recording = toRecording({
+      method: "POST",
+      target: "/cdb/add-book/1/n/a.txt/test-library",
+      requestBody: { bytes: new TextEncoder().encode("abc") },
+      status: 200,
+      headers: { "content-type": "application/json" },
+      body: new TextEncoder().encode("{}"),
+    });
+    expect(recording.request).toStrictEqual({ sha256: SHA_OF_ABC });
+    expect(JSON.stringify(recording)).not.toContain(Buffer.from("abc").toString("base64"));
   });
 });

@@ -5,8 +5,12 @@
 export type Recording = RecordedResponse & (JsonBody | EncodedBody);
 
 interface RecordedResponse {
+  /** The request method; absent for a GET, so the read recordings keep their shape (ADR-0025). */
+  method?: string;
   /** Request target exactly as sent: path plus query string. */
   target: string;
+  /** The request body of a write: JSON as sent, a file only as its sha-256. Absent without a body. */
+  request?: StoredRequestBody;
   status: number;
   /**
    * Lower-cased header names. `date` is not stored (noise in diffs) and neither is
@@ -28,8 +32,25 @@ interface EncodedBody {
   body: string;
 }
 
+/** A request body as the recorder sends it: JSON for the `/cdb` commands, bytes for a Format file. */
+export type RequestBody = { json: unknown } | { bytes: Uint8Array };
+
+/** A request body as a recording keeps it: JSON where a diff shows it, a file only as its hash. */
+export type StoredRequestBody = { json: unknown } | { sha256: string };
+
+/** The request a recording answers, apart from its target. A GET without a body has no hash. */
+export interface RequestKey {
+  method: string;
+  bodyHash?: string | undefined;
+}
+
+/** Hex sha-256 of a body: of its canonical JSON (keys sorted), or of its bytes. */
+export function bodyHash(_body: RequestBody | StoredRequestBody): string {
+  throw new Error("not implemented");
+}
+
 /** File name (without extension) for a recording: readable, unique per target. */
-export function recordingName(target: string): string {
+export function recordingName(target: string, _request?: RequestKey): string {
   const slug = target
     .replace(/^\//, "")
     .replaceAll(/[^A-Za-z0-9]+/g, "-")
@@ -63,7 +84,9 @@ export function scrubLocalPaths(text: string): string {
 
 /** Build a {@link Recording} from raw response parts. Throws if a JSON response does not parse. */
 export function toRecording(raw: {
+  method?: string;
   target: string;
+  requestBody?: RequestBody;
   status: number;
   headers: Record<string, string>;
   body: Uint8Array;
