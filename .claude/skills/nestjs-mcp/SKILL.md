@@ -73,7 +73,7 @@ What this repo uses from `ctx`:
 
 Source: `utils/results.util.js`, `utils/errors.util.js`.
 
-Return a `ToolResult` from `src/tools/kit/result.ts`. With an `outputSchema`, the module passes a returned result through as it is only when it has `structuredContent` or `isError: true`, and a non-empty `content` (or only a result's keys):
+Return a `ToolResult` from `src/tools/kit/result.ts`. The module passes a returned result through as it is only when its `content` is non-empty or it has only a result's keys and, with an `outputSchema`, it has `structuredContent` or `isError: true`:
 
 | Handler returns | Client gets |
 |---|---|
@@ -81,14 +81,14 @@ Return a `ToolResult` from `src/tools/kit/result.ts`. With an `outputSchema`, th
 | `fencedToolOk(this.nonces, { text, data, fenceData, facts })` (`src/tools/kit/fenced-result.ts`) | What `toolOk` gives, with one fresh Untrusted fence: `text(fence)` writes the text block, `fenceData(data, wrap)` wraps every Book-text field of `structuredContent` |
 | `toolError(code, message)` | `[code] message`, `isError: true` |
 | `{ content }` with neither `structuredContent` nor `isError` | The whole object treated as data: `Output validation error: Invalid structured content ...`, `isError: true` |
-| An empty `content: []` beside a key a `CallToolResult` does not have (`{ name, content: [] }`) | Treated as data, with or without an `outputSchema` (0.0.5); a result's keys are `content`, `structuredContent`, `isError`, `resultType`, `_meta` |
+| An empty `content: []` beside a key a `CallToolResult` does not have (`{ name, content: [] }`) | Treated as data, with or without an `outputSchema`; a result's keys are `content`, `structuredContent`, `isError`, `resultType`, `_meta` |
 | Any other value | Its JSON as text and as `structuredContent`: the model gets raw JSON, so avoid it |
 
 `ToolResult` from the kit always has a non-empty `content` and only result keys, so it is passed through; keep it that way rather than adding keys to a result (out-of-band facts ride in a `WeakMap`, `src/tools/kit/result.ts`).
 
-A thrown error becomes an `isError` result: an `HttpException` or a `ProtocolError` keeps its message, anything else reads `Internal server error`. Here the global `InternalErrorFilter` catches it first and returns `[internal] <tool> failed unexpectedly ...`. Expected failures are `Result` values turned into `toolError` (ADR-0016); a throw is a bug. An exception filter may return an Observable; the module resolves it (0.0.5).
+A thrown error becomes an `isError` result: an `HttpException` or a `ProtocolError` keeps its message, anything else reads `Internal server error`. (A `ProtocolError` with code `UrlElicitationRequired` instead goes out as a JSON-RPC error, as the spec requires.) Here the global `InternalErrorFilter` catches a throw first and returns `[internal] <tool> failed unexpectedly ...`. Expected failures are `Result` values turned into `toolError` (ADR-0016); a throw is a bug. An exception filter may return an Observable; the module resolves it.
 
-Resources and prompts (none here yet): a resource method's value passes through only when it is a valid `ReadResourceResult` with a non-empty `contents` or only result keys; otherwise it is the resource's data, as JSON. Bytes are any `ArrayBuffer` or view (`Uint8Array`, `Buffer`, `DataView`), sent as a base64 blob.
+A resource (none here yet) follows the same rule with its own keys (`contents`, `ttlMs`, `cacheScope`, `resultType`, `_meta`): a `{ contents }` that is not a valid `ReadResourceResult` is the resource's data. Bytes may be any `ArrayBuffer` or view; they become a base64 blob. The rest is in `toReadResourceResult` in the same file.
 
 Text parity (ADR-0010): `formatX(report)` in `src/domain/` writes every fact the model acts on; the tool test checks each one is in the text.
 
@@ -103,15 +103,14 @@ Source: `services/mcp-registry.service.js`; `src/calibre-core.module.ts`, `src/r
 
 ### The `filter` option (not used here)
 
-Source: `interfaces/mcp-module-options.interface.d.ts`, `interfaces/mcp-serving.interface.d.ts`, `services/mcp-server.factory.js` (`select`, `subset`).
+Source: `interfaces/mcp-module-options.interface.d.ts` (its JSDoc has the full contract), `services/mcp-server.factory.js` (`select`).
 
-`McpModule.forRoot({ filter: (primitives, serving) => ({ tools: primitives.tools.filter(...) }) })` picks the primitives one server instance registers. A primitive left out is neither listed nor callable there: a call gets the SDK's unknown-tool error before any guard runs.
+`filter(primitives, serving)` picks the primitives one server instance lists and serves. What the JSDoc does not make obvious for stdio:
 
-- It runs once per server instance: over stdio, once per connection, and once more when the connection opens with a `server/discover` probe whose instance is discarded, so it may run twice on one connection with a different `serving.era`.
+- It runs once per connection, and once more when the connection opens with a `server/discover` probe whose instance is discarded: up to twice per connection, with a different `serving.era`.
 - `serving` over stdio is only `{ era, transport: "stdio" }`: no client name, no capabilities, nothing from `initialize`.
-- It returns subsets of the entries it was given (a made-up entry, a non-array or no object throws, and the connection fails); a kind it leaves out keeps all of that kind. A kind left empty is not advertised: `tools/list` then answers "Method not found", not an empty list.
 
-We do not use it for the Write gate: `WriteModule` is registered only when writes are on (ADR-0009), so its tools never reach the registry. Nor for Toolsets (#178): the tool list is fixed for the process, identical on every connection. A change that wants per-connection visibility needs its own ADR first.
+The Write gate is module registration: `WriteModule` is imported only when writes are on, so its tools never reach the registry (ADR-0009). Toolsets (#178) keep one tool list for the whole process, the same on every connection.
 
 ## A tool's use-case and its ports
 
@@ -177,6 +176,6 @@ expect(result.structuredContent).toMatchObject({ writeGate: "off" });
 
 - **Client capabilities have no shortcut on `McpContext`.** On a modern request they are in the envelope: `ctx.server.mcpReq.envelope?.["io.modelcontextprotocol/clientCapabilities"]` (typed `{}`; cast it). On a legacy connection the envelope is empty and the `initialize` capabilities sit on the SDK `Server`, which the module does not expose, so they are unknown. Code that branches on `elicitation` (ADR-0003) handles "unknown".
 - **Elicitation** is `inputRequired()` and `acceptedContent()` from `@modelcontextprotocol/server`, with answers in `ctx.server.mcpReq.inputResponses` (untrusted, unvalidated). `src/` may not import the SDK (architecture test), so the first ticket that needs it decides the seam.
-- **No hook for MCP extensions** (Tasks, Skills over MCP, MCP Apps): `McpModuleOptions` has no extensions or capabilities field in 0.0.5 either (`filter` only picks primitives), and the factory builds each `McpServer` privately. Upstream request: https://github.com/nestjs/mcp/issues/47. Leave the module's private fields alone; a feature that needs an extension waits for that issue or gets its own ADR.
+- **No hook for MCP extensions** (Tasks, Skills over MCP, MCP Apps): `McpModuleOptions` has no extensions or capabilities field (`filter` only picks primitives), and the factory builds each `McpServer` privately. Upstream request: https://github.com/nestjs/mcp/issues/47. Leave the module's private fields alone; a feature that needs an extension waits for that issue or gets its own ADR.
 - **No sessions:** `sessionId` is always `undefined` (AGENTS.md "No sessions").
 - `ctx.server.mcpReq.log` is deprecated in 2026-07-28; log with Nest's `Logger`, which `src/adapters/log/jsonl-log.ts` writes to stderr.
