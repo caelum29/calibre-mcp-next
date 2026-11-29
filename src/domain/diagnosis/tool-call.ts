@@ -117,6 +117,10 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   unreachable: true,
   server_error: true,
   bad_response: true,
+  // only the human can check what Calibre holds, grant write access or raise the upload limit
+  write_unconfirmed: true,
+  write_access_denied: true,
+  upload_too_large: true,
   // Only the human can turn Calibre full-text search on, so it belongs in Recent errors.
   fts_disabled: true,
   invalid_query: false,

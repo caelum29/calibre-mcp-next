@@ -8,6 +8,10 @@ tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
 - **Every Calibre call goes over Content Server HTTP**, writes included; never spawn `calibredb`
   ([ADR-0002](../../docs/adr/0002-writes-over-content-server-http.md)). The only local processes
   are the text converters ([ADR-0004](../../docs/adr/0004-extract-book-text-locally.md)).
+- **A write is sent once** through the transport's `write`: one attempt with the route's timeout,
+  never retried, and the tool call's cancel signal never reaches it, because the request may
+  already be a Committed write. No answer, or a 5xx, is `write_unconfirmed`; reads keep their
+  retries ([ADR-0025](../../docs/adr/0025-content-server-writes-own-port-sent-once.md)).
 - **Persistent state goes through ports:** `DataDir` (platform data dir named `calibre-mcp-next`
   until 1.0, override `CALIBRE_MCP_DATA_DIR`), `TextCache` (key: Library ID, book id, Format,
   `last_modified`; about 500 MB size LRU; an in-memory fake with the same contract) and, from the

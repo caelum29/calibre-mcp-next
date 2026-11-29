@@ -1,6 +1,7 @@
 // The one Content Server transport (ADR-0025): sends a method and an optional body, and owns the
-// login state and scheme, the 401 challenge, the deadline and the retries of reads. Private to the
-// content-server adapter group; one instance per process, so every port over it shares one login.
+// login state and scheme, the 401 challenge, the deadline, the retries of reads and the one attempt
+// of a write. Private to the content-server adapter group; one instance per process, so every port
+// over it shares one login.
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServerSettings } from "../../../app/ports/content-server.js";
 import type { ServerLog } from "../../../app/ports/log.js";
@@ -52,6 +53,35 @@ function answerOf(status: number, headers: Headers, bytes: Uint8Array): Answer {
 /** An answer of any status, or the failure that kept one from coming. */
 export type Outcome = Result<Answer, ContentServerError>;
 
+/** A request that went out and got no answer: it timed out, or its connection dropped. */
+interface NoAnswer {
+  code: "no_answer";
+  timedOut: boolean;
+}
+
+/** One round trip, before the read or the write decides what a missing answer means. */
+type Attempt = Result<Answer, ContentServerError | NoAnswer>;
+
+// Connection errors where the request never left this machine: no write can have been applied.
+const NOT_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"]);
+
+/** The system error code behind a failed fetch, as undici nests it in `cause`. */
+function causeCode(error: unknown): string | undefined {
+  const cause: unknown = error instanceof Error ? error.cause : undefined;
+  return typeof cause === "object" && cause !== null && "code" in cause && typeof cause.code === "string"
+    ? cause.code
+    : undefined;
+}
+
+/** How much of Calibre's own explanation of a refusal reaches the model. */
+const MAX_REASON_CHARS = 300;
+
+/** Calibre's own refusal text, shortened for the model. */
+export const reasonOf = (body: string): string => body.trim().slice(0, MAX_REASON_CHARS);
+
+// Calibre's 403 to every route from an address it bans after repeated login failures (`ban_for`).
+const BANNED = /too many login attempts/i;
+
 /** The Server log events the transport writes. */
 export type RetryLog = Pick<ServerLog, "contentServerRetry" | "contentServerGaveUp">;
 
@@ -72,7 +102,11 @@ export interface Transport {
    * `retry5xx: false` hands a 5xx back as an answer, for the caller to classify.
    */
   read(request: TransportRequest, retry5xx?: boolean): Promise<Outcome>;
-  /** A write: one attempt within the route's `timeoutMs`, never retried, no cancel signal. */
+  /**
+   * A write: one attempt within the route's `timeoutMs`, never retried and given no cancel signal,
+   * because it may already be a Committed write. A 2xx or an unclassified 4xx comes back as an
+   * answer; 403, 413, 5xx and a missing answer become failures with their codes.
+   */
   write(request: TransportRequest, timeoutMs: number): Promise<Outcome>;
 }
 
@@ -98,7 +132,7 @@ export function createTransport(
     request: TransportRequest,
     authorization: string | undefined,
     timeoutMs: number,
-  ): Promise<Outcome> {
+  ): Promise<Attempt> {
     const headers = new Headers();
     if (authorization) headers.set("authorization", authorization);
     const init: RequestInit = { method: request.method, headers, signal: timeoutSignal(timeoutMs), redirect: "manual" };
@@ -114,23 +148,27 @@ export function createTransport(
       return ok(answerOf(res.status, res.headers, new Uint8Array(await res.arrayBuffer())));
     } catch (error) {
       const timedOut = error instanceof Error && error.name === "TimeoutError";
-      return err(
-        timedOut
-          ? { code: "timeout", retryable: true, url, attempts: 1 }
-          : { code: "unreachable", retryable: true, url },
-      );
+      if (!timedOut && NOT_SENT.has(causeCode(error) ?? "")) return err({ code: "unreachable", retryable: true, url });
+      return err({ code: "no_answer", timedOut });
     }
   }
 
+  /** A round trip with its login: a ban is a refused login, for a read and a write alike. */
+  async function withLogin(request: TransportRequest, timeoutMs: number): Promise<Attempt> {
+    const attempt = await loginDance(request, timeoutMs);
+    if (!attempt.ok || attempt.value.status !== 403 || !BANNED.test(attempt.value.text)) return attempt;
+    return err({ code: "login_refused", retryable: false, url, username: credentials?.username ?? "", banned: true });
+  }
+
   /** A round trip plus the login dance: answer a 401 challenge once, remember what worked. */
-  async function withLogin(request: TransportRequest, timeoutMs: number): Promise<Outcome> {
+  async function loginDance(request: TransportRequest, timeoutMs: number): Promise<Attempt> {
     // Built once per round trip: a digest header counts its nonce's uses.
     const sent = authHeader(request);
     const first = await roundTrip(request, sent, timeoutMs);
     if (!first.ok || first.value.status !== 401) return first;
     if (!credentials) return err({ code: "login_required", retryable: false, url });
     const challenge = parseChallenge(first.value.headers.get("www-authenticate"));
-    const refused = err<ContentServerError>({
+    const refused = err<ContentServerError | NoAnswer>({
       code: "login_refused",
       retryable: false,
       url,
@@ -148,7 +186,8 @@ export function createTransport(
     const started = Date.now();
     for (let attempt = 1; ; attempt += 1) {
       const remaining = settings.totalDeadlineMs - (Date.now() - started);
-      const outcome = await withLogin(request, Math.max(1, Math.min(settings.requestTimeoutMs, remaining)));
+      const timeoutMs = Math.max(1, Math.min(settings.requestTimeoutMs, remaining));
+      const outcome = readOutcome(await withLogin(request, timeoutMs));
       const failure = !outcome.ok
         ? outcome.error
         : outcome.value.status >= 500 && retry5xx
@@ -169,10 +208,37 @@ export function createTransport(
     }
   }
 
-  const write = (request: TransportRequest): Promise<Outcome> =>
-    Promise.reject(new Error(`not implemented: ${url}${request.target} (#191)`));
+  /** A missing answer to a read: a timeout, or a connection that failed. Both are retryable. */
+  function readOutcome(attempt: Attempt): Outcome {
+    if (attempt.ok) return attempt;
+    const { error } = attempt;
+    if (error.code !== "no_answer") return err(error);
+    return err(
+      error.timedOut
+        ? { code: "timeout", retryable: true, url, attempts: 1 }
+        : { code: "unreachable", retryable: true, url },
+    );
+  }
+
+  async function write(request: TransportRequest, timeoutMs: number): Promise<Outcome> {
+    const attempt = await withLogin(request, timeoutMs);
+    if (attempt.ok) return writeOutcome(url, attempt.value);
+    const { error } = attempt;
+    // Sent and unanswered: Calibre may have applied it, so it is an Unconfirmed write, never retried.
+    return err(error.code === "no_answer" ? { code: "write_unconfirmed", retryable: false, url } : error);
+  }
 
   return { url, authScheme: () => scheme, read, write };
+}
+
+/** What Calibre's answer to a write means: refused before it was applied, unconfirmed, or the answer. */
+function writeOutcome(url: string, answer: Answer): Outcome {
+  const { status } = answer;
+  if (status === 403) return err({ code: "write_access_denied", retryable: false, url, reason: reasonOf(answer.text) });
+  if (status === 413) return err({ code: "upload_too_large", retryable: false, url, reason: reasonOf(answer.text) });
+  // Calibre can fail after applying part of a write (delete-books answers 500 when the trash fails).
+  if (status >= 500) return err({ code: "write_unconfirmed", retryable: false, url, status });
+  return ok(answer);
 }
 
 /** A 5xx from the Content Server, retryable. */

@@ -4,7 +4,7 @@ export type ErrorCode =
   | "internal"
   /** The Content Server asks for a login and none is configured (HTTP 401, no credentials). */
   | "login_required"
-  /** The Content Server refused the configured login or password. */
+  /** The Content Server refused the configured login, or bans this address after too many failed ones. */
   | "login_refused"
   /** No answer within the request timeout, after the allowed retries. Retryable. */
   | "timeout"
@@ -16,6 +16,12 @@ export type ErrorCode =
   | "bad_response"
   /** Calibre could not parse the search expression (HTTP 400 from a search). Fix the expression. */
   | "invalid_query"
+  /** A write was sent and no answer came, or the answer was 5xx: it may be applied. Check, don't retry. */
+  | "write_unconfirmed"
+  /** Calibre refused the write before applying it (HTTP 403): a read-only or restricted user. */
+  | "write_access_denied"
+  /** Calibre refused the upload as larger than its `max_request_body_size` (HTTP 413). */
+  | "upload_too_large"
   /** Calibre full-text search is off for the Library (HTTP 428). Only the human can turn it on. */
   | "fts_disabled"
   /** The call names a Library the Content Server does not serve, or none when there is no default. */
