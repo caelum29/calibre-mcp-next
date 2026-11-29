@@ -12,7 +12,7 @@ import type { FieldChanges } from "./field-values.js";
  */
 export function mergeIdentifierChanges(book: Pick<Book, "identifiers">, changes: FieldChanges): FieldChanges {
   const listed = changes["identifiers"];
-  if (typeof listed !== "object" || Array.isArray(listed)) return changes;
+  if (typeof listed !== "object" || listed === null || Array.isArray(listed)) return changes;
   // Calibre stores identifier types lowercased, so `ISBN` and `isbn` are one scheme: fold both
   // sides, or two keys reach Calibre and Calibre picks the winner
   const merged = new Map<string, string>();

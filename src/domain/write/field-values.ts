@@ -2,8 +2,11 @@
 // whether two values of one Field are the same (the diff, #202), and whether a value read back is
 // the one a write asked for, allowing for how Calibre stores it (the re-read check, ADR-0027). Pure.
 
-/** Accepted shapes for one field's new value; a `null` identifier scheme removes it (#563). */
-export type ChangeValue = string | number | string[] | Record<string, string | null>;
+/**
+ * Accepted shapes for one field's new value; a `null` identifier scheme removes it (#563). A
+ * boolean and `null` (clear the Field) are for custom columns, which the Old server could not set.
+ */
+export type ChangeValue = string | number | boolean | null | string[] | Record<string, string | null>;
 
 /** A write's new value per Field name (`title`, `#shelf`): what set-fields takes as `changes`. */
 export type FieldChanges = Record<string, ChangeValue>;
@@ -15,6 +18,9 @@ export interface FieldMap {
 
 /** One Field's value as written or read back; absent and every empty shape count as the same. */
 export type FieldValue = string | number | boolean | null | undefined | readonly FieldValue[] | FieldMap;
+
+/** A Book's Fields as stored, by Field name (`title`, `#shelf`), in the units `/ajax/book` uses. */
+export type StoredFields = Readonly<Record<string, FieldValue>>;
 
 /**
  * Whether a re-read value is the value we asked for, allowing only for how Calibre stores it:

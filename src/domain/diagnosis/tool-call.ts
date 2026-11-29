@@ -131,6 +131,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   invalid_pattern: false,
   pattern_timeout: false,
   book_not_found: false,
+  invalid_input: false,
   // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
   converter_missing: true,
   conversion_timeout: true,
