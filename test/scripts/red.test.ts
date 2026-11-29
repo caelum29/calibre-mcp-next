@@ -158,6 +158,13 @@ describe("redArgs", () => {
     ]);
   });
 
+  it("takes a --repeat of more than one digit, and refuses one with trailing letters", () => {
+    expect([redArgs(["--repeat", "12", "test/a.test.ts"]), redArgs(["--repeat", "2x", "test/a.test.ts"])]).toEqual([
+      { mode: "files", files: ["test/a.test.ts"], repeat: 12 },
+      { mode: "usage", reason: "--repeat takes a whole number of runs from 1 up, not 2x" },
+    ]);
+  });
+
   it("takes --count alone", () => {
     expect(redArgs(["--count"])).toEqual({ mode: "count" });
   });
