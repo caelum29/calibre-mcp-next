@@ -1,0 +1,20 @@
+test/AGENTS.md
+  s_cd55c1505034dd::t_08411108e1b47e 11-14
+  s_cd55c1505034dd::t_8c17aeec9d1eb2 15-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d70d5e0c99e168c2f167e36c724918363e8bdbb0",
+  "prompts": {},
+  "sessions": {
+    "s_cd55c1505034dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b545dee1-5425-400b-9870-a735fda92c2c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    }
+  }
+}
