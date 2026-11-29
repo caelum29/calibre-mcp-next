@@ -3,7 +3,7 @@
 // only when they say so, so no deadline or backoff test races a loaded machine.
 import { setTimeout as wait } from "node:timers/promises";
 
-/** Everything about time the transport reads. */
+/** What the transport reads about time: the clock, the backoff's sleep and jitter, a request's timeout. */
 export interface Clock {
   /** The current time in milliseconds. */
   now(): number;
