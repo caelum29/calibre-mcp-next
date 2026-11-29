@@ -79,4 +79,40 @@ describe("calibre_update_book", () => {
     const { tools } = await (await connect(shelf(), false)).listTools();
     expect(tools.map((t) => t.name)).not.toContain("calibre_update_book");
   });
+  it("takes tags and a rating as clients send them, a JSON string and a numeric string", async () => {
+    const client = await connect(shelf(), true);
+    const result = await client.callTool({
+      name: "calibre_update_book",
+      arguments: { id: "7", library: "test-library", tags: '["Classic", "Victorian"]', rating: "4.5" },
+    });
+    expect(result.structuredContent).toMatchObject({
+      changed: [
+        { field: "tags", before: [], after: ["Classic", "Victorian"] },
+        { field: "rating", before: 0, after: 4.5 },
+      ],
+    });
+  });
+
+  it("answers a call that sets no Field with invalid_input and what to pass", async () => {
+    const client = await connect(shelf(), true);
+    const result = await client.callTool({
+      name: "calibre_update_book",
+      arguments: { id: 7, library: "test-library" },
+    });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(
+      "[invalid_input] The call sets no Field. Pass at least one Field to set, such as tags or identifiers.",
+    );
+  });
+
+  it("answers an unknown custom column with the ones the Book has", async () => {
+    const client = await connect(shelf(), true);
+    const result = await client.callTool({
+      name: "calibre_update_book",
+      arguments: { id: 7, library: "test-library", custom_fields: { "#genre": "x" } },
+    });
+    expect(textOf(result)).toBe(
+      "[invalid_input] The Book has no custom column #genre that this tool can set (long-text columns are left out). Its custom columns: none. Check the names with calibre_get_book.",
+    );
+  });
 });

@@ -15,4 +15,16 @@ describe("#423 partial pubdate", () => {
     expect(normalisePubdate("2020-05-17")).toBe("2020-05-17");
     expect(normalisePubdate("2020-05-17T00:00:00+00:00")).toBe("2020-05-17T00:00:00+00:00");
   });
+  it("trims a partial date before it pins it", () => {
+    expect(normalisePubdate(" 2020 ")).toBe("2020-01-01");
+  });
+  it("pads a one-digit month", () => {
+    expect(normalisePubdate("2020-1")).toBe("2020-01-01");
+  });
+  it.each(["2020-12", "2020-01"])("pins %s, a real month at either end", (value) => {
+    expect(normalisePubdate(value)).toBe(`${value}-01`);
+  });
+  it.each(["2020-13", "2020-00", "x2020", "2020x", "20201", "2020-05x", "May 2020"])("leaves %s as typed", (value) => {
+    expect(normalisePubdate(value)).toBe(value);
+  });
 });

@@ -6,6 +6,7 @@ import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBook, type UpdateBookRequest } from "../../src/app/update-book.js";
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 
@@ -34,6 +35,16 @@ function shelf(two = false, books: Book[] = [book7()]): FakeContentServer {
     info: { libraries, defaultLibraryId: testLibrary.id },
     books: { [testLibrary.id]: books, [work.id]: [] },
   });
+}
+
+/** A fake whose first Book read answers and every later one fails, as Calibre going away does. */
+class ReadOnceThenFail extends FakeContentServer {
+  #reads = 0;
+
+  override book(libraryId: string, id: number) {
+    this.#reads += 1;
+    return this.#reads === 1 ? super.book(libraryId, id) : Promise.resolve(err(dropped));
+  }
 }
 
 /** The use-case's ports over one fake, which is the write port too, with the real LibraryResolver. */
@@ -171,5 +182,41 @@ describe("updateBook", () => {
       },
     });
     expect(server.writes).toEqual([]);
+  });
+  it("fails as the Book read failed, in its Library, and sends no write", async () => {
+    const server = shelf();
+    const slow: ContentServerError = { code: "timeout", retryable: true, url, attempts: 3 };
+    server.failBookWith(slow);
+    const result = await update(server, { fields: { tags: ["Classic"] } });
+    expect(result).toEqual({ ok: false, error: { ...slow, libraryId: "test-library" } });
+    expect(server.writes).toEqual([]);
+  });
+
+  it("keeps a refused write refused when the Book already held the values asked for", async () => {
+    const server = shelf();
+    const refused: ContentServerError = {
+      code: "write_access_denied",
+      retryable: false,
+      url,
+      reason: "read-only user",
+    };
+    server.failNext("setFields", refused);
+    const result = await update(server, { fields: { tags: ["Fiction"] } });
+    expect(result).toMatchObject({ ok: false, error: { code: "write_access_denied" } });
+  });
+
+  it("keeps a write whose answer was lost unconfirmed when the read fails too", async () => {
+    const server = new ReadOnceThenFail({
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [book7()] },
+    });
+    server.failNext("setFields", dropped, { afterApplying: true });
+    const result = await update(server, { fields: { tags: ["Classic"] } });
+    expect(result).toEqual({ ok: false, error: { ...dropped, libraryId: "test-library" } });
+  });
+
+  it("names the Book by the title the write stored", async () => {
+    const result = await update(shelf(), { fields: { title: "A Christmas Carol in Prose" } });
+    expect(result.ok && result.value.title).toBe("A Christmas Carol in Prose");
   });
 });

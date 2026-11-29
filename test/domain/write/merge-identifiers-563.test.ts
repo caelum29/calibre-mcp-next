@@ -54,4 +54,7 @@ describe("mergeIdentifierChanges (#563)", () => {
       identifiers: { url: "u", amazon: "a" },
     });
   });
+  it("passes a null identifiers change through untouched, for the field validator", () => {
+    expect(mergeIdentifierChanges({ identifiers: { url: URL } }, { identifiers: null })).toEqual({ identifiers: null });
+  });
 });
