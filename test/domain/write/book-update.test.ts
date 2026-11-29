@@ -80,6 +80,14 @@ describe("changesHeld", () => {
     expect(changesHeld(stored({ tags: ["Rock", "Roll"] }), { tags: ["Rock & Roll"] })).toBe(false);
   });
 
+  it("is not satisfied when the read has no value for a list Field", () => {
+    expect([changesHeld({}, { tags: ["Fiction"] }), changesHeld({}, { authors: ["A"] })]).toEqual([false, false]);
+  });
+
+  it("needs each author in place", () => {
+    expect(changesHeld(stored({ authors: ["A", "B"] }), { authors: ["A", "C"] })).toBe(false);
+  });
+
   it("needs as many authors as asked for", () => {
     expect(changesHeld(stored({ authors: ["A"] }), { authors: ["A", "B"] })).toBe(false);
   });
