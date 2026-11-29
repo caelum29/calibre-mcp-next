@@ -29,9 +29,10 @@ export function mutateTargets(changed) {
   return Object.entries(changed).flatMap(([file, ranges]) => ranges.map(([start, end]) => `${file}:${start}-${end}`));
 }
 
-const UNKILLED = new Set(["Survived", "NoCoverage"]);
+// Stryker counts a Timeout as killed, but a long-timeout re-run turned 9 of 13 into survivors (#130)
+const UNKILLED = new Set(["Survived", "NoCoverage", "Timeout"]);
 
-/** The Survived and NoCoverage mutants of a Stryker JSON report that start on a changed line. */
+/** The Survived, NoCoverage and Timeout mutants of a Stryker JSON report that start on a changed line. */
 export function survivorsOn(report, changed) {
   return Object.entries(report.files).flatMap(([path, { mutants }]) => {
     // the report may key a file by its absolute path
@@ -53,11 +54,16 @@ export function survivorsOn(report, changed) {
 const within = (ranges, line) => ranges.some(([start, end]) => line >= start && line <= end);
 
 /** Stryker `--mutate` entries for the second run: one `file:line-line` per line holding a Timeout mutant. */
-export function recheckTargets() {
-  throw new Error("not implemented: #168");
+export function recheckTargets(survivors) {
+  const lines = survivors
+    .filter(({ status }) => status === "Timeout")
+    .map(({ file, line }) => `${file}:${line}-${line}`);
+  return [...new Set(lines)];
 }
 
 /** The first run's survivors, with those on the re-checked lines replaced by the second run's. */
-export function recheckedSurvivors() {
-  throw new Error("not implemented: #168");
+export function recheckedSurvivors(first, second) {
+  const rechecked = new Set(recheckTargets(first));
+  const on = ({ file, line }) => rechecked.has(`${file}:${line}-${line}`);
+  return [...first.filter((s) => !on(s)), ...second.filter(on)];
 }

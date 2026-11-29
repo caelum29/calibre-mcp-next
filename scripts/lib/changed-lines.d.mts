@@ -11,7 +11,7 @@ export interface ReportMutant {
   location: { start: { line: number; column: number } };
 }
 
-/** A mutant no test killed, on a line the branch changed. */
+/** A mutant no test killed, or one that timed out, on a line the branch changed. */
 export interface Survivor {
   file: string;
   line: number;
@@ -27,7 +27,7 @@ export function changedLines(diff: string): ChangedLines;
 /** Stryker `--mutate` entries, one `file:start-end` per changed range. */
 export function mutateTargets(changed: ChangedLines): string[];
 
-/** The Survived and NoCoverage mutants of a Stryker JSON report that start on a changed line. */
+/** The Survived, NoCoverage and Timeout mutants of a Stryker JSON report that start on a changed line. */
 export function survivorsOn(
   report: { files: Record<string, { mutants: ReportMutant[] }> },
   changed: ChangedLines,

@@ -15,6 +15,6 @@ assets/synthetic-books/
 # Test library (docs/test-library.md): rebuilt on a machine with Calibre, never committed
 assets/test-library/
 
-# StrykerJS (`pnpm mutate`): incremental results and its sandbox copies
+# StrykerJS (`pnpm mutate`): its reports and sandbox copies
 reports/
 .stryker-tmp/
