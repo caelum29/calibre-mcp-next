@@ -2,6 +2,7 @@
 // Calibre as sent, and the digest login hashes the request's own method.
 import { afterEach, describe, expect, it } from "vitest";
 import type { ContentServerSettings } from "../../../../src/app/ports/content-server.js";
+import { realClock } from "../../../../src/adapters/content-server/http/clock.js";
 import { createTransport } from "../../../../src/adapters/content-server/http/transport.js";
 import { bodyHash, type Recording, type RequestBody } from "../../../fakes/recording.js";
 import { digestCheck, startReplayServer, type ReplayOptions, type ReplayServer } from "../../../fakes/replay-server.js";
@@ -39,7 +40,7 @@ const NO_LOG = { contentServerRetry: () => undefined, contentServerGaveUp: () =>
 
 function transportFor(serverUrl: string, login: Partial<ContentServerSettings> = {}) {
   const settings = { serverUrl, requestTimeoutMs: 1000, maxRetries: 2, retryBaseDelayMs: 1, totalDeadlineMs: 5000 };
-  return createTransport({ ...settings, ...login }, NO_LOG, (ms) => AbortSignal.timeout(ms));
+  return createTransport({ ...settings, ...login }, NO_LOG, realClock);
 }
 
 describe("a request with a body", () => {

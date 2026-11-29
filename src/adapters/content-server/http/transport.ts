@@ -1,7 +1,6 @@
 // The one Content Server transport (ADR-0025): sends a method and a body, and owns the login, the 401
 // challenge, the deadline, a read's retries and a write's single attempt. Private to content-server/;
 // one instance per process, so every port over it shares one login.
-import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServerSettings } from "../../../app/ports/content-server.js";
 import type { ServerLog } from "../../../app/ports/log.js";
 import type { ContentServerError } from "../../../domain/content-server/content-server-error.js";
@@ -9,6 +8,7 @@ import { retryTarget, type ContentServerRetry } from "../../../domain/content-se
 import type { JsonValue } from "../../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../../domain/kernel/result.js";
 import type { AuthScheme } from "../../../domain/library/library.js";
+import type { Clock } from "./clock.js";
 import {
   basicHeader,
   createDigestSession,
@@ -88,12 +88,6 @@ const BANNED = /too many login attempts/i;
 /** The Server log events the transport writes. */
 export type RetryLog = Pick<ServerLog, "contentServerRetry" | "contentServerGaveUp">;
 
-/**
- * Where a request's timeout comes from: a signal that aborts with a `TimeoutError` after `ms`.
- * Tests pass a source they fire by hand, so no test races the real clock (#103).
- */
-export type TimeoutSignal = (ms: number) => AbortSignal;
-
 /** The transport every Content Server port of this process sends through. */
 export interface Transport {
   /** The base URL failures name. */
@@ -114,12 +108,8 @@ export interface Transport {
   write(request: TransportRequest, timeoutMs: number): Promise<Outcome>;
 }
 
-/** The transport over Node fetch, reporting retries and give-ups to `log`. */
-export function createTransport(
-  settings: ContentServerSettings,
-  log: RetryLog,
-  timeoutSignal: TimeoutSignal,
-): Transport {
+/** The transport over Node fetch, reporting retries and give-ups to `log`, timed by `clock`. */
+export function createTransport(settings: ContentServerSettings, log: RetryLog, clock: Clock): Transport {
   const url = settings.serverUrl.replace(/\/+$/, "");
   const credentials = credentialsOf(settings);
   let scheme: AuthScheme = "none";
@@ -139,7 +129,7 @@ export function createTransport(
   ): Promise<Reply> {
     const headers = new Headers();
     if (authorization) headers.set("authorization", authorization);
-    const init: RequestInit = { method: request.method, headers, signal: timeoutSignal(timeoutMs), redirect: "manual" };
+    const init: RequestInit = { method: request.method, headers, signal: clock.timeout(timeoutMs), redirect: "manual" };
     if (request.body && "json" in request.body) {
       headers.set("content-type", "application/json");
       init.body = JSON.stringify(request.body.json);
@@ -187,9 +177,9 @@ export function createTransport(
   }
 
   async function read(request: TransportRequest, retry5xx = true): Promise<Outcome> {
-    const started = Date.now();
+    const started = clock.now();
     for (let attempt = 1; ; attempt += 1) {
-      const remaining = settings.totalDeadlineMs - (Date.now() - started);
+      const remaining = settings.totalDeadlineMs - (clock.now() - started);
       const timeoutMs = Math.max(1, Math.min(settings.requestTimeoutMs, remaining));
       const outcome = readOutcome(await send(request, timeoutMs));
       const failure = !outcome.ok
@@ -199,8 +189,8 @@ export function createTransport(
           : undefined;
       // A success, a 4xx or a login problem is final: trying again cannot change it.
       if (!failure?.retryable) return outcome;
-      const delay = settings.retryBaseDelayMs * 2 ** (attempt - 1) * (0.5 + Math.random());
-      const spent = Date.now() - started;
+      const delay = settings.retryBaseDelayMs * 2 ** (attempt - 1) * (0.5 + clock.random());
+      const spent = clock.now() - started;
       const event: ContentServerRetry = { attempt, retryable: failure.retryable, ...retryTarget(request.target) };
       if (failure.code === "server_error") event.httpStatus = failure.status;
       if (attempt > settings.maxRetries || spent + delay >= settings.totalDeadlineMs) {
@@ -208,7 +198,7 @@ export function createTransport(
         return err(failure.code === "timeout" ? { ...failure, attempts: attempt } : failure);
       }
       log.contentServerRetry(event);
-      await sleep(delay);
+      await clock.sleep(delay);
     }
   }
 

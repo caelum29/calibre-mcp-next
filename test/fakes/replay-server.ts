@@ -22,7 +22,7 @@ export interface Canned {
   body?: string;
   /** Headers sent with it, such as a fresh `www-authenticate` challenge. */
   headers?: Record<string, string>;
-  /** Never answer: the request ends only when the client gives up (see ManualTimeouts). */
+  /** Never answer: the request ends only when the client gives up (see ManualClock). */
   hold?: true;
   /** Read the request, then drop the connection without an answer. */
   drop?: true;

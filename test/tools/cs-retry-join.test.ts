@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import { createJsonlLog } from "../../src/adapters/log/jsonl-log.js";
-import { ManualTimeouts } from "../fakes/manual-timeouts.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
@@ -20,16 +20,15 @@ afterEach(async () => {
 
 describe("a retried calibre_find_books", () => {
   it("writes its cs retry lines with the call id of its tool call line", async () => {
-    const timeouts = new ManualTimeouts();
+    const clock = new ManualClock();
     const replay = await startReplayServer({
-      intercept: (target, attempt) =>
-        target.includes("query=") && attempt === 1 ? timeouts.holdAndExpire() : undefined,
+      intercept: (target, attempt) => (target.includes("query=") && attempt === 1 ? clock.holdAndExpire() : undefined),
     });
     replays.push(replay);
     const raw: string[] = [];
     const write = (line: string): void => void raw.push(line);
     const log = createJsonlLog({ write, now: () => new Date(0), pid: 1, home: "", logLevel: "debug" });
-    const server = createContentServer({ ...fakeSettings, serverUrl: replay.url, maxRetries: 2 }, log, timeouts.signal);
+    const server = createContentServer({ ...fakeSettings, serverUrl: replay.url, maxRetries: 2 }, log, clock);
     const connected = await connectStdio({ pin: "2026-07-28" }, [], { server, logWriter: write });
     open.push(connected);
     const result = await connected.client.callTool({
