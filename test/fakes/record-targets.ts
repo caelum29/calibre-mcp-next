@@ -2,6 +2,7 @@
 // the test that holds test/fixtures/content-server/ to it: reads, login challenges and, on a copy
 // of the Library, writes (ADR-0025). A target is added here in any session; recording it needs the
 // Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
+import { buildEpub } from "../fixtures/books/epub.js";
 import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
 
 export const LIBRARY = "test-library";
@@ -63,15 +64,60 @@ export const PENDING_RECORDINGS: readonly PendingRecording[] = [
   { target: FORMAT_FILE, issue: "#20" },
 ];
 
+/**
+ * The Content Server a write target is sent to. The recorder starts each on its own fresh copy of
+ * the Test library: `local-write` takes anonymous local writes, `read-only` refuses them, and
+ * `small-body-limit` refuses any body over 1048 bytes with a 413.
+ */
+export type WriteServer = "local-write" | "read-only" | "small-body-limit";
+
+/**
+ * The flags each write server starts with, before the Library. calibre-server also reads the GUI's
+ * server settings, where local writes may be on, so the read-only server turns them off by name.
+ */
+export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>> = {
+  "local-write": ["--enable-local-write"],
+  "read-only": ["--disable-local-write"],
+  // in MB: 0.001 is 1048 bytes, so a small body gets its 413 before the server drops the connection
+  "small-body-limit": ["--enable-local-write", "--max-request-body-size", "0.001"],
+};
+
+/**
+ * The EPUB the recorder adds as a new Book (5553 bytes). Its entries are stored, not deflated, so
+ * its bytes and their hash in the recording names do not depend on the zlib a machine has.
+ */
+export const PROBE_EPUB: Uint8Array<ArrayBuffer> = new Uint8Array(
+  buildEpub({
+    id: "write-probe",
+    title: "Write Probe",
+    author: "Probe Author",
+    entries: (entries) => entries.map((entry) => ({ ...entry, deflate: false })),
+  }),
+);
+
 /** A write the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025). */
 export interface WriteTarget {
   method: string;
   target: string;
   body?: RequestBody;
+  /** The server it is sent to; `local-write` when absent. */
+  server?: WriteServer;
 }
 
 /** The writes the recorder records, in this order. Empty until #31 records them on the Mac. */
 export const WRITE_TARGETS: readonly WriteTarget[] = [];
+
+/** One server the recorder starts, with the write targets it sends there in order. */
+export interface WriteSessionPlan {
+  server: WriteServer;
+  flags: readonly string[];
+  writes: WriteTarget[];
+}
+
+/** The write targets grouped by server, each server in the order it first appears. */
+export function writeSessions(_writes: readonly WriteTarget[]): WriteSessionPlan[] {
+  throw new Error("not implemented: writeSessions");
+}
 
 /** The targets to check and the tags each challenge target is recorded under. */
 export interface RecordTargets {
@@ -106,7 +152,7 @@ export interface PendingRecording extends RecordTarget {
 
 /** One disagreement, with a message that names the target or file and the fix. */
 export interface RecordingProblem {
-  kind: "missing" | "no-longer-pending" | "unknown-pending" | "stale";
+  kind: "missing" | "no-longer-pending" | "unknown-pending" | "stale" | "duplicate";
   /** Fixture file name, with `.json`; absent for a pending entry that matches no target. */
   file?: string;
   message: string;

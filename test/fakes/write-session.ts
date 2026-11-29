@@ -28,6 +28,8 @@ export interface WriteSessionOptions {
   tmpRoot: string;
   port: number;
   spawner: ServerSpawner;
+  /** The flags the server starts with, before the Library; local writes when absent. */
+  flags?: readonly string[];
 }
 
 /** Run `record` against a Content Server with local writes on a fresh copy of the Test library. */

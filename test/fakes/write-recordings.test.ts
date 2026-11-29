@@ -1,0 +1,158 @@
+// The write recordings #31 made on copies of the Test library (ADR-0025): the replay server answers
+// every write target with its own recording, and each recording holds what the live probe found:
+// the stored Book, a duplicate, the trash after a delete, a refused write and a 413.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { type WriteServer, WRITE_TARGETS, type WriteTarget, writeRecordingName } from "./record-targets.js";
+import { startReplayServer, type ReplayServer } from "./replay-server.js";
+
+const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
+const ANONYMOUS_REFUSAL = "Anonymous users are not allowed to make changes";
+
+let server: ReplayServer;
+beforeAll(async () => {
+  server = await startReplayServer();
+});
+afterAll(async () => {
+  await server.close();
+});
+
+/** The write targets on `route` sent to the server `on`, in the recorder's order. */
+const writesTo = (route: string, on: WriteServer = "local-write"): WriteTarget[] =>
+  WRITE_TARGETS.filter(({ target, server: s = "local-write" }) => target.startsWith(route) && s === on);
+
+/** The `nth` write target on `route` sent to `on`; a test without it fails here, by name. */
+function writeTo(route: string, { nth = 0, on }: { nth?: number; on?: WriteServer } = {}): WriteTarget {
+  const write = writesTo(route, on).at(nth);
+  if (!write) throw new Error(`no write target ${route} #${nth} on the ${on ?? "local-write"} server`);
+  return write;
+}
+
+const recordingText = (write: WriteTarget): string =>
+  readFileSync(join(FIXTURES, `${writeRecordingName(write)}.json`), "utf8");
+
+/** The parts of a recording these tests read; the replay checks the rest. */
+const StoredWrite = z.looseObject({ status: z.number(), request: z.unknown().optional() });
+
+const recordingOf = (write: WriteTarget): z.infer<typeof StoredWrite> =>
+  StoredWrite.parse(JSON.parse(recordingText(write)));
+
+// what `calibredb trash list` answers over /cdb/cmd: [ok, [Book entries, Format entries]], each
+// entry starting with the Book's id, title and author
+const TrashList = z.object({
+  result: z.tuple([z.boolean(), z.tuple([z.array(z.array(z.unknown())), z.array(z.unknown())])]),
+});
+
+interface Answer {
+  status: number;
+  headers: Headers;
+  text: string;
+}
+
+/** Sends a write target to the replay server as the recorder sent it to Calibre. */
+async function send(write: WriteTarget): Promise<Answer> {
+  const init: RequestInit = { method: write.method };
+  if (write.body && "json" in write.body) {
+    init.headers = { "content-type": "application/json" };
+    init.body = JSON.stringify(write.body.json);
+  } else if (write.body) {
+    init.headers = { "content-type": "application/octet-stream" };
+    init.body = new Uint8Array(write.body.bytes);
+  }
+  const response = await fetch(new URL(write.target, server.url), init);
+  return { status: response.status, headers: response.headers, text: await response.text() };
+}
+
+/** The answer to a write target, parsed as JSON. */
+const jsonOf = async (write: WriteTarget): Promise<z.core.util.JSONType> =>
+  z.json().parse(JSON.parse((await send(write)).text));
+
+describe("the write targets", () => {
+  it("send set-fields, add-book, delete-books and a trash listing to the local-write server", () => {
+    const routes = writesTo("/cdb/").map(({ target }) => target.split("/").slice(2, 4).join("/"));
+    expect(new Set(routes)).toEqual(
+      new Set(["set-fields/3", "add-book/1", "add-book/2", "delete-books/16", "delete-books/99", "cmd/trash"]),
+    );
+  });
+
+  it("are each answered by their own recording", async () => {
+    const statuses = await Promise.all(WRITE_TARGETS.map(async (write) => (await send(write)).status));
+    expect(statuses).toEqual(WRITE_TARGETS.map((write) => recordingOf(write).status));
+  });
+});
+
+describe("a Committed write", () => {
+  it("set-fields answers with the stored Book, its tags holding probe", async () => {
+    const answer = await jsonOf(writeTo("/cdb/set-fields/"));
+    expect(answer).toMatchObject({ "3": { tags: expect.arrayContaining(["probe"]) } });
+  });
+
+  it("keeps the set-fields request body in its recording", () => {
+    const setFields = writeTo("/cdb/set-fields/");
+    expect(recordingOf(setFields).request).toEqual(setFields.body);
+  });
+
+  it("names the Calibre version in the Server header", async () => {
+    const answer = await send(writeTo("/cdb/set-fields/"));
+    expect(answer.headers.get("server")).toBe("calibre 9.19.0");
+  });
+
+  it("add-book answers a new EPUB with the new Book's id", async () => {
+    const answer = await jsonOf(writeTo("/cdb/add-book/"));
+    expect(answer).toMatchObject({ book_id: 16, title: "Write Probe", authors: ["Probe Author"] });
+  });
+
+  // add_duplicates is `n`: Calibre adds nothing and names the Books it matched
+  it("add-book answers the same EPUB again with its duplicates and no book_id", async () => {
+    const answer = await jsonOf(writeTo("/cdb/add-book/", { nth: 1 }));
+    expect(answer).toMatchObject({ duplicates: [{ title: "Write Probe", authors: ["Probe Author"] }] });
+    expect(answer).not.toHaveProperty("book_id");
+  });
+
+  it("delete-books answers an empty object", async () => {
+    expect(await jsonOf(writeTo("/cdb/delete-books/"))).toEqual({});
+  });
+
+  it("leaves the deleted Book in Calibre's trash", async () => {
+    const listed = TrashList.parse(await jsonOf(writeTo("/cdb/cmd/trash/")));
+    expect(listed.result[1][0].map((entry) => entry.slice(0, 3))).toContainEqual([16, "Write Probe", "Probe Author"]);
+  });
+
+  it("delete-books answers an empty object for a Book that does not exist, too", async () => {
+    expect(await jsonOf(writeTo("/cdb/delete-books/", { nth: 1 }))).toEqual({});
+  });
+});
+
+describe("a write refused for lack of write access", () => {
+  it("is a 403 with Calibre's reason as plain text", async () => {
+    const answer = await send(writeTo("/cdb/set-fields/", { on: "read-only" }));
+    expect([answer.status, answer.headers.get("content-type"), answer.text]).toEqual([
+      403,
+      "text/plain; charset=UTF-8",
+      ANONYMOUS_REFUSAL,
+    ]);
+  });
+
+  // ADR-0024: saved searches, notes, annotations and the trash need write access even to read
+  it("is the same 403 for a /cdb/cmd module that needs write access to read", async () => {
+    const answer = await send(writeTo("/cdb/cmd/saved_searches/", { on: "read-only" }));
+    expect([answer.status, answer.text]).toEqual([403, ANONYMOUS_REFUSAL]);
+  });
+
+  it("keeps no credentials in any write recording", () => {
+    const text = WRITE_TARGETS.map(recordingText).join("\n");
+    expect(text).not.toMatch(/authorization|cookie|password/i);
+  });
+});
+
+describe("a write over the request body limit", () => {
+  it("is a 413 that names the limit in bytes", async () => {
+    const answer = await send(writeTo("/cdb/add-book/", { on: "small-body-limit" }));
+    expect([answer.status, answer.text]).toEqual([
+      413,
+      "The entity sent with the request exceeds the maximum allowed bytes (1048).",
+    ]);
+  });
+});
