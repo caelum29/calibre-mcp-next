@@ -93,6 +93,15 @@ describe("a write refused before Calibre applied it", () => {
     });
   });
 
+  // `.invalid` never resolves (RFC 6761), so the request cannot have left this machine.
+  it("is unreachable when the server name does not resolve", async () => {
+    const url = "http://calibre.invalid:8080";
+    expect(await harness(url).transport.write(SET_FIELDS, WRITE_TIMEOUT_MS)).toEqual({
+      ok: false,
+      error: { code: "unreachable", retryable: true, url },
+    });
+  });
+
   it("is write_access_denied with Calibre's reason on a 403", async () => {
     const server = await answeringWrites({ status: 403, body: "Forbidden: read-only user" });
     expect(await harness(server.url).transport.write(SET_FIELDS, WRITE_TIMEOUT_MS)).toEqual({
@@ -109,6 +118,18 @@ describe("a write refused before Calibre applied it", () => {
       ok: false,
       error: { code: "upload_too_large", retryable: false, url: server.url, reason },
     });
+  });
+
+  it("shortens Calibre's reason to 300 characters, without its surrounding whitespace", async () => {
+    const server = await answeringWrites({ status: 403, body: `\n  ${"x".repeat(400)}` });
+    const outcome = await harness(server.url).transport.write(SET_FIELDS, WRITE_TIMEOUT_MS);
+    expect(!outcome.ok && outcome.error.code === "write_access_denied" && outcome.error.reason).toBe("x".repeat(300));
+  });
+
+  it("hands back an unclassified 4xx as the answer, for the route to read", async () => {
+    const server = await answeringWrites({ status: 404, body: "No book with id: 99" });
+    const outcome = await harness(server.url).transport.write(SET_FIELDS, WRITE_TIMEOUT_MS);
+    expect(outcome.ok && [outcome.value.status, outcome.value.text]).toEqual([404, "No book with id: 99"]);
   });
 });
 
@@ -132,6 +153,22 @@ describe("a 403 for too many failed logins", () => {
     const server = await replay({ intercept: () => banned });
     const { transport } = harness(server.url, credentials);
     expect(await transport.read({ method: "GET", target: "/ajax/library-info" })).toEqual(refusal(server.url));
+  });
+
+  it("is login_refused with no user named when no login is configured", async () => {
+    const server = await answeringWrites(banned);
+    const outcome = await harness(server.url).transport.write(SET_FIELDS, WRITE_TIMEOUT_MS);
+    expect(outcome).toEqual({
+      ok: false,
+      error: { code: "login_refused", retryable: false, url: server.url, username: "", banned: true },
+    });
+  });
+
+  // A Book whose text holds the phrase is no ban: only a 403 is.
+  it("is the answer when a 2xx body merely contains the phrase", async () => {
+    const server = await answeringWrites({ status: 200, body: '{"title":"Too many login attempts"}' });
+    const outcome = await harness(server.url, credentials).transport.write(SET_FIELDS, WRITE_TIMEOUT_MS);
+    expect(outcome.ok && outcome.value.status).toBe(200);
   });
 });
 

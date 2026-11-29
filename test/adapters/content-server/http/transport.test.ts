@@ -168,6 +168,16 @@ describe("reads", () => {
     expect(server.requests.map((r) => r.method)).toEqual(["POST", "POST"]);
   });
 
+  // A read is safe to repeat, so a dropped connection is retried where a write's would be unconfirmed.
+  it("retries a read whose connection dropped, then gives up as unreachable", async () => {
+    const server = await replay({ intercept: () => ({ drop: true }) });
+    expect(await transportFor(server.url).read({ method: "GET", target: "/ajax/library-info" })).toEqual({
+      ok: false,
+      error: { code: "unreachable", retryable: true, url: server.url },
+    });
+    expect(server.requests).toHaveLength(3);
+  });
+
   it("names the server without the trailing slashes of its configured URL", async () => {
     const server = await replay();
     expect(transportFor(`${server.url}//`).url).toBe(server.url);

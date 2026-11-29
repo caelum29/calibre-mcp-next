@@ -109,8 +109,9 @@ describe("failures", () => {
   it("cuts a retry's timeout to what is left of the total deadline", async () => {
     const timeouts = new ManualTimeouts();
     const server = await replay({ intercept: () => timeouts.holdAndExpire() });
-    // the retry backoff sleeps at least 1 ms, so the second attempt has strictly less than 5000 ms left
-    const over = { requestTimeoutMs: 10_000, totalDeadlineMs: 5000, maxRetries: 1 };
+    // the retry backoff sleeps at least 5 ms, so the second attempt has strictly less than 5000 ms left;
+    // a 1 ms base slept as little as 0.5 ms, which a timer firing on the loop's cached clock can round to 0
+    const over = { requestTimeoutMs: 10_000, totalDeadlineMs: 5000, maxRetries: 1, retryBaseDelayMs: 10 };
     await createContentServer(settings(server.url, over), undefined, timeouts.signal).libraryInfo();
     expect(timeouts.requested[1]).toBeLessThan(5000);
   });

@@ -63,14 +63,18 @@ interface NoAnswer {
 type Attempt = Result<Answer, ContentServerError | NoAnswer>;
 
 // Connection errors where the request never left this machine: no write can have been applied.
-const NOT_SENT = new Set(["ECONNREFUSED", "ENOTFOUND", "EAI_AGAIN", "EHOSTUNREACH", "ENETUNREACH"]);
+const NOT_SENT: ReadonlySet<unknown> = new Set([
+  "ECONNREFUSED",
+  "ENOTFOUND",
+  "EAI_AGAIN",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+]);
 
-/** The system error code behind a failed fetch, as undici nests it in `cause`. */
-function causeCode(error: unknown): string | undefined {
+/** Whether a failed fetch never sent its request, by the system error code undici nests in `cause`. */
+function neverSent(error: unknown): boolean {
   const cause: unknown = error instanceof Error ? error.cause : undefined;
-  return typeof cause === "object" && cause !== null && "code" in cause && typeof cause.code === "string"
-    ? cause.code
-    : undefined;
+  return cause instanceof Error && "code" in cause && NOT_SENT.has(cause.code);
 }
 
 /** How much of Calibre's own explanation of a refusal reaches the model. */
@@ -148,7 +152,7 @@ export function createTransport(
       return ok(answerOf(res.status, res.headers, new Uint8Array(await res.arrayBuffer())));
     } catch (error) {
       const timedOut = error instanceof Error && error.name === "TimeoutError";
-      if (!timedOut && NOT_SENT.has(causeCode(error) ?? "")) return err({ code: "unreachable", retryable: true, url });
+      if (!timedOut && neverSent(error)) return err({ code: "unreachable", retryable: true, url });
       return err({ code: "no_answer", timedOut });
     }
   }
