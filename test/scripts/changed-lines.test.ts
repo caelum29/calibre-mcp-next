@@ -211,6 +211,10 @@ describe("recheckedSurvivors", () => {
 });
 
 describe("#168 mutants", () => {
+  it("takes no hunk from an added line that only quotes a hunk header", () => {
+    expect(changedLines("+++ b/src/app/a.ts\n@@ -1 +1 @@\n+// @@ -1 +9,3 @@\n")).toEqual({ "src/app/a.ts": [[1, 1]] });
+  });
+
   it("takes no hunk before the first file header, and counts a hunk of ten lines or more", () => {
     expect(changedLines("@@ -1 +1 @@\n+++ b/src/app/a.ts\n@@ -1,0 +2,12 @@\n")).toEqual({ "src/app/a.ts": [[2, 13]] });
   });

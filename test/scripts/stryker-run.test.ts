@@ -137,4 +137,8 @@ describe("failedTests edge cases (#168 mutants)", () => {
   it("reads no name when the log has no failed-tests block", () => {
     expect(failedTests(`${record("Unexpected error occurred while running Stryker")}\n\tat somewhere`)).toEqual([]);
   });
+
+  it("reads no name from tab-indented lines when the log has no failed-tests block at all", () => {
+    expect(failedTests(`\tstray line\n${record("Unexpected error occurred while running Stryker")}`)).toEqual([]);
+  });
 });
