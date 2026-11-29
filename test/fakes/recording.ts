@@ -1,16 +1,21 @@
 // One recorded Content Server response, as stored under test/fixtures/content-server/ by
 // `pnpm record:fixtures` (ADR-0015) and replayed by test/fakes/replay-server.ts.
 // Shared by the recorder and the replay server so both agree on the file format.
+import { createHash } from "node:crypto";
 
 export type Recording = RecordedResponse & (JsonBody | EncodedBody);
 
-interface RecordedResponse {
-  /** The request method; absent for a GET, so the read recordings keep their shape (ADR-0025). */
+/** The request a recording answers (ADR-0025). */
+interface RecordedRequest {
+  /** The request method; absent for a GET, so the read recordings keep their shape. */
   method?: string;
   /** Request target exactly as sent: path plus query string. */
   target: string;
   /** The request body of a write: JSON as sent, a file only as its sha-256. Absent without a body. */
   request?: StoredRequestBody;
+}
+
+interface RecordedResponse extends RecordedRequest {
   status: number;
   /**
    * Lower-cased header names. `date` is not stored (noise in diffs) and neither is
@@ -45,18 +50,32 @@ export interface RequestKey {
 }
 
 /** Hex sha-256 of a body: of its canonical JSON (keys sorted), or of its bytes. */
-export function bodyHash(_body: RequestBody | StoredRequestBody): string {
-  throw new Error("not implemented");
+export function bodyHash(body: RequestBody | StoredRequestBody): string {
+  if ("sha256" in body) return body.sha256;
+  const bytes = "bytes" in body ? body.bytes : Buffer.from(canonicalJson(body.json), "utf8");
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+/** JSON with the keys of every object sorted, so two bodies that differ only in key order match. */
+function canonicalJson(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    typeof item === "object" && item !== null && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).toSorted(([a], [b]) => (a < b ? -1 : 1)))
+      : item,
+  );
 }
 
 /** File name (without extension) for a recording: readable, unique per target. */
-export function recordingName(target: string, _request?: RequestKey): string {
+export function recordingName(target: string, request?: RequestKey): string {
   const slug = target
     .replace(/^\//, "")
     .replaceAll(/[^A-Za-z0-9]+/g, "-")
     .replaceAll(/^-+|-+$/g, "")
     .slice(0, 80);
-  return `${slug}-${shortHash(target)}`;
+  // a GET without a body keeps the name it had before writes were recorded
+  if (!request || (request.method === "GET" && request.bodyHash === undefined)) return `${slug}-${shortHash(target)}`;
+  const { method, bodyHash: hash = "" } = request;
+  return `${method.toLowerCase()}-${slug}-${shortHash(`${method} ${target} ${hash}`)}`;
 }
 
 /** 8 hex chars of FNV-1a, so two long targets with the same prefix never collide. */
@@ -94,13 +113,20 @@ export function toRecording(raw: {
   const { target, status, body } = raw;
   // fetch decodes the body, so the stored body is plain: keep `content-encoding` out of the headers.
   const { date: _date, "content-encoding": _encoding, ...headers } = raw.headers;
-  const response = { target, status, headers };
+  const response = { ...requestPart(raw.method, target, raw.requestBody), status, headers };
   const contentType = headers["content-type"];
   if (!isTextual(contentType)) return { ...response, encoding: "base64", body: Buffer.from(body).toString("base64") };
   const text = scrubLocalPaths(new TextDecoder().decode(body));
   if (!contentType?.startsWith("application/json")) return { ...response, encoding: "utf8", body: text };
   const json: unknown = JSON.parse(text);
   return { ...response, json };
+}
+
+/** The method, target and stored body of a recording, in that order; a GET leaves out the method. */
+function requestPart(method: string | undefined, target: string, body: RequestBody | undefined): RecordedRequest {
+  const part: RecordedRequest = method === undefined || method === "GET" ? { target } : { method, target };
+  if (body) part.request = "json" in body ? { json: body.json } : { sha256: bodyHash(body) };
+  return part;
 }
 
 /** The body bytes a replay server sends. A JSON body is equivalent to Calibre's, not byte-equal. */
