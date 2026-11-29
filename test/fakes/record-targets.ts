@@ -1,7 +1,7 @@
 // What `pnpm record:fixtures` records from the Test library (ADR-0015), shared by the recorder and
 // the test that holds test/fixtures/content-server/ to it. A target is added here in any session;
 // recording it needs the Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
-import { recordingName, type RequestBody } from "./recording.js";
+import { bodyHash, recordingName, type RequestBody } from "./recording.js";
 
 export const LIBRARY = "test-library";
 /** Book ids in the Test library after setup; see assets/README in docs/test-library.md. */
@@ -81,14 +81,21 @@ export interface RecordTargets {
 }
 
 /** File name (without extension) the recorder writes for a write target. */
-export function writeRecordingName(_write: WriteTarget): string {
-  throw new Error("not implemented");
+export function writeRecordingName(write: WriteTarget): string {
+  return recordingName(write.target, { method: write.method, bodyHash: hashOf(write) });
 }
 
-/** One recording the recorder makes: a target, tagged with its login scheme for a challenge probe. */
+const hashOf = ({ body }: RecordTarget): string | undefined => body && bodyHash(body);
+
+/**
+ * One recording the recorder makes: a target, tagged with its login scheme for a challenge probe,
+ * or a write with its method and body.
+ */
 interface RecordTarget {
   target: string;
   tag?: string | undefined;
+  method?: string | undefined;
+  body?: RequestBody | undefined;
 }
 
 /** A target whose recording is still to be made on the Mac, and the issue that needs it. */
@@ -108,7 +115,8 @@ interface ExpectedRecording extends RecordTarget {
   file: string;
 }
 
-const sameTarget = (a: RecordTarget, b: RecordTarget): boolean => a.target === b.target && a.tag === b.tag;
+const sameTarget = (a: RecordTarget, b: RecordTarget): boolean =>
+  a.target === b.target && a.tag === b.tag && (a.method ?? "GET") === (b.method ?? "GET") && hashOf(a) === hashOf(b);
 
 /** File name (without extension) the recorder writes for a target, tagged for a challenge probe. */
 export function recordingFileName(target: string, tag?: string): string {
@@ -118,15 +126,22 @@ export function recordingFileName(target: string, tag?: string): string {
 function expectedRecordings(targets: RecordTargets): ExpectedRecording[] {
   const open = targets.open.map((target) => ({ target, tag: undefined }));
   const challenge = targets.tags.flatMap((tag) => targets.challenge.map((target) => ({ target, tag })));
-  return [...open, ...challenge].map(({ target, tag }) => ({
+  const reads = [...open, ...challenge].map(({ target, tag }) => ({
     target,
     tag,
     file: `${recordingFileName(target, tag)}.json`,
   }));
+  const writes = (targets.write ?? []).map((write) => ({ ...write, file: `${writeRecordingName(write)}.json` }));
+  return [...reads, ...writes];
 }
 
-const label = ({ target, tag }: RecordTarget): string =>
-  tag ? `${tag} challenge target ${target}` : `target ${target}`;
+function label(recording: RecordTarget): string {
+  const { target, tag, method } = recording;
+  if (tag) return `${tag} challenge target ${target}`;
+  if (method === undefined || method === "GET") return `target ${target}`;
+  const hash = hashOf(recording);
+  return `write target ${method} ${target}${hash ? ` (body sha-256 ${hash.slice(0, 12)})` : ""}`;
+}
 
 /** The problem with one expected recording, if any. */
 function problemFor(
