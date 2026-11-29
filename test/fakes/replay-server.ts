@@ -24,6 +24,8 @@ export interface Canned {
   headers?: Record<string, string>;
   /** Never answer: the request ends only when the client gives up (see ManualTimeouts). */
   hold?: true;
+  /** Read the request, then drop the connection without an answer. */
+  drop?: true;
 }
 
 export interface ReceivedRequest {
@@ -139,6 +141,16 @@ function send(res: ServerResponse, recording: Recording): void {
   res.end(body);
 }
 
+/** Answer with a canned response, hold the request open, or drop its connection. */
+function answerCanned(req: IncomingMessage, res: ServerResponse, canned: Canned): void {
+  if (canned.hold) return;
+  if (canned.drop) {
+    req.socket.destroy();
+    return;
+  }
+  res.writeHead(canned.status ?? 200, { "content-type": "text/plain", ...canned.headers }).end(canned.body ?? "");
+}
+
 function authorized(req: IncomingMessage, login: Login, challenge: Recording): boolean {
   const header = req.headers.authorization;
   if (!header) return false;
@@ -161,11 +173,7 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     const hash = receivedBodyHash(contentType, body);
     requests.push({ method, target, bodyHash: hash, authorization: req.headers.authorization, contentType, body });
     const canned = options.intercept?.(target, attempt, method);
-    if (canned?.hold) return;
-    if (canned) {
-      res.writeHead(canned.status ?? 200, { "content-type": "text/plain", ...canned.headers }).end(canned.body ?? "");
-      return;
-    }
+    if (canned) return answerCanned(req, res, canned);
     const { login } = options;
     const challenge = login && recordings[login.scheme];
     if (login && challenge && !authorized(req, login, challenge)) return send(res, challenge);

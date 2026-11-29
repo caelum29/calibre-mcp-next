@@ -72,6 +72,8 @@ export interface Transport {
    * `retry5xx: false` hands a 5xx back as an answer, for the caller to classify.
    */
   read(request: TransportRequest, retry5xx?: boolean): Promise<Outcome>;
+  /** A write: one attempt within the route's `timeoutMs`, never retried, no cancel signal. */
+  write(request: TransportRequest, timeoutMs: number): Promise<Outcome>;
 }
 
 /** The transport over Node fetch, reporting retries and give-ups to `log`. */
@@ -167,7 +169,10 @@ export function createTransport(
     }
   }
 
-  return { url, authScheme: () => scheme, read };
+  const write = (request: TransportRequest): Promise<Outcome> =>
+    Promise.reject(new Error(`not implemented: ${url}${request.target} (#191)`));
+
+  return { url, authScheme: () => scheme, read, write };
 }
 
 /** A 5xx from the Content Server, retryable. */
