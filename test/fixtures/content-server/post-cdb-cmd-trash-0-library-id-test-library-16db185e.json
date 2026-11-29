@@ -1,0 +1,61 @@
+{
+  "method": "POST",
+  "target": "/cdb/cmd/trash/0?library_id=test-library",
+  "request": {
+    "json": [
+      "list"
+    ]
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "274",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.19.0"
+  },
+  "json": {
+    "result": [
+      true,
+      [
+        [
+          [
+            16,
+            "Write Probe",
+            "Probe Author",
+            1795980394.5482993,
+            [],
+            true
+          ],
+          [
+            2,
+            "1342",
+            "Unknown",
+            1795980391.5160694,
+            [],
+            true
+          ],
+          [
+            1,
+            "Unknown",
+            "Unknown",
+            1795980391.4470217,
+            [],
+            true
+          ],
+          [
+            6,
+            "The Time Machine",
+            "H. G. Wells",
+            1795980391.4374988,
+            [],
+            true
+          ]
+        ],
+        []
+      ]
+    ]
+  }
+}

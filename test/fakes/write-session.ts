@@ -4,7 +4,7 @@
 import { existsSync } from "node:fs";
 import { cp, mkdtemp, rm } from "node:fs/promises";
 import { join } from "node:path";
-import { LIBRARY } from "./record-targets.js";
+import { LIBRARY, WRITE_SERVER_FLAGS } from "./record-targets.js";
 
 // loopback only: Calibre allows local writes without a login only to local clients
 const HOST = "127.0.0.1";
@@ -28,14 +28,16 @@ export interface WriteSessionOptions {
   tmpRoot: string;
   port: number;
   spawner: ServerSpawner;
+  /** The flags the server starts with, before the Library; local writes when absent. */
+  flags?: readonly string[];
 }
 
-/** Run `record` against a Content Server with local writes on a fresh copy of the Test library. */
+/** Run `record` against a Content Server started with `flags` on a fresh copy of the Test library. */
 export async function withWriteSession<T>(
   options: WriteSessionOptions,
   record: (base: string) => Promise<T>,
 ): Promise<T> {
-  const { source, tmpRoot, port, spawner } = options;
+  const { source, tmpRoot, port, spawner, flags = WRITE_SERVER_FLAGS["local-write"] } = options;
   if (!existsSync(join(source, "metadata.db"))) {
     throw new Error(`${source} has no metadata.db, so it is no Calibre library: refusing to record writes from it.`);
   }
@@ -43,8 +45,9 @@ export async function withWriteSession<T>(
   try {
     // Calibre takes the Library ID from the directory name: the copy keeps `test-library`.
     const library = join(dir, LIBRARY);
-    await cp(source, library, { recursive: true });
-    const args = ["--port", String(port), "--listen-on", HOST, "--enable-local-write", library];
+    // a worktree's assets/test-library is a link to the main checkout's: copy what it points to
+    await cp(source, library, { recursive: true, dereference: true });
+    const args = ["--port", String(port), "--listen-on", HOST, ...flags, library];
     const base = `http://${HOST}:${port}`;
     const server = await spawner.start(args, base);
     try {

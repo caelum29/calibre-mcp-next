@@ -10,8 +10,11 @@ import {
   OPEN_TARGETS,
   PENDING_RECORDINGS,
   recordingProblems,
+  WRITE_SERVER_FLAGS,
   WRITE_TARGETS,
   writeRecordingName,
+  writeSessions,
+  type WriteTarget,
 } from "./record-targets.js";
 
 // The names the recorder gave the real recordings of /ajax/library-info: an independent source.
@@ -134,10 +137,38 @@ describe("recordingProblems for write targets", () => {
     expect(problems.map(({ kind }) => kind)).toEqual(["missing", "unknown-pending"]);
   });
 
+  // the file name leaves the server out, so the second recording would overwrite the first
+  it("names two write targets that would record to the same file", () => {
+    const refused = { ...probe, server: "read-only" as const };
+    const files = [`${writeRecordingName(probe)}.json`];
+    const problems = recordingProblems({ targets: { ...writes, write: [probe, refused] }, pending: [], files });
+    expect(problems.map(({ kind, file }) => ({ kind, file }))).toEqual([{ kind: "duplicate", file: files[0] }]);
+    expect(problems[0]?.message).toContain("POST /cdb/set-fields/3/test-library on the read-only server");
+    expect(problems[0]?.message).toContain("another target in test/fakes/record-targets.ts");
+  });
+
   it("calls a write recording stale once its target is gone", () => {
     const files = [`${writeRecordingName(probe)}.json`];
     const problems = recordingProblems({ targets: { ...writes, write: [] }, pending: [], files });
     expect(problems.map(({ kind }) => kind)).toEqual(["stale"]);
+  });
+});
+
+const write = (target: string, server?: WriteTarget["server"]): WriteTarget =>
+  server ? { method: "POST", target, server } : { method: "POST", target };
+
+describe("writeSessions", () => {
+  it("groups the write targets by server, each in its first appearance's place, keeping their order", () => {
+    const [a, b, c, d] = [write("/a"), write("/b", "read-only"), write("/c"), write("/d", "small-body-limit")];
+    expect(writeSessions([a, b, c, d])).toEqual([
+      { server: "local-write", flags: ["--enable-local-write"], writes: [a, c] },
+      { server: "read-only", flags: ["--disable-local-write"], writes: [b] },
+      { server: "small-body-limit", flags: WRITE_SERVER_FLAGS["small-body-limit"], writes: [d] },
+    ]);
+  });
+
+  it("starts no server when there are no write targets", () => {
+    expect(writeSessions([])).toEqual([]);
   });
 });
 

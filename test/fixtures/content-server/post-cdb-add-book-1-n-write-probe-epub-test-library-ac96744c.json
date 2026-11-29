@@ -1,0 +1,29 @@
+{
+  "method": "POST",
+  "target": "/cdb/add-book/1/n/write-probe.epub/test-library",
+  "request": {
+    "sha256": "240ada8cacfd180b6b34599256a40a016b34142ea3d56068837e283147bbd4c5"
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "133",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.19.0"
+  },
+  "json": {
+    "title": "Write Probe",
+    "authors": [
+      "Probe Author"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "filename": "write-probe.epub",
+    "id": "1",
+    "book_id": 16
+  }
+}

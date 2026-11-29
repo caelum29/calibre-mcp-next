@@ -8,8 +8,9 @@
 //   RECORD_BASIC_URL=http://localhost:8097 \    # optional: server with --auth-mode basic
 //   pnpm record:fixtures
 //
-// Write targets (ADR-0025) are sent to a Content Server this script starts itself, with
-// --enable-local-write, on a fresh copy of assets/test-library in a temp directory it deletes after.
+// Write targets (ADR-0025) are sent to Content Servers this script starts itself, one per
+// WRITE_SERVER_FLAGS entry the targets name (local writes, read-only, a small body limit), each on
+// a fresh copy of assets/test-library in a temp directory it deletes after.
 // RECORD_CALIBRE_SERVER names the command that starts it (default `calibre-server`; a calibre-debug
 // wrapper while the Calibre GUI runs, see docs/test-library.md); RECORD_WRITE_PORT its port (8096).
 import { spawn } from "node:child_process";
@@ -27,6 +28,7 @@ import {
   WRITE_TARGETS,
   type WriteTarget,
   writeRecordingName,
+  writeSessions,
 } from "../test/fakes/record-targets.js";
 import { toRecording } from "../test/fakes/recording.js";
 import { type RunningServer, type ServerSpawner, withWriteSession } from "../test/fakes/write-session.js";
@@ -138,17 +140,19 @@ function calibreServer(command: string): ServerSpawner {
  * the reads, which the fixture directory was emptied for: if it fails, `git restore` the fixtures.
  */
 async function recordWrites(): Promise<void> {
-  if (WRITE_TARGETS.length === 0) return;
   const port = Number(process.env["RECORD_WRITE_PORT"] ?? "8096");
   const spawner = calibreServer(process.env["RECORD_CALIBRE_SERVER"] ?? "calibre-server");
-  await withWriteSession({ source: TEST_LIBRARY, tmpRoot: tmpdir(), port, spawner }, async (base) => {
-    await assertTestLibrary(base);
-    for (const write of WRITE_TARGETS) {
-      const { recording, name } = await fetchWriteRecording(base, write);
-      await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
-      process.stderr.write(`${recording.status} write ${write.method} ${write.target}\n`);
-    }
-  });
+  // one server at a time, each on its own fresh copy, so each starts from the same Library
+  for (const { server, flags, writes } of writeSessions(WRITE_TARGETS)) {
+    await withWriteSession({ source: TEST_LIBRARY, tmpRoot: tmpdir(), port, spawner, flags }, async (base) => {
+      await assertTestLibrary(base);
+      for (const write of writes) {
+        const { recording, name } = await fetchWriteRecording(base, write);
+        await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
+        process.stderr.write(`${recording.status} write ${write.method} ${write.target} (${server})\n`);
+      }
+    });
+  }
 }
 
 async function main(): Promise<void> {

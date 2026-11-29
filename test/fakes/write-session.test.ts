@@ -1,7 +1,16 @@
 // The recorder's write session (ADR-0025): writes are recorded from a Content Server it starts on a
 // fresh copy of the Test library, never on the Test library itself. A fake spawner stands in for
 // calibre-server (CI has no Calibre); the copy, its temp directory and its clean-up are real.
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -70,6 +79,29 @@ describe("the recorder's write session", () => {
     });
     expect(seen).toBe("book");
     expect(sourceFiles()).toEqual({ db: "the source db", book: "book" });
+  });
+
+  // assets/test-library in a worktree is a link to the main checkout's library (pnpm worktree:setup)
+  it("copies the Library a linked source points to, so a write never reaches it through the link", async () => {
+    const link = join(root, "linked-test-library");
+    symlinkSync(source, link);
+    const { spawner, calls } = fakeSpawner();
+    const linked = await withWriteSession({ source: link, tmpRoot, port: 8095, spawner }, () => {
+      const library = calls.args[0]?.at(-1) ?? "";
+      writeFileSync(join(library, "metadata.db"), "written by a recorded write");
+      return Promise.resolve(lstatSync(library).isSymbolicLink());
+    });
+    expect(linked).toBe(false);
+    expect(sourceFiles()).toEqual({ db: "the source db", book: "book" });
+  });
+
+  it("starts the server with the session's flags in place of local writes, the Library last", async () => {
+    const { spawner, calls } = fakeSpawner();
+    const flags = ["--disable-local-write", "--max-request-body-size", "0.001"];
+    await withWriteSession({ source, tmpRoot, port: 8095, spawner, flags }, () => Promise.resolve());
+    const args = calls.args[0] ?? [];
+    expect(args.slice(-4, -1)).toEqual(flags);
+    expect(args).not.toContain("--enable-local-write");
   });
 
   it("stops the server and deletes the copy after recording", async () => {

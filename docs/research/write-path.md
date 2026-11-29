@@ -92,3 +92,75 @@ B as the default write path, C for the gaps B does not cover, A not at all.
 Open questions to settle with a live probe before building: auth mode (digest vs basic) when users
 are enabled; body-size limits for large `add-book` uploads; whether a `set-fields` write to a book
 the GUI has open in its edit dialog is overwritten when that dialog saves.
+
+## Live probe
+
+2026-11-29, Calibre 9.19.0 (`Server: calibre 9.19.0`), macOS, for
+[#31](https://github.com/caelum29/calibre-mcp-next/issues/31). Every server was a standalone
+`calibre-server` (through the `calibre-debug` wrapper of [docs/test-library.md](../test-library.md),
+since the GUI was running) on its own disposable copy of the Test library, on loopback. The answers
+of Settle 4 are recorded: `WRITE_TARGETS` in `test/fakes/record-targets.ts`, checked by
+`test/fakes/write-recordings.test.ts`.
+
+### 1. Auth
+
+- **Users enabled** (`--enable-auth`, `--auth-mode auto`, plain HTTP): a `set-fields` POST with
+  digest credentials is answered 200. The same POST with basic credentials is answered **400
+  `Unsupported authentication method`**, not 401, and so is a basic GET of `/ajax/library-info`. A
+  POST without credentials gets 401 with an empty body and
+  `WWW-Authenticate: Digest realm="calibre", nonce="…", algorithm="MD5", qop="auth"`; a wrong
+  digest password gets 401 again. This confirms ADR-0025: `auto` is digest over plain HTTP, for
+  writes as for reads.
+- **`--auth-mode basic`**: the same POST with basic credentials is answered 200; without
+  credentials it gets 401 with `WWW-Authenticate: Basic realm="calibre", charset="UTF-8"`, and a
+  client that offers only digest gets that Basic challenge again (401). A write accepts exactly
+  the one scheme the server challenges with, so the transport's login from the challenge holds.
+- **Read-only user** (digest): 403 `The user reader does not have permission to make changes`, for
+  `set-fields` and for `/cdb/cmd/trash`.
+- **Anonymous from localhost**: with `--enable-local-write` and no auth, every write below is
+  answered. Without it, 403 `Anonymous users are not allowed to make changes` (recorded).
+
+### 2. `add-book` upload limit
+
+- Under the default limit (500 MB) a 56 MB PDF (Book 13, standing in for the ~50 MB one) was added
+  in 0.7 s, and a 200 MB file of zero bytes named `.pdf` (no real PDF that large is at hand) in
+  3.4 s with curl, 3.2 s with Node `fetch`.
+- The option is `--max-request-body-size`, in MB, a float. A body of exactly the limit is
+  accepted; one byte more gets **413** `The entity sent with the request exceeds the maximum
+  allowed bytes (<bytes>).`, `text/plain`, `Connection: close` (recorded at 0.001 MB = 1048 bytes).
+- Calibre sends the 413 from the `Content-Length` header, before it reads the body, and closes the
+  connection. A client still sending the body can see **ECONNRESET instead of the 413**: with a
+  1 MB limit, Node `fetch` got the 413 for some bodies of 1.0 to 1.6 MB and ECONNRESET for others,
+  in no fixed pattern, and ECONNRESET for the one 2 MB and the one 8 MB body tried. curl, which sends
+  `Expect: 100-continue` for large bodies, got the 413 every time. A body that fits in the socket
+  buffers (5.5 KB against 1048 bytes) got the 413 in 30 of 30 tries.
+- Calibre does not check what it is given: 1 MB of zero bytes named `big.pdf` was added as a Book
+  titled `big` by `Unknown`.
+
+### 3. GUI edit dialog against a `set-fields` write
+
+PENDING: Artem's run in the GUI.
+
+### 4. Response shapes
+
+- **`set-fields`**: 200 JSON `{"<book id>": <the Book as stored>}`. A field is replaced, not
+  merged: `{"changes": {"tags": ["probe"]}}` left Book 3 with the one tag `probe`.
+- **`add-book`**, new: `{title, authors, languages, filename, id, book_id}`, where `id` echoes the
+  job id of the path and `title`/`authors` are read from the file. With `add_duplicates` `n` and the
+  same EPUB again: the same keys without `book_id`, plus `duplicates: [{title, authors}]`; the Book
+  count stays the same (13 before and after).
+- **`delete-books`**: 200 `{}`, and the Book is in Calibre's trash: `/cdb/cmd/trash/0` with
+  `["list"]` answers `{"result": [true, [[[id, title, author, mtime, formats, …], …], []]]}`. The
+  Test library's trash already holds ids 1, 2 and 6, removed while it was built. A delete of a Book
+  that does not exist is also 200 `{}`: Calibre does not report it.
+- **Refused for lack of write access**: 403 `text/plain` with the reason as the body (above). The
+  `/cdb/cmd` modules that need write access even to read, `annotations` (version 1), `notes`,
+  `saved_searches` and `trash` (version 0), refuse with the same 403 and text: Calibre checks write
+  access before it reads the module version or the arguments. `list` (a read-only module) answers
+  without write access, and an exception inside a module comes back as 200 `{"err", "tb"}`, not as
+  an HTTP error. Recorded: the anonymous 403 for `set-fields` and for `saved_searches`. The
+  read-only user's 403 and the 401 on a write are not, because the recorder never logs in, so no
+  recording can hold a credential; both have the shape of the recorded 403 and of the 401
+  challenges recorded for reads.
+- **`Server: calibre 9.19.0`** is on every 200 answer, and missing from Calibre's plain 401, 403 and
+  413 answers.

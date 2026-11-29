@@ -7,6 +7,7 @@ import type { ContentServerSettings } from "../../../../src/app/ports/content-se
 import { createTransport, type TransportRequest } from "../../../../src/adapters/content-server/http/transport.js";
 import type { ContentServerRetry } from "../../../../src/domain/content-server/content-server-retry.js";
 import { ManualClock } from "../../../fakes/manual-clock.js";
+import { PROBE_EPUB } from "../../../fakes/record-targets.js";
 import { bodyHash } from "../../../fakes/recording.js";
 import {
   digestCheck,
@@ -235,5 +236,53 @@ describe("the login on a write", () => {
     const writes = server.requests.filter((r) => r.method === "POST");
     expect(writes).toHaveLength(1);
     expect(writes[0]?.authorization).toMatch(/^Digest /);
+  });
+});
+
+// The answers #31 recorded from Calibre 9.19 (WRITE_TARGETS in test/fakes/record-targets.ts).
+describe("a write Calibre answered in the recordings", () => {
+  it("is a Committed write with the stored Book", async () => {
+    const server = await replay();
+    const outcome = await harness(server.url).transport.write(SET_FIELDS, WRITE_TIMEOUT_MS);
+    expect(outcome.ok && [outcome.value.status, JSON.parse(outcome.value.text)]).toEqual([
+      200,
+      { "3": expect.objectContaining({ tags: ["probe"] }) },
+    ]);
+  });
+
+  it("is write_access_denied with the reason Calibre gives an anonymous write", async () => {
+    const server = await replay();
+    const refused: TransportRequest = {
+      method: "POST",
+      target: "/cdb/set-fields/4/test-library",
+      body: { json: { changes: { tags: ["probe"] }, loaded_book_ids: [4] } },
+    };
+    expect(await harness(server.url).transport.write(refused, WRITE_TIMEOUT_MS)).toEqual({
+      ok: false,
+      error: {
+        code: "write_access_denied",
+        retryable: false,
+        url: server.url,
+        reason: "Anonymous users are not allowed to make changes",
+      },
+    });
+  });
+
+  it("is upload_too_large with the limit Calibre names", async () => {
+    const server = await replay();
+    const upload: TransportRequest = {
+      method: "POST",
+      target: "/cdb/add-book/3/n/write-probe.epub/test-library",
+      body: { bytes: PROBE_EPUB },
+    };
+    expect(await harness(server.url).transport.write(upload, WRITE_TIMEOUT_MS)).toEqual({
+      ok: false,
+      error: {
+        code: "upload_too_large",
+        retryable: false,
+        url: server.url,
+        reason: "The entity sent with the request exceeds the maximum allowed bytes (1048).",
+      },
+    });
   });
 });

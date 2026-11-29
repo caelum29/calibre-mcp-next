@@ -1,0 +1,15 @@
+{
+  "method": "POST",
+  "target": "/cdb/delete-books/99/test-library",
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "2",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.19.0"
+  },
+  "json": {}
+}
