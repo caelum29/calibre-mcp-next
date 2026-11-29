@@ -6,17 +6,14 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_IN_BOOK, type SearchInBook, type SearchInBookError } from "../app/search-in-book.js";
-import { describeBookNotFound } from "../domain/book/book-details.js";
 import {
   describeInvalidPassageCursor,
   describeInvalidPattern,
   describePatternTimeout,
   formatBookPassages,
 } from "../domain/passages/book-passages.js";
-import { describeContentServerError } from "../domain/content-server/content-server-error.js";
-import { describeExtractionError, isExtractionError } from "../domain/book-text/extraction-error.js";
-import { describeLibraryNotFound } from "../domain/library/library-choice.js";
 import { PASSAGE_MODES } from "../domain/passages/passages.js";
+import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -73,10 +70,6 @@ const searchInBookOutput = z.object({
 
 function describeError(error: SearchInBookError): string {
   switch (error.code) {
-    case "book_not_found":
-      return describeBookNotFound(error);
-    case "library_not_found":
-      return describeLibraryNotFound(error);
     case "invalid_pattern":
       return describeInvalidPattern(error);
     case "pattern_timeout":
@@ -84,7 +77,7 @@ function describeError(error: SearchInBookError): string {
     case "invalid_cursor":
       return describeInvalidPassageCursor(error);
     default:
-      return isExtractionError(error) ? describeExtractionError(error) : describeContentServerError(error);
+      return describeSharedError(error);
   }
 }
 

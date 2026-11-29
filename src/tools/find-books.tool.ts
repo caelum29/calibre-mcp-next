@@ -5,9 +5,8 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
-import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { describeInvalidCursor, formatFoundBooks } from "../domain/book/found-books.js";
-import { describeLibraryNotFound } from "../domain/library/library-choice.js";
+import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -48,12 +47,10 @@ const findBooksOutput = z.object({
 
 function describeError(error: FindBooksError): string {
   switch (error.code) {
-    case "library_not_found":
-      return describeLibraryNotFound(error);
     case "invalid_cursor":
       return describeInvalidCursor(error);
     default:
-      return describeContentServerError(error);
+      return describeSharedError(error);
   }
 }
 
