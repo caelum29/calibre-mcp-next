@@ -1,6 +1,7 @@
 // What `pnpm record:fixtures` records from the Test library (ADR-0015), shared by the recorder and
-// the test that holds test/fixtures/content-server/ to it. A target is added here in any session;
-// recording it needs the Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
+// the test that holds test/fixtures/content-server/ to it: reads, login challenges and, on a copy
+// of the Library, writes (ADR-0025). A target is added here in any session; recording it needs the
+// Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
 import { bodyHash, recordingName, type RequestBody } from "./recording.js";
 
 export const LIBRARY = "test-library";

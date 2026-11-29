@@ -105,7 +105,7 @@ export function scrubLocalPaths(text: string): string {
 export function toRecording(raw: {
   method?: string;
   target: string;
-  requestBody?: RequestBody;
+  requestBody?: RequestBody | undefined;
   status: number;
   headers: Record<string, string>;
   body: Uint8Array;
