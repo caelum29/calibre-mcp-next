@@ -1,0 +1,24 @@
+docs/adr/0030-mutation-runs-are-fresh-on-the-changed-lines.md
+  s_115e29b70cfa1c::t_f32555495914d8 1-19,21-56
+  s_115e29b70cfa1c::t_cfe80c7b19f72f 20
+docs/adr/0018-quality-gates-beyond-coverage.md
+  s_115e29b70cfa1c::t_767da192b763cf 8-10
+docs/adr/README.md
+  s_115e29b70cfa1c::t_767da192b763cf 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "76e42ae1a4d9085ef80b89b242e607024f205dd2",
+  "prompts": {},
+  "sessions": {
+    "s_115e29b70cfa1c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce4194c2-9a6b-4300-bc01-c3fb9b57be74",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
