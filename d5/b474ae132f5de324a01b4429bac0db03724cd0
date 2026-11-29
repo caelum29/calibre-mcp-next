@@ -1,0 +1,22 @@
+src/domain/write/book-update.ts
+  s_b7cc44439f6ee1::t_510ce48e3e06e5 6-16,70-87,90-103,110-119,121,126,131-133
+  s_b7cc44439f6ee1::t_e875cba9c68f7d 108-109,120
+src/app/update-book.ts
+  s_b7cc44439f6ee1::t_510ce48e3e06e5 6,8-18,46-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d5b474ae132f5de324a01b4429bac0db03724cd0",
+  "prompts": {},
+  "sessions": {
+    "s_b7cc44439f6ee1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1103616d-7ef3-4d48-a68d-998132ea6e29",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
