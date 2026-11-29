@@ -14,7 +14,7 @@ Repo rules this skill builds on, owned elsewhere: AGENTS.md "Invariants", ADR-00
 
 1. **Use-case first**, in `src/app/<name>.ts`, over ports only, test-first with the `tdd` skill: the function `fn(ports, request)`, its `XPorts`, and beside them the bound type, the `create<Name>` factory and the DI token (see "A tool's use-case and its ports"). Done when the use-case tests are green with fakes from `test/fakes/`.
 2. **Tool class** in `src/tools/<name>.tool.ts`, modelled on `src/tools/find-books.tool.ts`: `@Injectable()`, `@Inject(TOKEN)` on every constructor parameter, the use-case injected into a field named `run`, one `@Tool` method that calls `this.run(input)` and returns `toolOk(text, data)` or `toolError(code, message)`.
-3. **Register it**: bind the use-case with `provideOverPorts` in the Slice module (`ReadModule` or `WriteModule`). A Read tool goes into `toolProviders` in `src/tools/pipeline/registry.ts` (its array order is the `tools/list` order; `ReadModule` spreads it). A Write tool goes into `WriteModule`. A new port token is provided and exported by `CalibreCoreModule`.
+3. **Register it**: bind the use-case with `provideOverPorts` in the Slice module (`ReadModule` or `WriteModule`). A Read tool goes into `toolProviders` in `src/tools/pipeline/registry.ts` (its array order is the `tools/list` order; `ReadModule` spreads it). A Write tool goes into `writeToolProviders` in the same file, which only `WriteModule` spreads, so it is listed after the Read tools and only with the Write gate on. A new port token is provided and exported by `CalibreCoreModule.forRoot(settings)`; a write port only when `settings.writeEnabled`.
 4. **Tool test** through the MCP client (see Testing). Done when it asserts `isError`, every fact of `structuredContent` in the text, and the annotations in `tools/list`.
 5. `pnpm check` exits 0.
 
@@ -98,7 +98,7 @@ Source: `services/mcp-registry.service.js`; `src/calibre-core.module.ts`, `src/r
 
 - `McpModule.forRoot` has no `include`, so tools are found on the providers of every module in the app. A tool is registered by being a provider; there is nothing else to call.
 - Tool providers are singletons. A request-scoped or transient provider, or one that depends on one, throws at startup.
-- `CalibreCoreModule` provides ports and exports only their tokens. `ReadModule` imports it and lists `toolProviders`. `WriteModule` (it arrives with the Write slice) is imported by `AppModule` only when writes are enabled, so its tools are absent from `tools/list` with the gate off (ADR-0009). `ReadModule` and `WriteModule` never import each other (ADR-0019).
+- `CalibreCoreModule` provides ports and exports only their tokens. It is `@Global()` and registered once, by `AppModule.forRoot(settings)` as `CalibreCoreModule.forRoot(settings)`, so `ReadModule` and `WriteModule` inject its tokens without importing it. `ReadModule` lists `toolProviders`, `WriteModule` lists `writeToolProviders`. `AppModule.forRoot` imports `WriteModule` only when `settings.writeEnabled`, so its tools are absent from `tools/list` with the gate off and no write provider is built (ADR-0009). `main.ts` calls `AppModule.forRoot()`, which reads the settings from the environment. `ReadModule` and `WriteModule` never import each other (ADR-0019).
 - A Slice module provides its tools and their use-cases; a use-case is bound there, never in a tool file (next section).
 
 ### The `filter` option (not used here)
@@ -157,7 +157,7 @@ async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
 
 ## Testing
 
-**Tool seam:** `connectStdio(mode, extraProviders, ports)` in `test/helpers.ts`. It compiles the real `AppModule`, replaces `RUNTIME_INFO`, `SETTINGS` and `CONTENT_SERVER` with `overrideProvider(...).useValue(...)` (a `FakeContentServer` unless given), and connects an SDK `Client` to `McpStdioServer` over in-memory pipes. `mode` is `{ pin: "2026-07-28" }` or `"legacy"`; run both with `describe.each` when a tool reads `ctx.era`. Close every connection in `afterEach`. Model: `test/tools/status.tool.test.ts`.
+**Tool seam:** `connectStdio(mode, extraProviders, ports)` in `test/helpers.ts`. It compiles the real `AppModule.forRoot(settings)` (the Write module joins only with `settings.writeEnabled`), replaces `RUNTIME_INFO`, `SETTINGS`, `CONTENT_SERVER` and `CONTENT_SERVER_WRITES` with `overrideProvider(...).useValue(...)` (a `FakeContentServer` unless given, the same one for both ports so a read sees a write), and connects an SDK `Client` to `McpStdioServer` over in-memory pipes. `mode` is `{ pin: "2026-07-28" }` or `"legacy"`; run both with `describe.each` when a tool reads `ctx.era`. Close every connection in `afterEach`. Model: `test/tools/status.tool.test.ts`.
 
 ```ts
 const connected = await connectStdio({ pin: "2026-07-28" }, [], { server: new FakeContentServer({ ... }) });
