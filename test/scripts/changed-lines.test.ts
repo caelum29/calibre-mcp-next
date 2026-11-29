@@ -1,7 +1,13 @@
 // `pnpm mutate` mutates the lines a branch changed and names the survivors on them (retro 6): agents
 // wrote their own diff-hunk filters seven times, and a layout move made 108 renamed files count.
 import { describe, expect, it } from "vitest";
-import { changedLines, mutateTargets, survivorsOn } from "../../scripts/lib/changed-lines.mjs";
+import {
+  changedLines,
+  mutateTargets,
+  recheckedSurvivors,
+  recheckTargets,
+  survivorsOn,
+} from "../../scripts/lib/changed-lines.mjs";
 
 const EDITED = `diff --git a/src/app/a.ts b/src/app/a.ts
 index 1111111..2222222 100644
@@ -142,6 +148,62 @@ describe("survivorsOn", () => {
     const absolute = { files: { "/repo/src/app/a.ts": report.files["src/app/a.ts"] } };
     expect(survivorsOn(absolute, { "src/app/a.ts": [[12, 12]] })).toEqual([
       expect.objectContaining({ file: "src/app/a.ts", line: 12, status: "NoCoverage" }),
+    ]);
+  });
+});
+
+describe("survivorsOn with Timeout mutants (#168)", () => {
+  const report = {
+    files: { "src/app/a.ts": { mutants: [mutant(5, "Timeout"), mutant(12, "Timeout"), mutant(13, "Killed")] } },
+  };
+
+  it("lists a Timeout mutant on a changed line with its status, and none outside the ranges", () => {
+    expect(survivorsOn(report, { "src/app/a.ts": [[11, 13]] })).toEqual([
+      expect.objectContaining({ file: "src/app/a.ts", line: 12, status: "Timeout" }),
+    ]);
+  });
+});
+
+const survivor = (file: string, line: number, status: string) => ({
+  file,
+  line,
+  column: 5,
+  status,
+  mutator: "ConditionalExpression",
+  replacement: "true",
+});
+
+describe("recheckTargets", () => {
+  it("names one file:line-line per line holding a Timeout mutant, de-duplicated", () => {
+    expect(
+      recheckTargets([
+        survivor("src/app/a.ts", 12, "Timeout"),
+        { ...survivor("src/app/a.ts", 12, "Timeout"), column: 9 },
+        survivor("src/app/a.ts", 3, "Survived"),
+        survivor("src/app/b.ts", 4, "Timeout"),
+      ]),
+    ).toEqual(["src/app/a.ts:12-12", "src/app/b.ts:4-4"]);
+  });
+
+  it("is empty when no mutant timed out", () => {
+    expect(recheckTargets([survivor("src/app/a.ts", 3, "NoCoverage")])).toEqual([]);
+  });
+});
+
+describe("recheckedSurvivors", () => {
+  it("replaces the first run's survivors on the re-checked lines with the second run's", () => {
+    const first = [
+      survivor("src/app/a.ts", 3, "Survived"),
+      survivor("src/app/a.ts", 12, "Timeout"),
+      { ...survivor("src/app/a.ts", 12, "Survived"), column: 1 },
+      survivor("src/app/b.ts", 4, "Timeout"),
+      survivor("src/app/b.ts", 7, "Timeout"),
+    ];
+    const second = [survivor("src/app/a.ts", 12, "Survived"), survivor("src/app/b.ts", 7, "Timeout")];
+    expect(recheckedSurvivors(first, second)).toEqual([
+      survivor("src/app/a.ts", 3, "Survived"),
+      survivor("src/app/a.ts", 12, "Survived"),
+      survivor("src/app/b.ts", 7, "Timeout"),
     ]);
   });
 });

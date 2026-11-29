@@ -32,3 +32,9 @@ export function survivorsOn(
   report: { files: Record<string, { mutants: ReportMutant[] }> },
   changed: ChangedLines,
 ): Survivor[];
+
+/** Stryker `--mutate` entries for the second run: one `file:line-line` per line holding a Timeout mutant. */
+export function recheckTargets(survivors: Survivor[]): string[];
+
+/** The first run's survivors, with those on the re-checked lines replaced by the second run's. */
+export function recheckedSurvivors(first: Survivor[], second: Survivor[]): Survivor[];

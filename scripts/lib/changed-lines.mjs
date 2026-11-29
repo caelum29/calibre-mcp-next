@@ -51,3 +51,13 @@ export function survivorsOn(report, changed) {
 }
 
 const within = (ranges, line) => ranges.some(([start, end]) => line >= start && line <= end);
+
+/** Stryker `--mutate` entries for the second run: one `file:line-line` per line holding a Timeout mutant. */
+export function recheckTargets() {
+  throw new Error("not implemented: #168");
+}
+
+/** The first run's survivors, with those on the re-checked lines replaced by the second run's. */
+export function recheckedSurvivors() {
+  throw new Error("not implemented: #168");
+}
