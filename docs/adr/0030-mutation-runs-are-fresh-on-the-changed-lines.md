@@ -19,25 +19,21 @@ it.
   and tests from scratch and needs no `--force`.
 - **Changed lines, not changed files** (since [#143](https://github.com/caelum29/calibre-mcp-next/pull/143)).
   With no `--mutate`, it mutates the `src/` `.ts` lines that differ from the merge-base with
-  `origin/main`: committed, uncommitted and untracked. A moved file counts only its edited lines.
-  `--mutate <files>` mutates the named files, whole or as `file:start-end` ranges, instead.
-- **It ends with the survivors on those lines**, on both paths: Survived, NoCoverage and Timeout
-  mutants.
+  `origin/main`: committed, uncommitted and untracked. `--mutate <files>` mutates the named files
+  instead.
 - **A Timeout is re-checked.** Stryker counts a Timeout as killed, yet a hung test proves nothing:
   in [#130](https://github.com/caelum29/calibre-mcp-next/issues/130), 9 of 13 such mutants survived
-  a 60 s timeout. Each line with a Timeout mutant is run again with a 60 s per-mutant timeout, and
-  the final list shows that second run's status.
-- **Report only.** The exit code never depends on the score; it is non-zero only when Stryker itself
-  fails, as on a broken dry run. Reading the survivors before a PR stays the implementer's job, as
-  ADR-0018 says.
+  a 60 s timeout. So each changed line with a Timeout mutant is run again with a long timeout, and
+  the second run's status counts.
+- **Report only**, as ADR-0018 says. A run ends with the mutants that survived on those lines, and
+  its exit code never depends on the score.
 
 Why fresh: the incremental file, `reports/stryker-incremental.json`, lived in the worktree folder
 and went stale between runs. A worktree is switched from branch to branch, so every branch it hosted
 fed the same file, and other branches' mutants came back as survivors. In
 [#168](https://github.com/caelum29/calibre-mcp-next/issues/168) (problem 2) at least 7 of 8 ticket
-sessions passed `--force` on every run, and in retro 8 one table listed 115 survivors and 20
-Timeouts from files of older branches. A fresh run on changed lines is small enough that reuse
-saves little.
+sessions passed `--force` on every run, and in retro 8 one run's table still listed files from
+older branches of the same worktree (115 survivors, 20 Timeouts in all).
 
 ## The CI gate after the Read Slice
 
@@ -50,7 +46,7 @@ ADR-0018 says.
 
 - **Keep incremental mode locally, with an `incrementalFile` per worktree.** Rejected: a worktree
   hosts one branch after another, so a per-worktree file goes stale the same way. A file per branch
-  would work, but it adds cleanup for a run that is already small, and stale results are the failure
-  this ADR exists to stop.
+  would work, but nothing removes it when the branch is gone. The CI gate, where a cache key can
+  scope it, is the place to weigh that.
 - **Edit ADR-0018 in place.** Rejected: an accepted decision does not change
   ([docs/adr/README.md](README.md)). ADR-0018 keeps its text and gets an `Amended by` line.
