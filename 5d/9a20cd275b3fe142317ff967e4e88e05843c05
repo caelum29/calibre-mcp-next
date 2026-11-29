@@ -1,0 +1,26 @@
+src/app.module.ts
+  s_b7cc44439f6ee1::t_138cb531349842 4,9,43-44,47-48
+  s_b7cc44439f6ee1::t_d74ed131721d98 45-46
+test/helpers.ts
+  s_b7cc44439f6ee1::t_d74ed131721d98 56-58,96
+  s_b7cc44439f6ee1::t_138cb531349842 9-14,38-40,92,95,97,103,105-113
+test/tools/update-book.tool.test.ts
+  s_b7cc44439f6ee1::t_138cb531349842 31-36
+  s_b7cc44439f6ee1::t_3bce435deb3617 1-30,37-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5d9a20cd275b3fe142317ff967e4e88e05843c05",
+  "prompts": {},
+  "sessions": {
+    "s_b7cc44439f6ee1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1103616d-7ef3-4d48-a68d-998132ea6e29",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
