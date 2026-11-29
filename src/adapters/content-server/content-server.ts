@@ -1,47 +1,26 @@
-// The Content Server over Node fetch (ADR-0002): every Calibre call goes through here. Owns the
-// failure policy for the whole server: a timeout on every request, retries only for idempotent
-// GETs and only on timeouts, connection errors and 5xx (with jitter, inside a total deadline), and
-// the login of ADR-0007. Retries live here and nowhere above. One exception: a 5xx to a search with
-// a non-empty expression is not retried but probed once with the empty expression, because Calibre
-// answers 500 to an expression it cannot parse. Expected failures are returned as ContentServerError
-// values (ADR-0016). Every retry and give-up is reported to the Server log (ADR-0020).
-import { setTimeout as sleep } from "node:timers/promises";
+// The ContentServer port over HTTP (ADR-0002): the read endpoints, their targets and what their
+// answers mean, sent through the one transport in http/ (ADR-0025), which owns the login, timeouts
+// and retries. One exception to plain retries: a 5xx to a search with a non-empty expression is not
+// retried but probed once with the empty expression, because Calibre answers 500 to an expression it
+// cannot parse. Expected failures are returned as ContentServerError values (ADR-0016).
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
-import type { ServerLog } from "../../app/ports/log.js";
 import type { BookSummary } from "../../domain/book/book.js";
 import { parseBookJson } from "./book-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
-import { retryTarget, type ContentServerRetry } from "../../domain/content-server/content-server-retry.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../../domain/library/library.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
-import { basicHeader, createDigestSession, parseChallenge, type Credentials, type DigestSession } from "./http-auth.js";
-
-interface Answer {
-  status: number;
-  headers: Headers;
-  bytes: Uint8Array;
-  /** The body as UTF-8, decoded on first use: a Format file is never read as text. */
-  readonly text: string;
-}
-
-function answerOf(status: number, headers: Headers, bytes: Uint8Array): Answer {
-  let text: string | undefined;
-  return {
-    status,
-    headers,
-    bytes,
-    get text() {
-      text ??= new TextDecoder().decode(bytes);
-      return text;
-    },
-  };
-}
-
-type Outcome = Result<Answer, ContentServerError>;
+import {
+  createTransport,
+  serverError,
+  type Answer,
+  type Outcome,
+  type RetryLog,
+  type TimeoutSignal,
+} from "./http/transport.js";
 
 /** How much of Calibre's explanation of a bad search expression reaches the model. */
 const MAX_REASON_CHARS = 300;
@@ -56,22 +35,8 @@ const unparsedReason = (status: number): string =>
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-function credentialsOf(settings: ContentServerSettings): Credentials | undefined {
-  const { username, password } = settings;
-  return username && password ? { username, password } : undefined;
-}
-
-/** The Server log events this adapter writes. */
-export type RetryLog = Pick<ServerLog, "contentServerRetry" | "contentServerGaveUp">;
-
 // For callers that read no log; the composition root always passes the real one.
 const NO_RETRY_LOG: RetryLog = { contentServerRetry: () => undefined, contentServerGaveUp: () => undefined };
-
-/**
- * Where a request's timeout comes from: a signal that aborts with a `TimeoutError` after `ms`.
- * Tests pass a source they fire by hand, so no test races the real clock (#103).
- */
-export type TimeoutSignal = (ms: number) => AbortSignal;
 
 const realTimeout: TimeoutSignal = (ms) => AbortSignal.timeout(ms);
 
@@ -81,93 +46,14 @@ export function createContentServer(
   log: RetryLog = NO_RETRY_LOG,
   timeoutSignal: TimeoutSignal = realTimeout,
 ): ContentServer {
-  const base = settings.serverUrl.replace(/\/+$/, "");
-  const credentials = credentialsOf(settings);
-  let scheme: AuthScheme = "none";
+  const transport = createTransport(settings, log, timeoutSignal);
+  const base = transport.url;
   /** A 200 whose body does not have the shape this adapter reads. */
   const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status: 200 });
-  let digest: DigestSession | undefined;
 
-  const authHeader = (target: string): string | undefined => {
-    if (!credentials) return undefined;
-    if (scheme === "basic") return basicHeader(credentials);
-    return scheme === "digest" ? digest?.header(credentials, target) : undefined;
-  };
-
-  /** One HTTP round trip; connection problems and timeouts become failed Results. */
-  async function roundTrip(target: string, authorization: string | undefined, timeoutMs: number): Promise<Outcome> {
-    try {
-      const res = await fetch(`${base}${target}`, {
-        headers: authorization ? { authorization } : {},
-        signal: timeoutSignal(timeoutMs),
-        redirect: "manual",
-      });
-      return ok(answerOf(res.status, res.headers, new Uint8Array(await res.arrayBuffer())));
-    } catch (error) {
-      const timedOut = error instanceof Error && error.name === "TimeoutError";
-      return err(
-        timedOut
-          ? { code: "timeout", retryable: true, url: base, attempts: 1 }
-          : { code: "unreachable", retryable: true, url: base },
-      );
-    }
-  }
-
-  /** A round trip plus the login dance: answer a 401 challenge once, remember what worked. */
-  async function withLogin(target: string, timeoutMs: number): Promise<Outcome> {
-    const sent = authHeader(target);
-    const first = await roundTrip(target, sent, timeoutMs);
-    if (!first.ok || first.value.status !== 401) return first;
-    if (!credentials) return err({ code: "login_required", retryable: false, url: base });
-    const challenge = parseChallenge(first.value.headers.get("www-authenticate"));
-    const refused = err<ContentServerError>({
-      code: "login_refused",
-      retryable: false,
-      url: base,
-      username: credentials.username,
-    });
-    if (!challenge || (sent !== undefined && !(challenge.scheme === "digest" && challenge.stale))) return refused;
-    scheme = challenge.scheme;
-    if (challenge.scheme === "digest") digest = createDigestSession(challenge);
-    const second = await roundTrip(target, authHeader(target), timeoutMs);
-    return second.ok && second.value.status === 401 ? refused : second;
-  }
-
-  /**
-   * GET with retries on timeout, connection error and 5xx only, inside the total deadline.
-   * `retry5xx: false` hands a 5xx back as an answer, for the caller to classify.
-   */
-  async function get(target: string, retry5xx = true): Promise<Outcome> {
-    const started = Date.now();
-    for (let attempt = 1; ; attempt += 1) {
-      const remaining = settings.totalDeadlineMs - (Date.now() - started);
-      const outcome = await withLogin(target, Math.max(1, Math.min(settings.requestTimeoutMs, remaining)));
-      const failure = !outcome.ok
-        ? outcome.error
-        : outcome.value.status >= 500 && retry5xx
-          ? serverError(outcome.value)
-          : undefined;
-      // A success, a 4xx or a login problem is final: trying again cannot change it.
-      if (!failure?.retryable) return outcome;
-      const delay = settings.retryBaseDelayMs * 2 ** (attempt - 1) * (0.5 + Math.random());
-      const spent = Date.now() - started;
-      const event: ContentServerRetry = { attempt, retryable: failure.retryable, ...retryTarget(target) };
-      if (failure.code === "server_error") event.httpStatus = failure.status;
-      if (attempt > settings.maxRetries || spent + delay >= settings.totalDeadlineMs) {
-        log.contentServerGaveUp(event);
-        return err(failure.code === "timeout" ? { ...failure, attempts: attempt } : failure);
-      }
-      log.contentServerRetry(event);
-      await sleep(delay);
-    }
-  }
-
-  const serverError = (answer: Answer): ContentServerError => ({
-    code: "server_error",
-    retryable: true,
-    url: base,
-    status: answer.status,
-  });
+  /** A GET read; `retry5xx: false` hands a 5xx back as an answer, for the caller to classify. */
+  const get = (target: string, retry5xx = true): Promise<Outcome> =>
+    transport.read({ method: "GET", target }, retry5xx);
 
   /**
    * A 5xx to a non-empty expression: if the same Library answers the empty expression, the
@@ -176,7 +62,7 @@ export function createContentServer(
   async function classifyFailedSearch(libraryId: string, query: string, answer: Answer): Promise<Outcome> {
     const probe = await get(searchTarget(libraryId, "", { offset: 0, limit: 0 }));
     if (!probe.ok) return probe;
-    if (probe.value.status !== 200) return err(serverError(answer));
+    if (probe.value.status !== 200) return err(serverError(base, answer.status));
     return invalidQuery(query, unparsedReason(answer.status));
   }
 
@@ -226,7 +112,7 @@ export function createContentServer(
     async libraryInfo() {
       const res = await getJson("/ajax/library-info");
       if (!res.ok) return res;
-      const info = parseLibraryInfo(res.value.json, res.value.headers, scheme);
+      const info = parseLibraryInfo(res.value.json, res.value.headers, transport.authScheme());
       return info ? ok(info) : unreadable();
     },
     async ftsEnabled(libraryId) {
