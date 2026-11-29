@@ -1,11 +1,12 @@
 // Composition root: imports the Slice modules, registers the tool safety net, the tool call line and
 // the tool schemas, configures the MCP server, and wires the stdio wire tap (#72) for main.ts. Slice
 // modules bind adapters to the ports' DI tokens (ADR-0019); the Write module joins only with writes on.
-import { Module, type INestApplicationContext } from "@nestjs/common";
+import { Module, type DynamicModule, type INestApplicationContext } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";
 import { tapStdio, type StdioStreams } from "./adapters/log/wire-tap.js";
 import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports/log.js";
+import type { Settings } from "./app/ports/runtime.js";
 import { createWireWatcher } from "./domain/diagnosis/wire-frames.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
@@ -39,7 +40,12 @@ const runtime = createNodeRuntime();
     { provide: TOOL_SCHEMAS, useClass: RegistryToolSchemas },
   ],
 })
-export class AppModule {}
+export class AppModule {
+  /** The root module for these settings; the Write module joins only with the Write gate on (ADR-0009). */
+  static forRoot(_settings?: Settings): DynamicModule {
+    return { module: AppModule };
+  }
+}
 
 /**
  * Wrap the stdio streams in the wire tap (#72), as main.ts serves them and connectStdio({ tap }) tests

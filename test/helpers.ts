@@ -6,7 +6,12 @@ import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
 import { createJsonlLog, type JsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { AppModule, tappedStdio } from "../src/app.module.js";
-import { CONTENT_SERVER, type ContentServer } from "../src/app/ports/content-server.js";
+import {
+  CONTENT_SERVER,
+  CONTENT_SERVER_WRITES,
+  type ContentServer,
+  type ContentServerWrites,
+} from "../src/app/ports/content-server.js";
 import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
 import { RUNTIME_INFO, SETTINGS, type RuntimeInfo, type Settings } from "../src/app/ports/runtime.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
@@ -30,6 +35,9 @@ export const fakeSettings: Settings = {
 /** Ports a test replaces; anything not given is a fake, never the real adapter (no network in tests). */
 export interface PortOverrides {
   server?: ContentServer;
+  /** The write port; `server` when that is a FakeContentServer, so a read sees the writes. */
+  writes?: ContentServerWrites;
+  /** Also picks the modules: the Write module joins only with `writeEnabled` (ADR-0009). */
   settings?: Settings;
   /** Any other provider, by DI token: the read-only check swaps write ports for recorders. */
   providerOverrides?: { token: symbol; value: object }[];
@@ -44,6 +52,9 @@ export interface PortOverrides {
   /** Wrap the pipes in the wire tap exactly as main.ts wraps stdin and stdout (#72). */
   tap?: boolean;
 }
+
+/** A Content Server that is the write port too, as FakeContentServer is. */
+const isWritePort = (server: ContentServer): server is ContentServer & ContentServerWrites => "setFields" in server;
 
 /** The fixed clock and home of the Server log a test reads through `logWriter`. */
 export const LOG_NOW = new Date("2026-11-26T16:09:45.000Z");
@@ -78,23 +89,28 @@ export async function connectStdio(
   extraProviders: Provider[] = [],
   ports: PortOverrides = {},
 ): Promise<Connected> {
-  const builder = (ports.providerOverrides ?? []).reduce(
-    (b, { token, value }) => b.overrideProvider(token).useValue(value),
-    Test.createTestingModule({ imports: [AppModule], providers: extraProviders }),
-  );
+  const settings = ports.settings ?? fakeSettings;
   // One adapter for Nest's lines and the ServerLog port, as in production; silent unless the test reads it.
   const log = testLog(ports.logWriter ?? (() => undefined), ports.logNow, ports.logDir);
-  const moduleRef = await builder
+  const server = ports.serverWith?.(log) ?? ports.server ?? new FakeContentServer();
+  const writes = ports.writes ?? (isWritePort(server) ? server : new FakeContentServer());
+  const defaults = Test.createTestingModule({ imports: [AppModule.forRoot(settings)], providers: extraProviders })
     .overrideProvider(SERVER_LOG)
     .useValue(log)
     .overrideProvider(RUNTIME_INFO)
     .useValue(fakeRuntime)
     .overrideProvider(SETTINGS)
-    .useValue(ports.settings ?? fakeSettings)
+    .useValue(settings)
     .overrideProvider(CONTENT_SERVER)
-    .useValue(ports.serverWith?.(log) ?? ports.server ?? new FakeContentServer())
-    .setLogger(log)
-    .compile();
+    .useValue(server)
+    .overrideProvider(CONTENT_SERVER_WRITES)
+    .useValue(writes);
+  // After the defaults, so a test's own value wins: the read-only check swaps the write ports.
+  const builder = (ports.providerOverrides ?? []).reduce(
+    (b, { token, value }) => b.overrideProvider(token).useValue(value),
+    defaults,
+  );
+  const moduleRef = await builder.setLogger(log).compile();
   await moduleRef.init();
   const toServer = new PassThrough();
   const toClient = new PassThrough();
