@@ -1,0 +1,31 @@
+scripts/lib/stryker-run.mjs
+  s_0c5751ffeeb330::t_6ca5037dc2dd31 77-86
+scripts/lib/test-timeout.mjs
+  s_0c5751ffeeb330::t_b598b9bd51c987 1-10
+test/scripts/stryker-run.test.ts
+  s_0c5751ffeeb330::t_f42182de29a526 3,5,146-148,150-156,159-161,163-174,177-179,181-231
+  s_0c5751ffeeb330::t_6ca5037dc2dd31 149,157-158,162,175-176,180
+  s_0c5751ffeeb330::t_d569d164270315 232-242
+scripts/lib/stryker-run.d.mts
+  s_0c5751ffeeb330::t_6ca5037dc2dd31 21-41
+scripts/lib/test-timeout.d.mts
+  s_0c5751ffeeb330::t_46bdcd3083973b 1-13
+test/scripts/test-timeout.test.ts
+  s_0c5751ffeeb330::t_c49740e8bc1712 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a2c2e59b7709ebc4a1375d9d5763b51a15ac07ef",
+  "prompts": {},
+  "sessions": {
+    "s_0c5751ffeeb330": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "31609813-2377-45df-9efc-e0fb191948b4",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
