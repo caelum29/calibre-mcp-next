@@ -1,0 +1,32 @@
+GLOSSARY.md
+  s_b7cc44439f6ee1::t_ac480349c1778c 171-172
+test/app-module.test.ts
+  s_b7cc44439f6ee1::t_6c1eaeee615f70 1-2,6-13,82-102,105-113
+  s_b7cc44439f6ee1::t_4c0d971ad8aa6e 103-104
+  s_b7cc44439f6ee1::t_23ab9c212fa6ab 114
+src/tools/AGENTS.md
+  s_b7cc44439f6ee1::t_ac480349c1778c 37-38,40
+src/domain/AGENTS.md
+  s_b7cc44439f6ee1::t_b29944b226661e 4
+.claude/skills/nestjs-mcp/SKILL.md
+  s_b7cc44439f6ee1::t_ac480349c1778c 101
+  s_b7cc44439f6ee1::t_13632b4265722e 17,160
+docs/content-server-coverage.md
+  s_b7cc44439f6ee1::t_d52cdf9ef74d60 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "71d6578e3dc26812c011a0c1722d65868d3636c3",
+  "prompts": {},
+  "sessions": {
+    "s_b7cc44439f6ee1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1103616d-7ef3-4d48-a68d-998132ea6e29",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
