@@ -139,6 +139,9 @@ describe("toolCallLevel", () => {
     [true, "login_required", "error"],
     [true, "login_refused", "error"],
     [true, "fts_disabled", "error"],
+    [true, "write_unconfirmed", "error"],
+    [true, "write_access_denied", "error"],
+    [true, "upload_too_large", "error"],
     [true, "internal", "error"],
   ] as const)("isError %s with code %s is %s", (isError, errorCode, level) => {
     expect(toolCallLevel({ isError, errorCode })).toBe(level);

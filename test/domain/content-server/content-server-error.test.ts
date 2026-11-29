@@ -12,6 +12,20 @@ describe("describeContentServerError", () => {
     [{ code: "timeout", retryable: true, url, attempts: 3 }, [url, "3 attempts", "try again"]],
     [{ code: "login_required", retryable: false, url }, ["CALIBRE_MCP_USERNAME", "CALIBRE_MCP_PASSWORD"]],
     [{ code: "login_refused", retryable: false, url, username: "reader" }, ['"reader"', "refused"]],
+    [
+      { code: "login_refused", retryable: false, url, username: "reader", banned: true },
+      ["too many failed", "ban_for", "CALIBRE_MCP_PASSWORD"],
+    ],
+    [
+      { code: "write_access_denied", retryable: false, url, reason: "Forbidden: read-only user" },
+      ["refused the write", "Forbidden: read-only user", "User accounts"],
+    ],
+    [
+      { code: "upload_too_large", retryable: false, url, reason: "exceeds the maximum allowed bytes (524288000)" },
+      ["too large", "524288000", "max_request_body_size"],
+    ],
+    [{ code: "write_unconfirmed", retryable: false, url, status: 500 }, ["HTTP 500", "may", "read", "before"]],
+    [{ code: "write_unconfirmed", retryable: false, url }, ["no answer", "may", "read", "before"]],
     [{ code: "server_error", retryable: true, url, status: 503 }, ["HTTP 503", "try again"]],
     [{ code: "bad_response", retryable: false, url, status: 404 }, ["HTTP 404", "CALIBRE_MCP_SERVER_URL"]],
     [
@@ -25,6 +39,24 @@ describe("describeContentServerError", () => {
   ])("tells the model the cause and the next step for %j", (error, parts) => {
     const message = describeContentServerError(error);
     for (const part of parts) expect(message.toLowerCase()).toContain(part.toLowerCase());
+  });
+
+  // The write may already be a Committed write: a blind retry could apply it twice.
+  it("tells the model to check the Book, not to retry, after an Unconfirmed write", () => {
+    const message = describeContentServerError({ code: "write_unconfirmed", retryable: false, url });
+    expect(message).toContain("calibre_get_book");
+    expect(message).not.toMatch(/try again/i);
+  });
+
+  it("does not name a user when an address is banned for too many failed logins", () => {
+    const message = describeContentServerError({
+      code: "login_refused",
+      retryable: false,
+      url,
+      username: "reader",
+      banned: true,
+    });
+    expect(message).not.toContain('"reader"');
   });
 
   // Only the human can turn full-text search on, so a retry from the model cannot help.

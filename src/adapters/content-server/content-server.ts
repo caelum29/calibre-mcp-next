@@ -15,18 +15,13 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import {
   createTransport,
+  reasonOf,
   serverError,
   type Answer,
   type Outcome,
   type RetryLog,
   type TimeoutSignal,
 } from "./http/transport.js";
-
-/** How much of Calibre's explanation of a bad search expression reaches the model. */
-const MAX_REASON_CHARS = 300;
-
-/** Calibre's own refusal of a query, shortened for the model. */
-const reasonOf = (body: string): string => body.trim().slice(0, MAX_REASON_CHARS);
 
 /** Why a search failed with a 5xx while the Library itself answers: Calibre 9.19 gives no body. */
 const unparsedReason = (status: number): string =>

@@ -1,17 +1,24 @@
-// Why a Content Server call failed, as a value (ADR-0016). Each variant carries the facts the
-// message needs and says whether trying again can help: only timeouts, connection errors and 5xx
-// are retryable. Tools turn this into a message in one place per error union.
+// Why a Content Server call failed, as a value (ADR-0016). Each variant carries the facts its message
+// needs and says whether trying again can help: only a read's timeout, connection error or 5xx is
+// retryable, as a write is sent once (ADR-0025). Tools turn this into a message in one place.
 import type { ErrorCode } from "../kernel/error-codes.js";
 
 type Code<C extends ErrorCode> = C;
 
 export type ContentServerError =
   | { code: Code<"login_required">; retryable: false; url: string }
-  | { code: Code<"login_refused">; retryable: false; url: string; username: string }
+  /** `banned`: Calibre refuses this address after too many failed logins (its `ban_for` option). */
+  | { code: Code<"login_refused">; retryable: false; url: string; username: string; banned?: true }
   | { code: Code<"timeout">; retryable: true; url: string; attempts: number }
   | { code: Code<"unreachable">; retryable: true; url: string }
   | { code: Code<"server_error">; retryable: true; url: string; status: number }
   | { code: Code<"bad_response">; retryable: false; url: string; status: number }
+  /** A write sent with no answer back (no `status`) or answered 5xx: it may be a Committed write. */
+  | { code: Code<"write_unconfirmed">; retryable: false; url: string; status?: number }
+  /** `reason` is Calibre's own refusal text, shortened. */
+  | { code: Code<"write_access_denied">; retryable: false; url: string; reason: string }
+  /** `reason` is Calibre's own text, which names its limit in bytes. */
+  | { code: Code<"upload_too_large">; retryable: false; url: string; reason: string }
   /** `reason` is Calibre's own explanation, shortened. */
   | { code: Code<"invalid_query">; retryable: false; url: string; query: string; reason: string }
   /** Calibre answers HTTP 428 to full-text search in a Library that has it turned off. */
@@ -27,11 +34,21 @@ export function describeContentServerError(error: ContentServerError): string {
     case "login_required":
       return `The Content Server at ${error.url} asks for a login and none is set. Set CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
     case "login_refused":
+      if (error.banned) {
+        return `The Content Server at ${error.url} refuses this address after too many failed logins. Check CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD; Calibre lifts the ban after the minutes its ban_for option sets.`;
+      }
       return `The Content Server at ${error.url} refused the login for user "${error.username}". Check CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
     case "server_error":
       return `The Content Server at ${error.url} answered HTTP ${error.status}. Try again in a moment.`;
     case "bad_response":
       return `The Content Server at ${error.url} answered something unexpected (HTTP ${error.status}). Check that CALIBRE_MCP_SERVER_URL points at a Calibre Content Server.`;
+    case "write_unconfirmed":
+      // The write may already be applied, so the next step is a read, never a blind repeat.
+      return `The Content Server at ${error.url} ${error.status === undefined ? "sent no answer to the write" : `answered the write with HTTP ${error.status}`}, so it may or may not have been applied. Check the Book with a read (calibre_get_book) before calling again.`;
+    case "write_access_denied":
+      return `The Content Server at ${error.url} refused the write: ${error.reason}. Only the user can grant write access, in Calibre: Preferences > Sharing over the net > User accounts.`;
+    case "upload_too_large":
+      return `The Content Server at ${error.url} refused the upload as too large: ${error.reason}. Ask the user to raise Calibre's max_request_body_size option, or add a smaller file.`;
     case "fts_disabled":
       // Only the human can turn it on, so the message names the steps and no retry.
       return `Calibre full-text search is off for Library "${error.libraryId}". Ask the user to enable it in Calibre: click the FT button left of the search bar, turn on full text indexing, and let it finish (on a large library that can take hours; Calibre stays usable meanwhile). To find Books by title, author or tag now, use calibre_find_books.`;
