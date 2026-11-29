@@ -3,10 +3,19 @@
 // answer checks one read of the Book before it reports an Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import type { InLibrary } from "../domain/library/in-library.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import type { Result } from "../domain/kernel/result.js";
-import type { BookUpdate, FieldEdits, InvalidInput } from "../domain/write/book-update.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import {
+  changesFor,
+  changesHeld,
+  fieldDiff,
+  storedFieldsOf,
+  type BookUpdate,
+  type FieldEdits,
+  type InvalidInput,
+} from "../domain/write/book-update.js";
+import type { FieldChanges, StoredFields } from "../domain/write/field-values.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
@@ -34,8 +43,56 @@ export async function updateBook(
   ports: UpdateBookPorts,
   request: UpdateBookRequest,
 ): Promise<Result<BookUpdate, UpdateBookError>> {
-  await Promise.resolve();
-  throw new Error(`not implemented: updateBook(${request.id}, ${Object.keys(ports).join(",")})`);
+  // A write may not fall back on the Default Library while more than one is served (ADR-0026).
+  const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
+  if (!library.ok) return library;
+  return inLibrary(library.value, await updateIn(ports, library.value, request));
+}
+
+/** The update in the Library already chosen: read, write once, and the diff. */
+async function updateIn(
+  ports: UpdateBookPorts,
+  libraryId: string,
+  { id, fields }: UpdateBookRequest,
+): Promise<Result<BookUpdate, ContentServerError | BookNotFound | InvalidInput>> {
+  const before = await ports.server.book(libraryId, id);
+  if (!before.ok) return before;
+  if (!before.value) return err({ code: "book_not_found", id: String(id), libraryId });
+  const changes = changesFor(before.value, fields);
+  if (!changes.ok) return changes;
+  const after = await written(ports, { libraryId, bookId: id, changes: changes.value });
+  if (!after.ok) return after;
+  const title = after.value.fields["title"];
+  return ok({
+    libraryId,
+    bookId: id,
+    title: typeof title === "string" ? title : before.value.title,
+    changed: fieldDiff(storedFieldsOf(before.value), after.value.fields, changes.value),
+    confirmedByReRead: after.value.confirmedByReRead,
+  });
+}
+
+interface Write {
+  libraryId: string;
+  bookId: number;
+  changes: FieldChanges;
+}
+
+/**
+ * The Book's Fields after the write: its answer, or one read when no answer came. The write is
+ * sent once; the read is not a retry (ADR-0027).
+ */
+async function written(
+  ports: UpdateBookPorts,
+  { libraryId, bookId, changes }: Write,
+): Promise<Result<{ fields: StoredFields; confirmedByReRead: boolean }, ContentServerError>> {
+  const sent = await ports.writes.setFields(libraryId, bookId, changes);
+  if (sent.ok) return ok({ fields: sent.value, confirmedByReRead: false });
+  if (sent.error.code !== "write_unconfirmed") return sent;
+  const reread = await ports.server.book(libraryId, bookId);
+  const fields = reread.ok && reread.value ? storedFieldsOf(reread.value) : undefined;
+  // A failed read leaves it an Unconfirmed write, with the text ADR-0025 gives it.
+  return fields && changesHeld(fields, changes) ? ok({ fields, confirmedByReRead: true }) : sent;
 }
 
 /** updateBook bound to its ports: what the tool injects (ADR-0021). */
