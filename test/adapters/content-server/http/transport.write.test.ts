@@ -1,12 +1,12 @@
 // The transport's write send against the replay server (ADR-0025, "A write is sent once"): one
 // attempt with the route's timeout, never retried, and its outcome a Committed write, a refusal with
 // its code, or an Unconfirmed write. Error statuses are canned answers; a held request ends only
-// through ManualTimeouts.
+// through ManualClock.
 import { afterEach, describe, expect, it } from "vitest";
 import type { ContentServerSettings } from "../../../../src/app/ports/content-server.js";
 import { createTransport, type TransportRequest } from "../../../../src/adapters/content-server/http/transport.js";
 import type { ContentServerRetry } from "../../../../src/domain/content-server/content-server-retry.js";
-import { ManualTimeouts } from "../../../fakes/manual-timeouts.js";
+import { ManualClock } from "../../../fakes/manual-clock.js";
 import { bodyHash } from "../../../fakes/recording.js";
 import {
   digestCheck,
@@ -46,21 +46,17 @@ const credentials = { username: "reader", password: "pw" };
 
 interface Harness {
   events: ContentServerRetry[];
-  timeouts: ManualTimeouts;
+  clock: ManualClock;
   transport: ReturnType<typeof createTransport>;
 }
 
 /** A transport over `serverUrl` whose retries would be generous, so a retry would show. */
-function harness(
-  serverUrl: string,
-  extra: Partial<ContentServerSettings> = {},
-  timeouts = new ManualTimeouts(),
-): Harness {
+function harness(serverUrl: string, extra: Partial<ContentServerSettings> = {}, clock = new ManualClock()): Harness {
   const events: ContentServerRetry[] = [];
   const log = { contentServerRetry: (e: ContentServerRetry) => events.push(e), contentServerGaveUp: () => undefined };
   const settings = { serverUrl, requestTimeoutMs: 1000, maxRetries: 3, retryBaseDelayMs: 1, totalDeadlineMs: 5000 };
-  const transport = createTransport({ ...settings, ...extra }, log, timeouts.signal);
-  return { events, timeouts, transport };
+  const transport = createTransport({ ...settings, ...extra }, log, clock);
+  return { events, clock, transport };
 }
 
 const unconfirmed = (url: string, status?: number) => ({
@@ -182,11 +178,11 @@ describe("an Unconfirmed write", () => {
   });
 
   it("is write_unconfirmed when the request is held past the route's timeout, after one request", async () => {
-    const timeouts = new ManualTimeouts();
-    const server = await replay({ intercept: () => timeouts.holdAndExpire() });
-    const h = harness(server.url, {}, timeouts);
+    const clock = new ManualClock();
+    const server = await replay({ intercept: () => clock.holdAndExpire() });
+    const h = harness(server.url, {}, clock);
     expect(await h.transport.write(SET_FIELDS, WRITE_TIMEOUT_MS)).toEqual(unconfirmed(server.url));
-    expect(h.timeouts.requested).toEqual([WRITE_TIMEOUT_MS]);
+    expect(h.clock.requested).toEqual([WRITE_TIMEOUT_MS]);
     expect(server.requests).toHaveLength(1);
     expect(h.events).toEqual([]);
   });
@@ -202,14 +198,14 @@ describe("an Unconfirmed write", () => {
   // No cancel signal reaches a write: it may already be a Committed write, so only its timeout ends it.
   it("stays in flight until its own timeout fires", async () => {
     const server = await answeringWrites({ hold: true });
-    const { transport, timeouts } = harness(server.url);
+    const { transport, clock } = harness(server.url);
     let settled = false;
     const outcome = transport.write(SET_FIELDS, WRITE_TIMEOUT_MS).finally(() => {
       settled = true;
     });
     await expect.poll(() => server.requests.length).toBe(1);
     expect(settled).toBe(false);
-    timeouts.expire();
+    clock.expire();
     expect(await outcome).toEqual(unconfirmed(server.url));
   });
 });

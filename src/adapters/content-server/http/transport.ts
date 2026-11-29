@@ -9,6 +9,7 @@ import { retryTarget, type ContentServerRetry } from "../../../domain/content-se
 import type { JsonValue } from "../../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../../domain/kernel/result.js";
 import type { AuthScheme } from "../../../domain/library/library.js";
+import type { Clock } from "./clock.js";
 import {
   basicHeader,
   createDigestSession,
@@ -88,12 +89,6 @@ const BANNED = /too many login attempts/i;
 /** The Server log events the transport writes. */
 export type RetryLog = Pick<ServerLog, "contentServerRetry" | "contentServerGaveUp">;
 
-/**
- * Where a request's timeout comes from: a signal that aborts with a `TimeoutError` after `ms`.
- * Tests pass a source they fire by hand, so no test races the real clock (#103).
- */
-export type TimeoutSignal = (ms: number) => AbortSignal;
-
 /** The transport every Content Server port of this process sends through. */
 export interface Transport {
   /** The base URL failures name. */
@@ -114,12 +109,8 @@ export interface Transport {
   write(request: TransportRequest, timeoutMs: number): Promise<Outcome>;
 }
 
-/** The transport over Node fetch, reporting retries and give-ups to `log`. */
-export function createTransport(
-  settings: ContentServerSettings,
-  log: RetryLog,
-  timeoutSignal: TimeoutSignal,
-): Transport {
+/** The transport over Node fetch, reporting retries and give-ups to `log`, timed by `clock`. */
+export function createTransport(settings: ContentServerSettings, log: RetryLog, clock: Clock): Transport {
   const url = settings.serverUrl.replace(/\/+$/, "");
   const credentials = credentialsOf(settings);
   let scheme: AuthScheme = "none";
@@ -139,7 +130,7 @@ export function createTransport(
   ): Promise<Reply> {
     const headers = new Headers();
     if (authorization) headers.set("authorization", authorization);
-    const init: RequestInit = { method: request.method, headers, signal: timeoutSignal(timeoutMs), redirect: "manual" };
+    const init: RequestInit = { method: request.method, headers, signal: clock.timeout(timeoutMs), redirect: "manual" };
     if (request.body && "json" in request.body) {
       headers.set("content-type", "application/json");
       init.body = JSON.stringify(request.body.json);

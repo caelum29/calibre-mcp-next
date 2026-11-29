@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { createContentServer } from "../../../src/adapters/content-server/content-server.js";
 import type { ContentServerSettings } from "../../../src/app/ports/content-server.js";
 import { FakeServerLog } from "../../fakes/fake-server-log.js";
-import { ManualTimeouts } from "../../fakes/manual-timeouts.js";
+import { ManualClock } from "../../fakes/manual-clock.js";
 import { startReplayServer, type ReplayOptions, type ReplayServer } from "../../fakes/replay-server.js";
 
 const started: ReplayServer[] = [];
@@ -54,20 +54,20 @@ describe("Content Server retries in the Server log", () => {
   });
 
   it("reports a timeout retry without an httpStatus, and a call with no Library without a Library ID", async () => {
-    const timeouts = new ManualTimeouts();
-    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? timeouts.holdAndExpire() : undefined) });
+    const clock = new ManualClock();
+    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? clock.holdAndExpire() : undefined) });
     const log = new FakeServerLog();
-    const result = await createContentServer(settings(server.url), log, timeouts.signal).libraryInfo();
+    const result = await createContentServer(settings(server.url), log, clock).libraryInfo();
     expect(result.ok).toBe(true);
     // toStrictEqual: an `httpStatus: undefined` key would still reach the log record
     expect(log.retries).toStrictEqual([{ attempt: 1, retryable: true, path: "/ajax/library-info" }]);
   });
 
   it("never puts a search expression in the path", async () => {
-    const timeouts = new ManualTimeouts();
-    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? timeouts.holdAndExpire() : undefined) });
+    const clock = new ManualClock();
+    const server = await replay({ intercept: (_t, attempt) => (attempt === 1 ? clock.holdAndExpire() : undefined) });
     const log = new FakeServerLog();
-    await createContentServer(settings(server.url), log, timeouts.signal).search("test-library", "tags:detective", {
+    await createContentServer(settings(server.url), log, clock).search("test-library", "tags:detective", {
       offset: 0,
       limit: 20,
     });
@@ -75,10 +75,10 @@ describe("Content Server retries in the Server log", () => {
   });
 
   it("gives up on a search that times out every attempt, with no httpStatus and no expression in the path", async () => {
-    const timeouts = new ManualTimeouts();
-    const server = await replay({ intercept: () => timeouts.holdAndExpire() });
+    const clock = new ManualClock();
+    const server = await replay({ intercept: () => clock.holdAndExpire() });
     const log = new FakeServerLog();
-    const result = await createContentServer(settings(server.url, { maxRetries: 1 }), log, timeouts.signal).search(
+    const result = await createContentServer(settings(server.url, { maxRetries: 1 }), log, clock).search(
       "test-library",
       "tags:detective",
       { offset: 0, limit: 20 },
