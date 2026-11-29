@@ -25,7 +25,10 @@ export interface Canned {
 }
 
 export interface ReceivedRequest {
+  method: string;
   target: string;
+  /** Hex sha-256 of the body (canonical JSON for `application/json`); absent without a body. */
+  bodyHash: string | undefined;
   authorization: string | undefined;
 }
 
@@ -33,7 +36,9 @@ export interface ReplayOptions {
   /** Require this login, answering with the challenge recorded from a real Calibre. */
   login?: Login;
   /** Decide per request; `attempt` counts requests for the same target from 1. */
-  intercept?: (target: string, attempt: number) => Canned | undefined;
+  intercept?: (target: string, attempt: number, method: string) => Canned | undefined;
+  /** Hand-made recordings served next to the committed ones, such as a write no one recorded yet. */
+  extraRecordings?: readonly Recording[];
 }
 
 export interface ReplayServer {
@@ -117,8 +122,8 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     const target = req.url ?? "/";
     const attempt = (attempts.get(target) ?? 0) + 1;
     attempts.set(target, attempt);
-    requests.push({ target, authorization: req.headers.authorization });
-    const canned = options.intercept?.(target, attempt);
+    requests.push({ method: "GET", target, bodyHash: undefined, authorization: req.headers.authorization });
+    const canned = options.intercept?.(target, attempt, "GET");
     if (canned?.hold) return;
     if (canned) {
       res.writeHead(canned.status ?? 200, { "content-type": "text/plain" }).end(canned.body ?? "");
