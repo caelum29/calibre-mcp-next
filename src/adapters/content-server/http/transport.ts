@@ -1,7 +1,6 @@
-// The one Content Server transport (ADR-0025): sends a method and an optional body, and owns the
-// login state and scheme, the 401 challenge, the deadline, the retries of reads and the one attempt
-// of a write. Private to the content-server adapter group; one instance per process, so every port
-// over it shares one login.
+// The one Content Server transport (ADR-0025): sends a method and a body, and owns the login, the 401
+// challenge, the deadline, a read's retries and a write's single attempt. Private to content-server/;
+// one instance per process, so every port over it shares one login.
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ContentServerSettings } from "../../../app/ports/content-server.js";
 import type { ServerLog } from "../../../app/ports/log.js";
@@ -60,7 +59,7 @@ interface NoAnswer {
 }
 
 /** One round trip, before the read or the write decides what a missing answer means. */
-type Attempt = Result<Answer, ContentServerError | NoAnswer>;
+type Reply = Result<Answer, ContentServerError | NoAnswer>;
 
 // Connection errors where the request never left this machine: no write can have been applied.
 const NOT_SENT: ReadonlySet<unknown> = new Set([
@@ -108,8 +107,9 @@ export interface Transport {
   read(request: TransportRequest, retry5xx?: boolean): Promise<Outcome>;
   /**
    * A write: one attempt within the route's `timeoutMs`, never retried and given no cancel signal,
-   * because it may already be a Committed write. A 2xx or an unclassified 4xx comes back as an
-   * answer; 403, 413, 5xx and a missing answer become failures with their codes.
+   * because it may already be a Committed write. 403, 413, 5xx and a missing answer become failures
+   * with their codes; any other status comes back as the answer. Only a 2xx answer is a Committed
+   * write: the route maps the rest (a 404 for a missing Book) to its own code.
    */
   write(request: TransportRequest, timeoutMs: number): Promise<Outcome>;
 }
@@ -136,7 +136,7 @@ export function createTransport(
     request: TransportRequest,
     authorization: string | undefined,
     timeoutMs: number,
-  ): Promise<Attempt> {
+  ): Promise<Reply> {
     const headers = new Headers();
     if (authorization) headers.set("authorization", authorization);
     const init: RequestInit = { method: request.method, headers, signal: timeoutSignal(timeoutMs), redirect: "manual" };
@@ -158,14 +158,14 @@ export function createTransport(
   }
 
   /** A round trip with its login: a ban is a refused login, for a read and a write alike. */
-  async function withLogin(request: TransportRequest, timeoutMs: number): Promise<Attempt> {
-    const attempt = await loginDance(request, timeoutMs);
-    if (!attempt.ok || attempt.value.status !== 403 || !BANNED.test(attempt.value.text)) return attempt;
+  async function send(request: TransportRequest, timeoutMs: number): Promise<Reply> {
+    const reply = await withLogin(request, timeoutMs);
+    if (!reply.ok || reply.value.status !== 403 || !BANNED.test(reply.value.text)) return reply;
     return err({ code: "login_refused", retryable: false, url, username: credentials?.username ?? "", banned: true });
   }
 
   /** A round trip plus the login dance: answer a 401 challenge once, remember what worked. */
-  async function loginDance(request: TransportRequest, timeoutMs: number): Promise<Attempt> {
+  async function withLogin(request: TransportRequest, timeoutMs: number): Promise<Reply> {
     // Built once per round trip: a digest header counts its nonce's uses.
     const sent = authHeader(request);
     const first = await roundTrip(request, sent, timeoutMs);
@@ -191,7 +191,7 @@ export function createTransport(
     for (let attempt = 1; ; attempt += 1) {
       const remaining = settings.totalDeadlineMs - (Date.now() - started);
       const timeoutMs = Math.max(1, Math.min(settings.requestTimeoutMs, remaining));
-      const outcome = readOutcome(await withLogin(request, timeoutMs));
+      const outcome = readOutcome(await send(request, timeoutMs));
       const failure = !outcome.ok
         ? outcome.error
         : outcome.value.status >= 500 && retry5xx
@@ -213,9 +213,9 @@ export function createTransport(
   }
 
   /** A missing answer to a read: a timeout, or a connection that failed. Both are retryable. */
-  function readOutcome(attempt: Attempt): Outcome {
-    if (attempt.ok) return attempt;
-    const { error } = attempt;
+  function readOutcome(reply: Reply): Outcome {
+    if (reply.ok) return reply;
+    const { error } = reply;
     if (error.code !== "no_answer") return err(error);
     return err(
       error.timedOut
@@ -225,9 +225,9 @@ export function createTransport(
   }
 
   async function write(request: TransportRequest, timeoutMs: number): Promise<Outcome> {
-    const attempt = await withLogin(request, timeoutMs);
-    if (attempt.ok) return writeOutcome(url, attempt.value);
-    const { error } = attempt;
+    const reply = await send(request, timeoutMs);
+    if (reply.ok) return writeOutcome(url, reply.value);
+    const { error } = reply;
     // Sent and unanswered: Calibre may have applied it, so it is an Unconfirmed write, never retried.
     return err(error.code === "no_answer" ? { code: "write_unconfirmed", retryable: false, url } : error);
   }

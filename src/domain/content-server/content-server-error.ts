@@ -1,6 +1,6 @@
-// Why a Content Server call failed, as a value (ADR-0016). Each variant carries the facts the
-// message needs and says whether trying again can help: only timeouts, connection errors and 5xx
-// to a read are retryable; a write is sent once (ADR-0025). Tools turn this into a message in one place per error union.
+// Why a Content Server call failed, as a value (ADR-0016). Each variant carries the facts its message
+// needs and says whether trying again can help: only a read's timeout, connection error or 5xx is
+// retryable, as a write is sent once (ADR-0025). Tools turn this into a message in one place.
 import type { ErrorCode } from "../kernel/error-codes.js";
 
 type Code<C extends ErrorCode> = C;

@@ -117,7 +117,8 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   unreachable: true,
   server_error: true,
   bad_response: true,
-  // only the human can check what Calibre holds, grant write access or raise the upload limit
+  // No change to the call fixes these: a write of unknown outcome, a user without write access, or
+  // an upload over Calibre's limit, which only the human can raise.
   write_unconfirmed: true,
   write_access_denied: true,
   upload_too_large: true,
