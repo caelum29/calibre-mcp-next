@@ -16,6 +16,8 @@ async function replay(options?: ReplayOptions): Promise<ReplayServer> {
   return server;
 }
 
+const login = { scheme: "digest", username: "reader", password: "pw" } as const;
+
 const NO_LOG = { contentServerRetry: () => undefined, contentServerGaveUp: () => undefined };
 
 function transportFor(serverUrl: string, login: Partial<ContentServerSettings> = {}) {
@@ -65,8 +67,6 @@ describe("a request with a body", () => {
 });
 
 describe("a digest login on a POST", () => {
-  const login = { scheme: "digest", username: "reader", password: "pw" } as const;
-
   it("answers one 401 challenge, then hashes POST:<uri> into the header Calibre accepts", async () => {
     const server = await replay({ login });
     const transport = transportFor(server.url, { username: "reader", password: "pw" });
@@ -94,20 +94,19 @@ describe("a digest login on a POST", () => {
   });
 });
 
+const FRESH = 'Digest realm="calibre", nonce="fresh", algorithm="MD5", qop="auth"';
+
+/** A replay server whose third request to a target answers 401 with `challenge`. */
+const challengeOnThird = (challenge: string): ReplayOptions => ({
+  login,
+  intercept: (_target, attempt) => {
+    if (attempt === 3) return { status: 401, headers: { "www-authenticate": challenge } };
+    // what the fresh nonce opens, once the transport answers the new challenge
+    return attempt === 4 ? { body: "{}" } : undefined;
+  },
+});
+
 describe("the login state", () => {
-  const login = { scheme: "digest", username: "reader", password: "pw" } as const;
-  const FRESH = 'Digest realm="calibre", nonce="fresh", algorithm="MD5", qop="auth"';
-
-  /** A replay server whose third request to a target answers 401 with `challenge`. */
-  const challengeOnThird = (challenge: string): ReplayOptions => ({
-    login,
-    intercept: (_target, attempt) => {
-      if (attempt === 3) return { status: 401, headers: { "www-authenticate": challenge } };
-      // what the fresh nonce opens, once the transport answers the new challenge
-      return attempt === 4 ? { body: "{}" } : undefined;
-    },
-  });
-
   it("answers a stale nonce with a new digest session instead of refusing the login", async () => {
     const server = await replay(challengeOnThird(`${FRESH}, stale=true`));
     const transport = transportFor(server.url, { username: "reader", password: "pw" });

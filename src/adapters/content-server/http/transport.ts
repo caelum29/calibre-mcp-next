@@ -49,6 +49,7 @@ function answerOf(status: number, headers: Headers, bytes: Uint8Array): Answer {
   };
 }
 
+/** An answer of any status, or the failure that kept one from coming. */
 export type Outcome = Result<Answer, ContentServerError>;
 
 /** The Server log events the transport writes. */
@@ -96,14 +97,16 @@ export function createTransport(
     authorization: string | undefined,
     timeoutMs: number,
   ): Promise<Outcome> {
-    const init: RequestInit = { method: request.method, signal: timeoutSignal(timeoutMs), redirect: "manual" };
     const headers = new Headers();
     if (authorization) headers.set("authorization", authorization);
-    if (request.body) {
-      headers.set("content-type", "json" in request.body ? "application/json" : "application/octet-stream");
-      init.body = "json" in request.body ? JSON.stringify(request.body.json) : request.body.bytes;
+    const init: RequestInit = { method: request.method, headers, signal: timeoutSignal(timeoutMs), redirect: "manual" };
+    if (request.body && "json" in request.body) {
+      headers.set("content-type", "application/json");
+      init.body = JSON.stringify(request.body.json);
+    } else if (request.body) {
+      headers.set("content-type", "application/octet-stream");
+      init.body = request.body.bytes;
     }
-    init.headers = headers;
     try {
       const res = await fetch(`${url}${request.target}`, init);
       return ok(answerOf(res.status, res.headers, new Uint8Array(await res.arrayBuffer())));
