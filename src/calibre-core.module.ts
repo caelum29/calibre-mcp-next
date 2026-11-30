@@ -11,6 +11,8 @@ import {
 import { createContentServerPorts, type ContentServerPorts } from "./adapters/content-server/content-server-writes.js";
 import { createDataDir } from "./adapters/storage/data-dir.js";
 import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
+import { createHmacSigner } from "./adapters/runtime/hmac-signer.js";
+import { createSystemClock } from "./adapters/runtime/system-clock.js";
 import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
@@ -32,7 +34,7 @@ import { METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/po
 import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
-import { NONCE_SOURCE, RUNTIME_INFO, SETTINGS, type Settings } from "./app/ports/runtime.js";
+import { CLOCK, NONCE_SOURCE, RUNTIME_INFO, SETTINGS, SIGNER, type Settings } from "./app/ports/runtime.js";
 import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
 
 /**
@@ -109,6 +111,13 @@ const coreProviders = (settings: Settings): Provider[] => [
   { provide: CONTENT_SERVER, useFactory: (http: ContentServerPorts) => http.server, inject: [CONTENT_SERVER_HTTP] },
   { provide: STEMMER, useFactory: createSnowballStemmer },
   { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
+  // One key per Data directory, so every server process verifies the others' Confirmations (ADR-0019).
+  {
+    provide: SIGNER,
+    useFactory: (dataDir: DataDir) => createHmacSigner({ env: process.env, dataDir }),
+    inject: [DATA_DIR],
+  },
+  { provide: CLOCK, useFactory: createSystemClock },
   { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
   // pdftohtml ships with poppler, beside pdftotext
   {
@@ -140,6 +149,8 @@ export class CalibreCoreModule {
         SERVER_LOG,
         STEMMER,
         NONCE_SOURCE,
+        SIGNER,
+        CLOCK,
         DATA_DIR,
         BOOK_TEXT_SOURCE,
         LIBRARY_RESOLVER,

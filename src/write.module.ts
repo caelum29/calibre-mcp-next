@@ -7,6 +7,8 @@ import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-serve
 import { METADATA_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { LOCAL_FILES } from "./app/ports/local-files.js";
+import { createRemoveBooks, REMOVE_BOOKS } from "./app/remove-books.js";
+import { CLOCK, SETTINGS, SIGNER } from "./app/ports/runtime.js";
 import { createUpdateBook, UPDATE_BOOK } from "./app/update-book.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { writeToolProviders } from "./tools/pipeline/registry.js";
@@ -26,6 +28,14 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       files: LOCAL_FILES,
       extractor: TEXT_EXTRACTOR,
       metadata: METADATA_READER,
+    }),
+    provideOverPorts(REMOVE_BOOKS, createRemoveBooks, {
+      server: CONTENT_SERVER,
+      writes: CONTENT_SERVER_WRITES,
+      libraries: LIBRARY_RESOLVER,
+      signer: SIGNER,
+      clock: CLOCK,
+      settings: SETTINGS,
     }),
     ...writeToolProviders,
   ],

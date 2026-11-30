@@ -21,6 +21,7 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_search_in_book`: where a phrase, words or a regex occur inside one Book.
 - `calibre_get_book_outline`: the chapter map of one Book, with where each part starts.
 - `calibre_add_books`: add local ebook files as new Books, each checked for a duplicate before it is uploaded; listed only with the Write gate on.
+- `calibre_remove_books`: move Books to Calibre's trash, only after the user confirms the Preview (through elicitation where the client supports it, else in-band); listed only with the Write gate on.
 - `calibre_update_book`: set Fields of one Book (title, tags, identifiers, custom columns, …); listed only with the Write gate on.
 
 ## Run

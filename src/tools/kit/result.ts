@@ -4,7 +4,7 @@
 import type { ToolOutcome } from "../../domain/diagnosis/tool-call.js";
 import type { ErrorCode } from "../../domain/kernel/error-codes.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
-import type { ToolResult } from "./types.js";
+import type { InputRequiredResult, ToolResult } from "./types.js";
 
 /** What a tool states about its call for the `tool call` line: the Library ID it resolved, the Book ids it acted on. */
 export interface OutcomeFacts {
@@ -13,7 +13,7 @@ export interface OutcomeFacts {
 }
 
 // Keyed by the result object, so the facts travel with it to ToolCallInterceptor and are never serialised.
-const outcomes = new WeakMap<ToolResult, ToolOutcome>();
+const outcomes = new WeakMap<ToolResult | InputRequiredResult, ToolOutcome>();
 
 /** A success: `text` for the model, `structuredContent` for clients that read it, `facts` for the log only. */
 export function toolOk(text: string, structuredContent: JsonObject, facts: OutcomeFacts = {}): ToolResult {
@@ -25,12 +25,21 @@ export function toolError(code: ErrorCode, message: string, facts: OutcomeFacts 
   return withOutcome({ content: [{ type: "text", text: `[${code}] ${message}` }], isError: true }, facts, code);
 }
 
+/** A question for the human (ADR-0034), with the call's facts for the Server log. */
+export function inputRequiredWith(result: InputRequiredResult, facts: OutcomeFacts): InputRequiredResult {
+  return withOutcome(result, facts);
+}
+
 /** The outcome facts the builder recorded for `result`; none for a result no builder made. */
-export function outcomeOf(result: ToolResult): ToolOutcome {
+export function outcomeOf(result: ToolResult | InputRequiredResult): ToolOutcome {
   return outcomes.get(result) ?? {};
 }
 
-function withOutcome(result: ToolResult, facts: OutcomeFacts, errorCode?: ErrorCode): ToolResult {
+function withOutcome<R extends ToolResult | InputRequiredResult>(
+  result: R,
+  facts: OutcomeFacts,
+  errorCode?: ErrorCode,
+): R {
   const outcome: ToolOutcome = {};
   if (errorCode !== undefined) outcome.errorCode = errorCode;
   if (facts.libraryId !== undefined) outcome.libraryId = facts.libraryId;

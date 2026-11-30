@@ -15,3 +15,36 @@ export interface ToolResult {
   structuredContent?: JsonObject;
   isError?: boolean;
 }
+
+/** One yes/no question of a form, as the restricted elicitation schema allows it. */
+export interface BooleanQuestion {
+  type: "boolean";
+  title: string;
+  description: string;
+  default: boolean;
+}
+
+/** An embedded form-mode `elicitation/create` request (MCP 2026-07-28), as the SDK's `inputRequired.elicit` builds it. */
+export interface FormElicitation {
+  method: "elicitation/create";
+  params: {
+    mode: "form";
+    message: string;
+    requestedSchema: {
+      type: "object";
+      properties: Record<string, BooleanQuestion>;
+      required: string[];
+    };
+  };
+}
+
+/**
+ * Structural match of the SDK InputRequiredResult (ADR-0034): `@nestjs/mcp` passes any value with
+ * `resultType: "input_required"` through; the client answers the requests and repeats the call with
+ * `requestState` echoed back.
+ */
+export interface InputRequiredResult {
+  resultType: "input_required";
+  inputRequests: Record<string, FormElicitation>;
+  requestState: string;
+}

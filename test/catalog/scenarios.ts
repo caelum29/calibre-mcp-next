@@ -9,13 +9,15 @@ import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { encodePassageCursor } from "../../src/domain/passages/passage-cursor.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
+import { issueConfirmation } from "../../src/domain/write/confirmation.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
-import { fakeSettings } from "../helpers.js";
+import { CLOCK_NOW, fakeSettings } from "../helpers.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
 
 export interface Scenario {
   title: string;
@@ -94,6 +96,18 @@ const oneBookShelf = () =>
     books: { [myBooks.id]: [detailedBook] },
     matches: { [myBooks.id]: { [`uuid:"=${detailedBook.uuid}"`]: [42] } },
   });
+
+/** The Confirmation of a Preview of removing Book 42 from My_Books, as the connection's fake Signer signs it. */
+const removalConfirmation = issueConfirmation(
+  new FakeSigner(),
+  {
+    purpose: "remove_books",
+    libraryId: myBooks.id,
+    ids: [42],
+    books: [{ id: 42, lastModified: detailedBook.lastModified }],
+  },
+  CLOCK_NOW,
+).token;
 
 /** My_Books holds Book 42; a search by its title words finds it (calibre_add_books, #33). */
 const addShelf = () =>
@@ -582,6 +596,38 @@ export const SCENARIOS: Scenario[] = [
     tool: "calibre_update_book",
     settings: WRITES_ON,
     args: { book_id: 9999, library_id: "My_Books", tags: ["python"] },
+    server: oneBookShelf,
+    logged: { ...MY, bookIds: [9999] },
+  },
+  {
+    title: "an in-band Preview, one id not found",
+    tool: "calibre_remove_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42, 9999], library_id: "My_Books" },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "confirmed in-band",
+    tool: "calibre_remove_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], confirmation: removalConfirmation },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "a confirmation this server did not issue",
+    tool: "calibre_remove_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], library_id: "My_Books", confirmation: "eyJ2IjoxfQ.forged" },
+    server: oneBookShelf,
+    logged: { bookIds: [42] },
+  },
+  {
+    title: "no id is a Book",
+    tool: "calibre_remove_books",
+    settings: WRITES_ON,
+    args: { book_ids: [9999], library_id: "My_Books" },
     server: oneBookShelf,
     logged: { ...MY, bookIds: [9999] },
   },

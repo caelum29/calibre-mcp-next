@@ -5,6 +5,10 @@ date: 2026-11-25
 
 # Destructive and bulk writes ask the human through MRTR elicitation
 
+Amended by [ADR-0034](0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md): how the
+result is built without the SDK, and that a connection whose client capabilities are unknown takes
+the in-band path of point 3.
+
 The old server confirmed destructive writes in-band: the model called a tool with `preview`, then again
 with `confirm: true`. The model sets that flag, so a model steered by text inside a book or its metadata
 can confirm a deletion no human saw. Protocol 2026-07-28 lets a `tools/call` return
