@@ -3,8 +3,10 @@
 // Builds the text the tool returns. Pure.
 import type { Book } from "../book/book.js";
 import type { FileProbe } from "../book/file-probe.js";
-import type { ContentServerError } from "../content-server/content-server-error.js";
+import { looksLikeRawFilename } from "../book/filename-guess.js";
 import type { ExtractionError } from "../book-text/extraction-error.js";
+import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
+import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import type { FieldChanges } from "./field-values.js";
 
 /** Why a path cannot be read: outside every add root, or no regular file there. */
@@ -67,15 +69,91 @@ export interface AddBooksReport {
  * a title that is a raw file name, or no ISBN when the probe found one. Empty when nothing is better.
  */
 export function metadataFixes(stored: Book, probe: FileProbe): FieldChanges {
-  throw new Error(`not implemented: metadataFixes(${stored.id}, ${probe.title})`);
+  const fixes: FieldChanges = {};
+  const rawTitle = looksLikeRawFilename(stored.title, stored.authors);
+  if (rawTitle && probe.title !== stored.title && !looksLikeRawFilename(probe.title)) fixes["title"] = probe.title;
+  // set-fields replaces the whole identifiers map, so the stored schemes go along.
+  if (probe.isbn !== undefined && !stored.identifiers["isbn"]) {
+    fixes["identifiers"] = { ...stored.identifiers, isbn: probe.isbn };
+  }
+  return fixes;
 }
 
 /** What the model reads about one refusal: the cause and the next step. */
 export function describeAddRefusal(error: AddRefusal): string {
-  throw new Error(`not implemented: describeAddRefusal(${error.code})`);
+  switch (error.code) {
+    case "path_not_allowed": {
+      const roots = error.roots.length > 0 ? error.roots.join(", ") : "none are set";
+      return (
+        `The path is outside the folders this server may add from: ${roots}. Move the file into one of them, ` +
+        "or ask the user to add its folder to CALIBRE_MCP_ADD_ROOTS."
+      );
+    }
+    case "file_not_found":
+      return "No file is at this path. Check the path, then call again.";
+    case "file_corrupted":
+      return `The file is damaged or is not the format its name says (${error.detail}), so it was not uploaded.`;
+    default:
+      return describeContentServerError(error);
+  }
 }
+
+// The over-limit upload can end as a dropped connection instead of a 413 (#31 live probe).
+const UNCONFIRMED =
+  "The Content Server sent no answer to the upload, so the file may or may not be in the Library; a file over " +
+  "Calibre's upload limit ends this way too. Look for it with calibre_find_books before calling again for this file.";
+
+const ALLOW_DUPLICATE = "To add it anyway, call again with allow_duplicate: true.";
+
+const DUPLICATE_REASON: Record<DuplicateFile["reason"], string> = {
+  isbn: "same isbn",
+  title: "same title",
+  calibre: "calibre: a Book with the same title and authors is in the Library",
+};
+
+/** The unconfirmed outcome's message, as the tool's structuredContent carries it too. */
+export const describeUnconfirmedUpload = (): string => UNCONFIRMED;
+
+function duplicateLine({ duplicateOf, reason }: DuplicateFile): string {
+  const of = duplicateOf.length === 0 ? "" : ` of Book${duplicateOf.length === 1 ? "" : "s"} ${duplicateOf.join(", ")}`;
+  return `duplicate${of} (${DUPLICATE_REASON[reason]}), not uploaded. ${ALLOW_DUPLICATE}`;
+}
+
+function addedLine(file: AddedFile): string {
+  if (file.fixFailed !== undefined) {
+    return `added as Book ${file.bookId}; fixing its metadata failed [${file.fixFailed}], so it keeps what Calibre stored.`;
+  }
+  const fixed = file.fixed.length > 0 ? `; this server then set ${file.fixed.join(", ")}` : "";
+  return `added as Book ${file.bookId}${fixed}.`;
+}
+
+function fileLine(file: FileOutcome): string {
+  switch (file.outcome) {
+    case "added":
+      return addedLine(file);
+    case "duplicate":
+      return duplicateLine(file);
+    case "refused":
+      return `refused [${file.error.code}] ${describeAddRefusal(file.error)}`;
+    case "unconfirmed":
+      return `unconfirmed [write_unconfirmed] ${UNCONFIRMED}`;
+  }
+}
+
+const OUTCOMES: readonly FileOutcome["outcome"][] = ["added", "duplicate", "refused", "unconfirmed"];
 
 /** The text of the report; `wrap` puts text read from a file inside the result's Untrusted fence. */
 export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => string): string {
-  throw new Error(`not implemented: formatAddBooks(${report.files.length}, ${wrap("")})`);
+  const { files } = report;
+  const counts = OUTCOMES.map((outcome) => `${files.filter((f) => f.outcome === outcome).length} ${outcome}`);
+  const lines = [
+    `Library ${report.libraryId}: ${counts.join(", ")}, of ${files.length} file${files.length === 1 ? "" : "s"}.`,
+    ...files.map((file) => `- ${file.path}: ${fileLine(file)}`),
+  ];
+  // Titles are read from the files, by this server or by Calibre: untrusted (#117).
+  const titled = files.flatMap((file) => ("title" in file ? [`${file.path}: ${file.title}`] : []));
+  if (titled.length > 0) {
+    lines.push(`${UNTRUSTED_FENCE_LEGEND} Titles as read from the files:`, wrap(titled.join("\n")));
+  }
+  return lines.join("\n");
 }

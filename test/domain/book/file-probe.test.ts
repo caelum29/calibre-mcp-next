@@ -39,7 +39,7 @@ describe("isbnInText", () => {
   });
 
   it("should_take_a_labelled_isbn_from_the_middle_but_no_bare_digit_run", () => {
-    const filler = "x".repeat(25_000);
+    const filler = "z".repeat(25_000);
     expect([
       isbnInText(`${filler}\nISBN 978-0-306-40615-7\n${filler}`),
       isbnInText(`${filler}\n9780306406157\n${filler}`),

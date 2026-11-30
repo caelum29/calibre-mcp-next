@@ -1,6 +1,8 @@
 // What this server reads from a local file before it uploads it (#33): the embedded title and
 // authors, an ISBN from the first pages, and a title made from the file name when the file has
 // none. The probe is the key of the duplicate check. Pure: the reading happens behind ports.
+import { extractIsbns } from "./extract-isbn.js";
+import { looksLikeRawFilename, slugTitleQuery } from "./filename-guess.js";
 
 /** Title and authors a file carries itself (a PDF's info, an EPUB's OPF); untrusted input. */
 export interface EmbeddedMetadata {
@@ -18,18 +20,38 @@ export interface FileProbe {
   isbn?: string | undefined;
 }
 
+/** A file name without its extension. */
+const stem = (fileName: string): string => fileName.replace(/\.[^./]+$/, "");
+
+/** Each word's first letter in upper case: "learning go" → "Learning Go". */
+const titleCase = (words: string): string =>
+  words.replaceAll(/(^|\s)(\p{Ll})/gu, (_, gap: string, letter: string) => gap + letter.toUpperCase());
+
 /** The title a file name stands for: `learning-go-2nd-edition.epub` → "Learning Go 2nd Edition". */
 export function titleFromFileName(fileName: string): string {
-  throw new Error(`not implemented: titleFromFileName(${fileName})`);
+  const name = stem(fileName).trim();
+  const words = slugTitleQuery(name);
+  if (words === undefined) return name;
+  // A slug is written in lower case: its words get the capitals a title has.
+  return words === words.toLowerCase() ? titleCase(words) : words;
 }
+
+// Bare digit runs are looked for only in the first and last pages, where a book prints its own ISBN;
+// a labelled "ISBN …" anywhere is safe (calibre-mcp src/app/isbn-scan.ts).
+const ISBN_SCAN_CHARS = 20_000;
 
 /**
  * The file's own ISBN in its text: the first pages, then the last pages, then a labelled ISBN
  * anywhere. ISBNs of other books listed in ads are never it (#198).
  */
 export function isbnInText(text: string): string | undefined {
-  throw new Error(`not implemented: isbnInText(${text.length})`);
+  const front = extractIsbns(text.slice(0, ISBN_SCAN_CHARS))[0];
+  if (front !== undefined || text.length <= ISBN_SCAN_CHARS) return front;
+  return extractIsbns(text.slice(-ISBN_SCAN_CHARS))[0] ?? extractIsbns(text, 1, { labeledOnly: true })[0];
 }
+
+/** Calibre's placeholder for a Book without authors: not a name. */
+const UNKNOWN = "unknown";
 
 /** The probe of one file from what was read of it. */
 export function probeFile(input: {
@@ -37,5 +59,14 @@ export function probeFile(input: {
   embedded: EmbeddedMetadata;
   text?: string | undefined;
 }): FileProbe {
-  throw new Error(`not implemented: probeFile(${input.fileName})`);
+  const { fileName, embedded } = input;
+  const title = embedded.title?.trim() ?? "";
+  // An embedded title that is itself a file name ("learning-go.epub") says no more than the name.
+  const usable = title !== "" && !looksLikeRawFilename(title);
+  const authors = (embedded.authors ?? []).map((a) => a.trim()).filter((a) => a !== "" && a.toLowerCase() !== UNKNOWN);
+  return {
+    title: usable ? title : titleFromFileName(fileName),
+    authors,
+    isbn: input.text === undefined ? undefined : isbnInText(input.text),
+  };
 }
