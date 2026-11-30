@@ -1,5 +1,5 @@
 import { PassThrough } from "node:stream";
-import { Client } from "@modelcontextprotocol/client";
+import { Client, type ClientCapabilities } from "@modelcontextprotocol/client";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Provider } from "@nestjs/common";
 import { McpStdioServer } from "@nestjs/mcp";
@@ -13,8 +13,9 @@ import {
   type ContentServerWrites,
 } from "../src/app/ports/content-server.js";
 import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
-import { RUNTIME_INFO, SETTINGS, type RuntimeInfo, type Settings } from "../src/app/ports/runtime.js";
+import { CLOCK, RUNTIME_INFO, SETTINGS, SIGNER, type RuntimeInfo, type Settings } from "../src/app/ports/runtime.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
+import { FakeSigner } from "./fakes/fake-signer.js";
 
 export const fakeRuntime: RuntimeInfo = {
   serverName: () => "calibre-mcp-next",
@@ -52,7 +53,12 @@ export interface PortOverrides {
   serverWith?: (log: ServerLog) => ContentServer;
   /** Wrap the pipes in the wire tap exactly as main.ts wraps stdin and stdout (#72). */
   tap?: boolean;
+  /** What the test client declares (`elicitation` for the human's Confirmation, ADR-0003); none unless given. */
+  clientCapabilities?: ClientCapabilities;
 }
+
+/** The wall clock every connection's use-cases read: a Confirmation expires against it. */
+export const CLOCK_NOW = Date.parse("2026-11-30T12:00:00.000Z");
 
 /** A Content Server that is the write port too, as FakeContentServer is. */
 const isWritePort = (server: ContentServer): server is ContentServer & ContentServerWrites => "setFields" in server;
@@ -105,7 +111,12 @@ export async function connectStdio(
     .overrideProvider(CONTENT_SERVER)
     .useValue(server)
     .overrideProvider(CONTENT_SERVER_WRITES)
-    .useValue(writes);
+    .useValue(writes)
+    // Never the HMAC adapter: it would write a key into the real Data directory.
+    .overrideProvider(SIGNER)
+    .useValue(new FakeSigner())
+    .overrideProvider(CLOCK)
+    .useValue({ now: () => CLOCK_NOW });
   // After the defaults, so a test's own value wins: the read-only check swaps the write ports.
   const builder = (ports.providerOverrides ?? []).reduce(
     (b, { token, value }) => b.overrideProvider(token).useValue(value),
@@ -117,7 +128,10 @@ export async function connectStdio(
   const toClient = new PassThrough();
   const pipes = { stdin: toServer, stdout: toClient };
   const served = moduleRef.get(McpStdioServer).listen(ports.tap === true ? tappedStdio(moduleRef, pipes) : pipes);
-  const client = new Client({ name: "test", version: "0" }, { versionNegotiation: { mode } });
+  const client = new Client(
+    { name: "test", version: "0" },
+    { versionNegotiation: { mode }, ...(ports.clientCapabilities && { capabilities: ports.clientCapabilities }) },
+  );
   await client.connect(new StdioServerTransport(toClient, toServer));
   return {
     client,
