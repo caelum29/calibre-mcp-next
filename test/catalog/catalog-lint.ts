@@ -180,6 +180,8 @@ const schemaNode = z.object({
   oneOf: z.array(z.json()).optional(),
   allOf: z.array(z.json()).optional(),
   additionalProperties: z.json().optional(),
+  prefixItems: z.array(z.json()).optional(),
+  $defs: z.record(z.string(), z.json()).optional(),
 });
 type SchemaNode = z.infer<typeof schemaNode>;
 
@@ -188,10 +190,13 @@ function nestedSchemas(node: SchemaNode, path: string): [unknown, string][] {
   const branches = [node.anyOf, node.oneOf, node.allOf].flatMap((list) =>
     (list ?? []).map((branch): [unknown, string] => [branch, path]),
   );
-  const items = Array.isArray(node.items) ? node.items : [node.items];
+  const items = [...(Array.isArray(node.items) ? node.items : [node.items]), ...(node.prefixItems ?? [])];
+  // A schema Zod hoists into $defs (a reused or recursive one) is named there, not where it is used.
+  const defs = Object.entries(node.$defs ?? {}).map(([name, def]): [unknown, string] => [def, `${path}.$defs.${name}`]);
   // An open record's keys are data (identifier schemes, custom-column keys); its values' properties are names.
   return [
     ...branches,
+    ...defs,
     ...items.map((item): [unknown, string] => [item, `${path}[]`]),
     [node.additionalProperties, `${path}.*`],
   ];

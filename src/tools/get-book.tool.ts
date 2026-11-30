@@ -22,6 +22,8 @@ const getBookInput = z.object({
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
 });
 
+type GetBookInput = z.infer<typeof getBookInput>;
+
 const fieldValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]);
 
 const getBookOutput = z.object({
@@ -91,7 +93,7 @@ export class GetBookTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { "anthropic/alwaysLoad": true },
   })
-  async getBook(input: z.infer<typeof getBookInput>): Promise<ToolResult> {
+  async getBook(input: GetBookInput): Promise<ToolResult> {
     const found = await this.run({ id: input.book_id, library: input.library_id });
     if (!found.ok) {
       // A uuid that matched no Book names no Book id.

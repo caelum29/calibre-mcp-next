@@ -38,7 +38,7 @@ export type LibraryPurpose = "read" | "write";
 
 /** What a call says about its Library. */
 export interface LibraryRequest {
-  /** The `library` argument: a Library ID or display name. */
+  /** The `library_id` argument: a Library ID or display name. */
   requested?: string | undefined;
   /** The Library ID a Cursor, Handle or Confirmation of the call is bound to. */
   boundLibraryId?: string | undefined;

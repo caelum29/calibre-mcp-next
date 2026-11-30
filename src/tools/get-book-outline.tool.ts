@@ -56,7 +56,7 @@ const getBookOutlineOutput = z.object({
 });
 
 type GetBookOutlineInput = z.infer<typeof getBookOutlineInput>;
-type OutlineShown = BookOutlineView & { totalSections: number };
+type OutlineShown = ReturnType<typeof limitOutline<BookOutlineView>>;
 
 /**
  * The Outline under its wire names (ADR-0008, *Wire names*): one fenced titles field, not a fence
@@ -119,7 +119,7 @@ export class GetBookOutlineTool {
     return fencedToolOk(this.nonces, {
       text: (fence) => formatOutline(view, fence),
       data: view,
-      fenceData: (data, wrap) => wireOf(data, wrap),
+      fenceData: wireOf,
       facts: { libraryId: view.libraryId, bookIds },
     });
   }

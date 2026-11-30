@@ -113,7 +113,7 @@ export class SearchFullTextTool {
     return fencedToolOk(this.nonces, {
       text: (fence) => formatFullTextHits(found.value, fence, MAX_LIMIT),
       data: found.value,
-      fenceData: (data, wrap) => wireOf(data, wrap),
+      fenceData: wireOf,
       facts: { libraryId: found.value.libraryId, bookIds: found.value.books.map((b) => b.id) },
     });
   }

@@ -120,7 +120,7 @@ export class ReadBookTool {
     return fencedToolOk(this.nonces, {
       text: (fence) => formatBookWindow(window.value, fence),
       data: window.value,
-      fenceData: (data, wrap) => wireOf(data, wrap),
+      fenceData: wireOf,
       facts: { libraryId: window.value.libraryId, bookIds },
     });
   }

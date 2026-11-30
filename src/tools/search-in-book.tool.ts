@@ -137,7 +137,7 @@ export class SearchInBookTool {
     return fencedToolOk(this.nonces, {
       text: (fence) => formatBookPassages(found.value, fence),
       data: found.value,
-      fenceData: (data, wrap) => wireOf(data, wrap),
+      fenceData: wireOf,
       facts: { libraryId: found.value.libraryId, bookIds },
     });
   }

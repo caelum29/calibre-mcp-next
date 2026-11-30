@@ -95,6 +95,17 @@ describe("catalog lint", () => {
     ]);
   });
 
+  it("fails a camelCase property of a schema hoisted into $defs", () => {
+    const outputSchema = {
+      type: "object" as const,
+      properties: { book: { $ref: "#/$defs/book" } },
+      $defs: { book: { type: "object", properties: { lastModified: { type: "string" } } } },
+    };
+    expect(rules([aTool({ outputSchema }), reader()])).toEqual([
+      "snake-case-name fx_find_books outputSchema.$defs.book.lastModified",
+    ]);
+  });
+
   it("passes snake_case names at any depth, and leaves the keys of an open record alone", () => {
     const outputSchema = {
       type: "object" as const,

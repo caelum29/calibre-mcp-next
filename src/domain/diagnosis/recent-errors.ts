@@ -61,7 +61,7 @@ export function faultOf(
   at: string,
 ): FaultEvent | undefined {
   if (!record.isError || record.errorCode === undefined || !isServerFault(record.errorCode)) return undefined;
-  // Only the Library ID the tool resolved, never the `library` argument: a display name would split
+  // Only the Library ID the tool resolved, never the `library_id` argument: a display name would split
   // one Library's faults into two groups.
   return { tool, errorCode: record.errorCode, libraryId: record.libraryId ?? null, at };
 }

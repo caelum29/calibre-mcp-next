@@ -136,9 +136,9 @@ export function formatOutline(
 }
 
 /**
- * The `titles` field of the tool's structuredContent: every listed title on one line, in sections order, inside the
- * fence, so the result carries one fence per channel (#147); empty, unfenced, without sections, as
- * the text then has no fence either.
+ * The `titles` field of the tool's structuredContent: every listed title on one line, in sections
+ * order, inside the fence, so the result carries one fence per channel (#147); empty, unfenced,
+ * without sections, as the text then has no fence either.
  */
 export function outlineTitles(view: Outline, fence: { wrap(text: string): string }): string {
   if (view.sections.length === 0) return "";
