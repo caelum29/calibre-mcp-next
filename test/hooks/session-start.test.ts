@@ -1,9 +1,10 @@
 // The SessionStart hook must run the setup script in a checkout with stale dependencies, not only in
 // one without node_modules (#78). The temp checkout's setup script is a stand-in that leaves a marker.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import { checkout, write } from "../scripts/checkout.js";
 
 const HOOK = join(import.meta.dirname, "../../.claude/hooks/session-start.mjs");
@@ -40,5 +41,80 @@ describe("session-start hook", () => {
 
   it("leaves a checkout with current dependencies alone", () => {
     expect(runHook(checkout("same\n", "same\n"))).toEqual({ status: 0, ranSetup: false });
+  });
+});
+
+// #264: a second session started in a worktree where another one was waiting and acted on its
+// files. The lock in the worktree's git dir lists every live session; a newcomer is warned.
+const LOCK = ".git/claude-sessions.json";
+const OTHER_SINCE = "2026-11-30T16:00:00.000Z";
+const WARNING = `This worktree is in use by session other since ${OTHER_SINCE}: do not switch its branch or edit its files; ask Artem for a free worktree.`;
+
+const LOCK_FILE = z.object({ sessions: z.array(z.object({ id: z.string(), pid: z.number() })) });
+
+function lockOf(root: string) {
+  return LOCK_FILE.parse(JSON.parse(readFileSync(join(root, LOCK), "utf8")));
+}
+
+/** A pid no process has: a child that already exited. */
+function deadPid(): number {
+  return spawnSync("node", ["-e", ""]).pid ?? 0;
+}
+
+function startSession(root: string, lock?: string) {
+  if (lock !== undefined) write(root, LOCK, lock);
+  const run = spawnSync("node", [HOOK], {
+    input: JSON.stringify({ cwd: root, session_id: "me", hook_event_name: "SessionStart", source: "startup" }),
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+    encoding: "utf8",
+  });
+  return { status: run.status, stdout: run.stdout, ids: lockOf(root).sessions.map((entry) => entry.id) };
+}
+
+/** A git checkout with current dependencies, so only the lock step has work to do. */
+function worktree(): string {
+  const root = checkout("same\n", "same\n");
+  execFileSync("git", ["init", "-q", root]);
+  return root;
+}
+
+const otherLock = (pid: number) => JSON.stringify({ sessions: [{ id: "other", pid, since: OTHER_SINCE }] });
+
+describe("session-start hook: the worktree lock (#264)", () => {
+  it("warns a session that starts where another live session works, and lists both", () => {
+    const result = startSession(worktree(), otherLock(process.pid));
+    expect(result).toEqual({ status: 0, stdout: expect.stringContaining(WARNING), ids: ["other", "me"] });
+  });
+
+  it("drops a dead session silently", () => {
+    expect(startSession(worktree(), otherLock(deadPid()))).toEqual({ status: 0, stdout: "", ids: ["me"] });
+  });
+
+  it.each([
+    ["no lock file", undefined],
+    ["a malformed lock file", "{not json"],
+  ])("writes a lock with this session alone over %s", (_label, lock) => {
+    expect(startSession(worktree(), lock)).toEqual({ status: 0, stdout: "", ids: ["me"] });
+  });
+
+  it("stores the pid of a live process for this session", () => {
+    const root = worktree();
+    startSession(root);
+    const [entry] = lockOf(root).sessions;
+    expect(() => process.kill(entry?.pid ?? 0, 0)).not.toThrow();
+  });
+
+  it("still runs setup when node_modules is missing", () => {
+    const root = checkout("lock\n");
+    execFileSync("git", ["init", "-q", root]);
+    write(
+      root,
+      "scripts/worktree-setup.mjs",
+      'import { writeFileSync } from "node:fs";\nwriteFileSync("ran-setup", "");\n',
+    );
+    expect([startSession(root, otherLock(process.pid)).ids, existsSync(join(root, "ran-setup"))]).toEqual([
+      ["other", "me"],
+      true,
+    ]);
   });
 });
