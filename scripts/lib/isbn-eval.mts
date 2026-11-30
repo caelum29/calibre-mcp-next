@@ -1,7 +1,7 @@
 // The ISBN eval (#236): the add path's ISBN scan run over every Book of one Library, each Book put in
 // a bucket against its stored ISBN, compared as ISBN-13 (ADR-0033). The stored ISBN is not ground
 // truth, so the buckets are for a human to review. Read ports only: the eval never writes to Calibre.
-import { isAbsolute, relative, resolve } from "node:path";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 import { ISBN_SCAN_BOUND } from "../../src/app/add-books.js";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 import type { TextExtractor } from "../../src/app/ports/converters.js";
@@ -133,8 +133,9 @@ const CONTEXT_CHARS = 80;
 
 /** The text around the first place `isbn` is printed, its digits perhaps split by hyphens or spaces. */
 function contextOf(text: string, isbn: string): string | undefined {
-  // an ISBN is digits and maybe an X: nothing to escape
-  const printed = new RegExp(isbn.split("").join(String.raw`[\s-]*`), "i").exec(text);
+  // an ISBN is digits and maybe an X: nothing to escape; no digit either side, so not inside a longer run
+  const digits = isbn.split("").join(String.raw`[\s-]*`);
+  const printed = new RegExp(String.raw`(?<![\dX])${digits}(?![\dX])`, "i").exec(text);
   if (!printed) return undefined;
   const end = printed.index + printed[0].length;
   return text.slice(Math.max(0, printed.index - CONTEXT_CHARS), end + CONTEXT_CHARS);
@@ -161,7 +162,9 @@ function countsOf(books: readonly BookIsbnEval[]): Record<IsbnBucket, number> {
 export function outPathOutside(out: string, where: { repoRoot: string; cwd: string }): Result<string, string> {
   const absolute = resolve(where.cwd, out);
   const inside = relative(where.repoRoot, absolute);
-  if (inside === "" || (!inside.startsWith("..") && !isAbsolute(inside))) {
+  // `..reports` is a folder inside; only `..` itself, or `../`, climbs out
+  const outside = inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside);
+  if (!outside) {
     return err(`${absolute} is inside the repository: the report holds Library titles and text, write it elsewhere`);
   }
   return ok(absolute);
@@ -169,8 +172,9 @@ export function outPathOutside(out: string, where: { repoRoot: string; cwd: stri
 
 /** One line per Book of a bucket. */
 function bookLine(book: BookIsbnEval): string {
-  const isbns = [book.stored && `stored ${book.stored}`, book.found && `found ${book.found}`, book.error];
-  const facts = isbns.filter(Boolean).join(", ");
+  const facts = [book.stored && `stored ${book.stored}`, book.found && `found ${book.found}`, book.error]
+    .filter(Boolean)
+    .join(", ");
   const line = `- #${book.id} ${book.title}${facts ? ` (${facts})` : ""}`;
   // one line: a converter's line breaks would split the list item
   return book.context === undefined ? line : `${line}\n  > ${book.context.replaceAll(/\s+/g, " ")}`;

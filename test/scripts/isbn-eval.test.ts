@@ -333,3 +333,16 @@ describe("renderReport", () => {
     );
   });
 });
+
+describe("review findings (#236)", () => {
+  it("refuses a folder of the repository whose name starts with two dots", () => {
+    expect(outPathOutside("/repo/..reports/isbn.md", { repoRoot: "/repo", cwd: "/" }).ok).toBe(false);
+  });
+
+  it("takes the context from the ISBN as printed, not from inside a longer digit run", async () => {
+    const text = `order 50306406152 shipped. ${PADDING} ISBN 0306406152 here`;
+    const result = await run(libraryOf([{ title: "Run", isbn: "9780132350884", text }]));
+
+    expect(result.ok && result.value.books[0]?.context).toBe(`${PADDING.slice(-74)} ISBN 0306406152 here`);
+  });
+});
