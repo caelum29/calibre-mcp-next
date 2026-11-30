@@ -54,7 +54,7 @@ function stryker(args, env) {
 const readSurvivors = (lines) => survivorsOn(JSON.parse(readFileSync(REPORT, "utf8")), lines);
 
 /** Prints the final survivor list and writes it to SURVIVORS_FILE. */
-function report(survivors, recheck) {
+function writeSurvivors(survivors, recheck) {
   const { stdout, file } = survivorReport(survivors, recheck);
   mkdirSync(dirname(SURVIVORS_FILE), { recursive: true });
   writeFileSync(SURVIVORS_FILE, file);
@@ -79,16 +79,16 @@ function mutate(argv) {
   const first = readSurvivors(run.lines);
   const targets = recheckTargets(first);
   if (targets.length === 0) {
-    report(first, "none");
+    writeSurvivors(first, "none");
     return 0;
   }
   process.stdout.write(recheckLine(first, targets, RECHECK_TIMEOUT_MS / 1000));
-  const recheck = stryker([...recheckArgs(targets, argv), ...extra.args], extra.env);
-  if (recheck !== 0) {
-    report(first, "failed");
-    return recheck;
+  const recheckStatus = stryker([...recheckArgs(targets, argv), ...extra.args], extra.env);
+  if (recheckStatus !== 0) {
+    writeSurvivors(first, "failed");
+    return recheckStatus;
   }
-  report(recheckedSurvivors(first, readSurvivors(run.lines)), "done");
+  writeSurvivors(recheckedSurvivors(first, readSurvivors(run.lines)), "done");
   return 0;
 }
 
