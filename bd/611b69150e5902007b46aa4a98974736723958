@@ -1,0 +1,19 @@
+test/domain/write/bulk-fields.survivors.test.ts
+  s_6ded6a314a38a5::t_fb648e5f477bd8 10,120-148
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bd611b69150e5902007b46aa4a98974736723958",
+  "prompts": {},
+  "sessions": {
+    "s_6ded6a314a38a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a649d3ad-1d7e-4607-8fe9-b02d7a532bcb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
