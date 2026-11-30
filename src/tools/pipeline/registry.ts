@@ -13,6 +13,7 @@ import { StatusTool } from "../status.tool.js";
 import { UpdateBookTool } from "../update-book.tool.js";
 import { AddBooksTool } from "../add-books.tool.js";
 import { RemoveBooksTool } from "../remove-books.tool.js";
+import { UpdateBooksTool } from "../update-books.tool.js";
 
 export const toolProviders = [
   StatusTool,
@@ -26,4 +27,4 @@ export const toolProviders = [
 ] as const;
 
 /** The Write tools, listed after the Read tools and only with the Write gate on. */
-export const writeToolProviders = [AddBooksTool, RemoveBooksTool, UpdateBookTool] as const;
+export const writeToolProviders = [AddBooksTool, RemoveBooksTool, UpdateBooksTool, UpdateBookTool] as const;

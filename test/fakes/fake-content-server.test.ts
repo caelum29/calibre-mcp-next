@@ -33,6 +33,7 @@ const TEST_LIBRARY_BOOKS = [
     id: 4,
     title: "The Federalist Papers",
     authors: ["Alexander Hamilton", "John Jay", "James Madison"],
+    tags: ["Politics", "History", "Nonfiction"],
     lastModified: "2026-11-26T07:50:17+00:00",
   }),
   aBook({
@@ -50,6 +51,7 @@ const TEST_LIBRARY_BOOKS = [
     id: 10,
     title: "The Memoirs of Sherlock Holmes",
     authors: ["Arthur Conan Doyle"],
+    tags: ["Fiction", "Detective", "Short stories", "Classic"],
     lastModified: "2026-11-26T07:50:17+00:00",
   }),
   aBook({
@@ -75,6 +77,7 @@ const TEST_LIBRARY_BOOKS = [
     id: 5,
     title: "Красавице, которая нюхала табак",
     authors: ["Александр Пушкин"],
+    tags: ["Поэзия", "Classic"],
     lastModified: "2026-11-26T07:50:17+00:00",
   }),
 ];

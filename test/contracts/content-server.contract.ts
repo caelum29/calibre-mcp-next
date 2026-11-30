@@ -80,6 +80,7 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       expect(result).toEqual({ ok: true, value: { total: 1, bookIds: [3] } });
     });
 
+    // #243 added each Book's tags to the summaries these two cases read.
     it("gives the summaries of a few Books with their last_modified, in the order asked", async () => {
       const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);
       expect(result).toEqual({
@@ -90,13 +91,28 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
             title: "The Adventures of Sherlock Holmes",
             authors: ["Arthur Conan Doyle"],
             lastModified: "2026-11-26T07:50:17+00:00",
+            tags: ["Fiction", "Detective", "Short stories", "Classic"],
           },
           {
             id: 10,
             title: "The Memoirs of Sherlock Holmes",
             authors: ["Arthur Conan Doyle"],
             lastModified: "2026-11-26T07:50:17+00:00",
+            tags: ["Fiction", "Detective", "Short stories", "Classic"],
           },
+        ],
+      });
+    });
+
+    // #243: a bulk tag change reads each Book's tags from its summary, in the order Calibre keeps them.
+    it("gives each Book's tags in its summary, in Calibre's order", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);
+      const tags = ["Fiction", "Detective", "Short stories", "Classic"];
+      expect(result).toMatchObject({
+        ok: true,
+        value: [
+          { id: 3, tags },
+          { id: 10, tags },
         ],
       });
     });
@@ -112,18 +128,22 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
           title: "The Adventures of Sherlock Holmes",
           authors: ["Arthur Conan Doyle"],
           lastModified: "2026-11-26T07:50:17+00:00",
+
+          tags: ["Fiction", "Detective", "Short stories", "Classic"],
         },
         {
           id: 4,
           title: "The Federalist Papers",
           authors: ["Alexander Hamilton", "John Jay", "James Madison"],
           lastModified: "2026-11-26T07:50:17+00:00",
+          tags: ["Politics", "History", "Nonfiction"],
         },
         {
           id: 5,
           title: "Красавице, которая нюхала табак",
           authors: ["Александр Пушкин"],
           lastModified: "2026-11-26T07:50:17+00:00",
+          tags: ["Поэзия", "Classic"],
         },
       ]);
     });

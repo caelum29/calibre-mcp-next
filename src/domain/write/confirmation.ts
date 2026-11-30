@@ -1,5 +1,5 @@
 // The Confirmation of a Preview (GLOSSARY, ADR-0003 point 2): a token that carries what the Preview
-// showed (its Library, the ids asked for, each Book's last_modified) with an expiry, signed through
+// showed (its Library, the ids asked for, each Book's last_modified, a digest of the change) with an expiry, signed through
 // the Signer port because it comes back from the client. Pure: the use-case passes in the Signer.
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
@@ -12,10 +12,10 @@ export interface ConfirmationSigner {
 }
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
-export type ConfirmationPurpose = "remove_books";
+export type ConfirmationPurpose = "remove_books" | "update_books";
 
 /** Every purpose a token may name; a new Write call that confirms adds its own here. */
-const PURPOSES: readonly unknown[] = ["remove_books"] satisfies readonly ConfirmationPurpose[];
+const PURPOSES: readonly unknown[] = ["remove_books", "update_books"] satisfies readonly ConfirmationPurpose[];
 
 const isPurpose = (value: unknown): value is ConfirmationPurpose => PURPOSES.includes(value);
 
@@ -33,6 +33,8 @@ export interface Confirmation {
   ids: number[];
   /** The Books the Preview found, with their versions. */
   books: PreviewedBook[];
+  /** Digest of the call's change, for a call that carries one (calibre_update_books). */
+  change?: string | undefined;
   /** Milliseconds since the epoch from which the Confirmation is refused. */
   expiresAt: number;
 }
@@ -73,6 +75,7 @@ export function issueConfirmation(
     libraryId: preview.libraryId,
     ids: preview.ids,
     books: preview.books.map((book) => [book.id, book.lastModified]),
+    ...(preview.change !== undefined && { change: preview.change }),
     expiresAt,
   };
   const payload = toBase64Url(JSON.stringify(claims));
@@ -114,7 +117,7 @@ function claimsOf(payload: string): Confirmation | undefined {
     return undefined;
   }
   if (!isClaims(parsed)) return undefined;
-  const { v, purpose, libraryId, ids, books, expiresAt } = parsed;
+  const { v, purpose, libraryId, ids, books, change, expiresAt } = parsed;
   const valid =
     v === VERSION &&
     isPurpose(purpose) &&
@@ -123,6 +126,7 @@ function claimsOf(payload: string): Confirmation | undefined {
     ids.every(isId) &&
     Array.isArray(books) &&
     books.every(isBook) &&
+    (change === undefined || typeof change === "string") &&
     Number.isSafeInteger(expiresAt);
   if (!valid) return undefined;
   return {
@@ -130,6 +134,7 @@ function claimsOf(payload: string): Confirmation | undefined {
     libraryId,
     ids,
     books: books.map(([id, lastModified]) => ({ id, lastModified })),
+    ...(typeof change === "string" && { change }),
     expiresAt: Number(expiresAt),
   };
 }
@@ -137,8 +142,8 @@ function claimsOf(payload: string): Confirmation | undefined {
 const idSet = (ids: readonly number[]): string => [...new Set(ids)].toSorted((a, b) => a - b).join(",");
 
 /** Whether a call asks for exactly the ids its Confirmation's Preview was for, in any order. */
-export function confirmsCall(confirmation: Confirmation, ids: readonly number[]): boolean {
-  return idSet(confirmation.ids) === idSet(ids);
+export function confirmsCall(confirmation: Confirmation, ids: readonly number[], change?: string): boolean {
+  return idSet(confirmation.ids) === idSet(ids) && confirmation.change === change;
 }
 
 /** The Previewed Books whose last_modified moved since the Preview, and those no longer there. */
@@ -152,4 +157,10 @@ export function changesSincePreview(confirmation: Confirmation, current: readonl
     else if (seen !== lastModified) changed.push(id);
   }
   return { changed, gone };
+}
+
+/** The digest of a call's change in its canonical form, keyed so the model cannot make one. */
+export function changeDigest(signer: ConfirmationSigner, canonical: string): string {
+  // ":" is no base64url character, so a digest is never the signature of a token's payload.
+  return signer.sign(`change:${canonical}`);
 }
