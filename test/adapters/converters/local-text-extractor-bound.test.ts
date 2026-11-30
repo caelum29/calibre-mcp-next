@@ -132,7 +132,7 @@ describe.skipIf(process.platform === "win32")("a bounded PDF's page count (stand
     const extractor = createLocalTextExtractor({ converters: { pdftotext: failsPastFront, pdfinfo } });
     expect(await extractor.extract(pdf, undefined, bound)).toMatchObject({
       ok: false,
-      error: { code: "extraction_failed" },
+      error: { code: "file_corrupted" },
     });
   });
 });
