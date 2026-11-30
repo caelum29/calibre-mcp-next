@@ -81,6 +81,7 @@ function sentLine(found: FoundBooks): string[] {
  */
 export function formatFoundBooks(found: FoundBooks, limit: number): string {
   const lines = pageLines(found, limit);
+  // Every page starts with its one summary line; the sent expression follows it.
   lines.splice(1, 0, ...sentLine(found));
   return lines.join("\n");
 }
