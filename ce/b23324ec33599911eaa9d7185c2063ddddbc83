@@ -1,0 +1,20 @@
+src/app/remove-books.ts
+  s_2b8be6ca34d0ca::t_7817c2dd7de314 5-6,8-18,50,54-73,76-159
+  s_2b8be6ca34d0ca::t_905324a57c76c9 160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ceb23324ec33599911eaa9d7185c2063ddddbc83",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
