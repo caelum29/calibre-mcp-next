@@ -16,6 +16,8 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
   its closure variables (name it in the error message); a stub that captures nothing fails
   `unicorn/consistent-function-scoping`. Behaviour waits for the GREEN commit, so only the tests
   fail. The pre-commit hook formats the staged files, so the commit needs no formatter run first.
+  A name a later commit needs goes on a new import line from the same module; the RED commit's
+  import line stays as it is (`pnpm frozen:check`).
 - **Content Server adapter tests replay recorded responses** from the Test library, committed
   under `fixtures/content-server/`
   ([ADR-0015](../docs/adr/0015-content-server-tests-replay-recorded-responses.md)).
