@@ -231,7 +231,11 @@ describe("evaluateIsbns, edge cases", () => {
     server.failBookWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
     const result = await run(server);
 
-    expect(result.ok && result.value.books.map((b) => [b.bucket, b.error])).toEqual([["noText", "unreachable"]]);
+    const id = result.ok ? result.value.books[0]?.id : undefined;
+    // the title is unknown: the Book is named by its id
+    expect(result.ok && result.value.books.map((b) => [b.title, b.bucket, b.error])).toEqual([
+      [`#${id}`, "noText", "unreachable"],
+    ]);
   });
 
   it("takes a blank stored ISBN for none", async () => {
