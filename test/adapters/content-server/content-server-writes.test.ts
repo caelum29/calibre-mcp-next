@@ -3,6 +3,7 @@
 // it cannot read. Everything replays from the replay server.
 import { afterEach, describe, expect, it } from "vitest";
 import { createContentServerPorts } from "../../../src/adapters/content-server/content-server-writes.js";
+import { PROBE_EPUB } from "../../fakes/record-targets.js";
 import { startReplayServer, type ReplayOptions, type ReplayServer } from "../../fakes/replay-server.js";
 
 const started: ReplayServer[] = [];
@@ -117,5 +118,100 @@ describe("set-fields over HTTP", () => {
       { ok: false, error: { code: "bad_response", retryable: false, status: 200 } },
       { ok: false, error: { code: "bad_response", retryable: false, status: 404 } },
     ]);
+  });
+});
+
+// add-book (#33) beyond the contract: what it sends, Calibre's 413 from the small-body-limit
+// server's recording, and answers it cannot read.
+describe("add-book over HTTP", () => {
+  const probe = { name: "write-probe.epub", bytes: PROBE_EPUB };
+
+  it("sends one POST of the file's bytes, the job id counting up per adapter, duplicates off", async () => {
+    const { replay, writes } = await writesOver();
+    await writes.addBook("test-library", probe, false);
+    await writes.addBook("test-library", probe, false);
+    expect(
+      replay.requests.map((r) => ({
+        method: r.method,
+        target: r.target,
+        contentType: r.contentType,
+        bytes: r.body.length,
+      })),
+    ).toEqual([
+      {
+        method: "POST",
+        target: "/cdb/add-book/1/n/write-probe.epub/test-library",
+        contentType: "application/octet-stream",
+        bytes: PROBE_EPUB.length,
+      },
+      {
+        method: "POST",
+        target: "/cdb/add-book/2/n/write-probe.epub/test-library",
+        contentType: "application/octet-stream",
+        bytes: PROBE_EPUB.length,
+      },
+    ]);
+  });
+
+  it("asks for duplicates with y, and encodes the file name and the Library ID", async () => {
+    const body = '{"title": "T", "authors": ["A"], "id": "1", "book_id": 7}';
+    const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body }) });
+    const result = await writes.addBook("My Books", { name: "a b#?.pdf", bytes: PROBE_EPUB }, true);
+    expect([replay.requests.map((r) => r.target), result]).toEqual([
+      ["/cdb/add-book/1/y/a%20b%23%3F.pdf/My%20Books"],
+      { ok: true, value: { added: true, bookId: 7, title: "T", authors: ["A"] } },
+    ]);
+  });
+
+  it("is upload_too_large with Calibre's limit when the body is over it (#31 recording)", async () => {
+    const { writes } = await writesOver();
+    await writes.addBook("test-library", probe, false);
+    await writes.addBook("test-library", probe, false);
+    expect(await writes.addBook("test-library", probe, false)).toMatchObject({
+      ok: false,
+      error: {
+        code: "upload_too_large",
+        reason: "The entity sent with the request exceeds the maximum allowed bytes (1048).",
+      },
+    });
+  });
+
+  it.each([
+    ["not JSON", "<html>"],
+    ["neither a Book id nor duplicates", '{"title": "T", "authors": ["A"]}'],
+    ["a Book id that is no number", '{"title": "T", "authors": ["A"], "book_id": "7"}'],
+    ["duplicates that are no list", '{"title": "T", "authors": ["A"], "duplicates": "x"}'],
+    ["an array", "[]"],
+  ])("is bad_response for an answer that is %s", async (_, body) => {
+    const { writes } = await writesOver({ intercept: () => ({ status: 200, body }) });
+    expect(await writes.addBook("test-library", probe, false)).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", retryable: false, status: 200 },
+    });
+  });
+
+  it("is bad_response for an answer that is no 200", async () => {
+    const { writes } = await writesOver({ intercept: () => ({ status: 404, body: "{}" }) });
+    expect(await writes.addBook("test-library", probe, false)).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 404 },
+    });
+  });
+
+  it("reads missing or odd title and author entries as empty, and keeps a duplicate's names", async () => {
+    const body = '{"title": 3, "authors": ["A", 4], "duplicates": [{"title": "D"}, 5, {"authors": ["B"]}]}';
+    const { writes } = await writesOver({ intercept: () => ({ status: 200, body }) });
+    expect(await writes.addBook("test-library", probe, false)).toEqual({
+      ok: true,
+      value: {
+        added: false,
+        title: "",
+        authors: ["A"],
+        duplicates: [
+          { title: "D", authors: [] },
+          { title: "", authors: ["B"] },
+        ],
+      },
+    });
   });
 });
