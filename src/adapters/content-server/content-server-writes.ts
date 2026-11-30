@@ -1,4 +1,4 @@
-// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields` and `/cdb/add-book`,
+// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields`, `/cdb/add-book` and `/cdb/delete-books`,
 // each sent once through the one transport the read port uses too, so both share one login. Calibre
 // stores a rating as twice its stars; this adapter converts both ways, so the port speaks the stars
 // of /ajax/book.
@@ -15,6 +15,8 @@ import { parseStoredFields } from "./stored-fields-json.js";
 
 /** ADR-0025: one attempt, 10 seconds, for set-fields. */
 const SET_FIELDS_TIMEOUT_MS = 10_000;
+/** ADR-0025: one attempt, 10 seconds, for delete-books. */
+const DELETE_BOOKS_TIMEOUT_MS = 10_000;
 /** ADR-0025: one attempt, 120 seconds (Calibre's own idle-connection timeout), for add-book. */
 const ADD_BOOK_TIMEOUT_MS = 120_000;
 
@@ -116,8 +118,12 @@ function writesOver(transport: Transport): ContentServerWrites {
       const answer = parseUploadAnswer(outcome.value);
       return answer ? ok(answer) : unreadable(outcome.value.status);
     },
-    deleteBooks(libraryId, ids): Promise<Result<void, ContentServerError>> {
-      throw new Error(`not implemented: deleteBooks ${transport.url} ${libraryId} ${ids.join(",")}`);
+    async deleteBooks(libraryId, ids): Promise<Result<void, ContentServerError>> {
+      const target = `/cdb/delete-books/${ids.join(",")}/${encodeURIComponent(libraryId)}`;
+      const outcome = await transport.write({ method: "POST", target }, DELETE_BOOKS_TIMEOUT_MS);
+      if (!outcome.ok) return outcome;
+      // Calibre answers 200 {} whether or not the ids were Books (#31 live probe): nothing more to read.
+      return outcome.value.status === 200 ? ok(undefined) : unreadable(outcome.value.status);
     },
   };
 }

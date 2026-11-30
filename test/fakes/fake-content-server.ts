@@ -226,7 +226,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
     const summaries = ids.flatMap((id) => {
       const book = books.get(id);
-      return book ? [{ id, title: book.title, authors: [...book.authors], lastModified: "" }] : [];
+      return book ? [{ id, title: book.title, authors: [...book.authors], lastModified: book.lastModified }] : [];
     });
     return Promise.resolve(ok(summaries));
   }
@@ -313,7 +313,19 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   deleteBooks(libraryId: string, ids: readonly number[]): Promise<Result<void, ContentServerError>> {
-    throw new Error(`not implemented: deleteBooks ${this.#url} ${libraryId} ${ids.join(",")}`);
+    this.deletions.push({ libraryId, bookIds: [...ids] });
+    const planned = this.#nextFailures.get("deleteBooks");
+    this.#nextFailures.delete("deleteBooks");
+    if (this.#failure) return Promise.resolve(err(this.#failure));
+    if (planned && !planned.afterApplying) return Promise.resolve(err(planned.error));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    // Calibre moves the Books it has to its trash and says nothing of the ids it lacks (#31 live probe).
+    const gone = new Set(ids);
+    this.#books.set(
+      libraryId,
+      (this.#books.get(libraryId) ?? []).filter((book) => !gone.has(book.id)),
+    );
+    return Promise.resolve(planned ? err(planned.error) : ok(undefined));
   }
 
   /** Store a new Book with the next id, as Calibre's add does; its one Format is the file's. */

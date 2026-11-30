@@ -182,11 +182,13 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookVersion[
     const entry = json[String(id)];
     if (entry === undefined || entry === null) continue;
     if (!isRecord(entry)) return undefined;
-    const { title, authors } = entry;
+    const { title, authors, last_modified: lastModified } = entry;
     if (typeof title !== "string" || !Array.isArray(authors) || !authors.every((a) => typeof a === "string")) {
       return undefined;
     }
-    summaries.push({ id, title, authors, lastModified: "" });
+    // A Preview binds its Confirmation to last_modified (#34): a summary without one is unreadable.
+    if (typeof lastModified !== "string") return undefined;
+    summaries.push({ id, title, authors, lastModified });
   }
   return summaries;
 }
