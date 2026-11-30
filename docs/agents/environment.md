@@ -16,7 +16,7 @@
 - **Claude Code hooks** (`.claude/settings.json`) format and lint each edited file, refuse git
   commands that bypass review or discard work (force-push, push to `main`, `--no-verify`,
   `reset --hard`, `clean -f`, a whole-tree `checkout`/`restore` of `.` or `:/`, `checkout -f`),
-  and run `pnpm check` when a session stops with uncommitted code changes.
+  refuse running prettier (this repo formats with `pnpm exec oxfmt <files>`), and run `pnpm check` when a session stops with uncommitted code changes.
 - **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
   session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.

@@ -64,6 +64,7 @@ describe("guard-git hook", () => {
     ["inside a command substitution", "echo $(prettier --version)"],
     ["on a new line", "cd src\nprettier --write a.ts"],
     ["as the command xargs runs", "git diff --name-only | xargs prettier --write"],
+    ["after a heredoc", "cat > a.ts <<EOF\nx\nEOF\nprettier --write a.ts"],
   ])("refuses running prettier %s", (_label, command) => {
     const result = guard(command);
     expect([result.status, result.stderr]).toEqual([
@@ -78,6 +79,9 @@ describe("guard-git hook", () => {
     ["its config file", "cat .prettierrc"],
     ["the formatter this repo uses", "pnpm exec oxfmt a.ts"],
     ["a longer word", "pnpm exec prettier-plugin-x"],
+    ["a multi-line commit message", 'git commit -m "fix: x\n\nprettier --write was not installed"'],
+    ["a separator inside quotes", "echo 'a; prettier b'"],
+    ["a heredoc body", "cat > note.md <<'EOF'\nprettier --write a.ts\nEOF\ngit add note.md"],
   ])("allows %s", (_label, command) => {
     expect(guard(command).status).toBe(0);
   });

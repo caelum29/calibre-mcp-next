@@ -54,15 +54,27 @@ const RULES = [
   // #186, #193: prettier is not installed, and its failure got lost behind >/dev/null.
   {
     pattern: runs("prettier"),
+    // commit messages and PR bodies name the tool after a newline or a ; without running it
+    ignoresQuotedText: true,
     reason: "this repo formats with oxfmt: `pnpm exec oxfmt <files>`",
   },
 ];
 
+/** The command with heredoc bodies and quoted strings emptied, so only the code is left. */
+function withoutQuotedText(command) {
+  return command
+    .replaceAll(/<<-?\s*(['"]?)(\w+)\1([^\n]*)\n[\s\S]*?\n\s*\2(?=\n|$)/g, "<<$2$3")
+    .replaceAll(/'[^']*'|"(?:[^"\\]|\\.)*"/g, "''");
+}
+
 const input = JSON.parse(readFileSync(0, "utf8"));
 const command = input.tool_input?.command ?? "";
+const code = withoutQuotedText(command);
 // Every match counts: one command may hold an allowed restore and a refused one.
 const hit = RULES.find((rule) =>
-  [...command.matchAll(new RegExp(rule.pattern, "g"))].some(([match]) => !rule.allows?.(match)),
+  [...(rule.ignoresQuotedText ? code : command).matchAll(new RegExp(rule.pattern, "g"))].some(
+    ([match]) => !rule.allows?.(match),
+  ),
 );
 if (hit) {
   process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${hit.reason}\n`);
