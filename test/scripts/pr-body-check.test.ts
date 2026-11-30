@@ -534,3 +534,28 @@ describe("checkPrBody: `none` and then more text (#266)", () => {
     expect(checkPrBody(closingWith("Deviations", "none\n\n- `MAX_BOOKS` 50, not asked for"))).toEqual({ ok: true });
   });
 });
+
+describe("checkPrBody: `none` and more text before bullets (#266 review)", () => {
+  it.each(SECTIONS)("fails `## %s` with prose after `none` on its line, even when bullets follow", (section) => {
+    expect(checkPrBody(closingWith(section, "none. See below\n- the recording, #7"))).toEqual({
+      ok: false,
+      problems: [noneWithMore[section]],
+    });
+  });
+});
+
+describe("checkPrBody: `none`, then prose, then bullets (#266 mutants)", () => {
+  it.each(SECTIONS)("fails `## %s` whose `none` line has prose below it before the bullets", (section) => {
+    expect(checkPrBody(closingWith(section, "none\nThe cap stays.\n- the recording, #7"))).toEqual({
+      ok: false,
+      problems: [noneWithMore[section]],
+    });
+  });
+
+  it("reads a `none` bullet followed by bullets with indented lines as bullets", () => {
+    expect(checkPrBody(closingWith("Left undone", "- none\n- the recording\n  follow-up: #6"))).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("none", "#5")],
+    });
+  });
+});

@@ -37,7 +37,7 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 const FENCE = /^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm;
 const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
-const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b/i;
+const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
 const MISSING = "missing";
 const NONE_WITH_MORE = "none with more";
 // a top-level list item: unindented `-`, `*`, `+` or `1.`; indented lines belong to the item above
@@ -69,9 +69,12 @@ function listItems(lines) {
   return items;
 }
 
-/** Whether the section opens with `none` and says more after it, with no other list item below. */
+/** Whether the section opens with `none` and says more: on its line, or below it in prose, not in bullets. */
 function noneWithMore(lines) {
-  return lines.length > 0 && NONE_FIRST.test(lines[0].trim()) && !lines.slice(1).some((line) => ITEM.test(line));
+  const first = NONE_FIRST.exec(lines[0]?.trim() ?? "");
+  if (first === null) return false;
+  // a lone `none` line with a bullet right below it is read as bullets, as before #266
+  return first[1] !== "" || !ITEM.test(lines[1] ?? "");
 }
 
 /**
@@ -98,6 +101,7 @@ function leftUndoneProblems(text, refs) {
 const noneWithMoreAdvice = (section, bullets) =>
   `\`## ${section}\` says \`none\` and then more text: \`none\` stands alone on its line. Move the explanation to \`## Decisions\`, or write ${bullets}.`;
 const LEFT_UNDONE_BULLETS = "one bullet per item not done, each naming its follow-up issue (#N)";
+const DEVIATIONS_BULLETS = "bullets";
 
 const missingSectionAdvice = (refs) =>
   `\`## Left undone\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). A partial PR writes \`Refs ${refs}\` instead.`;
@@ -120,7 +124,7 @@ function sectionProblems(text, closed) {
 function deviationsProblems(text, refs) {
   const items = sectionItems(text, DEVIATIONS);
   if (items === MISSING) return [missingDeviationsAdvice(refs)];
-  return items === NONE_WITH_MORE ? [noneWithMoreAdvice("Deviations", "bullets")] : [];
+  return items === NONE_WITH_MORE ? [noneWithMoreAdvice("Deviations", DEVIATIONS_BULLETS)] : [];
 }
 
 /** Every list item at any depth, with the lines that continue it up to a blank line, heading or next item. */

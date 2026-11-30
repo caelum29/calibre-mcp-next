@@ -85,21 +85,25 @@ if (hit) {
   process.exit(2);
 }
 
-/** The PR body the command gives, read from its file relative to `cwd`; undefined when there is none to read. */
-function prBody(cwd) {
-  // a commit message or heredoc that only names the command runs no gh
-  if (!/\bgh\s+pr\s+(?:create|edit)\b/.test(code)) return undefined;
+/** The PR body `command` gives, read from its file relative to `cwd`; undefined when there is none to read. */
+function prBody(command, cwd) {
   const body = prBodyArgument(command);
   if (body === undefined || "text" in body) return body?.text;
+  if ("unchecked" in body) return notChecked(body.unchecked);
   try {
     return readFileSync(resolve(cwd, body.file), "utf8");
   } catch (error) {
-    process.stderr.write(`guard-git: the PR body file ${body.file} was not checked: ${error.message}\n`);
-    return undefined;
+    return notChecked(`${body.file}: ${error.message}`);
   }
 }
 
-const body = prBody(input.cwd ?? process.cwd());
+/** Notes on stderr why the body was let through unchecked. */
+function notChecked(reason) {
+  process.stderr.write(`guard-git: the PR body was not checked: ${reason}\n`);
+  return undefined;
+}
+
+const body = prBody(command, input.cwd ?? process.cwd());
 const result = body === undefined ? { ok: true } : checkPrBody(body);
 if (!result.ok) {
   // the lines scripts/pr-body-check.mjs prints in CI's PR title check

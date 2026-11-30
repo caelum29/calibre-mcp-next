@@ -148,3 +148,35 @@ describe("guard-git hook: the PR body check before gh pr create and edit (#266)"
     expect([result.status, result.stderr]).toEqual([0, expect.stringContaining("missing.md")]);
   });
 });
+
+// #266 code review: the hook must not block a valid command over text that is not its body
+describe("guard-git hook: what is not the PR body (#266 review)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-git-pr-body-review-"));
+  writeFileSync(join(dir, "bad.md"), BAD_BODY);
+  writeFileSync(join(dir, "good.md"), GOOD_BODY);
+  const bad = join(dir, "bad.md");
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const goodBodyNaming = (text: string) => GOOD_BODY.replace("Closes #5.", `Closes #5. ${text}`);
+
+  it.each([
+    [
+      "a body file the same command writes first",
+      `cat > bad.md <<'EOF'\n${GOOD_BODY}EOF\ngh pr create --body-file bad.md`,
+    ],
+    ["a relative body file after a cd", "cd sub && gh pr create --body-file bad.md"],
+    [
+      "a quoted gh command before the real one",
+      `git commit -m "$(cat <<'EOF'\nfix: x\n\ngh pr create --body-file ${bad} now checks\nEOF\n)" && gh pr create --body-file good.md`,
+    ],
+    ["a flag inside the body", `gh pr create --body "$(cat <<'EOF'\n${goodBodyNaming(`Use -F ${bad} for it.`)}EOF\n)"`],
+    ["a flag of the next command", "gh pr create --fill; grep -F bad.md notes.txt"],
+    ["a flag inside the title", `gh pr create --title "x -F ${bad} y" --body-file good.md`],
+  ])("allows %s", (_label, command) => {
+    expect(guardIn(dir, command).status).toBe(0);
+  });
+
+  it("still blocks a bad body file before the next command", () => {
+    expect(guardIn(dir, "gh pr create --body-file bad.md; echo done").status).toBe(2);
+  });
+});
