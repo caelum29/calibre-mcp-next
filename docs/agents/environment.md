@@ -34,5 +34,8 @@
   worktree's `config.worktree` (which wins). The setup script prints the value in effect with its
   scope and leaves an override alone. To see every value and where it comes from, run
   `git config --show-origin --show-scope --get-all core.hooksPath` inside the worktree.
+- **`sd` exits 0 when nothing matches**, so a multi-line or exact pattern that misses changes
+  nothing and reports success. For exact or multi-line replacements use Edit, or a Python replace
+  that asserts the old text is present.
 - **A running Calibre GUI blocks `calibredb` and `calibre-server`**, even for another library. It
   matters only when rebuilding the Test library.

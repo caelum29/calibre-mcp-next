@@ -1,0 +1,55 @@
+<!-- claude-projects-attribution: {"github_login":"caelum29"} -->
+_Requested by **Artem** · [project thread](https://claude.ai/code/project/chan_01EEe2xPB8WrxFJe9hKaVPih?thread=cmsg_01EEe2xPB8WrxFJe9hKaVPihPJukJe1g7mpRnj2DQcbEAG)_
+
+## Summary
+
+Write 1 of [ADR-0025](docs/adr/0025-content-server-writes-own-port-sent-once.md) "Order of work": the live probe of the write routes, and the write targets recorded from Content Servers the recorder starts itself on disposable copies of the Test library. Part of #31. It does not close #31 yet: Settle 3 (GUI edit dialog) is waiting on Artem's run in the GUI.
+
+```text
+pnpm record:fixtures
+  reads, challenges                      (unchanged)
+  writeSessions(WRITE_TARGETS)           one server at a time, each on a fresh copy
+    local-write       set-fields/3 · add-book/1 (new, Book 16) · add-book/2 (duplicate)
+                      · delete-books/16 · cmd/trash list · delete-books/99
+    read-only         set-fields/4 → 403 · cmd/saved_searches → 403
+    small-body-limit  add-book/3 → 413 (limit 0.001 MB = 1048 bytes)
+```
+
+```diff
+ withWriteSession(options)
+-  cp(source, copy)                       # a worktree's assets/test-library is a link: the link was copied,
+-                                         # so recorded writes would reach the main checkout's Test library
++  cp(source, copy, dereference)
+-  args = [..., "--enable-local-write", copy]
++  args = [..., ...flags, copy]           # WRITE_SERVER_FLAGS[server]
+ recordingProblems
++  duplicate: two write targets that would record to one file (the file name leaves the server out)
+```
+
+- 9 write recordings under `test/fixtures/content-server/post-*.json`. No credentials: the recorder never logs in.
+- `PENDING_RECORDINGS`: #191 put no write targets on it, so nothing comes off. The #54 and #20 reads stay pending.
+- The "Live probe" section in `docs/research/write-path.md` has the date, the Calibre version and the answer to each Settle point. `docs/test-library.md` describes the write servers, the link copy and the binaries not being on `PATH`.
+
+## Decisions
+
+No ADR changed. Probe facts the later tickets need (notes for each ticket in the thread report):
+
+- Settle 1 confirms ADR-0025. `auto` over plain HTTP is digest only; basic gets **400** `Unsupported authentication method`. `--auth-mode basic` takes basic only.
+- **A 413 is not always seen.** Calibre answers from `Content-Length` and closes before reading the body. Node `fetch` often gets ECONNRESET instead for a body ≥ 1 MB over the limit, so an over-limit `add-book` can surface as `write_unconfirmed`, not `upload_too_large`. This affects #33 (add_books).
+- `delete-books` of a Book that does not exist answers 200 `{}`.
+- `set-fields` replaces a field's whole value.
+- `Server: calibre <version>` is on 200 answers only.
+
+## Test plan
+
+- RED `3caadd0`: `pnpm red` showed all 4 test files failing on base 965f0dc (20 failing tests).
+- `CALIBRE_MCP_SERVER_URL=… RECORD_CALIBRE_SERVER=<calibre-debug wrapper> pnpm record:fixtures` on the Mac, with the GUI running.
+  - The read recordings were `git restore`d.
+  - Live output: `200 … set-fields/3`, `200 add-book/1`, `200 add-book/2`, `200 delete-books/16`, `200 cmd/trash`, `200 delete-books/99`, `403 set-fields/4 (read-only)`, `403 cmd/saved_searches (read-only)`, `413 add-book/3 (small-body-limit)`.
+- `pnpm check`: green (2174 passed, 24 skipped).
+- `pnpm frozen:check`: all 236 RED lines at HEAD.
+- `pnpm mutate`: no `src/` lines changed, so there was nothing to mutate.
+  - With `--mutate test/fakes/write-session.ts`: 0 survivors.
+  - With `--mutate test/fakes/record-targets.ts`: the survivors on new lines were killed.
+  - 7 remain on lines this branch did not change: the #54 and #20 pending entries, the template and format target literals, and the stale-problem message.
+

@@ -45,3 +45,4 @@ names in an ADR are pointers, not the decision: fix them in place when the code 
 | [0027](0027-an-unconfirmed-write-is-checked-by-one-read.md)                          | A use-case checks an Unconfirmed write with one read before it reports it               | accepted |
 | [0030](0030-mutation-runs-are-fresh-on-the-changed-lines.md)                         | Mutation runs are fresh, on the lines a branch changes                                  | accepted |
 | [0031](0031-mutation-runs-skip-static-mutants.md)                                    | Mutation runs skip static mutants                                                       | accepted |
+| [0032](0032-mutation-runs-cover-the-scripts-shared-modules.md)                       | Mutation runs cover the scripts' shared modules                                         | accepted |

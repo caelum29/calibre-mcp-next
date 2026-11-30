@@ -1,5 +1,7 @@
 // GitHub closes #N on any closing keyword in a PR body, negated or not: PR #208's "It does not close
 // #31 yet" closed #31 at merge. The PR title check fails such a body and names `Refs #N` (#213).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 
@@ -83,5 +85,212 @@ describe("checkPrBody", () => {
 
   it("names each offending reference once, in the order the body has them", () => {
     failsOn("Part of #9. Won't close #8. Doesn't close #9. Never fixes #8.", "#8", "#9");
+  });
+});
+
+// A PR that closes its issue lists what it left undone, each item with its follow-up issue: PR #220
+// closed #32 while its prose kept an acceptance criterion for a later ticket (#228).
+const PR_220 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodies", "220.txt"), "utf8");
+const PR_208 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodies", "208.txt"), "utf8");
+
+const missingSection = (refs: string) =>
+  `\`## Left undone\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). A partial PR writes \`Refs ${refs}\` instead.`;
+
+const bulletWithoutIssue = (bullet: string, refs: string) =>
+  `\`## Left undone\` bullet names no follow-up issue: "${bullet}". File the follow-up issue and link it (#N), or write \`Refs ${refs}\` instead of closing ${refs}.`;
+
+// #220's bullet without its "(#439)", which names the Old server's issue, not a follow-up here
+const NOT_IN_THIS_PR =
+  '**Not in this PR: write access in `calibre_status`.** Probing it needs a POST to `/cdb/cmd/set_metadata/999`, and no recording of its answers exists yet (403 refused, 404 "not available in version" allowed). Proposed as a follow-up ticket with its own recording run on the Mac.';
+
+/** PR #220's body with its "Not in this PR" bullet moved under `## Left undone` as `bullet`. */
+function pr220Moved(bullet: string): string {
+  const original = PR_220.split("\n").find((line) => line.startsWith("- **Not in this PR"));
+  if (original === undefined) throw new Error("PR #220 fixture lost its Not in this PR bullet");
+  return PR_220.replace(`${original}\n`, "").replace("## Test plan", `## Left undone\n\n- ${bullet}\n\n## Test plan`);
+}
+
+describe("checkPrBody: Left undone (#228)", () => {
+  it("fails PR #220's body as merged, which closed #32 with no Left undone section", () => {
+    expect(checkPrBody(PR_220)).toEqual({ ok: false, problems: [missingSection("#32")] });
+  });
+
+  it("fails PR #220's body with its Not in this PR bullet under Left undone, quoting the bullet", () => {
+    expect(checkPrBody(pr220Moved(NOT_IN_THIS_PR))).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue(NOT_IN_THIS_PR, "#32")],
+    });
+  });
+
+  it("passes the same body once the bullet names its follow-up issue", () => {
+    expect(checkPrBody(pr220Moved(`${NOT_IN_THIS_PR} Follow-up: #223.`))).toEqual({ ok: true });
+  });
+
+  it("fails PR #208's body only as before: its one closing keyword is negated", () => {
+    expect(checkPrBody(PR_208)).toEqual({ ok: false, problems: [fix("#31")] });
+  });
+
+  it.each(["none", "None", "- none", "* NONE", "+ none"])("passes a closing body whose section is just %j", (none) => {
+    expect(checkPrBody(`## Summary\n\nCloses #5.\n\n## Left undone\n\n${none}\n`)).toEqual({ ok: true });
+  });
+
+  it.each(["## Summary\n\nRefs #5.", "## Summary\n\nRefs #5.\n\n## Left undone\n\n- the GUI check"])(
+    "passes a body with no closing keyword, with or without the section: %j",
+    (body) => {
+      expect(checkPrBody(body)).toEqual({ ok: true });
+    },
+  );
+
+  it("passes a body with no `## ` heading, written outside the template", () => {
+    expect(checkPrBody("Closes #31\n\nThe GUI check is not done.")).toEqual({ ok: true });
+  });
+
+  it("ends the section at the next `## ` heading", () => {
+    const body =
+      "## Summary\n\nCloses #5.\n\n## Left undone\n\n- the GUI check, #6\n\n## Test plan\n\n- ran pnpm check";
+    expect(checkPrBody(body)).toEqual({ ok: true });
+  });
+
+  it("checks a section that ends the body, and reads its heading in any case", () => {
+    expect(checkPrBody("## Summary\n\nFixes #5.\n\n## left undone\n\n- the GUI check\n")).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("the GUI check", "#5")],
+    });
+  });
+
+  it.each([
+    "- the GUI check, caelum29/calibre-mcp-next#6",
+    "- the GUI check\n  follow-up: #6",
+    "1. the GUI check (#6)\n   - asked Artem",
+  ])("passes a bullet whose item holds an issue reference: %j", (section) => {
+    expect(checkPrBody(`## Summary\n\nCloses #5.\n\n## Left undone\n\n${section}`)).toEqual({ ok: true });
+  });
+
+  it("fails every bullet with no issue reference, and one beside `none`", () => {
+    const body = "## Summary\n\nCloses #5.\n\n## Left undone\n\n- none\n- the GUI check, #6\n* the recording";
+    expect(checkPrBody(body)).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("none", "#5"), bulletWithoutIssue("the recording", "#5")],
+    });
+  });
+
+  it.each([
+    "## Left undone\n\n<!-- `none`, or one bullet per criterion not done -->\n",
+    "## Left undone\n\nNothing left.\n",
+    "## Left undone",
+  ])("fails a section with no bullet and no `none`: %j", (section) => {
+    expect(checkPrBody(`## Summary\n\nCloses #5, fixes #6.\n\n${section}`)).toEqual({
+      ok: false,
+      problems: [missingSection("#5, #6")],
+    });
+  });
+
+  it("reports a negated closing keyword and the missing section together", () => {
+    expect(checkPrBody("## Summary\n\nThis doesn't fix #4. Closes #5.")).toEqual({
+      ok: false,
+      problems: [fix("#4"), missingSection("#5")],
+    });
+  });
+});
+
+describe("checkPrBody: Left undone in a body from GitHub's web form", () => {
+  it("passes `none` between CRLF line ends", () => {
+    expect(checkPrBody("## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\nnone\r\n")).toEqual({ ok: true });
+  });
+
+  it("quotes a bullet without its CRLF line end", () => {
+    expect(checkPrBody("## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\n- the GUI check\r\n")).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("the GUI check", "#5")],
+    });
+  });
+
+  it("fails a closing reference that a later sentence negates, and does not ask it for the section", () => {
+    expect(checkPrBody("## Summary\n\nCloses #5. It does not close #5 yet.")).toEqual({
+      ok: false,
+      problems: [fix("#5")],
+    });
+  });
+});
+
+const closing = (section: string) => `## Summary\n\nCloses #5.\n\n## Left undone\n\n${section}`;
+
+describe("checkPrBody: Left undone edge cases (#228 mutants)", () => {
+  it.each(["<!-- the template's comment -->\nnone", "none <!-- nothing left -->", "none \n \n", "  none"])(
+    "passes `none` beside a comment, blank lines or spaces: %j",
+    (section) => {
+      expect(checkPrBody(closing(section))).toEqual({ ok: true });
+    },
+  );
+
+  it("quotes a bullet without its trailing spaces", () => {
+    expect(checkPrBody(closing("- the GUI check   \n"))).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("the GUI check", "#5")],
+    });
+  });
+
+  it("does not ask for the section when a negated reference is closed again later", () => {
+    expect(checkPrBody("## Summary\n\nWon't close #5. Closes #5.")).toEqual({ ok: false, problems: [fix("#5")] });
+  });
+
+  it("names a reference closed twice once, as first written", () => {
+    expect(checkPrBody("## Summary\n\nCloses Owner/Repo#4, closes owner/repo#4.")).toEqual({
+      ok: false,
+      problems: [missingSection("Owner/Repo#4")],
+    });
+  });
+
+  it("names a reference negated twice as first written", () => {
+    expect(checkPrBody("Doesn't close Owner/Repo#4. Won't close owner/repo#4.")).toEqual({
+      ok: false,
+      problems: [fix("Owner/Repo#4")],
+    });
+  });
+});
+
+describe("checkPrBody: Left undone beside fenced blocks (#228 review)", () => {
+  it("reads no heading inside a fenced block", () => {
+    const body = "## Summary\n\nCloses #5.\n\n```diff\n+## Left undone\n+none\n```\n";
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [missingSection("#5")] });
+  });
+
+  it("does not end the section at a heading quoted in a fenced block", () => {
+    const body =
+      "## Summary\n\nCloses #5.\n\n## Left undone\n\n- a #6\n\n~~~md\n## Test plan\n~~~\n\n- the GUI check\n";
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [bulletWithoutIssue("the GUI check", "#5")] });
+  });
+
+  it("passes `none` beside a fenced block in the section", () => {
+    expect(checkPrBody(closing("none\n\n```text\nrun log\n```\n"))).toEqual({ ok: true });
+  });
+
+  it("does not take a body whose only `## ` line is fenced as written with sections", () => {
+    expect(checkPrBody("Closes #5.\n\n```md\n## Summary\n```\n")).toEqual({ ok: true });
+  });
+});
+
+// Claude Code ends a PR body with a footer after the last section, so `## Left undone` held the
+// footer's lines too and PR #230's own `none` failed in CI (#228)
+const FOOTER = "\n\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n";
+
+describe("checkPrBody: a footer after Left undone (#228 CI)", () => {
+  it.each(["none", "- the GUI check, #6"])("passes %j followed by a thematic break and a footer", (section) => {
+    expect(checkPrBody(`${closing(section)}${FOOTER}`)).toEqual({ ok: true });
+  });
+
+  it("fails a bullet without an issue before the footer, quoting the bullet alone", () => {
+    expect(checkPrBody(`${closing("- the GUI check")}${FOOTER}`)).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("the GUI check", "#5")],
+    });
+  });
+
+  it.each(["***", "___", " - - -", "* * *", "-----"])("ends the section at the thematic break %j", (rule) => {
+    expect(checkPrBody(`${closing("none")}\n\n${rule}\n\n🤖 Generated with Claude Code\n`)).toEqual({ ok: true });
+  });
+
+  it("fails a closing body with a footer and no Left undone section", () => {
+    expect(checkPrBody(`## Summary\n\nCloses #5.${FOOTER}`)).toEqual({ ok: false, problems: [missingSection("#5")] });
   });
 });

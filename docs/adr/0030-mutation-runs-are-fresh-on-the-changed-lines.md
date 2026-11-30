@@ -7,6 +7,9 @@ date: 2026-11-29
 
 Amended by [ADR-0031](0031-mutation-runs-skip-static-mutants.md): static mutants are ignored, not run.
 
+Amended by [ADR-0032](0032-mutation-runs-cover-the-scripts-shared-modules.md): the changed lines of
+`scripts/lib/` `.mjs` files are mutated too.
+
 Amends [ADR-0018](0018-quality-gates-beyond-coverage.md), which says that `pnpm mutate`, and later
 the CI gate, run Stryker in incremental mode. Decided with Artem in retro 7
 ([#168](https://github.com/caelum29/calibre-mcp-next/issues/168), shipped in

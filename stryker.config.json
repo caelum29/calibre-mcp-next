@@ -4,7 +4,7 @@
   "tsconfigFile": "tsconfig.not-rewritten.json",
   "testRunner": "vitest",
   "plugins": ["@stryker-mutator/vitest-runner"],
-  "mutate": ["src/**/*.ts"],
+  "mutate": ["src/**/*.ts", "scripts/lib/**/*.mjs"],
   "allowEmpty": true,
   "incremental": false,
   "ignoreStatic": true,

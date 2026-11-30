@@ -9,3 +9,7 @@
 ## Test plan
 
 <!-- Commands run and their result. `pnpm check` runs everything CI runs. -->
+
+## Left undone
+
+<!-- `none`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). Required when a body written with `## ` sections closes an issue; the PR title check fails it otherwise. -->

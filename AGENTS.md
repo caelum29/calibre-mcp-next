@@ -75,8 +75,8 @@ Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDA
 
 `mise install` (Node and pnpm from `mise.toml`) · `pnpm install` · `pnpm check` (format, lint,
 typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
-raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` lines the branch changes,
-ending with the survivors on them; `pnpm mutate --mutate <file>` for another file) ·
+raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` and `scripts/lib/` lines the
+branch changes, ending with the survivors on them; `pnpm mutate --mutate <file>` for another file) ·
 `pnpm frozen:check` (the branch kept its RED test lines) · `pnpm red <test files>` (they fail on
 the merge-base's `src/`, run in a throwaway worktree; `--repeat <n>` probes a flake there,
 `--count` prints the base's test totals) · `pnpm dev`.

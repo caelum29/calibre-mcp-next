@@ -1,12 +1,12 @@
-// The PR title check's body step (#213): fails a PR body whose closing keyword closes an issue the
-// body says it does not close. The body arrives in the BODY environment variable, never through a
-// workflow expression inside the script, as a PR body is untrusted text.
+// The PR title check's body step: fails a PR body whose closing keyword closes an issue the body says
+// it does not close (#213), or that closes an issue without saying what it left undone (#228).
 import { checkPrBody } from "./lib/pr-body-check.mjs";
 
+// a PR body is untrusted text, so it comes in an environment variable, never a workflow expression
 const result = checkPrBody(process.env.BODY);
 if (result.ok) {
-  process.stdout.write("ok: no closing keyword closes an issue the PR body says it leaves open\n");
+  process.stdout.write("ok: the PR body closes only what it says it closes, and lists what it left undone\n");
 } else {
-  process.stderr.write(`PR body closes an issue it says it does not close:\n${result.problems.join("\n")}\n`);
+  process.stderr.write(`PR body check failed:\n${result.problems.join("\n")}\n`);
   process.exitCode = 1;
 }

@@ -43,3 +43,12 @@ export function recheckTargets(survivors: Survivor[]): string[];
 
 /** The first run's survivors, with those on the re-checked lines replaced by the second run's. */
 export function recheckedSurvivors(first: Survivor[], second: Survivor[]): Survivor[];
+
+/** The folders `pnpm mutate` diffs when no `--mutate` names the files. */
+export const MUTATED_DIRS: readonly string[];
+
+/**
+ * The lines `pnpm mutate` mutates with no `--mutate`: the changed lines of `diff` and every line of
+ * each untracked file (path → line count), kept to the `src/` `.ts` and `scripts/lib/` `.mjs` files.
+ */
+export function branchLines(diff: string, untracked: Readonly<Record<string, number>>): ChangedLines;
