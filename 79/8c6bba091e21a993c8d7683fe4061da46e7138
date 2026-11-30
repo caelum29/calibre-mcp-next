@@ -1,0 +1,19 @@
+test/domain/write/bulk-update-text.test.ts
+  s_5b3b9af498a3b7::t_c3bbfd38d609da 220-230
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "798c6bba091e21a993c8d7683fe4061da46e7138",
+  "prompts": {},
+  "sessions": {
+    "s_5b3b9af498a3b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f11b23db-adde-42f3-888d-0aad4e12636f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
