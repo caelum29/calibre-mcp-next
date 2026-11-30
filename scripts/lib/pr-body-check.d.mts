@@ -2,7 +2,8 @@
 
 /**
  * Passes, or fails with one problem per reference closed against the body's words, Left undone item or
- * "deferred" list item lacking its issue, and missing Left undone or Deviations section.
+ * "deferred" list item lacking its issue, missing Left undone or Deviations section, and such a section
+ * that says `none` and then more text.
  */
 export type PrBodyCheckResult = { readonly ok: true } | { readonly ok: false; readonly problems: string[] };
 
