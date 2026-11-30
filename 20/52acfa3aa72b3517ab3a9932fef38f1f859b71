@@ -1,0 +1,36 @@
+src/app/update-books.ts
+  s_a50f734b5f0d48::t_2461db5f92fa5e 58,157,165,283-284,296-298,303,305
+  s_a50f734b5f0d48::t_cd64b4709e415a 20
+src/domain/write/bulk-update-text.ts
+  s_a50f734b5f0d48::t_cd64b4709e415a 20,82,96,176
+  s_a50f734b5f0d48::t_222a185e8106ea 174
+src/domain/write/tag-ops.ts
+  s_a50f734b5f0d48::t_222a185e8106ea 1-3
+src/domain/write/bulk-update.ts
+  s_a50f734b5f0d48::t_222a185e8106ea 65
+  s_a50f734b5f0d48::t_cd64b4709e415a 8,20-23,46-48,51,86,93,96,111,118,155,157
+src/tools/update-books.tool.ts
+  s_a50f734b5f0d48::t_222a185e8106ea 2-5
+test/domain/write/tag-rename.test.ts
+  s_a50f734b5f0d48::t_222a185e8106ea 1-3,6,18-35
+src/domain/write/tag-rename.ts
+  s_a50f734b5f0d48::t_2461db5f92fa5e 1-3,9-11,13-14,16-23
+test/domain/write/bulk-update-rename.test.ts
+  s_a50f734b5f0d48::t_222a185e8106ea 91-93
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2052acfa3aa72b3517ab3a9932fef38f1f859b71",
+  "prompts": {},
+  "sessions": {
+    "s_a50f734b5f0d48": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d17ffaa0-6df0-49c8-bd2d-1713209ad116",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
