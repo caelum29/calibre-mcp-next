@@ -2,7 +2,18 @@
 // search can run code inside Calibre before 9.2.1, so the Content Server adapter refuses one
 // before it sends anything. Pure: a string in, a yes or no out.
 
+// Calibre replaces these escapes before it splits the text, so none of them ends a word or a quote.
+const ESCAPE = /\\[\\"()]/g;
+// Calibre's tokens: a parenthesis, a quoted word, or a plain word. A lone quote starts no token.
+const TOKEN = /[()]|"[^"]*"|[^"()\s]+/g;
+
 /** True when `query` holds a `template:` search anywhere, as Calibre would read it. */
 export function isTemplateSearch(query: string): boolean {
-  throw new Error(`not implemented: isTemplateSearch(${query.length} chars)`);
+  for (const [token] of query.replaceAll(ESCAPE, "_").matchAll(TOKEN)) {
+    // A word's part before its first colon names its location; a quoted word keeps its opening
+    // quote, so it never names one, as in Calibre, where it is always a value.
+    const colon = token.indexOf(":");
+    if (colon !== -1 && token.slice(0, colon).toLowerCase() === "template") return true;
+  }
+  return false;
 }

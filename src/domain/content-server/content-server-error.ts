@@ -1,6 +1,7 @@
 // Why a Content Server call failed, as a value (ADR-0016). Each variant carries the facts its message
 // needs and says whether trying again can help: only a read's timeout, connection error or 5xx is
 // retryable, as a write is sent once (ADR-0025). Tools turn this into a message in one place.
+import { isTemplateSearch } from "../book/search-expression.js";
 import type { ErrorCode } from "../kernel/error-codes.js";
 
 type Code<C extends ErrorCode> = C;
@@ -53,6 +54,10 @@ export function describeContentServerError(error: ContentServerError): string {
       // Only the human can turn it on, so the message names the steps and no retry.
       return `Calibre full-text search is off for Library "${error.libraryId}". Ask the user to enable it in Calibre: click the FT button left of the search bar, turn on full text indexing, and let it finish (on a large library that can take hours; Calibre stays usable meanwhile). To find Books by title, author or tag now, use calibre_find_books.`;
     case "invalid_query":
+      // A template search is refused on purpose (#172): quotes and parentheses are not the fix.
+      if (isTemplateSearch(error.query)) {
+        return `The search expression ${JSON.stringify(error.query)} holds a template search (template:), and template searches are not allowed: a template can run code inside Calibre. Search by field instead, as field:value: tags:"python", title:"dune", authors:"herbert", joined with and, or, not.`;
+      }
       return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
   }
 }
