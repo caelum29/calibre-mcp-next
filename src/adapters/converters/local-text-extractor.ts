@@ -72,16 +72,20 @@ interface Job {
 // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- poppler's name for the encoding
 const POPPLER_UTF8 = ["-enc", "UTF-8"];
 
+const timedOut = (format: string, budget: Budget): Result<never, ExtractionError> =>
+  err({ code: "conversion_timeout", retryable: true, format, seconds: budget.seconds });
+
 async function run(job: Job, { format, output, signal, budget }: Files): Promise<Extracted> {
-  const outcome = await runConverter(job.bin, job.args, { timeoutMs: budget.remainingMs(), signal });
+  const timeoutMs = budget.remainingMs();
+  // a spent budget starts no converter at all
+  if (timeoutMs <= 0) return timedOut(format, budget);
+  const outcome = await runConverter(job.bin, job.args, { timeoutMs, signal });
   if (outcome.kind === "missing") {
     return err({ code: "converter_missing", retryable: false, format, converter: job.converter });
   }
   // shutdown (#150) or a cancelled call (#151): nobody reads this, and the use-case caches only successes
   if (outcome.kind === "aborted") return err(conversionAborted(format));
-  if (outcome.kind === "timeout") {
-    return err({ code: "conversion_timeout", retryable: true, format, seconds: budget.seconds });
-  }
+  if (outcome.kind === "timeout") return timedOut(format, budget);
   if (outcome.exitCode !== 0) return err(classifyConverterFailure({ ...outcome, converter: job.converter, format }));
   const text = await readFile(output, "utf8").catch(() => undefined);
   if (text === undefined) {
@@ -97,15 +101,22 @@ function pdftotext(bin: string, files: Files, range?: PageRange): Promise<Extrac
   return run({ converter: "pdftotext", bin, args, label: "pdftotext" }, files);
 }
 
+/** The PDF's page count from pdfinfo, or why the call stops: its budget ran out or it was cancelled. */
+type PageCount = Result<number | undefined, ExtractionError>;
+
 /**
- * The PDF's page count from pdfinfo; undefined when it cannot tell. pdftotext then converts the
- * whole file and still classifies a damaged one; a spent budget or a cancelled call stops that run.
+ * The PDF's page count from pdfinfo; undefined when it cannot tell, and pdftotext then converts the
+ * whole file and still classifies a damaged one. A pdfinfo stopped by the budget or the call ends
+ * the extraction: the timer that stopped it may fire before the clock the budget reads (#233).
  */
-async function pageCount(pdfinfo: string | undefined, files: Files): Promise<number | undefined> {
-  if (pdfinfo === undefined) return undefined;
-  const limits = { timeoutMs: files.budget.remainingMs(), signal: files.signal, captureStdout: true };
+async function pageCount(pdfinfo: string | undefined, files: Files): Promise<PageCount> {
+  if (pdfinfo === undefined) return ok(undefined);
+  const { format, budget, signal } = files;
+  const limits = { timeoutMs: budget.remainingMs(), signal, captureStdout: true };
   const outcome = await runConverter(pdfinfo, [...POPPLER_UTF8, files.input], limits);
-  return outcome.kind === "exited" && outcome.exitCode === 0 ? pdfPageCount(outcome.stdout ?? "") : undefined;
+  if (outcome.kind === "timeout") return timedOut(format, budget);
+  if (outcome.kind === "aborted") return err(conversionAborted(format));
+  return ok(outcome.kind === "exited" && outcome.exitCode === 0 ? pdfPageCount(outcome.stdout ?? "") : undefined);
 }
 
 /**
@@ -130,7 +141,9 @@ interface Poppler {
 
 /** A PDF's first and last pages, front before back, each page ending in pdftotext's `\f` (#233). */
 async function boundedPdf(poppler: Poppler, files: Files, bound: PageBound): Promise<Extracted> {
-  const ranges = boundedPageRanges(await pageCount(poppler.pdfinfo, files), bound);
+  const count = await pageCount(poppler.pdfinfo, files);
+  if (!count.ok) return count;
+  const ranges = boundedPageRanges(count.value, bound);
   if (ranges === undefined) return pdftotext(poppler.pdftotext, files);
   const texts: string[] = [];
   for (const [index, range] of ranges.entries()) {
