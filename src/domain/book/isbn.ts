@@ -80,7 +80,7 @@ export function isbnToWrite(raw: string): string {
  * Both forms of a checksum-valid ISBN, ISBN-13 first, without hyphens or spaces: an ISBN-10 and a
  * `978` ISBN-13 have two, a `979` ISBN-13 has one (ADR-0033). A search for either finds the Book.
  */
-export function isbnForms(isbn: string): string[] {
+export function isbnForms(isbn: string): [string] | [string, string] {
   const isbn13 = toIsbn13(isbn);
   const isbn10 = toIsbn10(isbn13);
   return isbn10 === undefined ? [isbn13] : [isbn13, isbn10];

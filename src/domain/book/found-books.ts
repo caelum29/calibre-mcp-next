@@ -80,8 +80,9 @@ function sentLine(found: FoundBooks): string[] {
  * (0) from a page that came back empty.
  */
 export function formatFoundBooks(found: FoundBooks, limit: number): string {
-  const [summary = "", ...rest] = pageLines(found, limit);
-  return [summary, ...sentLine(found), ...rest].join("\n");
+  const lines = pageLines(found, limit);
+  lines.splice(1, 0, ...sentLine(found));
+  return lines.join("\n");
 }
 
 function pageLines(found: FoundBooks, limit: number): string[] {
