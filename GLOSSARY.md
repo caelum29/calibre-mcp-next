@@ -55,6 +55,8 @@ _Avoid_: tag browser (Calibre's GUI panel that shows them)
 
 **Category item**:
 One value of a Category (the tag `Python`, the author `Tolkien`) with the number of Books that carry it.
+Calibre keeps one item per name regardless of case, so a different case set on one Book renames the
+item on every Book that carries it.
 
 ### Library filtering
 
@@ -178,12 +180,14 @@ A tool call that would change a Library, as opposed to a Preview of the same cha
 **Preview**:
 The list of exactly what a destructive or bulk Write call would change, shown before anything changes:
 each Book with its title, authors and a link to it in Calibre's web UI, and the ids that are no Book.
+The Preview of a Selection named by a search shows the search, the number of Books and the first of them.
 _Avoid_: dry run
 
 **Confirmation**:
 The human's yes to one Preview. It is bound to what that Preview showed: if the Books changed since,
 the Confirmation no longer applies. It travels as a signed token that names the Preview's Library,
-ids and each Book's `last_modified`, and expires minutes later. A client that declares form
+ids and each Book's `last_modified` (for a Selection named by a search: the search and one digest of
+those), and expires minutes later. A client that declares form
 elicitation asks the human for it; on any other connection the model passes the token back after the
 human said yes in the conversation (the in-band path).
 _Avoid_: approval (by the model)
@@ -200,6 +204,12 @@ reported as neither a **Committed write** nor a failure, and the model checks th
 tries again. An added file is checked by no read: a search cannot tell its new Book from a copy added
 earlier, so an add with no answer is always reported as an Unconfirmed write for that file (#33).
 _Avoid_: failed write (when no answer came)
+
+**Selection**:
+The Books one bulk Write call changes, named by Book ids or by a Calibre search. A search is run
+when the Preview is made, and the Confirmation covers exactly the Books it found then: if the search
+finds a different set of Books by the time of the Confirmation, nothing is changed.
+_Avoid_: matched books, targets, book set
 
 **Add root**:
 A folder `calibre_add_books` may read files from (`CALIBRE_MCP_ADD_ROOTS`). A path counts as inside one

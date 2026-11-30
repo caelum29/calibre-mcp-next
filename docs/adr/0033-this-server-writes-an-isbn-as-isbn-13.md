@@ -21,9 +21,10 @@ ISBN-13, and every ISBN it writes loses its hyphens and spaces:
   that Calibre took from the file's embedded metadata into its ISBN-13 in the same metadata fix.
 - `calibre_update_book` writes an `isbn` the call sets as ISBN-13.
 - An ISBN that fails its checksum is written as given. Checking it is not this decision.
-- ISBNs already in the Library are not rewritten by the server on its own; a bulk change through
-  `calibre_update_books` ([#35](https://github.com/caelum29/calibre-mcp-next/issues/35)) can do it
-  when the user asks.
+- ISBNs already in the Library are not rewritten by the server on its own; `calibre_update_book`
+  rewrites one when the user asks. `calibre_update_books` sets no identifiers, since it gives every
+  Book of its Selection the same value
+  ([#35](https://github.com/caelum29/calibre-mcp-next/issues/35) grilling, 2026-11-30).
 
 Reading stays tolerant of both forms: the duplicate check before an add searches the Library for the
 ISBN-10 and the ISBN-13 of the file's ISBN, since the Library keeps the ISBN-10s written before this
