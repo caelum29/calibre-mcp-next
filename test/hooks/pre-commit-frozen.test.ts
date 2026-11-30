@@ -145,3 +145,19 @@ describe("pre-commit hook: RED test lines", () => {
     expect(result.stderr.split("\n")).toHaveLength(2);
   });
 });
+
+describe("pre-commit hook: RED test lines, review follow-ups (#247)", () => {
+  it(`says nothing when ${VARIABLE} is set but no RED line changed`, () => {
+    const { root } = withRed();
+    stage(root, { "test/a.test.ts": `${TEST}it("b", () => {});\n` });
+
+    expect(commit(root, "feat(read): a", { env: { [VARIABLE]: "test/a.test.ts" } })).toEqual({ status: 0, stderr: "" });
+  });
+
+  it(`takes a ${VARIABLE} path written with a leading ./`, () => {
+    const { root } = withRed();
+    stage(root, { "test/a.test.ts": TEST.replace("toBe(1)", "toBe(2)") });
+
+    expect(commit(root, "feat(read): a", { env: { [VARIABLE]: "./test/a.test.ts" } }).status).toBe(0);
+  });
+});

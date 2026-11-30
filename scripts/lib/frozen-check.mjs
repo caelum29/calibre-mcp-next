@@ -9,17 +9,31 @@ const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;
 /** The files whose lines a RED commit freezes. */
 export const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
 const HUNK = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/;
-const HEADING = '"## Frozen-test exception"';
+/** The PR body section that explains a changed RED line, as the reports quote it. */
+export const HEADING = '"## Frozen-test exception"';
 const SECTION = /^##\s+Frozen-test exception\b/i;
 const FIX = `Restore it, or add a ${HEADING} section to the PR body that names each file and why (ADR-0014).`;
 // #34 added a name to a RED commit's import line; a second import line leaves the RED one intact
 const IMPORT_HINT =
   "  an import line: leave it as it is and put the new name on a second import line from the same module";
 
-// what the RED lines must still be in: HEAD for the CLI and CI, the staged index for the pre-commit hook
+// what the RED lines must still be in: HEAD for the CLI and CI, the staged index for the pre-commit
+// hook, each with its own verdict on a missing line and its own report line for one
 const TARGETS = {
-  HEAD: { diff: (sha) => [sha, "HEAD"], show: (path) => `HEAD:${path}`, where: "at HEAD" },
-  index: { diff: (sha) => ["--cached", sha], show: (path) => `:${path}`, where: "in the staged files" },
+  HEAD: {
+    diff: (sha) => [sha, "HEAD"],
+    show: (path) => `HEAD:${path}`,
+    where: "at HEAD",
+    verdict: (missing, total, { body }) => verdict(missing, total, body),
+    line: (entry) => missingLine(entry),
+  },
+  index: {
+    diff: (sha) => ["--cached", sha],
+    show: (path) => `:${path}`,
+    where: "in the staged files",
+    verdict: (missing, total, { excepted }) => stagedVerdict(missing, total, excepted),
+    line: (entry) => withImportHint(entry),
+  },
 };
 
 // re-indentation is not a change; splitting or joining lines is
@@ -171,7 +185,8 @@ function verdict(missing, total, body) {
  */
 export function frozenCheck({ cwd, base, body, against = "HEAD", excepted = [] }) {
   try {
-    return check(gitIn(cwd), base, against === "index" ? { excepted } : { body });
+    const target = against === "index" ? TARGETS.index : TARGETS.HEAD;
+    return check(gitIn(cwd), base, { target, body, excepted });
   } catch (error) {
     if (error[GIT_FAILED] !== true) throw error;
     return { code: 2, report: `frozen-check: ${error.message}` };
@@ -188,30 +203,31 @@ function stagedVerdict(missing, total, excepted) {
   return { code: 0, summary: `${counted}, all in excepted files: ${files}` };
 }
 
-/** The report's line for a missing RED line, with the second-import-line fix in the hook's report. */
-function missingLine({ path, line, sha, text }, staged) {
-  const entry = `${path}:${line} (RED ${sha})  ${text}`;
-  return staged && text.startsWith("import ") ? `${entry}\n${IMPORT_HINT}` : entry;
+/** The report's line for a missing RED line. */
+function missingLine({ path, line, sha, text }) {
+  return `${path}:${line} (RED ${sha})  ${text}`;
 }
 
-// `mode` is `{ body }` for HEAD, `{ excepted }` for the staged index
-function check(git, base, mode) {
+// the hook's report line names the second-import-line fix, where the committer can still apply it
+function withImportHint(entry) {
+  return entry.text.startsWith("import ") ? `${missingLine(entry)}\n${IMPORT_HINT}` : missingLine(entry);
+}
+
+// `options` holds the target, and the PR body (HEAD) or the excepted files (index) its verdict reads
+function check(git, base, options) {
   const shas = redCommits(git, base);
   if (shas.length === 0) {
     const notice = `no RED commit (\`test(<scope>): failing test for #<n>\`) on this branch since ${base}, nothing is frozen`;
     return { code: 0, report: `frozen-check: ${notice}` };
   }
-  const staged = mode.excepted !== undefined;
-  const target = staged ? TARGETS.index : TARGETS.HEAD;
+  const { target } = options;
   const frozen = frozenLines(git, shas, target);
   const missing = missingLines(git, frozen, target);
   if (missing.length === 0) {
     const commits = `${shas.length} RED commit${shas.length === 1 ? "" : "s"}`;
     return { code: 0, report: `frozen-check: all ${frozen.length} RED test lines from ${commits} are ${target.where}` };
   }
-  const { code, summary } = staged
-    ? stagedVerdict(missing, frozen.length, mode.excepted)
-    : verdict(missing, frozen.length, mode.body);
-  const lines = missing.map((entry) => missingLine(entry, staged));
+  const { code, summary } = target.verdict(missing, frozen.length, options);
+  const lines = missing.map((entry) => target.line(entry));
   return { code, report: [...lines, `frozen-check: ${summary}`].join("\n") };
 }

@@ -5,7 +5,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import { FORMAT, LINT } from "../.claude/hooks/lib/checked-files.mjs";
-import { frozenCheck, TEST_FILE } from "../scripts/lib/frozen-check.mjs";
+import { frozenCheck, HEADING, TEST_FILE } from "../scripts/lib/frozen-check.mjs";
 
 // The worktree the commit runs in, where git starts the hook, not this file's checkout: git may run
 // another checkout's .githooks (#122). Its tools, index and files are the ones to check.
@@ -123,19 +123,21 @@ function formatAndLint() {
 const BASE = "origin/main";
 // `--no-verify` is refused by the guard-git hook, so a real Frozen-test exception needs its own way
 const EXCEPTION = "CALIBRE_MCP_FROZEN_EXCEPTION";
-const SECTION = '"## Frozen-test exception"';
 
 const REFUSED =
   `pre-commit: restore the RED test lines above (ADR-0014). For a real exception, commit with ` +
-  `${EXCEPTION}=<file>[,<file>…] and add a ${SECTION} section to the PR body that names each file and why. ` +
+  `${EXCEPTION}=<file>[,<file>…] and add a ${HEADING} section to the PR body that names each file and why. ` +
   "Amending the RED commit is checked too: its lines are at HEAD, so an amend that changes them needs the variable as well.";
 
 /** The files the committer let through by name, for a Frozen-test exception the PR body will explain. */
 function exceptedFiles() {
-  return (process.env[EXCEPTION] ?? "")
-    .split(",")
-    .map((file) => file.trim())
-    .filter(Boolean);
+  return (
+    (process.env[EXCEPTION] ?? "")
+      .split(",")
+      // paths are from the repository root, where git starts the hook
+      .map((file) => file.trim().replace(/^\.\//, ""))
+      .filter(Boolean)
+  );
 }
 
 /** The frozen check over the staged index, when the commit stages a test file (ADR-0014). */
@@ -150,21 +152,24 @@ function frozenProblems() {
   const { code, report } = frozenCheck({ cwd: root, base: BASE, against: "index", excepted });
   if (code === 1) return [`${report}\n${REFUSED}`];
   if (code === 2) process.stderr.write(`pre-commit: RED test lines not checked: ${report}\n`);
-  else if (excepted.length > 0) {
+  // the report lists each changed RED line above its summary, so more than one line means some went through
+  else if (report.includes("\n")) {
     const files = excepted.join(", ");
     process.stderr.write(
-      `${report}\npre-commit: ${EXCEPTION} lets RED line changes in ${files} through: the PR body needs a ${SECTION} section that names each file and why (ADR-0014)\n`,
+      `${report}\npre-commit: ${EXCEPTION} lets RED line changes in ${files} through: the PR body needs a ${HEADING} section that names each file and why (ADR-0014)\n`,
     );
   }
   return [];
 }
 
-if (!existsSync(bin("oxfmt"))) {
+// the frozen check needs only git, so it runs without node_modules too
+const tools = existsSync(bin("oxfmt"));
+if (!tools) {
   process.stderr.write(
     "pre-commit: node_modules/.bin/oxfmt is missing, nothing formatted or linted (run `pnpm worktree:setup`)\n",
   );
 }
-const problems = [...(existsSync(bin("oxfmt")) ? formatAndLint() : []), ...frozenProblems()];
+const problems = [...(tools ? formatAndLint() : []), ...frozenProblems()];
 if (problems.length > 0) {
   process.stderr.write(`${problems.join("\n")}\n`);
   process.exitCode = 1;

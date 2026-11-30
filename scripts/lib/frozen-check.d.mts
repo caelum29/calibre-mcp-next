@@ -16,6 +16,9 @@ export interface FrozenCheckInput {
 /** The files whose lines a RED commit freezes. */
 export const TEST_FILE: RegExp;
 
+/** The PR body section that explains a changed RED line, as the reports quote it. */
+export const HEADING: string;
+
 /** The exit code (1: a RED line changed or removed with no exception; 2: git failed) and the report. */
 export interface FrozenCheckResult {
   code: 0 | 1 | 2;
