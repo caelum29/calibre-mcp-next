@@ -1,0 +1,44 @@
+test/adapters/content-server/content-server.test.ts
+  s_5b3b9af498a3b7::t_79d4f43272a049 322-332
+test/app/update-books.survivors.test.ts
+  s_5b3b9af498a3b7::t_c48e9f32a83f5b 9-10,81,83
+  s_5b3b9af498a3b7::t_1b8f74f4e2ad97 139
+  s_5b3b9af498a3b7::t_fea9b9660f894c 1-8,11-80,82,84-138,140-187
+src/domain/write/bulk-update-text.ts
+  s_5b3b9af498a3b7::t_980207d3650beb 140
+  s_5b3b9af498a3b7::t_330c9845736988 32-35
+src/app/update-books.ts
+  s_5b3b9af498a3b7::t_6d65d69ef8b9d0 199-207
+test/domain/write/bulk-update.test.ts
+  s_5b3b9af498a3b7::t_2c84743d8ed1ea 102,109-117
+  s_5b3b9af498a3b7::t_79d4f43272a049 103-108,118-119
+  s_5b3b9af498a3b7::t_4ae6e113ba25d7 12
+  s_5b3b9af498a3b7::t_fb0b3e87c1a550 120-134
+test/tools/update-books.tool.test.ts
+  s_5b3b9af498a3b7::t_4b758274683c01 196-230,233-263
+  s_5b3b9af498a3b7::t_2300e628c2f750 231-232
+test/domain/write/confirmation-update-books.test.ts
+  s_5b3b9af498a3b7::t_79d4f43272a049 64-74
+  s_5b3b9af498a3b7::t_c8023abf6a430d 13
+  s_5b3b9af498a3b7::t_4a8e5c35d506f9 75-86
+test/domain/write/bulk-update-text.test.ts
+  s_5b3b9af498a3b7::t_1380eda9c4cdb5 1-198
+  s_5b3b9af498a3b7::t_aa8ac6efb4168a 199-201
+  s_5b3b9af498a3b7::t_a922962e407e73 202-220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e586608e1943fa6fdd9ef3067b297723066c7ccb",
+  "prompts": {},
+  "sessions": {
+    "s_5b3b9af498a3b7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f11b23db-adde-42f3-888d-0aad4e12636f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
