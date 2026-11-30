@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import { importSpecifiers } from "./import-specifiers.js";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -26,13 +27,12 @@ function stripComments(source: string): string {
   return source.replaceAll(/\/\*[\s\S]*?\*\//g, "").replaceAll(/(^|[^:"'`])\/\/.*$/gm, "$1");
 }
 
-const IMPORT_SPEC = /(?:\bfrom\s*|\bimport\s*\(\s*|^\s*import\s*|\brequire\s*\(\s*)["'`]([^"'`]+)["'`]/gm;
-
 /** Import targets: relative ones resolved to repo paths (`src/x/y.ts`), packages as written. */
 function importsOf(file: SourceFile): string[] {
   const dir = posix.dirname(file.path);
-  return [...stripComments(file.source).matchAll(IMPORT_SPEC)].map(([, spec]) =>
-    spec!.startsWith(".") ? posix.join(dir, spec!).replace(/\.js$/, ".ts") : spec!,
+  // read from tokens, so a string holding `from "x"` is no import (#265)
+  return importSpecifiers(file.source).map((spec) =>
+    spec.startsWith(".") ? posix.join(dir, spec).replace(/\.js$/, ".ts") : spec,
   );
 }
 
