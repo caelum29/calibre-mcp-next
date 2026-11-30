@@ -1,6 +1,7 @@
 // Ports of the converter adapters (src/adapters/converters/): the local programs that turn a Format
 // file into raw text and read its Outline sources (ADR-0004).
 import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
+import type { PageBound } from "../../domain/book-text/page-bound.js";
 import type { ConversionAborted, ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { EmbeddedMetadata } from "../../domain/book/file-probe.js";
 import type { Result } from "../../domain/kernel/result.js";
@@ -25,7 +26,7 @@ export interface RawText {
  */
 export interface ExtractBound {
   /** Pages from the start and from the end of a PDF converted by pdftotext; other Formats are whole. */
-  pages: { first: number; last: number };
+  pages: PageBound;
   /** The whole extraction's time budget, in place of the adapter's limit per conversion. */
   timeoutMs: number;
 }
