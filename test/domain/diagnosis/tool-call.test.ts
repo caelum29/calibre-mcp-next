@@ -85,6 +85,15 @@ describe("summarizeResult", () => {
     });
   });
 
+  it("keeps the Library and the Books of an input_required result, which has no content (#34)", () => {
+    const question = { resultType: "input_required", inputRequests: {}, requestState: "tok" };
+    expect(summarizeResult(question, { libraryId: "lib", bookIds: [3] })).toStrictEqual({
+      isError: false,
+      libraryId: "lib",
+      bookIds: [3],
+    });
+  });
+
   it("leaves out an empty list of Book ids", () => {
     expect(summarizeResult({ content: [{ type: "text", text: "" }] }, { bookIds: [] })).toStrictEqual({
       isError: false,

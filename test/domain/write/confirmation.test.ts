@@ -15,6 +15,7 @@ import { FakeSigner } from "../../fakes/fake-signer.js";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
 const signer = new FakeSigner();
+const PREVIEWED_AT = "2026-11-26T07:50:17+00:00";
 
 const preview = {
   purpose: "remove_books" as const,
@@ -27,6 +28,12 @@ const preview = {
 };
 
 const read = (token: string, now = NOW) => readConfirmation(signer, token, { purpose: "remove_books", now });
+
+/** `claims` as a payload the test's Signer signed, whatever its shape. */
+const signed = (claims: unknown): string => {
+  const payload = toBase64Url(JSON.stringify(claims));
+  return `${payload}.${signer.sign(payload)}`;
+};
 
 describe("Confirmation token", () => {
   it("reads back what the Preview showed, expiring CONFIRMATION_TTL_MS after it was issued", () => {
@@ -106,5 +113,68 @@ describe("changesSincePreview", () => {
   it("names a Book edited since the Preview as changed, and one no longer there as gone", () => {
     const current = [{ id: 4, lastModified: "2026-11-30T11:59:00+00:00" }];
     expect(changesSincePreview(confirmation, current)).toEqual({ changed: [4], gone: [3] });
+  });
+});
+
+// Well-signed payloads this version never writes: an older or newer token, or a bug, must read as
+// unreadable rather than as a Confirmation with holes in it (#34 mutation run).
+describe("readConfirmation of a well-signed payload that is not a Confirmation", () => {
+  const valid = {
+    v: 1,
+    purpose: "remove_books",
+    libraryId: "test-library",
+    ids: [3],
+    books: [[3, PREVIEWED_AT]],
+    expiresAt: NOW + 1,
+  };
+
+  it("reads the valid payload these cases start from", () => {
+    expect(read(signed(valid)).ok).toBe(true);
+  });
+
+  it.each<[string, unknown]>([
+    ["another version", { ...valid, v: 2 }],
+    ["another purpose", { ...valid, purpose: "update_books" }],
+    ["a Library ID that is no string", { ...valid, libraryId: 7 }],
+    ["ids that are no list", { ...valid, ids: "3" }],
+    ["an id of 0", { ...valid, ids: [3, 0] }],
+    ["a negative id", { ...valid, ids: [-3] }],
+    ["an id that is a string", { ...valid, ids: ["5"] }],
+    ["a fractional id", { ...valid, ids: [1.5] }],
+    ["books that are no list", { ...valid, books: {} }],
+    ["a Book without its last_modified", { ...valid, books: [[3]] }],
+    ["a Book with an extra entry", { ...valid, books: [[3, PREVIEWED_AT, "x"]] }],
+    [
+      "a Book whose id is not one",
+      {
+        ...valid,
+        books: [
+          [3, PREVIEWED_AT],
+          [0, PREVIEWED_AT],
+        ],
+      },
+    ],
+    ["a Book whose last_modified is no string", { ...valid, books: [[3, 4]] }],
+    ["a Book shaped like a list but an object", { ...valid, books: [{ 0: 3, 1: PREVIEWED_AT, length: 2 }] }],
+    ["an expiry that is a string", { ...valid, expiresAt: String(NOW + 1) }],
+    ["a fractional expiry", { ...valid, expiresAt: NOW + 0.5 }],
+    ["null", null],
+    ["a list", [valid]],
+  ])("refuses %s", (_, claims) => {
+    expect(read(signed(claims))).toEqual({ ok: false, error: { code: "confirmation_invalid", reason: "unreadable" } });
+  });
+
+  it("refuses a signed payload that is not base64url JSON", () => {
+    const payload = "bm90IGpzb24";
+    expect(read(`${payload}.${signer.sign(payload)}`)).toEqual({
+      ok: false,
+      error: { code: "confirmation_invalid", reason: "unreadable" },
+    });
+  });
+});
+
+describe("confirmsCall on ids whose digits run together", () => {
+  it("tells [1, 23] from [12, 3]", () => {
+    expect(confirmsCall({ ...preview, ids: [1, 23], expiresAt: NOW }, [12, 3])).toBe(false);
   });
 });

@@ -1,5 +1,6 @@
 // Ports of the runtime adapters (src/adapters/runtime/): facts about the process, the settings read
 // from the environment, and fresh nonces. Tokens are plain symbols, so app/ stays free of the framework.
+import type { ConfirmationSigner } from "../../domain/write/confirmation.js";
 import type { ContentServerSettings } from "./content-server.js";
 
 /** Facts about the running server process. */
@@ -39,7 +40,7 @@ export const NONCE_SOURCE = Symbol("NonceSource");
  * now, Widget handles later (ADR-0019). The adapter is an HMAC whose key every server process on one
  * Data directory shares, so a token signed by one process verifies in another.
  */
-export interface Signer {
+export interface Signer extends ConfirmationSigner {
   /** The signature of `payload`: URL-safe text, the same for the same payload and key. */
   sign(payload: string): string;
   /** Whether `signature` is this key's signature of `payload`; false for anything else, never a throw. */

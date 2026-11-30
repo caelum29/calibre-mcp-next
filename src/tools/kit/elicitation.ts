@@ -56,9 +56,14 @@ const envelopeCapabilities = z.object({ [CAPABILITIES]: z.record(z.string(), jso
  * connection, whose initialize capabilities @nestjs/mcp does not expose (ADR-0034).
  */
 export function clientCapabilitiesOf(ctx: McpContext): ClientCapabilities {
+  return capabilitiesIn(ctx.server.mcpReq.envelope);
+}
+
+/** The capabilities a request envelope declares, or `unknown` without one. */
+export function capabilitiesIn(envelope: unknown): ClientCapabilities {
   // The SDK types the envelope as `{}` (2.4.0), so it is parsed for the one key read here.
-  const envelope = envelopeCapabilities.safeParse(ctx.server.mcpReq.envelope);
-  return envelope.success ? declaredCapabilities(envelope.data[CAPABILITIES]) : "unknown";
+  const parsed = envelopeCapabilities.safeParse(envelope);
+  return parsed.success ? declaredCapabilities(parsed.data[CAPABILITIES]) : "unknown";
 }
 
 // The human's answer to the form, as the client sends it: untrusted, so parsed (ADR-0034).
@@ -71,10 +76,21 @@ const answer = z.object({
  * The Confirmation token the client echoed and whether the human accepted it: only an accepted
  * form with confirm exactly true is a yes. Undefined when the call carries no answer to a form.
  */
-export function confirmationAnswer(ctx: McpContext): { token: string; accepted: boolean } | undefined {
-  const token: unknown = ctx.server.mcpReq.requestState();
-  const response = answer.safeParse(ctx.server.mcpReq.inputResponses?.[CONFIRM_KEY]);
-  if (typeof token !== "string" || !response.success) return undefined;
+export function confirmationAnswer(ctx: McpContext): ConfirmationAnswer | undefined {
+  return answerIn(ctx.server.mcpReq.requestState(), ctx.server.mcpReq.inputResponses?.[CONFIRM_KEY]);
+}
+
+/** The Confirmation token the client echoed and the human's yes or no to it. */
+export interface ConfirmationAnswer {
+  token: string;
+  accepted: boolean;
+}
+
+/** The answer in an echoed requestState and the response to the confirm form, as the client sent them. */
+export function answerIn(requestState: unknown, formResponse: unknown): ConfirmationAnswer | undefined {
+  const response = answer.safeParse(formResponse);
+  if (typeof requestState !== "string" || !response.success) return undefined;
+  const token = requestState;
   const { action, content } = response.data;
   return { token, accepted: action === "accept" && content?.[CONFIRM_KEY] === true };
 }

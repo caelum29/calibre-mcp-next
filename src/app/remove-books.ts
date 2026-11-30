@@ -48,6 +48,8 @@ export type RemoveBooksError =
   | ConfirmationRefused
   | InLibrary<ContentServerError | NoBookFound | ConfirmationRefused | RemovalUnconfirmed>;
 
+const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
+
 /** Preview the removal `request` asks for, or apply the one its Confirmation accepted. */
 export async function removeBooks(
   ports: RemoveBooksPorts,
@@ -75,8 +77,6 @@ export async function removeBooks(
   return inLibrary(library.value, await apply(ports, library.value, confirmation));
 }
 
-const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
-
 /** The Preview of removing `ids` from the Library the call names, with its signed Confirmation. */
 async function preview(
   ports: RemoveBooksPorts,
@@ -96,7 +96,7 @@ async function preview(
   return ok({
     outcome: "preview",
     libraryId,
-    books: found.value.map((book) => removalBook(ports, libraryId, book)),
+    books: found.value.map((book) => removalBook(ports.settings.serverUrl, libraryId, book)),
     notFound: missingFrom(ids, books),
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
@@ -121,7 +121,7 @@ async function apply(
   return ok({
     outcome: "removed",
     libraryId,
-    books: current.value.map((book) => removalBook(ports, libraryId, book)),
+    books: current.value.map((book) => removalBook(ports.settings.serverUrl, libraryId, book)),
     notFound: missingFrom(confirmation.ids, confirmation.books),
     confirmedByReRead: removed.value.confirmedByReRead,
   });
@@ -147,11 +147,11 @@ async function removedAfterWrite(
   return err({ ...sent.error, gone: ids.filter((id) => !still.has(id)), remaining });
 }
 
-const removalBook = (ports: RemoveBooksPorts, libraryId: string, book: BookVersion): RemovalBook => ({
+const removalBook = (serverUrl: string, libraryId: string, book: BookVersion): RemovalBook => ({
   id: book.id,
   title: book.title,
   authors: book.authors,
-  link: webUiLink(ports.settings.serverUrl, libraryId, book.id),
+  link: webUiLink(serverUrl, libraryId, book.id),
 });
 
 /** The ids no found Book has. */

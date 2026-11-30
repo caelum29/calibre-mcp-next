@@ -19,6 +19,8 @@ import {
   formatRemovalDeclined,
   formatRemovalPreview,
   formatRemovalQuestion,
+  isRemovalUnconfirmed,
+  removalBookIds,
   type RemovalBook,
   type RemovalReport,
 } from "../domain/write/removal.js";
@@ -69,6 +71,8 @@ const bookWire = (book: RemovalBook, wrap: WrapBookText): JsonObject => ({
   link: book.link,
 });
 
+const NO_CONFIRMATION = { confirmation: null, expires_at: null };
+
 /** The report under its wire names (ADR-0008, *Wire names*); titles and authors fenced (#117). */
 function wireOf(report: RemovalReport, wrap: WrapBookText): JsonObject {
   const base = { outcome: report.outcome, library_id: report.libraryId };
@@ -99,8 +103,6 @@ function wireOf(report: RemovalReport, wrap: WrapBookText): JsonObject {
       };
   }
 }
-
-const NO_CONFIRMATION = { confirmation: null, expires_at: null };
 
 const booksWire = (books: readonly RemovalBook[], notFound: number[], wrap: WrapBookText): JsonObject => ({
   book_ids: books.map((book) => book.id),
@@ -145,6 +147,7 @@ export class RemoveBooksTool {
     outputSchema: removeBooksOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   })
+  /** The Preview as a form for the human or as an in-band result, or the removal their yes applies. */
   async removeBooks(input: RemoveBooksInput, ctx: McpContext): Promise<ToolResult | InputRequiredResult> {
     const request = { ids: input.book_ids, library: input.library_id };
     if (confirmationPath(clientCapabilitiesOf(ctx)) === "in_band") {
@@ -162,7 +165,7 @@ export class RemoveBooksTool {
       elicitConfirmation({ message: formatRemovalQuestion(preview), token: preview.confirmation }),
       {
         libraryId: preview.libraryId,
-        bookIds: preview.books.map((book) => book.id),
+        bookIds: removalBookIds(preview),
       },
     );
   }
@@ -173,12 +176,11 @@ export class RemoveBooksTool {
       return toolError(report.error.code, describeRemoveError(report.error), facts);
     }
     const { value } = report;
-    const bookIds = value.outcome === "declined" ? value.bookIds : value.books.map((book) => book.id);
     return fencedToolOk(this.nonces, {
       text: (fence) => textOf(value, (text) => fence.wrap(text)),
       data: value,
       fenceData: wireOf,
-      facts: { libraryId: value.libraryId, bookIds },
+      facts: { libraryId: value.libraryId, bookIds: removalBookIds(value) },
     });
   }
 }
@@ -190,7 +192,8 @@ function describeRemoveError(error: RemoveBooksError): string {
     case "book_not_found":
       return describeNoBookFound(error);
     case "write_unconfirmed":
-      return "gone" in error ? describeRemovalUnconfirmed(error) : describeSharedError(error);
+      // Only the delete-books write can go unanswered, and the use-case always checks it by a read.
+      return isRemovalUnconfirmed(error) ? describeRemovalUnconfirmed(error) : describeSharedError(error);
     default:
       return describeSharedError(error);
   }

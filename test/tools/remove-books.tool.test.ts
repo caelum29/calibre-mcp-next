@@ -172,3 +172,73 @@ describe("calibre_remove_books in tools/list", () => {
     expect((await off.client.listTools()).tools.map((t) => t.name)).not.toContain("calibre_remove_books");
   });
 });
+
+// Added after the #34 mutation run: the facts the Server log gets for the form round, the flags a
+// Preview and a decline carry, and the failures only the tool maps to text.
+describe("calibre_remove_books: what each round reports", () => {
+  const PREFIX = "[calibre-mcp] ";
+  const toolCallMeta = z.object({
+    msg: z.literal("tool call"),
+    meta: z.object({ libraryId: z.string().optional(), bookIds: z.array(z.number()).optional() }),
+  });
+
+  it("logs the Library and the Books of the form round as well as of the removal", async () => {
+    const lines: string[] = [];
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: shelf(),
+      settings: { ...fakeSettings, writeEnabled: true },
+      clientCapabilities: { elicitation: { form: {} } },
+      logWriter: (line) => void lines.push(line),
+    });
+    open.push(connected);
+    connected.client.setRequestHandler("elicitation/create", () => ({ action: "accept", content: { confirm: true } }));
+    await remove(connected.client, { book_ids: [3, 4] });
+    const metas = lines.flatMap((line) => {
+      const parsed = toolCallMeta.safeParse(JSON.parse(line.slice(PREFIX.length)));
+      return parsed.success ? [parsed.data.meta] : [];
+    });
+    expect(metas).toEqual([
+      { libraryId: "test-library", bookIds: [3, 4] },
+      { libraryId: "test-library", bookIds: [3, 4] },
+    ]);
+  });
+
+  it("marks neither an in-band Preview nor a decline as confirmed by re-read", async () => {
+    const preview = await remove((await connect(shelf())).client, { book_ids: [3] });
+    const declined = await remove((await connect(shelf(), { answer: { action: "decline" } })).client, {
+      book_ids: [3],
+    });
+    expect([preview.structuredContent, declined.structuredContent]).toMatchObject([
+      { confirmed_by_reread: false },
+      { confirmed_by_reread: false, confirmation: null, expires_at: null, not_found: [] },
+    ]);
+  });
+
+  it("reports a removal whose answer was lost, and that a read found the Books gone", async () => {
+    const server = shelf();
+    const { client } = await connect(server);
+    const preview = await remove(client, { book_ids: [3] });
+    const { confirmation } = z.object({ confirmation: z.string() }).parse(preview.structuredContent);
+    const url = fakeSettings.serverUrl;
+    server.failNext("deleteBooks", { code: "write_unconfirmed", retryable: false, url }, { afterApplying: true });
+    const applied = await remove(client, { book_ids: [3], confirmation });
+    expect(applied.structuredContent).toMatchObject({ outcome: "removed", confirmed_by_reread: true });
+    expect(textOf(applied)).toContain("a read afterwards found the Books gone");
+  });
+
+  it("answers a removal Calibre did not confirm with write_unconfirmed, naming the Books still there", async () => {
+    const server = shelf();
+    const { client } = await connect(server);
+    const preview = await remove(client, { book_ids: [3] });
+    const { confirmation } = z.object({ confirmation: z.string() }).parse(preview.structuredContent);
+    server.failNext("deleteBooks", { code: "write_unconfirmed", retryable: false, url: fakeSettings.serverUrl });
+    const applied = await remove(client, { book_ids: [3], confirmation });
+    expect(textOf(applied)).toMatch(/^\[write_unconfirmed\] .*still finds Books 3\./);
+  });
+
+  it("answers a Library the Content Server does not serve with library_not_found", async () => {
+    const { client } = await connect(shelf());
+    const result = await remove(client, { book_ids: [3], library_id: "Nope" });
+    expect(textOf(result)).toMatch(/^\[library_not_found\] .*test-library/);
+  });
+});

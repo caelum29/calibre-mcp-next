@@ -3,7 +3,7 @@ status: accepted
 date: 2026-11-30
 ---
 
-# The human's Confirmation is a hand-built input_required result, read back through McpContext
+# Confirmation is a hand-built input_required result, read through McpContext
 
 Amends [ADR-0003](0003-confirm-destructive-writes-with-the-human.md): a connection whose client
 capabilities are unknown takes the in-band path of point 3.
@@ -13,7 +13,7 @@ the human (the `nestjs-mcp` skill left the seam to it). ADR-0003 has a destructi
 `inputRequired(...)` and read the answer with `acceptedContent(...)`. Both come from
 `@modelcontextprotocol/server`, which `src/` may not import (the AGENTS.md invariant "No direct MCP
 SDK imports in src/", enforced by `test/architecture.test.ts`). `@nestjs/mcp` 0.0.5 re-exports
-neither. What was checked in `@modelcontextprotocol/server` 2.4.0 and `@nestjs/mcp` 0.0.5:
+neither, and its `McpContext` has no client capabilities field. What was checked in `@modelcontextprotocol/server` 2.4.0 and `@nestjs/mcp` 0.0.5:
 
 - `inputRequired()` builds a plain object, `{ resultType: "input_required", inputRequests,
   requestState }`, and the SDK states that "hand-built result literals are equally legal".

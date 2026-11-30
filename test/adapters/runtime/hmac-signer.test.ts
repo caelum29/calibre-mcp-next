@@ -1,7 +1,8 @@
 // The Signer port over HMAC-SHA256 (ADR-0019, #34): the key from CALIBRE_MCP_SECRET, else one
 // generated into the Data directory with mode 0600 on first use and shared by every server process
 // on that directory, so a Confirmation one process signed verifies in another.
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHmac } from "node:crypto";
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -88,5 +89,27 @@ describe("HMAC Signer", () => {
     createHmacSigner({ env: {}, dataDir }).sign("payload");
     writeFileSync(join(dataDir.root(), "signer.key"), "abc");
     expect(() => createHmacSigner({ env: {}, dataDir }).sign("payload")).toThrow(/signer\.key/);
+  });
+
+  it("keeps the Data directory it creates readable only by its owner", () => {
+    const dataDir = freshDataDir();
+    createHmacSigner({ env: {}, dataDir }).sign("payload");
+    expect(statSync(dataDir.root()).mode & 0o777).toBe(0o700);
+  });
+
+  it("signs with the key file's key, read as hex, a trailing newline allowed", () => {
+    const dataDir = freshDataDir();
+    const hex = "ab".repeat(32);
+    mkdirSync(dataDir.root(), { recursive: true });
+    writeFileSync(join(dataDir.root(), "signer.key"), `${hex}\n`);
+    const expected = createHmac("sha256", Buffer.from(hex, "hex")).update("payload").digest("base64url");
+    expect(createHmacSigner({ env: {}, dataDir }).sign("payload")).toBe(expected);
+  });
+
+  it("leaves only the key file behind, never a draft of one", () => {
+    const dataDir = freshDataDir();
+    createHmacSigner({ env: {}, dataDir }).sign("payload");
+    createHmacSigner({ env: {}, dataDir }).sign("payload");
+    expect(readdirSync(dataDir.root())).toEqual(["signer.key"]);
   });
 });

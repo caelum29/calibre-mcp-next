@@ -46,6 +46,11 @@ export interface RemovalDeclined {
 /** What one calibre_remove_books call did. */
 export type RemovalReport = RemovalPreview | Removal | RemovalDeclined;
 
+/** The Books a report is about: the ones previewed or removed, or the ones a declined call keeps. */
+export function removalBookIds(report: RemovalReport): number[] {
+  return report.outcome === "declined" ? report.bookIds : report.books.map((book) => book.id);
+}
+
 /** No id the call gave is a Book of the Library: there is nothing to preview. */
 export interface NoBookFound {
   code: "book_not_found";
@@ -63,7 +68,7 @@ export type RemovalUnconfirmed = Extract<ContentServerError, { code: "write_unco
 /** Puts Calibre metadata (titles, authors) inside the result's Untrusted fence (#117). */
 export type WrapMetadata = (text: string) => string;
 
-const books = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
+const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
 
 const idList = (ids: readonly number[]): string => ids.join(", ");
 
@@ -87,7 +92,7 @@ function notFoundLine(libraryId: string, notFound: readonly number[]): string[] 
 /** The in-band Preview: what would go to the trash, and how to apply it once the user says yes. */
 export function formatRemovalPreview(preview: RemovalPreview, wrap: WrapMetadata): string {
   return [
-    `This is a preview, nothing removed yet: ${books(preview.books.length)} of Library ${preview.libraryId} would go to Calibre's trash, where the user can restore them.`,
+    `This is a preview, nothing removed yet: ${bookCount(preview.books.length)} of Library ${preview.libraryId} would go to Calibre's trash, where the user can restore them.`,
     ...bookLines(preview.books, wrap),
     ...notFoundLine(preview.libraryId, preview.notFound),
     `Show this list to the user. Only after the user says yes, call calibre_remove_books again with the same book_ids and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if any of these Books changes first.`,
@@ -97,7 +102,7 @@ export function formatRemovalPreview(preview: RemovalPreview, wrap: WrapMetadata
 /** The form message the human answers: the Books by title, with links, and where they would go. */
 export function formatRemovalQuestion(preview: RemovalPreview): string {
   return [
-    `Remove ${books(preview.books.length)} from Library ${preview.libraryId}? They go to Calibre's trash, where you can restore them.`,
+    `Remove ${bookCount(preview.books.length)} from Library ${preview.libraryId}? They go to Calibre's trash, where you can restore them.`,
     ...preview.books.map((book) => `- ${named(book)} (${book.link})`),
     ...notFoundLine(preview.libraryId, preview.notFound),
   ].join("\n");
@@ -106,7 +111,7 @@ export function formatRemovalQuestion(preview: RemovalPreview): string {
 /** A removal Calibre applied. */
 export function formatRemoval(removal: Removal, wrap: WrapMetadata): string {
   const lines = [
-    `Removed ${books(removal.books.length)} (in Calibre's trash) from Library ${removal.libraryId}. The user can restore removed Books there.`,
+    `Removed ${bookCount(removal.books.length)} (in Calibre's trash) from Library ${removal.libraryId}. The user can restore removed Books there.`,
     ...bookLines(removal.books, wrap),
     ...notFoundLine(removal.libraryId, removal.notFound),
   ];
@@ -144,6 +149,13 @@ export function describeConfirmationRefused(error: ConfirmationRefused): string 
 /** None of the ids is a Book of the Library. */
 export function describeNoBookFound(error: NoBookFound & { libraryId: string }): string {
   return `Library ${error.libraryId} has no Book with id ${idList(error.ids)}. Look the ids up with calibre_find_books.`;
+}
+
+/** Whether a write_unconfirmed failure is a removal's, with the read that followed it. */
+export function isRemovalUnconfirmed(
+  error: Extract<ContentServerError, { code: "write_unconfirmed" }> | RemovalUnconfirmed,
+): error is RemovalUnconfirmed {
+  return "remaining" in error;
 }
 
 /** A removal of unknown outcome, per Book: the ones a read found gone and the ones still there. */

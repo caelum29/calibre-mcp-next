@@ -5,7 +5,7 @@ import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
 
-/** What the Confirmation needs of the Signer port (src/app/ports/runtime.ts); domain/ cannot import a port. */
+/** What the Confirmation needs of a signer; the Signer port (src/app/ports/runtime.ts) extends it, as domain/ cannot import a port. */
 export interface ConfirmationSigner {
   sign(payload: string): string;
   verify(payload: string, signature: string): boolean;
@@ -13,6 +13,11 @@ export interface ConfirmationSigner {
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
 export type ConfirmationPurpose = "remove_books";
+
+/** Every purpose a token may name; a new Write call that confirms adds its own here. */
+const PURPOSES: readonly unknown[] = ["remove_books"] satisfies readonly ConfirmationPurpose[];
+
+const isPurpose = (value: unknown): value is ConfirmationPurpose => PURPOSES.includes(value);
 
 /** One Book as the Preview showed it: a later last_modified means it changed since. */
 export interface PreviewedBook {
@@ -97,9 +102,8 @@ const isId = (value: unknown): value is number => Number.isSafeInteger(value) &&
 const isBook = (value: unknown): value is [number, string] =>
   Array.isArray(value) && value.length === 2 && isId(value[0]) && typeof value[1] === "string";
 
-// JSON.parse answers `any`: narrowed once here, at the boundary.
-const isClaims = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
+// JSON.parse answers `any`: narrowed once here, at the boundary; an array fails the version check below.
+const isClaims = (value: unknown): value is JsonObject => typeof value === "object" && value !== null;
 
 /** The Confirmation a signed payload holds; undefined when it is not one this version wrote. */
 function claimsOf(payload: string): Confirmation | undefined {
@@ -113,7 +117,7 @@ function claimsOf(payload: string): Confirmation | undefined {
   const { v, purpose, libraryId, ids, books, expiresAt } = parsed;
   const valid =
     v === VERSION &&
-    purpose === "remove_books" &&
+    isPurpose(purpose) &&
     typeof libraryId === "string" &&
     Array.isArray(ids) &&
     ids.every(isId) &&

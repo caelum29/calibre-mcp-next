@@ -80,7 +80,8 @@ export interface ToolOutcome {
  */
 export function summarizeResult(result: unknown, outcome: ToolOutcome = {}): ResultSummary {
   const content = isFields(result) ? result["content"] : undefined;
-  if (!isFields(result) || !Array.isArray(content)) return { isError: false };
+  // An input_required result (a question for the human, ADR-0034) has no content, but still its facts.
+  if (!isFields(result) || !Array.isArray(content)) return withFacts({ isError: false }, outcome);
   const texts = content.flatMap((b) => (isFields(b) && typeof b["text"] === "string" ? [b["text"]] : []));
   const out: ResultSummary = { isError: result["isError"] === true };
   if (outcome.errorCode !== undefined) out.errorCode = outcome.errorCode;
@@ -88,6 +89,11 @@ export function summarizeResult(result: unknown, outcome: ToolOutcome = {}): Res
   out.textChars = texts.reduce((n, t) => n + t.length, 0);
   const sc = result["structuredContent"];
   if (isFields(sc)) addStructuredSize(out, sc);
+  return withFacts(out, outcome);
+}
+
+/** `out` with the Library and the Books the tool stated. */
+function withFacts(out: ResultSummary, outcome: ToolOutcome): ResultSummary {
   if (outcome.libraryId !== undefined) out.libraryId = outcome.libraryId;
   if (outcome.bookIds !== undefined && outcome.bookIds.length > 0) out.bookIds = [...outcome.bookIds];
   return out;
