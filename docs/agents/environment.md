@@ -25,6 +25,13 @@
   edited through Bash, which the edit hook never sees. A partially staged file (and any file in
   `git commit <path>`) is only checked: format and stage it yourself. Without `node_modules` the
   hook lets the commit through with a note.
+- **The pre-commit hook refuses a staged edit to a RED test line** (a line a
+  `test(<scope>): failing test for #<n>` commit on the branch added, ADR-0014) when the commit
+  stages a test file. It compares the staged index with the branch's RED commits since
+  `origin/main` (without `origin/main` it prints a notice and checks nothing; CI still does), and
+  amending the RED commit is checked too. For a real exception, commit with
+  `CALIBRE_MCP_FROZEN_EXCEPTION=<file>[,<file>…]` (`--no-verify` is refused) and add a
+  `## Frozen-test exception` section to the PR body that names each file and why.
 - **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
   it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
   predates it) on that worktree's staged files with its `node_modules`.

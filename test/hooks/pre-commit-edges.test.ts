@@ -33,7 +33,7 @@ process.exit(bad.length === 0 ? 0 : 1);
 function repo(): string {
   const root = tempDir();
   git(root, "init", "-q", "-b", "main");
-  copyFromRepo(root, ".githooks", ".claude/hooks/lib");
+  copyFromRepo(root, ".githooks", ".claude/hooks/lib", "scripts/lib");
   write(root, ".gitignore", "node_modules/\nignored/\n");
   git(root, "add", "-A");
   git(root, "commit", "-qm", "init");

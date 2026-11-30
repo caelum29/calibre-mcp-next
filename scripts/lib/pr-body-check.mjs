@@ -1,6 +1,7 @@
 // GitHub closes an issue on any closing keyword in a PR body (`close #N`), negated or not: PR #208's
 // "It does not close #31 yet" closed #31 at merge (#213). This finds such keywords before the merge,
-// and a closing body that hides what it left undone: PR #220 closed #32 with a criterion unmet (#228).
+// and a closing body that hides what it left undone: PR #220 closed #32 with a criterion unmet (#228),
+// and PR #231 decided a Deviation and deferred work with no issue (#247).
 
 const REFERENCE = String.raw`((?:[\w.-]+\/[\w.-]+)?#\d+)`;
 // GitHub's closing keywords, then an optional colon, then an issue reference
@@ -23,12 +24,13 @@ function negatedAt(body, index) {
   return words.some((word) => NEGATION.test(word.toLowerCase().replaceAll(/[^\p{L}'’]/gu, "")));
 }
 
-// The section a closing body lists what it left undone in: `none`, or one bullet per item with its
-// follow-up issue. Only a body written with `## ` sections needs it, as the template and the pr skill
+// The sections a closing body lists what it left undone and its Deviations in: `none`, or one bullet
+// per item. Only a body written with `## ` sections needs them, as the template and the pr skill
 // both are; a one-line body is not held to a section it was never offered.
 const SECTION = /^## /m;
 const LEFT_UNDONE = /^##[ \t]+left undone[ \t]*$/im;
-// the section ends at the next heading or at a CommonMark thematic break, which a footer follows
+const DEVIATIONS = /^##[ \t]+deviations[ \t]*$/im;
+// a section ends at the next heading or at a CommonMark thematic break, which a footer follows
 const SECTION_END = /^(?:## | {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$)/m;
 const COMMENT = /<!--[\s\S]*?-->/g;
 // a fenced block may quote a heading, as a diff of the PR template does
@@ -36,13 +38,17 @@ const FENCE = /^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm;
 const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // a top-level list item: unindented `-`, `*`, `+` or `1.`; indented lines belong to the item above
 const ITEM = /^(?:[-*+]|\d+[.)])[ \t]+(.*)$/;
+// a list item at any depth, for the "deferred" rule, which a nested bullet must not escape (#247)
+const ANY_ITEM = /^[ \t]*(?:[-*+]|\d+[.)])[ \t]+(.*)$/;
+const HEADING = /^#{1,6}[ \t]/;
+const DEFERRED = /\bdeferred\b/i;
 const ISSUE = new RegExp(REFERENCE);
 
-/** The non-blank lines under `## Left undone` up to the next `## ` heading or thematic break, comments removed. */
-function leftUndoneLines(text) {
-  const heading = LEFT_UNDONE.exec(text);
-  if (heading === null) return [];
-  const rest = text.slice(heading.index + heading[0].length);
+/** The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed. */
+function sectionLines(text, heading) {
+  const found = heading.exec(text);
+  if (found === null) return [];
+  const rest = text.slice(found.index + found[0].length);
   const end = SECTION_END.exec(rest);
   const section = rest.slice(0, end === null ? undefined : end.index).replaceAll(COMMENT, "");
   return section.split("\n").filter((line) => line.trim() !== "");
@@ -59,16 +65,18 @@ function listItems(lines) {
   return items;
 }
 
-/** What a closing body lacks under `## Left undone`: the section, or an issue on each bullet. */
-function leftUndoneProblems(body, closed) {
-  // a body typed into GitHub's web form ends its lines with CRLF
-  const text = body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
-  if (closed.length === 0 || !SECTION.test(text)) return [];
-  const refs = closed.join(", ");
-  const lines = leftUndoneLines(text);
+/** The section's items: none for a lone `none`, undefined for a section that is missing or holds no item. */
+function sectionItems(text, heading) {
+  const lines = sectionLines(text, heading);
   if (lines.length === 1 && NONE.test(lines[0].trim())) return [];
   const items = listItems(lines);
-  if (items.length === 0) return [missingSectionAdvice(refs)];
+  return items.length === 0 ? undefined : items;
+}
+
+/** What a closing body lacks under `## Left undone`: the section, or an issue on each bullet. */
+function leftUndoneProblems(text, refs) {
+  const items = sectionItems(text, LEFT_UNDONE);
+  if (items === undefined) return [missingSectionAdvice(refs)];
   return items.filter(({ text: item }) => !ISSUE.test(item)).map(({ bullet }) => bulletAdvice(bullet, refs));
 }
 
@@ -77,6 +85,44 @@ const missingSectionAdvice = (refs) =>
 
 const bulletAdvice = (bullet, refs) =>
   `\`## Left undone\` bullet names no follow-up issue: "${bullet}". File the follow-up issue and link it (#N), or write \`Refs ${refs}\` instead of closing ${refs}.`;
+
+// a Deviation is decided by Artem, so a closing body lists them even when there is none (#247)
+const missingDeviationsAdvice = (refs) =>
+  `\`## Deviations\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per Deviation: a value, outcome, limit, error code or ADR the ticket did not ask for, including each "not asked for" finding of the Spec review you kept. Artem decides each Deviation before merge.`;
+
+/** The sections a closing body written with `## ` headings lacks. */
+function sectionProblems(text, closed) {
+  if (closed.length === 0 || !SECTION.test(text)) return [];
+  const refs = closed.join(", ");
+  const deviations = sectionItems(text, DEVIATIONS) === undefined ? [missingDeviationsAdvice(refs)] : [];
+  return [...leftUndoneProblems(text, refs), ...deviations];
+}
+
+/** Every list item at any depth, with the lines that continue it up to a blank line, heading or next item. */
+function allListItems(text) {
+  const items = [];
+  let open = false;
+  for (const line of text.replaceAll(COMMENT, "").split("\n")) {
+    const item = ANY_ITEM.exec(line);
+    const continues = open && line.trim() !== "" && !HEADING.test(line);
+    if (item) items.push({ bullet: item[1].trim(), text: line });
+    else if (continues) items.at(-1).text += `\n${line}`;
+    open = item !== null || continues;
+  }
+  return items;
+}
+
+// "Deferred to the tickets that adapt those modules" in PR #231 left work no issue picks up (#247)
+const deferredAdvice = (bullet) =>
+  `"deferred" item names no issue: "${bullet}". File the follow-up issue and link it (#N).`;
+
+/** The list items of a closing body that say "deferred" and name no issue. */
+function deferredProblems(text, closed) {
+  if (closed.length === 0) return [];
+  return allListItems(text)
+    .filter(({ text: item }) => DEFERRED.test(item) && !ISSUE.test(item))
+    .map(({ bullet }) => deferredAdvice(bullet));
+}
 
 /** The closing references of `text`, split into those that close against what the body says and the rest. */
 function closingReferences(text) {
@@ -98,11 +144,18 @@ function closingReferences(text) {
 
 /**
  * Checks a PR body for a closing keyword that closes an issue the body says it does not close, and, when
- * the body closes an issue, for a `## Left undone` section whose every bullet names its follow-up issue.
+ * the body closes an issue, for a `## Left undone` section whose every bullet names its follow-up issue,
+ * a `## Deviations` section, and an issue on every list item that says "deferred".
  */
 export function checkPrBody(body) {
   const text = body ?? "";
   const { offending, closed } = closingReferences(text);
-  const problems = [...offending.map(partialPrAdvice), ...leftUndoneProblems(text, closed)];
+  // a body typed into GitHub's web form ends its lines with CRLF
+  const prose = text.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
+  const problems = [
+    ...offending.map(partialPrAdvice),
+    ...sectionProblems(prose, closed),
+    ...deferredProblems(prose, closed),
+  ];
   return problems.length === 0 ? { ok: true } : { ok: false, problems };
 }

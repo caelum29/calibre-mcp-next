@@ -1,11 +1,23 @@
 // Types for frozen-check.mjs, so the TypeScript tests can import it without allowJs.
 
-/** Where to look: the repository, the ref the branch is compared to, and the PR body if there is one. */
+/**
+ * Where to look: the repository, the ref the branch is compared to, and the PR body if there is one.
+ * `against` picks what the RED lines must still be in: HEAD (the CLI and CI) or the staged index (the
+ * pre-commit hook), where `excepted` names the files whose changed RED lines are let through.
+ */
 export interface FrozenCheckInput {
   cwd: string;
   base: string;
   body?: string | undefined;
+  against?: "HEAD" | "index" | undefined;
+  excepted?: readonly string[] | undefined;
 }
+
+/** The files whose lines a RED commit freezes. */
+export const TEST_FILE: RegExp;
+
+/** The PR body section that explains a changed RED line, as the reports quote it. */
+export const HEADING: string;
 
 /** The exit code (1: a RED line changed or removed with no exception; 2: git failed) and the report. */
 export interface FrozenCheckResult {
@@ -13,5 +25,8 @@ export interface FrozenCheckResult {
   report: string;
 }
 
-/** Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD. */
+/**
+ * Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD,
+ * or in the staged index when `against` is `"index"`.
+ */
 export function frozenCheck(input: FrozenCheckInput): FrozenCheckResult;

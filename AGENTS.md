@@ -31,6 +31,11 @@ Add a new top-level module to the test's `LAYER_OF` table on purpose, never to d
 Read `GLOSSARY.md` and the ADRs for the area before changing it (index with one line per ADR:
 [docs/adr/README.md](docs/adr/README.md)); name terms as the glossary does. The port plan is [ADR-0001](docs/adr/0001-port-by-vertical-slices.md): three Slices (Read,
 Write, Semantic search), use-cases before tools. A change that contradicts an ADR says so in its PR.
+A **Deviation** is a value, outcome, limit, error code or ADR the ticket did not ask for, including a
+"not asked for" finding of the Spec review that you kept: the PR lists each under `## Deviations`
+(or `none`), and Artem decides each before merge. An ADR an agent writes on its own stays
+`status: proposed` until Artem accepts it; from ADR-0036 on, an accepted ADR says "Decided with
+Artem on <date>, …" or "Asked for in #N" (`test/adr-index.test.ts`).
 Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 ## Invariants
@@ -79,10 +84,11 @@ Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDA
 `mise install` (Node and pnpm from `mise.toml`) · `pnpm install` · `pnpm check` (format, lint,
 typecheck, knip, tests) · `pnpm build` · `pnpm test:coverage` (ratchet in `vitest.config.ts`:
 raise it, never lower it) · `pnpm mutate` (StrykerJS on the `src/` and `scripts/lib/` lines the
-branch changes, ending with the survivors on them; `pnpm mutate --mutate <file>` for another file) ·
-`pnpm frozen:check` (the branch kept its RED test lines) · `pnpm red <test files>` (they fail on
-the merge-base's `src/`, run in a throwaway worktree; `--repeat <n>` probes a flake there,
-`--count` prints the base's test totals) · `pnpm dev`.
+branch changes, ending with the survivors on them; `pnpm mutate --mutate <file>` for another file;
+a run takes 1 to 4 minutes: run it in the foreground with Bash `timeout: 600000`, never in the
+background) · `pnpm frozen:check` (the branch kept its RED test lines) · `pnpm red <test files>`
+(they fail on the merge-base's `src/`, run in a throwaway worktree; `--repeat <n>` probes a flake
+there, `--count` prints the base's test totals) · `pnpm dev`.
 
 ## Process
 

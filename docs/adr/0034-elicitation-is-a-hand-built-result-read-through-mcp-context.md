@@ -8,6 +8,8 @@ date: 2026-11-30
 Amends [ADR-0003](0003-confirm-destructive-writes-with-the-human.md): a connection whose client
 capabilities are unknown takes the in-band path of point 3.
 
+Decided with Artem on 2026-11-30, in the triage of [#247](https://github.com/caelum29/calibre-mcp-next/issues/247).
+
 Decided in [#34](https://github.com/caelum29/calibre-mcp-next/issues/34), the first ticket that asks
 the human (the `nestjs-mcp` skill left the seam to it). ADR-0003 has a destructive write return
 `inputRequired(...)` and read the answer with `acceptedContent(...)`. Both come from
