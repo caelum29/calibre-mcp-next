@@ -6,7 +6,7 @@ export const SURVIVORS_FILE = "reports/mutation/survivors.txt";
 
 const isTimeout = ({ status }) => status === "Timeout";
 
-// restated where the agent decides what to do with a survivor: in #258 one deleted a real guard (ADR-0036)
+// restated where the agent decides what to do with a survivor: in PR #258 one deleted a real guard (ADR-0036)
 const SURVIVOR_RULE =
   "mutate: kill a real survivor with a test; list an equivalent one in the PR with a reason. " +
   "Never change src/ or scripts/lib/ only to kill a mutant (ADR-0036).\n";

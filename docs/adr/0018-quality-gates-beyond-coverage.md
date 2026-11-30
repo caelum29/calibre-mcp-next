@@ -9,7 +9,7 @@ Amended by [ADR-0030](0030-mutation-runs-are-fresh-on-the-changed-lines.md): `pn
 fresh on the lines a branch changes, and the CI gate uses incremental mode only with a file of its own.
 
 Amended by [ADR-0036](0036-mutation-testing-is-a-signal-never-a-gate.md): the CI gate is cancelled,
-and no source changes only to kill a mutant.
+so the gate the line above refers to will not be built.
 
 Coverage says a line ran; it does not say a test would notice the line breaking. Agent-written tests
 often pass while asserting little, and an agent given a number optimises the number (the testing course

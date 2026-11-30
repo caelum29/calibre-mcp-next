@@ -28,16 +28,16 @@ a score to raise rewards that move; a CI gate of about 90% would reward it on ev
   reason, and the code stays. A source change is fine when a test shows a real bug or the ticket
   asks for it.
 - **No Stryker in CI.** The planned gate of about 90% on changed lines is cancelled, because a score
-  target rewarded deleting a guard (#258).
+  target rewarded deleting a guard (PR #258).
 
 The PR lists each survivor on its changed lines as "killed by <test>" or "equivalent: <reason>"
-(the PR template's `## Test plan`), and `pnpm mutate` ends its survivor list with a line restating
-the second rule (`scripts/lib/survivor-report.mjs`).
+(the PR template's `## Test plan`), and `pnpm mutate` prints a line restating the second rule under
+its survivor list (`scripts/lib/survivor-report.mjs`).
 
 ## Considered
 
 - **Keep the CI gate, as ADR-0018 planned.** Rejected: the score is the target an agent optimises,
-  and #258 showed the cheapest way to raise it is to delete code. ADR-0018's _Considered_ line, that
+  and PR #258 showed the cheapest way to raise it is to delete code. ADR-0018's _Considered_ line, that
   a report an agent can skip is a written rule and not a check, is answered by the check that stays:
   the PR's survivor list, read at review.
 - **A mechanical check that a PR changed source "for a mutant".** Not built: no diff tells why a line
