@@ -44,10 +44,16 @@ export interface FakeContentServerOptions {
    */
   files?: Record<string, Uint8Array>;
   /**
-   * Title and authors Calibre reads from an uploaded file, by file name. A file not named here is
-   * read as Calibre reads one without metadata: its name without the extension, by "Unknown".
+   * Title and authors Calibre reads from an uploaded file, by file name, and the identifiers it
+   * stores from the file's embedded metadata. A file not named here is read as Calibre reads one
+   * without metadata: its name without the extension, by "Unknown".
    */
-  uploads?: Record<string, NamedBook>;
+  uploads?: Record<string, UploadedMetadata>;
+}
+
+/** What Calibre reads from an uploaded file: its answer's title and authors, plus stored identifiers. */
+export interface UploadedMetadata extends NamedBook {
+  identifiers?: Record<string, string>;
 }
 
 /** Key of {@link FakeContentServerOptions.files}: Library ID, book id and upper-case Format. */
@@ -111,7 +117,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly uploads: UploadCall[] = [];
   /** Every `deleteBooks` call, in order. */
   readonly deletions: { libraryId: string; bookIds: number[] }[] = [];
-  readonly #uploadMetadata: Map<string, NamedBook>;
+  readonly #uploadMetadata: Map<string, UploadedMetadata>;
 
   constructor(options: FakeContentServerOptions = {}) {
     this.#info = aLibraryInfo(options.info);
@@ -309,7 +315,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const answer: UploadAnswer =
       duplicates.length > 0
         ? { ...read, added: false, duplicates: duplicates.map((b) => ({ title: b.title, authors: [...b.authors] })) }
-        : { ...read, added: true, bookId: this.#addBook(libraryId, books, { ...read, name: file.name }) };
+        : {
+            ...read,
+            added: true,
+            bookId: this.#addBook(libraryId, books, { ...read, name: file.name, identifiers: named.identifiers ?? {} }),
+          };
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(answer));
   }
@@ -331,10 +341,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   /** Store a new Book with the next id, as Calibre's add does; its one Format is the file's. */
-  #addBook(libraryId: string, books: Book[], file: NamedBook & { name: string }): number {
+  #addBook(libraryId: string, books: Book[], file: Required<UploadedMetadata> & { name: string }): number {
     const id = Math.max(0, ...this.#allBookIds()) + 1;
     const format = file.name.includes(".") ? (file.name.split(".").pop() ?? "").toUpperCase() : "";
-    books.push(aBook({ id, title: file.title, authors: file.authors, formats: format ? [format] : [] }));
+    const { title, authors, identifiers } = file;
+    books.push(aBook({ id, title, authors, identifiers, formats: format ? [format] : [] }));
     this.#books.set(libraryId, books);
     return id;
   }

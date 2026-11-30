@@ -9,9 +9,8 @@ import type { Book } from "../../src/domain/book/book.js";
 import type { EmbeddedMetadata } from "../../src/domain/book/file-probe.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { err } from "../../src/domain/kernel/result.js";
-import type { NamedBook } from "../../src/domain/write/upload.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
-import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeContentServer, type UploadedMetadata } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
@@ -20,6 +19,10 @@ const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
 const work = aLibrary({ id: "Work", name: "Work" });
 const url = "http://localhost:8080";
 const OWN_ISBN = "9780306406157";
+/** OWN_ISBN as an ISBN-10: the same ISBN (ADR-0033). */
+const OWN_ISBN_10 = "0306406152";
+/** The one search that finds a Library Book under either form of OWN_ISBN (#232). */
+const OWN_ISBN_QUERY = `identifiers:isbn:${OWN_ISBN} or identifiers:isbn:${OWN_ISBN_10}`;
 /** A Pragmatic Bookshelf ad entry for another book (#198): its ISBN is never the file's. */
 const AD = "You May Be Interested In…\nA Common-Sense Guide\n(218 pages) ISBN: 9781680502442 $45.95\n";
 
@@ -32,7 +35,7 @@ interface World {
   /** Embedded metadata by file content. */
   embedded?: Record<string, EmbeddedMetadata>;
   /** What Calibre reads from an uploaded file, by file name. */
-  uploads?: Record<string, NamedBook>;
+  uploads?: Record<string, UploadedMetadata>;
   twoLibraries?: boolean;
 }
 
@@ -212,7 +215,7 @@ describe("addBooks before the upload", () => {
   it("finds a duplicate by the ISBN the Library already holds", async () => {
     const { add } = world({
       books: [aBook({ id: 8, title: "Something Else Entirely", identifiers: { isbn: OWN_ISBN } })],
-      matches: { [`identifiers:isbn:${OWN_ISBN}`]: [8] },
+      matches: { [OWN_ISBN_QUERY]: [8] },
       files: { "/books/x.epub": `ISBN ${OWN_ISBN}` },
     });
 
@@ -380,6 +383,93 @@ describe("addBooks at and after the upload", () => {
       { outcome: "added", path: "/books/dune.epub", bookId: 1, title: "Dune", fixed: [] },
       [],
     ]);
+  });
+});
+
+// #232, ADR-0033: an ISBN-10 and its ISBN-13 are one ISBN; this server writes the ISBN-13.
+describe("addBooks with both ISBN forms (#232)", () => {
+  it("does not upload a file with the ISBN-10 of a Library Book stored with the ISBN-13", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 8, title: "Something Else Entirely", identifiers: { isbn: OWN_ISBN } })],
+      matches: { [OWN_ISBN_QUERY]: [8] },
+      files: { "/books/x.epub": `ISBN ${OWN_ISBN_10}` },
+    });
+
+    const result = await add({ paths: ["/books/x.epub"] });
+
+    expect([result.ok && result.value.files[0], server.uploads]).toEqual([
+      { outcome: "duplicate", path: "/books/x.epub", title: "X", duplicateOf: [8], reason: "isbn" },
+      [],
+    ]);
+  });
+
+  it("does not upload a file with the ISBN-13 of a Library Book stored with the ISBN-10", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 8, title: "Something Else Entirely", identifiers: { isbn: "0-306-40615-2" } })],
+      matches: { [OWN_ISBN_QUERY]: [8] },
+      files: { "/books/x.epub": `ISBN ${OWN_ISBN}` },
+    });
+
+    const result = await add({ paths: ["/books/x.epub"] });
+
+    expect([result.ok && result.value.files[0], server.uploads]).toEqual([
+      { outcome: "duplicate", path: "/books/x.epub", title: "X", duplicateOf: [8], reason: "isbn" },
+      [],
+    ]);
+  });
+
+  it("reports a later file with the other ISBN form of an earlier file as its duplicate", async () => {
+    const { server, add } = world({
+      files: { "/books/a.epub": `ISBN ${OWN_ISBN}`, "/books/b.pdf": `ISBN ${OWN_ISBN_10}` },
+    });
+
+    const result = await add({ paths: ["/books/a.epub", "/books/b.pdf"] });
+
+    expect([result.ok && result.value.files[1], server.uploads.map((u) => u.name)]).toEqual([
+      { outcome: "duplicate", path: "/books/b.pdf", title: "b", duplicateOf: [1], reason: "isbn" },
+      ["a.epub"],
+    ]);
+  });
+
+  it("writes the ISBN-10 found in the file's text as its ISBN-13", async () => {
+    const { server, add } = world({
+      files: { "/books/dune.epub": "Dune\nISBN 0-306-40615-2" },
+      uploads: { "dune.epub": { title: "Dune", authors: ["Frank Herbert"] } },
+    });
+
+    await add({ paths: ["/books/dune.epub"] });
+
+    expect(server.writes.map((w) => w.changes)).toEqual([{ identifiers: { isbn: OWN_ISBN } }]);
+  });
+
+  it("writes an ISBN-10 Calibre took from the embedded metadata as its ISBN-13", async () => {
+    const { server, add } = world({
+      files: { "/books/dune.epub": "Dune" },
+      uploads: {
+        "dune.epub": { title: "Dune", authors: ["Frank Herbert"], identifiers: { isbn: "0-306-40615-2", url: "u" } },
+      },
+    });
+
+    const result = await add({ paths: ["/books/dune.epub"] });
+
+    expect([result.ok && result.value.files[0], (await stored(server, 1))?.identifiers]).toEqual([
+      { outcome: "added", path: "/books/dune.epub", bookId: 1, title: "Dune", fixed: ["identifiers"] },
+      { isbn: OWN_ISBN, url: "u" },
+    ]);
+  });
+
+  it("leaves a stored ISBN-13 or a checksum-invalid stored ISBN as Calibre took it", async () => {
+    const { server, add } = world({
+      files: { "/books/a.epub": `ISBN ${OWN_ISBN_10}`, "/books/b.epub": "b" },
+      uploads: {
+        "a.epub": { title: "A", authors: ["X"], identifiers: { isbn: "978-0-306-40615-7" } },
+        "b.epub": { title: "B", authors: ["Y"], identifiers: { isbn: "0-306-40615-3" } },
+      },
+    });
+
+    await add({ paths: ["/books/a.epub", "/books/b.epub"] });
+
+    expect(server.writes).toEqual([]);
   });
 });
 

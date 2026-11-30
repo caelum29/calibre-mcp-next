@@ -52,3 +52,13 @@ export function isValidIsbn(raw: string): boolean {
   if (s.length === 13) return isValidIsbn13(s);
   return false;
 }
+
+/** The ISBN-10 of a checksum-valid `978` ISBN-13; undefined for anything else (#232). */
+export function toIsbn10(raw: string): string | undefined {
+  throw new Error(`not implemented: toIsbn10(${raw})`);
+}
+
+/** The form this server writes an `isbn` identifier in (ADR-0033). */
+export function isbnToWrite(raw: string): string {
+  throw new Error(`not implemented: isbnToWrite(${raw})`);
+}
