@@ -283,6 +283,15 @@ describe("updateBook writing an isbn (#232)", () => {
     expect(server.writes.map((w) => w.changes)).toEqual([{ identifiers: { isbn: "0-306-40615-3", url: "U" } }]);
   });
 
+  // An Amazon ASIN of a printed book is its ISBN-10: only the isbn scheme follows ADR-0033.
+  it("writes an ISBN-10 under another scheme exactly as given", async () => {
+    const server = shelf();
+    await update(server, { fields: { identifiers: { amazon: "0306406152" } } });
+    expect(server.writes.map((w) => w.changes)).toEqual([
+      { identifiers: { isbn: "X", url: "U", amazon: "0306406152" } },
+    ]);
+  });
+
   it("confirms a write whose answer was lost by reading back the ISBN-13 it sent", async () => {
     const server = shelf();
     server.failNext("setFields", dropped, { afterApplying: true });
