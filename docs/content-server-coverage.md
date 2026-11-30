@@ -9,13 +9,13 @@ endpoints were read from `kovidgoyal/calibre` `src/calibre/srv/*.py` (`@endpoint
 
 Update a row in the PR that changes its verdict or the tool that uses it.
 
-| Verdict  | Meaning                                                       |
-| -------- | ------------------------------------------------------------- |
-| used     | a tool on `main` calls it                                     |
-| planned  | agreed in ADR-0024; a ticket or tracking issue builds it      |
-| later    | agreed as useful, not scheduled                               |
-| internal | serves the web reader, browser app or e-readers; never a tool |
-| never    | no tool, for the reason given                                 |
+| Verdict  | Meaning                                                              |
+| -------- | -------------------------------------------------------------------- |
+| used     | a tool on `main` calls it                                            |
+| planned  | agreed in ADR-0024 or ADR-0037; a ticket or tracking issue builds it |
+| later    | agreed as useful, not scheduled                                      |
+| internal | serves the web reader, browser app or e-readers; never a tool        |
+| never    | no tool, for the reason given                                        |
 
 ## Metadata and search (`srv/ajax.py`)
 
@@ -72,25 +72,25 @@ Update a row in the PR that changes its verdict or the tool that uses it.
 
 `readonly` means the command runs without Content Server write access.
 
-| Command                                                   | `readonly` | Verdict | Tool or note                                                                                                                                       |
-| --------------------------------------------------------- | ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `annotations` (Calibre 9.18+, version 1)                  | no         | planned | `calibre_search_annotations`                                                                                                                       |
-| `notes` (9.18+)                                           | no         | planned | `calibre_search_notes`                                                                                                                             |
-| `trash` (9.18+)                                           | no         | planned | Write slice 2: list (a read tool), restore; never `delete` or `empty`                                                                              |
-| `add_format`, `remove_format`                             | no         | planned | Write slice 2; a removed Format goes to the trash                                                                                                  |
-| `data_files` (9.18+)                                      | no         | later   | with [#39](https://github.com/caelum29/calibre-mcp-next/issues/39) if the typed routes fall short                                                  |
-| `saved_searches`, `virtual_libraries` (9.18+)             | no         | later   | the Bundles grilling decides                                                                                                                       |
-| `check_library`                                           | no         | later   | Library health, with the port of the quality report                                                                                                |
-| `embed_metadata`                                          | no         | later   | a write of metadata into the Book files                                                                                                            |
-| `export`                                                  | yes        | later   | only if a file export is ever needed                                                                                                               |
-| `list`, `search`, `show_metadata`, `list_categories`      | yes        | never   | `/ajax/*` gives the same data                                                                                                                      |
-| `add`, `remove`, `set_metadata`                           | no         | never   | the typed `/cdb/*` routes above do this                                                                                                            |
-| `fts_index`, `fts_search`                                 | no / yes   | never   | `/fts/*` covers search; indexing is administration                                                                                                 |
-| `set_custom`                                              | no         | never   | `/cdb/set-fields` writes custom columns                                                                                                            |
-| `custom_columns`                                          | yes        | never   | `/interface-data/init` gives the field metadata                                                                                                    |
-| `add_custom_column`, `remove_custom_column`               | no         | never   | changes the Library schema; removing loses every value                                                                                             |
-| `restore_database`, `clone`, `backup_metadata`, `catalog` | mixed      | never   | database administration; Calibre's GUI does it                                                                                                     |
-| `items` (9.18+)                                           | no         | later   | renames or removes a tag (or series, publisher) on every Book or a search's Books; [#240](https://github.com/caelum29/calibre-mcp-next/issues/240) |
+| Command                                                   | `readonly` | Verdict | Tool or note                                                                                                                                                                                                               |
+| --------------------------------------------------------- | ---------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `annotations` (Calibre 9.18+, version 1)                  | no         | planned | `calibre_search_annotations`                                                                                                                                                                                               |
+| `notes` (9.18+)                                           | no         | planned | `calibre_search_notes`                                                                                                                                                                                                     |
+| `trash` (9.18+)                                           | no         | planned | Write slice 2: list (a read tool), restore; never `delete` or `empty`                                                                                                                                                      |
+| `add_format`, `remove_format`                             | no         | planned | Write slice 2; a removed Format goes to the trash                                                                                                                                                                          |
+| `data_files` (9.18+)                                      | no         | later   | with [#39](https://github.com/caelum29/calibre-mcp-next/issues/39) if the typed routes fall short                                                                                                                          |
+| `saved_searches`, `virtual_libraries` (9.18+)             | no         | later   | the Bundles grilling decides                                                                                                                                                                                               |
+| `check_library`                                           | no         | later   | Library health, with the port of the quality report                                                                                                                                                                        |
+| `embed_metadata`                                          | no         | later   | a write of metadata into the Book files                                                                                                                                                                                    |
+| `export`                                                  | yes        | later   | only if a file export is ever needed                                                                                                                                                                                       |
+| `list`, `search`, `show_metadata`, `list_categories`      | yes        | never   | `/ajax/*` gives the same data                                                                                                                                                                                              |
+| `add`, `remove`, `set_metadata`                           | no         | never   | the typed `/cdb/*` routes above do this                                                                                                                                                                                    |
+| `fts_index`, `fts_search`                                 | no / yes   | never   | `/fts/*` covers search; indexing is administration                                                                                                                                                                         |
+| `set_custom`                                              | no         | never   | `/cdb/set-fields` writes custom columns                                                                                                                                                                                    |
+| `custom_columns`                                          | yes        | never   | `/interface-data/init` gives the field metadata                                                                                                                                                                            |
+| `add_custom_column`, `remove_custom_column`               | no         | never   | changes the Library schema; removing loses every value                                                                                                                                                                     |
+| `restore_database`, `clone`, `backup_metadata`, `catalog` | mixed      | never   | database administration; Calibre's GUI does it                                                                                                                                                                             |
+| `items` (9.18+)                                           | no         | planned | `calibre_rename_category_item`, `calibre_remove_category_item` ([ADR-0037](adr/0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md), [#240](https://github.com/caelum29/calibre-mcp-next/issues/240)) |
 
 ## Browser UI, OPDS and the rest (`srv/code.py`, `srv/opds.py`, `srv/legacy.py`, `srv/content.py`, `srv/users_api.py`)
 

@@ -50,3 +50,4 @@ names in an ADR are pointers, not the decision: fix them in place when the code 
 | [0034](0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md)          | Confirmation is a hand-built input_required result, read through McpContext             | accepted |
 | [0035](0035-bulk-updates-write-each-book-and-tags-keep-the-library-spelling.md)      | Bulk updates write each Book, and an added tag keeps the Library's spelling             | accepted |
 | [0036](0036-mutation-testing-is-a-signal-never-a-gate.md)                            | Mutation testing is a signal, never a gate                                              | accepted |
+| [0037](0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md)     | Category item changes go through Calibre's `items`, bound to the Books' ids             | accepted |
