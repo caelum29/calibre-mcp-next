@@ -28,6 +28,7 @@
     "knip": "knip",
     "books:dump": "tsx test/fixtures/books/dump.ts",
     "record:fixtures": "tsx --env-file-if-exists=.env scripts/record-fixtures.ts",
+    "isbn:eval": "tsx --env-file-if-exists=.env scripts/isbn-eval.mts",
     "worktree:setup": "node scripts/worktree-setup.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
