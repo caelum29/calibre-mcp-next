@@ -1,0 +1,348 @@
+// The ISBN eval (#236): the add path's ISBN scan run over every Book of a Library, each Book sorted
+// into a bucket against its stored ISBN. The stored ISBN is not ground truth (some were typed by
+// hand), so the buckets are for a human to review, never a pass/fail.
+import { describe, expect, expectTypeOf, it } from "vitest";
+import type { ContentServerWrites } from "../../src/app/ports/content-server.js";
+import { ISBN_SCAN_BOUND } from "../../src/app/add-books.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { err, ok } from "../../src/domain/kernel/result.js";
+import {
+  evaluateIsbns,
+  outPathOutside,
+  renderCounts,
+  renderReport,
+  type IsbnEvalPorts,
+} from "../../scripts/lib/isbn-eval.mjs";
+import { aBook } from "../fakes/builders.js";
+import { aLibrary } from "../fakes/builders.js";
+import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+
+const LIBRARY = "Programming_Books";
+const PADDING = "x".repeat(200);
+
+/** A converter that fails on a file reading TIMEOUT, as a scan past its budget does. */
+const extractor = () =>
+  new FakeTextExtractor((file) => {
+    const text = new TextDecoder().decode(file.bytes);
+    if (text !== "TIMEOUT") return ok({ text, converter: "ebook-convert" });
+    return err({ code: "conversion_timeout", retryable: true, format: file.format, seconds: 30 });
+  });
+
+/** One Library whose Books' EPUB (or the Format given) holds the text given. */
+function libraryOf(books: { title: string; isbn?: string; text: string; format?: string }[]) {
+  const built = books.map(({ title, isbn, format }) =>
+    aBook({ title, formats: [format ?? "EPUB"], identifiers: isbn === undefined ? {} : { isbn } }),
+  );
+  const files = Object.fromEntries(
+    built.map((book, i) => [
+      formatFileKey(LIBRARY, book.id, book.formats[0] ?? ""),
+      new TextEncoder().encode(books[i]?.text ?? ""),
+    ]),
+  );
+  return new FakeContentServer({
+    info: { libraries: [aLibrary({ id: LIBRARY })] },
+    books: { [LIBRARY]: built },
+    files,
+  });
+}
+
+const ONE_PER_BUCKET = [
+  // ISBN-10 with hyphens stored, its ISBN-13 printed: the same ISBN (ADR-0033)
+  { title: "Agrees", isbn: "0-306-40615-2", text: "Copyright 2024\nISBN 978-0-306-40615-7\n" },
+  {
+    title: "Disagrees",
+    isbn: "9780596006624",
+    text: `${PADDING}\nPrinted in USA. ISBN: 1-55860-832-X. All rights.\n${PADDING}`,
+  },
+  { title: "Found only", text: "ISBN 0132350882" },
+  { title: "Stored only", isbn: "9780132350884", text: "A book with no number in its front matter." },
+  { title: "Neither", text: "Nothing here either." },
+  { title: "Scanned", isbn: "9780306406157", text: "", format: "PDF" },
+  { title: "Too slow", text: "TIMEOUT" },
+  { title: "Spreadsheet", text: "", format: "XLSX" },
+];
+
+describe("evaluateIsbns", () => {
+  it("puts each Book in its bucket, an ISBN-10 and its ISBN-13 agreeing", async () => {
+    const server = libraryOf(ONE_PER_BUCKET);
+    const result = await evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY });
+
+    expect(result.ok && result.value.counts).toEqual({
+      agree: 1,
+      disagree: 1,
+      foundNoneStored: 1,
+      storedNoneFound: 1,
+      neither: 1,
+      noText: 3,
+    });
+    const books = result.ok ? result.value.books : [];
+    expect(books.map(({ title, bucket }) => [title, bucket])).toEqual([
+      ["Agrees", "agree"],
+      ["Disagrees", "disagree"],
+      ["Found only", "foundNoneStored"],
+      ["Stored only", "storedNoneFound"],
+      ["Neither", "neither"],
+      ["Scanned", "noText"],
+      ["Too slow", "noText"],
+      ["Spreadsheet", "noText"],
+    ]);
+  });
+
+  it("gives a disagreeing Book both ISBNs and the text around the one found", async () => {
+    const server = libraryOf(ONE_PER_BUCKET);
+    const result = await evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY });
+
+    const disagree = result.ok ? result.value.books.find((b) => b.bucket === "disagree") : undefined;
+    expect(disagree).toMatchObject({ stored: "9780596006624", found: "155860832X" });
+    expect(disagree?.context).toContain("Printed in USA. ISBN: 1-55860-832-X. All rights.");
+    // 80 characters each side of the ISBN as printed, no more
+    expect(disagree?.context).toHaveLength(80 + "1-55860-832-X".length + 80);
+  });
+
+  it("names the error code of a Book with no text", async () => {
+    const server = libraryOf(ONE_PER_BUCKET);
+    const result = await evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY });
+
+    const codes = result.ok
+      ? result.value.books.filter((b) => b.bucket === "noText").map((b) => [b.title, b.error])
+      : [];
+    expect(codes).toEqual([
+      ["Scanned", "no_text_layer"],
+      ["Too slow", "conversion_timeout"],
+      ["Spreadsheet", "no_extractable_format"],
+    ]);
+  });
+
+  it("extracts with the add path's bound", async () => {
+    const server = libraryOf(ONE_PER_BUCKET.slice(0, 2));
+    const scan = extractor();
+    await evaluateIsbns({ server, extractor: scan }, { libraryId: LIBRARY });
+
+    expect(scan.bounds).toEqual([ISBN_SCAN_BOUND, ISBN_SCAN_BOUND]);
+  });
+
+  it("goes on past a Book whose download fails, under no text with its code", async () => {
+    const server = libraryOf(ONE_PER_BUCKET.slice(0, 2));
+    const timeout: ContentServerError = { code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 3 };
+    server.failDownloadWith(timeout);
+    const result = await evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY });
+
+    expect(result.ok && result.value.books.map((b) => [b.title, b.bucket, b.error])).toEqual([
+      ["Agrees", "noText", "timeout"],
+      ["Disagrees", "noText", "timeout"],
+    ]);
+  });
+
+  it("reads every Book of a Library larger than one page", async () => {
+    const many = Array.from({ length: 450 }, (_, i) => ({ title: `Book ${i}`, text: "ISBN 0132350882" }));
+    const result = await evaluateIsbns({ server: libraryOf(many), extractor: extractor() }, { libraryId: LIBRARY });
+
+    expect(result.ok && result.value.counts.foundNoneStored).toBe(450);
+  });
+
+  it("reads only the first Books when given a limit", async () => {
+    const result = await evaluateIsbns(
+      { server: libraryOf(ONE_PER_BUCKET), extractor: extractor() },
+      { libraryId: LIBRARY, limit: 3 },
+    );
+
+    expect(result.ok && result.value.books.map((b) => b.title)).toEqual(["Agrees", "Disagrees", "Found only"]);
+  });
+
+  it("fails when the Library's Books cannot be listed", async () => {
+    const server = libraryOf(ONE_PER_BUCKET);
+    const timeout: ContentServerError = { code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 3 };
+    server.failSearchWith(timeout);
+
+    expect(await evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY })).toEqual(err(timeout));
+  });
+
+  it("writes nothing to Calibre", async () => {
+    const server = libraryOf(ONE_PER_BUCKET);
+    await evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY });
+
+    expect([server.writes, server.uploads, server.deletions]).toEqual([[], [], []]);
+    // the ports take no write port at all
+    expectTypeOf<IsbnEvalPorts[keyof IsbnEvalPorts]>().not.toExtend<ContentServerWrites>();
+  });
+});
+
+describe("outPathOutside", () => {
+  const where = { repoRoot: "/work/calibre-mcp-next", cwd: "/home/artem" };
+
+  it.each([
+    ["a file in the repository", "/work/calibre-mcp-next/reports/isbn.md"],
+    ["the repository itself", "/work/calibre-mcp-next"],
+    ["a relative path into it", "../../work/calibre-mcp-next/isbn.md"],
+  ])("refuses %s", (_label, out) => {
+    expect(outPathOutside(out, where).ok).toBe(false);
+  });
+
+  it.each([
+    ["an absolute path elsewhere", "/home/artem/reports/isbn.md", "/home/artem/reports/isbn.md"],
+    ["a relative path, against the working directory", "isbn.md", "/home/artem/isbn.md"],
+    [
+      "a sibling whose name starts with the repository's",
+      "/work/calibre-mcp-next-reports/isbn.md",
+      "/work/calibre-mcp-next-reports/isbn.md",
+    ],
+  ])("takes %s", (_label, out, absolute) => {
+    expect(outPathOutside(out, where)).toEqual(ok(absolute));
+  });
+});
+
+describe("the report", () => {
+  it("lists every Book under its bucket in the file, and only counts on stdout", async () => {
+    const result = await evaluateIsbns(
+      { server: libraryOf(ONE_PER_BUCKET), extractor: extractor() },
+      { libraryId: LIBRARY },
+    );
+    if (!result.ok) throw new Error("the eval failed");
+
+    const file = renderReport(result.value);
+    for (const { title } of ONE_PER_BUCKET) expect(file).toContain(title);
+    expect(file).toContain("Printed in USA. ISBN: 1-55860-832-X.");
+    expect(file).toContain("conversion_timeout");
+
+    const stdout = renderCounts(result.value.counts);
+    expect(stdout).toBe(
+      [
+        "agree: 1",
+        "disagree: 1",
+        "found, none stored: 1",
+        "stored, none found: 1",
+        "neither: 1",
+        "no text: 3",
+        "",
+      ].join("\n"),
+    );
+    for (const { title } of ONE_PER_BUCKET) expect(stdout).not.toContain(title);
+  });
+});
+
+/** The eval of one fake Library, with the TIMEOUT-aware extractor. */
+const run = (server: FakeContentServer, limit?: number) =>
+  evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY, limit });
+
+describe("evaluateIsbns, edge cases", () => {
+  it("counts a Book whose lookup fails under no text with its code", async () => {
+    const server = libraryOf(ONE_PER_BUCKET.slice(0, 1));
+    server.failBookWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    const result = await run(server);
+
+    const id = result.ok ? result.value.books[0]?.id : undefined;
+    // the title is unknown: the Book is named by its id
+    expect(result.ok && result.value.books.map((b) => [b.title, b.bucket, b.error])).toEqual([
+      [`#${id}`, "noText", "unreachable"],
+    ]);
+  });
+
+  it("takes a blank stored ISBN for none", async () => {
+    const result = await run(libraryOf([{ title: "Blank", isbn: "  ", text: "ISBN 0132350882" }]));
+
+    expect(result.ok && result.value.books.map((b) => [b.bucket, b.stored])).toEqual([["foundNoneStored", undefined]]);
+  });
+
+  it("takes text of only white space for no text layer", async () => {
+    const result = await run(libraryOf([{ title: "Blank pages", text: " \n\f \n" }]));
+
+    expect(result.ok && result.value.books.map((b) => [b.bucket, b.error])).toEqual([["noText", "no_text_layer"]]);
+  });
+
+  it("finds the text around an ISBN-10 printed with a lower-case check character", async () => {
+    const text = "Copyright. ISBN 1-55860-832-x. Printed";
+    const result = await run(libraryOf([{ title: "Lower x", isbn: "9780132350884", text }]));
+
+    expect(result.ok && result.value.books[0]?.context).toBe(text);
+  });
+
+  it("stops at the limit inside a later page", async () => {
+    const many = Array.from({ length: 450 }, (_, i) => ({ title: `Book ${i}`, text: "ISBN 0132350882" }));
+    const result = await run(libraryOf(many), 250);
+
+    expect(result.ok && result.value.books).toHaveLength(250);
+  });
+
+  it("reports progress after each Book", async () => {
+    const progress: [number, number][] = [];
+    await evaluateIsbns(
+      { server: libraryOf(ONE_PER_BUCKET.slice(0, 2)), extractor: extractor() },
+      { libraryId: LIBRARY, onProgress: (done, total) => progress.push([done, total]) },
+    );
+
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
+  });
+});
+
+describe("outPathOutside, the refusal", () => {
+  it("names the path and why", () => {
+    const refused = outPathOutside("/repo/isbn.md", { repoRoot: "/repo", cwd: "/" });
+
+    expect(refused).toEqual(
+      err("/repo/isbn.md is inside the repository: the report holds Library titles and text, write it elsewhere"),
+    );
+  });
+});
+
+describe("renderReport", () => {
+  it("writes a heading per bucket with its Books, their ISBNs, error and context", () => {
+    const file = renderReport({
+      libraryId: "Lib",
+      books: [
+        { id: 1, title: "A", bucket: "agree", stored: "0306406152", found: "9780306406157" },
+        { id: 2, title: "B", bucket: "disagree", stored: "1", found: "2", context: "x\n  ISBN 2\ty" },
+        { id: 3, title: "C", bucket: "noText", error: "no_text_layer" },
+        { id: 4, title: "D", bucket: "neither" },
+      ],
+      counts: { agree: 1, disagree: 1, foundNoneStored: 0, storedNoneFound: 0, neither: 1, noText: 1 },
+    });
+
+    expect(file).toBe(
+      [
+        "# ISBN eval of Lib",
+        "",
+        "agree: 1\ndisagree: 1\nfound, none stored: 0\nstored, none found: 0\nneither: 1\nno text: 1\n",
+        "## agree (1)",
+        "",
+        "- #1 A (stored 0306406152, found 9780306406157)",
+        "",
+        "## disagree (1)",
+        "",
+        "- #2 B (stored 1, found 2)",
+        "  > x ISBN 2 y",
+        "",
+        "## found, none stored (0)",
+        "",
+        "",
+        "## stored, none found (0)",
+        "",
+        "",
+        "## neither (1)",
+        "",
+        "- #4 D",
+        "",
+        "## no text (1)",
+        "",
+        "- #3 C (no_text_layer)",
+        "",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("review findings (#236)", () => {
+  it("refuses a folder of the repository whose name starts with two dots", () => {
+    expect(outPathOutside("/repo/..reports/isbn.md", { repoRoot: "/repo", cwd: "/" }).ok).toBe(false);
+  });
+
+  it("takes the context from the ISBN as printed, not from inside a longer digit run", async () => {
+    const text = `order 50306406152 shipped. ${PADDING} ISBN 0306406152 here`;
+    const result = await run(libraryOf([{ title: "Run", isbn: "9780132350884", text }]));
+
+    expect(result.ok && result.value.books[0]?.context).toBe(`${PADDING.slice(-74)} ISBN 0306406152 here`);
+  });
+});
