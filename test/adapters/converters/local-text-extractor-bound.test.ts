@@ -69,3 +69,70 @@ describe.skipIf(process.platform === "win32")("a bounded extraction's time budge
     });
   });
 });
+
+/** An executable shell script at `<root>/<name>`; returns its path. */
+function script(name: string, body: string): string {
+  const path = join(root, name);
+  writeFileSync(path, `#!/bin/sh\n${body}\n`);
+  chmodSync(path, 0o755);
+  return path;
+}
+
+// A stand-in pdftotext that writes the page range it was asked for as the page's text.
+const RANGE_PDFTOTEXT = String.raw`f=all; l=all
+while [ $# -gt 2 ]; do case "$1" in -f) f=$2; shift;; -l) l=$2; shift;; esac; shift; done
+printf 'pages %s-%s\f' "$f" "$l" > "$2"`;
+
+/** A stand-in pdfinfo that prints `report` and exits with `code`. */
+const pdfinfoPrinting = (name: string, report: string, code = 0) =>
+  script(name, `printf '%s\\n' '${report}'\nexit ${code}`);
+
+describe.skipIf(process.platform === "win32")("a bounded PDF's page count (stand-in poppler)", () => {
+  const pdf = { format: "pdf", bytes: new TextEncoder().encode("%PDF") };
+  const pdftotext = script("range-pdftotext", RANGE_PDFTOTEXT);
+  const bounded = (pdfinfo: string | undefined) =>
+    createLocalTextExtractor({ converters: { pdftotext, pdfinfo } }).extract(pdf, undefined, bound);
+
+  it("converts the two page ranges pdfinfo's count gives, front before back", async () => {
+    const pdfinfo = pdfinfoPrinting("pdfinfo-40", "Title:          Pages: 99\nPages:          40");
+    expect(await bounded(pdfinfo)).toEqual({
+      ok: true,
+      value: { text: "pages 1-20\fpages 31-40\f", converter: "pdftotext" },
+    });
+  });
+
+  it.each([
+    ["no pdfinfo is installed", undefined],
+    ["the PDF has exactly the bound's 30 pages", pdfinfoPrinting("pdfinfo-30", "Pages:          30")],
+    ["pdfinfo fails", pdfinfoPrinting("pdfinfo-fails", "Pages:          40", 1)],
+    ["pdfinfo reports no page count", pdfinfoPrinting("pdfinfo-no-pages", "Title:          Dune")],
+  ])("converts the whole PDF when %s", async (_, pdfinfo) => {
+    expect(await bounded(pdfinfo)).toEqual({ ok: true, value: { text: "pages all-all\f", converter: "pdftotext" } });
+  });
+
+  it("stops at the budget while pdfinfo still counts, before pdftotext runs", async () => {
+    const pdfinfo = script("slow-pdfinfo", "sleep 5");
+    const extractor = createLocalTextExtractor({ converters: { pdftotext, pdfinfo } });
+    expect(await extractor.extract(pdf, undefined, { pages: bound.pages, timeoutMs: 100 })).toEqual({
+      ok: false,
+      error: { code: "conversion_timeout", retryable: true, format: "pdf", seconds: 0.1 },
+    });
+  });
+
+  it("stops when the call is cancelled while pdfinfo counts", async () => {
+    const pdfinfo = pdfinfoPrinting("pdfinfo-cancelled", "Pages:          40");
+    const extractor = createLocalTextExtractor({ converters: { pdftotext, pdfinfo } });
+    const result = await extractor.extract(pdf, AbortSignal.abort(), bound);
+    expect(result).toMatchObject({ ok: false, error: { code: "conversion_aborted" } });
+  });
+
+  it("fails with the back range when only that range cannot be converted", async () => {
+    const failsPastFront = script("fails-past-front", `case "$4" in 1) ${RANGE_PDFTOTEXT} ;; *) exit 1 ;; esac`);
+    const pdfinfo = pdfinfoPrinting("pdfinfo-40b", "Pages:          40");
+    const extractor = createLocalTextExtractor({ converters: { pdftotext: failsPastFront, pdfinfo } });
+    expect(await extractor.extract(pdf, undefined, bound)).toMatchObject({
+      ok: false,
+      error: { code: "extraction_failed" },
+    });
+  });
+});
