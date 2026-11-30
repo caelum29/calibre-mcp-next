@@ -55,8 +55,9 @@ Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDA
   their Preview, with in-band `preview`/`confirm` only for clients without the `elicitation`
   capability ([ADR-0003](docs/adr/0003-confirm-destructive-writes-with-the-human.md)).
 - **One Nest module per Slice.** `CalibreCoreModule` exports only port tokens; `ReadModule` and
-  `WriteModule` never import each other (architecture test); `WriteModule`, with the Confirmation and
-  its HMAC signing, is registered only when writes are enabled; `AppModule` is the root
+  `WriteModule` never import each other (architecture test); `WriteModule`, whose destructive tools ask for a
+  Confirmation signed through the `Signer` port that `CalibreCoreModule` binds, is registered only when
+  writes are enabled; `AppModule` is the root
   ([ADR-0019](docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;
   approving the ticket is the seam confirmation the skill asks for. The failing test is committed
