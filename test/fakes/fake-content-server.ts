@@ -4,7 +4,10 @@
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
 import type { Book } from "../../src/domain/book/book.js";
-import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import {
+  templateSearchRefused,
+  type ContentServerError,
+} from "../../src/domain/content-server/content-server-error.js";
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import type { PageRequest, SearchPage } from "../../src/domain/book/search.js";
@@ -219,10 +222,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const failure = this.#failure ?? this.#searchFailure;
     if (failure) return Promise.resolve(err(failure));
     // As the adapter: a template search is refused before anything is searched (#172).
-    if (isTemplateSearch(query)) {
-      const reason = "template searches are not allowed";
-      return Promise.resolve(err({ code: "invalid_query", retryable: false, url: this.#url, query, reason }));
-    }
+    if (isTemplateSearch(query)) return Promise.resolve(err(templateSearchRefused(this.#url, query)));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const all = (this.#books.get(libraryId) ?? []).map((book) => book.id);
     // A Map, so an expression such as `valueOf` finds no Object.prototype member.

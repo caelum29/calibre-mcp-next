@@ -4,8 +4,11 @@
 
 // Calibre replaces these escapes before it splits the text, so none of them ends a word or a quote.
 const ESCAPE = /\\[\\"()]/g;
-// Calibre's tokens: a parenthesis, a quoted word, or a plain word. A lone quote starts no token.
-const TOKEN = /[()]|"[^"]*"|[^"()\s]+/g;
+// Calibre's tokens: a parenthesis, a quoted word, or a plain word. Its parser is Python, whose \s
+// also matches U+001C-U+001F and U+0085, so those end a word here too. An unclosed quote starts
+// no word and the scan goes on past it: stricter than Calibre, so a hidden template is refused.
+// oxlint-disable-next-line no-control-regex -- U+001C-U+001F are separators to Calibre's parser
+const TOKEN = /[()]|"[^"]*"|[^"()\s\u001C-\u001F\u0085]+/g;
 
 /** True when `query` holds a `template:` search anywhere, as Calibre would read it. */
 export function isTemplateSearch(query: string): boolean {

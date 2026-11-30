@@ -9,7 +9,7 @@ import type { BookVersion } from "../../domain/book/book.js";
 import { parseBookJson } from "./book-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
-import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
+import { templateSearchRefused, type ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../../domain/library/library.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
@@ -29,8 +29,6 @@ import { realClock, type Clock } from "./http/clock.js";
 /** Why a search failed with a 5xx while the Library itself answers: Calibre 9.19 gives no body. */
 const unparsedReason = (status: number): string =>
   `it answered HTTP ${status} with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause`;
-
-const TEMPLATES_REFUSED = "template searches are not allowed";
 
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
@@ -133,13 +131,14 @@ export function contentServerOver(transport: Transport): ContentServer {
     async search(libraryId, query, page) {
       // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent
       // on any version; this is where every search leaves, a hand-made cursor's included.
-      if (isTemplateSearch(query)) return invalidQuery(query, TEMPLATES_REFUSED);
+      if (isTemplateSearch(query)) return err(templateSearchRefused(base, query));
       // Only the empty expression keeps 5xx retries: there is nothing in it for the model to fix.
       const first = await get(searchTarget(libraryId, query, page), query === "");
       const outcome =
         first.ok && first.value.status >= 500 ? await classifyFailedSearch(libraryId, query, first.value) : first;
       if (!outcome.ok) return outcome;
-      // Calibre 9.19 answers 400 only to a template it meets, as one inside a Saved search, with its refusal as the body.
+      // Calibre 9.19 answers 400 only to a template, with its refusal as the body. The guard above
+      // stops one written in the expression; one Calibre finds elsewhere still ends here.
       if (outcome.value.status === 400) {
         return invalidQuery(query, reasonOf(outcome.value.text));
       }

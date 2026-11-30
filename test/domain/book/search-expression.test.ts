@@ -15,6 +15,10 @@ describe("isTemplateSearch", () => {
     ["\ttemplate:x", "after a tab"],
     [String.raw`title:"a\\" template:x`, "after a quoted word that ends in an escaped backslash"],
     ['"abc template:x', "after an unclosed quote, which starts no quoted word"],
+    // Added after the code review: Calibre's parser is Python, whose \s also matches these.
+    ["a\u001Ctemplate:x", "after U+001C, a separator to Python"],
+    ["a\u001Ftemplate:x", "after U+001F, a separator to Python"],
+    ["a\u0085template:x", "after U+0085 (next line), a separator to Python"],
   ])("finds a template search in %s (%s)", (query) => {
     expect(isTemplateSearch(query)).toBe(true);
   });

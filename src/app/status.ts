@@ -39,12 +39,15 @@ function basicOverPlainHttp(serverUrl: string, info: LibraryInfo): string[] {
   ];
 }
 
+// The first Calibre whose Content Server refuses template searches itself.
+const TEMPLATES_REFUSED_FROM = "9.2.1";
+
 /** Before 9.2.1 Calibre runs template searches, which can be python: code (#172); this server sends none. */
 function templatesRunInCalibre(info: LibraryInfo): string[] {
   const version = info.calibreVersion;
-  if (version === "unknown" || isAtLeast(version, "9.2.1")) return [];
+  if (version === "unknown" || isAtLeast(version, TEMPLATES_REFUSED_FROM)) return [];
   return [
-    `Calibre ${version.text} runs template searches, which can run code inside Calibre. This server never sends one, but anything else that can reach the Content Server can. Update Calibre to 9.2.1 or newer.`,
+    `Calibre ${version.text} runs template searches, which can run code inside Calibre. This server never sends one, but anything else that can reach the Content Server can. Update Calibre to ${TEMPLATES_REFUSED_FROM} or newer.`,
   ];
 }
 

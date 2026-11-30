@@ -228,6 +228,7 @@ describe("search", () => {
   it("calls a 400 answer an invalid search expression and keeps Calibre's reason", async () => {
     // Hand-made body (ADR-0015 exception): Calibre 9.19 answers 400 when it meets a template, here
     // one stored in a Saved search, which the adapter cannot see in the expression (#172).
+    // Not recorded: the status and text are those of Calibre's refusal of a template expression.
     const reason = "Templates are not allowed in search expressions";
     const query = 'search:"=risky"';
     const server = await replay({ intercept: () => ({ status: 400, body: reason }) });
