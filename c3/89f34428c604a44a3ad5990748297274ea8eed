@@ -1,0 +1,19 @@
+test/scripts/worktree-lock.test.ts
+  s_3fca4d2a59b97f::t_657a97f304e73c 66-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c389f34428c604a44a3ad5990748297274ea8eed",
+  "prompts": {},
+  "sessions": {
+    "s_3fca4d2a59b97f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74deb1fa-1d5c-4d69-b43f-78f5e4106a96",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
