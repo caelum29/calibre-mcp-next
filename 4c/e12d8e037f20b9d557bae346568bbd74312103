@@ -1,0 +1,59 @@
+src/domain/diagnosis/status.ts
+  s_2b8be6ca34d0ca::t_7523e3dd777a59 76
+  s_2b8be6ca34d0ca::t_3cb2219d3599a1 6,32-35,56,66-75
+  s_2b8be6ca34d0ca::t_388173dabb50f6 77-78
+src/domain/kernel/error-codes.ts
+  s_2b8be6ca34d0ca::t_ab11092776fa1e 39-43
+README.md
+  s_2b8be6ca34d0ca::t_e7e99ddcca5caa 24
+src/tools/remove-books.tool.ts
+  s_2b8be6ca34d0ca::t_9ee7449bcdd488 77-84,161-167
+  s_2b8be6ca34d0ca::t_d43396f6500893 152-155
+  s_2b8be6ca34d0ca::t_6db64cb6b927c0 1-76,85-151,156-160,168-197
+src/app/remove-books.ts
+  s_2b8be6ca34d0ca::t_9ee7449bcdd488 20,46-47,71
+test/app/status.test.ts
+  s_2b8be6ca34d0ca::t_b6263bce44ed40 34,55,71,89,108,120,140
+  s_2b8be6ca34d0ca::t_58c6dc3cf71a86 141-143
+src/domain/write/removal.ts
+  s_2b8be6ca34d0ca::t_0e99fba5bd0d31 4,6,62-89,91-108,110-155
+  s_2b8be6ca34d0ca::t_c9d31df924f3fa 90,109
+src/domain/diagnosis/tool-call.ts
+  s_2b8be6ca34d0ca::t_ab11092776fa1e 134-135
+src/domain/diagnosis/client-capabilities.ts
+  s_2b8be6ca34d0ca::t_ab11092776fa1e 1-35
+src/tools/kit/elicitation.ts
+  s_2b8be6ca34d0ca::t_0a911286d77a70 4-7,10-11,29-34,36-79
+test/catalog/scenarios.ts
+  s_2b8be6ca34d0ca::t_849e9e3ae6ee96 12,19-20,100-111,602-631,633
+  s_2b8be6ca34d0ca::t_51e1e9864d8f37 632
+src/tools/kit/result.ts
+  s_2b8be6ca34d0ca::t_35fb7ac795dc4f 7,16,28-32,34,38-42
+src/write.module.ts
+  s_2b8be6ca34d0ca::t_9ee7449bcdd488 10-11,32-38
+  s_2b8be6ca34d0ca::t_813e82c49a8d86 39
+src/tools/pipeline/registry.ts
+  s_2b8be6ca34d0ca::t_9ee7449bcdd488 15,29
+src/app/status.ts
+  s_2b8be6ca34d0ca::t_3cb2219d3599a1 6,25-26,57-59
+src/tools/status.tool.ts
+  s_2b8be6ca34d0ca::t_7523e3dd777a59 19,43-44,61
+  s_2b8be6ca34d0ca::t_eaa1e59d2be51d 16-18,62-65
+  s_2b8be6ca34d0ca::t_3cb2219d3599a1 10,109-110,128-129,141
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4ce12d8e037f20b9d557bae346568bbd74312103",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
