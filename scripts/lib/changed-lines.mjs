@@ -78,3 +78,11 @@ export function recheckedSurvivors(first, second) {
   const isRechecked = (survivor) => rechecked.has(lineKey(survivor));
   return [...first.filter((s) => !isRechecked(s)), ...second.filter(isRechecked)];
 }
+
+/** The folders `pnpm mutate` diffs when no `--mutate` names the files. */
+export const MUTATED_DIRS = ["src"];
+
+/** The lines `pnpm mutate` mutates with no `--mutate`: the diff's and each untracked file's, in scope. */
+export function branchLines(diff, untracked) {
+  throw new Error(`not implemented: branchLines(${diff.length}, ${Object.keys(untracked).length})`);
+}

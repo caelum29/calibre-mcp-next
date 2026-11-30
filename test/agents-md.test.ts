@@ -125,3 +125,57 @@ describe("instruction files", () => {
     expect(missing, `add AGENTS.md and CLAUDE.md to: ${missing.join(", ")}`).toEqual([]);
   });
 });
+
+// Some docs/agents/ pages are a skill's generated template plus lines of ours. Rerunning the skill
+// (/setup-matt-pocock-skills) overwrites the page and drops those lines without a diff anyone reads
+// (#228), so each local line is listed here, and docs/agents/skills.md names the page.
+const LOCAL_LINES: ReadonlyMap<string, readonly string[]> = new Map([
+  ["docs/agents/issue-tracker.md", ["- **Characterization criterion**: an acceptance criterion such as"]],
+]);
+
+function localLineProblems(files: ReadonlyMap<string, string>): string[] {
+  const skillsDoc = files.get("docs/agents/skills.md") ?? "";
+  return [...LOCAL_LINES].flatMap(([path, lines]) => [
+    ...lines
+      .filter((line) => !(files.get(path) ?? "").includes(line))
+      .map(
+        (line) =>
+          `${path} lost its local line "${line}…": the file is a locally extended copy of a skill's template, so a skill refresh must carry the local lines over. Restore the line from git history`,
+      ),
+    ...(skillsDoc.includes(path)
+      ? []
+      : [`docs/agents/skills.md does not name ${path} as locally extended: add a line saying so`]),
+  ]);
+}
+
+describe("localLineProblems", () => {
+  it("names the refresh rule when a locally extended page loses a local line", () => {
+    const files = new Map([
+      ["docs/agents/issue-tracker.md", "# Issue tracker: GitHub\n"],
+      ["docs/agents/skills.md", "docs/agents/issue-tracker.md is locally extended"],
+    ]);
+    expect(localLineProblems(files)).toEqual([
+      'docs/agents/issue-tracker.md lost its local line "- **Characterization criterion**: an acceptance criterion such as…": the file is a locally extended copy of a skill\'s template, so a skill refresh must carry the local lines over. Restore the line from git history',
+    ]);
+  });
+
+  it("asks docs/agents/skills.md to name each locally extended page", () => {
+    const files = new Map([
+      ["docs/agents/issue-tracker.md", "- **Characterization criterion**: an acceptance criterion such as x"],
+    ]);
+    expect(localLineProblems(files)).toEqual([
+      "docs/agents/skills.md does not name docs/agents/issue-tracker.md as locally extended: add a line saying so",
+    ]);
+  });
+});
+
+describe("locally extended docs/agents/ pages", () => {
+  const ROOT = join(import.meta.dirname, "..");
+  const read = (file: string): string => readFileSync(join(ROOT, file), "utf8");
+
+  it("keep their local lines, and docs/agents/skills.md names them", () => {
+    const paths = ["docs/agents/skills.md", ...LOCAL_LINES.keys()];
+    const problems = localLineProblems(new Map(paths.map((path) => [path, read(path)])));
+    expect(problems, problems.join("\n")).toEqual([]);
+  });
+});

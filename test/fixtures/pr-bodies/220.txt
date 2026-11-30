@@ -1,0 +1,71 @@
+<!-- claude-projects-attribution: {"github_login":"caelum29"} -->
+_Requested by **Artem** · [project thread](https://claude.ai/code/project/chan_01EEe2xPB8WrxFJe9hKaVPih?thread=cmsg_01EEe2xPB8WrxFJe9hKaVPihVR9vA5i3RcUdmjj4ttxHhv)_
+
+## Summary
+
+Closes #32. The first Write tool, `calibre_update_book`: it sets the Fields of one Book in one call and reports only the Fields that changed, in the text and in `structuredContent`. The Write module is registered only with the Write gate on (ADR-0009).
+
+```text
+calibre_update_book(id, library?, title|authors|tags|series|series_index|rating|publisher|pubdate|languages|identifiers|custom_fields)
+  updateBook                                   src/app/update-book.ts
+    LibraryResolver.resolve(purpose: write)    two Libraries, none named → library_not_found (write_needs_library), nothing sent
+    ContentServer.book                         unknown id → book_not_found, steer to calibre_find_books
+    changesFor                                 pubdate 2020 → 2020-01-01; identifiers merged by scheme; unknown/long-text #col → invalid_input
+    ContentServerWrites.setFields              POST /cdb/set-fields, sent once, 10 s (ADR-0025)
+      write_unconfirmed → one ContentServer.book; changesHeld → Committed write "confirmed by re-read" (ADR-0027)
+    fieldDiff(before, as stored)               only the Fields whose stored value changed (#202)
+```
+
+```diff
+ AppModule.forRoot(settings = loadSettings(process.env))
+   McpModule.forRoot(…)
++  CalibreCoreModule.forRoot(settings)   @Global; SETTINGS useValue; one transport for both ports
++    CONTENT_SERVER_WRITES               only with writeEnabled
+   ReadModule                            no longer imports the core
++  WriteModule                           only with writeEnabled: UPDATE_BOOK + writeToolProviders
+```
+
+```text
+src/domain/write/      field-values (ported), merge-identifiers (ported), pubdate (ported), book-update
+src/app/update-book.ts + ContentServerWrites port, WRITE_PORTS = [CONTENT_SERVER_WRITES]
+src/adapters/content-server/content-server-writes.ts, stored-fields-json.ts (rating ×2 / ÷2, flat #cols)
+src/tools/update-book.tool.ts, src/write.module.ts
+test/fakes/fake-content-server.ts      write port with state, failNext(method, error, { afterApplying })
+```
+
+The new error code is `invalid_input`: the call sets no Field, or names a custom column the Book lacks or a long-text one. It is not a Server fault.
+
+## Decisions
+
+- **No ADR contradicted.** The Write gate wiring follows the "Write gate wiring" comment on #30. One addition to that shape: `CalibreCoreModule` is `@Global()`, so `ReadModule` and `WriteModule` inject its tokens without importing the dynamic module a second time. It still exports only tokens (ADR-0019).
+- **Ported per ADR-0017** from calibre-mcp `dfe9a8e`: `sameFieldValue` and `matchesIntended` (`src/domain/book-fields.ts`), the pubdate branch of `formatFieldValue`, and `mergeIdentifierChanges`. Then adapted on purpose (commit 75b66f6): set-fields takes JSON arrays and numbers, so the calibredb rules for a list given as one string and a number given as text are gone. `ChangeValue` gains `boolean` and `null` for custom columns. `pnpm port:check` says that 49 of 58 old assertions are missing:
+  - `isAllowedField`, `previewBookChanges`: not ported. The typed parameters replace the field allow-list; the Preview belongs to #35.
+  - `changesSatisfied`: adapted as `changesHeld` in `test/domain/write/book-update.test.ts`. Custom columns are now verifiable.
+  - `formatFieldValue` (pubdate) and the `test/tools/` cases (calibredb argv): kept as domain and use-case cases. Every `sameFieldValue` and `pubdate-same-day-390` assertion is kept as it was.
+- **Left out on purpose:**
+  - `comments` and long-text custom columns, as `calibre_get_book` leaves them out.
+  - No Untrusted fence on the diff: it shows the same metadata `calibre_get_book` shows unfenced. Fencing Calibre metadata (#117) should change both tools together.
+- **Not in this PR: write access in `calibre_status` (#439).** Probing it needs a POST to `/cdb/cmd/set_metadata/999`, and no recording of its answers exists yet (403 refused, 404 "not available in version" allowed). Proposed as a follow-up ticket with its own recording run on the Mac.
+- `id`, not `book_id`, as in the other Book tools (ADR-0008 prefers `book_id`).
+
+## Test plan
+
+- `pnpm check`: green (201 files, 2333 tests).
+- `pnpm frozen:check`: all 357 RED test lines from 3 RED commits are at HEAD.
+- RED → GREEN per seam:
+  - use-case (`test/app/update-book.test.ts`, examples 1 to 4)
+  - adapter contract (`test/contracts/content-server-writes.contract.ts` over the #31 recording, fake and HTTP adapter)
+  - tool (`test/tools/update-book.tool.test.ts`: text and `structuredContent` parity, absent with the gate off)
+  - catalog scenarios: `read-only.test.ts` now runs with `WRITE_PORTS` non-empty.
+- `test/app-module.test.ts`: with the gate off, `WriteModule`, `CONTENT_SERVER_WRITES` and `UPDATE_BOOK` are not in the graph.
+- `pnpm mutate`: 107 survivors on the changed lines, then 30 after the added tests. The 30 left:
+  - Module wiring object literals (`app.module.ts`, `calibre-core.module.ts`, `main.ts`).
+  - `WRITE_PORTS` → `[]`: no read-only tool writes today.
+  - Equivalent mutants:
+    - `jsonOf` maps with no nested `undefined` (its Timeout mutants recurse forever).
+    - `NaN` comparisons in `sameDay`.
+    - `isEmptyValue` and `sameItemName` short-cuts.
+    - Non-string list entries, which a typed call never sends.
+    - The regex groups of `normalisePubdate`.
+    - `isRecord` on an array answer, and the `JSON.parse` catch: both still end in `bad_response`.
+

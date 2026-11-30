@@ -1,8 +1,13 @@
 // `pnpm mutate` mutates the lines a branch changed and names the survivors on them (retro 6): agents
 // wrote their own diff-hunk filters seven times, and a layout move made 108 renamed files count.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
+  branchLines,
   changedLines,
+  MUTATED_DIRS,
   mutateTargets,
   recheckedSurvivors,
   recheckTargets,
@@ -252,5 +257,58 @@ describe("re-checking a mutant that spans lines (#168 review)", () => {
     expect(survivorsOn(report, { "src/app/a.ts": [[12, 12]] })).toEqual([
       expect.objectContaining({ line: 12, endLine: 15 }),
     ]);
+  });
+});
+
+// #212 and #213 changed only scripts/lib and had to pass `--mutate` by hand, so with no `--mutate`
+// `pnpm mutate` takes the changed lines of src/ .ts and scripts/lib/ .mjs files (#228, ADR-0032).
+const ACROSS_SCOPES = `diff --git a/src/a.ts b/src/a.ts
+--- a/src/a.ts
++++ b/src/a.ts
+@@ -1 +1 @@
+-const a = 1;
++const a = 2;
+diff --git a/scripts/lib/b.mjs b/scripts/lib/b.mjs
+--- a/scripts/lib/b.mjs
++++ b/scripts/lib/b.mjs
+@@ -4,0 +5,2 @@
++const b = 1;
++const c = 2;
+diff --git a/scripts/c.mjs b/scripts/c.mjs
+--- a/scripts/c.mjs
++++ b/scripts/c.mjs
+@@ -1 +1 @@
+-run(1);
++run(2);
+diff --git a/test/d.test.ts b/test/d.test.ts
+--- a/test/d.test.ts
++++ b/test/d.test.ts
+@@ -1 +1 @@
+-it("x");
++it("y");
+`;
+
+const STRYKER_CONFIG = join(import.meta.dirname, "..", "..", "stryker.config.json");
+
+describe("branchLines", () => {
+  it("takes the changed lines of src/ .ts and scripts/lib/ .mjs files, and no entry point or test", () => {
+    expect(branchLines(ACROSS_SCOPES, {})).toEqual({ "src/a.ts": [[1, 1]], "scripts/lib/b.mjs": [[5, 6]] });
+  });
+
+  it("takes every line of an untracked file in scope, and none outside it", () => {
+    expect(
+      branchLines("", { "scripts/lib/new.mjs": 3, "src/new.ts": 2, "scripts/new.mjs": 4, "test/new.test.ts": 5 }),
+    ).toEqual({ "scripts/lib/new.mjs": [[1, 3]], "src/new.ts": [[1, 2]] });
+  });
+
+  it("leaves out type declarations and other files in scope", () => {
+    const untracked = { "scripts/lib/b.d.mts": 3, "src/notes.md": 2, "src/x.tsx": 1, "lib/scripts/lib/c.mjs": 1 };
+    expect(branchLines("", untracked)).toEqual({});
+  });
+
+  it("names the folders it diffs, which stryker.config.json mutates too", () => {
+    const config = z.object({ mutate: z.array(z.string()) }).parse(JSON.parse(readFileSync(STRYKER_CONFIG, "utf8")));
+    expect(MUTATED_DIRS).toEqual(["src", "scripts/lib"]);
+    expect(config.mutate).toEqual(["src/**/*.ts", "scripts/lib/**/*.mjs"]);
   });
 });
