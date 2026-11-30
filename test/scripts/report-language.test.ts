@@ -93,6 +93,11 @@ describe("reportLanguage", () => {
     expect(reportLanguage(`${HALF} quickly\`x\`slowly`)).toEqual({ ok: false, share: 3 / 8 });
   });
 
+  it("does not let a stray backtick hide the next paragraph", () => {
+    const text = "Перевірив усі тести, `stray\n\nand fixed them quickly ok `x`";
+    expect(reportLanguage(text)).toEqual({ ok: false, share: 3 / 9 });
+  });
+
   it("counts a word with a Cyrillic ending as Ukrainian", () => {
     expect(reportLanguage("Тести готові and fixed them all, commit-ив, push-ив")).toEqual({ ok: true });
   });
