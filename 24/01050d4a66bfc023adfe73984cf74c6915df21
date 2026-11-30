@@ -1,0 +1,27 @@
+test/app/remove-books.test.ts
+  s_2b8be6ca34d0ca::t_ef9ebf53d0dec1 278-320
+test/domain/write/confirmation.test.ts
+  s_2b8be6ca34d0ca::t_ef9ebf53d0dec1 177-178
+test/domain/write/removal.test.ts
+  s_2b8be6ca34d0ca::t_ef9ebf53d0dec1 139-144
+test/tools/remove-books.tool.test.ts
+  s_2b8be6ca34d0ca::t_ef9ebf53d0dec1 149
+src/adapters/runtime/hmac-signer.ts
+  s_2b8be6ca34d0ca::t_ef9ebf53d0dec1 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2401050d4a66bfc023adfe73984cf74c6915df21",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
