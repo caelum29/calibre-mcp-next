@@ -17,7 +17,10 @@ describe("planBulkUpdate", () => {
   it("plans add and remove on the Books named by id, each id and tag once", () => {
     expect(
       planBulkUpdate({ ids: [12, 15, 12, 40], addTags: ["to-check", " to-check "], removeTags: ["unread"] }),
-    ).toEqual({ ok: true, value: { ids: [12, 15, 40], change: { addTags: ["to-check"], removeTags: ["unread"] } } });
+    ).toEqual({
+      ok: true,
+      value: { ids: [12, 15, 40], change: { renameTags: [], addTags: ["to-check"], removeTags: ["unread"] } },
+    });
   });
 
   it.each<[string, Parameters<typeof planBulkUpdate>[0], object]>([
@@ -48,7 +51,7 @@ describe("planBulkUpdate", () => {
   it("plans the change on the Books a query names, the query trimmed (#244)", () => {
     expect(planBulkUpdate({ query: '  tags:"=python"  ', addTags: ["to-check"] })).toEqual({
       ok: true,
-      value: { query: 'tags:"=python"', change: { addTags: ["to-check"], removeTags: [] } },
+      value: { query: 'tags:"=python"', change: { renameTags: [], addTags: ["to-check"], removeTags: [] } },
     });
   });
 
@@ -78,16 +81,16 @@ describe("describeBulkUpdateInvalid", () => {
 
 describe("canonicalChange", () => {
   it("is the same for the same tags in another order", () => {
-    expect(canonicalChange({ addTags: ["b", "a"], removeTags: ["y", "x"] })).toBe(
-      canonicalChange({ addTags: ["a", "b"], removeTags: ["x", "y"] }),
+    expect(canonicalChange({ renameTags: [], addTags: ["b", "a"], removeTags: ["y", "x"] })).toBe(
+      canonicalChange({ renameTags: [], addTags: ["a", "b"], removeTags: ["x", "y"] }),
     );
   });
 
   it("tells an added tag from a removed one, and one spelling from another", () => {
     const forms = [
-      canonicalChange({ addTags: ["a"], removeTags: [] }),
-      canonicalChange({ addTags: [], removeTags: ["a"] }),
-      canonicalChange({ addTags: ["A"], removeTags: [] }),
+      canonicalChange({ renameTags: [], addTags: ["a"], removeTags: [] }),
+      canonicalChange({ renameTags: [], addTags: [], removeTags: ["a"] }),
+      canonicalChange({ renameTags: [], addTags: ["A"], removeTags: [] }),
     ];
     expect(new Set(forms).size).toBe(3);
   });
@@ -120,7 +123,7 @@ describe("planBulkUpdate and describeBulkUpdateInvalid, after the mutation run",
     ],
     [
       { code: "invalid_input", reason: "no_change" },
-      "The call changes nothing. Pass the tags to add in add_tags or the tags to drop in remove_tags.",
+      "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags or the tags to rename in rename_tags.",
     ],
     [
       { code: "invalid_input", reason: "comma_in_tag", tags: ["a,b", "c,d"] },
@@ -128,7 +131,7 @@ describe("planBulkUpdate and describeBulkUpdateInvalid, after the mutation run",
     ],
     [
       { code: "invalid_input", reason: "tag_in_two_operations", tags: ["x", "y"] },
-      'These tags are in both add_tags and remove_tags: "x", "y".',
+      'These tags are named twice across add_tags, remove_tags and rename_tags: "x", "y".',
     ],
   ])("describes %o", (error, text) => {
     expect(describeBulkUpdateInvalid(error)).toContain(text);

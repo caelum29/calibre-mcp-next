@@ -15,7 +15,8 @@ import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 const NOW = Date.parse("2026-11-30T12:00:00Z");
 const signer = new FakeSigner();
 const books = [{ id: 12, lastModified: "2026-11-26T07:50:17+00:00" }];
-const digestOf = (addTags: string[]) => changeDigest(signer, canonicalChange({ addTags, removeTags: [] }));
+const digestOf = (addTags: string[]) =>
+  changeDigest(signer, canonicalChange({ renameTags: [], addTags, removeTags: [] }));
 
 const issued = (change: string) =>
   issueConfirmation(signer, { purpose: "update_books", libraryId: "test-library", ids: [12], books, change }, NOW);

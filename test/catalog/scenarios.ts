@@ -123,7 +123,7 @@ const tagConfirmation = issueConfirmation(
     libraryId: myBooks.id,
     ids: [42],
     books: [{ id: 42, lastModified: detailedBook.lastModified }],
-    change: changeDigest(new FakeSigner(), canonicalChange({ addTags: ["to-check"], removeTags: [] })),
+    change: changeDigest(new FakeSigner(), canonicalChange({ renameTags: [], addTags: ["to-check"], removeTags: [] })),
   },
   CLOCK_NOW,
 ).token;
@@ -140,7 +140,7 @@ const searchTagConfirmation = issueSearchConfirmation(
     query: BOOK_42_QUERY,
     found: 1,
     digest: selectionDigest(new FakeSigner(), [{ id: 42, lastModified: detailedBook.lastModified }]),
-    change: changeDigest(new FakeSigner(), canonicalChange({ addTags: ["to-check"], removeTags: [] })),
+    change: changeDigest(new FakeSigner(), canonicalChange({ renameTags: [], addTags: ["to-check"], removeTags: [] })),
   },
   CLOCK_NOW,
 ).token;

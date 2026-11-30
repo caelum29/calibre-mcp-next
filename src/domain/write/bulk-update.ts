@@ -5,6 +5,7 @@
 import { err, ok, type Result } from "../kernel/result.js";
 import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
 import { sameItemName } from "./field-values.js";
+import type { TagRename } from "./tag-ops.js";
 
 /** A Preview a human reads in one go, as calibre_remove_books (ADR-0035). */
 export const MAX_BOOK_IDS = 50;
@@ -17,6 +18,7 @@ export const PREVIEW_BOOKS = 20;
 
 /** The tag operations of one call, each tag once. */
 export interface TagOperations {
+  renameTags: TagRename[];
   addTags: string[];
   removeTags: string[];
 }
@@ -27,6 +29,7 @@ export interface BulkUpdateCall {
   query?: string | undefined;
   addTags?: readonly string[] | undefined;
   removeTags?: readonly string[] | undefined;
+  renameTags?: readonly TagRename[] | undefined;
 }
 
 /** The Books a call names: by id, each once, or by a Calibre search. */
@@ -43,7 +46,7 @@ export interface NoBookMatches {
 
 /** Why a call is refused before anything is read or written. */
 export type BulkUpdateInvalid =
-  | { code: "invalid_input"; reason: "selection_both" | "selection_none" | "no_change" }
+  | { code: "invalid_input"; reason: "selection_both" | "selection_none" | "no_change" | "empty_tag_in_rename" }
   | { code: "invalid_input"; reason: "too_many_books" | "too_many_matches"; count: number; max: number }
   | { code: "invalid_input"; reason: "tag_in_two_operations" | "comma_in_tag"; tags: string[] };
 
@@ -85,7 +88,12 @@ function changeOf(call: BulkUpdateCall): Result<TagOperations, BulkUpdateInvalid
   const both = addTags.filter((tag) => removeTags.some((other) => sameItemName(tag, other)));
   if (both.length > 0) return err({ code: "invalid_input", reason: "tag_in_two_operations", tags: both });
   if (addTags.length === 0 && removeTags.length === 0) return invalid("no_change");
-  return ok({ addTags, removeTags });
+  return ok({ renameTags: [], addTags, removeTags });
+}
+
+/** The renames that change only the case of a tag: Calibre applies them to every Book (#245). */
+export function caseOnlyRenames(_change: TagOperations): TagRename[] {
+  throw new Error("not implemented");
 }
 
 /** The plan of `call`, or why it is refused. */
@@ -114,6 +122,8 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
       return "The call changes nothing. Pass the tags to add in add_tags or the tags to drop in remove_tags.";
     case "comma_in_tag":
       return `Calibre splits a tag on commas, so these would become several tags: ${quoted(error.tags)}. Pass each tag as its own entry.`;
+    case "empty_tag_in_rename":
+      throw new Error("not implemented");
     case "tag_in_two_operations":
       return `These tags are in both add_tags and remove_tags: ${quoted(error.tags)}. Keep each tag in one of them.`;
   }

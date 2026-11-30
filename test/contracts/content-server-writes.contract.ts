@@ -5,10 +5,10 @@
 // refuses it (403) and the connection drops after the request. Each target enters those states its
 // own way: the fake through failNext, the adapter through the 403 recording and the replay drop.
 import { describe, expect, it } from "vitest";
-import type { ContentServerWrites } from "../../src/app/ports/content-server.js";
+import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { Result } from "../../src/domain/kernel/result.js";
-import { PROBE_EPUB } from "../fakes/record-targets.js";
+import { CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js";
 
 /** Calibre's reason in the 403 the read-only server sent (#31 recording). */
 export const REFUSAL_REASON = "Anonymous users are not allowed to make changes";
@@ -25,6 +25,8 @@ export const WRITE_METHODS = ["setFields", "addBook", "deleteBooks"] as const sa
 /** One target of the suite: its write port, and how it enters each failure state. */
 export interface WritesTarget {
   writes: ContentServerWrites;
+  /** The read port over the same Library, to see what a write did to another Book (#245). */
+  reads: Pick<ContentServer, "bookSummaries">;
   /** Calibre refuses the next write of `method` with HTTP 403 and {@link REFUSAL_REASON}. */
   refuseNext(method: WriteMethod): void;
   /** The next write of `method` reaches Calibre, and its connection drops before any answer. */
@@ -94,6 +96,16 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
       expect(await (await makeTarget()).writes.deleteBooks("test-library", [99])).toEqual({
         ok: true,
         value: undefined,
+      });
+    });
+
+    // #245 recording: Calibre keeps one tag per name in any case, so a change of case is a rename.
+    it("renames a tag on every Book when one Book's set-fields changes only its case", async () => {
+      const { writes, reads } = await makeTarget();
+      await writes.setFields("test-library", 10, { tags: CASE_ONLY_TAGS });
+      expect(await reads.bookSummaries("test-library", [5])).toMatchObject({
+        ok: true,
+        value: [{ id: 5, tags: ["Поэзия", "classic"] }],
       });
     });
 

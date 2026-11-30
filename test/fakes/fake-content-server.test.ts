@@ -195,6 +195,7 @@ function fakeTarget(): WritesTarget {
   const url = "http://localhost:8080";
   return {
     writes: fake,
+    reads: fake,
     refuseNext: (method) =>
       fake.failNext(method, { code: "write_access_denied", retryable: false, url, reason: REFUSAL_REASON }),
     dropNext: (method) =>

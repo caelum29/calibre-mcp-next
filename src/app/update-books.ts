@@ -52,6 +52,7 @@ import {
 } from "../domain/write/confirmation.js";
 import { matchesIntended, sameItemName } from "../domain/write/field-values.js";
 import type { NoBookFound } from "../domain/write/removal.js";
+import type { TagRename } from "../domain/write/tag-ops.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
@@ -76,6 +77,8 @@ export interface UpdateBooksRequest {
   library?: string | undefined;
   addTags?: readonly string[] | undefined;
   removeTags?: readonly string[] | undefined;
+  /** Tags to rename on the Books of the Selection, each `from` in any case (#245). */
+  renameTags?: readonly TagRename[] | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
   confirmation?: { token: string; accepted: boolean } | undefined;
 }

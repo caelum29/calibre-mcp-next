@@ -27,3 +27,17 @@ export function mergeTags(existing: readonly string[], add: readonly string[], r
   }
   return { tags, added, removed };
 }
+
+/** One rename of rename_tags: the tag `from`, in any case, becomes `to` (#245). */
+export interface TagRename {
+  from: string;
+  to: string;
+}
+
+/** A Book's tags after `renameTags`, then `removeTags`, then `addTags` (#245). */
+export function changeTags(
+  _existing: readonly string[],
+  _change: { renameTags: readonly TagRename[]; addTags: readonly string[]; removeTags: readonly string[] },
+): TagMerge {
+  throw new Error("not implemented");
+}

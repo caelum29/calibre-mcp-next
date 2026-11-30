@@ -52,7 +52,7 @@ async function replayTarget(): Promise<WritesTarget> {
     },
   });
   started.push(replay);
-  const { writes } = createContentServerPorts({
+  const { server, writes } = createContentServerPorts({
     serverUrl: replay.url,
     requestTimeoutMs: 1000,
     maxRetries: 0,
@@ -61,6 +61,7 @@ async function replayTarget(): Promise<WritesTarget> {
   });
   return {
     writes,
+    reads: server,
     refuseNext: (method) => planned.set(method, refusal),
     dropNext: (method) => planned.set(method, { drop: true }),
     sent: (method) => replay.requests.filter((r) => r.target.startsWith(ROUTE[method])).length,
