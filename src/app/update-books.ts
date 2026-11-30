@@ -196,15 +196,15 @@ async function librarySpellings(
   tags: readonly string[],
   known: readonly string[],
 ): Promise<Result<string[], ContentServerError>> {
-  const spelled = await Promise.all(
-    tags.map(async (tag): Promise<Result<string, ContentServerError>> => {
-      const local = known.find((k) => sameItemName(k, tag));
-      return local === undefined ? librarySpelling(scope, tag) : ok(local);
-    }),
-  );
-  const failed = spelled.find((r) => !r.ok);
-  if (failed && !failed.ok) return failed;
-  return ok(spelled.flatMap((r) => (r.ok ? [r.value] : [])));
+  const spelled: string[] = [];
+  // One tag at a time: a call adds a few tags, and the first failed search ends the Preview.
+  for (const tag of tags) {
+    const local = known.find((k) => sameItemName(k, tag));
+    const found = local === undefined ? await librarySpelling(scope, tag) : ok(local);
+    if (!found.ok) return found;
+    spelled.push(found.value);
+  }
+  return ok(spelled);
 }
 
 async function librarySpelling({ ports, libraryId }: Scope, tag: string): Promise<Result<string, ContentServerError>> {

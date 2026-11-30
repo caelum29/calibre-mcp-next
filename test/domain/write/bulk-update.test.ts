@@ -9,6 +9,7 @@ import {
   MAX_BOOK_IDS,
   planBulkUpdate,
 } from "../../../src/domain/write/bulk-update.js";
+import type { BulkUpdateInvalid } from "../../../src/domain/write/bulk-update.js";
 
 const ids = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
@@ -96,5 +97,38 @@ describe("exactTagQuery", () => {
       'tags:"=python"',
       String.raw`tags:"=a\"b\\c"`,
     ]);
+  });
+});
+
+// Added after the #243 mutation run: every refusal's text, and a blank query that names nothing.
+describe("planBulkUpdate and describeBulkUpdateInvalid, after the mutation run", () => {
+  it("takes a blank query beside book_ids as no query", () => {
+    expect(planBulkUpdate({ ids: [1], query: "  ", addTags: ["a"] }).ok).toBe(true);
+  });
+
+  it.each<[BulkUpdateInvalid, string]>([
+    [{ code: "invalid_input", reason: "selection_both" }, "The call names Books both by book_ids and by query."],
+    [
+      { code: "invalid_input", reason: "selection_none" },
+      "The call names no Books. Pass book_ids, as calibre_find_books gives them.",
+    ],
+    [
+      { code: "invalid_input", reason: "query_unsupported" },
+      "A query cannot name the Books yet. Find them with calibre_find_books",
+    ],
+    [
+      { code: "invalid_input", reason: "no_change" },
+      "The call changes nothing. Pass the tags to add in add_tags or the tags to drop in remove_tags.",
+    ],
+    [
+      { code: "invalid_input", reason: "comma_in_tag", tags: ["a,b", "c,d"] },
+      'so these would become several tags: "a,b", "c,d".',
+    ],
+    [
+      { code: "invalid_input", reason: "tag_in_two_operations", tags: ["x", "y"] },
+      'These tags are in both add_tags and remove_tags: "x", "y".',
+    ],
+  ])("describes %o", (error, text) => {
+    expect(describeBulkUpdateInvalid(error)).toContain(text);
   });
 });

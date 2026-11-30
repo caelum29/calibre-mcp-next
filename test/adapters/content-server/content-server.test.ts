@@ -319,6 +319,17 @@ describe("bookSummaries", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 
+  // Added after the #243 mutation run: each field is checked on its own, with last_modified present.
+  it.each([
+    '{"3": {"title": 1, "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00"}}',
+    '{"3": {"title": "A", "authors": ["B", 2], "last_modified": "2026-11-26T07:50:17+00:00"}}',
+    '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": ["x", 1]}}',
+  ])("calls a summary with one unreadable field bad_response: %s", async (body) => {
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+  });
+
   it("asks nothing for no ids", async () => {
     const server = await replay();
     expect(await createContentServer(settings(server.url)).bookSummaries("test-library", [])).toEqual({

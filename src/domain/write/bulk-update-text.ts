@@ -29,10 +29,10 @@ const named = (book: BulkBook): string =>
   `Book ${book.id}: ${book.title}${book.authors.length > 0 ? `, by ${book.authors.join(", ")}` : ""}`;
 
 /** The titles and authors of `books` inside the fence. */
-const fencedNames = (books: readonly BulkBook[], wrap: WrapMetadata): string[] =>
-  books.length === 0
-    ? []
-    : [`${UNTRUSTED_FENCE_LEGEND} Titles and authors as Calibre stores them:`, wrap(books.map(named).join("\n"))];
+const fencedNames = (books: readonly BulkBook[], wrap: WrapMetadata): string[] => [
+  `${UNTRUSTED_FENCE_LEGEND} Titles and authors as Calibre stores them:`,
+  wrap(books.map(named).join("\n")),
+];
 
 const unchangedLine = (unchanged: readonly number[]): string[] =>
   unchanged.length > 0 ? [`Unchanged, as the change would leave them: Books ${idList(unchanged)}.`] : [];
@@ -137,7 +137,7 @@ export function formatBulkUpdate(update: BulkUpdate, wrap: WrapMetadata): string
 /** Every Book already is as the change would leave it: no Confirmation was asked. */
 export function formatNothingToChange(nothing: NothingToChange): string {
   return [
-    `Nothing to change (nothing_to_change), so no confirmation is needed: Books ${idList(nothing.unchanged)} of Library ${nothing.libraryId} already have these tags.`,
+    `Nothing to change (nothing_to_change), so no confirmation is needed: Books ${idList(nothing.unchanged)} of Library ${nothing.libraryId} already are as the change would leave them.`,
     ...notFoundLine(nothing.libraryId, nothing.notFound),
   ].join("\n");
 }

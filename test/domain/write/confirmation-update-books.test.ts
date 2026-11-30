@@ -10,6 +10,7 @@ import {
   readConfirmation,
 } from "../../../src/domain/write/confirmation.js";
 import { FakeSigner } from "../../fakes/fake-signer.js";
+import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 
 const NOW = Date.parse("2026-11-30T12:00:00Z");
 const signer = new FakeSigner();
@@ -58,5 +59,28 @@ describe("a remove_books Confirmation", () => {
     );
     const read = readConfirmation(signer, token, { purpose: "remove_books", now: NOW });
     expect(read.ok && [read.value.change, confirmsCall(read.value, [12])]).toEqual([undefined, true]);
+  });
+});
+
+// Added after the #243 mutation run: a change that is no string reads as no Confirmation.
+describe("an update_books Confirmation whose change is not a string", () => {
+  it("is unreadable", () => {
+    const payload = toBase64Url(
+      JSON.stringify({
+        v: 1,
+        purpose: "update_books",
+        libraryId: "L",
+        ids: [12],
+        books: [],
+        change: 7,
+        expiresAt: NOW + 1,
+      }),
+    );
+    expect(
+      readConfirmation(signer, `${payload}.${signer.sign(payload)}`, { purpose: "update_books", now: NOW }),
+    ).toEqual({
+      ok: false,
+      error: { code: "confirmation_invalid", reason: "unreadable" },
+    });
   });
 });

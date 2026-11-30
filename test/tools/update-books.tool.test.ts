@@ -193,3 +193,71 @@ describe("calibre_update_books in tools/list", () => {
     expect((await off.client.listTools()).tools.map((t) => t.name)).not.toContain("calibre_update_books");
   });
 });
+
+// Added after the #243 mutation run: the facts the Server log gets for the form round and for a
+// refused call, the unchanged Books and joined authors of an applied change, and the failures only
+// this tool maps to text.
+describe("calibre_update_books: what each round reports", () => {
+  const PREFIX = "[calibre-mcp] ";
+  const toolCallMeta = z.object({
+    msg: z.literal("tool call"),
+    meta: z.object({ libraryId: z.string().optional(), bookIds: z.array(z.number()).optional() }),
+  });
+
+  async function loggedMetas(args: JsonObject) {
+    const lines: string[] = [];
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: shelf(),
+      settings: { ...fakeSettings, writeEnabled: true },
+      clientCapabilities: { elicitation: { form: {} } },
+      logWriter: (line) => void lines.push(line),
+    });
+    open.push(connected);
+    connected.client.setRequestHandler("elicitation/create", () => ({ action: "accept", content: { confirm: true } }));
+    await update(connected.client, args);
+    return lines.flatMap((line) => {
+      const parsed = toolCallMeta.safeParse(JSON.parse(line.slice(PREFIX.length)));
+      return parsed.success ? [parsed.data.meta] : [];
+    });
+  }
+
+  it("logs the Library and the changing Books of the form round, then every Book of the writes", async () => {
+    expect(await loggedMetas({ book_ids: [1, 2, 3], add_tags: ["to-check"] })).toEqual([
+      { libraryId: "test-library", bookIds: [1, 3] },
+      { libraryId: "test-library", bookIds: [1, 2, 3] },
+    ]);
+  });
+
+  it("logs no Book and no Library for a refused call that names none", async () => {
+    expect(await loggedMetas({ query: "tags:Python", add_tags: ["to-check"] })).toEqual([{}]);
+  });
+
+  it("lists the unchanged Books of an applied change, and each Book's authors joined", async () => {
+    const server = shelf();
+    const { client } = await connect(server, { answer: { action: "accept", content: { confirm: true } } });
+    const result = await update(client, { book_ids: [1, 2, 3], add_tags: ["to-check"] });
+    expect(result.structuredContent).toMatchObject({ unchanged: [2] });
+    const many = new FakeContentServer({
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [aBook({ id: 5, authors: ["Ann One", "Bob Two"], tags: [] })] },
+    });
+    const preview = await update((await connect(many)).client, { book_ids: [5], add_tags: ["x"] });
+    expect(JSON.stringify(preview.structuredContent)).toContain("Ann One, Bob Two");
+  });
+
+  it("answers a confirmation for another change with confirmation_invalid in its own words", async () => {
+    const { client } = await connect(shelf());
+    const preview = await update(client, { book_ids: [1], add_tags: ["a"] });
+    const { confirmation } = z.object({ confirmation: z.string() }).parse(preview.structuredContent);
+    const result = await update(client, { book_ids: [1], add_tags: ["b"], confirmation });
+    expect(textOf(result)).toMatch(/^\[confirmation_invalid\] The confirmation is for other book_ids, other add_tags/);
+  });
+
+  it("answers ids no Book has with book_not_found, and an unknown Library with library_not_found", async () => {
+    const { client } = await connect(shelf());
+    const missing = await update(client, { book_ids: [998, 999], add_tags: ["x"] });
+    const nowhere = await update(client, { book_ids: [1], add_tags: ["x"], library_id: "Nope" });
+    expect(textOf(missing)).toMatch(/^\[book_not_found\] .*998, 999/);
+    expect(textOf(nowhere)).toMatch(/^\[library_not_found\] .*test-library/);
+  });
+});
