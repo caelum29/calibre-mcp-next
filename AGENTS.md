@@ -71,9 +71,10 @@ Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDA
   first, as `test(<scope>): failing test for #<n>`. Changing its lines later needs a
   `## Frozen-test exception` section in the PR body (`pnpm frozen:check`, and CI)
   ([ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)).
-- **Mutation testing:** before a PR, run `pnpm mutate` and read the surviving mutants: add a test
-  that kills one, or say why it is equivalent. Report only during the Read Slice, not a CI step
-  ([ADR-0018](docs/adr/0018-quality-gates-beyond-coverage.md)).
+- **Mutation testing:** before a PR, run `pnpm mutate` and read the surviving mutants. A real
+  survivor gets a test that kills it; an equivalent one goes in the PR with a one-line reason. Never
+  change `src/` or `scripts/lib/` only to kill a mutant. A signal, never a CI step or a merge gate
+  ([ADR-0036](docs/adr/0036-mutation-testing-is-a-signal-never-a-gate.md)).
 - Lint limits (complexity, max-lines, max-params, max-depth) are errors. Split the code; don't
   raise the limit. The architecture test adds two more: every `src/` file starts with a `//` or
   `/** */` header comment, and every exported class has a `/** */` JSDoc block above it (and its

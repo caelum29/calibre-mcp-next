@@ -1,0 +1,26 @@
+Раунд 2 прийнято. «q8 ok» я прочитав як **Q8'**: записи не повторюються взагалі, бо Q8' замінив Q8. Q11 тому стає однією спробою (10 s для fields і delete, 120 s для `add-book`). Якщо ти мав на увазі старий Q8 з retry для повторюваних routes, скажи.
+
+**Design tree порожнє.** Кожна гілка карток 1 і 2 вирішена. Відкритими лишаються лише відповіді probe у #31 (live probe write routes): GUI conflict, реальний ліміт тіла та форми відповідей. Вони виправлять hand-made тіла, але не дизайн.
+
+**Docs уже на локальній гілці** `claude/project-thread-jkwy24` від `origin/main`. Не закомічено і не запушено. Формат (oxfmt) і `test/adr-index.test.ts` зелені.
+
+1. **GLOSSARY.md**, новий термін під Committed write:
+> **Unconfirmed write**: A write sent to the Content Server whose outcome this server does not know, because no answer came back or the answer was a server error. It is reported as neither a **Committed write** nor a failure, and the model checks the Library before it tries again.
+> _Avoid_: failed write (when no answer came)
+
+2. **ADR-0025** «Content Server writes have their own port over one transport, and are sent once». Розділи:
+- **Two ports over one transport**: write port з token у `WRITE_PORTS`; межа за тим, чи змінює виклик Library, а не за GET/POST; transport private для `adapters/content-server/`, один на процес, спільний login; digest хешує власний method запиту.
+- **A write is sent once**: без retry і без cancel. Три результати: Committed write; failure (`unreachable`, `write_access_denied` з причиною Calibre, `login_refused` для ban, `upload_too_large`); Unconfirmed write (`write_unconfirmed`, включно з 5xx). Timeouts 10 s і 120 s, env var лише з #158 (великі Format files через повільний канал).
+- **Tests record writes by method and body**: ключ method + target + хеш body; JSON body зберігається, файл лише хешем; replay stateless; fake зі станом і `failNext`; recorder сам піднімає `calibre-server` на копії `<tmp>/<random>/test-library`.
+- **Order of work**: Write 0 блокує #31; #31 записує; #32 (calibre_update_book) оголошує перший write method.
+- **Considered options**: один port з перевіркою за методом; transport як port; retry повторюваних (відхилив ти, з трьома причинами); послідовні recordings; усе в #31.
+
+3. **Рядки «Amended by ADR-0025»** в ADR-0015 (ключ recording і копія Test library) і в ADR-0024 (refused `/cdb/cmd` read повертає `write_access_denied`), плюс рядок 0025 в `docs/adr/README.md`.
+
+Повний текст ADR лежить на Маку: `docs/adr/0025-content-server-writes-own-port-sent-once.md` у worktree `interesting-hertz-dd9e20`. Відкрий у WebStorm або скажи, і я вставлю його сюди повністю.
+
+**Скажи «так»**, і я закомічу як `docs(adr): ADR-0025 Content Server writes, own port, sent once`, запушу і відкрию **draft PR** у calibre-mcp-next. Тікет на GitHub не подаю.
+
+**Наступний skill:** `/to-tickets` на ADR-0025. Це slash-only, тож запусти його в новому треді: `/to-tickets Write 0 з ADR-0025, blocking #31`. Він складе текст тікета Write 0 (afk, slice:write, blocking #31), а подасть його лише після твого «так» на точний текст.
+
+Порядок: **Write 0** → #31 (probe і запис write fixtures, hitl на Маку) → #118 (`describeSharedError`) і картка 3 (Library resolution) → #32 (+ картка 4, wiring) → #33 → #34 (+ картки 6, 7) → #35 (+ картка 5, partial success).

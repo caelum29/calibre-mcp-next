@@ -49,6 +49,10 @@
       {
         "matcher": "Bash",
         "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/guard-git.mjs\"" }]
+      },
+      {
+        "matcher": "mcp__claude-code-remote__send_message",
+        "hooks": [{ "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/report-language.mjs\"" }]
       }
     ],
     "PostToolUse": [

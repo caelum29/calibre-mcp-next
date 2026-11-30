@@ -1,0 +1,24 @@
+## #247 (retro-12 tooling) зроблено, draft PR: https://github.com/caelum29/calibre-mcp-next/pull/248
+
+**CI:** коли я дивився востаннє, 2 checks пройшли, 3 ще йшли, жоден не впав. Локально `pnpm check` зелений: 2905 тестів пройшли, 24 skipped. `pnpm frozen:check` теж OK: 410 RED-рядків на місці.
+
+**Що змінилось:**
+1. В `AGENTS.md` тепер написано, що `pnpm mutate` іде 1–4 хв, тільки у foreground (`timeout: 600000`).
+2. Stryker пише тихіший лог (`reportTests/reportMutants: false`). Лог прогону тепер 30–80 рядків, а було 870–3546. Survivors так само видно в кінці.
+3. Pre-commit hook відмовляє коміт, який міняє RED-рядок у staged файлах. Повідомлення називає файл, рядок, RED commit, а для import дає підказку про другий import-рядок. Шлях обходу для справжнього exception: `CALIBRE_MCP_FROZEN_EXCEPTION=<file>`. `--no-verify` як і раніше заблоковано.
+4. Новий тест: прийнятий ADR з номером ≥ 0036 має містити "Decided with Artem" або "Asked for in #N". В ADR-0034 додав рядок "Decided with Artem on 2026-11-30".
+5. `checkPrBody` вимагає секцію `## Deviations` у PR body, який закриває issue. Секцію також додав у PR template і в `AGENTS.md`.
+6. Кожен пункт списку зі словом "deferred" (на будь-якій глибині вкладення) мусить мати `#N`. Body PR #231 (calibre_add_books) тепер падає саме на "Deferred to the tickets…".
+
+**Mutate:** 4 survivors, усі еквівалентні. Пояснення кожного є в PR (дефолтні значення `against`/`excepted` і два `[]`, які нічого не змінюють).
+
+**Deviations на твоє рішення перед merge** (повний список у PR):
+- старі тести `pr-body-check`, які очікують fail, теж отримали `## Deviations` + `none`; бриф згадував тільки ті, що проходять;
+- коли git падає з будь-якої іншої причини, ніж відсутній `origin/main`, hook пропускає коміт з нотаткою (fail-open), а CI все одно перевіряє;
+- правило "deferred" діє для будь-якого closing body, навіть без `## ` секцій.
+
+**Left undone:** none.
+
+Body самого PR #248 спочатку не пройшов нове правило "deferred": слово стояло в описах Deviations. Я переписав ці пункти, щоб кожен посилався на #247.
+
+**Далі:** коли CI стане зеленим і ти погодиш Deviations, напиши тут, і я змерджу. Потім `/implement` наступного тікета в новому треді, а після 3–4 тікетів `/retro`. #170 (fail code change без RED commit) тепер можна брати: #247 вже не чіпає frozen-check паралельно.
