@@ -49,9 +49,9 @@ because every Read Book tool already did. Applied to the existing tools by
   `total_chars`). It matches the `calibre_` tool names and the MCP servers models meet most.
 - **One canonical name per concept.** A parameter naming a Book is `book_id` (`book_ids` for
   several), a Library is `library_id`. `library_id` accepts a Library ID or a display name
-  ([ADR-0026](0026-writes-name-their-library-when-more-than-one-is-served.md)). Inside a Book or
-  Library record of a result its own id stays `id` (`books[].id`); a top-level field naming the
-  Book or Library the result is about is `book_id` / `library_id`.
+  ([ADR-0026](0026-writes-name-their-library-when-more-than-one-is-served.md)). A result uses
+  the same names at any depth (`books[].book_id`, `libraries[].library_id`), so the model passes
+  on the name it received; a bare `id` appears nowhere on the wire.
 - **Data keeps its spelling.** Identifier types (`isbn`), custom-column keys and Calibre field
   names given as values are data, not names.
 - **Code inside is camelCase.** Domain, app and adapter types never carry a wire name; each tool
