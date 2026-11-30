@@ -35,7 +35,7 @@ const saltBook = (b: Book): Book => ({
   authors: b.authors.map(salt),
   comments: salt(b.comments ?? ""),
 });
-const saltSummary = (b: BookSummary): BookSummary => ({ ...b, title: salt(b.title), authors: b.authors.map(salt) });
+const saltSummary = <T extends BookSummary>(b: T): T => ({ ...b, title: salt(b.title), authors: b.authors.map(salt) });
 
 /** The scenario's server, with a title sentinel in every Book's metadata and a text sentinel in every snippet. */
 function salted(server: ContentServer): ContentServer {

@@ -1,6 +1,6 @@
 // Ports of the Content Server adapter (src/adapters/content-server/), bound in CalibreCoreModule.
 // Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
-import type { Book, BookSummary } from "../../domain/book/book.js";
+import type { Book, BookVersion } from "../../domain/book/book.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
@@ -43,8 +43,11 @@ export interface ContentServer {
    * matches every Book.
    */
   search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>>;
-  /** Title and authors of the Books with these ids, in the order given; an id no Book has is left out. */
-  bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummary[], ContentServerError>>;
+  /**
+   * Title, authors and last_modified of the Books with these ids, in the order given; an id no Book
+   * has is left out.
+   */
+  bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookVersion[], ContentServerError>>;
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
   /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
@@ -91,6 +94,12 @@ export interface ContentServerWrites {
     file: UploadFile,
     allowDuplicate: boolean,
   ): Promise<Result<UploadAnswer, ContentServerError>>;
+  /**
+   * Move Books to Calibre's trash (`/cdb/delete-books`), every id in one request. Calibre answers
+   * the same for an id no Book has, so a caller that must know establishes existence first. A 500
+   * is `write_unconfirmed`: Calibre can fail moving a file to the trash after the delete (ADR-0025).
+   */
+  deleteBooks(libraryId: string, ids: readonly number[]): Promise<Result<void, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServerWrites}. */

@@ -29,7 +29,8 @@ needs one set of fakes from `test/fakes/` and nothing else, which is what
 - `CalibreCoreModule` provides the Content Server port, `RuntimeInfo` and the other ports every Slice
   uses, and exports **only their DI tokens**, never a use-case or a tool.
 - `ReadModule` holds the Read tools and their use-cases.
-- `WriteModule` holds the Write tools, including the Confirmation and its HMAC signing. It is
+- `WriteModule` holds the Write tools and their Confirmation; the HMAC signing it uses is the
+  `Signer` port, which `CalibreCoreModule` binds (`src/adapters/runtime/hmac-signer.ts`). It is
   registered in `AppModule` only when writes are enabled, so with the Write gate off the tools do not
   exist ([ADR-0009](0009-write-tools-absent-when-the-gate-is-off.md)) and no write code is even
   constructed.

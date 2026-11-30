@@ -7,12 +7,16 @@ import { z } from "zod";
 import { GET_STATUS, type GetStatus } from "../app/status.js";
 import type { ServerSnapshot } from "../domain/diagnosis/recent-errors.js";
 import { formatStatus, type StatusReport } from "../domain/diagnosis/status.js";
+import { clientCapabilitiesOf } from "./kit/elicitation.js";
 import { toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const fullTextSearch = z.enum(["enabled", "disabled", "unknown"]);
 
-const statusOutput = z.object({
+// Loose at the top: client_capabilities (string[] or "unknown") and confirmation_path ("elicitation" or
+// "in_band", ADR-0003 point 4) ride undeclared to stay inside the ADR-0010 schema budget; StatusWire
+// types them, and the text carries both.
+const declaredStatus = z.object({
   server: z.object({ name: z.string(), version: z.string() }),
   protocol_era: z.enum(["modern", "legacy"]),
   content_server: z.object({
@@ -36,6 +40,8 @@ const statusOutput = z.object({
   server_log: z.looseObject({}),
 });
 
+const statusOutput = declaredStatus.loose();
+
 /** The Server log's snapshot under its wire names: lint cannot see inside the open server_log. */
 type ServerLogWire = {
   pid: number;
@@ -52,7 +58,11 @@ type ServerLogWire = {
   }[];
 };
 
-type StatusWire = Omit<z.infer<typeof statusOutput>, "server_log"> & { server_log: ServerLogWire };
+type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log"> & {
+  server_log: ServerLogWire;
+  client_capabilities: string[] | "unknown";
+  confirmation_path: "elicitation" | "in_band";
+};
 
 function serverLogWire(log: ServerSnapshot): ServerLogWire {
   const { retries, gaveUps, lastAt } = log.contentServerRetries;
@@ -96,6 +106,8 @@ function wireOf(report: StatusReport): StatusWire {
           })),
     login: report.login,
     write_gate: report.writeGate,
+    client_capabilities: report.clientCapabilities,
+    confirmation_path: report.confirmationPath,
     warnings: report.warnings,
     server_log: serverLogWire(report.serverLog),
   };
@@ -113,7 +125,8 @@ export class StatusTool {
     description:
       "Check the connection to Calibre. Reports whether the Content Server is reachable, the Calibre " +
       "version, each Library with its Library ID and whether full-text search is enabled, the login " +
-      "in use, whether write tools are enabled, the MCP protocol era of this connection, and this " +
+      "in use, whether write tools are enabled, the MCP protocol era of this connection, the capabilities " +
+      "its client declared and so whether destructive writes ask the user through elicitation, and this " +
       "server's Recent errors: the Server faults it has seen since it started, grouped by tool, error " +
       "code and Library with a count and first and last time, plus its Content Server retries and " +
       "today's log file for a human to open. When " +
@@ -125,7 +138,7 @@ export class StatusTool {
     _meta: { "anthropic/alwaysLoad": true },
   })
   async status(_input: unknown, ctx: McpContext): Promise<ToolResult> {
-    const report = await this.run({ era: ctx.era });
+    const report = await this.run({ era: ctx.era, clientCapabilities: clientCapabilitiesOf(ctx) });
     return toolOk(formatStatus(report), wireOf(report));
   }
 }

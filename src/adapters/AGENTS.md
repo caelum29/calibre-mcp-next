@@ -15,7 +15,8 @@ tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
 - **Persistent state goes through ports:** `DataDir` (platform data dir named `calibre-mcp-next`
   until 1.0, override `CALIBRE_MCP_DATA_DIR`), `TextCache` (key: Library ID, book id, Format,
   `last_modified`; about 500 MB size LRU; an in-memory fake with the same contract) and, from the
-  Write Slice on, `Signer` (HMAC key from `CALIBRE_MCP_SECRET`, else generated into the data directory
-  with mode `0600`; not built yet).
+  Write Slice on, `Signer` (`runtime/hmac-signer.ts`: HMAC-SHA256, key from `CALIBRE_MCP_SECRET`, else
+  `signer.key` generated into the data directory with mode `0600` on first use and shared by every
+  process on it; bound in `CalibreCoreModule`, used by the Write Slice's Confirmation).
   Widget handles are stateless and signed
   ([ADR-0019](../../docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)).
