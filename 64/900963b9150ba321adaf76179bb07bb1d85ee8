@@ -1,0 +1,19 @@
+scripts/mutate.mjs
+  s_59973fdc2c3086::t_aea93d202a4fe3 57,82,86-89,91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "64900963b9150ba321adaf76179bb07bb1d85ee8",
+  "prompts": {},
+  "sessions": {
+    "s_59973fdc2c3086": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bed7cbb8-1832-48a3-a73e-c443ca104c3c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
