@@ -14,6 +14,7 @@ import {
   type IsbnEvalPorts,
 } from "../../scripts/lib/isbn-eval.mjs";
 import { aBook } from "../fakes/builders.js";
+import { aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 
@@ -39,7 +40,11 @@ function libraryOf(books: { title: string; isbn?: string; text: string; format?:
       new TextEncoder().encode(books[i]?.text ?? ""),
     ]),
   );
-  return new FakeContentServer({ books: { [LIBRARY]: built }, files });
+  return new FakeContentServer({
+    info: { libraries: [aLibrary({ id: LIBRARY })] },
+    books: { [LIBRARY]: built },
+    files,
+  });
 }
 
 const ONE_PER_BUCKET = [
