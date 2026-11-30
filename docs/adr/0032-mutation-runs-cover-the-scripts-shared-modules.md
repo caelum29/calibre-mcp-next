@@ -14,8 +14,9 @@ unchanged: `pnpm mutate` reports and never gates.
 
 With no `--mutate`, `pnpm mutate` mutates the changed lines of two scopes: `src/**/*.ts` and
 `scripts/lib/**/*.mjs`, committed, uncommitted and untracked, with ADR-0030's rules for moved files
-and Timeout re-runs. `stryker.config.json` lists both globs in `mutate`. The scope is one predicate
-in `scripts/lib/changed-lines.mjs` (`branchLines`), tested without git.
+and Timeout re-runs. `stryker.config.json` lists both globs in `mutate`. The scope is one list in
+`scripts/lib/changed-lines.mjs`, which `branchLines` filters by; its tests run without git and
+hold the list to the `stryker.config.json` globs.
 
 Still out: the `scripts/*.mjs` entry points and test files. An entry point drives git and child
 processes around its `scripts/lib/` module, and the tests that reach it (`*-cli.test.ts`) spawn it

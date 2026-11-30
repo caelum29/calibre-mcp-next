@@ -194,12 +194,15 @@ describe("checkPrBody: Left undone (#228)", () => {
 });
 
 describe("checkPrBody: Left undone in a body from GitHub's web form", () => {
-  it.each([
-    ["## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\nnone\r\n", []],
-    ["## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\n- the GUI check\r\n", ["the GUI check"]],
-  ])("reads CRLF line ends: %j", (body, bullets) => {
-    const problems = bullets.map((bullet) => bulletWithoutIssue(bullet, "#5"));
-    expect(checkPrBody(body)).toEqual(problems.length === 0 ? { ok: true } : { ok: false, problems });
+  it("passes `none` between CRLF line ends", () => {
+    expect(checkPrBody("## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\nnone\r\n")).toEqual({ ok: true });
+  });
+
+  it("quotes a bullet without its CRLF line end", () => {
+    expect(checkPrBody("## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\n- the GUI check\r\n")).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("the GUI check", "#5")],
+    });
   });
 
   it("fails a closing reference that a later sentence negates, and does not ask it for the section", () => {
@@ -207,5 +210,58 @@ describe("checkPrBody: Left undone in a body from GitHub's web form", () => {
       ok: false,
       problems: [fix("#5")],
     });
+  });
+});
+
+const closing = (section: string) => `## Summary\n\nCloses #5.\n\n## Left undone\n\n${section}`;
+
+describe("checkPrBody: Left undone edge cases (#228 mutants)", () => {
+  it.each(["<!-- the template's comment -->\nnone", "none <!-- nothing left -->", "none \n \n", "  none"])(
+    "passes `none` beside a comment, blank lines or spaces: %j",
+    (section) => {
+      expect(checkPrBody(closing(section))).toEqual({ ok: true });
+    },
+  );
+
+  it("quotes a bullet without its trailing spaces", () => {
+    expect(checkPrBody(closing("- the GUI check   \n"))).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("the GUI check", "#5")],
+    });
+  });
+
+  it("does not ask for the section when a negated reference is closed again later", () => {
+    expect(checkPrBody("## Summary\n\nWon't close #5. Closes #5.")).toEqual({ ok: false, problems: [fix("#5")] });
+  });
+
+  it("names a reference closed twice once, as first written", () => {
+    expect(checkPrBody("## Summary\n\nCloses Owner/Repo#4, closes owner/repo#4.")).toEqual({
+      ok: false,
+      problems: [missingSection("Owner/Repo#4")],
+    });
+  });
+
+  it("names a reference negated twice as first written", () => {
+    expect(checkPrBody("Doesn't close Owner/Repo#4. Won't close owner/repo#4.")).toEqual({
+      ok: false,
+      problems: [fix("Owner/Repo#4")],
+    });
+  });
+});
+
+describe("checkPrBody: Left undone beside fenced blocks (#228 review)", () => {
+  it("reads no heading inside a fenced block", () => {
+    const body = "## Summary\n\nCloses #5.\n\n```diff\n+## Left undone\n+none\n```\n";
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [missingSection("#5")] });
+  });
+
+  it("does not end the section at a heading quoted in a fenced block", () => {
+    const body =
+      "## Summary\n\nCloses #5.\n\n## Left undone\n\n- a #6\n\n~~~md\n## Test plan\n~~~\n\n- the GUI check\n";
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [bulletWithoutIssue("the GUI check", "#5")] });
+  });
+
+  it("does not take a body whose only `## ` line is fenced as written with sections", () => {
+    expect(checkPrBody("Closes #5.\n\n```md\n## Summary\n```\n")).toEqual({ ok: true });
   });
 });

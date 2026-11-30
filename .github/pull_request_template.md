@@ -12,4 +12,4 @@
 
 ## Left undone
 
-<!-- `none`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). Required when the body closes an issue; the PR title check fails it otherwise. -->
+<!-- `none`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). Required when a body written with `## ` sections closes an issue; the PR title check fails it otherwise. -->

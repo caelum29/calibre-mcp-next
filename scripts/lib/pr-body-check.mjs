@@ -29,6 +29,8 @@ function negatedAt(body, index) {
 const SECTION = /^## /m;
 const LEFT_UNDONE = /^##[ \t]+left undone[ \t]*$/im;
 const COMMENT = /<!--[\s\S]*?-->/g;
+// a fenced block may quote a heading, as a diff of the PR template does
+const FENCE = /^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm;
 const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // a top-level list item: unindented `-`, `*`, `+` or `1.`; indented lines belong to the item above
 const ITEM = /^(?:[-*+]|\d+[.)])[ \t]+(.*)$/;
@@ -58,7 +60,7 @@ function listItems(lines) {
 /** What a closing body lacks under `## Left undone`: the section, or an issue on each bullet. */
 function leftUndoneProblems(body, closed) {
   // a body typed into GitHub's web form ends its lines with CRLF
-  const text = body.replaceAll("\r\n", "\n");
+  const text = body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
   if (closed.length === 0 || !SECTION.test(text)) return [];
   const refs = closed.join(", ");
   const lines = leftUndoneLines(text);

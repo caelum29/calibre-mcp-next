@@ -1,7 +1,6 @@
 // `pnpm mutate`: mutation testing of the src/ and scripts/lib/ lines this branch changes against main
-// (ADR-0018, ADR-0032).
-// Report only: the exit code is 0 whatever the score. It ends with the surviving mutants on the
-// changed lines, the ones to kill or explain. A moved file counts only its edited lines (retro 6).
+// (ADR-0018, ADR-0032). Report only: the exit code is 0 whatever the score. It ends with the surviving
+// mutants on the changed lines, the ones to kill or explain. A moved file counts only its edited lines.
 // `pnpm mutate --mutate <files>` mutates other files and ends with the same section; further
 // arguments go to `stryker run`. Runs are fresh; a Timeout mutant is re-run with a long timeout.
 // On a loaded machine both runs get a longer test and dry-run timeout (#212).
