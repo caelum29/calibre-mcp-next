@@ -55,6 +55,8 @@ _Avoid_: tag browser (Calibre's GUI panel that shows them)
 
 **Category item**:
 One value of a Category (the tag `Python`, the author `Tolkien`) with the number of Books that carry it.
+Calibre keeps one item per name regardless of case, so a different case set on one Book renames the
+item on every Book that carries it.
 
 ### Library filtering
 
@@ -196,6 +198,12 @@ reported as neither a **Committed write** nor a failure, and the model checks th
 tries again. An added file is checked by no read: a search cannot tell its new Book from a copy added
 earlier, so an add with no answer is always reported as an Unconfirmed write for that file (#33).
 _Avoid_: failed write (when no answer came)
+
+**Selection**:
+The Books one bulk Write call changes, named by Book ids or by a Calibre search. A search is run
+when the Preview is made, and the Confirmation covers exactly the Books it found then: if the search
+finds a different set of Books by the time of the Confirmation, nothing is changed.
+_Avoid_: matched books, targets, book set
 
 **Add root**:
 A folder `calibre_add_books` may read files from (`CALIBRE_MCP_ADD_ROOTS`). A path counts as inside one

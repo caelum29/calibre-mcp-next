@@ -47,3 +47,4 @@ names in an ADR are pointers, not the decision: fix them in place when the code 
 | [0031](0031-mutation-runs-skip-static-mutants.md)                                    | Mutation runs skip static mutants                                                       | accepted |
 | [0032](0032-mutation-runs-cover-the-scripts-shared-modules.md)                       | Mutation runs cover the scripts' shared modules                                         | accepted |
 | [0033](0033-this-server-writes-an-isbn-as-isbn-13.md)                                | This server writes an ISBN as ISBN-13                                                   | accepted |
+| [0035](0035-bulk-updates-write-each-book-and-tags-keep-the-library-spelling.md)      | Bulk updates write each Book, and an added tag keeps the Library's spelling             | accepted |
