@@ -1,6 +1,7 @@
 // Domain seam: the ISBN terms of a Calibre search expression rewritten to match both forms (#237).
 import { describe, expect, it } from "vitest";
 import { expandIsbns } from "../../../src/domain/book/isbn-search.js";
+import { sendsBothForms } from "../../../src/domain/book/isbn-search.js";
 
 // 0321127420 and 9780321127426 are the same ISBN (ADR-0033); 9791090636071 has no ISBN-10.
 const BOTH = "(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)";
@@ -73,5 +74,32 @@ describe("expandIsbns", () => {
   it("expands an ISBN term after a quoted string with an escaped quote, not inside it", () => {
     const quoted = String.raw`title:"a \"isbn:0321127420\" b"`;
     expect(expandIsbns(`${quoted} or isbn:0321127420`)).toEqual(expanded(`${quoted} or ${BOTH}`));
+  });
+});
+
+// #172's reading of Calibre's escapes: Calibre replaces \\, \", \( and \) before it splits the query.
+describe("expandIsbns with Calibre's escapes", () => {
+  it("expands an ISBN term after a quoted value ending in an escaped backslash, which closes it", () => {
+    const quoted = String.raw`title:"a\\"`;
+    expect(expandIsbns(`${quoted} or isbn:0321127420`)).toEqual(expanded(`${quoted} or ${BOTH}`));
+  });
+
+  it("leaves an isbn: behind an escaped parenthesis, which keeps it inside the word before", () => {
+    const query = String.raw`title:a\(isbn:0321127420`;
+    expect(expandIsbns(query)).toEqual(unchanged(query));
+  });
+});
+
+describe("sendsBothForms", () => {
+  it.each([
+    ["a bare ISBN-10", "0321127420", true],
+    ["an isbn: term with a 978 ISBN-13", "isbn:9780321127426", true],
+    ["a bare 979 ISBN-13", "9791090636071", false],
+    ["an isbn: term with a 979 ISBN-13", "isbn:979-10-90636-07-1", false],
+    ["a 979 and a 978 ISBN together", "isbn:9791090636071 or isbn:0321127420", true],
+    ["no ISBN term", "tags:go", false],
+    ["an ISBN failing its checksum", "isbn:0321127421", false],
+  ])("says %s is %s", (_, query, expected) => {
+    expect(sendsBothForms(query)).toBe(expected);
   });
 });

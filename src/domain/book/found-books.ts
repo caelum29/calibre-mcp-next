@@ -2,6 +2,7 @@
 // app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
 import type { BookSummary } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
+import { sendsBothForms } from "./isbn-search.js";
 
 export type FoundBooks = {
   libraryId: string;
@@ -68,10 +69,16 @@ function searchPhrase(found: FoundBooks): string {
   return `${matching} in Library ${found.libraryId}`;
 }
 
-/** The line naming the expression sent to Calibre, when the ISBNs in the query were expanded (#237). */
+/**
+ * The line naming the expression sent to Calibre, when the ISBNs in the query were expanded (#237).
+ * It says "both forms" only when one was sent: a `979` ISBN-13 has no ISBN-10.
+ */
 function sentLine(found: FoundBooks): string[] {
   if (found.sentQuery === null) return [];
-  return [`Sent to Calibre as ${oneLine(found.sentQuery)}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).`];
+  const sent = `Sent to Calibre as ${oneLine(found.sentQuery)}`;
+  return [
+    sendsBothForms(found.query) ? `${sent}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).` : `${sent}.`,
+  ];
 }
 
 /**
