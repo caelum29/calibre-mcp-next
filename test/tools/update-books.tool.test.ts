@@ -1,0 +1,195 @@
+// Tool seam (#243): calibre_update_books through the in-memory MCP client over a FakeContentServer.
+// A client that declares form elicitation gets the Preview as a form, and each Book is written only
+// on the human's yes (ADR-0003); any other connection gets the in-band Preview and confirms with its
+// confirmation token (ADR-0034). book_ids and query together are refused before anything is read
+// (old #214). Every outcome and retry_ids are in the text too (ADR-0010).
+import type { ElicitRequest, ElicitResult } from "@modelcontextprotocol/client";
+import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import type { JsonObject } from "../../src/domain/kernel/json.js";
+import { parityGaps } from "../catalog/channel-parity.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { connectStdio, fakeSettings, type Connected, type Mode } from "../helpers.js";
+
+const open: Connected[] = [];
+afterEach(async () => {
+  await Promise.all(open.splice(0).map((c) => c.close()));
+});
+
+const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
+const link = (id: number) => `${fakeSettings.serverUrl}/#book_id=${id}&library_id=test-library&panel=book_details`;
+
+/** Books 1 [Python], 2 [Python, to-check], 3 [] (ticket example 1). */
+function shelf(): FakeContentServer {
+  return new FakeContentServer({
+    info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+    books: {
+      [testLibrary.id]: [
+        aBook({ id: 1, title: "Fluent Python", authors: ["Luciano Ramalho"], tags: ["Python"] }),
+        aBook({ id: 2, title: "Effective Python", authors: ["Brett Slatkin"], tags: ["Python", "to-check"] }),
+        aBook({ id: 3, title: "Clean Architecture", authors: ["Robert C. Martin"], tags: [] }),
+      ],
+    },
+  });
+}
+
+interface Connection {
+  mode?: Mode;
+  /** The human's answer to each form; undefined = the client declares no elicitation. */
+  answer?: ElicitResult;
+}
+
+/** A Write-gate-on connection; the forms the human saw are collected in `asked`. */
+async function connect(server: FakeContentServer, { mode = { pin: "2026-07-28" }, answer }: Connection = {}) {
+  const connected = await connectStdio(mode, [], {
+    server,
+    settings: { ...fakeSettings, writeEnabled: true },
+    ...(answer && { clientCapabilities: { elicitation: { form: {} } } }),
+  });
+  open.push(connected);
+  const asked: ElicitRequest["params"][] = [];
+  if (answer) {
+    connected.client.setRequestHandler("elicitation/create", (request) => {
+      asked.push(request.params);
+      return answer;
+    });
+  }
+  return { client: connected.client, asked };
+}
+
+function textOf(result: { content: { type: string; text?: string }[] }): string {
+  return result.content.map((c) => (c.type === "text" ? (c.text ?? "") : "")).join("\n");
+}
+
+const update = (client: Connected["client"], args: JsonObject) =>
+  client.callTool({ name: "calibre_update_books", arguments: { library_id: "test-library", ...args } });
+
+const tagsOf = async (server: FakeContentServer, id: number) => {
+  const found = await server.book("test-library", id);
+  return found.ok ? found.value?.tags : found;
+};
+
+describe("calibre_update_books with elicitation", () => {
+  it("asks the human with a form of the changing Books, and writes Books 1 and 3 on their yes", async () => {
+    const server = shelf();
+    const { client, asked } = await connect(server, { answer: { action: "accept", content: { confirm: true } } });
+    const result = await update(client, { book_ids: [1, 2, 3], add_tags: ["to-check"] });
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.message).toContain("Fluent Python");
+    expect(asked[0]?.message).toContain("Clean Architecture");
+    expect(asked[0]?.message).toContain(link(3));
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({
+      outcome: "updated",
+      library_id: "test-library",
+      book_ids: [1, 2, 3],
+      books: [
+        { book_id: 1, outcome: "applied", link: link(1), tags_after: ["Python", "to-check"] },
+        { book_id: 2, outcome: "unchanged" },
+        { book_id: 3, outcome: "applied", tags_before: [], tags_after: ["to-check"] },
+      ],
+      retry_ids: [],
+    });
+    expect(parityGaps(result.structuredContent ?? {}, textOf(result))).toEqual([]);
+    expect(server.writes.map((w) => w.bookId)).toEqual([1, 3]);
+    expect([await tagsOf(server, 1), await tagsOf(server, 3)]).toEqual([["Python", "to-check"], ["to-check"]]);
+  });
+
+  it("writes nothing when the human declines", async () => {
+    const server = shelf();
+    const { client } = await connect(server, { answer: { action: "decline" } });
+    const result = await update(client, { book_ids: [1, 3], remove_tags: ["python"] });
+    expect(result.structuredContent).toMatchObject({ outcome: "declined", book_ids: [1, 3] });
+    expect(server.writes).toEqual([]);
+  });
+});
+
+describe("calibre_update_books refuses before anything is read", () => {
+  it("answers book_ids and query together with invalid_input naming both, and writes nothing", async () => {
+    const server = shelf();
+    const { client, asked } = await connect(server, { answer: { action: "accept", content: { confirm: true } } });
+    const result = await update(client, { book_ids: [1], query: "tags:Python", add_tags: ["to-check"] });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_input\] .*book_ids.*query/);
+    expect([asked, server.searches, server.writes]).toEqual([[], [], []]);
+  });
+});
+
+describe("calibre_update_books in-band", () => {
+  it.each<[string, Mode]>([
+    ["a client without elicitation", { pin: "2026-07-28" }],
+    ["a legacy connection, whose capabilities are unknown", "legacy"],
+  ])("gives %s the Preview with a confirmation, then writes on the call that passes it", async (_, mode) => {
+    const server = shelf();
+    const { client } = await connect(server, { mode });
+    const args = { book_ids: [1, 2, 3, 999], add_tags: ["to-check"] };
+    const preview = await update(client, args);
+    const structured = preview.structuredContent ?? {};
+    expect(structured).toMatchObject({
+      outcome: "preview",
+      book_ids: [1, 3],
+      unchanged: [2],
+      not_found: [999],
+      expires_at: "2026-11-30T12:10:00.000Z",
+    });
+    const { confirmation } = z.object({ confirmation: z.string() }).parse(structured);
+    expect(textOf(preview)).toContain(`confirmation "${confirmation}"`);
+    expect(textOf(preview)).toContain("nothing changed yet");
+    expect(parityGaps(structured, textOf(preview))).toEqual([]);
+    expect(server.writes).toEqual([]);
+
+    const applied = await update(client, { ...args, confirmation });
+    expect(applied.structuredContent).toMatchObject({ outcome: "updated", not_found: [999], retry_ids: [] });
+    expect(server.writes.map((w) => w.bookId)).toEqual([1, 3]);
+  });
+
+  it("puts the failed and not attempted Books and retry_ids in the text when a write is refused", async () => {
+    const server = shelf();
+    const { client } = await connect(server);
+    const preview = await update(client, { book_ids: [1, 3], add_tags: ["x"] });
+    const { confirmation } = z.object({ confirmation: z.string() }).parse(preview.structuredContent);
+    const url = fakeSettings.serverUrl;
+    server.failNext("setFields", { code: "write_access_denied", retryable: false, url, reason: "read-only" });
+    const applied = await update(client, { book_ids: [1, 3], add_tags: ["x"], confirmation });
+    expect(applied.structuredContent).toMatchObject({
+      books: [
+        { book_id: 1, outcome: "failed", error_code: "write_access_denied" },
+        { book_id: 3, outcome: "not_attempted" },
+      ],
+      retry_ids: [1, 3],
+    });
+    expect(textOf(applied)).toContain("retry_ids: 1, 3");
+    expect(parityGaps(applied.structuredContent ?? {}, textOf(applied))).toEqual([]);
+  });
+
+  it("says nothing would change and asks no confirmation when every Book already is so", async () => {
+    const { client } = await connect(shelf());
+    const result = await update(client, { book_ids: [2], add_tags: ["TO-CHECK"] });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({
+      outcome: "nothing_to_change",
+      unchanged: [2],
+      confirmation: null,
+    });
+  });
+});
+
+describe("calibre_update_books in tools/list", () => {
+  it("is listed with the Write gate on, destructive and idempotent, and absent with it off", async () => {
+    const { client } = await connect(shelf());
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === "calibre_update_books");
+    expect(tool?.title).toBe("Update many books");
+    expect(tool?.description).toMatch(/^Change tags or other metadata of many books at once/);
+    expect(tool?.annotations).toEqual({
+      readOnlyHint: false,
+      destructiveHint: true,
+      idempotentHint: true,
+      openWorldHint: false,
+    });
+    const off = await connectStdio({ pin: "2026-07-28" }, [], { server: shelf() });
+    open.push(off);
+    expect((await off.client.listTools()).tools.map((t) => t.name)).not.toContain("calibre_update_books");
+  });
+});
