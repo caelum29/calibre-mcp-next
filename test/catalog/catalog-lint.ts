@@ -47,6 +47,15 @@ const CONCEPTS: { concept: string; canonical: string; spellings: string[] }[] = 
   { concept: "Cursor", canonical: "cursor", spellings: ["pageToken", "page_token", "next"] },
 ];
 
+/**
+ * Wire names no tool may use, matched exactly (`has_more` is fine), each with why. Unlike a concept
+ * they have no one canonical spelling: the right name says what the field counts.
+ */
+const BANNED_WIRE_NAMES = new Map([
+  // a model reads `more` as "there is a next page": #148 renamed it total_capped, #253 after #250 brought it back
+  ["more", "name what it counts (#148), e.g. unlisted_count, total_capped"],
+]);
+
 /** A wire name: lower snake_case (ADR-0008, *Wire names*). */
 const SNAKE_CASE_NAME = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
 /** A camelCase identifier inside prose: a lowercase word with an uppercase letter after its start. */
@@ -252,6 +261,17 @@ function lintCanonicalNames(tool: ListedTool): Violation[] {
   });
 }
 
+/** A banned wire name at any depth: `more` is a violation asking to name what the field counts. */
+function lintBannedNames(tool: ListedTool): Violation[] {
+  return wireProperties(tool).flatMap(({ path, name }) => {
+    const fix = BANNED_WIRE_NAMES.get(name);
+    if (fix === undefined) return [];
+    return [
+      violation({ rule: "banned-wire-name", tool, message: `${path} is a banned wire name: ${fix}`, field: path }),
+    ];
+  });
+}
+
 /** Descriptions say the wire name: no camelCase identifier in the tool's or a property's description. */
 function lintCamelCaseDescriptions(tool: ListedTool): Violation[] {
   const described = [
@@ -283,6 +303,7 @@ export function lintCatalog(tools: ListedTool[]): Violation[] {
     ...lintOutputSchema(tool),
     ...lintSnakeCase(tool),
     ...lintCanonicalNames(tool),
+    ...lintBannedNames(tool),
     ...lintCamelCaseDescriptions(tool),
   ]);
   const size = catalogSize(tools);

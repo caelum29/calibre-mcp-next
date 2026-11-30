@@ -1,14 +1,18 @@
 // `pnpm mutate`: mutation testing of the src/ and scripts/lib/ lines this branch changes against main
 // (ADR-0018, ADR-0032). Report only: the exit code is 0 whatever the score. It ends with the surviving
-// mutants on the changed lines, the ones to kill or explain. A moved file counts only its edited lines.
-// `pnpm mutate --mutate <files>` mutates other files and ends with the same section; further
-// arguments go to `stryker run`. Runs are fresh; a Timeout mutant is re-run with a long timeout.
-// On a loaded machine both runs get a longer test and dry-run timeout (#212).
+// mutants on the changed lines, the ones to kill or explain, printed once and also written to
+// reports/mutation/survivors.txt; the last line names that file (#253). A moved file counts only its
+// edited lines. `pnpm mutate --mutate <files>` mutates other files and ends with the same section;
+// further arguments go to `stryker run`. Runs are fresh; a Timeout mutant is re-run with a long
+// timeout, and the first run's list is then one line. On a loaded machine both runs get a longer
+// test and dry-run timeout (#212).
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, loadavg } from "node:os";
+import { dirname } from "node:path";
 import { MUTATED_DIRS, branchLines, recheckedSurvivors, recheckTargets, survivorsOn } from "./lib/changed-lines.mjs";
 import { RECHECK_TIMEOUT_MS, dryRunReport, loadAware, recheckArgs, strykerArgs } from "./lib/stryker-run.mjs";
+import { SURVIVORS_FILE, recheckLine, survivorReport } from "./lib/survivor-report.mjs";
 
 const REPORT = "reports/mutation/mutation.json";
 const LOG = "stryker.log";
@@ -49,15 +53,17 @@ function stryker(args, env) {
 
 const readSurvivors = (lines) => survivorsOn(JSON.parse(readFileSync(REPORT, "utf8")), lines);
 
-function printSurvivors(list, heading, timeout) {
-  const lines = list.map(
-    (s) =>
-      `  ${s.file}:${s.line}:${s.column} ${s.status === "Timeout" ? timeout : s.status} ${s.mutator} → ${s.replacement ?? ""}`,
-  );
-  process.stdout.write(`\nmutate: ${list.length} survivor(s) on changed lines${heading}\n${lines.join("\n")}\n`);
+/** Prints the final survivor list and writes it to SURVIVORS_FILE. */
+function writeSurvivors(survivors, recheck) {
+  const { stdout, file } = survivorReport(survivors, recheck);
+  mkdirSync(dirname(SURVIVORS_FILE), { recursive: true });
+  writeFileSync(SURVIVORS_FILE, file);
+  process.stdout.write(stdout);
 }
 
 function mutate(argv) {
+  // a list on disk is this run's or none: a stale one would pass for it
+  rmSync(SURVIVORS_FILE, { force: true });
   const run = strykerArgs(argv, changedSources);
   if (run === null) {
     process.stdout.write(
@@ -71,19 +77,18 @@ function mutate(argv) {
   const status = stryker([...run.args, ...extra.args], extra.env);
   if (status !== 0) return status;
   const first = readSurvivors(run.lines);
-  printSurvivors(first, "", "Timeout (unverified)");
   const targets = recheckTargets(first);
-  if (targets.length === 0) return 0;
-  const seconds = RECHECK_TIMEOUT_MS / 1000;
-  process.stdout.write(
-    `\nmutate: re-running ${targets.length} line(s) with a Timeout mutant at a ${seconds} s timeout\n`,
-  );
-  const recheck = stryker([...recheckArgs(targets, argv), ...extra.args], extra.env);
-  if (recheck !== 0) {
-    process.stdout.write("mutate: the re-run failed; the Timeout mutants above stay unverified.\n");
-    return recheck;
+  if (targets.length === 0) {
+    writeSurvivors(first, "none");
+    return 0;
   }
-  printSurvivors(recheckedSurvivors(first, readSurvivors(run.lines)), ", after the Timeout re-run", "Timeout");
+  process.stdout.write(recheckLine(first, targets, RECHECK_TIMEOUT_MS / 1000));
+  const recheckStatus = stryker([...recheckArgs(targets, argv), ...extra.args], extra.env);
+  if (recheckStatus !== 0) {
+    writeSurvivors(first, "failed");
+    return recheckStatus;
+  }
+  writeSurvivors(recheckedSurvivors(first, readSurvivors(run.lines)), "done");
   return 0;
 }
 
