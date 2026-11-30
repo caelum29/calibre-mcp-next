@@ -2,8 +2,10 @@
 // work, and tools this repo does not use. Retro 6: an agent appended `git checkout -- .` to a
 // command while a 257-file move sat uncommitted, and only the auto-mode classifier stopped it.
 import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 const HOOK = join(import.meta.dirname, "../../.claude/hooks/guard-git.mjs");
 
@@ -84,5 +86,65 @@ describe("guard-git hook", () => {
     ["a heredoc body", "cat > note.md <<'EOF'\nprettier --write a.ts\nEOF\ngit add note.md"],
   ])("allows %s", (_label, command) => {
     expect(guard(command).status).toBe(0);
+  });
+});
+
+// #266: a PR body CI rejects was found only after the session stopped (PR #254); the hook runs the
+// same check on `gh pr create` and `gh pr edit` and prints the problem lines CI prints.
+const CI_CHECK = join(import.meta.dirname, "../../scripts/pr-body-check.mjs");
+const BAD_BODY = "## Summary\n\nCloses #5.\n\n## Deviations\n\nnone. The cap stays at 50.\n\n## Left undone\n\nnone\n";
+const GOOD_BODY = "## Summary\n\nCloses #5.\n\n## Deviations\n\nnone\n\n## Left undone\n\nnone\n";
+const NONE_STANDS_ALONE = "`## Deviations` says `none` and then more text: `none` stands alone on its line.";
+
+function guardIn(cwd: string, command: string) {
+  return spawnSync("node", [HOOK], { input: JSON.stringify({ tool_input: { command }, cwd }), encoding: "utf8" });
+}
+
+/** What CI's PR title check prints to stderr for `body`. */
+function ciStderr(body: string): string {
+  return spawnSync("node", [CI_CHECK], { env: { ...process.env, BODY: body }, encoding: "utf8" }).stderr;
+}
+
+describe("guard-git hook: the PR body check before gh pr create and edit (#266)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-git-pr-body-"));
+  writeFileSync(join(dir, "bad.md"), BAD_BODY);
+  writeFileSync(join(dir, "good.md"), GOOD_BODY);
+  const bad = join(dir, "bad.md");
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  it.each([
+    [
+      "--body-file with a path relative to the command's directory",
+      "gh pr create --title 'fix: x' --body-file bad.md --draft",
+    ],
+    ["-F", `gh pr create --draft -F ${bad}`],
+    ["gh pr edit --body-file", `gh pr edit 12 --body-file ${bad}`],
+    ["a heredoc --body", `gh pr create --title "fix: x" --body "$(cat <<'EOF'\n${BAD_BODY}EOF\n)"`],
+    ["a single-quoted --body", `gh pr create --body '${BAD_BODY}' --draft`],
+    ["a double-quoted -b", `gh pr edit 12 -b "${BAD_BODY}"`],
+    ["a gh command after another command", "pnpm check && gh pr create --body-file bad.md"],
+  ])("blocks a body CI rejects, given by %s, with the lines CI prints", (_label, command) => {
+    const result = guardIn(dir, command);
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(ciStderr(BAD_BODY))]);
+    expect(result.stderr).toContain(NONE_STANDS_ALONE);
+  });
+
+  it.each([
+    ["a valid --body-file", "gh pr create --body-file good.md"],
+    ["a valid heredoc --body", `gh pr create --body "$(cat <<'EOF'\n${GOOD_BODY}EOF\n)"`],
+    ["a valid quoted --body", `gh pr edit 3 --body '${GOOD_BODY}'`],
+    ["no body", "gh pr create --fill --draft"],
+    ["a body from stdin", `gh pr create --body-file - < ${bad}`],
+    ["a body in a variable", 'gh pr create --body "$BODY"'],
+    ["a body from another command", `gh pr create --body "$(cat ${bad})"`],
+    ["another gh command", `gh pr view 12 --json body`],
+    ["a commit message that quotes the command", `git commit -m "docs: run gh pr create --body-file ${bad}"`],
+  ])("allows %s", (_label, command) => {
+    expect(guardIn(dir, command).status).toBe(0);
+  });
+
+  it("allows a body file it cannot read, with a note on stderr", () => {
+    const result = guardIn(dir, "gh pr create --body-file missing.md");
+    expect([result.status, result.stderr]).toEqual([0, expect.stringContaining("missing.md")]);
   });
 });
