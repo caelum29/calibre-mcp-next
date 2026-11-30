@@ -109,7 +109,7 @@ export function sameFieldValue(a: FieldValue, b: FieldValue): boolean {
  * Strings only, exact otherwise: no trim or NFC here (Calibre strips tags itself), and
  * identifier VALUES are not names — compare those exactly.
  */
-function sameItemName(a: string, b: string): boolean {
+export function sameItemName(a: string, b: string): boolean {
   return a === b || a.toLowerCase() === b.toLowerCase();
 }
 
