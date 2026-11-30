@@ -1,0 +1,50 @@
+test/catalog/scenarios.ts
+  s_facfb5ac5806e8::t_75a95271fcc93d 131-147,694-716
+  s_facfb5ac5806e8::t_fa6ff7e8171fe8 13-18,717
+src/domain/write/bulk-update.ts
+  s_facfb5ac5806e8::t_1fd50f704a92b9 1-4,6,12-17,32-41,46,60,64,66-70,75,93-94,97,108,112,133-147
+src/tools/update-books.tool.ts
+  s_facfb5ac5806e8::t_26904d8532d5c6 1-2,14-19,22,25-26,37,55-57,142-149,153-170,172-173,184,190-193,288
+  s_facfb5ac5806e8::t_5b9e0eaa3f2866 79-80,95-96,104-111,150-152,171,180,188,197-198,226-227
+  s_facfb5ac5806e8::t_4f09fd4f59b482 174
+test/domain/write/confirmation.test.ts
+  s_facfb5ac5806e8::t_395abad82d64f2 86,123,136
+src/domain/write/bulk-selection.ts
+  s_facfb5ac5806e8::t_ee8bf8238ba9c3 1-5,7,15-27,29-82,87-101,145-146,166-181
+  s_facfb5ac5806e8::t_96c7a8126a81c8 6,8-14,28,83-86,102-144,147-165
+test/domain/write/bulk-update-text.test.ts
+  s_facfb5ac5806e8::t_50e7ea3f4cce9f 196
+src/domain/write/confirmation.ts
+  s_facfb5ac5806e8::t_a9ca0740e5d58c 3-4,43-57,64-71,85-86,94,102-126,133,139,141,143-150,160-164,174,182-191,197,200,207-218,245-249,252-254
+  s_facfb5ac5806e8::t_9e1691f2a810a1 140,142
+src/app/update-books.ts
+  s_facfb5ac5806e8::t_96c7a8126a81c8 12-13,16,18,21,117,151-152,253-255,345-346
+  s_facfb5ac5806e8::t_e7a24e2dbddb03 1-4,14-15,17,19-20,22-23,26,28,32-33,47-48,51,73,88,103,109,128,143-149,153-226,229-244,289,292,295,298,303,305,307
+  s_facfb5ac5806e8::t_07bf7091f205a7 11
+src/domain/write/bulk-update-text.ts
+  s_facfb5ac5806e8::t_2dee734b7eaf82 222,224
+  s_facfb5ac5806e8::t_09a87be2bedbb1 1-4,7-18,48-58,61,64,72-84,87-89,91-94,96-97,152-156,158,160-163,165-172,175,179,183-216,219-221,231-235,249,251,260-267
+  s_facfb5ac5806e8::t_9d13643e0db7ea 90,95,98-101,104
+src/domain/write/bulk-update-report.ts
+  s_facfb5ac5806e8::t_77c6be2f28b782 1-4,26-27,38-62,69-70,77,79,101
+README.md
+  s_facfb5ac5806e8::t_699a159e0688fc 25
+test/domain/write/confirmation-update-books.test.ts
+  s_facfb5ac5806e8::t_395abad82d64f2 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0aad9ef41138f9a1245c12c8c9557fd806c4d9a0",
+  "prompts": {},
+  "sessions": {
+    "s_facfb5ac5806e8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "912a9b04-a870-47a6-b30e-b95ac43d23f0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
