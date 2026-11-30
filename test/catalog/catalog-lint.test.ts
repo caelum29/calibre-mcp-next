@@ -1,7 +1,13 @@
 // The catalog lint itself: a clean fixture catalog passes, and each deliberately broken fixture
 // tool makes exactly its rule fail, naming the tool and the field (issue #16, example 3).
 import { describe, expect, it } from "vitest";
-import { MAX_CATALOG_CHARS, lintCatalog, type ListedTool } from "./catalog-lint.js";
+import {
+  MAX_CATALOG_CHARS,
+  MAX_OUTPUT_SCHEMA_CHARS,
+  OUTPUT_SCHEMA_EXCEPTIONS,
+  lintCatalog,
+  type ListedTool,
+} from "./catalog-lint.js";
 
 /** A tool that passes every rule; each test breaks one thing. */
 function aTool(over: Partial<ListedTool> = {}): ListedTool {
@@ -32,6 +38,15 @@ const oneParam = (name: string) => ({
   type: "object" as const,
   properties: { [name]: { type: "integer", description: "The Book." } },
 });
+
+/** An outputSchema of exactly `size` characters: `{"type":"object","description":""}` is 34 before the padding. */
+const schemaOf = (size: number) => ({ type: "object", description: "x".repeat(size - 34) });
+
+/** The output-schema-size violations of one tool named `name` with a schema of `size` characters. */
+const sizeRule = (name: string, size: number) =>
+  lintCatalog([aTool({ name, outputSchema: schemaOf(size) })])
+    .filter((v) => v.rule === "output-schema-size")
+    .map((v) => `${v.rule} ${v.tools.join("+")} ${v.field ?? ""}`.trim());
 
 const rules = (tools: ListedTool[]) =>
   lintCatalog(tools).map((v) => `${v.rule} ${v.tools.join("+")} ${v.field ?? ""}`.trim());
@@ -184,6 +199,20 @@ describe("catalog lint", () => {
     const properties = Object.fromEntries(Array.from({ length: 60 }, (_, i) => [`field${i}`, { type: "string" }]));
     expect(rules([aTool({ outputSchema: { type: "object", properties } }), reader()])).toEqual([
       "output-schema-size fx_find_books outputSchema",
+    ]);
+  });
+
+  // ADR-0010, decided with Artem on 2026-11-30 (#244): only the exception table lets a tool past the budget.
+  it("lets a tool of the exception table past the budget up to its own limit, and no other tool", () => {
+    const { max } = OUTPUT_SCHEMA_EXCEPTIONS.calibre_update_books;
+    expect([
+      sizeRule("calibre_update_books", max),
+      sizeRule("calibre_update_books", max + 1),
+      sizeRule("fx_find_books", MAX_OUTPUT_SCHEMA_CHARS + 1),
+    ]).toEqual([
+      [],
+      ["output-schema-size calibre_update_books outputSchema"],
+      ["output-schema-size fx_find_books outputSchema"],
     ]);
   });
 

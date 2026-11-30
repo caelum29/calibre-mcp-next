@@ -18,6 +18,17 @@ export interface Violation {
 export const MAX_DESCRIPTION_CHARS = 1000;
 export const MAX_FIRST_SENTENCE_CHARS = 200;
 export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
+
+/**
+ * The only tools allowed past MAX_OUTPUT_SCHEMA_CHARS, each with its own limit and why (ADR-0010,
+ * decided with Artem on 2026-11-30). A tool not named here stays within the budget.
+ */
+export const OUTPUT_SCHEMA_EXCEPTIONS = {
+  calibre_update_books: {
+    max: 1700,
+    reason: "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244",
+  },
+} satisfies Record<string, { max: number; reason: string }>;
 /** The whole `tools/list` result, as JSON. About 25 tools at the per-tool budgets above. */
 export const MAX_CATALOG_CHARS = 40_000;
 
@@ -159,8 +170,10 @@ function lintAnnotations(tool: ListedTool): Violation[] {
 
 function lintOutputSchema(tool: ListedTool): Violation[] {
   const size = tool.outputSchema === undefined ? 0 : JSON.stringify(tool.outputSchema).length;
-  if (size <= MAX_OUTPUT_SCHEMA_CHARS) return [];
-  const message = `outputSchema is ${size} chars, over ${MAX_OUTPUT_SCHEMA_CHARS}`;
+  // A Map, so a tool named like an Object.prototype member finds no exception.
+  const max = new Map(Object.entries(OUTPUT_SCHEMA_EXCEPTIONS)).get(tool.name)?.max ?? MAX_OUTPUT_SCHEMA_CHARS;
+  if (size <= max) return [];
+  const message = `outputSchema is ${size} chars, over ${max}`;
   return [violation({ rule: "output-schema-size", tool, message, field: "outputSchema" })];
 }
 

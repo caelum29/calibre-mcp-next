@@ -77,8 +77,7 @@ const updateBooksInput = z.object({
 });
 
 /** A Book's tags before or after; null for a Book the change leaves as it is. */
-// Every Book carries these, but they stay out of `required` to keep the schema in the ADR-0010 budget.
-const nullableTags = z.array(z.string()).nullish();
+const nullableTags = z.array(z.string()).nullable();
 
 const updateBooksOutput = z.object({
   outcome: z.enum(["preview", "nothing_to_change", "declined", "updated"]),
@@ -93,8 +92,8 @@ const updateBooksOutput = z.object({
       outcome: z.enum(["changes", "applied", "unchanged", "failed", "unconfirmed", "not_attempted"]),
       tags_before: nullableTags,
       tags_after: nullableTags,
-      error_code: z.string().nullish(),
-      confirmed_by_reread: z.boolean().optional(),
+      error_code: z.string().nullable(),
+      confirmed_by_reread: z.boolean(),
     }),
   ),
   unchanged: z.array(z.number()),
