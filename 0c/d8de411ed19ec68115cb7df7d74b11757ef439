@@ -1,0 +1,91 @@
+src/domain/write/bulk-selection.ts
+  s_6ded6a314a38a5::t_b56c49ad9815c9 5,23,48,56,124-126,128-132,136-144,147-152,155-161,196,198,217
+  s_6ded6a314a38a5::t_bb8fe130d0d434 7-15,40-47,49,51,241-274
+  s_6ded6a314a38a5::t_893f02541d883f 64-65,229
+src/domain/write/bulk-update-text.ts
+  s_6ded6a314a38a5::t_fa36ee5a3a8858 69-71
+  s_6ded6a314a38a5::t_e5118ee78da3c3 152
+  s_6ded6a314a38a5::t_709aaae550678f 20-21,31-42,64-68,72,74-77,97-98,104,112-113,116,119,127-128,131,139,143-144,159,161,164,182,187,199,201,245,279,293
+src/domain/write/tag-rename.ts
+  s_6ded6a314a38a5::t_4656df304690a4 12-13,25
+src/adapters/content-server/book-json.ts
+  s_6ded6a314a38a5::t_11b9614288f6ff 5,105-124
+  s_6ded6a314a38a5::t_0e1fe2cf76e31d 125
+test/contracts/content-server.contract.ts
+  s_6ded6a314a38a5::t_9a77c6eeaa3ea4 99,164
+test/catalog/scenarios.ts
+  s_6ded6a314a38a5::t_720a5d1c9afaec 700
+  s_6ded6a314a38a5::t_b27e3bd6be4084 686-699,701
+src/tools/kit/field-params.ts
+  s_6ded6a314a38a5::t_058ad44a770db5 1-55
+src/domain/write/bulk-update.ts
+  s_6ded6a314a38a5::t_709aaae550678f 38-40
+  s_6ded6a314a38a5::t_81f3939508f36f 187,254,256
+  s_6ded6a314a38a5::t_3ec520b2ce0950 129-131,136,138-141,153-186,188-195,223,231,233,239-243,253,258,261-271
+  s_6ded6a314a38a5::t_75d8575e3fa116 251-252,255
+  s_6ded6a314a38a5::t_379f85e7f810dd 257
+test/tools/update-books.tool.test.ts
+  s_6ded6a314a38a5::t_5e4dd736c2bab2 88-95
+src/app/update-books.ts
+  s_6ded6a314a38a5::t_12e68a45d56288 6,14,26,36,163,186,224-228,230-232,242-243,246-247,257,260-263,266,274-276
+  s_6ded6a314a38a5::t_dda2d9d5889056 102,362
+  s_6ded6a314a38a5::t_893f02541d883f 64
+  s_6ded6a314a38a5::t_bb8fe130d0d434 17,19,23,25,63,192,195,235,281
+  s_6ded6a314a38a5::t_7d7ca2cea48eb7 289-361,363-370
+  s_6ded6a314a38a5::t_297eafbbfe8e55 371
+test/fakes/fake-content-server.ts
+  s_6ded6a314a38a5::t_699f4ae719b96d 6,249,394-402
+  s_6ded6a314a38a5::t_aafb9aa2fe6222 403
+test/domain/write/bulk-update-text.test.ts
+  s_6ded6a314a38a5::t_900c7cc09515a6 27,121,174,196
+test/domain/write/bulk-update.test.ts
+  s_6ded6a314a38a5::t_81f3939508f36f 126
+src/domain/write/book-update.ts
+  s_6ded6a314a38a5::t_e980b83949581f 5,104,107-110,119,123-130,140-149,173-177,183
+  s_6ded6a314a38a5::t_75d8575e3fa116 105
+  s_6ded6a314a38a5::t_fa36ee5a3a8858 111,179-181
+  s_6ded6a314a38a5::t_81f3939508f36f 178,182
+  s_6ded6a314a38a5::t_709aaae550678f 196-197
+  s_6ded6a314a38a5::t_aeaf43b78a0927 106,184
+src/domain/write/tag-ops.ts
+  s_6ded6a314a38a5::t_4656df304690a4 65-73,76-77,80
+test/adapters/content-server/content-server.test.ts
+  s_6ded6a314a38a5::t_9a77c6eeaa3ea4 337-348,357-362
+  s_6ded6a314a38a5::t_a7d3c78ba639f6 363-364
+test/domain/write/bulk-update-text-search.test.ts
+  s_6ded6a314a38a5::t_900c7cc09515a6 56,105,117,167,169
+src/tools/update-book.tool.ts
+  s_6ded6a314a38a5::t_adc8a46d24bc0d 10-11,23-35,94
+  s_6ded6a314a38a5::t_fa36ee5a3a8858 9
+src/tools/update-books.tool.ts
+  s_6ded6a314a38a5::t_c9b082edb231d0 32,38-40,75-88,150
+  s_6ded6a314a38a5::t_57edb626b2d9bf 31,178
+  s_6ded6a314a38a5::t_27529ec1f2bc04 20
+  s_6ded6a314a38a5::t_047867e3c53f8f 1,113,128
+  s_6ded6a314a38a5::t_24a00e94756798 129,131
+src/adapters/content-server/content-server.ts
+  s_6ded6a314a38a5::t_699f4ae719b96d 9
+  s_6ded6a314a38a5::t_11b9614288f6ff 199-202
+src/tools/kit/bulk-update-wire.ts
+  s_6ded6a314a38a5::t_bf9222bafd2c86 19-23
+  s_6ded6a314a38a5::t_1383f4d4d39948 7
+  s_6ded6a314a38a5::t_57edb626b2d9bf 1-6,8-18,24-167
+test/catalog/catalog-lint.ts
+  s_6ded6a314a38a5::t_5e4dd736c2bab2 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0cd8de411ed19ec68115cb7df7d74b11757ef439",
+  "prompts": {},
+  "sessions": {
+    "s_6ded6a314a38a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a649d3ad-1d7e-4607-8fe9-b02d7a532bcb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
