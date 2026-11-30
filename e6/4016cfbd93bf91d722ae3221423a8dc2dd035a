@@ -1,0 +1,19 @@
+test/scripts/pr-body-check.test.ts
+  s_8e3755e4a16ee2::t_ecc4492a4a0062 272-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e64016cfbd93bf91d722ae3221423a8dc2dd035a",
+  "prompts": {},
+  "sessions": {
+    "s_8e3755e4a16ee2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "532a633d-2609-45fb-908b-12ad57bde27d",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
