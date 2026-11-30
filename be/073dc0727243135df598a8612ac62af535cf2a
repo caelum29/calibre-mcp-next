@@ -1,0 +1,36 @@
+test/scripts/pr-body-check.test.ts
+  s_8e3755e4a16ee2::t_373893cb7ef952 96-97,115,184,191
+  s_8e3755e4a16ee2::t_25b4d4fe698f2c 104,149-150
+  s_8e3755e4a16ee2::t_2feae481ae9e19 3-4,90-95,98-103,105-114,116-148,151-183,185-190,192-193
+  s_8e3755e4a16ee2::t_43ebad76331f34 194
+test/fixtures/pr-bodies/220.txt
+  s_8e3755e4a16ee2::t_5739ab913e0f52 1-71
+test/fixtures/pr-bodies/208.txt
+  s_8e3755e4a16ee2::t_5739ab913e0f52 1-55
+test/agents-md.test.ts
+  s_8e3755e4a16ee2::t_8879751e022224 128-181
+scripts/lib/changed-lines.d.mts
+  s_8e3755e4a16ee2::t_2fb88e4fb585e9 46-54
+scripts/lib/changed-lines.mjs
+  s_8e3755e4a16ee2::t_2fb88e4fb585e9 81-88
+test/scripts/changed-lines.test.ts
+  s_8e3755e4a16ee2::t_4fbd1fc3cd240b 8,10,262-290,293-308,311,313
+  s_8e3755e4a16ee2::t_45abe6eddcd821 3-4,6,291-292,309-310,312
+  s_8e3755e4a16ee2::t_a6acbd09ae647c 314
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "be073dc0727243135df598a8612ac62af535cf2a",
+  "prompts": {},
+  "sessions": {
+    "s_8e3755e4a16ee2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "532a633d-2609-45fb-908b-12ad57bde27d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
