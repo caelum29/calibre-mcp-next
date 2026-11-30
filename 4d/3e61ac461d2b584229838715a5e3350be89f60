@@ -1,0 +1,23 @@
+src/adapters/converters/local-text-extractor.ts
+  s_c360ca3f024d92::t_43757d471c4f20 36-37,163,168-169
+test/adapters/converters/local-text-extractor-bound.test.ts
+  s_c360ca3f024d92::t_43757d471c4f20 140-143,145-147,149,151
+  s_c360ca3f024d92::t_8884f4914ff78d 144,148,150
+  s_c360ca3f024d92::t_f380a6a82804a2 5,152-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4d3e61ac461d2b584229838715a5e3350be89f60",
+  "prompts": {},
+  "sessions": {
+    "s_c360ca3f024d92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "484d7f10-edf4-406b-a0ad-7914dbc23384",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
