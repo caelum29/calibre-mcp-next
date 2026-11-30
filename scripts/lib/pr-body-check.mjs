@@ -28,6 +28,8 @@ function negatedAt(body, index) {
 // both are; a one-line body is not held to a section it was never offered.
 const SECTION = /^## /m;
 const LEFT_UNDONE = /^##[ \t]+left undone[ \t]*$/im;
+// the section ends at the next heading or at a CommonMark thematic break, which a footer follows
+const SECTION_END = /^(?:## | {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$)/m;
 const COMMENT = /<!--[\s\S]*?-->/g;
 // a fenced block may quote a heading, as a diff of the PR template does
 const FENCE = /^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm;
@@ -36,12 +38,12 @@ const NONE = /^(?:[-*+][ \t]+)?none$/i;
 const ITEM = /^(?:[-*+]|\d+[.)])[ \t]+(.*)$/;
 const ISSUE = new RegExp(REFERENCE);
 
-/** The non-blank lines under `## Left undone` up to the next `## ` heading, comments removed. */
+/** The non-blank lines under `## Left undone` up to the next `## ` heading or thematic break, comments removed. */
 function leftUndoneLines(text) {
   const heading = LEFT_UNDONE.exec(text);
   if (heading === null) return [];
   const rest = text.slice(heading.index + heading[0].length);
-  const end = SECTION.exec(rest);
+  const end = SECTION_END.exec(rest);
   const section = rest.slice(0, end === null ? undefined : end.index).replaceAll(COMMENT, "");
   return section.split("\n").filter((line) => line.trim() !== "");
 }
