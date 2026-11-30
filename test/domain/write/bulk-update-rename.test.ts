@@ -88,12 +88,9 @@ describe("canonicalChange with rename_tags", () => {
 describe("describeBulkUpdateInvalid for rename_tags", () => {
   it("names rename_tags, from and to for an empty tag in a rename", () => {
     const text = describeBulkUpdateInvalid({ code: "invalid_input", reason: "empty_tag_in_rename" });
-    expect(["rename_tags", '"from"', '"to"', "remove_tags"].map((word) => text.includes(word))).toEqual([
-      true,
-      true,
-      true,
-      true,
-    ]);
+    expect(
+      ["rename_tags", "an empty from or to", "as its to", "remove_tags"].map((word) => text.includes(word)),
+    ).toEqual([true, true, true, true]);
   });
 
   it("names rename_tags among the lists a tag may be in once", () => {

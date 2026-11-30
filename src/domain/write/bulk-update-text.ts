@@ -17,6 +17,7 @@ import {
   type SearchPreview,
   type TagDiff,
 } from "./bulk-update-report.js";
+import { TAG_OPERATIONS } from "./bulk-update.js";
 import type { ConfirmationRefused } from "./confirmation.js";
 import type { WrapMetadata } from "./removal.js";
 
@@ -78,7 +79,7 @@ export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMe
     ...unchangedLine(preview.unchanged),
     ...notFoundLine(preview.libraryId, preview.notFound),
     ...fencedNames(preview.books, wrap),
-    `Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, add_tags, remove_tags and rename_tags and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if any of these Books changes first.`,
+    `Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, ${TAG_OPERATIONS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if any of these Books changes first.`,
   ].join("\n");
 }
 
@@ -92,7 +93,7 @@ function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string
     ...unlistedLine(preview.unlistedCount),
     unchangedCountLine(preview),
     ...fencedNames(preview.books, wrap),
-    `Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, add_tags, remove_tags and rename_tags and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if the query then finds other Books or any of them changes first.`,
+    `Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, ${TAG_OPERATIONS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if the query then finds other Books or any of them changes first.`,
   ].join("\n");
 }
 
@@ -170,11 +171,9 @@ function retryLine(update: BulkUpdate): string[] {
   const ids = `retry_ids: ${idList(update.retryIds)}.`;
   // A search runs again from the start: the Books written already are then unchanged.
   return update.query === undefined
-    ? [
-        `${ids} Call calibre_update_books with these as book_ids and the same add_tags, remove_tags and rename_tags for a new Preview.`,
-      ]
+    ? [`${ids} Call calibre_update_books with these as book_ids and the same ${TAG_OPERATIONS} for a new Preview.`]
     : [
-        `${ids} Call calibre_update_books with the same query, add_tags, remove_tags and rename_tags for a new Preview: the Books written already are then unchanged.`,
+        `${ids} Call calibre_update_books with the same query, ${TAG_OPERATIONS} for a new Preview: the Books written already are then unchanged.`,
       ];
 }
 

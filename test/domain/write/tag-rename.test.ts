@@ -1,10 +1,9 @@
-// Added after the #245 mutation run: the pure parts of rename_tags. Each `to` that is another tag
-// than its `from` takes the Library's spelling in its own place, after the added tags'; a change of
-// case changes a Book only while the Book spells the tag otherwise; its reach counts the Books of
-// the Selection that carry the tag.
+// Added after the #245 mutation run: the pure parts of rename_tags. Each added tag and each `to` of
+// another tag takes the Library's spelling; a change of case changes a Book only while the Book
+// spells the tag otherwise, and its reach counts the Books of the Selection that carry the tag.
 import { describe, expect, it } from "vitest";
 import type { BookVersion } from "../../../src/domain/book/book.js";
-import { caseRenameReach, changesCase, respelled } from "../../../src/domain/write/tag-rename.js";
+import { caseRenameReach, changesCase, inLibrarySpelling, tagsToSpell } from "../../../src/domain/write/tag-rename.js";
 
 const rename = (from: string, to: string) => ({ from, to });
 
@@ -16,15 +15,24 @@ const book = (id: number, tags: string[]): BookVersion => ({
   tags,
 });
 
-describe("respelled", () => {
-  it("takes the added tags' spellings first and each to's after them, in its own rename", () => {
-    const change = {
-      renameTags: [rename("a", "b"), rename("python", "Python"), rename("c", "d")],
-      addTags: ["x"],
-      removeTags: ["r"],
-    };
-    expect(respelled(change, ["X", "B", "D"])).toEqual({
-      renameTags: [rename("a", "B"), rename("python", "Python"), rename("c", "D")],
+describe("tagsToSpell and inLibrarySpelling", () => {
+  const change = {
+    renameTags: [rename("a", "b"), rename("python", "Python"), rename("c", "d")],
+    addTags: ["x"],
+    removeTags: ["r"],
+  };
+
+  it("spells each added tag and each to of another tag, not a change of case", () => {
+    expect(tagsToSpell(change)).toEqual(["x", "b", "d"]);
+  });
+
+  it("puts each spelling in its place and keeps a tag the map does not name", () => {
+    const spellings = new Map([
+      ["x", "X"],
+      ["d", "D"],
+    ]);
+    expect(inLibrarySpelling(change, spellings)).toEqual({
+      renameTags: [rename("a", "b"), rename("python", "Python"), rename("c", "D")],
       addTags: ["X"],
       removeTags: ["r"],
     });

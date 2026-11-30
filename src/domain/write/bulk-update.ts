@@ -5,7 +5,7 @@
 import { err, ok, type Result } from "../kernel/result.js";
 import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
 import { sameItemName } from "./field-values.js";
-import type { TagRename } from "./tag-ops.js";
+import type { TagChange, TagRename } from "./tag-ops.js";
 
 /** A Preview a human reads in one go, as calibre_remove_books (ADR-0035). */
 export const MAX_BOOK_IDS = 50;
@@ -17,11 +17,10 @@ export const MAX_QUERY_BOOKS = 500;
 export const PREVIEW_BOOKS = 20;
 
 /** The tag operations of one call, each tag once. */
-export interface TagOperations {
-  renameTags: TagRename[];
-  addTags: string[];
-  removeTags: string[];
-}
+export type TagOperations = TagChange;
+
+/** The parameters a change is made of, as the texts name them together. */
+export const TAG_OPERATIONS = "add_tags, remove_tags and rename_tags";
 
 /** What a call names, before any check. */
 export interface BulkUpdateCall {
@@ -44,9 +43,12 @@ export interface NoBookMatches {
   query: string;
 }
 
+/** A refusal that needs nothing but its reason to be acted on. */
+type BareReason = "selection_both" | "selection_none" | "no_change" | "empty_tag_in_rename";
+
 /** Why a call is refused before anything is read or written. */
 export type BulkUpdateInvalid =
-  | { code: "invalid_input"; reason: "selection_both" | "selection_none" | "no_change" | "empty_tag_in_rename" }
+  | { code: "invalid_input"; reason: BareReason }
   | { code: "invalid_input"; reason: "too_many_books" | "too_many_matches"; count: number; max: number }
   | { code: "invalid_input"; reason: "tag_in_two_operations" | "comma_in_tag"; tags: string[] };
 
@@ -60,8 +62,7 @@ const tidyTags = (tags: readonly string[] | undefined): string[] => {
   return out;
 };
 
-const invalid = (reason: "selection_both" | "selection_none" | "no_change" | "empty_tag_in_rename") =>
-  err({ code: "invalid_input", reason } as const);
+const invalid = (reason: BareReason) => err({ code: "invalid_input", reason } as const);
 
 /** Which Selection the call names, or why it names none it can use. */
 function selectionOf(call: BulkUpdateCall): Result<SelectionPlan, BulkUpdateInvalid> {
@@ -82,17 +83,17 @@ const tidyRenames = (renames: readonly TagRename[] | undefined): TagRename[] =>
   (renames ?? []).map(({ from, to }) => ({ from: from.trim(), to: to.trim() }));
 
 /** Each tag the operations name, grouped by the one operation that names it: a rename of case names one. */
-const mentions = ({ renameTags, addTags, removeTags }: TagOperations): string[][] => [
+const tagsByOperation = ({ renameTags, addTags, removeTags }: TagOperations): string[][] => [
   ...renameTags.map(({ from, to }) => (sameItemName(from, to) ? [from] : [from, to])),
   ...addTags.map((tag) => [tag]),
   ...removeTags.map((tag) => [tag]),
 ];
 
 /** The tags two operations name, each once, in the spelling first named. */
-function namedTwice(change: TagOperations): string[] {
+function tagsInTwoOperations(change: TagOperations): string[] {
   const seen: string[] = [];
   const twice: string[] = [];
-  for (const tag of mentions(change).flat()) {
+  for (const tag of tagsByOperation(change).flat()) {
     const first = seen.find((other) => sameItemName(other, tag));
     if (first === undefined) seen.push(tag);
     else if (!twice.some((other) => sameItemName(other, tag))) twice.push(first);
@@ -107,14 +108,14 @@ function changeOf(call: BulkUpdateCall): Result<TagOperations, BulkUpdateInvalid
     addTags: tidyTags(call.addTags),
     removeTags: tidyTags(call.removeTags),
   };
-  const named = mentions(change).flat();
+  const named = tagsByOperation(change).flat();
   // Calibre splits a tag on commas, so "a,b" would become two tags behind the caller's back.
   const commas = named.filter((tag) => tag.includes(","));
   if (commas.length > 0) return err({ code: "invalid_input", reason: "comma_in_tag", tags: commas });
   // A rename to nothing would drop the tag: that is remove_tags, named as such.
   if (change.renameTags.some(({ from, to }) => from === "" || to === "")) return invalid("empty_tag_in_rename");
   // Applied in one order, a tag named twice would depend on that order.
-  const twice = namedTwice(change);
+  const twice = tagsInTwoOperations(change);
   if (twice.length > 0) return err({ code: "invalid_input", reason: "tag_in_two_operations", tags: twice });
   if (named.length === 0) return invalid("no_change");
   return ok(change);
@@ -151,10 +152,9 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
     case "comma_in_tag":
       return `Calibre splits a tag on commas, so these would become several tags: ${quoted(error.tags)}. Pass each tag as its own entry.`;
     case "empty_tag_in_rename":
-      // \u0022 is a quote: a quote right after `from` reads as an import to the architecture test.
-      return "A rename in rename_tags has an empty \u0022from\u0022 or \u0022to\u0022. Give each rename the tag to rename as \u0022from\u0022 and its new name as \u0022to\u0022; to drop a tag, pass it in remove_tags.";
+      return "A rename in rename_tags has an empty from or to. Give each rename the tag to rename as its from and the new name as its to; to drop a tag, pass it in remove_tags.";
     case "tag_in_two_operations":
-      return `These tags are named twice across add_tags, remove_tags and rename_tags: ${quoted(error.tags)}. Name each tag once.`;
+      return `These tags are named twice across ${TAG_OPERATIONS}: ${quoted(error.tags)}. Name each tag once.`;
   }
 }
 

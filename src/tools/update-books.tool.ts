@@ -1,7 +1,8 @@
 // calibre_update_books: one tag change (add, remove, rename) to many Books, named by book_ids or by a
-// Calibre query, only on the human's Confirmation of the Preview (ADR-0003, ADR-0035). A client that declares form elicitation gets the Preview as a form
-// and the writes on the human's yes; any other connection gets the in-band Preview and confirms
-// with its confirmation token (ADR-0034). Listed only with the Write gate on (ADR-0009).
+// Calibre query, only on the human's Confirmation of the Preview (ADR-0003, ADR-0035). A client that
+// declares form elicitation gets the Preview as a form and the writes on the human's yes; any other
+// connection gets the in-band Preview and confirms with its confirmation token (ADR-0034). Listed only
+// with the Write gate on (ADR-0009).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";

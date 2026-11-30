@@ -1,7 +1,6 @@
-// Tag add/remove merge for calibre_update_books, ported from the Old server's src/domain/tag-ops.ts
-// (#321, ADR-0017): new = (existing ∪ add) \ remove, compared case-insensitively like Calibre's tag
-// items, so a merge never duplicates or misses a tag that differs only in case. Renames (#245) run
-// first, each in the tag's place. Pure.
+// Tag merge for calibre_update_books, ported from the Old server's src/domain/tag-ops.ts (#321,
+// ADR-0017): renames in place (#245), then new = (existing ∪ add) \ remove, compared case-insensitively
+// like Calibre's tag items, so no tag that differs only in case is duplicated or missed. Pure.
 import { sameItemName } from "./field-values.js";
 
 /** One book's merged tag list plus the tags it gained (as given) and lost (as the Book spelled them). */

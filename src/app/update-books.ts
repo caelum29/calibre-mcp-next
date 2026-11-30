@@ -14,10 +14,10 @@ import {
   idsRefusal,
   missingFrom,
   planTags,
-  updatedOf,
   previewOf,
   searchFoundOther,
   searchRefusal,
+  updatedOf,
   type PlannedTags,
   type SelectedBooks,
 } from "../domain/write/bulk-selection.js";
@@ -55,7 +55,7 @@ import {
 import { matchesIntended, sameItemName } from "../domain/write/field-values.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
-import { caseRenameReach, changesCase, renamesToSpell, respelled } from "../domain/write/tag-rename.js";
+import { caseRenameReach, changesCase, inLibrarySpelling, tagsToSpell } from "../domain/write/tag-rename.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
@@ -154,7 +154,7 @@ async function previewIn(
   if (!selected.ok) return selected;
   const planned = await plannedTags(scope, selected.value.books, plan.change);
   if (!planned.ok) return planned;
-  const caseRenames = await reachOf(scope, selected.value.books, plan.change);
+  const caseRenames = await caseRenamesOf(scope, selected.value.books, plan.change);
   if (!caseRenames.ok) return caseRenames;
   const content = { libraryId, plan, selected: selected.value, change: plan.digest, planned: planned.value };
   const serverUrl = ports.settings.serverUrl;
@@ -162,7 +162,7 @@ async function previewIn(
 }
 
 /** Each change of case that changes a Book of the Selection, with how many Books carry the tag (#245). */
-async function reachOf({ ports, libraryId }: Scope, books: readonly BookVersion[], change: TagOperations) {
+async function caseRenamesOf({ ports, libraryId }: Scope, books: readonly BookVersion[], change: TagOperations) {
   const reach: CaseRename[] = [];
   // One rename at a time: a call renames a few tags, and the first failed search ends the Preview.
   for (const rename of caseOnlyRenames(change)) {
@@ -279,10 +279,9 @@ async function plannedTags(
   books: readonly BookVersion[],
   change: TagOperations,
 ): Promise<Result<PlannedTags[], ContentServerError>> {
-  const tos = renamesToSpell(change.renameTags).map(({ to }) => to);
   const known = books.flatMap((book) => book.tags);
-  const spelled = await librarySpellings(scope, [...change.addTags, ...tos], known);
-  return spelled.ok ? ok(planTags(books, respelled(change, spelled.value))) : spelled;
+  const spellings = await librarySpellings(scope, tagsToSpell(change), known);
+  return spellings.ok ? ok(planTags(books, inLibrarySpelling(change, spellings.value))) : spellings;
 }
 
 /**
@@ -294,16 +293,16 @@ async function librarySpellings(
   scope: Scope,
   tags: readonly string[],
   known: readonly string[],
-): Promise<Result<string[], ContentServerError>> {
-  const spelled: string[] = [];
-  // One tag at a time: a call adds a few tags, and the first failed search ends the Preview.
+): Promise<Result<Map<string, string>, ContentServerError>> {
+  const spellings = new Map<string, string>();
+  // One tag at a time: a call names a few tags, and the first failed search ends the Preview.
   for (const tag of tags) {
     const local = known.find((k) => sameItemName(k, tag));
     const found = local === undefined ? await librarySpelling(scope, tag) : ok(local);
     if (!found.ok) return found;
-    spelled.push(found.value);
+    spellings.set(tag, found.value);
   }
-  return ok(spelled);
+  return ok(spellings);
 }
 
 async function librarySpelling({ ports, libraryId }: Scope, tag: string): Promise<Result<string, ContentServerError>> {
