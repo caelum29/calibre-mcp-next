@@ -1,0 +1,25 @@
+test/scripts/survivor-report.test.ts
+  s_59973fdc2c3086::t_37976df53ba033 1-72
+test/catalog/catalog-lint.test.ts
+  s_59973fdc2c3086::t_05159b516765e4 146-180
+scripts/lib/survivor-report.d.mts
+  s_59973fdc2c3086::t_786aa7ba54b26d 1-14
+scripts/lib/survivor-report.mjs
+  s_59973fdc2c3086::t_43545fab1eb678 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ef5e16015ddd20642a3a62b4a80d0dce83deec87",
+  "prompts": {},
+  "sessions": {
+    "s_59973fdc2c3086": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bed7cbb8-1832-48a3-a73e-c443ca104c3c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
