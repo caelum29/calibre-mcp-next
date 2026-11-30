@@ -1,10 +1,12 @@
-// The text of a calibre_update_books result (#243, #244): the in-band Preview, the form the human
-// answers, the per-Book outcomes of an applied change with the ids to retry, and the call that had
-// nothing to change. Every fact of structuredContent is in it too (ADR-0010); titles and authors are
-// fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
+// The text of a calibre_update_books result (#243 to #246): the in-band Preview, with each Book's
+// changing tags and Fields, the form the human answers, the per-Book outcomes of an applied change
+// with the ids to retry, and the call that had nothing to change. Every fact of structuredContent is
+// in it too (ADR-0010); titles and authors are fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
+import type { JsonValue } from "../kernel/json.js";
 import {
+  changedFieldsOf,
   isSearchPreview,
   type BookOutcome,
   type BulkBook,
@@ -15,9 +17,9 @@ import {
   type IdsPreview,
   type NothingToChange,
   type SearchPreview,
-  type TagDiff,
 } from "./bulk-update-report.js";
-import { TAG_OPERATIONS } from "./bulk-update.js";
+import { shown } from "./book-update.js";
+import { CHANGE_PARAMETERS } from "./bulk-update.js";
 import type { ConfirmationRefused } from "./confirmation.js";
 import type { WrapMetadata } from "./removal.js";
 
@@ -25,9 +27,18 @@ const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
 
 const idList = (ids: readonly number[]): string => ids.join(", ");
 
-const tagList = (tags: readonly string[]): string => JSON.stringify(tags);
+// A tag list is shown whole: the human confirms every tag a Book keeps; another Field may be cut.
+const valueOf = (field: string, value: JsonValue): string => (field === "tags" ? JSON.stringify(value) : shown(value));
 
-const diff = (tags: TagDiff): string => `tags ${tagList(tags.before)} → ${tagList(tags.after)}`;
+/** What changes on one Book: its tags when they change, then each other Field that does (#246). */
+const diff = (book: ChangedBook): string =>
+  changedFieldsOf(book)
+    .map(({ field, before, after }) => `${field} ${valueOf(field, before)} → ${valueOf(field, after)}`)
+    .join("; ");
+
+/** What a change touches on these Books: "tags" when only tags change, else "metadata" (#246). */
+const touched = (books: readonly BulkBook[]): string =>
+  books.some((book) => "fields" in book && book.fields !== undefined) ? "metadata" : "tags";
 
 /** One Book's title and authors, as the human and the fence show them. */
 const named = (book: BulkBook): string =>
@@ -49,11 +60,22 @@ function notFoundLine(libraryId: string, notFound: readonly number[]): string[] 
 /** The query as the text names it; the model wrote it, so it is not Book text to fence. */
 const namedQuery = (query: string): string => `the query "${query}"`;
 
-const previewLine = (book: ChangedBook): string => `- Book ${book.id}: ${diff(book.tags)} (${book.link})`;
+const previewLine = (book: ChangedBook): string => `- Book ${book.id}: ${diff(book)} (${book.link})`;
 
-const unlistedLine = (unlisted: number): string[] =>
-  unlisted > 0
-    ? [`- and ${unlisted} more ${unlisted === 1 ? "Book" : "Books"} whose tags would change the same way.`]
+const unlistedLine = (preview: SearchPreview): string[] => {
+  const unlisted = preview.unlistedCount;
+  const books = unlisted === 1 ? "Book" : "Books";
+  return unlisted > 0
+    ? [`- and ${unlisted} more ${books} whose ${touched(preview.books)} would change the same way.`]
+    : [];
+};
+
+/** A whole tag list replaces each Book's own: every tag not in it goes (#246, old #370). */
+const replaceLine = (preview: BulkUpdatePreview): string[] =>
+  preview.replacesTags
+    ? [
+        "tags replaces each Book's whole tag list: the change drops every other tag, as each Book's tags after show. A tag written in another case than the Library's is renamed on every Book that carries it.",
+      ]
     : [];
 
 const unchangedCountLine = (preview: SearchPreview): string =>
@@ -73,13 +95,14 @@ const reachLines = (preview: BulkUpdatePreview): string[] =>
 export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMetadata): string {
   if (isSearchPreview(preview)) return formatSearchPreview(preview, wrap);
   return [
-    `This is a preview, nothing changed yet: the tags of ${bookCount(preview.books.length)} of Library ${preview.libraryId} would change.`,
+    `This is a preview, nothing changed yet: the ${touched(preview.books)} of ${bookCount(preview.books.length)} of Library ${preview.libraryId} would change.`,
+    ...replaceLine(preview),
     ...reachLines(preview),
     ...preview.books.map(previewLine),
     ...unchangedLine(preview.unchanged),
     ...notFoundLine(preview.libraryId, preview.notFound),
     ...fencedNames(preview.books, wrap),
-    `Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, ${TAG_OPERATIONS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if any of these Books changes first.`,
+    `Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, ${CHANGE_PARAMETERS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if any of these Books changes first.`,
   ].join("\n");
 }
 
@@ -87,13 +110,14 @@ export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMe
 function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string {
   const changing = preview.books.length + preview.unlistedCount;
   return [
-    `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the tags of ${bookCount(changing)} would change.`,
+    `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the ${touched(preview.books)} of ${bookCount(changing)} would change.`,
+    ...replaceLine(preview),
     ...reachLines(preview),
     ...preview.books.map(previewLine),
-    ...unlistedLine(preview.unlistedCount),
+    ...unlistedLine(preview),
     unchangedCountLine(preview),
     ...fencedNames(preview.books, wrap),
-    `Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, ${TAG_OPERATIONS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if the query then finds other Books or any of them changes first.`,
+    `Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, ${CHANGE_PARAMETERS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if the query then finds other Books or any of them changes first.`,
   ].join("\n");
 }
 
@@ -101,10 +125,11 @@ function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string
 export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
   if (isSearchPreview(preview)) {
     return [
-      `Change the tags of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
+      `Change the ${touched(preview.books)} of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
+      ...replaceLine(preview),
       ...reachLines(preview),
       ...preview.books.map(questionLine),
-      ...unlistedLine(preview.unlistedCount),
+      ...unlistedLine(preview),
       unchangedCountLine(preview),
     ].join("\n");
   }
@@ -112,11 +137,12 @@ export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
 }
 
 /** One changing Book of the form, by title, with its link. */
-const questionLine = (book: ChangedBook): string => `- ${named(book)} (${book.link}): ${diff(book.tags)}`;
+const questionLine = (book: ChangedBook): string => `- ${named(book)} (${book.link}): ${diff(book)}`;
 
 function idsQuestion(preview: IdsPreview): string {
   return [
-    `Change the tags of ${bookCount(preview.books.length)} in Library ${preview.libraryId}?`,
+    `Change the ${touched(preview.books)} of ${bookCount(preview.books.length)} in Library ${preview.libraryId}?`,
+    ...replaceLine(preview),
     ...reachLines(preview),
     ...preview.books.map(questionLine),
     ...unchangedLine(preview.unchanged),
@@ -124,19 +150,19 @@ function idsQuestion(preview: IdsPreview): string {
   ].join("\n");
 }
 
-/** One Book's line of an applied change: its outcome, its tags and why it failed. */
+/** One Book's line of an applied change: its outcome, what changes and why it failed. */
 function outcomeLine(book: BookOutcome): string {
   const head = `- Book ${book.id}: ${book.outcome}`;
   switch (book.outcome) {
     case "unchanged":
       return `${head} (${book.link})`;
     case "applied":
-      return `${head}, ${diff(book.tags)} (${book.link})${book.confirmedByReRead ? "; Calibre's answer was lost, and a read afterwards showed the tags" : ""}`;
+      return `${head}, ${diff(book)} (${book.link})${book.confirmedByReRead ? `; Calibre's answer was lost, and a read afterwards showed the ${touched([book])}` : ""}`;
     case "not_attempted":
-      return `${head}, would be ${diff(book.tags)} (${book.link})`;
+      return `${head}, would be ${diff(book)} (${book.link})`;
     case "failed":
     case "unconfirmed":
-      return `${head} [${book.error.code}], ${diff(book.tags)} (${book.link}): ${describeContentServerError(book.error)}`;
+      return `${head} [${book.error.code}], ${diff(book)} (${book.link}): ${describeContentServerError(book.error)}`;
   }
 }
 
@@ -154,12 +180,12 @@ function summary(update: BulkUpdate): string[] {
     return n > 0 ? [`${n} ${outcome}`] : [];
   });
   const lines = [
-    `The tags of ${bookCount(books.length)} of Library ${update.libraryId} were updated: ${counts.join(", ")}.`,
+    `The ${touched(books)} of ${bookCount(books.length)} of Library ${update.libraryId} were updated: ${counts.join(", ")}.`,
   ];
   const stop = books.find((book) => book.outcome === "failed" || book.outcome === "unconfirmed");
   if (stop?.outcome === "unconfirmed") {
     lines.push(
-      `Stopped at Book ${stop.id}, an Unconfirmed write: check its tags in Calibre before calling again for it.`,
+      `Stopped at Book ${stop.id}, an Unconfirmed write: check its ${touched([stop])} in Calibre before calling again for it.`,
     );
   } else if (stop) lines.push(`Stopped at Book ${stop.id}, which Calibre did not write.`);
   return lines;
@@ -171,9 +197,9 @@ function retryLine(update: BulkUpdate): string[] {
   const ids = `retry_ids: ${idList(update.retryIds)}.`;
   // A search runs again from the start: the Books written already are then unchanged.
   return update.query === undefined
-    ? [`${ids} Call calibre_update_books with these as book_ids and the same ${TAG_OPERATIONS} for a new Preview.`]
+    ? [`${ids} Call calibre_update_books with these as book_ids and the same ${CHANGE_PARAMETERS} for a new Preview.`]
     : [
-        `${ids} Call calibre_update_books with the same query, ${TAG_OPERATIONS} for a new Preview: the Books written already are then unchanged.`,
+        `${ids} Call calibre_update_books with the same query, ${CHANGE_PARAMETERS} for a new Preview: the Books written already are then unchanged.`,
       ];
 }
 
@@ -217,7 +243,7 @@ function summarisedText(update: BulkUpdate, wrap: WrapMetadata): string {
   return [
     ...summary(update),
     ...queryLine(update),
-    "Too many Books to list each one (summarised), so only a Book that failed is shown with its tags.",
+    "Too many Books to list each one (summarised), so only a Book that failed is shown with its change.",
     ...idsLine(update, "applied", "Applied"),
     ...idsLine(update, "unchanged", "Unchanged"),
     ...idsLine(update, "not_attempted", "Not attempted"),
@@ -251,7 +277,7 @@ export function formatBulkUpdateDeclined(declined: BulkUpdateDeclined): string {
     declined.query === undefined
       ? `Books ${idList(declined.bookIds)} of Library ${declined.libraryId}`
       : `The Books ${namedQuery(declined.query)} finds in Library ${declined.libraryId}`;
-  return `The user declined: nothing changed. ${books} keep their tags. Do not call again unless the user asks.`;
+  return `The user declined: nothing changed. ${books} stay as they were. Do not call again unless the user asks.`;
 }
 
 const NEW_PREVIEW =
@@ -265,7 +291,7 @@ export function describeBulkConfirmationRefused(error: ConfirmationRefused): str
     case "expired":
       return `The confirmation has expired. ${NEW_PREVIEW}`;
     case "other_call":
-      return `The confirmation is for other book_ids, other add_tags, remove_tags or rename_tags, another query, or another Library than this call names. ${NEW_PREVIEW}`;
+      return `The confirmation is for other book_ids, other add_tags, remove_tags, rename_tags, tags or other Fields, another query, or another Library than this call names. ${NEW_PREVIEW}`;
     case "books_changed": {
       if (error.found) return `${searchChanged(error.found)} ${NEW_PREVIEW}`;
       const parts = [

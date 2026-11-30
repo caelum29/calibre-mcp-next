@@ -39,6 +39,8 @@ export interface TagChange {
   renameTags: readonly TagRename[];
   addTags: readonly string[];
   removeTags: readonly string[];
+  /** The whole tag list each Book gets (calibre_update_books' `tags`, #246); absent = the Book's own, changed. */
+  replaceTags?: readonly string[] | undefined;
 }
 
 /** Each tag a rename names replaced in its place; a Book that already carries `to` keeps it once. */
@@ -61,10 +63,24 @@ function renameInPlace(existing: readonly string[], renames: readonly TagRename[
 }
 
 /**
+ * The whole list `tags` in place of `existing`: what it adds and what it drops, spelled exactly, so a
+ * tag in another case is a change (Calibre then renames it Library-wide, as Artem chose for #246).
+ */
+function replaceTagList(existing: readonly string[], tags: readonly string[]): TagMerge {
+  return {
+    tags: [...tags],
+    added: tags.filter((t) => !existing.includes(t)),
+    removed: existing.filter((t) => !tags.includes(t)),
+  };
+}
+
+/**
  * A Book's tags after `renameTags`, then `removeTags`, then `addTags`, compared case-insensitively
- * (#245). A rename names what it added and removed like the merge does, so a Preview shows its diff.
+ * (#245), or its whole list replaced by `replaceTags` (#246). A rename names what it added and
+ * removed like the merge does, so a Preview shows its diff.
  */
 export function changeTags(existing: readonly string[], change: TagChange): TagMerge {
+  if (change.replaceTags !== undefined) return replaceTagList(existing, change.replaceTags);
   const renamed = renameInPlace(existing, change.renameTags);
   const merged = mergeTags(renamed.tags, change.addTags, change.removeTags);
   return {

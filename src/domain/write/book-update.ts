@@ -2,7 +2,7 @@
 // become (a partial pubdate pinned, identifiers merged by scheme), whether a Book read back holds
 // them (ADR-0027), and the diff of only the Fields that changed (#202). Pure: the use-case in
 // app/update-book.ts reads the Book and sends the write.
-import type { Book } from "../book/book.js";
+import type { Book, CustomField, SettableFields } from "../book/book.js";
 import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
@@ -101,11 +101,14 @@ const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits
 };
 
 /** Custom columns a call may set: not long-text ones, whose HTML no tool shows (see bookFields). */
-const settableColumns = (book: Book): string[] =>
-  book.customFields.filter((field) => field.datatype !== "comments").map((field) => field.key);
+const settableColumns = (columns: readonly CustomField[]): string[] =>
+  columns.flatMap((field) => (field.datatype === "comments" ? [] : [field.key]));
 
-/** The set-fields changes a call's edits become on `book`, or why they cannot be written. */
-export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, InvalidInput> {
+/**
+ * The set-fields changes `edits` become on a Book with these custom `columns`, a partial pubdate
+ * pinned (#423), or why a custom column cannot be written. Also calibre_update_books' rule (#246).
+ */
+export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdits): Result<FieldChanges, InvalidInput> {
   const changes: Record<string, ChangeValue> = {};
   for (const field of BUILT_IN_FIELDS) {
     const value = edits[EDIT_OF[field]];
@@ -113,10 +116,18 @@ export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, 
   }
   if (typeof changes["pubdate"] === "string") changes["pubdate"] = normalisePubdate(changes["pubdate"]);
   const custom = Object.entries(edits.customFields ?? {});
-  const known = settableColumns(book);
+  const known = settableColumns(columns);
   const unknown = custom.map(([key]) => key).filter((key) => !known.includes(key));
   if (unknown.length > 0) return err({ code: "invalid_input", reason: "unknown_custom_field", unknown, known });
   for (const [key, value] of custom) changes[key] = value;
+  return ok(changes);
+}
+
+/** The set-fields changes a call's edits become on `book`, or why they cannot be written. */
+export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, InvalidInput> {
+  const fieldChanges = fieldChangesOf(book.customFields, edits);
+  if (!fieldChanges.ok) return fieldChanges;
+  const changes = fieldChanges.value;
   if (Object.keys(changes).length === 0) return err({ code: "invalid_input", reason: "no_fields" });
   // set-fields replaces the whole map, so the Book's other schemes are written back with it (#563)
   return ok(mergeIdentifierChanges(book, changes));
@@ -124,18 +135,25 @@ export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, 
 
 /** A Book's Fields by Field name, in the units of `/ajax/book`, as a write's changes name them. */
 export function storedFieldsOf(book: Book): StoredFields {
-  const custom = book.customFields.map((field): [string, FieldValue] => [field.key, field.value]);
   return {
     title: book.title,
+    ...settableFieldsOf(book),
+    series_index: book.series?.index ?? null,
+    identifiers: book.identifiers,
+  };
+}
+
+/** The Fields calibre_update_books sets, tags and authors among them, by Field name as stored (#246). */
+export function settableFieldsOf(book: SettableFields & Pick<Book, "authors" | "tags">): StoredFields {
+  const custom = book.customFields.map((field): [string, FieldValue] => [field.key, field.value]);
+  return {
     authors: book.authors,
     tags: book.tags,
     series: book.series?.name ?? null,
-    series_index: book.series?.index ?? null,
     rating: book.rating,
     publisher: book.publisher ?? null,
     pubdate: book.published ?? null,
     languages: book.languages,
-    identifiers: book.identifiers,
     ...Object.fromEntries(custom),
   };
 }
@@ -152,6 +170,18 @@ export function fieldDiff(before: StoredFields, after: StoredFields, changes: Fi
     .map((field) => ({ field, before: jsonOf(before[field]), after: jsonOf(after[field]) }));
 }
 
+/**
+ * The Fields of `changes` whose stored value does not hold the one asked for yet, before and after:
+ * a Preview's diff, with no change shown where Calibre would store the same value (#202, #246).
+ */
+export function pendingDiff(stored: StoredFields, changes: FieldChanges): FieldDiff[] {
+  return Object.entries(changes).flatMap(([field, value]) =>
+    matchesIntended(field, stored[field], value)
+      ? []
+      : [{ field, before: jsonOf(stored[field]), after: jsonOf(value) }],
+  );
+}
+
 /** A Field value as JSON: absent is null. */
 function jsonOf(value: FieldValue): JsonValue {
   if (value === undefined) return null;
@@ -163,7 +193,8 @@ function jsonOf(value: FieldValue): JsonValue {
 /** Longest value a diff line shows: a Field the model set may be long. */
 const MAX_SHOWN_VALUE = 120;
 
-function shown(value: JsonValue): string {
+/** One value as a diff line shows it: JSON, cut at MAX_SHOWN_VALUE characters. */
+export function shown(value: JsonValue): string {
   const json = JSON.stringify(value);
   return json.length > MAX_SHOWN_VALUE ? `${json.slice(0, MAX_SHOWN_VALUE - 1)}…` : json;
 }

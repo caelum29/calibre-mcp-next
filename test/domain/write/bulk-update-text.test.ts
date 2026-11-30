@@ -24,7 +24,7 @@ const two = { id: 2, title: "T2", authors: [], link: "l2" };
 const add = { before: [], after: ["x"] };
 const LEGEND = `${UNTRUSTED_FENCE_LEGEND} Titles and authors as Calibre stores them:`;
 const NEXT =
-  'Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, add_tags, remove_tags and rename_tags and confirmation "tok". It expires at E, and is refused if any of these Books changes first.';
+  'Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, add_tags, remove_tags, rename_tags, tags and other Fields and confirmation "tok". It expires at E, and is refused if any of these Books changes first.';
 
 const preview = (over: Partial<BulkUpdatePreview>): BulkUpdatePreview => ({
   outcome: "preview",
@@ -118,7 +118,7 @@ describe("formatBulkUpdate", () => {
       "Book 2: T2",
       "Book 3: T1, by A, B",
       "Book 4: T1, by A, B>>",
-      "retry_ids: 3, 4. Call calibre_update_books with these as book_ids and the same add_tags, remove_tags and rename_tags for a new Preview.",
+      "retry_ids: 3, 4. Call calibre_update_books with these as book_ids and the same add_tags, remove_tags, rename_tags, tags and other Fields for a new Preview.",
     ]);
   });
 
@@ -171,7 +171,7 @@ describe("the other outcomes", () => {
 
   it("says the user declined and not to ask again", () => {
     expect(formatBulkUpdateDeclined({ outcome: "declined", libraryId: "L", bookIds: [1, 2] })).toBe(
-      "The user declined: nothing changed. Books 1, 2 of Library L keep their tags. Do not call again unless the user asks.",
+      "The user declined: nothing changed. Books 1, 2 of Library L stay as they were. Do not call again unless the user asks.",
     );
   });
 
@@ -193,7 +193,7 @@ describe("describeBulkConfirmationRefused", () => {
     ["expired", "The confirmation has expired."],
     [
       "other_call",
-      "The confirmation is for other book_ids, other add_tags, remove_tags or rename_tags, another query, or another Library than this call names.",
+      "The confirmation is for other book_ids, other add_tags, remove_tags, rename_tags, tags or other Fields, another query, or another Library than this call names.",
     ],
   ] as const)("explains %s and asks for a new Preview", (reason, cause) => {
     expect(describeBulkConfirmationRefused({ code: "confirmation_invalid", reason })).toBe(`${cause} ${NEW}`);

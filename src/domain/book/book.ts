@@ -50,3 +50,9 @@ export interface BookVersion extends BookSummary {
   /** The Book's tags in Calibre's order: a bulk tag change merges into them (#243). */
   tags: string[];
 }
+
+/** The Fields besides tags that calibre_update_books sets on many Books, as a Book holds them (#246). */
+export type SettableFields = Pick<Book, "series" | "rating" | "publisher" | "published" | "languages" | "customFields">;
+
+/** A Book's version with the Fields a bulk update sets: what the Book summaries read gives (#246). */
+export interface BookSnapshot extends BookVersion, SettableFields {}

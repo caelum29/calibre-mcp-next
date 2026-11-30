@@ -1,24 +1,30 @@
-// Use-case: one tag change to many Books (calibre_update_books, #243, #244, #245). A call without a
+// Use-case: one change to many Books (calibre_update_books): a tag change (#243, #244, #245) or
+// Fields set to one value (#246), checked by calibre_update_book's Field rules. A call without a
 // Confirmation reads the Selection (by ids, or every page of a query up to its cap) and makes the
 // Preview, with the reach of a change of case, and its signed Confirmation (ADR-0003); a call with an
 // accepted one reads the Selection again, writes each changed Book with its own set-fields in id
 // order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
-import type { BookVersion } from "../domain/book/book.js";
+import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
+import type { FieldEdits, InvalidInput } from "../domain/write/book-update.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
   bulkBookOf,
+  changedBookOf,
   declinedOf,
   idsRefusal,
+  idsSelection,
   missingFrom,
-  planTags,
+  planChange,
   previewOf,
   searchFoundOther,
   searchRefusal,
+  searchSelection,
   updatedOf,
-  type PlannedTags,
+  writeHeld,
+  type PlannedBook,
   type SelectedBooks,
 } from "../domain/write/bulk-selection.js";
 import {
@@ -28,6 +34,7 @@ import {
   exactTagQuery,
   MAX_QUERY_BOOKS,
   planBulkUpdate,
+  type BulkChange,
   type BulkUpdateInvalid,
   type BulkUpdatePlan,
   type NoBookMatches,
@@ -52,10 +59,10 @@ import {
   type ConfirmationRefused,
   type SearchConfirmation,
 } from "../domain/write/confirmation.js";
-import { matchesIntended, sameItemName } from "../domain/write/field-values.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
-import { caseRenameReach, changesCase, inLibrarySpelling, tagsToSpell } from "../domain/write/tag-rename.js";
+import { caseRenameReach, changesCase, tagsToSpell } from "../domain/write/tag-rename.js";
+import { sameItemName, type FieldChanges } from "../domain/write/field-values.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
@@ -82,6 +89,8 @@ export interface UpdateBooksRequest {
   removeTags?: readonly string[] | undefined;
   /** Tags to rename on the Books of the Selection, each `from` in any case (#245). */
   renameTags?: readonly TagRename[] | undefined;
+  /** The Fields to set on every Book, as calibre_update_book names them (#246). */
+  fields?: FieldEdits | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
   confirmation?: { token: string; accepted: boolean } | undefined;
 }
@@ -91,7 +100,7 @@ export type UpdateBooksError =
   | BulkUpdateInvalid
   | Exclude<LibraryResolutionError, BoundToOtherLibrary>
   | ConfirmationRefused
-  | InLibrary<ContentServerError | NoBookFound | NoBookMatches | BulkUpdateInvalid | ConfirmationRefused>;
+  | InLibrary<SelectionError | ConfirmationRefused>;
 
 const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
 
@@ -152,7 +161,7 @@ async function previewIn(
   const { ports, libraryId } = scope;
   const selected = await selectBooks(scope, plan);
   if (!selected.ok) return selected;
-  const planned = await plannedTags(scope, selected.value.books, plan.change);
+  const planned = await plannedBooks(scope, selected.value.books, plan.change);
   if (!planned.ok) return planned;
   const caseRenames = await caseRenamesOf(scope, selected.value.books, plan.change);
   if (!caseRenames.ok) return caseRenames;
@@ -175,24 +184,16 @@ async function caseRenamesOf({ ports, libraryId }: Scope, books: readonly BookVe
 }
 
 /** Why a Selection gives no Books to preview. */
-type SelectionError = ContentServerError | NoBookFound | NoBookMatches | BulkUpdateInvalid;
+type SelectionError = ContentServerError | NoBookFound | NoBookMatches | BulkUpdateInvalid | InvalidInput;
 
 /** The Books `plan` names: up to MAX_QUERY_BOOKS for a search, which must find at least one. */
 async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<SelectedBooks, SelectionError>> {
   if ("ids" in plan) {
     const found = await summariesOf(scope, plan.ids);
-    if (!found.ok) return found;
-    if (found.value.length === 0) return err({ code: "book_not_found", ids: plan.ids });
-    return ok({ books: found.value, notFound: missingFrom(plan.ids, found.value) });
+    return found.ok ? idsSelection(plan.ids, found.value) : found;
   }
   const read = await readSearch(scope, plan.query);
-  if (!read.ok) return read;
-  const { total, books } = read.value;
-  if (total > MAX_QUERY_BOOKS) {
-    return err({ code: "invalid_input", reason: "too_many_matches", count: total, max: MAX_QUERY_BOOKS });
-  }
-  if (books.length === 0) return err({ code: "book_not_found", query: plan.query });
-  return ok({ books, notFound: [] });
+  return read.ok ? searchSelection(plan.query, read.value) : read;
 }
 
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */
@@ -221,11 +222,76 @@ async function reselect(
   return refused ? err(refused) : ok(selected);
 }
 
+/**
+ * Each Book under the change: its added and renamed-to tags in the Library's spelling (ADR-0035),
+ * its Fields under calibre_update_book's rules, refused when the Library cannot take one (#246).
+ */
+async function plannedBooks(
+  scope: Scope,
+  books: readonly BookSnapshot[],
+  change: BulkChange,
+): Promise<Result<PlannedBook[], ContentServerError | InvalidInput>> {
+  const known = books.flatMap((book) => book.tags);
+  const spellings = await librarySpellings(scope, tagsToSpell(change), known);
+  return spellings.ok ? planChange(books, change, spellings.value) : spellings;
+}
+
+/** The accepted change: read the Selection again, refuse when it changed since the Preview, else write each Book. */
+async function apply(
+  scope: Scope,
+  confirmation: Confirmation | SearchConfirmation,
+  change: BulkChange,
+): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused | InvalidInput>> {
+  const current = await reselect(scope, confirmation);
+  if (!current.ok) return current;
+  // Computed from the Fields re-read now, equal to the Preview's since no Book changed.
+  const planned = await plannedBooks(scope, current.value.books, change);
+  if (!planned.ok) return planned;
+  const books = await writeEach(scope, planned.value);
+  return ok(updatedOf(scope.libraryId, { books, notFound: current.value.notFound }, confirmation));
+}
+
+/**
+ * One set-fields write per changed Book, in id order (the Preview's, which its Confirmation keeps). A failed or Unconfirmed write stops the
+ * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213).
+ */
+async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise<BookOutcome[]> {
+  const outcomes: BookOutcome[] = [];
+  let stopped = false;
+  for (const plan of planned) {
+    const base = bulkBook(scope, plan.book);
+    if (!plan.changes) outcomes.push({ ...base, outcome: "unchanged" });
+    else if (stopped) outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
+    else {
+      // Sequential on purpose: each outcome decides whether the next Book is written.
+      const outcome = await writeOne(scope, changedBookOf(base, plan), plan.writes);
+      stopped = outcome.outcome !== "applied";
+      outcomes.push(outcome);
+    }
+  }
+  return outcomes;
+}
+
+/** One Book's write, and when no answer came, one read of its Fields (ADR-0027); never retried (ADR-0025). */
+async function writeOne({ ports, libraryId }: Scope, book: ChangedBook, writes: FieldChanges): Promise<BookOutcome> {
+  const sent = await ports.writes.setFields(libraryId, book.id, writes);
+  if (sent.ok) return { ...book, outcome: "applied", confirmedByReRead: false };
+  if (sent.error.code !== "write_unconfirmed") return { ...book, outcome: "failed", error: sent.error };
+  const reread = await ports.server.bookSummaries(libraryId, [book.id]);
+  // A failed read leaves it an Unconfirmed write.
+  return writeHeld(reread.ok ? reread.value[0] : undefined, writes)
+    ? { ...book, outcome: "applied", confirmedByReRead: true }
+    : { ...book, outcome: "unconfirmed", error: sent.error };
+}
+
+const bulkBook = ({ ports, libraryId }: Scope, book: BookVersion): BulkBook =>
+  bulkBookOf(ports.settings.serverUrl, libraryId, book);
+
 /** The Books a search finds, as the Content Server has them; none read past MAX_QUERY_BOOKS. */
 async function readSearch(
   scope: Scope,
   query: string,
-): Promise<Result<{ total: number; books: BookVersion[] }, ContentServerError>> {
+): Promise<Result<{ total: number; books: BookSnapshot[] }, ContentServerError>> {
   const matched = await searchAll(scope, query);
   if (!matched.ok) return matched;
   const { total, ids } = matched.value;
@@ -262,8 +328,8 @@ const SUMMARY_BATCH = 100;
 async function summariesOf(
   { ports, libraryId }: Scope,
   ids: readonly number[],
-): Promise<Result<BookVersion[], ContentServerError>> {
-  const books: BookVersion[] = [];
+): Promise<Result<BookSnapshot[], ContentServerError>> {
+  const books: BookSnapshot[] = [];
   for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
     // Sequential on purpose: one request at a time on the Content Server.
     const batch = await ports.server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
@@ -271,17 +337,6 @@ async function summariesOf(
     books.push(...batch.value);
   }
   return ok(books.toSorted((a, b) => a.id - b.id));
-}
-
-/** Each Book's tags after the change, its added and renamed-to tags in the Library's spelling (ADR-0035). */
-async function plannedTags(
-  scope: Scope,
-  books: readonly BookVersion[],
-  change: TagOperations,
-): Promise<Result<PlannedTags[], ContentServerError>> {
-  const known = books.flatMap((book) => book.tags);
-  const spellings = await librarySpellings(scope, tagsToSpell(change), known);
-  return spellings.ok ? ok(planTags(books, inLibrarySpelling(change, spellings.value))) : spellings;
 }
 
 /**
@@ -314,58 +369,6 @@ async function librarySpelling({ ports, libraryId }: Scope, tag: string): Promis
   if (!found.ok) return found;
   return ok(found.value[0]?.tags.find((t) => sameItemName(t, tag)) ?? tag);
 }
-
-/** The accepted change: read the Selection again, refuse when it changed since the Preview, else write each Book. */
-async function apply(
-  scope: Scope,
-  confirmation: Confirmation | SearchConfirmation,
-  change: TagOperations,
-): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused>> {
-  const current = await reselect(scope, confirmation);
-  if (!current.ok) return current;
-  // Computed from the tags re-read now, equal to the Preview's since no Book changed.
-  const planned = await plannedTags(scope, current.value.books, change);
-  if (!planned.ok) return planned;
-  const books = await writeEach(scope, planned.value);
-  return ok(updatedOf(scope.libraryId, { books, notFound: current.value.notFound }, confirmation));
-}
-
-/**
- * One set-fields write per changed Book, in id order (the Preview's, which its Confirmation keeps). A failed or Unconfirmed write stops the
- * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213).
- */
-async function writeEach(scope: Scope, planned: readonly PlannedTags[]): Promise<BookOutcome[]> {
-  const outcomes: BookOutcome[] = [];
-  let stopped = false;
-  for (const { book, tags, changes } of planned) {
-    const base = bulkBook(scope, book);
-    if (!changes) outcomes.push({ ...base, outcome: "unchanged" });
-    else if (stopped) outcomes.push({ ...base, tags, outcome: "not_attempted" });
-    else {
-      // Sequential on purpose: each outcome decides whether the next Book is written.
-      const outcome = await writeOne(scope, { ...base, tags });
-      stopped = outcome.outcome !== "applied";
-      outcomes.push(outcome);
-    }
-  }
-  return outcomes;
-}
-
-/** One Book's write, and when no answer came, one read of its tags (ADR-0027); never retried (ADR-0025). */
-async function writeOne({ ports, libraryId }: Scope, book: ChangedBook): Promise<BookOutcome> {
-  const sent = await ports.writes.setFields(libraryId, book.id, { tags: book.tags.after });
-  if (sent.ok) return { ...book, outcome: "applied", confirmedByReRead: false };
-  if (sent.error.code !== "write_unconfirmed") return { ...book, outcome: "failed", error: sent.error };
-  const reread = await ports.server.bookSummaries(libraryId, [book.id]);
-  const now = reread.ok ? reread.value[0]?.tags : undefined;
-  // A failed read leaves it an Unconfirmed write.
-  return now !== undefined && matchesIntended("tags", now, book.tags.after)
-    ? { ...book, outcome: "applied", confirmedByReRead: true }
-    : { ...book, outcome: "unconfirmed", error: sent.error };
-}
-
-const bulkBook = ({ ports, libraryId }: Scope, book: BookVersion): BulkBook =>
-  bulkBookOf(ports.settings.serverUrl, libraryId, book);
 
 /** updateBooks bound to its ports: what the tool injects (ADR-0021). */
 export type UpdateBooks = (request: UpdateBooksRequest) => Promise<Result<BulkUpdateReport, UpdateBooksError>>;

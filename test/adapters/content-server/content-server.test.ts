@@ -334,7 +334,18 @@ describe("bookSummaries", () => {
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
     expect(result).toEqual({
       ok: true,
-      value: [{ id: 3, title: "A", authors: ["B"], lastModified: "2026-11-26T07:50:17+00:00", tags: [] }],
+      value: [
+        {
+          id: 3,
+          title: "A",
+          authors: ["B"],
+          lastModified: "2026-11-26T07:50:17+00:00",
+          tags: [],
+          rating: 0,
+          languages: [],
+          customFields: [],
+        },
+      ],
     });
     expect(server.requests.map((r) => r.target)).toEqual(["/ajax/books/test-library?ids=99,3"]);
   });
@@ -344,6 +355,28 @@ describe("bookSummaries", () => {
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+  });
+
+  it.each([
+    ["a rating", '"rating": "5"'],
+    ["a series", '"series": 7'],
+    ["languages", '"languages": "eng"'],
+    ["custom columns", '"user_metadata": []'],
+  ])("calls a summary with %s of the wrong type bad_response (#246)", async (_, field) => {
+    const body = `{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": [], ${field}}}`;
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+  });
+
+  // #246: a Field Calibre has no value for is left out of the summary, as it is of a Book.
+  it("leaves no key for a summary's null publisher and series, or its None pubdate", async () => {
+    const body =
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "M", "tags": [], "publisher": null, "series": null, "pubdate": "None"}}';
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    const summary = result.ok ? result.value[0] : undefined;
+    expect(summary && ["publisher", "series", "published"].filter((key) => key in summary)).toEqual([]);
   });
 
   it("calls tags that are no list of names bad_response (#243)", async () => {

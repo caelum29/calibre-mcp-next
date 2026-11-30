@@ -20,6 +20,9 @@ export function inLibrarySpelling(change: TagChange, spellings: ReadonlyMap<stri
     renameTags: change.renameTags.map(({ from, to }) => ({ from, to: spell(to) })),
     addTags: change.addTags.map(spell),
     removeTags: change.removeTags,
+    // A whole tag list is written as given, a change of case included: Artem chose that it renames
+    // the tag on every Book that carries it (#246).
+    ...(change.replaceTags !== undefined && { replaceTags: change.replaceTags }),
   };
 }
 

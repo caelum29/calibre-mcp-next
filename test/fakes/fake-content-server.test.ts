@@ -28,7 +28,15 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({ id: 11, title: "Alice's Adventures in Wonderland", authors: ["Lewis Carroll"] }),
   aBook({ id: 7, title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas", authors: ["Charles Dickens"] }),
-  aBook({ id: 12, title: "Discrete Mathematics: An Open Introduction", authors: ["Oscar Levin"], formats: ["PDF"] }),
+  aBook({
+    id: 12,
+    title: "Discrete Mathematics: An Open Introduction",
+    authors: ["Oscar Levin"],
+    formats: ["PDF"],
+    publisher: "Independently published",
+    published: "2018-12-30T22:00:00+00:00",
+    rating: 5,
+  }),
   aBook({
     id: 4,
     title: "The Federalist Papers",
@@ -78,7 +86,11 @@ const TEST_LIBRARY_BOOKS = [
     title: "Красавице, которая нюхала табак",
     authors: ["Александр Пушкин"],
     tags: ["Поэзия", "Classic"],
+    rating: 5,
+    languages: ["rus"],
+    published: "2004-02-29T22:00:00+00:00",
     lastModified: "2026-11-26T07:50:17+00:00",
+    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Полка поэзии" }],
   }),
 ];
 

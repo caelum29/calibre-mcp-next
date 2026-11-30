@@ -3,7 +3,7 @@
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
-import type { Book } from "../../src/domain/book/book.js";
+import type { Book, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
   type ContentServerError,
@@ -239,7 +239,16 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const summaries = ids.flatMap((id) => {
       const book = books.get(id);
       return book
-        ? [{ id, title: book.title, authors: [...book.authors], lastModified: book.lastModified, tags: [...book.tags] }]
+        ? [
+            {
+              id,
+              title: book.title,
+              authors: [...book.authors],
+              lastModified: book.lastModified,
+              tags: [...book.tags],
+              ...settableOf(structuredClone(book)),
+            },
+          ]
         : [];
     });
     return Promise.resolve(ok(summaries));
@@ -381,6 +390,16 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     return err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 404 });
   }
 }
+
+/** The Fields a bulk update sets, as `/ajax/books` gives them with a Book's summary (#246). */
+const settableOf = ({ series, publisher, published, rating, languages, customFields }: Book): SettableFields => ({
+  ...(series && { series }),
+  ...(publisher !== undefined && { publisher }),
+  ...(published !== undefined && { published }),
+  rating,
+  languages,
+  customFields,
+});
 
 const errOf = (error: ContentServerError | undefined) => (error ? err(error) : undefined);
 
