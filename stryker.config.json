@@ -9,6 +9,6 @@
   "incremental": false,
   "ignoreStatic": true,
   "reporters": ["clear-text", "progress"],
-  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "clearTextReporter": { "allowColor": false, "reportTests": false, "reportMutants": false },
   "ignorePatterns": ["assets", ".claude/worktrees", "dist", "coverage", "reports"]
 }
