@@ -2,6 +2,7 @@
 // file into raw text and read its Outline sources (ADR-0004).
 import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import type { ConversionAborted, ExtractionError } from "../../domain/book-text/extraction-error.js";
+import type { EmbeddedMetadata } from "../../domain/book/file-probe.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
 
@@ -40,3 +41,14 @@ export interface OutlineSourceReader {
 
 /** DI token for {@link OutlineSourceReader}. */
 export const OUTLINE_SOURCE_READER = Symbol("OutlineSourceReader");
+
+/**
+ * Reads the title and authors a file carries itself (a PDF's document info, an EPUB's OPF), before
+ * it is uploaded (#33). Best effort: a file without them, or one that cannot be read, gives `{}`.
+ */
+export interface MetadataReader {
+  read(file: FormatFile): Promise<EmbeddedMetadata>;
+}
+
+/** DI token for {@link MetadataReader}. */
+export const METADATA_READER = Symbol("MetadataReader");

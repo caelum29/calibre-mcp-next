@@ -11,7 +11,8 @@ import type { PageRequest } from "../../src/domain/book/search.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
 import type { FieldChanges } from "../../src/domain/write/field-values.js";
 import { storedFieldsOf } from "../../src/domain/write/book-update.js";
-import { aLibraryInfo } from "./builders.js";
+import type { NamedBook, UploadAnswer, UploadFile } from "../../src/domain/write/upload.js";
+import { aBook, aLibraryInfo } from "./builders.js";
 import { applyChanges } from "./apply-changes.js";
 
 export interface FakeContentServerOptions {
@@ -42,6 +43,11 @@ export interface FakeContentServerOptions {
    * UTF-8 of "<FORMAT> of book <id>"; a Format the Book does not list is Calibre's 404.
    */
   files?: Record<string, Uint8Array>;
+  /**
+   * Title and authors Calibre reads from an uploaded file, by file name. A file not named here is
+   * read as Calibre reads one without metadata: its name without the extension, by "Unknown".
+   */
+  uploads?: Record<string, NamedBook>;
 }
 
 /** Key of {@link FakeContentServerOptions.files}: Library ID, book id and upper-case Format. */
@@ -60,6 +66,13 @@ export interface WriteCall {
   libraryId: string;
   bookId: number;
   changes: FieldChanges;
+}
+
+/** One `addBook` call as the fake received it. */
+export interface UploadCall {
+  libraryId: string;
+  name: string;
+  allowDuplicate: boolean;
 }
 
 /** A failure the next call of one write method returns, applied first or not. */
@@ -94,6 +107,9 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Every write, in order. */
   readonly writes: WriteCall[] = [];
   readonly #nextFailures = new Map<keyof ContentServerWrites, PlannedFailure>();
+  /** Every `addBook` call, in order. */
+  readonly uploads: UploadCall[] = [];
+  readonly #uploadMetadata: Map<string, NamedBook>;
 
   constructor(options: FakeContentServerOptions = {}) {
     this.#info = aLibraryInfo(options.info);
@@ -105,6 +121,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#files = new Map(Object.entries(options.files ?? {}));
     this.#fullText = new Map(Object.entries(options.fullText ?? {}));
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
+    this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
   }
 
   /** Make every call fail with this error until `recover()`. */
@@ -273,6 +290,39 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }
 
+  addBook(libraryId: string, file: UploadFile, allowDuplicate: boolean) {
+    this.uploads.push({ libraryId, name: file.name, allowDuplicate });
+    const planned = this.#nextFailures.get("addBook");
+    this.#nextFailures.delete("addBook");
+    if (this.#failure) return Promise.resolve(err(this.#failure));
+    if (planned && !planned.afterApplying) return Promise.resolve(err(planned.error));
+    const books = this.#books.get(libraryId) ?? [];
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    const named = this.#uploadMetadata.get(file.name) ?? { title: stem(file.name), authors: ["Unknown"] };
+    const read = { title: named.title, authors: [...named.authors] };
+    // Calibre's own check with duplicates off: the same title and authors, ignoring case.
+    const duplicates = allowDuplicate ? [] : books.filter((book) => sameNamedBook(book, read));
+    const answer: UploadAnswer =
+      duplicates.length > 0
+        ? { ...read, added: false, duplicates: duplicates.map((b) => ({ title: b.title, authors: [...b.authors] })) }
+        : { ...read, added: true, bookId: this.#addBook(libraryId, books, { ...read, name: file.name }) };
+    if (planned) return Promise.resolve(err(planned.error));
+    return Promise.resolve(ok(answer));
+  }
+
+  /** Store a new Book with the next id, as Calibre's add does; its one Format is the file's. */
+  #addBook(libraryId: string, books: Book[], file: NamedBook & { name: string }): number {
+    const id = Math.max(0, ...this.#allBookIds()) + 1;
+    const format = file.name.includes(".") ? (file.name.split(".").pop() ?? "").toUpperCase() : "";
+    books.push(aBook({ id, title: file.title, authors: file.authors, formats: format ? [format] : [] }));
+    this.#books.set(libraryId, books);
+    return id;
+  }
+
+  #allBookIds(): number[] {
+    return [...this.#books.values()].flatMap((books) => books.map((book) => book.id));
+  }
+
   /** What Calibre answers before any full-text work: a failure, 404, or 428 when it is off. */
   #refuseFullText(libraryId: string) {
     const failure = this.#failure ?? this.#fullTextFailure;
@@ -295,3 +345,14 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
 }
 
 const errOf = (error: ContentServerError | undefined) => (error ? err(error) : undefined);
+
+/** A file name without its extension, as Calibre titles a file without metadata. */
+const stem = (name: string): string => (name.includes(".") ? name.slice(0, name.lastIndexOf(".")) : name);
+
+const lowerNames = (names: readonly string[]): string => names.map((n) => n.toLowerCase()).join("&");
+
+function sameNamedBook(book: NamedBook, other: NamedBook): boolean {
+  return (
+    book.title.toLowerCase() === other.title.toLowerCase() && lowerNames(book.authors) === lowerNames(other.authors)
+  );
+}

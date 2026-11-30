@@ -64,5 +64,8 @@ function writesOver(transport: Transport): ContentServerWrites {
       const stored = isRecord(json) ? json[String(bookId)] : undefined;
       return isRecord(stored) ? ok(parseStoredFields(stored)) : unreadable(status);
     },
+    addBook(libraryId, file) {
+      throw new Error(`not implemented: addBook(${libraryId}, ${file.name}) over ${transport.url}`);
+    },
   };
 }

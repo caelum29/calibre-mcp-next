@@ -1,0 +1,384 @@
+// Use-case seam (#33): add local files as Books over FakeContentServer, a fake text extractor, a
+// fake metadata reader and a fake path policy. The ticket's three Examples (#204, #341, #198), the
+// add roots checked before any read, Calibre's own duplicate check (#555), and every way one file
+// can fail without stopping the others: refused, too large, unconfirmed (ADR-0025, ADR-0027).
+import { describe, expect, it } from "vitest";
+import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
+import { createLibraryResolver } from "../../src/app/library-resolver.js";
+import type { Book } from "../../src/domain/book/book.js";
+import type { EmbeddedMetadata } from "../../src/domain/book/file-probe.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { err } from "../../src/domain/kernel/result.js";
+import type { NamedBook } from "../../src/domain/write/upload.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeLocalFiles } from "../fakes/fake-local-files.js";
+import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+
+const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
+const work = aLibrary({ id: "Work", name: "Work" });
+const url = "http://localhost:8080";
+const OWN_ISBN = "9780306406157";
+/** A Pragmatic Bookshelf ad entry for another book (#198): its ISBN is never the file's. */
+const AD = "You May Be Interested In…\nA Common-Sense Guide\n(218 pages) ISBN: 9781680502442 $45.95\n";
+
+interface World {
+  books?: Book[];
+  /** Search expressions the fake answers, with the ids they match. */
+  matches?: Record<string, number[]>;
+  /** File contents by path, all under /books; the fake extractor reads them as the text. */
+  files?: Record<string, string>;
+  /** Embedded metadata by file content. */
+  embedded?: Record<string, EmbeddedMetadata>;
+  /** What Calibre reads from an uploaded file, by file name. */
+  uploads?: Record<string, NamedBook>;
+  twoLibraries?: boolean;
+}
+
+function world(given: World = {}) {
+  const libraries = given.twoLibraries ? [testLibrary, work] : [testLibrary];
+  const server = new FakeContentServer({
+    info: { libraries, defaultLibraryId: testLibrary.id },
+    books: { [testLibrary.id]: given.books ?? [], [work.id]: [] },
+    matches: { [testLibrary.id]: given.matches ?? {} },
+    uploads: given.uploads ?? {},
+  });
+  const files = new FakeLocalFiles({ roots: ["/books"], files: given.files ?? {} });
+  const extractor = new FakeTextExtractor();
+  const metadata = new FakeMetadataReader(given.embedded ?? {});
+  const ports = { server, writes: server, libraries: createLibraryResolver({ server }), files, extractor, metadata };
+  const add = (request: Partial<AddBooksRequest>) =>
+    addBooks(ports, { paths: [], library: testLibrary.id, allowDuplicate: false, ...request });
+  return { server, files, extractor, metadata, add };
+}
+
+async function stored(server: FakeContentServer, id: number): Promise<Book | undefined> {
+  const read = await server.book(testLibrary.id, id);
+  return read.ok ? read.value : undefined;
+}
+
+describe("addBooks, the ticket's Examples", () => {
+  it("does not upload a slug-named file whose title the Library holds (#204, Example 1)", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 210, title: "Advanced Microservices", authors: ["Thomas Hunter II"] })],
+      matches: { 'title:"Advanced Microservices"': [210] },
+      files: { "/books/advanced-microservices.pdf": "Chapter 1. Services" },
+    });
+
+    const result = await add({ paths: ["/books/advanced-microservices.pdf"] });
+
+    expect({ result, uploads: server.uploads }).toEqual({
+      result: {
+        ok: true,
+        value: {
+          libraryId: "test-library",
+          files: [
+            {
+              outcome: "duplicate",
+              path: "/books/advanced-microservices.pdf",
+              title: "Advanced Microservices",
+              duplicateOf: [210],
+              reason: "title",
+            },
+          ],
+        },
+      },
+      uploads: [],
+    });
+  });
+
+  it("adds the first of two files with one ISBN and reports the second as its duplicate (#341, Example 2)", async () => {
+    const text = `Go in Practice\nISBN ${OWN_ISBN}`;
+    const { server, add } = world({
+      files: { "/books/go-in-practice.epub": text, "/books/go-in-practice-print.pdf": text },
+      uploads: { "go-in-practice.epub": { title: "Go in Practice", authors: ["Matt Butcher"] } },
+    });
+
+    const result = await add({ paths: ["/books/go-in-practice.epub", "/books/go-in-practice-print.pdf"] });
+
+    expect({ files: result.ok && result.value.files, uploads: server.uploads.map((u) => u.name) }).toEqual({
+      files: [
+        {
+          outcome: "added",
+          path: "/books/go-in-practice.epub",
+          bookId: 1,
+          title: "Go in Practice",
+          fixed: ["identifiers"],
+        },
+        {
+          outcome: "duplicate",
+          path: "/books/go-in-practice-print.pdf",
+          title: "Go In Practice Print",
+          duplicateOf: [1],
+          reason: "isbn",
+        },
+      ],
+      uploads: ["go-in-practice.epub"],
+    });
+  });
+
+  it("fixes a slug title Calibre stored with one set-fields, title and the found ISBN (Example 3)", async () => {
+    const { server, add } = world({
+      files: { "/books/learning-go-2nd-edition.epub": `Learning Go\nISBN-13: 978-0-306-40615-7\n…\n${AD}` },
+    });
+
+    const result = await add({ paths: ["/books/learning-go-2nd-edition.epub"] });
+
+    expect({ result, writes: server.writes }).toEqual({
+      result: {
+        ok: true,
+        value: {
+          libraryId: "test-library",
+          files: [
+            {
+              outcome: "added",
+              path: "/books/learning-go-2nd-edition.epub",
+              bookId: 1,
+              title: "Learning Go 2nd Edition",
+              fixed: ["title", "identifiers"],
+            },
+          ],
+        },
+      },
+      writes: [
+        {
+          method: "setFields",
+          libraryId: "test-library",
+          bookId: 1,
+          changes: { title: "Learning Go 2nd Edition", identifiers: { isbn: OWN_ISBN } },
+        },
+      ],
+    });
+  });
+
+  it("ignores an ISBN that appears only in back-matter ads (#198, Example 3)", async () => {
+    const { server, add } = world({ files: { "/books/learning-go-2nd-edition.epub": `Learning Go\n…\n${AD}` } });
+
+    await add({ paths: ["/books/learning-go-2nd-edition.epub"] });
+
+    expect(server.writes.map((w) => w.changes)).toEqual([{ title: "Learning Go 2nd Edition" }]);
+  });
+});
+
+describe("addBooks before the upload", () => {
+  it("refuses a path outside the add roots before reading anything, and goes on with the next file", async () => {
+    const { server, files, extractor, add } = world({ files: { "/books/dune.epub": "Dune" } });
+
+    const result = await add({ paths: ["/etc/passwd", "/books/dune.epub"] });
+
+    expect({
+      first: result.ok && result.value.files[0],
+      second: result.ok && result.value.files[1]?.outcome,
+      read: files.read,
+      extracted: extractor.calls.length,
+      uploads: server.uploads.map((u) => u.name),
+    }).toEqual({
+      first: {
+        outcome: "refused",
+        path: "/etc/passwd",
+        error: { code: "path_not_allowed", path: "/etc/passwd", roots: ["/books"] },
+      },
+      second: "added",
+      read: ["/books/dune.epub"],
+      extracted: 1,
+      uploads: ["dune.epub"],
+    });
+  });
+
+  it("refuses a path with no file behind it", async () => {
+    const result = await world().add({ paths: ["/books/missing.pdf"] });
+    expect(result.ok && result.value.files).toEqual([
+      { outcome: "refused", path: "/books/missing.pdf", error: { code: "file_not_found", path: "/books/missing.pdf" } },
+    ]);
+  });
+
+  it("searches by the embedded title and authors, not the file name", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 5, title: "Dune", authors: ["Frank Herbert"] })],
+      matches: { 'title:"Dune"': [5] },
+      files: { "/books/scan-0042.pdf": "dune text" },
+      embedded: { "dune text": { title: "Dune", authors: ["Frank Herbert"] } },
+    });
+
+    const result = await add({ paths: ["/books/scan-0042.pdf"] });
+
+    expect([result.ok && result.value.files[0], server.uploads]).toEqual([
+      { outcome: "duplicate", path: "/books/scan-0042.pdf", title: "Dune", duplicateOf: [5], reason: "title" },
+      [],
+    ]);
+  });
+
+  it("finds a duplicate by the ISBN the Library already holds", async () => {
+    const { add } = world({
+      books: [aBook({ id: 8, title: "Something Else Entirely", identifiers: { isbn: OWN_ISBN } })],
+      matches: { [`identifiers:isbn:${OWN_ISBN}`]: [8] },
+      files: { "/books/x.epub": `ISBN ${OWN_ISBN}` },
+    });
+
+    const result = await add({ paths: ["/books/x.epub"] });
+
+    expect(result.ok && result.value.files[0]).toMatchObject({
+      outcome: "duplicate",
+      duplicateOf: [8],
+      reason: "isbn",
+    });
+  });
+
+  it("uploads a duplicate when allowDuplicate is set, with Calibre's own check off too", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 210, title: "Advanced Microservices", authors: ["Unknown"] })],
+      matches: { 'title:"Advanced Microservices"': [210] },
+      files: { "/books/advanced-microservices.pdf": "text" },
+    });
+
+    const result = await add({ paths: ["/books/advanced-microservices.pdf"], allowDuplicate: true });
+
+    expect([result.ok && result.value.files[0]?.outcome, server.uploads, server.searches]).toEqual([
+      "added",
+      [{ libraryId: "test-library", name: "advanced-microservices.pdf", allowDuplicate: true }],
+      [],
+    ]);
+  });
+
+  it("refuses a damaged file instead of uploading it: Calibre does not check files (#31)", async () => {
+    const { server, files } = world({ files: { "/books/big.pdf": "\u0000\u0000" } });
+    const extractor = new FakeTextExtractor(() =>
+      err({ code: "file_corrupted", retryable: false, format: "pdf", detail: "x" }),
+    );
+    const ports = {
+      server,
+      writes: server,
+      libraries: createLibraryResolver({ server }),
+      files,
+      extractor,
+      metadata: new FakeMetadataReader(),
+    };
+
+    const result = await addBooks(ports, { paths: ["/books/big.pdf"], library: testLibrary.id, allowDuplicate: false });
+
+    expect([result.ok && result.value.files[0], server.uploads]).toEqual([
+      {
+        outcome: "refused",
+        path: "/books/big.pdf",
+        error: { code: "file_corrupted", retryable: false, format: "pdf", detail: "x" },
+      },
+      [],
+    ]);
+  });
+
+  it("refuses a file when the duplicate check cannot search, and uploads nothing", async () => {
+    const timeout: ContentServerError = { code: "timeout", retryable: true, url, attempts: 3 };
+    const { server, add } = world({ files: { "/books/dune.epub": "Dune" } });
+    server.failSearchWith(timeout);
+
+    const result = await add({ paths: ["/books/dune.epub"] });
+
+    expect([result.ok && result.value.files[0], server.uploads]).toEqual([
+      { outcome: "refused", path: "/books/dune.epub", error: timeout },
+      [],
+    ]);
+  });
+
+  it("refuses a call that names no Library while two are served, before opening any file (ADR-0026)", async () => {
+    const { files, add } = world({ twoLibraries: true, files: { "/books/dune.epub": "Dune" } });
+
+    const result = await add({ paths: ["/books/dune.epub"], library: undefined });
+
+    expect([result, files.opened]).toEqual([
+      {
+        ok: false,
+        error: {
+          code: "library_not_found",
+          reason: "write_needs_library",
+          libraryId: null,
+          known: ["test-library", "Work"],
+        },
+      },
+      [],
+    ]);
+  });
+});
+
+describe("addBooks at and after the upload", () => {
+  it("reports Calibre's own duplicate, naming the one Book with that title (#555)", async () => {
+    const { add } = world({
+      books: [aBook({ id: 5, title: "Dune", authors: ["Frank Herbert"] })],
+      matches: { 'title:"Dune"': [5] },
+      files: { "/books/x123.epub": "text" },
+      uploads: { "x123.epub": { title: "Dune", authors: ["Frank Herbert"] } },
+    });
+
+    const result = await add({ paths: ["/books/x123.epub"] });
+
+    expect(result.ok && result.value.files).toEqual([
+      { outcome: "duplicate", path: "/books/x123.epub", title: "Dune", duplicateOf: [5], reason: "calibre" },
+    ]);
+  });
+
+  it("refuses a file Calibre finds too large, and goes on with the next one (#191)", async () => {
+    const tooLarge: ContentServerError = {
+      code: "upload_too_large",
+      retryable: false,
+      url,
+      reason: "The entity sent with the request exceeds the maximum allowed bytes (1048).",
+    };
+    const { server, add } = world({ files: { "/books/a.epub": "a", "/books/b.epub": "b" } });
+    server.failNext("addBook", tooLarge);
+
+    const result = await add({ paths: ["/books/a.epub", "/books/b.epub"] });
+
+    expect(result.ok && result.value.files.map((f) => (f.outcome === "refused" ? f.error : f.outcome))).toEqual([
+      tooLarge,
+      "added",
+    ]);
+  });
+
+  it("reports an upload with no answer as unconfirmed, sent once (ADR-0025)", async () => {
+    const { server, add } = world({ files: { "/books/a.epub": "a" } });
+    server.failNext("addBook", { code: "write_unconfirmed", retryable: false, url }, { afterApplying: true });
+
+    const result = await add({ paths: ["/books/a.epub"] });
+
+    expect([result.ok && result.value.files, server.uploads.length, server.writes]).toEqual([
+      [{ outcome: "unconfirmed", path: "/books/a.epub" }],
+      1,
+      [],
+    ]);
+  });
+
+  it("keeps a file added when its metadata fix fails, and says which code the fix got", async () => {
+    const { server, add } = world({ files: { "/books/learning-go.epub": "text" } });
+    server.failNext("setFields", { code: "write_access_denied", retryable: false, url, reason: "no" });
+
+    const result = await add({ paths: ["/books/learning-go.epub"] });
+
+    expect([result.ok && result.value.files, (await stored(server, 1))?.title]).toEqual([
+      [
+        {
+          outcome: "added",
+          path: "/books/learning-go.epub",
+          bookId: 1,
+          title: "learning-go",
+          fixed: [],
+          fixFailed: "write_access_denied",
+        },
+      ],
+      "learning-go",
+    ]);
+  });
+
+  it("sends no set-fields when Calibre stored metadata as good as the probe's", async () => {
+    const { server, add } = world({
+      files: { "/books/dune.epub": "text" },
+      uploads: { "dune.epub": { title: "Dune", authors: ["Frank Herbert"] } },
+    });
+
+    const result = await add({ paths: ["/books/dune.epub"] });
+
+    expect([result.ok && result.value.files[0], server.writes]).toEqual([
+      { outcome: "added", path: "/books/dune.epub", bookId: 1, title: "Dune", fixed: [] },
+      [],
+    ]);
+  });
+});

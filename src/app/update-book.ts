@@ -22,7 +22,7 @@ import type { LibraryResolver } from "./ports/library-resolver.js";
 /** The ports updateBook reads and writes through. */
 export interface UpdateBookPorts {
   server: ContentServer;
-  writes: ContentServerWrites;
+  writes: Pick<ContentServerWrites, "setFields">;
   libraries: LibraryResolver;
 }
 

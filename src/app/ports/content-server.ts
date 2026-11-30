@@ -7,6 +7,7 @@ import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
+import type { UploadAnswer, UploadFile } from "../../domain/write/upload.js";
 
 /** What the Content Server adapter needs to know: where to call, how to log in, how patient to be. */
 export interface ContentServerSettings {
@@ -80,6 +81,16 @@ export interface ContentServerWrites {
     bookId: number,
     changes: FieldChanges,
   ): Promise<Result<StoredFields, ContentServerError>>;
+  /**
+   * Add one file as a new Book (`/cdb/add-book`); Calibre reads its title and authors from the
+   * file. With `allowDuplicate` false, Calibre adds nothing when a Book with the same title and
+   * authors exists, and names those Books. A file over Calibre's body limit is `upload_too_large`.
+   */
+  addBook(
+    libraryId: string,
+    file: UploadFile,
+    allowDuplicate: boolean,
+  ): Promise<Result<UploadAnswer, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServerWrites}. */
