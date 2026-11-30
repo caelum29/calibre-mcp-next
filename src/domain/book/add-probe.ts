@@ -1,6 +1,6 @@
-// Match decision for calibre_add_book's post-add duplicate probe (#204, #341). Uses the same
-// matcher as find_duplicates mode:similar, so add_book and find_duplicates/merge_books agree
-// on what counts as a duplicate. Pure + SDK-free; the library searches live in tools/.
+// Match decision for calibre_add_books' duplicate check before upload (#204, #341, #555), ported
+// from calibre-mcp's post-add probe. Uses the same matcher as find_duplicates mode:similar, so they
+// agree on what counts as a duplicate. Pure; the Library searches live in src/app/add-books.ts.
 
 import { normalizeIsbn } from "./isbn.js";
 import { foldAccents, isSimilarMatch, type CandidateBook } from "./normalize.js";

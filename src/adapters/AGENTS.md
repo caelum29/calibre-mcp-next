@@ -1,7 +1,7 @@
 # src/adapters/ — port implementations
 
 Each adapter implements a port from `src/app/ports/`, one group per kind (content-server,
-converters, storage, log, matching, runtime). A file here may import domain, app, `node:` and the
+converters, storage, log, matching, runtime, local-files). A file here may import domain, app, `node:` and the
 packages its port wraps; never tools or Nest. `src/calibre-core.module.ts` binds them to port
 tokens. `log/jsonl-log.ts` is the Server log and also Nest's logger.
 

@@ -10,17 +10,16 @@ import { parseContainerRootfile } from "../../domain/outline/epub-package.js";
 import { runConverter } from "./run-converter.js";
 import { openZip } from "./zip-entries.js";
 
-/** Where pdfinfo is, and how long it may take. */
+/** Where pdfinfo is. */
 export interface LocalMetadataReaderOptions {
   /** Path of pdfinfo; undefined when poppler is not installed. */
   pdfinfo: string | undefined;
-  /** Per run; default 10 s (pdfinfo reads only the document's trailer and info). */
-  timeoutMs?: number;
 }
 
 // container.xml and an OPF are a few kilobytes; a bigger one is not read.
 const MAX_ENTRY_BYTES = 4 * 1024 * 1024;
-const DEFAULT_TIMEOUT_MS = 10_000;
+// pdfinfo reads only the document's trailer and info dictionary.
+const PDFINFO_TIMEOUT_MS = 10_000;
 
 /** The title and authors of an EPUB's OPF; `{}` when the zip or the package cannot be read. */
 function epubMetadata(bytes: Uint8Array): EmbeddedMetadata {
@@ -32,13 +31,16 @@ function epubMetadata(bytes: Uint8Array): EmbeddedMetadata {
 }
 
 /** pdfinfo's report of a PDF, from a temporary copy; `{}` when it fails. */
-async function pdfMetadata(pdfinfo: string, file: FormatFile, timeoutMs: number): Promise<EmbeddedMetadata> {
+async function pdfMetadata(pdfinfo: string, file: FormatFile): Promise<EmbeddedMetadata> {
   const dir = await mkdtemp(join(tmpdir(), "calibre-mcp-next-"));
   try {
     const input = join(dir, "book.pdf");
     await writeFile(input, file.bytes, { mode: 0o600 });
     // oxlint-disable-next-line unicorn/text-encoding-identifier-case -- poppler's name for the encoding
-    const run = await runConverter(pdfinfo, ["-enc", "UTF-8", input], { timeoutMs, captureStdout: true });
+    const run = await runConverter(pdfinfo, ["-enc", "UTF-8", input], {
+      timeoutMs: PDFINFO_TIMEOUT_MS,
+      captureStdout: true,
+    });
     return run.kind === "exited" && run.exitCode === 0 ? parsePdfInfo(run.stdout ?? "") : {};
   } finally {
     await rm(dir, { recursive: true, force: true });
@@ -47,12 +49,11 @@ async function pdfMetadata(pdfinfo: string, file: FormatFile, timeoutMs: number)
 
 /** The MetadataReader over local files and pdfinfo. */
 export function createLocalMetadataReader(options: LocalMetadataReaderOptions): MetadataReader {
-  const timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   return {
     async read(file) {
       try {
         if (file.format === "epub") return epubMetadata(file.bytes);
-        if (file.format === "pdf" && options.pdfinfo) return await pdfMetadata(options.pdfinfo, file, timeoutMs);
+        if (file.format === "pdf" && options.pdfinfo) return await pdfMetadata(options.pdfinfo, file);
       } catch {
         // best effort: a file that cannot be read has no embedded metadata
       }

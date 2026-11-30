@@ -2,6 +2,7 @@
 // after Calibre stored worse ones), a duplicate it did not upload, refused, or an Unconfirmed write.
 // Builds the text the tool returns. Pure.
 import type { Book } from "../book/book.js";
+import type { DuplicateMatch } from "../book/duplicate-check.js";
 import type { FileProbe } from "../book/file-probe.js";
 import { looksLikeRawFilename } from "../book/filename-guess.js";
 import type { ExtractionError } from "../book-text/extraction-error.js";
@@ -39,7 +40,7 @@ export interface DuplicateFile {
   /** The Books it duplicates, ascending; empty when Calibre found one this server cannot name. */
   duplicateOf: number[];
   /** `calibre`: this server's check passed, and Calibre's own title+author check refused it. */
-  reason: "isbn" | "title" | "calibre";
+  reason: DuplicateMatch["reason"] | "calibre";
 }
 
 /** A file not added, and why. */

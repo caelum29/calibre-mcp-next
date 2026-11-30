@@ -18,8 +18,11 @@ export interface DuplicateMatch {
 /** Enough title words to find the work; a long subtitle would only narrow the search. */
 const MAX_TITLE_WORDS = 8;
 
-/** `title:"w1 w2 …"` over the title's first words (letters and digits only, so nothing to quote). */
-function titleWordsQuery(title: string): string | undefined {
+/**
+ * `title:"w1 w2 …"` over the title's first words (letters and digits only, so nothing to quote):
+ * the search that finds the Books with these title words; undefined for a title without words.
+ */
+export function titleQuery(title: string): string | undefined {
   const words = foldAccents(title)
     .split(/[^\p{L}\p{N}\p{M}]+/u)
     .filter(Boolean)
@@ -41,14 +44,11 @@ export function duplicateQueries(probe: FileProbe): string[] {
   const main = searchable(mainTitle(probe.title) ?? "");
   const queries = [
     probe.isbn === undefined ? undefined : `identifiers:isbn:${probe.isbn}`,
-    titleWordsQuery(probe.title),
+    titleQuery(probe.title),
     main ? `title:"${escapeQuoted(main)}"` : undefined,
   ];
   return [...new Set(queries.flatMap((query) => (query === undefined ? [] : [query])))];
 }
-
-/** The Calibre search expression that finds the Books with these title words; undefined for none. */
-export const titleQuery = titleWordsQuery;
 
 /** What the matcher reads of a Library Book. */
 export function candidateOf(book: Book): CandidateBook {

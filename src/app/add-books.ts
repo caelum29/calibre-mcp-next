@@ -23,6 +23,7 @@ import {
   type AddRefusal,
   type FileOutcome,
 } from "../domain/write/add-books.js";
+import type { FieldChanges } from "../domain/write/field-values.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
@@ -186,23 +187,33 @@ interface NewBook {
   probe: FileProbe;
 }
 
+/** What the metadata fix did: the Fields it set and the title after it, or the code it failed with. */
+type Fix = Pick<AddedFile, "title" | "fixed" | "fixFailed">;
+
+/** One set-fields with `fixes`, when there are any; `title` is the Book's title before it. */
+async function fix(
+  call: AddCall,
+  bookId: number,
+  { fixes, title }: { fixes: FieldChanges; title: string },
+): Promise<Fix> {
+  if (Object.keys(fixes).length === 0) return { title, fixed: [] };
+  const sent = await call.ports.writes.setFields(call.libraryId, bookId, fixes);
+  // The Book is added either way; the model learns the fix did not land.
+  if (!sent.ok) return { title, fixed: [], fixFailed: sent.error.code };
+  return { title: typeof fixes["title"] === "string" ? fixes["title"] : title, fixed: Object.keys(fixes) };
+}
+
 /** The added outcome, after one set-fields when Calibre stored worse metadata than the probe. */
 async function added(call: AddCall, { path, bookId, title, probe }: NewBook): Promise<AddedFile> {
-  const { server, writes } = call.ports;
-  const read = await server.book(call.libraryId, bookId);
+  const read = await call.ports.server.book(call.libraryId, bookId);
   const stored = read.ok ? read.value : undefined;
   const fixes = stored ? metadataFixes(stored, probe) : {};
-  const outcome: AddedFile = { outcome: "added", path, bookId, title: stored?.title ?? title, fixed: [] };
-  if (Object.keys(fixes).length > 0) {
-    const fixed = await writes.setFields(call.libraryId, bookId, fixes);
-    if (fixed.ok) {
-      outcome.fixed = Object.keys(fixes);
-      outcome.title = typeof fixes["title"] === "string" ? fixes["title"] : outcome.title;
-    } else {
-      // The Book is added either way; the model learns the fix did not land.
-      outcome.fixFailed = fixed.error.code;
-    }
-  }
+  const outcome: AddedFile = {
+    outcome: "added",
+    path,
+    bookId,
+    ...(await fix(call, bookId, { fixes, title: stored?.title ?? title })),
+  };
   // The file's ISBN counts for this call's later files even when the fix did not land.
   const identifiers: CandidateBook["identifiers"] = { ...stored?.identifiers };
   if (probe.isbn !== undefined) identifiers.isbn = probe.isbn;
