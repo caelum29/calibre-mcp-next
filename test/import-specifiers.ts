@@ -1,13 +1,13 @@
-// The import reader of the architecture test (#265): a module's import specifiers, read from the
-// TypeScript scanner's tokens, so a string, template, regex or comment that holds `from "x"` is no import.
-// The scanner reads one token at a time without a parser, so this walk tells it when a `/` opens a
-// regex and when a `}` closes a template substitution, the two places where tokens depend on context.
+// The architecture test's import reader (#265): specifiers from TypeScript scanner tokens, so a string,
+// template, regex or comment holding `from "x"` is no import. Without a parser it guesses regex vs division
+// from the previous token; a regex right after `)` or a block's `}` is misread as division.
 import { SyntaxKind } from "typescript/unstable/ast";
 import { createScanner, type Scanner } from "typescript/unstable/ast/scanner";
 
 // after one of these a `/` divides: they end a value
 const ENDS_VALUE = new Set([
   SyntaxKind.Identifier,
+  SyntaxKind.PrivateIdentifier,
   SyntaxKind.CloseParenToken,
   SyntaxKind.CloseBracketToken,
   SyntaxKind.CloseBraceToken,
@@ -18,9 +18,6 @@ const ENDS_VALUE = new Set([
   SyntaxKind.TrueKeyword,
   SyntaxKind.FalseKeyword,
   SyntaxKind.NullKeyword,
-]);
-
-const LITERALS = new Set([
   SyntaxKind.NumericLiteral,
   SyntaxKind.BigIntLiteral,
   SyntaxKind.StringLiteral,
@@ -29,59 +26,54 @@ const LITERALS = new Set([
   SyntaxKind.TemplateTail,
 ]);
 
+/** What a `}` closes: a template's `${` or a plain `{`. */
+type Brace = "template" | "block";
+
+interface Walk {
+  previous: SyntaxKind | undefined;
+  beforePrevious: SyntaxKind | undefined;
+  open: Brace[];
+}
+
 /** Whether a `/` after `previous` divides; otherwise it opens a regex literal. */
 function dividesAfter(previous: SyntaxKind | undefined): boolean {
   if (previous === undefined) return false;
   // a contextual keyword (`from`, `type`, `of`) can name a value; a reserved one (`return`) cannot.
   // The contextual keywords are the last token kinds, so no upper bound is needed.
-  const contextual = previous >= SyntaxKind.FirstContextualKeyword;
-  return ENDS_VALUE.has(previous) || LITERALS.has(previous) || contextual;
+  return ENDS_VALUE.has(previous) || previous >= SyntaxKind.FirstContextualKeyword;
 }
 
-/** The token at the scanner, rescanned where the previous token decides what it is. */
-function rescan(scanner: Scanner, token: SyntaxKind, state: WalkState): SyntaxKind {
+/**
+ * The scanned token read in its context: a `/` that cannot divide opens a regex, and a `}` that closes
+ * a `${` continues its template. Keeps the stack of open braces those `}` close.
+ */
+function readInContext(scanner: Scanner, token: SyntaxKind, walk: Walk): SyntaxKind {
+  let kind = token;
   const slash = token === SyntaxKind.SlashToken || token === SyntaxKind.SlashEqualsToken;
-  if (slash && !dividesAfter(state.previous)) return scanner.reScanSlashToken();
-  if (token === SyntaxKind.CloseBraceToken && state.braces.pop() === TEMPLATE) {
-    return scanner.reScanTemplateToken(false);
-  }
-  return token;
+  if (slash && !dividesAfter(walk.previous)) kind = scanner.reScanSlashToken();
+  if (token === SyntaxKind.CloseBraceToken && walk.open.pop() === "template") kind = scanner.reScanTemplateToken(false);
+  if (kind === SyntaxKind.OpenBraceToken) walk.open.push("block");
+  if (kind === SyntaxKind.TemplateHead || kind === SyntaxKind.TemplateMiddle) walk.open.push("template");
+  return kind;
 }
 
-// on the brace stack: an open `${` of a template, or a plain `{`
-const TEMPLATE = true;
-
-interface WalkState {
-  previous: SyntaxKind | undefined;
-  beforePrevious: SyntaxKind | undefined;
-  braces: boolean[];
-}
-
-/** Whether a string literal after these two tokens is an import specifier. */
-function isSpecifier(state: WalkState): boolean {
-  const { previous, beforePrevious } = state;
+/** Whether a string literal after the walk's last two tokens is an import specifier. */
+function isSpecifier({ previous, beforePrevious }: Walk): boolean {
   // `… from "x"`, `import "x"`, `import("x")`
   if (previous === SyntaxKind.FromKeyword || previous === SyntaxKind.ImportKeyword) return true;
   return previous === SyntaxKind.OpenParenToken && beforePrevious === SyntaxKind.ImportKeyword;
 }
 
-/** Tracks the `{` and `${` that a later `}` closes. */
-function trackBraces(token: SyntaxKind, braces: boolean[]): void {
-  if (token === SyntaxKind.OpenBraceToken) braces.push(!TEMPLATE);
-  if (token === SyntaxKind.TemplateHead || token === SyntaxKind.TemplateMiddle) braces.push(TEMPLATE);
-}
-
 /** The specifiers a module imports, in source order, as written. */
 export function importSpecifiers(source: string): string[] {
   const scanner = createScanner(true, undefined, source);
-  const state: WalkState = { previous: undefined, beforePrevious: undefined, braces: [] };
+  const walk: Walk = { previous: undefined, beforePrevious: undefined, open: [] };
   const specifiers: string[] = [];
   for (let token = scanner.scan(); token !== SyntaxKind.EndOfFile; token = scanner.scan()) {
-    const kind = rescan(scanner, token, state);
-    if (kind === SyntaxKind.StringLiteral && isSpecifier(state)) specifiers.push(scanner.getTokenValue());
-    trackBraces(kind, state.braces);
-    state.beforePrevious = state.previous;
-    state.previous = kind;
+    const kind = readInContext(scanner, token, walk);
+    if (kind === SyntaxKind.StringLiteral && isSpecifier(walk)) specifiers.push(scanner.getTokenValue());
+    walk.beforePrevious = walk.previous;
+    walk.previous = kind;
   }
   return specifiers;
 }

@@ -1,3 +1,5 @@
+// The architecture test's import reader (#265): which tokens are imports, and which strings, templates,
+// regexes and comments only look like one.
 import { describe, expect, it } from "vitest";
 import { importSpecifiers } from "./import-specifiers.js";
 
@@ -65,6 +67,7 @@ describe("importSpecifiers", () => {
     ["a contextual keyword used as a name", `const q = type / b; import "./x.js"; const r = c / d;`],
     // the first contextual keyword kind, where the range starts
     ["abstract used as a name", `const q = abstract / b; import "./x.js"; const r = c / d;`],
+    ["a private field", `const q = this.#n / b; import "./x.js"; const r = c / d;`],
   ])("reads a slash after %s as division", (_label, source) => {
     expect(importSpecifiers(source)).toEqual(["./x.js"]);
   });
