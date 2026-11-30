@@ -260,4 +260,18 @@ describe("calibre_update_books: what each round reports", () => {
     expect(textOf(missing)).toMatch(/^\[book_not_found\] .*998, 999/);
     expect(textOf(nowhere)).toMatch(/^\[library_not_found\] .*test-library/);
   });
+
+  it("marks an applied Book whose answer was lost and a read confirmed as confirmed_by_reread (code review)", async () => {
+    const server = shelf();
+    const { client } = await connect(server);
+    const preview = await update(client, { book_ids: [3], add_tags: ["x"] });
+    const { confirmation } = z.object({ confirmation: z.string() }).parse(preview.structuredContent);
+    const url = fakeSettings.serverUrl;
+    server.failNext("setFields", { code: "write_unconfirmed", retryable: false, url }, { afterApplying: true });
+    const applied = await update(client, { book_ids: [3], add_tags: ["x"], confirmation });
+    expect(applied.structuredContent).toMatchObject({
+      books: [{ book_id: 3, outcome: "applied", confirmed_by_reread: true }],
+    });
+    expect(preview.structuredContent).toMatchObject({ books: [{ confirmed_by_reread: false }] });
+  });
 });

@@ -301,15 +301,22 @@ describe("search", () => {
 
 describe("bookSummaries", () => {
   it("leaves out an id no Book has, as Calibre answers it with null", async () => {
-    const body = '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00"}, "99": null}';
+    const body =
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}, "99": null}';
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
     expect(result).toEqual({
       ok: true,
-      // A summary without tags is a Book with none (#243).
       value: [{ id: 3, title: "A", authors: ["B"], lastModified: "2026-11-26T07:50:17+00:00", tags: [] }],
     });
     expect(server.requests.map((r) => r.target)).toEqual(["/ajax/books/test-library?ids=99,3"]);
+  });
+
+  it("calls a summary without tags bad_response, so a tag change never writes over unread tags (#243)", async () => {
+    const body = '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00"}}';
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 
   it("calls tags that are no list of names bad_response (#243)", async () => {
@@ -321,8 +328,8 @@ describe("bookSummaries", () => {
 
   // Added after the #243 mutation run: each field is checked on its own, with last_modified present.
   it.each([
-    '{"3": {"title": 1, "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00"}}',
-    '{"3": {"title": "A", "authors": ["B", 2], "last_modified": "2026-11-26T07:50:17+00:00"}}',
+    '{"3": {"title": 1, "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}}',
+    '{"3": {"title": "A", "authors": ["B", 2], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}}',
     '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": ["x", 1]}}',
   ])("calls a summary with one unreadable field bad_response: %s", async (body) => {
     const server = await replay({ intercept: () => ({ body }) });

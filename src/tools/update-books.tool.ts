@@ -12,9 +12,14 @@ import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Result } from "../domain/kernel/result.js";
 import { describeBulkUpdateInvalid, MAX_BOOK_IDS } from "../domain/write/bulk-update.js";
-import type { BookOutcome, BulkBook, BulkUpdateReport, TagDiff } from "../domain/write/bulk-update-report.js";
 import {
   bulkUpdateBookIds,
+  type BookOutcome,
+  type BulkBook,
+  type BulkUpdateReport,
+  type TagDiff,
+} from "../domain/write/bulk-update-report.js";
+import {
   describeBulkConfirmationRefused,
   formatBulkUpdate,
   formatBulkUpdateDeclined,
@@ -59,7 +64,8 @@ const updateBooksInput = z.object({
     ),
 });
 
-const tags = z.array(z.string()).nullable();
+/** A Book's tags before or after; null for a Book the change leaves as it is. */
+const nullableTags = z.array(z.string()).nullable();
 
 const updateBooksOutput = z.object({
   outcome: z.enum(["preview", "nothing_to_change", "declined", "updated"]),
@@ -72,9 +78,10 @@ const updateBooksOutput = z.object({
       authors: z.string(),
       link: z.string(),
       outcome: z.enum(["changes", "applied", "unchanged", "failed", "unconfirmed", "not_attempted"]),
-      tags_before: tags,
-      tags_after: tags,
+      tags_before: nullableTags,
+      tags_after: nullableTags,
       error_code: z.string().nullable(),
+      confirmed_by_reread: z.boolean(),
     }),
   ),
   unchanged: z.array(z.number()),
@@ -98,15 +105,18 @@ function bookWire(book: BulkBook & { outcome: string; tags?: TagDiff }, wrap: Wr
     tags_before: diff?.before ?? null,
     tags_after: diff?.after ?? null,
     error_code: null,
+    confirmed_by_reread: false,
   };
 }
 
 const outcomeWire = (book: BookOutcome, wrap: WrapBookText): JsonObject => {
   const wire = bookWire(book, wrap);
+  if (book.outcome === "applied") return { ...wire, confirmed_by_reread: book.confirmedByReRead };
   return "error" in book ? { ...wire, error_code: book.error.code } : wire;
 };
 
 const NO_CONFIRMATION = { confirmation: null, expires_at: null };
+/** The lists of a report that names no Book by outcome. */
 const NOTHING = { books: [], unchanged: [], not_found: [], retry_ids: [] };
 
 /** The report under its wire names (ADR-0008, *Wire names*). */

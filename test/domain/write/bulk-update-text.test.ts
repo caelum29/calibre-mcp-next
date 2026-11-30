@@ -4,9 +4,12 @@
 import { describe, expect, it } from "vitest";
 import { UNTRUSTED_FENCE_LEGEND } from "../../../src/domain/book-text/untrusted-fence.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
-import type { BulkUpdate, BulkUpdatePreview } from "../../../src/domain/write/bulk-update-report.js";
 import {
   bulkUpdateBookIds,
+  type BulkUpdate,
+  type BulkUpdatePreview,
+} from "../../../src/domain/write/bulk-update-report.js";
+import {
   describeBulkConfirmationRefused,
   formatBulkUpdate,
   formatBulkUpdateDeclined,

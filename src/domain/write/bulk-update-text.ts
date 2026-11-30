@@ -9,7 +9,6 @@ import type {
   BulkUpdate,
   BulkUpdateDeclined,
   BulkUpdatePreview,
-  BulkUpdateReport,
   NothingToChange,
   TagDiff,
 } from "./bulk-update-report.js";
@@ -39,18 +38,6 @@ const unchangedLine = (unchanged: readonly number[]): string[] =>
 
 function notFoundLine(libraryId: string, notFound: readonly number[]): string[] {
   return notFound.length > 0 ? [`Not found in Library ${libraryId}, so left out: ${idList(notFound)}.`] : [];
-}
-
-/** The Books a report is about: the ones previewed or written, or the ones a declined call keeps. */
-export function bulkUpdateBookIds(report: BulkUpdateReport): number[] {
-  switch (report.outcome) {
-    case "declined":
-      return report.bookIds;
-    case "nothing_to_change":
-      return report.unchanged;
-    default:
-      return report.books.map((book) => book.id);
-  }
 }
 
 /** The in-band Preview: each changing Book's tags, and how to apply it once the user says yes. */
@@ -94,6 +81,7 @@ function outcomeLine(book: BookOutcome): string {
 const count = (books: readonly BookOutcome[], outcome: BookOutcome["outcome"]): number =>
   books.filter((book) => book.outcome === outcome).length;
 
+/** Every outcome of an applied change, in the order the summary counts them. */
 const OUTCOMES = ["applied", "unchanged", "failed", "unconfirmed", "not_attempted"] as const;
 
 /** The counts of an applied change, then where it stopped and what to do about it. */

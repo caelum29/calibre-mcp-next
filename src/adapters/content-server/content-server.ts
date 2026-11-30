@@ -185,9 +185,10 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookVersion[
     const entry = json[String(id)];
     if (entry === undefined || entry === null) continue;
     if (!isRecord(entry)) return undefined;
-    const { title, authors, last_modified: lastModified, tags = [] } = entry;
+    const { title, authors, last_modified: lastModified, tags } = entry;
     if (typeof title !== "string" || !isStringList(authors) || !isStringList(tags)) return undefined;
     // A Preview binds its Confirmation to last_modified (#34): a summary without one is unreadable.
+    // So is one without tags: a bulk tag change would otherwise write the added tags over them (#243).
     if (typeof lastModified !== "string") return undefined;
     summaries.push({ id, title, authors, lastModified, tags });
   }

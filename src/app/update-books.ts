@@ -20,6 +20,7 @@ import type {
   BookOutcome,
   BulkBook,
   BulkUpdate,
+  ChangedBook,
   BulkUpdatePreview,
   BulkUpdateReport,
   NothingToChange,
@@ -112,7 +113,9 @@ interface Scope {
 }
 
 /** A checked call with the digest of its change. */
-type DigestedPlan = BulkUpdatePlan & { digest: string };
+interface DigestedPlan extends BulkUpdatePlan {
+  digest: string;
+}
 
 /** The Preview of the change in the Library the call names, with its signed Confirmation. */
 async function preview(
@@ -133,14 +136,16 @@ async function previewIn(
   const found = await ports.server.bookSummaries(libraryId, ids);
   if (!found.ok) return found;
   if (found.value.length === 0) return err({ code: "book_not_found", ids });
-  const planned = await plannedTags({ ports, libraryId }, found.value, change);
+  // In id order, the order Apply writes them in, so the Preview reads as the result will.
+  const selected = found.value.toSorted((a, b) => a.id - b.id);
+  const planned = await plannedTags({ ports, libraryId }, selected, change);
   if (!planned.ok) return planned;
   const notFound = missingFrom(ids, found.value);
   const unchanged = planned.value.filter((p) => !p.changes).map((p) => p.book.id);
   const changed = planned.value.filter((p) => p.changes);
   // Nothing to approve: the human is not asked to confirm a no-op.
   if (changed.length === 0) return ok({ outcome: "nothing_to_change", libraryId, unchanged, notFound });
-  const books = found.value.map(({ id, lastModified }) => ({ id, lastModified }));
+  const books = selected.map(({ id, lastModified }) => ({ id, lastModified }));
   const issued = issueConfirmation(
     ports.signer,
     { purpose: "update_books", libraryId, ids, books, change: digest },
@@ -247,13 +252,13 @@ async function apply(
 }
 
 /**
- * One set-fields write per changed Book, in id order. A failed or Unconfirmed write stops the
+ * One set-fields write per changed Book, in id order (the Preview's, which its Confirmation keeps). A failed or Unconfirmed write stops the
  * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213).
  */
 async function writeEach(scope: Scope, planned: readonly PlannedTags[]): Promise<BookOutcome[]> {
   const outcomes: BookOutcome[] = [];
   let stopped = false;
-  for (const { book, tags, changes } of planned.toSorted((a, b) => a.book.id - b.book.id)) {
+  for (const { book, tags, changes } of planned) {
     const base = bulkBook(scope, book);
     if (!changes) outcomes.push({ ...base, outcome: "unchanged" });
     else if (stopped) outcomes.push({ ...base, tags, outcome: "not_attempted" });
@@ -268,7 +273,7 @@ async function writeEach(scope: Scope, planned: readonly PlannedTags[]): Promise
 }
 
 /** One Book's write, and when no answer came, one read of its tags (ADR-0027); never retried (ADR-0025). */
-async function writeOne({ ports, libraryId }: Scope, book: BulkBook & { tags: TagDiff }): Promise<BookOutcome> {
+async function writeOne({ ports, libraryId }: Scope, book: ChangedBook): Promise<BookOutcome> {
   const sent = await ports.writes.setFields(libraryId, book.id, { tags: book.tags.after });
   if (sent.ok) return { ...book, outcome: "applied", confirmedByReRead: false };
   if (sent.error.code !== "write_unconfirmed") return { ...book, outcome: "failed", error: sent.error };

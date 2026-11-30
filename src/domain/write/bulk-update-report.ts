@@ -76,3 +76,15 @@ export interface BulkUpdate {
 
 /** What one calibre_update_books call did. */
 export type BulkUpdateReport = BulkUpdatePreview | NothingToChange | BulkUpdateDeclined | BulkUpdate;
+
+/** The Books a report is about: the ones previewed or written, or the ones a declined call keeps. */
+export function bulkUpdateBookIds(report: BulkUpdateReport): number[] {
+  switch (report.outcome) {
+    case "declined":
+      return report.bookIds;
+    case "nothing_to_change":
+      return report.unchanged;
+    default:
+      return report.books.map((book) => book.id);
+  }
+}

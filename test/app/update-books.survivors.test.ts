@@ -151,6 +151,11 @@ describe("updateBooks: the Selection at Apply", () => {
     expect(server.writes).toEqual([]);
   });
 
+  it("lists the Preview's Books in id order whatever order the call names them in (code review)", async () => {
+    const result = await run(shelf([book(1, []), book(2, []), book(3, [])]), { ids: [3, 1, 2], addTags: ["x"] });
+    expect(result.ok && result.value.outcome === "preview" && result.value.books.map((b) => b.id)).toEqual([1, 2, 3]);
+  });
+
   it("writes the Books in id order whatever order the call names them in", async () => {
     const server = shelf([book(1, []), book(2, []), book(3, [])]);
     await run(server, await confirmed(server, { ids: [3, 1, 2], addTags: ["x"] }));
