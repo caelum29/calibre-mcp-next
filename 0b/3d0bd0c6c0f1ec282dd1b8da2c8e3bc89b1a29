@@ -1,0 +1,19 @@
+docs/adr/0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md
+  s_63fb91bcb1d64f::t_d1b94b46837537 11-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0b3d0bd0c6c0f1ec282dd1b8da2c8e3bc89b1a29",
+  "prompts": {},
+  "sessions": {
+    "s_63fb91bcb1d64f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfcb80a7-4cf2-4a1f-9549-597395a1b430",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
