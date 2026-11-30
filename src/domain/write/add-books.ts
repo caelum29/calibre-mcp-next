@@ -70,9 +70,9 @@ export interface AddBooksReport {
  * The ISBN the fix writes (ADR-0033): an ISBN-10 Calibre took from the embedded metadata as its
  * ISBN-13, else the probe's ISBN when Calibre stored none. Undefined when the stored one stays.
  */
-function isbnFix(stored: string | undefined, found: string | undefined): string | undefined {
-  if (stored) return isValidIsbn10(stored) ? isbnToWrite(stored) : undefined;
-  return found === undefined ? undefined : isbnToWrite(found);
+function isbnFix(storedIsbn: string | undefined, probeIsbn: string | undefined): string | undefined {
+  if (storedIsbn) return isValidIsbn10(storedIsbn) ? isbnToWrite(storedIsbn) : undefined;
+  return probeIsbn === undefined ? undefined : isbnToWrite(probeIsbn);
 }
 
 /**

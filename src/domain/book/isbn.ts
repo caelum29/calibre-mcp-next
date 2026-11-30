@@ -63,7 +63,7 @@ export function toIsbn10(raw: string): string | undefined {
   const body = s.slice(3, 12);
   let sum = 0;
   for (let i = 0; i < 9; i++) sum += (i + 1) * (body.charCodeAt(i) - 48);
-  // Σ i×dᵢ ≡ 0 (mod 11) with weight 10 ≡ -1 makes the check character Σ (i=1..9) mod 11.
+  // Weight 10 is -1 mod 11, so the check character is Σ i×dᵢ (i=1..9) mod 11.
   const check = sum % 11;
   return `${body}${check === 10 ? "X" : check}`;
 }
