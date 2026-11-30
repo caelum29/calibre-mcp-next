@@ -1,0 +1,37 @@
+docs/adr/0032-mutation-runs-cover-the-scripts-shared-modules.md
+  s_8e3755e4a16ee2::t_540b7703871455 17-19
+scripts/lib/changed-lines.mjs
+  s_8e3755e4a16ee2::t_540b7703871455 83-89,96
+scripts/lib/pr-body-check.mjs
+  s_8e3755e4a16ee2::t_54d456c84f4333 32-33,63
+AGENTS.md
+  s_8e3755e4a16ee2::t_540b7703871455 78-79
+scripts/mutate.mjs
+  s_8e3755e4a16ee2::t_540b7703871455 2-3
+test/scripts/pr-body-check.test.ts
+  s_8e3755e4a16ee2::t_54d456c84f4333 251-267
+  s_8e3755e4a16ee2::t_540b7703871455 197-205,216,218
+  s_8e3755e4a16ee2::t_7be8a1956fe661 215,217,219-250
+.github/workflows/pr-title.yml
+  s_8e3755e4a16ee2::t_e60ae6fa23c97a 4-5,40
+scripts/pr-body-check.mjs
+  s_8e3755e4a16ee2::t_540b7703871455 2,5
+.github/pull_request_template.md
+  s_8e3755e4a16ee2::t_540b7703871455 15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1a4e5ab0d65b26861a32c3a06ecf63a936f101c",
+  "prompts": {},
+  "sessions": {
+    "s_8e3755e4a16ee2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "532a633d-2609-45fb-908b-12ad57bde27d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
