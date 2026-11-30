@@ -3,10 +3,12 @@
 // changed lines, the ones to kill or explain. A moved file counts only its edited lines (retro 6).
 // `pnpm mutate --mutate <files>` mutates other files and ends with the same section; further
 // arguments go to `stryker run`. Runs are fresh; a Timeout mutant is re-run with a long timeout.
+// On a loaded machine both runs get a longer test and dry-run timeout (#212).
 import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
+import { cpus, loadavg } from "node:os";
 import { changedLines, recheckedSurvivors, recheckTargets, survivorsOn } from "./lib/changed-lines.mjs";
-import { RECHECK_TIMEOUT_MS, failedTests, recheckArgs, strykerArgs } from "./lib/stryker-run.mjs";
+import { RECHECK_TIMEOUT_MS, dryRunReport, loadAware, recheckArgs, strykerArgs } from "./lib/stryker-run.mjs";
 
 const REPORT = "reports/mutation/mutation.json";
 const LOG = "stryker.log";
@@ -25,19 +27,23 @@ function changedSources() {
   return Object.fromEntries(Object.entries(all).filter(([file]) => file.endsWith(".ts")));
 }
 
-/** Runs `stryker run`; when its dry run fails, names the failed tests instead of Stryker's stack. */
-function stryker(args) {
+/** Runs `stryker run`; when its dry run fails, names a timeout or the failed tests instead of Stryker's stack. */
+function stryker(args, env) {
   // a failed run must not leave the last run's report or log behind
   rmSync(REPORT, { force: true });
   rmSync(LOG, { force: true });
-  const run = spawnSync("stryker", ["run", ...args], { stdio: ["inherit", "inherit", "pipe"], maxBuffer: BUFFER });
+  const run = spawnSync("stryker", ["run", ...args], {
+    stdio: ["inherit", "inherit", "pipe"],
+    maxBuffer: BUFFER,
+    env: { ...process.env, ...env },
+  });
   if (run.error) {
     process.stderr.write(`mutate: cannot start stryker (run it as \`pnpm mutate\`): ${run.error.message}\n`);
     return 1;
   }
-  const failed = run.status === 0 || !existsSync(LOG) ? [] : failedTests(readFileSync(LOG, "utf8"));
-  if (failed.length === 0) process.stderr.write(run.stderr);
-  else process.stderr.write(`mutate: the dry run failed, no mutant ran; failed test(s): ${failed.join("; ")}\n`);
+  const log = existsSync(LOG) ? readFileSync(LOG, "utf8") : "";
+  const report = run.status === 0 ? null : dryRunReport(log, run.stderr.toString());
+  process.stderr.write(report ?? run.stderr);
   return run.status ?? 1;
 }
 
@@ -57,7 +63,10 @@ function mutate(argv) {
     process.stdout.write("mutate: no src/ .ts line added or changed since origin/main, nothing to mutate.\n");
     return 0;
   }
-  const status = stryker(run.args);
+  const loaded = loadAware({ load: loadavg()[0], cpus: cpus().length, env: process.env, argv });
+  if (loaded) process.stdout.write(loaded.line);
+  const extra = loaded ?? { env: {}, args: [] };
+  const status = stryker([...run.args, ...extra.args], extra.env);
   if (status !== 0) return status;
   const first = readSurvivors(run.lines);
   printSurvivors(first, "", "Timeout (unverified)");
@@ -67,7 +76,7 @@ function mutate(argv) {
   process.stdout.write(
     `\nmutate: re-running ${targets.length} line(s) with a Timeout mutant at a ${seconds} s timeout\n`,
   );
-  const recheck = stryker(recheckArgs(targets, argv));
+  const recheck = stryker([...recheckArgs(targets, argv), ...extra.args], extra.env);
   if (recheck !== 0) {
     process.stdout.write("mutate: the re-run failed; the Timeout mutants above stay unverified.\n");
     return recheck;

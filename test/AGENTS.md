@@ -26,3 +26,5 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
 - **The Test library** (`assets/test-library/`, gitignored) is only for re-recording fixtures with
   `pnpm record:fixtures`; what it holds and how to rebuild it is in
   [docs/test-library.md](../docs/test-library.md).
+- **Under load** (tests time out at 5 s), run `CALIBRE_MCP_TEST_TIMEOUT_MS=60000 pnpm exec vitest run …`;
+  never edit `vitest.config.ts` for a timeout (#212). `pnpm mutate` sets it itself when the load per core is above 1.

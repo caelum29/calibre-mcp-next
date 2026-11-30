@@ -18,3 +18,24 @@ export function recheckArgs(targets: string[], argv: string[]): string[];
 
 /** The names of the tests that failed Stryker's dry run, from its log. */
 export function failedTests(log: string): string[];
+
+/** The machine's load and the caller's own settings: 1-minute load average, CPU count, env, `pnpm mutate` argv. */
+export interface LoadContext {
+  load: number;
+  cpus: number;
+  env: Record<string, string | undefined>;
+  argv: string[];
+}
+
+/** What `pnpm mutate` adds on a loaded machine: child env, Stryker arguments, and the line it prints. */
+export interface LoadAwareRun {
+  env: Record<string, string>;
+  args: string[];
+  line: string;
+}
+
+/** On a loaded machine, the env and args that raise the test and dry-run timeouts, and the line saying so; else null. */
+export function loadAware(context: LoadContext): LoadAwareRun | null;
+
+/** The line that explains a failed dry run instead of Stryker's stack: a timeout, the failed tests, or null. */
+export function dryRunReport(log: string, stderr: string): string | null;
