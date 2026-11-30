@@ -13,6 +13,8 @@ scripts/lib/pr-body-check.mjs
   s_da4819cca0aef2::t_36792b2a3c5b00 76-77
 .claude/hooks/guard-git.mjs
   s_da4819cca0aef2::t_bb9e63e3ffc0ac 88-89,92,96,100-106
+docs/agents/environment.md
+  s_da4819cca0aef2::t_f733146b8d1e36 22
 ---
 {
   "schema_version": "authorship/3.0.0",
