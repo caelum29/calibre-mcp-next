@@ -20,10 +20,11 @@ export const renamesToSpell = (renames: readonly TagRename[]): TagRename[] =>
 export function respelled(change: TagOperations, spelled: readonly string[]): TagChange {
   const toSpell = renamesToSpell(change.renameTags);
   const tos = spelled.slice(change.addTags.length);
-  const renameTags = change.renameTags.map((rename) => {
-    const at = toSpell.indexOf(rename);
-    return at === -1 ? rename : { from: rename.from, to: tos[at] ?? rename.to };
-  });
+  const renameTags = change.renameTags.map((rename) => ({
+    from: rename.from,
+    // A rename not to spell is at -1, where `tos` has nothing: it keeps its `to`.
+    to: tos[toSpell.indexOf(rename)] ?? rename.to,
+  }));
   return { renameTags, addTags: spelled.slice(0, change.addTags.length), removeTags: change.removeTags };
 }
 

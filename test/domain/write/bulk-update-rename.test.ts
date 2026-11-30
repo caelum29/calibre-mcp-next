@@ -52,6 +52,11 @@ describe("planBulkUpdate with rename_tags", () => {
       { ids: [1], renameTags: [rename("a,b", "c"), rename("d", "e, f")] },
       { reason: "comma_in_tag", tags: ["a,b", "e, f"] },
     ],
+    [
+      "a tag named three times, once in the spelling first named",
+      { ids: [1], renameTags: [rename("a", "b")], addTags: ["B"], removeTags: ["b"] },
+      { reason: "tag_in_two_operations", tags: ["b"] },
+    ],
     ["an empty to", { ids: [1], renameTags: [rename("a", " ")] }, { reason: "empty_tag_in_rename" }],
     ["an empty from", { ids: [1], renameTags: [rename("", "b")] }, { reason: "empty_tag_in_rename" }],
   ])("refuses %s with invalid_input", (_, call, error) => {
