@@ -1,0 +1,33 @@
+## #233 (bounded ISBN scan): draft PR is open
+
+PR: https://github.com/caelum29/calibre-mcp-next/pull/258 (draft, assigned to you, review requested)
+
+**CI:** 5 checks still running at the time of this report. Locally `pnpm check` is green (3169 tests) and `pnpm frozen:check` passes.
+
+### What I did (worktree wt3, branch `feat/233-bounded-isbn-scan`)
+1. The `TextExtractor.extract(file, signal?, bound?)` port gained an optional `{ pages: { first, last }, timeoutMs }`.
+2. Adapter, for a PDF with a bound:
+   - `pdfinfo` reads the page count.
+   - If N ≤ 30, pdftotext converts the whole file, each page once.
+   - Otherwise it runs `-f 1 -l 20` and then `-f N-9 -l N`. Front comes before back, and the `\f` page breaks are kept.
+   - Every run in the call shares one deadline of 30 s, instead of 120 s per conversion.
+3. `addBooks` passes `ISBN_SCAN_BOUND` (20 + 10 pages, 30 s). The constants are exported for #236 (the ISBN eval).
+4. The Read Slice passes no bound and gets the whole file, as before. I added a test for this.
+
+### Deviations (awaiting Artem; I haven't decided either)
+- **No page count means the whole file.** If `pdfinfo` is not installed, fails, or prints no `Pages:` line, the bounded PDF is converted whole, still within 30 s. The ticket did not cover this case.
+- **pdfinfo runs twice per PDF.** `findConverters` now also looks up `pdfinfo`. On the add path every PDF gets two runs: one for metadata (as before) and one for the page count.
+
+### Mutation survivors
+24 survivors at first, now 5:
+- 2 are equivalent, both in `pageCount` (`kind === "exited"` → true, `stdout ?? ""`).
+- 3 are in `ebookConvert`. That code is unchanged; I only moved it out of the closure. They survive because of weak old stubs (DRM, the plain retry). That is outside #233.
+
+### Code review
+- Standards: no hard violations. The soft notes are the second pdfinfo lookup, the `Poppler` bundle and ADR-0004. I mentioned ADR-0004 in the PR's Decisions section without adding a new ADR.
+- Spec: everything is covered. The one gap, that the Read Slice passes no bound, is now covered by a test.
+
+### Next steps
+1. Answer both Deviations in this thread.
+2. Once CI is green and you approve, I'll merge. I won't merge without your word.
+3. After that: `/retro` if something went wrong, or a fresh thread with `/implement` for the next ticket.
