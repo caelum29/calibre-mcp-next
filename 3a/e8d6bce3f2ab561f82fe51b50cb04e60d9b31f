@@ -1,0 +1,23 @@
+test/scripts/frozen-check.test.ts
+  s_63fb91bcb1d64f::t_16cdcec0a73ead 475-483,485
+  s_63fb91bcb1d64f::t_41c6001cabb6ac 474,484,486-495
+test/scripts/pr-body-check.test.ts
+  s_63fb91bcb1d64f::t_16cdcec0a73ead 452,454,456,465
+  s_63fb91bcb1d64f::t_41c6001cabb6ac 451,453,455,457-464,466-471
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3ae8d6bce3f2ab561f82fe51b50cb04e60d9b31f",
+  "prompts": {},
+  "sessions": {
+    "s_63fb91bcb1d64f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfcb80a7-4cf2-4a1f-9549-597395a1b430",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
