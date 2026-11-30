@@ -217,4 +217,15 @@ describe("describeBulkConfirmationRefused", () => {
       }),
     ).toBe(`Books no longer in the Library: 3. ${NEW}`);
   });
+
+  it("names only the changed Books when none is gone", () => {
+    expect(
+      describeBulkConfirmationRefused({
+        code: "confirmation_invalid",
+        reason: "books_changed",
+        changed: [4],
+        gone: [],
+      }),
+    ).toBe(`Books changed since the Preview: 4. ${NEW}`);
+  });
 });
