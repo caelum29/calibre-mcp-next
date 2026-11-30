@@ -6,17 +6,11 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { UPDATE_BOOK, type UpdateBook, type UpdateBookError } from "../app/update-book.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import {
-  describeInvalidInput,
-  formatBookUpdate,
-  type BookUpdate,
-  type FieldEdits,
-} from "../domain/write/book-update.js";
-import { CoercedInt, CoercedNumber, jsonArray, jsonRecord } from "./kit/coerce.js";
+import { describeInvalidInput, formatBookUpdate, type BookUpdate } from "../domain/write/book-update.js";
+import { CoercedInt } from "./kit/coerce.js";
+import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-const nameList = (what: string) => jsonArray(z.string().min(1)).optional().describe(what);
 
 const updateBookInput = z.object({
   book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
@@ -26,33 +20,19 @@ const updateBookInput = z.object({
     .describe(
       "Library ID (or display name) from calibre_list_libraries. Required when the Content Server serves more than one Library.",
     ),
-  title: z.string().min(1).optional().describe("New title."),
-  authors: nameList("All authors, in order; replaces the list."),
-  tags: nameList("All tags; replaces the list, so include the ones to keep."),
-  series: z.string().optional().describe('Series name; "" removes the Book from its series.'),
-  series_index: CoercedNumber().optional().describe("Position in the series (1, 2.5)."),
-  rating: CoercedNumber()
-    .pipe(z.number().min(0).max(5))
-    .optional()
-    .describe("Stars, 0 to 5 in half steps; 0 clears it."),
-  publisher: z.string().optional().describe('Publisher; "" clears it.'),
-  pubdate: z
-    .string()
-    .optional()
-    .describe(
-      'Publication date, 2020-05-17; a bare year (2020) or year-month (2020-05) means its first day. "" clears it.',
-    ),
-  languages: nameList("All languages, as names or ISO codes (eng, ukr); replaces the list."),
-  identifiers: jsonRecord(z.string().min(1).nullable())
-    .optional()
-    .describe(
-      'By scheme, merged into the Book\'s identifiers: {"isbn": "9780132350884"} sets one, null removes one, unlisted ones stay.',
-    ),
-  custom_fields: jsonRecord(z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]))
-    .optional()
-    .describe(
-      'Custom columns by lookup name with its # ({"#shelf": "Desk"}), as calibre_get_book lists them; null clears one.',
-    ),
+  title: FIELD_PARAMS.title.describe("New title."),
+  authors: FIELD_PARAMS.authors.describe("All authors, in order; replaces the list."),
+  tags: FIELD_PARAMS.tags.describe("All tags; replaces the list, so include the ones to keep."),
+  series: FIELD_PARAMS.series.describe(SHARED_FIELD_TEXT.series),
+  series_index: FIELD_PARAMS.series_index.describe("Position in the series (1, 2.5)."),
+  rating: FIELD_PARAMS.rating.describe(SHARED_FIELD_TEXT.rating),
+  publisher: FIELD_PARAMS.publisher.describe(SHARED_FIELD_TEXT.publisher),
+  pubdate: FIELD_PARAMS.pubdate.describe(SHARED_FIELD_TEXT.pubdate),
+  languages: FIELD_PARAMS.languages.describe(SHARED_FIELD_TEXT.languages),
+  identifiers: FIELD_PARAMS.identifiers.describe(
+    'By scheme, merged into the Book\'s identifiers: {"isbn": "9780132350884"} sets one, null removes one, unlisted ones stay.',
+  ),
+  custom_fields: FIELD_PARAMS.custom_fields.describe(SHARED_FIELD_TEXT.custom_fields),
 });
 
 const fieldValue = z.union([
@@ -73,23 +53,6 @@ const updateBookOutput = z.object({
 });
 
 type UpdateBookInput = z.infer<typeof updateBookInput>;
-
-/** The Field edits a call's parameters name, camelCase for the use-case (ADR-0008, *Wire names*). */
-function editsOf(input: UpdateBookInput): FieldEdits {
-  return {
-    title: input.title,
-    authors: input.authors,
-    tags: input.tags,
-    series: input.series,
-    seriesIndex: input.series_index,
-    rating: input.rating,
-    publisher: input.publisher,
-    pubdate: input.pubdate,
-    languages: input.languages,
-    identifiers: input.identifiers,
-    customFields: input.custom_fields,
-  };
-}
 
 // A diff value is any stored JSON value; the schema names the shapes Calibre stores.
 type UpdateWire = Omit<z.infer<typeof updateBookOutput>, "changed"> & { changed: BookUpdate["changed"] };
@@ -128,7 +91,7 @@ export class UpdateBookTool {
   })
   async updateBook(input: UpdateBookInput): Promise<ToolResult> {
     const id = input.book_id;
-    const updated = await this.run({ id, library: input.library_id, fields: editsOf(input) });
+    const updated = await this.run({ id, library: input.library_id, fields: fieldEditsOf(input) });
     if (!updated.ok) {
       const facts = { libraryId: failedLibraryId(updated.error), bookIds: [id] };
       return toolError(updated.error.code, describeUpdateError(updated.error), facts);

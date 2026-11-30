@@ -2,7 +2,7 @@
 // already in stars, empty values are null, an unset `pubdate` is the string "None" (or the
 // year-101 sentinel), and custom columns sit under `user_metadata` with their value in `#value#`.
 // Undefined when the body does not have that shape.
-import type { Book, CustomField, FieldValue } from "../../domain/book/book.js";
+import type { Book, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
 
 type Field = JsonValue | undefined;
@@ -101,4 +101,25 @@ export function parseBookJson(json: unknown, id: number): Book | undefined {
   const custom = customFields(json["user_metadata"]);
   if (!required || optional === false || !identifiers || !custom) return undefined;
   return { id, ...required, ...optional, identifiers, customFields: custom };
+}
+
+/**
+ * The Fields calibre_update_books sets besides tags, from one Book's JSON in `/ajax/book` or
+ * `/ajax/books` (#246); undefined when one has the wrong type. Absent values as in {@link parseBookJson}.
+ */
+export function parseSettableFields(json: JsonObject): SettableFields | undefined {
+  const optional = optionalFields(json);
+  const columns = customFields(json["user_metadata"]);
+  const languages = json["languages"] ?? [];
+  const rating = json["rating"] ?? 0;
+  if (optional === false || !columns || typeof rating !== "number" || !isStrings(languages)) return undefined;
+  const { series, publisher, published } = optional;
+  return {
+    ...(series && { series }),
+    ...(publisher !== undefined && { publisher }),
+    ...(published !== undefined && { published }),
+    rating,
+    languages,
+    customFields: columns,
+  };
 }

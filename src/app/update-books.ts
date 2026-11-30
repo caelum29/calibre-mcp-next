@@ -3,7 +3,7 @@
 // Preview, with the reach of a change of case, and its signed Confirmation (ADR-0003); a call with an
 // accepted one reads the Selection again, writes each changed Book with its own set-fields in id
 // order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
-import type { BookVersion } from "../domain/book/book.js";
+import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { FieldEdits, InvalidInput } from "../domain/write/book-update.js";
@@ -11,15 +11,19 @@ import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
   bulkBookOf,
+  changedBookOf,
   declinedOf,
   idsRefusal,
+  idsSelection,
   missingFrom,
-  planTags,
+  planChange,
   previewOf,
   searchFoundOther,
   searchRefusal,
+  searchSelection,
   updatedOf,
-  type PlannedTags,
+  writeHeld,
+  type PlannedBook,
   type SelectedBooks,
 } from "../domain/write/bulk-selection.js";
 import {
@@ -29,6 +33,7 @@ import {
   exactTagQuery,
   MAX_QUERY_BOOKS,
   planBulkUpdate,
+  type BulkChange,
   type BulkUpdateInvalid,
   type BulkUpdatePlan,
   type NoBookMatches,
@@ -53,12 +58,11 @@ import {
   type ConfirmationRefused,
   type SearchConfirmation,
 } from "../domain/write/confirmation.js";
-import { matchesIntended } from "../domain/write/field-values.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
-import { caseRenameReach, changesCase, inLibrarySpelling, tagsToSpell } from "../domain/write/tag-rename.js";
+import { caseRenameReach, changesCase, tagsToSpell } from "../domain/write/tag-rename.js";
+import { sameItemName, type FieldChanges } from "../domain/write/field-values.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
-import { librarySpellings, readSearch, summariesOf } from "./update-books-reads.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
@@ -95,9 +99,7 @@ export type UpdateBooksError =
   | BulkUpdateInvalid
   | Exclude<LibraryResolutionError, BoundToOtherLibrary>
   | ConfirmationRefused
-  | InLibrary<
-      ContentServerError | NoBookFound | NoBookMatches | BulkUpdateInvalid | InvalidInput | ConfirmationRefused
-    >;
+  | InLibrary<SelectionError | ConfirmationRefused>;
 
 const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
 
@@ -158,7 +160,7 @@ async function previewIn(
   const { ports, libraryId } = scope;
   const selected = await selectBooks(scope, plan);
   if (!selected.ok) return selected;
-  const planned = await plannedTags(scope, selected.value.books, plan.change);
+  const planned = await plannedBooks(scope, selected.value.books, plan.change);
   if (!planned.ok) return planned;
   const caseRenames = await caseRenamesOf(scope, selected.value.books, plan.change);
   if (!caseRenames.ok) return caseRenames;
@@ -181,24 +183,16 @@ async function caseRenamesOf({ ports, libraryId }: Scope, books: readonly BookVe
 }
 
 /** Why a Selection gives no Books to preview. */
-type SelectionError = ContentServerError | NoBookFound | NoBookMatches | BulkUpdateInvalid;
+type SelectionError = ContentServerError | NoBookFound | NoBookMatches | BulkUpdateInvalid | InvalidInput;
 
 /** The Books `plan` names: up to MAX_QUERY_BOOKS for a search, which must find at least one. */
 async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<SelectedBooks, SelectionError>> {
   if ("ids" in plan) {
     const found = await summariesOf(scope, plan.ids);
-    if (!found.ok) return found;
-    if (found.value.length === 0) return err({ code: "book_not_found", ids: plan.ids });
-    return ok({ books: found.value, notFound: missingFrom(plan.ids, found.value) });
+    return found.ok ? idsSelection(plan.ids, found.value) : found;
   }
   const read = await readSearch(scope, plan.query);
-  if (!read.ok) return read;
-  const { total, books } = read.value;
-  if (total > MAX_QUERY_BOOKS) {
-    return err({ code: "invalid_input", reason: "too_many_matches", count: total, max: MAX_QUERY_BOOKS });
-  }
-  if (books.length === 0) return err({ code: "book_not_found", query: plan.query });
-  return ok({ books, notFound: [] });
+  return read.ok ? searchSelection(plan.query, read.value) : read;
 }
 
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */
@@ -227,27 +221,30 @@ async function reselect(
   return refused ? err(refused) : ok(selected);
 }
 
-/** Each Book's tags after the change, its added and renamed-to tags in the Library's spelling (ADR-0035). */
-async function plannedTags(
+/**
+ * Each Book under the change: its added and renamed-to tags in the Library's spelling (ADR-0035),
+ * its Fields under calibre_update_book's rules, refused when the Library cannot take one (#246).
+ */
+async function plannedBooks(
   scope: Scope,
-  books: readonly BookVersion[],
-  change: TagOperations,
-): Promise<Result<PlannedTags[], ContentServerError>> {
+  books: readonly BookSnapshot[],
+  change: BulkChange,
+): Promise<Result<PlannedBook[], ContentServerError | InvalidInput>> {
   const known = books.flatMap((book) => book.tags);
   const spellings = await librarySpellings(scope, tagsToSpell(change), known);
-  return spellings.ok ? ok(planTags(books, inLibrarySpelling(change, spellings.value))) : spellings;
+  return spellings.ok ? planChange(books, change, spellings.value) : spellings;
 }
 
 /** The accepted change: read the Selection again, refuse when it changed since the Preview, else write each Book. */
 async function apply(
   scope: Scope,
   confirmation: Confirmation | SearchConfirmation,
-  change: TagOperations,
-): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused>> {
+  change: BulkChange,
+): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused | InvalidInput>> {
   const current = await reselect(scope, confirmation);
   if (!current.ok) return current;
-  // Computed from the tags re-read now, equal to the Preview's since no Book changed.
-  const planned = await plannedTags(scope, current.value.books, change);
+  // Computed from the Fields re-read now, equal to the Preview's since no Book changed.
+  const planned = await plannedBooks(scope, current.value.books, change);
   if (!planned.ok) return planned;
   const books = await writeEach(scope, planned.value);
   return ok(updatedOf(scope.libraryId, { books, notFound: current.value.notFound }, confirmation));
@@ -257,16 +254,16 @@ async function apply(
  * One set-fields write per changed Book, in id order (the Preview's, which its Confirmation keeps). A failed or Unconfirmed write stops the
  * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213).
  */
-async function writeEach(scope: Scope, planned: readonly PlannedTags[]): Promise<BookOutcome[]> {
+async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise<BookOutcome[]> {
   const outcomes: BookOutcome[] = [];
   let stopped = false;
-  for (const { book, tags, changes } of planned) {
-    const base = bulkBook(scope, book);
-    if (!changes) outcomes.push({ ...base, outcome: "unchanged" });
-    else if (stopped) outcomes.push({ ...base, tags, outcome: "not_attempted" });
+  for (const plan of planned) {
+    const base = bulkBook(scope, plan.book);
+    if (!plan.changes) outcomes.push({ ...base, outcome: "unchanged" });
+    else if (stopped) outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
     else {
       // Sequential on purpose: each outcome decides whether the next Book is written.
-      const outcome = await writeOne(scope, { ...base, tags });
+      const outcome = await writeOne(scope, changedBookOf(base, plan), plan.writes);
       stopped = outcome.outcome !== "applied";
       outcomes.push(outcome);
     }
@@ -274,21 +271,103 @@ async function writeEach(scope: Scope, planned: readonly PlannedTags[]): Promise
   return outcomes;
 }
 
-/** One Book's write, and when no answer came, one read of its tags (ADR-0027); never retried (ADR-0025). */
-async function writeOne({ ports, libraryId }: Scope, book: ChangedBook): Promise<BookOutcome> {
-  const sent = await ports.writes.setFields(libraryId, book.id, { tags: book.tags.after });
+/** One Book's write, and when no answer came, one read of its Fields (ADR-0027); never retried (ADR-0025). */
+async function writeOne({ ports, libraryId }: Scope, book: ChangedBook, writes: FieldChanges): Promise<BookOutcome> {
+  const sent = await ports.writes.setFields(libraryId, book.id, writes);
   if (sent.ok) return { ...book, outcome: "applied", confirmedByReRead: false };
   if (sent.error.code !== "write_unconfirmed") return { ...book, outcome: "failed", error: sent.error };
   const reread = await ports.server.bookSummaries(libraryId, [book.id]);
-  const now = reread.ok ? reread.value[0]?.tags : undefined;
   // A failed read leaves it an Unconfirmed write.
-  return now !== undefined && matchesIntended("tags", now, book.tags.after)
+  return writeHeld(reread.ok ? reread.value[0] : undefined, writes)
     ? { ...book, outcome: "applied", confirmedByReRead: true }
     : { ...book, outcome: "unconfirmed", error: sent.error };
 }
 
 const bulkBook = ({ ports, libraryId }: Scope, book: BookVersion): BulkBook =>
   bulkBookOf(ports.settings.serverUrl, libraryId, book);
+
+/** The Books a search finds, as the Content Server has them; none read past MAX_QUERY_BOOKS. */
+async function readSearch(
+  scope: Scope,
+  query: string,
+): Promise<Result<{ total: number; books: BookSnapshot[] }, ContentServerError>> {
+  const matched = await searchAll(scope, query);
+  if (!matched.ok) return matched;
+  const { total, ids } = matched.value;
+  const books = await summariesOf(scope, ids);
+  return books.ok ? ok({ total, books: books.value }) : books;
+}
+
+/** The ids a search finds, every page of them, unless it finds more than MAX_QUERY_BOOKS. */
+async function searchAll(
+  { ports, libraryId }: Scope,
+  query: string,
+): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
+  const first = await ports.server.search(libraryId, query, { offset: 0, limit: MAX_QUERY_BOOKS });
+  if (!first.ok) return first;
+  const { total } = first.value;
+  // Over the cap the call is refused, so the rest of the ids are never fetched.
+  if (total > MAX_QUERY_BOOKS) return ok({ total, ids: [] });
+  const ids = [...first.value.bookIds];
+  // Sequential on purpose: each page starts where the last one ended.
+  while (ids.length < total) {
+    const page = await ports.server.search(libraryId, query, { offset: ids.length, limit: total - ids.length });
+    if (!page.ok) return page;
+    // The search found fewer Books while it was paged: what it found is the Selection.
+    if (page.value.bookIds.length === 0) break;
+    ids.push(...page.value.bookIds);
+  }
+  return ok({ total, ids });
+}
+
+/** Ids per Book summaries read: keeps each request's URL short. */
+const SUMMARY_BATCH = 100;
+
+/** The Books of `ids` that exist, in id order, read in batches. */
+async function summariesOf(
+  { ports, libraryId }: Scope,
+  ids: readonly number[],
+): Promise<Result<BookSnapshot[], ContentServerError>> {
+  const books: BookSnapshot[] = [];
+  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
+    // Sequential on purpose: one request at a time on the Content Server.
+    const batch = await ports.server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
+    if (!batch.ok) return batch;
+    books.push(...batch.value);
+  }
+  return ok(books.toSorted((a, b) => a.id - b.id));
+}
+
+/**
+ * Each tag in the spelling the Library already uses: from `known` (the Selection's tags) first,
+ * else from one Book an exact tag search finds; a tag the Library lacks keeps the caller's spelling.
+ * Calibre keeps one tag per name in any case, so another spelling would rename it everywhere (#332).
+ */
+async function librarySpellings(
+  scope: Scope,
+  tags: readonly string[],
+  known: readonly string[],
+): Promise<Result<Map<string, string>, ContentServerError>> {
+  const spellings = new Map<string, string>();
+  // One tag at a time: a call names a few tags, and the first failed search ends the Preview.
+  for (const tag of tags) {
+    const local = known.find((k) => sameItemName(k, tag));
+    const found = local === undefined ? await librarySpelling(scope, tag) : ok(local);
+    if (!found.ok) return found;
+    spellings.set(tag, found.value);
+  }
+  return ok(spellings);
+}
+
+async function librarySpelling({ ports, libraryId }: Scope, tag: string): Promise<Result<string, ContentServerError>> {
+  const page = await ports.server.search(libraryId, exactTagQuery(tag), { offset: 0, limit: 1 });
+  if (!page.ok) return page;
+  const id = page.value.bookIds[0];
+  if (id === undefined) return ok(tag);
+  const found = await ports.server.bookSummaries(libraryId, [id]);
+  if (!found.ok) return found;
+  return ok(found.value[0]?.tags.find((t) => sameItemName(t, tag)) ?? tag);
+}
 
 /** updateBooks bound to its ports: what the tool injects (ADR-0021). */
 export type UpdateBooks = (request: UpdateBooksRequest) => Promise<Result<BulkUpdateReport, UpdateBooksError>>;

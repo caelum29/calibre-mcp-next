@@ -684,6 +684,22 @@ export const SCENARIOS: Scenario[] = [
     logged: BOOK_42,
   },
   {
+    title: "an in-band Preview of Fields set on many Books (#246)",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], library_id: "My_Books", publisher: "O'Reilly", rating: 4, pubdate: "2020" },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "a Field one Book holds alone, refused (#246)",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], library_id: "My_Books", title: "X" },
+    server: oneBookShelf,
+    logged: { bookIds: [42] },
+  },
+  {
     title: "nothing to change",
     tool: "calibre_update_books",
     settings: WRITES_ON,

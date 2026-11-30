@@ -334,13 +334,32 @@ describe("bookSummaries", () => {
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
     expect(result).toEqual({
       ok: true,
-      value: [{ id: 3, title: "A", authors: ["B"], lastModified: "2026-11-26T07:50:17+00:00", tags: [] }],
+      value: [
+        {
+          id: 3,
+          title: "A",
+          authors: ["B"],
+          lastModified: "2026-11-26T07:50:17+00:00",
+          tags: [],
+          rating: 0,
+          languages: [],
+          customFields: [],
+        },
+      ],
     });
     expect(server.requests.map((r) => r.target)).toEqual(["/ajax/books/test-library?ids=99,3"]);
   });
 
   it("calls a summary without tags bad_response, so a tag change never writes over unread tags (#243)", async () => {
     const body = '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00"}}';
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+  });
+
+  it("calls a summary whose Field a bulk update sets has the wrong type bad_response (#246)", async () => {
+    const body =
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": [], "rating": "5"}}';
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });

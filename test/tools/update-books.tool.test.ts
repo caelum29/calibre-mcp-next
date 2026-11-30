@@ -85,9 +85,14 @@ describe("calibre_update_books with elicitation", () => {
       library_id: "test-library",
       book_ids: [1, 2, 3],
       books: [
-        { book_id: 1, outcome: "applied", link: link(1), tags_after: ["Python", "to-check"] },
-        { book_id: 2, outcome: "unchanged" },
-        { book_id: 3, outcome: "applied", tags_before: [], tags_after: ["to-check"] },
+        {
+          book_id: 1,
+          outcome: "applied",
+          link: link(1),
+          changed: [{ field: "tags", before: ["Python"], after: ["Python", "to-check"] }],
+        },
+        { book_id: 2, outcome: "unchanged", changed: [] },
+        { book_id: 3, outcome: "applied", changed: [{ field: "tags", before: [], after: ["to-check"] }] },
       ],
       retry_ids: [],
     });

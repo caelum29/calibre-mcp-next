@@ -62,11 +62,22 @@ function renameInPlace(existing: readonly string[], renames: readonly TagRename[
   return { tags, added, removed };
 }
 
+/** The whole list `tags` in place of `existing`: what it adds and what it drops, compared case-insensitively. */
+function replaceTagList(existing: readonly string[], tags: readonly string[]): TagMerge {
+  return {
+    tags: [...tags],
+    added: tags.filter((t) => !has(existing, t)),
+    removed: existing.filter((t) => !has(tags, t)),
+  };
+}
+
 /**
  * A Book's tags after `renameTags`, then `removeTags`, then `addTags`, compared case-insensitively
- * (#245). A rename names what it added and removed like the merge does, so a Preview shows its diff.
+ * (#245), or its whole list replaced by `replaceTags` (#246). A rename names what it added and
+ * removed like the merge does, so a Preview shows its diff.
  */
 export function changeTags(existing: readonly string[], change: TagChange): TagMerge {
+  if (change.replaceTags !== undefined) return replaceTagList(existing, change.replaceTags);
   const renamed = renameInPlace(existing, change.renameTags);
   const merged = mergeTags(renamed.tags, change.addTags, change.removeTags);
   return {

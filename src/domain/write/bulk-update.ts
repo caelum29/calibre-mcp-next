@@ -35,6 +35,9 @@ export interface BulkChange extends TagOperations {
 /** The parameters a change is made of, as the texts name them together. */
 export const TAG_OPERATIONS = "add_tags, remove_tags and rename_tags";
 
+/** Every parameter a change is made of, tags and the other Fields with them (#246). */
+export const CHANGE_PARAMETERS = "add_tags, remove_tags, rename_tags, tags and other Fields";
+
 /** What a call names, before any check. */
 export interface BulkUpdateCall {
   ids?: readonly number[] | undefined;
@@ -123,14 +126,19 @@ function tagsInTwoOperations(change: TagOperations): string[] {
   return twice;
 }
 
-/** The tag operations of the call, or why they cannot be applied as one change. */
-function changeOf(call: BulkUpdateCall): Result<TagOperations, BulkUpdateInvalid> {
+/** The tag operations of the call, or its whole tag list, or why they cannot be applied as one change. */
+function tagChangeOf(call: BulkUpdateCall): Result<TagOperations, BulkUpdateInvalid> {
+  const replace = call.fields?.tags;
   const change = {
     renameTags: tidyRenames(call.renameTags),
     addTags: tidyTags(call.addTags),
     removeTags: tidyTags(call.removeTags),
+    ...(replace !== undefined && { replaceTags: tidyTags(replace) }),
   };
-  const named = tagsByOperation(change).flat();
+  const operations = tagsByOperation(change);
+  // A whole list and a merge on it would give a result that depends on their order.
+  if (change.replaceTags !== undefined && operations.length > 0) return invalid("tags_with_tag_operations");
+  const named = [...operations.flat(), ...(change.replaceTags ?? [])];
   // Calibre splits a tag on commas, so "a,b" would become two tags behind the caller's back.
   const commas = named.filter((tag) => tag.includes(","));
   if (commas.length > 0) return err({ code: "invalid_input", reason: "comma_in_tag", tags: commas });
@@ -139,8 +147,50 @@ function changeOf(call: BulkUpdateCall): Result<TagOperations, BulkUpdateInvalid
   // Applied in one order, a tag named twice would depend on that order.
   const twice = tagsInTwoOperations(change);
   if (twice.length > 0) return err({ code: "invalid_input", reason: "tag_in_two_operations", tags: twice });
-  if (named.length === 0) return invalid("no_change");
   return ok(change);
+}
+
+/** Fields one Book holds alone, by wire name and edit: one value for many Books would be wrong (#246). */
+const SINGLE_BOOK_FIELDS = [
+  ["title", "title"],
+  ["series_index", "seriesIndex"],
+  ["identifiers", "identifiers"],
+] as const;
+
+/** The Fields besides tags a call may set on many Books, in the order a diff lists them. */
+const BULK_FIELDS = [
+  "authors",
+  "series",
+  "rating",
+  "publisher",
+  "pubdate",
+  "languages",
+  "customFields",
+] as const satisfies readonly (keyof BulkFieldEdits)[];
+
+/** The Fields `edits` sets on many Books, each left-out one dropped; undefined when it sets none. */
+function bulkFieldsOf(edits: FieldEdits): BulkFieldEdits | undefined {
+  const set = BULK_FIELDS.filter((key) => edits[key] !== undefined);
+  if (set.length === 0) return undefined;
+  const fields: BulkFieldEdits = {};
+  for (const key of set) Object.assign(fields, { [key]: edits[key] });
+  return fields;
+}
+
+/** Whether a change does anything: a tag operation, a whole tag list (even empty) or a Field. */
+const changesAnything = (change: BulkChange): boolean =>
+  tagsByOperation(change).length > 0 || change.replaceTags !== undefined || change.fields !== undefined;
+
+/** The change of the call, its tags and its Fields, or why it cannot be applied as one change. */
+function changeOf(call: BulkUpdateCall): Result<BulkChange, BulkUpdateInvalid> {
+  const edits = call.fields ?? {};
+  const single = SINGLE_BOOK_FIELDS.flatMap(([wire, edit]) => (edits[edit] === undefined ? [] : [wire]));
+  if (single.length > 0) return err({ code: "invalid_input", reason: "single_book_fields", fields: single });
+  const tags = tagChangeOf(call);
+  if (!tags.ok) return tags;
+  const fields = bulkFieldsOf(edits);
+  const change: BulkChange = fields === undefined ? tags.value : { ...tags.value, fields };
+  return changesAnything(change) ? ok(change) : invalid("no_change");
 }
 
 /** The renames that change only the case of a tag: Calibre applies them to every Book (#245). */
@@ -170,7 +220,7 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
     case "too_many_matches":
       return `The query finds ${error.count} Books, over the ${error.max} one call may change. Narrow the query, or split it into calls of up to ${MAX_BOOK_IDS} book_ids from calibre_find_books pages.`;
     case "no_change":
-      return "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags or the tags to rename in rename_tags.";
+      return "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags, the tags to rename in rename_tags, or a Field to set, such as publisher or series.";
     case "comma_in_tag":
       return `Calibre splits a tag on commas, so these would become several tags: ${quoted(error.tags)}. Pass each tag as its own entry.`;
     case "empty_tag_in_rename":
@@ -178,14 +228,19 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
     case "tag_in_two_operations":
       return `These tags are named twice across ${TAG_OPERATIONS}: ${quoted(error.tags)}. Name each tag once.`;
     case "single_book_fields":
+      return `These Fields belong to one Book, so one call does not set them on many: ${error.fields.join(", ")}. Set them Book by Book with calibre_update_book instead.`;
     case "tags_with_tag_operations":
-      throw new Error(`not implemented: ${error.reason}`);
+      return `The call passes tags, which replaces each Book's whole tag list, together with ${TAG_OPERATIONS}, which change it. Pass tags alone to replace the lists, or the tag operations alone.`;
   }
 }
 
 /** What the model reads for a call refused before any write: its change, or a Field the Library cannot take (#246). */
 export function describeBulkInvalid(error: BulkUpdateInvalid | (InvalidInput & { libraryId?: string })): string {
-  if (error.reason === "unknown_custom_field") throw new Error("not implemented: unknown_custom_field");
+  if (error.reason === "unknown_custom_field") {
+    const known = error.known.length > 0 ? error.known.join(", ") : "none";
+    const library = error.libraryId === undefined ? "The Library" : `Library ${error.libraryId}`;
+    return `${library} has no custom column ${error.unknown.join(", ")} that this tool can set (long-text columns are left out). Its custom columns: ${known}. Check the names with calibre_get_book.`;
+  }
   // A call reaches set-fields only with a change, so the per-Book check never finds none.
   if (error.reason === "no_fields") return describeBulkUpdateInvalid({ code: "invalid_input", reason: "no_change" });
   return describeBulkUpdateInvalid(error);
@@ -193,10 +248,27 @@ export function describeBulkInvalid(error: BulkUpdateInvalid | (InvalidInput & {
 
 const sorted = (tags: readonly string[]): string[] => [...tags].toSorted();
 
-/** The change as one text, the same for the same tags and renames in any order. */
+const byKey = ([a]: readonly [string, ...unknown[]], [b]: readonly [string, ...unknown[]]): number =>
+  a < b ? -1 : Number(a > b);
+
+/** A map with its keys in order, so two orders of the same keys give one text. */
+const keysSorted = <T>(value: Readonly<Record<string, T>>): Record<string, T> =>
+  Object.fromEntries(Object.entries(value).toSorted(byKey));
+
+/** The change as one text, the same for the same tags, renames and Fields in any order. */
 export function canonicalChange(change: BulkChange): string {
   const rename = sorted(change.renameTags.map(({ from, to }) => JSON.stringify([from, to])));
-  return JSON.stringify({ add: sorted(change.addTags), remove: sorted(change.removeTags), rename });
+  const { replaceTags, fields } = change;
+  return JSON.stringify({
+    add: sorted(change.addTags),
+    remove: sorted(change.removeTags),
+    rename,
+    // A whole tag list keeps its order: Calibre stores the tags as given.
+    ...(replaceTags !== undefined && { tags: replaceTags }),
+    ...(fields !== undefined && {
+      fields: keysSorted({ ...fields, ...(fields.customFields && { customFields: keysSorted(fields.customFields) }) }),
+    }),
+  });
 }
 
 /** Calibre's exact, case-insensitive search for Books carrying `tag`. */

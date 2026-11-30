@@ -6,7 +6,7 @@
 // returned as ContentServerError values (ADR-0016).
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookSnapshot } from "../../domain/book/book.js";
-import { parseBookJson } from "./book-json.js";
+import { parseBookJson, parseSettableFields } from "./book-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import { templateSearchRefused, type ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -196,7 +196,10 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookSnapshot
     // A Preview binds its Confirmation to last_modified (#34): a summary without one is unreadable.
     // So is one without tags: a bulk tag change would otherwise write the added tags over them (#243).
     if (typeof lastModified !== "string") return undefined;
-    summaries.push({ id, title, authors, lastModified, tags, rating: 0, languages: [], customFields: [] });
+    // The Fields a bulk update sets: its Preview diffs against them, so an unreadable one is unreadable (#246).
+    const fields = parseSettableFields(entry);
+    if (!fields) return undefined;
+    summaries.push({ id, title, authors, lastModified, tags, ...fields });
   }
   return summaries;
 }

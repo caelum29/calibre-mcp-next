@@ -123,7 +123,7 @@ describe("planBulkUpdate and describeBulkUpdateInvalid, after the mutation run",
     ],
     [
       { code: "invalid_input", reason: "no_change" },
-      "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags or the tags to rename in rename_tags.",
+      "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags, the tags to rename in rename_tags, or a Field to set, such as publisher or series.",
     ],
     [
       { code: "invalid_input", reason: "comma_in_tag", tags: ["a,b", "c,d"] },

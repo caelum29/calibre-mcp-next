@@ -27,7 +27,7 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
   calibre_update_books: {
     max: 1850,
     reason:
-      "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244, 1814 with the case_renames of #245",
+      "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244, 1814 with the case_renames of #245, 1812 once #246 put each Book's changed Fields in place of tags_before and tags_after",
   },
 } satisfies Record<string, { max: number; reason: string }>;
 /** The whole `tools/list` result, as JSON. About 25 tools at the per-tool budgets above. */

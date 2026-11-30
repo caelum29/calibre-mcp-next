@@ -96,7 +96,7 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
     // #243 added each Book's tags to the summaries these two cases read.
     it("gives the summaries of a few Books with their last_modified, in the order asked", async () => {
       const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);
-      expect(result).toEqual({
+      expect(result).toMatchObject({
         ok: true,
         value: [
           {
@@ -161,7 +161,7 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
         await makeServer()
       ).bookSummaries("test-library", [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
       expect(result.ok && result.value.map((b) => b.id)).toEqual([3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
-      expect(result.ok && result.value.slice(0, 3)).toEqual([
+      expect(result.ok && result.value.slice(0, 3)).toMatchObject([
         {
           id: 3,
           title: "The Adventures of Sherlock Holmes",
