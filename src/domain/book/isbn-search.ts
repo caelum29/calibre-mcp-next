@@ -25,8 +25,9 @@ const endOf = (token: ExpressionToken): number => token.start + token.text.lengt
 /** The value of an `isbn:` word: in the word, or the quoted word right after a bare `isbn:`. */
 function valueOf(word: ExpressionToken, inWord: string, next: ExpressionToken | undefined) {
   if (inWord !== "") return { isbn: inWord, end: endOf(word) };
-  // `isbn:"…"` lexes as the word `isbn:` and the quoted word touching it.
-  if (next?.start !== endOf(word) || next.text === UNCLOSED_QUOTE) return undefined;
+  // `isbn:"…"` lexes as the word `isbn:` and the quoted word touching it; a touching parenthesis
+  // gives an empty value, and isbnTerms reads no token from an unclosed quote on.
+  if (next?.start !== endOf(word)) return undefined;
   return { isbn: next.text.slice(1, -1), end: endOf(next) };
 }
 
