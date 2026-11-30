@@ -117,4 +117,26 @@ describe("session-start hook: the worktree lock (#264)", () => {
       true,
     ]);
   });
+
+  // review of #264: a lock that cannot be written must not stop the install step
+  it("still runs setup when the lock cannot be written, with a note on stderr", () => {
+    const root = checkout("lock\n");
+    execFileSync("git", ["init", "-q", root]);
+    mkdirSync(join(root, LOCK));
+    write(
+      root,
+      "scripts/worktree-setup.mjs",
+      'import { writeFileSync } from "node:fs";\nwriteFileSync("ran-setup", "");\n',
+    );
+    const run = spawnSync("node", [HOOK], {
+      input: JSON.stringify({ cwd: root, session_id: "me" }),
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      encoding: "utf8",
+    });
+    expect([run.status, run.stderr, existsSync(join(root, "ran-setup"))]).toEqual([
+      0,
+      expect.stringContaining("claude-sessions.json"),
+      true,
+    ]);
+  });
 });

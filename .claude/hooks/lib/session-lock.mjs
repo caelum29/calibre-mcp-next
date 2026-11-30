@@ -26,16 +26,20 @@ function processInfo(pid) {
   return found === null ? undefined : { ppid: Number(found[1]), command: found[2] };
 }
 
-/** The pid of the Claude Code process that ran this hook: its nearest ancestor named `claude`. */
+/**
+ * The pid of the Claude Code process that ran this hook: its nearest ancestor named `claude`. Run
+ * outside Claude Code (a test, a shell), the outermost ancestor below init stands in for the session.
+ */
 function claudePid() {
+  let outermost = process.ppid;
   for (let pid = process.ppid; pid > 1;) {
     const info = processInfo(pid);
     if (info === undefined) break;
     if (basename(info.command) === CLAUDE) return pid;
+    outermost = pid;
     pid = info.ppid;
   }
-  // run outside Claude Code (a test, a shell): the parent stands in for the session
-  return process.ppid;
+  return outermost;
 }
 
 /** Path of the lock file in the git dir of the checkout at `cwd`, or undefined outside git. */
@@ -61,8 +65,8 @@ function verdictFor(cwd, me) {
 
 /** The other live sessions in the worktree at `cwd`, as session `id` sees them. */
 export function otherSessions(cwd, id) {
-  // the pid and time are not stored here: only the other entries are read
-  return verdictFor(cwd, { id, pid: process.pid, since: "" })?.others ?? [];
+  // the time is not stored here: only the other entries are read
+  return verdictFor(cwd, { id, pid: claudePid(), since: "" })?.others ?? [];
 }
 
 /**
@@ -72,6 +76,11 @@ export function otherSessions(cwd, id) {
 export function holdWorktree(cwd, id) {
   const verdict = verdictFor(cwd, { id, pid: claudePid(), since: new Date().toISOString() });
   if (verdict === undefined) return [];
-  writeFileSync(verdict.path, `${JSON.stringify(verdict.lock, null, 2)}\n`);
+  try {
+    writeFileSync(verdict.path, `${JSON.stringify(verdict.lock, null, 2)}\n`);
+  } catch (error) {
+    // the lock only warns: a session must still start, and install, without it
+    process.stderr.write(`session-start: the worktree lock was not written: ${error.message}\n`);
+  }
   return verdict.others;
 }

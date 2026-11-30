@@ -27,7 +27,8 @@ function entries(text) {
 
 /** The lock with dead and malformed entries dropped and `me` added or refreshed, and who else holds it. */
 export function lockVerdict(text, me, isAlive) {
-  const others = entries(text).filter((entry) => entry.id !== me.id && isAlive(entry.pid));
+  // /clear and resume start a new session id in the same process: its earlier entry is this session
+  const others = entries(text).filter((entry) => entry.id !== me.id && entry.pid !== me.pid && isAlive(entry.pid));
   return {
     lock: { sessions: [...others, me] },
     others: others.map(({ id, since }) => ({ id, since })),

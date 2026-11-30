@@ -67,4 +67,10 @@ describe("lockVerdict", () => {
   it("keeps a live session listed next to a null entry", () => {
     expect(lockVerdict(lockText(null, OTHER), ME, alive(200)).lock).toEqual({ sessions: [OTHER, ME] });
   });
+
+  // review of #264: /clear and resume start a new session id in the same Claude Code process
+  it("drops an entry of an earlier session id in this session's process", () => {
+    const earlier = { id: "before-clear", pid: ME.pid, since: "2026-11-30T15:00:00.000Z" };
+    expect(lockVerdict(lockText(earlier), ME, alive(ME.pid))).toEqual({ lock: { sessions: [ME] }, others: [] });
+  });
 });

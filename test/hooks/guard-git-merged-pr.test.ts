@@ -82,6 +82,9 @@ describe("guard-git hook: a push to a merged or closed PR's branch (#264)", () =
     ["a push to a named destination", `git push origin local:${BRANCH}`],
     ["a push to a full ref", `git push origin HEAD:refs/heads/${BRANCH}`],
     ["a push after a commit", 'git commit -m "fix: x" && git push'],
+    ["a push with a trailing comment", `git push origin ${BRANCH} # after review`],
+    ["a push run with -C", "git -C . push"],
+    ["a push run with -c", `git -c push.default=current push origin ${BRANCH}`],
   ])("refuses %s when its PR is merged", (_label, command) => {
     expect(guard(command, "merged")).toMatchObject({ status: 2, stderr: `${PUSH_MERGED}\n` });
   });
@@ -142,6 +145,17 @@ describe("guard-git hook: gh pr edit on a merged or closed PR (#264)", () => {
   ])("passes an edit of %s", (_label, command, answer) => {
     expect(guard(command, answer)).toMatchObject({ status: 0, stderr: "" });
   });
+});
+
+// review of #264: -R names the repo the PR is in, so the lookup asks that repo
+it("looks up gh pr edit -R in the repo it names", () => {
+  const root = repo();
+  spawnSync("node", [HOOK], {
+    cwd: root,
+    input: JSON.stringify({ tool_input: { command: "gh pr edit -R caelum29/other 7 --title 'x'" }, cwd: root }),
+    env: { ...env, PATH: `${join(root, "bin")}:${env.PATH ?? ""}`, FAKE_GH: "open", FAKE_GH_BRANCH: BRANCH },
+  });
+  expect(readFileSync(join(root, "gh-calls.log"), "utf8")).toContain('"--repo","caelum29/other"');
 });
 
 describe("guard-git hook: commands that need no PR lookup (#264)", () => {
