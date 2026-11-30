@@ -116,5 +116,8 @@ function writesOver(transport: Transport): ContentServerWrites {
       const answer = parseUploadAnswer(outcome.value);
       return answer ? ok(answer) : unreadable(outcome.value.status);
     },
+    deleteBooks(libraryId, ids): Promise<Result<void, ContentServerError>> {
+      throw new Error(`not implemented: deleteBooks ${transport.url} ${libraryId} ${ids.join(",")}`);
+    },
   };
 }

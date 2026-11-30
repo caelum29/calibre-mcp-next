@@ -42,3 +42,9 @@ export interface Book {
 
 /** What a list of Books shows of each: enough to name it and to ask for it by id. */
 export type BookSummary = Pick<Book, "id" | "title" | "authors">;
+
+/** A summary with the Book's version: a Preview binds its Confirmation to it (#34). */
+export interface BookVersion extends BookSummary {
+  /** ISO timestamp of the Book's last change, as `/ajax/books` gives it. */
+  lastModified: string;
+}

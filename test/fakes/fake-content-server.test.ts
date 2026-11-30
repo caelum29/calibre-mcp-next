@@ -29,7 +29,12 @@ const TEST_LIBRARY_BOOKS = [
   aBook({ id: 11, title: "Alice's Adventures in Wonderland", authors: ["Lewis Carroll"] }),
   aBook({ id: 7, title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas", authors: ["Charles Dickens"] }),
   aBook({ id: 12, title: "Discrete Mathematics: An Open Introduction", authors: ["Oscar Levin"], formats: ["PDF"] }),
-  aBook({ id: 4, title: "The Federalist Papers", authors: ["Alexander Hamilton", "John Jay", "James Madison"] }),
+  aBook({
+    id: 4,
+    title: "The Federalist Papers",
+    authors: ["Alexander Hamilton", "John Jay", "James Madison"],
+    lastModified: "2026-11-26T07:50:17+00:00",
+  }),
   aBook({
     id: 15,
     title: "Free as in Freedom: Richard Stallman's Crusade for Free Software",
@@ -41,7 +46,12 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
     formats: ["PDF"],
   }),
-  aBook({ id: 10, title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] }),
+  aBook({
+    id: 10,
+    title: "The Memoirs of Sherlock Holmes",
+    authors: ["Arthur Conan Doyle"],
+    lastModified: "2026-11-26T07:50:17+00:00",
+  }),
   aBook({
     id: 8,
     title: "Pride and Prejudice",
@@ -61,7 +71,12 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["H. G. Wells"],
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }],
   }),
-  aBook({ id: 5, title: "Красавице, которая нюхала табак", authors: ["Александр Пушкин"] }),
+  aBook({
+    id: 5,
+    title: "Красавице, которая нюхала табак",
+    authors: ["Александр Пушкин"],
+    lastModified: "2026-11-26T07:50:17+00:00",
+  }),
 ];
 
 /** Calibre's snippet of Book 8 for the query darcy, with its default highlight markers. */
@@ -181,7 +196,12 @@ function fakeTarget(): WritesTarget {
       fake.failNext(method, { code: "write_access_denied", retryable: false, url, reason: REFUSAL_REASON }),
     dropNext: (method) =>
       fake.failNext(method, { code: "write_unconfirmed", retryable: false, url }, { afterApplying: true }),
-    sent: (method) => (method === "addBook" ? fake.uploads.length : fake.writes.length),
+    sent: (method) =>
+      method === "addBook"
+        ? fake.uploads.length
+        : method === "deleteBooks"
+          ? fake.deletions.length
+          : fake.writes.length,
   };
 }
 

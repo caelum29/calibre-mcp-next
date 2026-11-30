@@ -1,7 +1,7 @@
 // What the ContentServerWrites port promises, stated once and run against two targets (ADR-0025):
 // FakeContentServer and the real adapter over the replay server. The scenarios are the writes #31
 // recorded on a copy of the Test library: Book 3's tags set to ["probe"], the probe EPUB added as
-// Book 16 and then refused as a duplicate. The failure cases of every write method (#33): Calibre
+// Book 16 and then refused as a duplicate, Book 16 removed, and Book 99, which never existed, "removed". The failure cases of every write method (#33): Calibre
 // refuses it (403) and the connection drops after the request. Each target enters those states its
 // own way: the fake through failNext, the adapter through the 403 recording and the replay drop.
 import { describe, expect, it } from "vitest";
@@ -20,7 +20,7 @@ export const PROBE_FILE = { name: "write-probe.epub", bytes: PROBE_EPUB };
 export type WriteMethod = keyof ContentServerWrites;
 
 /** Every write method, so a new one cannot miss the failure cases. */
-export const WRITE_METHODS = ["setFields", "addBook"] as const satisfies readonly WriteMethod[];
+export const WRITE_METHODS = ["setFields", "addBook", "deleteBooks"] as const satisfies readonly WriteMethod[];
 
 /** One target of the suite: its write port, and how it enters each failure state. */
 export interface WritesTarget {
@@ -34,9 +34,10 @@ export interface WritesTarget {
 }
 
 /** One call of each write method, on the Test library. */
-const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result<object, ContentServerError>>> = {
+const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result<unknown, ContentServerError>>> = {
   setFields: (writes) => writes.setFields("test-library", 3, { tags: ["probe"] }),
   addBook: (writes) => writes.addBook("test-library", PROBE_FILE, false),
+  deleteBooks: (writes) => writes.deleteBooks("test-library", [16]),
 };
 
 export function describeContentServerWritesContract(name: string, makeTarget: () => Promise<WritesTarget>): void {
@@ -80,6 +81,19 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
           authors: ["Probe Author"],
           duplicates: [{ title: "Write Probe", authors: ["Probe Author"] }],
         },
+      });
+    });
+
+    it("removes the Book the probe added, Calibre answering with nothing to read", async () => {
+      const { writes } = await makeTarget();
+      await writes.addBook("test-library", PROBE_FILE, false);
+      expect(await writes.deleteBooks("test-library", [16])).toEqual({ ok: true, value: undefined });
+    });
+
+    it("answers a removal of a Book that does not exist as Calibre does: the same success, nothing said", async () => {
+      expect(await (await makeTarget()).writes.deleteBooks("test-library", [99])).toEqual({
+        ok: true,
+        value: undefined,
       });
     });
 

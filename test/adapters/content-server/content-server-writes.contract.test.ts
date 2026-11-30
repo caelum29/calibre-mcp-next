@@ -30,7 +30,11 @@ function cannedOf(recording: unknown): Canned {
 
 const refusal = cannedOf(REFUSAL);
 
-const ROUTE: Record<WriteMethod, string> = { setFields: "/cdb/set-fields/", addBook: "/cdb/add-book/" };
+const ROUTE: Record<WriteMethod, string> = {
+  setFields: "/cdb/set-fields/",
+  addBook: "/cdb/add-book/",
+  deleteBooks: "/cdb/delete-books/",
+};
 
 const started: ReplayServer[] = [];
 afterAll(async () => {

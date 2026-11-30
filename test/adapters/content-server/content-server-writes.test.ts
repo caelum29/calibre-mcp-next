@@ -215,3 +215,32 @@ describe("add-book over HTTP", () => {
     });
   });
 });
+
+// delete-books (#34) beyond the contract: what it sends, and the answers that are not a Committed
+// write or are one this server cannot read. Calibre moves the Books to its trash (#31 live probe).
+describe("delete-books over HTTP", () => {
+  it("sends one POST with no body for every id at once, the Library ID encoded", async () => {
+    const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: "{}" }) });
+    await writes.deleteBooks("My Books", [3, 4]);
+    expect(replay.requests.map((r) => ({ method: r.method, target: r.target, bytes: r.body.length }))).toEqual([
+      { method: "POST", target: "/cdb/delete-books/3,4/My%20Books", bytes: 0 },
+    ]);
+  });
+
+  it("is write_unconfirmed, sent once, when Calibre answers 500 (the trash can fail after the delete)", async () => {
+    const { replay, writes } = await writesOver({ intercept: () => ({ status: 500, body: "Internal error" }) });
+    const result = await writes.deleteBooks("test-library", [3]);
+    expect([result, replay.requests.length]).toMatchObject([
+      { ok: false, error: { code: "write_unconfirmed", retryable: false, status: 500 } },
+      1,
+    ]);
+  });
+
+  it("is bad_response for a 404, as for a Library the Content Server does not serve", async () => {
+    const { writes } = await writesOver({ intercept: () => ({ status: 404, body: "No library" }) });
+    expect(await writes.deleteBooks("nolib", [3])).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", retryable: false, status: 404 },
+    });
+  });
+});

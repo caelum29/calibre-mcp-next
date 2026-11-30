@@ -4,7 +4,7 @@
 // retried but probed once with the empty expression, because Calibre answers 500 to an expression it
 // cannot parse. Expected failures are returned as ContentServerError values (ADR-0016).
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
-import type { BookSummary } from "../../domain/book/book.js";
+import type { BookVersion } from "../../domain/book/book.js";
 import { parseBookJson } from "./book-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
@@ -175,9 +175,9 @@ export function contentServerOver(transport: Transport): ContentServer {
 }
 
 /** `/ajax/books` maps each id to its metadata, or to null when no Book has that id. */
-function parseBookSummaries(json: unknown, ids: readonly number[]): BookSummary[] | undefined {
+function parseBookSummaries(json: unknown, ids: readonly number[]): BookVersion[] | undefined {
   if (!isRecord(json)) return undefined;
-  const summaries: BookSummary[] = [];
+  const summaries: BookVersion[] = [];
   for (const id of ids) {
     const entry = json[String(id)];
     if (entry === undefined || entry === null) continue;
@@ -186,7 +186,7 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookSummary[
     if (typeof title !== "string" || !Array.isArray(authors) || !authors.every((a) => typeof a === "string")) {
       return undefined;
     }
-    summaries.push({ id, title, authors });
+    summaries.push({ id, title, authors, lastModified: "" });
   }
   return summaries;
 }

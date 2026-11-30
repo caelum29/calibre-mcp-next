@@ -8,7 +8,7 @@ import type { ContentServerError } from "../../src/domain/content-server/content
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import type { PageRequest } from "../../src/domain/book/search.js";
-import { err, ok } from "../../src/domain/kernel/result.js";
+import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { FieldChanges } from "../../src/domain/write/field-values.js";
 import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import type { NamedBook, UploadAnswer, UploadFile } from "../../src/domain/write/upload.js";
@@ -109,6 +109,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly #nextFailures = new Map<keyof ContentServerWrites, PlannedFailure>();
   /** Every `addBook` call, in order. */
   readonly uploads: UploadCall[] = [];
+  /** Every `deleteBooks` call, in order. */
+  readonly deletions: { libraryId: string; bookIds: number[] }[] = [];
   readonly #uploadMetadata: Map<string, NamedBook>;
 
   constructor(options: FakeContentServerOptions = {}) {
@@ -224,7 +226,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
     const summaries = ids.flatMap((id) => {
       const book = books.get(id);
-      return book ? [{ id, title: book.title, authors: [...book.authors] }] : [];
+      return book ? [{ id, title: book.title, authors: [...book.authors], lastModified: "" }] : [];
     });
     return Promise.resolve(ok(summaries));
   }
@@ -308,6 +310,10 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
         : { ...read, added: true, bookId: this.#addBook(libraryId, books, { ...read, name: file.name }) };
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(answer));
+  }
+
+  deleteBooks(libraryId: string, ids: readonly number[]): Promise<Result<void, ContentServerError>> {
+    throw new Error(`not implemented: deleteBooks ${this.#url} ${libraryId} ${ids.join(",")}`);
   }
 
   /** Store a new Book with the next id, as Calibre's add does; its one Format is the file's. */
