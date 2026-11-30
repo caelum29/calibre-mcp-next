@@ -2,17 +2,19 @@
 // answers mean, sent through the one transport in http/ (ADR-0025), which owns the login, timeouts
 // and retries. One exception to plain retries: a 5xx to a search with a non-empty expression is not
 // retried but probed once with the empty expression, because Calibre answers 500 to an expression it
-// cannot parse. Expected failures are returned as ContentServerError values (ADR-0016).
+// cannot parse. A template search is refused before any request (#172). Expected failures are
+// returned as ContentServerError values (ADR-0016).
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookVersion } from "../../domain/book/book.js";
 import { parseBookJson } from "./book-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
-import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
+import { templateSearchRefused, type ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../../domain/library/library.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
+import { isTemplateSearch } from "../../domain/book/search-expression.js";
 import {
   createTransport,
   reasonOf,
@@ -127,12 +129,16 @@ export function contentServerOver(transport: Transport): ContentServer {
       return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
     async search(libraryId, query, page) {
+      // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent
+      // on any version; this is where every search leaves, a hand-made cursor's included.
+      if (isTemplateSearch(query)) return err(templateSearchRefused(base, query));
       // Only the empty expression keeps 5xx retries: there is nothing in it for the model to fix.
       const first = await get(searchTarget(libraryId, query, page), query === "");
       const outcome =
         first.ok && first.value.status >= 500 ? await classifyFailedSearch(libraryId, query, first.value) : first;
       if (!outcome.ok) return outcome;
-      // Calibre 9.19 answers 400 only to a template expression, with its refusal as the body.
+      // Calibre 9.19 answers 400 only to a template, with its refusal as the body. The guard above
+      // stops one written in the expression; one Calibre finds elsewhere still ends here.
       if (outcome.value.status === 400) {
         return invalidQuery(query, reasonOf(outcome.value.text));
       }

@@ -226,10 +226,11 @@ describe("search", () => {
   );
 
   it("calls a 400 answer an invalid search expression and keeps Calibre's reason", async () => {
-    // Hand-made body, an ADR-0015 exception while the template target is on PENDING_RECORDINGS
-    // (test/fakes/record-targets.ts): Calibre 9.19 answers 400 only to a template expression, with this text.
+    // Hand-made body (ADR-0015 exception): Calibre 9.19 answers 400 when it meets a template, here
+    // one stored in a Saved search, which the adapter cannot see in the expression (#172).
+    // Not recorded: the status and text are those of Calibre's refusal of a template expression.
     const reason = "Templates are not allowed in search expressions";
-    const query = 'template:"{title}#@#:t:Pride"';
+    const query = 'search:"=risky"';
     const server = await replay({ intercept: () => ({ status: 400, body: reason }) });
     const result = await createContentServer(settings(server.url)).search("test-library", query, {
       offset: 0,
@@ -239,6 +240,32 @@ describe("search", () => {
       ok: false,
       error: { code: "invalid_query", retryable: false, url: server.url, query, reason },
     });
+  });
+
+  // #172: before Calibre 9.2.1 a template search runs code inside Calibre, so none is ever sent.
+  it.each(['template:"program: 1#@#:n:=1"', "tags:fiction and (not TEMPLATE:x)"])(
+    "refuses the template search %s as invalid_query, not retryable, sending no request",
+    async (query) => {
+      const server = await replay();
+      const result = await createContentServer(settings(server.url)).search("test-library", query, {
+        offset: 0,
+        limit: 20,
+      });
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: "invalid_query", retryable: false, url: server.url, query },
+      });
+      expect(server.requests).toEqual([]);
+    },
+  );
+
+  it("still sends a search whose quoted value only mentions template:", async () => {
+    const server = await replay({ intercept: () => ({ body: '{"total_num": 1, "book_ids": [7]}' }) });
+    const result = await createContentServer(settings(server.url)).search("test-library", 'title:"template: a novel"', {
+      offset: 0,
+      limit: 20,
+    });
+    expect(result).toEqual({ ok: true, value: { total: 1, bookIds: [7] } });
   });
 
   it("calls a 500 to an unclosed paren invalid_query after one healthy probe, without retrying the search", async () => {

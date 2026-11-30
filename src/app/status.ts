@@ -1,6 +1,7 @@
 // Use-case: the status report. Asks the Content Server what it serves and folds a failure into
 // the report instead of failing the tool: a status check that errors out when Calibre is down
 // would hide exactly the fact it exists to report. Domain + ports only.
+import { isAtLeast } from "../domain/content-server/calibre-version.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import type { LibraryInfo } from "../domain/library/library.js";
 import { confirmationPath, type ClientCapabilities } from "../domain/diagnosis/client-capabilities.js";
@@ -35,6 +36,18 @@ function basicOverPlainHttp(serverUrl: string, info: LibraryInfo): string[] {
   if (info.authScheme !== "basic" || protocol !== "http:" || !remote) return [];
   return [
     `The Content Server at ${serverUrl} uses basic authentication over plain http://, so the password travels in almost clear text. Use https:// or put a TLS reverse proxy in front of Calibre.`,
+  ];
+}
+
+// The first Calibre whose Content Server refuses template searches itself.
+const TEMPLATES_REFUSED_FROM = "9.2.1";
+
+/** Before 9.2.1 Calibre runs template searches, which can be python: code (#172); this server sends none. */
+function templatesRunInCalibre(info: LibraryInfo): string[] {
+  const version = info.calibreVersion;
+  if (version === "unknown" || isAtLeast(version, TEMPLATES_REFUSED_FROM)) return [];
+  return [
+    `Calibre ${version.text} runs template searches, which can run code inside Calibre. This server never sends one, but anything else that can reach the Content Server can. Update Calibre to ${TEMPLATES_REFUSED_FROM} or newer.`,
   ];
 }
 
@@ -82,7 +95,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     calibreVersion: value.calibreVersion === "unknown" ? "unknown" : value.calibreVersion.text,
     libraries: await describeLibraries(server, value),
     login: value.authScheme,
-    warnings: basicOverPlainHttp(settings.serverUrl, value),
+    warnings: [...basicOverPlainHttp(settings.serverUrl, value), ...templatesRunInCalibre(value)],
     // After asking Calibre, so the retries of this very check are counted too.
     serverLog: ports.log.snapshot(),
   };

@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
+import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -179,5 +180,49 @@ describe("calibre_find_books over the recorded Test library", () => {
       expect.stringMatching(/unclosed quote.*tags:"detective"$/),
     ]);
     expect(result.structuredContent).toMatchObject({ total: 0, hint: text.split("\n")[1] });
+  });
+});
+
+// #172: before Calibre 9.2.1 a template search runs code inside Calibre, so none reaches it,
+// whether it comes as the query or inside a hand-made cursor.
+const searches = (replay: ReplayServer) => replay.requests.filter((r) => r.target.startsWith("/ajax/search/"));
+
+describe("calibre_find_books with a template search", () => {
+  it("refuses the query as invalid_query with the way to field searches, and searches nothing", async () => {
+    const { client, replay } = await connectReplay();
+    const result = await client.callTool({
+      name: "calibre_find_books",
+      arguments: { query: "tags:fiction and (not TEMPLATE:x)" },
+    });
+    expect(result.isError).toBe(true);
+    const text = textOf(result);
+    expect(text).toMatch(/^\[invalid_query\] .*template searches are not allowed/i);
+    expect(text).toMatch(/tags:.*title:.*authors:/);
+    expect(text).not.toMatch(/quotes and parentheses/);
+    expect(searches(replay)).toEqual([]);
+  });
+
+  it("refuses a hand-made cursor that carries one the same way, and searches nothing", async () => {
+    const { client, replay } = await connectReplay();
+    const cursor = encodeSearchCursor({ libraryId: "test-library", query: 'template:"program: 1"', offset: 20 });
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { cursor } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_query\] .*template searches are not allowed/i);
+    expect(searches(replay)).toEqual([]);
+  });
+
+  it("still searches a quoted value that only mentions template:", async () => {
+    const book = aBook({ title: "Template: A Novel", authors: ["Ann Author"] });
+    const query = 'title:"template: a novel"';
+    const client = await connect(
+      new FakeContentServer({
+        info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+        books: { [myBooks.id]: [book] },
+        matches: { [myBooks.id]: { [query]: [book.id] } },
+      }),
+    );
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { query } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ total: 1, books: [{ book_id: book.id }] });
   });
 });
