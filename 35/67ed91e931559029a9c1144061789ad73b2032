@@ -1,0 +1,23 @@
+test/scripts/pr-body-check.test.ts
+  s_da4819cca0aef2::t_705839370f259d 472-536
+test/hooks/guard-git.test.ts
+  s_da4819cca0aef2::t_c39beadd7c3704 5-6,8
+  s_da4819cca0aef2::t_e07521ed306909 91-148
+  s_da4819cca0aef2::t_8a6e47ecd32997 149-150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3567ed91e931559029a9c1144061789ad73b2032",
+  "prompts": {},
+  "sessions": {
+    "s_da4819cca0aef2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14e6be19-c47b-4592-b7f5-32c197715ded",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
