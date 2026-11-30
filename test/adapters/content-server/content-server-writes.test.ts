@@ -3,6 +3,7 @@
 // it cannot read. Everything replays from the replay server.
 import { afterEach, describe, expect, it } from "vitest";
 import { createContentServerPorts } from "../../../src/adapters/content-server/content-server-writes.js";
+import { ManualClock } from "../../fakes/manual-clock.js";
 import { PROBE_EPUB } from "../../fakes/record-targets.js";
 import { startReplayServer, type ReplayOptions, type ReplayServer } from "../../fakes/replay-server.js";
 
@@ -234,6 +235,25 @@ describe("delete-books over HTTP", () => {
       { ok: false, error: { code: "write_unconfirmed", retryable: false, status: 500 } },
       1,
     ]);
+  });
+
+  it("waits 10 seconds for the answer, then is write_unconfirmed after one request (ADR-0025)", async () => {
+    const clock = new ManualClock();
+    const replay = await startReplayServer({ intercept: () => clock.holdAndExpire() });
+    started.push(replay);
+    const settings = {
+      serverUrl: replay.url,
+      requestTimeoutMs: 1000,
+      maxRetries: 2,
+      retryBaseDelayMs: 1,
+      totalDeadlineMs: 5000,
+    };
+    const { writes } = createContentServerPorts(settings, undefined, clock);
+    expect(await writes.deleteBooks("test-library", [3])).toMatchObject({
+      ok: false,
+      error: { code: "write_unconfirmed" },
+    });
+    expect([clock.requested, replay.requests.length]).toEqual([[10_000], 1]);
   });
 
   it("is bad_response for a 404, as for a Library the Content Server does not serve", async () => {
