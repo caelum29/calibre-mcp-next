@@ -1,0 +1,25 @@
+scripts/lib/frozen-check.d.mts
+  s_63fb91bcb1d64f::t_daeed483f8f28b 19-21
+scripts/lib/frozen-check.mjs
+  s_63fb91bcb1d64f::t_daeed483f8f28b 12-13,20-21,23-36,188-189,206-208,211-217,223,230-231
+test/hooks/pre-commit-frozen.test.ts
+  s_63fb91bcb1d64f::t_c16ce262b37c41 148-163
+.githooks/pre-commit.mjs
+  s_63fb91bcb1d64f::t_daeed483f8f28b 8,129,134-140,155-156,159,165-167,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cd001006561ec26549357b4ed796d78dab003f33",
+  "prompts": {},
+  "sessions": {
+    "s_63fb91bcb1d64f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfcb80a7-4cf2-4a1f-9549-597395a1b430",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
