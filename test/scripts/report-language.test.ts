@@ -89,6 +89,10 @@ describe("reportLanguage", () => {
     expect(reportLanguage(`${HALF} ${token}`)).toEqual({ ok: false, share: 3 / 7 });
   });
 
+  it("splits the words a code span sits between", () => {
+    expect(reportLanguage(`${HALF} quickly\`x\`slowly`)).toEqual({ ok: false, share: 3 / 8 });
+  });
+
   it("counts a word with a Cyrillic ending as Ukrainian", () => {
     expect(reportLanguage("Тести готові and fixed them all, commit-ив, push-ив")).toEqual({ ok: true });
   });
