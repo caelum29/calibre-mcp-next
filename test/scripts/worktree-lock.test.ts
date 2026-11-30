@@ -63,4 +63,8 @@ describe("lockVerdict", () => {
   ])("drops an entry with %s", (_label, entry) => {
     expect(lockVerdict(lockText(entry), ME, alive(0, 200))).toEqual({ lock: { sessions: [ME] }, others: [] });
   });
+
+  it("keeps a live session listed next to a null entry", () => {
+    expect(lockVerdict(lockText(null, OTHER), ME, alive(200)).lock).toEqual({ sessions: [OTHER, ME] });
+  });
 });
