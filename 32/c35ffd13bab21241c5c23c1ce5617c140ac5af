@@ -1,0 +1,40 @@
+src/tools/search-in-book.tool.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 140
+src/domain/outline/book-outline.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 139-141
+src/tools/read-book.tool.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 123
+src/domain/diagnosis/recent-errors.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 64
+src/tools/get-book.tool.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 25-26,96
+src/domain/library/library-choice.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 41
+test/domain/book/found-books.test.ts
+  s_ed1d3bb2eb206e::t_6b38827925f20b 3-6,8,82-87
+  s_ed1d3bb2eb206e::t_33b85983e8a74e 7,88-89
+src/tools/search-full-text.tool.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 116
+test/catalog/catalog-lint.test.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 98-108
+test/catalog/catalog-lint.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 183-184,193-195,199
+src/tools/get-book-outline.tool.ts
+  s_ed1d3bb2eb206e::t_8e312e3df9f8ec 59,122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "32c35ffd13bab21241c5c23c1ce5617c140ac5af",
+  "prompts": {},
+  "sessions": {
+    "s_ed1d3bb2eb206e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "653855bd-3518-4255-887c-8a825c771c23",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
