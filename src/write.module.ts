@@ -10,6 +10,7 @@ import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { createRemoveBooks, REMOVE_BOOKS } from "./app/remove-books.js";
 import { CLOCK, SETTINGS, SIGNER } from "./app/ports/runtime.js";
 import { createUpdateBook, UPDATE_BOOK } from "./app/update-book.js";
+import { createUpdateBooks, UPDATE_BOOKS } from "./app/update-books.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { writeToolProviders } from "./tools/pipeline/registry.js";
 
@@ -30,6 +31,14 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       metadata: METADATA_READER,
     }),
     provideOverPorts(REMOVE_BOOKS, createRemoveBooks, {
+      server: CONTENT_SERVER,
+      writes: CONTENT_SERVER_WRITES,
+      libraries: LIBRARY_RESOLVER,
+      signer: SIGNER,
+      clock: CLOCK,
+      settings: SETTINGS,
+    }),
+    provideOverPorts(UPDATE_BOOKS, createUpdateBooks, {
       server: CONTENT_SERVER,
       writes: CONTENT_SERVER_WRITES,
       libraries: LIBRARY_RESOLVER,

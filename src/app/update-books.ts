@@ -296,7 +296,7 @@ const missingFrom = (ids: readonly number[], found: readonly { id: number }[]): 
 /** updateBooks bound to its ports: what the tool injects (ADR-0021). */
 export type UpdateBooks = (request: UpdateBooksRequest) => Promise<Result<BulkUpdateReport, UpdateBooksError>>;
 
-/** Binds updateBooks to its ports; the Write module will call it through provideOverPorts. */
+/** Binds updateBooks to its ports; the Write module calls it through provideOverPorts. */
 export const createUpdateBooks =
   (ports: UpdateBooksPorts): UpdateBooks =>
   (request) =>

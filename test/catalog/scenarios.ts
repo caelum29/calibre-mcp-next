@@ -9,7 +9,8 @@ import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { encodePassageCursor } from "../../src/domain/passages/passage-cursor.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
-import { issueConfirmation } from "../../src/domain/write/confirmation.js";
+import { canonicalChange } from "../../src/domain/write/bulk-update.js";
+import { changeDigest, issueConfirmation } from "../../src/domain/write/confirmation.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -105,6 +106,19 @@ const removalConfirmation = issueConfirmation(
     libraryId: myBooks.id,
     ids: [42],
     books: [{ id: 42, lastModified: detailedBook.lastModified }],
+  },
+  CLOCK_NOW,
+).token;
+
+/** The Confirmation of a Preview of adding to-check to Book 42 of My_Books (calibre_update_books, #243). */
+const tagConfirmation = issueConfirmation(
+  new FakeSigner(),
+  {
+    purpose: "update_books",
+    libraryId: myBooks.id,
+    ids: [42],
+    books: [{ id: 42, lastModified: detailedBook.lastModified }],
+    change: changeDigest(new FakeSigner(), canonicalChange({ addTags: ["to-check"], removeTags: [] })),
   },
   CLOCK_NOW,
 ).token;
@@ -630,5 +644,37 @@ export const SCENARIOS: Scenario[] = [
     args: { book_ids: [9999], library_id: "My_Books" },
     server: oneBookShelf,
     logged: { ...MY, bookIds: [9999] },
+  },
+  {
+    title: "an in-band Preview of an added tag, one id not found",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42, 9999], library_id: "My_Books", add_tags: ["to-check"], remove_tags: ["Python"] },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "confirmed in-band",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], add_tags: ["to-check"], confirmation: tagConfirmation },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "nothing to change",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], library_id: "My_Books", add_tags: ["PYTHON"] },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "book_ids and query together",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], query: "tags:python", add_tags: ["to-check"] },
+    server: oneBookShelf,
+    logged: { bookIds: [42] },
   },
 ];
