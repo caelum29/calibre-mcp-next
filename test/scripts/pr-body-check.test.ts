@@ -192,3 +192,20 @@ describe("checkPrBody: Left undone (#228)", () => {
     });
   });
 });
+
+describe("checkPrBody: Left undone in a body from GitHub's web form", () => {
+  it.each([
+    ["## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\nnone\r\n", []],
+    ["## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\n- the GUI check\r\n", ["the GUI check"]],
+  ])("reads CRLF line ends: %j", (body, bullets) => {
+    const problems = bullets.map((bullet) => bulletWithoutIssue(bullet, "#5"));
+    expect(checkPrBody(body)).toEqual(problems.length === 0 ? { ok: true } : { ok: false, problems });
+  });
+
+  it("fails a closing reference that a later sentence negates, and does not ask it for the section", () => {
+    expect(checkPrBody("## Summary\n\nCloses #5. It does not close #5 yet.")).toEqual({
+      ok: false,
+      problems: [fix("#5")],
+    });
+  });
+});
