@@ -1,7 +1,11 @@
 // PreToolUse hook (Bash): refuse the git commands that skip review or destroy work, and the tools
 // this repo does not use. main changes only through a pull request with green CI (AGENTS.md
-// "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative.
+// "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative. It also
+// runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266).
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
+import { prBodyArgument } from "./lib/pr-body-arg.mjs";
 
 const WHOLE_TREE =
   "this discards the uncommitted changes in every file. To keep them, commit them first (a WIP commit is fine); otherwise check out or restore the files by name.";
@@ -78,5 +82,33 @@ const hit = RULES.find((rule) =>
 );
 if (hit) {
   process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${hit.reason}\n`);
+  process.exit(2);
+}
+
+/** The PR body `command` gives, read from its file relative to `cwd`; undefined when there is none to read. */
+function prBody(command, cwd) {
+  const body = prBodyArgument(command);
+  if (body === undefined || "text" in body) return body?.text;
+  if ("unchecked" in body) return notChecked(body.unchecked);
+  try {
+    return readFileSync(resolve(cwd, body.file), "utf8");
+  } catch (error) {
+    return notChecked(`${body.file}: ${error.message}`);
+  }
+}
+
+/** Notes on stderr why the body was let through unchecked. */
+function notChecked(reason) {
+  process.stderr.write(`guard-git: the PR body was not checked: ${reason}\n`);
+  return undefined;
+}
+
+const body = prBody(command, input.cwd ?? process.cwd());
+const result = body === undefined ? { ok: true } : checkPrBody(body);
+if (!result.ok) {
+  // the lines scripts/pr-body-check.mjs prints in CI's PR title check
+  process.stderr.write(
+    `Blocked by .claude/hooks/guard-git.mjs: PR body check failed:\n${result.problems.join("\n")}\nFix the body, then run the command again.\n`,
+  );
   process.exit(2);
 }

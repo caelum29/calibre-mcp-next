@@ -469,3 +469,93 @@ describe("checkPrBody: deferred item edges (#247 mutants)", () => {
     },
   );
 });
+
+// PR #254 wrote `none.` and then prose under both sections, and CI called them "missing or empty",
+// which sent the reader to the wrong fix: `none` stands alone on its line (#266)
+const noneWithMore = {
+  Deviations:
+    "`## Deviations` says `none` and then more text: `none` stands alone on its line. Move the explanation to `## Decisions`, or write bullets.",
+  "Left undone":
+    "`## Left undone` says `none` and then more text: `none` stands alone on its line. Move the explanation to `## Decisions`, or write one bullet per item not done, each naming its follow-up issue (#N).",
+};
+
+/** A closing body whose `section` holds `text` and whose other section is a lone `none`. */
+function closingWith(section: keyof typeof noneWithMore, text: string): string {
+  const deviations = section === "Deviations" ? text : "none";
+  const leftUndone = section === "Left undone" ? text : "none";
+  return `## Summary\n\nCloses #5.\n\n## Deviations\n\n${deviations}\n\n## Left undone\n\n${leftUndone}\n`;
+}
+
+const SECTIONS = ["Deviations", "Left undone"] as const;
+
+describe("checkPrBody: `none` and then more text (#266)", () => {
+  it("fails PR #254's body on both sections with the `none` stands alone message", () => {
+    const body =
+      "## Summary\n\nCloses #253.\n\n## Deviations\n\nnone. The rule name, `prettier`, stays as the hook had it.\n\n## Left undone\n\nnone. The stale-file deletion was not needed.\n";
+    expect(checkPrBody(body)).toEqual({
+      ok: false,
+      problems: [noneWithMore["Left undone"], noneWithMore.Deviations],
+    });
+  });
+
+  it.each(
+    SECTIONS.flatMap((section) =>
+      [
+        "none. The cap stays at 50.",
+        "none\n\nThe cap stays at 50, as the ticket asked.",
+        "None: nothing to decide",
+        "- none, the cap stays at 50",
+        "none\nthe cap stays",
+        "  none (the cap stays)\n<!-- the template's comment -->",
+      ].map((text) => [section, text] as const),
+    ),
+  )("fails `## %s` holding %j with the `none` stands alone message", (section, text) => {
+    expect(checkPrBody(closingWith(section, text))).toEqual({ ok: false, problems: [noneWithMore[section]] });
+  });
+
+  it.each(SECTIONS)("passes a lone `none`, and bullets that name their issues, in `## %s`", (section) => {
+    expect(checkPrBody(closingWith(section, "none"))).toEqual({ ok: true });
+    expect(checkPrBody(closingWith(section, "- the GUI check, #6\n- the recording, #7"))).toEqual({ ok: true });
+  });
+
+  it("still calls a section missing or empty when it is, or holds prose that only starts like `none`", () => {
+    expect(checkPrBody(closingWith("Deviations", "Nonetheless, we kept the cap."))).toEqual({
+      ok: false,
+      problems: [missingDeviations("#5")],
+    });
+    expect(checkPrBody(closingWith("Left undone", ""))).toEqual({ ok: false, problems: [missingSection("#5")] });
+  });
+
+  it("keeps reading a list that opens with a `none` bullet as bullets", () => {
+    expect(checkPrBody(closingWith("Left undone", "- none\n- the recording, #6"))).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("none", "#5")],
+    });
+    expect(checkPrBody(closingWith("Deviations", "none\n\n- `MAX_BOOKS` 50, not asked for"))).toEqual({ ok: true });
+  });
+});
+
+describe("checkPrBody: `none` and more text before bullets (#266 review)", () => {
+  it.each(SECTIONS)("fails `## %s` with prose after `none` on its line, even when bullets follow", (section) => {
+    expect(checkPrBody(closingWith(section, "none. See below\n- the recording, #7"))).toEqual({
+      ok: false,
+      problems: [noneWithMore[section]],
+    });
+  });
+});
+
+describe("checkPrBody: `none`, then prose, then bullets (#266 mutants)", () => {
+  it.each(SECTIONS)("fails `## %s` whose `none` line has prose below it before the bullets", (section) => {
+    expect(checkPrBody(closingWith(section, "none\nThe cap stays.\n- the recording, #7"))).toEqual({
+      ok: false,
+      problems: [noneWithMore[section]],
+    });
+  });
+
+  it("reads a `none` bullet followed by bullets with indented lines as bullets", () => {
+    expect(checkPrBody(closingWith("Left undone", "- none\n- the recording\n  follow-up: #6"))).toEqual({
+      ok: false,
+      problems: [bulletWithoutIssue("none", "#5")],
+    });
+  });
+});

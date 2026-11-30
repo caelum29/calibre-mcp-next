@@ -36,6 +36,10 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 // a fenced block may quote a heading, as a diff of the PR template does
 const FENCE = /^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm;
 const NONE = /^(?:[-*+][ \t]+)?none$/i;
+// `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
+const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
+const MISSING = "missing";
+const NONE_WITH_MORE = "none with more";
 // a top-level list item: unindented `-`, `*`, `+` or `1.`; indented lines belong to the item above
 const ITEM = /^(?:[-*+]|\d+[.)])[ \t]+(.*)$/;
 // a list item at any depth, for the "deferred" rule, which a nested bullet must not escape (#247)
@@ -65,20 +69,39 @@ function listItems(lines) {
   return items;
 }
 
-/** The section's items: none for a lone `none`, undefined for a section that is missing or holds no item. */
+/** Whether the section opens with `none` and says more: on its line, or below it in prose, not in bullets. */
+function noneWithMore(lines) {
+  const first = NONE_FIRST.exec(lines[0]?.trim() ?? "");
+  if (first === null) return false;
+  // a lone `none` line with a bullet right below it is read as bullets, as before #266
+  return first[1] !== "" || !ITEM.test(lines[1] ?? "");
+}
+
+/**
+ * The section's items: none for a lone `none`, MISSING for a section that is missing or holds no item,
+ * NONE_WITH_MORE for `none` followed by prose.
+ */
 function sectionItems(text, heading) {
   const lines = sectionLines(text, heading);
   if (lines.length === 1 && NONE.test(lines[0].trim())) return [];
+  if (noneWithMore(lines)) return NONE_WITH_MORE;
   const items = listItems(lines);
-  return items.length === 0 ? undefined : items;
+  return items.length === 0 ? MISSING : items;
 }
 
-/** What a closing body lacks under `## Left undone`: the section, or an issue on each bullet. */
+/** What a closing body lacks under `## Left undone`: the section, a lone `none`, or an issue on each bullet. */
 function leftUndoneProblems(text, refs) {
   const items = sectionItems(text, LEFT_UNDONE);
-  if (items === undefined) return [missingSectionAdvice(refs)];
+  if (items === MISSING) return [missingSectionAdvice(refs)];
+  if (items === NONE_WITH_MORE) return [noneWithMoreAdvice("Left undone", LEFT_UNDONE_BULLETS)];
   return items.filter(({ text: item }) => !ISSUE.test(item)).map(({ bullet }) => bulletAdvice(bullet, refs));
 }
+
+// PR #254 wrote `none.` and then its reasons, and "missing or empty" sent the reader to the wrong fix (#266)
+const noneWithMoreAdvice = (section, bullets) =>
+  `\`## ${section}\` says \`none\` and then more text: \`none\` stands alone on its line. Move the explanation to \`## Decisions\`, or write ${bullets}.`;
+const LEFT_UNDONE_BULLETS = "one bullet per item not done, each naming its follow-up issue (#N)";
+const DEVIATIONS_BULLETS = "bullets";
 
 const missingSectionAdvice = (refs) =>
   `\`## Left undone\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). A partial PR writes \`Refs ${refs}\` instead.`;
@@ -94,8 +117,14 @@ const missingDeviationsAdvice = (refs) =>
 function sectionProblems(text, closed) {
   if (closed.length === 0 || !SECTION.test(text)) return [];
   const refs = closed.join(", ");
-  const deviations = sectionItems(text, DEVIATIONS) === undefined ? [missingDeviationsAdvice(refs)] : [];
-  return [...leftUndoneProblems(text, refs), ...deviations];
+  return [...leftUndoneProblems(text, refs), ...deviationsProblems(text, refs)];
+}
+
+/** What a closing body lacks under `## Deviations`: the section, or a lone `none`. */
+function deviationsProblems(text, refs) {
+  const items = sectionItems(text, DEVIATIONS);
+  if (items === MISSING) return [missingDeviationsAdvice(refs)];
+  return items === NONE_WITH_MORE ? [noneWithMoreAdvice("Deviations", DEVIATIONS_BULLETS)] : [];
 }
 
 /** Every list item at any depth, with the lines that continue it up to a blank line, heading or next item. */
