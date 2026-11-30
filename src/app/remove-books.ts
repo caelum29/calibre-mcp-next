@@ -17,6 +17,7 @@ import {
 } from "../domain/write/confirmation.js";
 import type { NoBookFound, Removal, RemovalBook, RemovalReport, RemovalUnconfirmed } from "../domain/write/removal.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
+import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
@@ -42,7 +43,8 @@ export interface RemoveBooksRequest {
 
 /** Every way a removal can fail; after the Library is resolved, a failure names it (#138). */
 export type RemoveBooksError =
-  | LibraryResolutionError
+  // A Confirmation bound to another Library is refused as other_call, in the Confirmation's terms.
+  | Exclude<LibraryResolutionError, BoundToOtherLibrary>
   | ConfirmationRefused
   | InLibrary<ContentServerError | NoBookFound | ConfirmationRefused | RemovalUnconfirmed>;
 
@@ -66,7 +68,7 @@ export async function removeBooks(
     boundLibraryId: confirmation.libraryId,
     purpose: "write",
   });
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : library;
+  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
   if (!request.confirmation.accepted) {
     return ok({ outcome: "declined", libraryId: library.value, bookIds: confirmation.books.map((b) => b.id) });
   }

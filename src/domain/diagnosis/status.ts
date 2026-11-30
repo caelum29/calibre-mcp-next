@@ -3,6 +3,7 @@
 // every fact in the report (ADR-0010).
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { AuthScheme } from "../library/library.js";
+import type { ConfirmationPath } from "./client-capabilities.js";
 import type { ProtocolEra } from "./protocol-era.js";
 import type { RecentErrorGroup, ServerSnapshot } from "./recent-errors.js";
 
@@ -28,6 +29,10 @@ export type StatusReport = {
   /** The login scheme that worked; `unknown` when the Content Server could not be asked. */
   login: AuthScheme | "unknown";
   writeGate: "on" | "off";
+  /** The capability names the connection's client declared; `unknown` on a legacy connection (ADR-0003 point 4). */
+  clientCapabilities: string[] | "unknown";
+  /** How a destructive write gets its Confirmation on this connection. */
+  confirmationPath: ConfirmationPath;
   /** Things the user should fix, each a full sentence. */
   warnings: string[];
   /** This process as the Server log sees it: Recent errors, retries, log file, pid, uptime (ADR-0020). */
@@ -48,6 +53,7 @@ export function formatStatus(report: StatusReport): string {
       ? `Content Server at ${cs.url}: reachable. Calibre version ${report.calibreVersion}. Login: ${report.login}.`
       : `Content Server at ${cs.url}: unreachable. ${cs.problem?.message ?? ""} Calibre version unknown. Libraries unknown.`,
     `Write gate: ${report.writeGate} (write tools are ${report.writeGate === "on" ? "listed" : "not listed"}).`,
+    ...renderConfirmation(report),
   ];
   if (report.libraries !== "unknown") {
     lines.push(`Libraries (${report.libraries.length}):`, ...report.libraries.map(renderLibrary));
@@ -55,6 +61,19 @@ export function formatStatus(report: StatusReport): string {
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
   lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");
+}
+
+/** Which capabilities the client declared, and so who confirms a destructive write (ADR-0003 points 3, 4). */
+function renderConfirmation({ clientCapabilities, confirmationPath }: StatusReport): string[] {
+  const declared =
+    clientCapabilities === "unknown"
+      ? "Client capabilities: unknown (a legacy connection does not show them to this server)."
+      : `Client capabilities: ${clientCapabilities.length > 0 ? clientCapabilities.join(", ") : "none"}.`;
+  const path =
+    confirmationPath === "elicitation"
+      ? "Destructive writes ask the user through elicitation."
+      : "Destructive writes are confirmed in-band: the model shows the user the Preview and calls again with its confirmation.";
+  return [`${declared} Confirmation path ${confirmationPath}. ${path}`];
 }
 
 function renderServerLog(log: ServerSnapshot): string[] {

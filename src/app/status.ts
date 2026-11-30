@@ -3,6 +3,7 @@
 // would hide exactly the fact it exists to report. Domain + ports only.
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import type { LibraryInfo } from "../domain/library/library.js";
+import { confirmationPath, type ClientCapabilities } from "../domain/diagnosis/client-capabilities.js";
 import type { ProtocolEra } from "../domain/diagnosis/protocol-era.js";
 import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/diagnosis/status.js";
 import type { ContentServer } from "./ports/content-server.js";
@@ -21,6 +22,8 @@ export interface StatusPorts {
 export interface StatusRequest {
   /** The protocol era of this connection, which the report names. */
   era: ProtocolEra;
+  /** What the connection's client declared, which decides how a destructive write is confirmed. */
+  clientCapabilities: ClientCapabilities;
 }
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
@@ -51,6 +54,9 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     server: { name: runtime.serverName(), version: runtime.serverVersion() },
     protocolEra: request.era,
     writeGate: settings.writeEnabled ? ("on" as const) : ("off" as const),
+    clientCapabilities:
+      request.clientCapabilities === "unknown" ? ("unknown" as const) : request.clientCapabilities.names,
+    confirmationPath: confirmationPath(request.clientCapabilities),
   };
   const info = await server.libraryInfo();
   if (!info.ok) {

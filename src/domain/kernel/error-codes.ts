@@ -36,6 +36,11 @@ export type ErrorCode =
   | "pattern_timeout"
   /** Well-formed arguments the call cannot use: no Field to set, a custom column the Book lacks. */
   | "invalid_input"
+  /**
+   * A Confirmation that does not apply: not issued by this server, past its expiry, for another
+   * call, or for Books that changed since its Preview. Nothing was written; make a new Preview.
+   */
+  | "confirmation_invalid"
   /** The Library has no Book with the id or uuid the call gave. Look the id up with a search. */
   | "book_not_found"
   /** The Book has no Format text can be extracted from (only spreadsheets, archives, images). */

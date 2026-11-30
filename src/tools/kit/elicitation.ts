@@ -1,7 +1,13 @@
 // The human's Confirmation through MRTR elicitation (ADR-0003, ADR-0034), without the SDK: the
 // input_required result is a hand-built literal (the SDK calls those "equally legal"), and the
 // client capabilities, the echoed requestState and the human's answer are read from McpContext.
+import type { McpContext } from "@nestjs/mcp";
+import { z } from "zod";
+import { declaredCapabilities, type ClientCapabilities } from "../../domain/diagnosis/client-capabilities.js";
+import type { JsonValue } from "../../domain/kernel/json.js";
 import type { FormElicitation, InputRequiredResult } from "./types.js";
+
+const jsonValue: z.ZodType<JsonValue> = z.json();
 
 /** The key of the one elicitation a Confirmation asks for, in inputRequests and inputResponses. */
 export const CONFIRM_KEY = "confirm";
@@ -20,7 +26,55 @@ export const CONFIRM_SCHEMA: FormElicitation["params"]["requestedSchema"] = {
   required: [CONFIRM_KEY],
 };
 
+/** What the human is asked, and the Confirmation token their answer comes back with. */
+export interface ConfirmationQuestion {
+  message: string;
+  token: string;
+}
+
 /** The input_required result that shows the human `message` and carries the Confirmation `token` back. */
-export function elicitConfirmation(question: { message: string; token: string }): InputRequiredResult {
-  throw new Error(`not implemented: elicitConfirmation ${question.message}`);
+export function elicitConfirmation({ message, token }: ConfirmationQuestion): InputRequiredResult {
+  return {
+    resultType: "input_required",
+    inputRequests: {
+      [CONFIRM_KEY]: {
+        method: "elicitation/create",
+        params: { mode: "form", message, requestedSchema: CONFIRM_SCHEMA },
+      },
+    },
+    // Signed: the client echoes it back, and the spec requires integrity protection (ADR-0003 point 2).
+    requestState: token,
+  };
+}
+
+// The 2026-07-28 envelope key of the client's declared capabilities; a legacy request has no envelope.
+const CAPABILITIES = "io.modelcontextprotocol/clientCapabilities";
+const envelopeCapabilities = z.object({ [CAPABILITIES]: z.record(z.string(), jsonValue) });
+
+/**
+ * What the connection's client declared, from the request's envelope; `unknown` on a legacy
+ * connection, whose initialize capabilities @nestjs/mcp does not expose (ADR-0034).
+ */
+export function clientCapabilitiesOf(ctx: McpContext): ClientCapabilities {
+  // The SDK types the envelope as `{}` (2.4.0), so it is parsed for the one key read here.
+  const envelope = envelopeCapabilities.safeParse(ctx.server.mcpReq.envelope);
+  return envelope.success ? declaredCapabilities(envelope.data[CAPABILITIES]) : "unknown";
+}
+
+// The human's answer to the form, as the client sends it: untrusted, so parsed (ADR-0034).
+const answer = z.object({
+  action: z.enum(["accept", "decline", "cancel"]),
+  content: z.object({ [CONFIRM_KEY]: z.unknown() }).optional(),
+});
+
+/**
+ * The Confirmation token the client echoed and whether the human accepted it: only an accepted
+ * form with confirm exactly true is a yes. Undefined when the call carries no answer to a form.
+ */
+export function confirmationAnswer(ctx: McpContext): { token: string; accepted: boolean } | undefined {
+  const token: unknown = ctx.server.mcpReq.requestState();
+  const response = answer.safeParse(ctx.server.mcpReq.inputResponses?.[CONFIRM_KEY]);
+  if (typeof token !== "string" || !response.success) return undefined;
+  const { action, content } = response.data;
+  return { token, accepted: action === "accept" && content?.[CONFIRM_KEY] === true };
 }

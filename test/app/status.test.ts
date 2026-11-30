@@ -31,7 +31,7 @@ describe("status use-case", () => {
     });
     const report = await getStatus(
       { server, settings: settings({ writeEnabled: true }), runtime: fakeRuntime, log: new FakeServerLog() },
-      { era: "modern" },
+      { era: "modern", clientCapabilities: "unknown" },
     );
     expect(report).toMatchObject({
       contentServer: { url: "http://localhost:8080", reachable: true },
@@ -52,7 +52,7 @@ describe("status use-case", () => {
     server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
     const report = await getStatus(
       { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
-      { era: "legacy" },
+      { era: "legacy", clientCapabilities: "unknown" },
     );
     expect(report.contentServer).toMatchObject({ reachable: false, problem: { code: "unreachable", retryable: true } });
     expect(report.calibreVersion).toBe("unknown");
@@ -68,7 +68,7 @@ describe("status use-case", () => {
     server.failWith({ code: "login_required", retryable: false, url: "http://localhost:8080" });
     const report = await getStatus(
       { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
-      { era: "modern" },
+      { era: "modern", clientCapabilities: "unknown" },
     );
     const text = formatStatus(report);
     expect(text).toContain("CALIBRE_MCP_USERNAME");
@@ -86,7 +86,7 @@ describe("status use-case", () => {
           runtime: fakeRuntime,
           log: new FakeServerLog(),
         },
-        { era: "modern" },
+        { era: "modern", clientCapabilities: "unknown" },
       ),
     );
     expect(text).toContain("reader");
@@ -105,7 +105,7 @@ describe("status use-case", () => {
       const server = new FakeContentServer({ info: aLibraryInfo({ authScheme: scheme }) });
       const report = await getStatus(
         { server, settings: settings({ serverUrl: url }), runtime: fakeRuntime, log: new FakeServerLog() },
-        { era: "modern" },
+        { era: "modern", clientCapabilities: "unknown" },
       );
       expect(report.warnings.length > 0).toBe(warns);
       if (warns) expect(formatStatus(report)).toMatch(/clear text/i);
@@ -117,7 +117,7 @@ describe("status use-case", () => {
     server.failFtsWith({ code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 1 });
     const report = await getStatus(
       { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
-      { era: "modern" },
+      { era: "modern", clientCapabilities: "unknown" },
     );
     expect(report.libraries).toMatchObject([{ id: "Main_Books", fullTextSearch: "unknown" }]);
   });
@@ -137,7 +137,10 @@ describe("status use-case, Server log", () => {
     );
     log.contentServerRetry({ attempt: 1, retryable: true, path: "/ajax/library-info" });
     const server = new FakeContentServer({ info: { libraries: [main], defaultLibraryId: main.id } });
-    const report = await getStatus({ server, settings: settings(), runtime: fakeRuntime, log }, { era: "modern" });
+    const report = await getStatus(
+      { server, settings: settings(), runtime: fakeRuntime, log },
+      { era: "modern", clientCapabilities: "unknown" },
+    );
     expect(report.serverLog).toEqual({
       pid: 77,
       uptimeMs: 1234,
