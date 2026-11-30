@@ -193,7 +193,7 @@ describe("describeBulkConfirmationRefused", () => {
     ["expired", "The confirmation has expired."],
     [
       "other_call",
-      "The confirmation is for other book_ids, other add_tags or remove_tags, or another Library than this call names.",
+      "The confirmation is for other book_ids, other add_tags or remove_tags, another query, or another Library than this call names.",
     ],
   ] as const)("explains %s and asks for a new Preview", (reason, cause) => {
     expect(describeBulkConfirmationRefused({ code: "confirmation_invalid", reason })).toBe(`${cause} ${NEW}`);

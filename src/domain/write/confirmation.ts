@@ -1,6 +1,7 @@
 // The Confirmation of a Preview (GLOSSARY, ADR-0003 point 2): a token that carries what the Preview
 // showed (its Library, the ids asked for, each Book's last_modified, a digest of the change) with an expiry, signed through
-// the Signer port because it comes back from the client. Pure: the use-case passes in the Signer.
+// the Signer port because it comes back from the client. A search Selection's token carries the query,
+// its count and one digest of the Books instead, so it stays small for 500 Books (ADR-0035, #244). Pure.
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
@@ -39,13 +40,35 @@ export interface Confirmation {
   expiresAt: number;
 }
 
+/** What the Preview of a search Selection showed: the query, how many Books it found, their digest (ADR-0035). */
+export interface SearchConfirmation {
+  purpose: ConfirmationPurpose;
+  libraryId: string;
+  query: string;
+  /** How many Books the search found. */
+  found: number;
+  /** {@link selectionDigest} of those Books. */
+  digest: string;
+  /** Digest of the call's change. */
+  change: string;
+  /** Milliseconds since the epoch from which the Confirmation is refused. */
+  expiresAt: number;
+}
+
 /** How long a Preview can wait for its Confirmation: a human reads it, so minutes, not seconds. */
 export const CONFIRMATION_TTL_MS = 10 * 60_000;
 
 /** Why a Confirmation does not apply; the model's next step is the same for each: a new Preview. */
 export type ConfirmationRefused =
   | { code: "confirmation_invalid"; reason: "unreadable" | "expired" | "other_call" }
-  | { code: "confirmation_invalid"; reason: "books_changed"; changed: number[]; gone: number[] };
+  | {
+      code: "confirmation_invalid";
+      reason: "books_changed";
+      changed: number[];
+      gone: number[];
+      /** For a search Selection: how many Books it found at the Preview and now; its digest names no Book. */
+      found?: { previewed: number; now: number };
+    };
 
 /** A signed Confirmation and the moment it expires. */
 export interface IssuedConfirmation {
@@ -59,8 +82,8 @@ export interface PreviewChanges {
   gone: number[];
 }
 
-/** Bump when the token's shape changes: older tokens are then refused, never misread. */
-const VERSION = 1;
+/** Bump when the token's shape changes: older tokens are then refused, never misread (2: the search shape, #244). */
+const VERSION = 2;
 
 /** The signed token of `preview`, valid for CONFIRMATION_TTL_MS from `now`. */
 export function issueConfirmation(
@@ -68,8 +91,7 @@ export function issueConfirmation(
   preview: Omit<Confirmation, "expiresAt">,
   now: number,
 ): IssuedConfirmation {
-  const expiresAt = now + CONFIRMATION_TTL_MS;
-  const claims = {
+  return signed(signer, now, (expiresAt) => ({
     v: VERSION,
     purpose: preview.purpose,
     libraryId: preview.libraryId,
@@ -77,20 +99,55 @@ export function issueConfirmation(
     books: preview.books.map((book) => [book.id, book.lastModified]),
     ...(preview.change !== undefined && { change: preview.change }),
     expiresAt,
-  };
-  const payload = toBase64Url(JSON.stringify(claims));
+  }));
+}
+
+/** The signed token of a search Preview, valid for CONFIRMATION_TTL_MS from `now`. */
+export function issueSearchConfirmation(
+  signer: ConfirmationSigner,
+  preview: Omit<SearchConfirmation, "expiresAt">,
+  now: number,
+): IssuedConfirmation {
+  const { purpose, libraryId, query, found, digest, change } = preview;
+  return signed(signer, now, (expiresAt) => ({
+    v: VERSION,
+    purpose,
+    libraryId,
+    query,
+    found,
+    digest,
+    change,
+    expiresAt,
+  }));
+}
+
+function signed(signer: ConfirmationSigner, now: number, claims: (expiresAt: number) => object): IssuedConfirmation {
+  const expiresAt = now + CONFIRMATION_TTL_MS;
+  const payload = toBase64Url(JSON.stringify(claims(expiresAt)));
   // The signature covers the encoded text, so no character of the token can change unnoticed.
   return { token: `${payload}.${signer.sign(payload)}`, expiresAt };
 }
 
 const UNREADABLE = { code: "confirmation_invalid", reason: "unreadable" } as const;
 
-/** What a token's Preview showed, once its signature, shape, purpose and expiry check out. */
+/** What a book_ids token's Preview showed, once its signature, shape, purpose and expiry check out. */
 export function readConfirmation(
   signer: ConfirmationSigner,
   token: string,
   expected: { purpose: ConfirmationPurpose; now: number },
 ): Result<Confirmation, ConfirmationRefused> {
+  const read = readSelectionConfirmation(signer, token, expected);
+  if (!read.ok) return read;
+  // A search token is never a book_ids one: calibre_remove_books has no search Selection.
+  return isSearchConfirmation(read.value) ? err(UNREADABLE) : ok(read.value);
+}
+
+/** What a token of either Selection shape holds, once its signature, shape, purpose and expiry check out. */
+export function readSelectionConfirmation(
+  signer: ConfirmationSigner,
+  token: string,
+  expected: { purpose: ConfirmationPurpose; now: number },
+): Result<Confirmation | SearchConfirmation, ConfirmationRefused> {
   const dot = token.indexOf(".");
   const payload = token.slice(0, dot);
   if (dot < 0 || !signer.verify(payload, token.slice(dot + 1))) return err(UNREADABLE);
@@ -99,6 +156,11 @@ export function readConfirmation(
   if (expected.now >= confirmation.expiresAt) return err({ code: "confirmation_invalid", reason: "expired" });
   return ok(confirmation);
 }
+
+/** Whether a Confirmation is a search Selection's. */
+export const isSearchConfirmation = (
+  confirmation: Confirmation | SearchConfirmation,
+): confirmation is SearchConfirmation => "query" in confirmation;
 
 const isId = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) > 0;
 
@@ -109,7 +171,7 @@ const isBook = (value: unknown): value is [number, string] =>
 const isClaims = (value: unknown): value is JsonObject => typeof value === "object" && value !== null;
 
 /** The Confirmation a signed payload holds; undefined when it is not one this version wrote. */
-function claimsOf(payload: string): Confirmation | undefined {
+function claimsOf(payload: string): Confirmation | SearchConfirmation | undefined {
   let parsed: unknown;
   try {
     parsed = JSON.parse(fromBase64Url(payload));
@@ -117,26 +179,41 @@ function claimsOf(payload: string): Confirmation | undefined {
     return undefined;
   }
   if (!isClaims(parsed)) return undefined;
-  const { v, purpose, libraryId, ids, books, change, expiresAt } = parsed;
+  const { v, purpose, libraryId, expiresAt } = parsed;
+  const valid = v === VERSION && isPurpose(purpose) && typeof libraryId === "string" && Number.isSafeInteger(expiresAt);
+  if (!valid) return undefined;
+  const common = { purpose, libraryId, expiresAt: Number(expiresAt) };
+  return "query" in parsed ? searchClaimsOf(parsed, common) : idClaimsOf(parsed, common);
+}
+
+type CommonClaims = Pick<Confirmation, "purpose" | "libraryId" | "expiresAt">;
+
+function idClaimsOf({ ids, books, change }: JsonObject, common: CommonClaims): Confirmation | undefined {
   const valid =
-    v === VERSION &&
-    isPurpose(purpose) &&
-    typeof libraryId === "string" &&
     Array.isArray(ids) &&
     ids.every(isId) &&
     Array.isArray(books) &&
     books.every(isBook) &&
-    (change === undefined || typeof change === "string") &&
-    Number.isSafeInteger(expiresAt);
+    (change === undefined || typeof change === "string");
   if (!valid) return undefined;
   return {
-    purpose,
-    libraryId,
+    ...common,
     ids,
     books: books.map(([id, lastModified]) => ({ id, lastModified })),
     ...(typeof change === "string" && { change }),
-    expiresAt: Number(expiresAt),
   };
+}
+
+function searchClaimsOf(
+  { query, found, digest, change }: JsonObject,
+  common: CommonClaims,
+): SearchConfirmation | undefined {
+  const valid =
+    typeof query === "string" &&
+    Number.isSafeInteger(found) &&
+    typeof digest === "string" &&
+    typeof change === "string";
+  return valid ? { ...common, query, found: Number(found), digest, change } : undefined;
 }
 
 const idSet = (ids: readonly number[]): string => [...new Set(ids)].toSorted((a, b) => a - b).join(",");
@@ -163,4 +240,16 @@ export function changesSincePreview(confirmation: Confirmation, current: readonl
 export function changeDigest(signer: ConfirmationSigner, canonical: string): string {
   // ":" is no base64url character, so a digest is never the signature of a token's payload.
   return signer.sign(`change:${canonical}`);
+}
+
+/** One keyed digest of every (Book id, last_modified) pair, in id order: any Book added, gone or changed alters it. */
+export function selectionDigest(signer: ConfirmationSigner, books: readonly PreviewedBook[]): string {
+  const pairs = books.map((book) => [book.id, book.lastModified]).toSorted(([a], [b]) => Number(a) - Number(b));
+  // Its own prefix, as changeDigest's, so a digest is never the signature of another payload.
+  return signer.sign(`selection:${JSON.stringify(pairs)}`);
+}
+
+/** Whether the search now finds another number of Books than its Preview, or Books of another digest. */
+export function searchChangedSincePreview(confirmation: SearchConfirmation, found: number, digest: string): boolean {
+  return found !== confirmation.found || digest !== confirmation.digest;
 }

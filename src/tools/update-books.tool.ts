@@ -1,5 +1,5 @@
-// calibre_update_books: one tag change to many Books, only on the human's Confirmation of the
-// Preview (ADR-0003, ADR-0035). A client that declares form elicitation gets the Preview as a form
+// calibre_update_books: one tag change to many Books, named by book_ids or by a Calibre query, only
+// on the human's Confirmation of the Preview (ADR-0003, ADR-0035). A client that declares form elicitation gets the Preview as a form
 // and the writes on the human's yes; any other connection gets the in-band Preview and confirms
 // with its confirmation token (ADR-0034). Listed only with the Write gate on (ADR-0009).
 import { Inject, Injectable } from "@nestjs/common";
@@ -11,11 +11,19 @@ import { confirmationPath } from "../domain/diagnosis/client-capabilities.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Result } from "../domain/kernel/result.js";
-import { describeBulkUpdateInvalid, MAX_BOOK_IDS } from "../domain/write/bulk-update.js";
+import {
+  describeBulkUpdateInvalid,
+  describeNoBookMatches,
+  MAX_BOOK_IDS,
+  MAX_QUERY_BOOKS,
+} from "../domain/write/bulk-update.js";
 import {
   bulkUpdateBookIds,
+  isSearchPreview,
   type BookOutcome,
   type BulkBook,
+  type BulkUpdate,
+  type BulkUpdatePreview,
   type BulkUpdateReport,
   type TagDiff,
 } from "../domain/write/bulk-update-report.js";
@@ -26,6 +34,8 @@ import {
   formatBulkUpdatePreview,
   formatBulkUpdateQuestion,
   formatNothingToChange,
+  listedBooks,
+  summarisesBulkUpdate,
 } from "../domain/write/bulk-update-text.js";
 import { describeNoBookFound } from "../domain/write/removal.js";
 import { CoercedInt, jsonArray } from "./kit/coerce.js";
@@ -43,7 +53,9 @@ const updateBooksInput = z.object({
   query: z
     .string()
     .optional()
-    .describe("Not available yet: a call that passes it is refused. Name the Books by book_ids."),
+    .describe(
+      `A Calibre search naming the Books instead of book_ids, up to ${MAX_QUERY_BOOKS} Books (tags:"=python" and not identifiers:isbn:true).`,
+    ),
   library_id: z
     .string()
     .optional()
@@ -65,7 +77,8 @@ const updateBooksInput = z.object({
 });
 
 /** A Book's tags before or after; null for a Book the change leaves as it is. */
-const nullableTags = z.array(z.string()).nullable();
+// Every Book carries these, but they stay out of `required` to keep the schema in the ADR-0010 budget.
+const nullableTags = z.array(z.string()).nullish();
 
 const updateBooksOutput = z.object({
   outcome: z.enum(["preview", "nothing_to_change", "declined", "updated"]),
@@ -80,8 +93,8 @@ const updateBooksOutput = z.object({
       outcome: z.enum(["changes", "applied", "unchanged", "failed", "unconfirmed", "not_attempted"]),
       tags_before: nullableTags,
       tags_after: nullableTags,
-      error_code: z.string().nullable(),
-      confirmed_by_reread: z.boolean(),
+      error_code: z.string().nullish(),
+      confirmed_by_reread: z.boolean().optional(),
     }),
   ),
   unchanged: z.array(z.number()),
@@ -89,6 +102,14 @@ const updateBooksOutput = z.object({
   retry_ids: z.array(z.number()),
   confirmation: z.string().nullable(),
   expires_at: z.string().nullable(),
+  // A search Selection's (#244): its query, and in its Preview the counts of what it does not list.
+  query: z.string().optional(),
+  found: z.number().optional(),
+  more: z.number().optional(),
+  unchanged_count: z.number().optional(),
+  // An applied change's: its applied Books, and whether only the failed ones are listed (ADR-0010).
+  applied: z.array(z.number()).optional(),
+  summarised: z.boolean().optional(),
 });
 
 type UpdateBooksInput = z.infer<typeof updateBooksInput>;
@@ -119,35 +140,60 @@ const NO_CONFIRMATION = { confirmation: null, expires_at: null };
 /** The lists of a report that names no Book by outcome. */
 const NOTHING = { books: [], unchanged: [], not_found: [], retry_ids: [] };
 
+/** A Preview under its wire names: a search's counts what it does not list (ADR-0035). */
+function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject {
+  const base = {
+    books: report.books.map((book) => bookWire({ ...book, outcome: "changes" }, wrap)),
+    retry_ids: [],
+    confirmation: report.confirmation,
+    expires_at: report.expiresAt,
+  };
+  if (!isSearchPreview(report)) return { ...base, unchanged: report.unchanged, not_found: report.notFound };
+  const { query, found, more, unchangedCount } = report;
+  return { ...base, unchanged: [], not_found: [], query, found, more, unchanged_count: unchangedCount };
+}
+
+/** An applied change under its wire names; over the budget, only the failed Books are listed (ADR-0010). */
+function updateWire(report: BulkUpdate, wrap: WrapBookText): JsonObject {
+  const summarised = summarisesBulkUpdate(report);
+  const listed = listedBooks(report, summarised);
+  const idsOf = (outcome: BookOutcome["outcome"]) =>
+    report.books.flatMap((book) => (book.outcome === outcome ? [book.id] : []));
+  return {
+    books: listed.map((book) => outcomeWire(book, wrap)),
+    unchanged: idsOf("unchanged"),
+    not_found: report.notFound,
+    retry_ids: report.retryIds,
+    applied: idsOf("applied"),
+    summarised,
+    ...NO_CONFIRMATION,
+    ...queryWire(report.query),
+  };
+}
+
 /** The report under its wire names (ADR-0008, *Wire names*). */
 function wireOf(report: BulkUpdateReport, wrap: WrapBookText): JsonObject {
   const base = { outcome: report.outcome, library_id: report.libraryId, book_ids: bulkUpdateBookIds(report) };
   switch (report.outcome) {
     case "declined":
-      return { ...base, ...NOTHING, ...NO_CONFIRMATION };
+      return { ...base, ...NOTHING, ...NO_CONFIRMATION, ...queryWire(report.query) };
     case "nothing_to_change":
-      return { ...base, ...NOTHING, unchanged: report.unchanged, not_found: report.notFound, ...NO_CONFIRMATION };
-    case "preview":
       return {
         ...base,
-        books: report.books.map((book) => bookWire({ ...book, outcome: "changes" }, wrap)),
+        ...NOTHING,
         unchanged: report.unchanged,
         not_found: report.notFound,
-        retry_ids: [],
-        confirmation: report.confirmation,
-        expires_at: report.expiresAt,
-      };
-    case "updated":
-      return {
-        ...base,
-        books: report.books.map((book) => outcomeWire(book, wrap)),
-        unchanged: report.books.flatMap((book) => (book.outcome === "unchanged" ? [book.id] : [])),
-        not_found: report.notFound,
-        retry_ids: report.retryIds,
         ...NO_CONFIRMATION,
+        ...queryWire(report.query),
       };
+    case "preview":
+      return { ...base, ...previewWire(report, wrap) };
+    case "updated":
+      return { ...base, ...updateWire(report, wrap) };
   }
 }
+
+const queryWire = (query: string | undefined): JsonObject => (query === undefined ? {} : { query });
 
 /** The report as text; `wrap` fences the titles and authors. */
 function textOf(report: BulkUpdateReport, wrap: WrapBookText): string {
@@ -176,7 +222,8 @@ export class UpdateBooksTool {
     name: "calibre_update_books",
     title: "Update many books",
     description:
-      `Change tags or other metadata of many books at once, up to ${MAX_BOOK_IDS} per call. Use it when the user ` +
+      `Change tags or other metadata of many books at once: up to ${MAX_BOOK_IDS} picked by id, or up to ` +
+      `${MAX_QUERY_BOOKS} that a Calibre search finds (query). Use it when the user ` +
       "asks to add or remove tags on several Books: an added tag keeps the spelling the Library already uses, " +
       "and each Book's other tags stay in their order. Nothing changes without the user's yes: clients that can " +
       "ask the user show them each changing Book's tags before and after; in other clients the first call returns " +
@@ -237,7 +284,7 @@ function describeUpdateError(error: UpdateBooksError): string {
     case "confirmation_invalid":
       return describeBulkConfirmationRefused(error);
     case "book_not_found":
-      return describeNoBookFound(error);
+      return "query" in error ? describeNoBookMatches(error) : describeNoBookFound(error);
     default:
       return describeSharedError(error);
   }

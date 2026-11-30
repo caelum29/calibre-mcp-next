@@ -83,7 +83,7 @@ describe("Confirmation token", () => {
   });
 
   it("refuses a well-signed payload that is not a Confirmation", () => {
-    const payload = toBase64Url(JSON.stringify({ v: 1, purpose: "remove_books" }));
+    const payload = toBase64Url(JSON.stringify({ v: 2, purpose: "remove_books" }));
     expect(read(`${payload}.${signer.sign(payload)}`)).toEqual({
       ok: false,
       error: { code: "confirmation_invalid", reason: "unreadable" },
@@ -120,7 +120,7 @@ describe("changesSincePreview", () => {
 // unreadable rather than as a Confirmation with holes in it (#34 mutation run).
 describe("readConfirmation of a well-signed payload that is not a Confirmation", () => {
   const valid = {
-    v: 1,
+    v: 2,
     purpose: "remove_books",
     libraryId: "test-library",
     ids: [3],
@@ -133,7 +133,7 @@ describe("readConfirmation of a well-signed payload that is not a Confirmation",
   });
 
   it.each<[string, unknown]>([
-    ["another version", { ...valid, v: 2 }],
+    ["another version", { ...valid, v: 1 }],
     ["another purpose", { ...valid, purpose: "update_books" }],
     ["a Library ID that is no string", { ...valid, libraryId: 7 }],
     ["ids that are no list", { ...valid, ids: "3" }],

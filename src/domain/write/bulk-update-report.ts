@@ -1,6 +1,7 @@
-// What one calibre_update_books call did (#243): the Preview of a change to many Books, the call
-// that had nothing to change, the human's no, and the per-Book outcomes of an applied change. An
-// Unconfirmed write is its own outcome, neither applied nor failed (GLOSSARY), decided with Artem.
+// What one calibre_update_books call did (#243, #244): the Preview of a change to many Books, the
+// call that had nothing to change, the human's no, and the per-Book outcomes of an applied change. An
+// Unconfirmed write is its own outcome, neither applied nor failed (GLOSSARY), decided with Artem. A
+// search Selection's Preview counts what it does not list, so 500 Books stay readable (ADR-0035).
 import type { ContentServerError } from "../content-server/content-server-error.js";
 
 /** One Book of a report, with its page in Calibre's web UI for the human to check (ADR-0003 point 5). */
@@ -22,21 +23,42 @@ export interface ChangedBook extends BulkBook {
   tags: TagDiff;
 }
 
-/** What the change would do, shown before anything changes, with the Confirmation that applies it. */
-export interface BulkUpdatePreview {
+/** What every Preview holds: the Books it lists and the Confirmation that applies the change. */
+interface PreviewBase {
   outcome: "preview";
   libraryId: string;
   /** The Books whose tags would change, in id order. */
   books: ChangedBook[];
-  /** Ids of the Books the change leaves as they are. */
-  unchanged: number[];
-  /** Ids the call asked for that are no Book of the Library. */
-  notFound: number[];
   /** The signed Confirmation token of this Preview. */
   confirmation: string;
   /** ISO time from which the Confirmation is refused. */
   expiresAt: string;
 }
+
+/** The Preview of a book_ids Selection: every changing Book, and the ids the rest are. */
+export interface IdsPreview extends PreviewBase {
+  /** Ids of the Books the change leaves as they are. */
+  unchanged: number[];
+  /** Ids the call asked for that are no Book of the Library. */
+  notFound: number[];
+}
+
+/** The Preview of a search Selection: the first changing Books, and the rest counted. */
+export interface SearchPreview extends PreviewBase {
+  query: string;
+  /** How many Books the search found. */
+  found: number;
+  /** Changing Books past the ones `books` lists. */
+  more: number;
+  /** How many Books the change leaves as they are. */
+  unchangedCount: number;
+}
+
+/** What the change would do, shown before anything changes, with the Confirmation that applies it. */
+export type BulkUpdatePreview = IdsPreview | SearchPreview;
+
+/** Whether a Preview is a search Selection's. */
+export const isSearchPreview = (preview: BulkUpdatePreview): preview is SearchPreview => "query" in preview;
 
 /** Every Book already is as the change would leave it: no Confirmation is asked. */
 export interface NothingToChange {
@@ -44,13 +66,17 @@ export interface NothingToChange {
   libraryId: string;
   unchanged: number[];
   notFound: number[];
+  /** The search that named the Books, for a search Selection. */
+  query?: string;
 }
 
 /** The human said no to the Preview: nothing changed. */
 export interface BulkUpdateDeclined {
   outcome: "declined";
   libraryId: string;
+  /** The Books of a book_ids Selection; none for a search, which is not run again. */
   bookIds: number[];
+  query?: string;
 }
 
 /** What happened to one Book of an applied change. */
@@ -72,6 +98,7 @@ export interface BulkUpdate {
   notFound: number[];
   /** The failed and not attempted Books: a new call with these book_ids picks up where this one stopped. */
   retryIds: number[];
+  query?: string;
 }
 
 /** What one calibre_update_books call did. */
