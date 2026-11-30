@@ -50,8 +50,10 @@ const namedQuery = (query: string): string => `the query "${query}"`;
 
 const previewLine = (book: ChangedBook): string => `- Book ${book.id}: ${diff(book.tags)} (${book.link})`;
 
-const moreLine = (more: number): string[] =>
-  more > 0 ? [`- and ${more} more ${more === 1 ? "Book" : "Books"} whose tags would change the same way.`] : [];
+const unlistedLine = (unlisted: number): string[] =>
+  unlisted > 0
+    ? [`- and ${unlisted} more ${unlisted === 1 ? "Book" : "Books"} whose tags would change the same way.`]
+    : [];
 
 const unchangedCountLine = (preview: SearchPreview): string =>
   `${preview.unchangedCount} of the ${bookCount(preview.found)} already are as the change would leave them.`;
@@ -71,11 +73,11 @@ export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMe
 
 /** A search's Preview: the query, the count, the first changing Books and the rest counted (ADR-0035). */
 function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string {
-  const changing = preview.books.length + preview.more;
+  const changing = preview.books.length + preview.unlistedCount;
   return [
     `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the tags of ${bookCount(changing)} would change.`,
     ...preview.books.map(previewLine),
-    ...moreLine(preview.more),
+    ...unlistedLine(preview.unlistedCount),
     unchangedCountLine(preview),
     ...fencedNames(preview.books, wrap),
     `Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, add_tags and remove_tags and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if the query then finds other Books or any of them changes first.`,
@@ -86,9 +88,9 @@ function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string
 export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
   if (isSearchPreview(preview)) {
     return [
-      `Change the tags of ${bookCount(preview.books.length + preview.more)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
+      `Change the tags of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
       ...preview.books.map(questionLine),
-      ...moreLine(preview.more),
+      ...unlistedLine(preview.unlistedCount),
       unchangedCountLine(preview),
     ].join("\n");
   }

@@ -62,7 +62,7 @@ describe("calibre_update_books with a query, in-band", () => {
       outcome: "preview",
       query: QUERY,
       found: 37,
-      more: 17,
+      unlisted_count: 17,
       unchanged_count: 0,
       book_ids: range(20),
     });

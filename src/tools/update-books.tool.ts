@@ -104,7 +104,7 @@ const updateBooksOutput = z.object({
   // A search Selection's (#244): its query, and in its Preview the counts of what it does not list.
   query: z.string().optional(),
   found: z.number().optional(),
-  more: z.number().optional(),
+  unlisted_count: z.number().optional(),
   unchanged_count: z.number().optional(),
   // An applied change's: its applied Books, and whether only the failed ones are listed (ADR-0010).
   applied: z.array(z.number()).optional(),
@@ -148,8 +148,16 @@ function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject 
     expires_at: report.expiresAt,
   };
   if (!isSearchPreview(report)) return { ...base, unchanged: report.unchanged, not_found: report.notFound };
-  const { query, found, more, unchangedCount } = report;
-  return { ...base, unchanged: [], not_found: [], query, found, more, unchanged_count: unchangedCount };
+  const { query, found, unlistedCount, unchangedCount } = report;
+  return {
+    ...base,
+    unchanged: [],
+    not_found: [],
+    query,
+    found,
+    unlisted_count: unlistedCount,
+    unchanged_count: unchangedCount,
+  };
 }
 
 /** An applied change under its wire names; over the budget, only the failed Books are listed (ADR-0010). */

@@ -33,14 +33,14 @@ const searchPreview = (over: Partial<SearchPreview> = {}): SearchPreview => ({
   query: QUERY,
   found: 4,
   books: [changed(1), changed(2)],
-  more: 1,
+  unlistedCount: 1,
   unchangedCount: 1,
   confirmation: "tok",
   expiresAt: "2026-11-30T12:10:00.000Z",
   ...over,
 });
 
-const previewText = (more: number) => formatBulkUpdatePreview(searchPreview({ more }), wrap);
+const previewText = (unlistedCount: number) => formatBulkUpdatePreview(searchPreview({ unlistedCount }), wrap);
 
 describe("formatBulkUpdatePreview of a search", () => {
   it("names the query and counts, lists the first Books and one more, and how to apply it", () => {
