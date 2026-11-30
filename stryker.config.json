@@ -7,6 +7,7 @@
   "mutate": ["src/**/*.ts"],
   "allowEmpty": true,
   "incremental": false,
+  "ignoreStatic": true,
   "reporters": ["clear-text", "progress"],
   "clearTextReporter": { "allowColor": false, "logTests": false },
   "ignorePatterns": ["assets", ".claude/worktrees", "dist", "coverage", "reports"]

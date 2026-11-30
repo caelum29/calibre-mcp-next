@@ -5,6 +5,8 @@ date: 2026-11-29
 
 # Mutation runs are fresh, on the lines a branch changes
 
+Amended by [ADR-0031](0031-mutation-runs-skip-static-mutants.md): static mutants are ignored, not run.
+
 Amends [ADR-0018](0018-quality-gates-beyond-coverage.md), which says that `pnpm mutate`, and later
 the CI gate, run Stryker in incremental mode. Decided with Artem in retro 7
 ([#168](https://github.com/caelum29/calibre-mcp-next/issues/168), shipped in
