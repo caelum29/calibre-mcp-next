@@ -1,0 +1,19 @@
+src/domain/book/isbn-search.ts
+  s_c66bc69804188e::t_e56074901a43e9 28-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a51c29c934564fa2cb18d34b583c1b0858c7f01f",
+  "prompts": {},
+  "sessions": {
+    "s_c66bc69804188e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "13f53247-812c-4e16-a8f4-338234377fda",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
