@@ -37,7 +37,7 @@ function standIns(root: string): void {
 function checkouts() {
   const main = tempDir();
   git(main, "init", "-q", "-b", "main");
-  copyFromRepo(main, ".githooks", ".claude/hooks/lib");
+  copyFromRepo(main, ".githooks", ".claude/hooks/lib", "scripts/lib");
   write(main, ".gitignore", "node_modules/\nran-*\nlinted\n.claude/worktrees/\n");
   git(main, "add", "-A");
   git(main, "commit", "-qm", "init");

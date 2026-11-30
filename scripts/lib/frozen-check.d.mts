@@ -13,11 +13,17 @@ export interface FrozenCheckInput {
   excepted?: readonly string[] | undefined;
 }
 
+/** The files whose lines a RED commit freezes. */
+export const TEST_FILE: RegExp;
+
 /** The exit code (1: a RED line changed or removed with no exception; 2: git failed) and the report. */
 export interface FrozenCheckResult {
   code: 0 | 1 | 2;
   report: string;
 }
 
-/** Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD. */
+/**
+ * Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD,
+ * or in the staged index when `against` is `"index"`.
+ */
 export function frozenCheck(input: FrozenCheckInput): FrozenCheckResult;

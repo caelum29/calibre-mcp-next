@@ -1,15 +1,26 @@
 // Frozen RED tests (ADR-0014, #100): a RED commit, `test(<scope>): failing test for #<n>`, writes the
 // test as the spec before the code. Each line it adds to a test file must still be in that file at
-// HEAD, unless the PR body's Frozen-test exception section names the file and says why.
+// HEAD, unless the PR body's Frozen-test exception section names the file and says why. The
+// pre-commit hook checks the staged index the same way, before the edit lands (#247).
 import { spawnSync } from "node:child_process";
 import { basename } from "node:path";
 
 const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;
-const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
+/** The files whose lines a RED commit freezes. */
+export const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
 const HUNK = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/;
 const HEADING = '"## Frozen-test exception"';
 const SECTION = /^##\s+Frozen-test exception\b/i;
 const FIX = `Restore it, or add a ${HEADING} section to the PR body that names each file and why (ADR-0014).`;
+// #34 added a name to a RED commit's import line; a second import line leaves the RED one intact
+const IMPORT_HINT =
+  "  an import line: leave it as it is and put the new name on a second import line from the same module";
+
+// what the RED lines must still be in: HEAD for the CLI and CI, the staged index for the pre-commit hook
+const TARGETS = {
+  HEAD: { diff: (sha) => [sha, "HEAD"], show: (path) => `HEAD:${path}`, where: "at HEAD" },
+  index: { diff: (sha) => ["--cached", sha], show: (path) => `:${path}`, where: "in the staged files" },
+};
 
 // re-indentation is not a change; splitting or joining lines is
 const normalise = (line) => line.trim().replaceAll(/\s+/g, " ");
@@ -67,9 +78,9 @@ function addedLines(diff) {
   return added;
 }
 
-/** The new path of each file of commit `sha` that git sees as renamed by HEAD. */
-function renamesSince(git, sha) {
-  const fields = git("diff", "-M", "--name-status", "-z", sha, "HEAD").split("\0");
+/** The new path of each file of commit `sha` that git sees as renamed by the target. */
+function renamesSince(git, sha, target) {
+  const fields = git("diff", "-M", "--name-status", "-z", ...target.diff(sha)).split("\0");
   const renames = new Map();
   // -z gives a status, then two paths for a rename or copy and one for the rest
   for (let at = 0; at < fields.length - 1; at += /^[RC]/.test(fields[at]) ? 3 : 2) {
@@ -78,10 +89,10 @@ function renamesSince(git, sha) {
   return renames;
 }
 
-/** Each RED line, under the path its file has at HEAD. */
-function frozenLines(git, shas) {
+/** Each RED line, under the path its file has in the target. */
+function frozenLines(git, shas, target) {
   return shas.flatMap((sha) => {
-    const renames = renamesSince(git, sha);
+    const renames = renamesSince(git, sha, target);
     return addedLines(git("show", "--format=", "-U0", "--no-color", "-M", sha)).map(({ file, line, text }) => ({
       path: renames.get(file) ?? file,
       line,
@@ -91,12 +102,12 @@ function frozenLines(git, shas) {
   });
 }
 
-/** The RED lines no longer at HEAD; equal lines count one each, so one of two copies can go missing. */
-function missingLines(git, frozen) {
-  // per file, how many copies of each line HEAD still has; each RED line takes one
+/** The RED lines no longer in the target; equal lines count one each, so one of two copies can go missing. */
+function missingLines(git, frozen, target) {
+  // per file, how many copies of each line the target still has; each RED line takes one
   const pools = new Map();
   return frozen.filter(({ path, text }) => {
-    if (!pools.has(path)) pools.set(path, countLines(headText(git, path)));
+    if (!pools.has(path)) pools.set(path, countLines(targetText(git, path, target)));
     const pool = pools.get(path);
     const left = pool.get(text) ?? 0;
     pool.set(text, left - 1);
@@ -104,10 +115,10 @@ function missingLines(git, frozen) {
   });
 }
 
-// a file deleted by HEAD (and not renamed) has no text there, so all its RED lines are missing
-function headText(git, path) {
+// a file deleted by the target (and not renamed) has no text there, so all its RED lines are missing
+function targetText(git, path, target) {
   try {
-    return git("show", `HEAD:${path}`);
+    return git("show", target.show(path));
   } catch (error) {
     if (error[GIT_FAILED] !== true) throw error;
     return "";
@@ -154,29 +165,53 @@ function verdict(missing, total, body) {
   return { code: 0, summary: `${counted}, excepted by the PR body's ${HEADING} section` };
 }
 
-/** Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD. */
-export function frozenCheck({ cwd, base, body }) {
+/**
+ * Checks that each line a RED commit since `base` added to a test file is still in that file at HEAD,
+ * or in the staged index when `against` is `"index"`.
+ */
+export function frozenCheck({ cwd, base, body, against = "HEAD", excepted = [] }) {
   try {
-    return check(gitIn(cwd), base, body);
+    return check(gitIn(cwd), base, against === "index" ? { excepted } : { body });
   } catch (error) {
     if (error[GIT_FAILED] !== true) throw error;
     return { code: 2, report: `frozen-check: ${error.message}` };
   }
 }
 
-function check(git, base, body) {
+// the hook's verdict: a changed RED line passes only in a file the committer named as excepted
+function stagedVerdict(missing, total, excepted) {
+  const counted = `${missing.length} of ${total} RED test lines changed or removed`;
+  if (missing.some(({ path }) => !excepted.includes(path))) {
+    return { code: 1, summary: `${counted} in the staged files` };
+  }
+  const files = [...new Set(missing.map(({ path }) => path))].join(", ");
+  return { code: 0, summary: `${counted}, all in excepted files: ${files}` };
+}
+
+/** The report's line for a missing RED line, with the second-import-line fix in the hook's report. */
+function missingLine({ path, line, sha, text }, staged) {
+  const entry = `${path}:${line} (RED ${sha})  ${text}`;
+  return staged && text.startsWith("import ") ? `${entry}\n${IMPORT_HINT}` : entry;
+}
+
+// `mode` is `{ body }` for HEAD, `{ excepted }` for the staged index
+function check(git, base, mode) {
   const shas = redCommits(git, base);
   if (shas.length === 0) {
     const notice = `no RED commit (\`test(<scope>): failing test for #<n>\`) on this branch since ${base}, nothing is frozen`;
     return { code: 0, report: `frozen-check: ${notice}` };
   }
-  const frozen = frozenLines(git, shas);
-  const missing = missingLines(git, frozen);
+  const staged = mode.excepted !== undefined;
+  const target = staged ? TARGETS.index : TARGETS.HEAD;
+  const frozen = frozenLines(git, shas, target);
+  const missing = missingLines(git, frozen, target);
   if (missing.length === 0) {
     const commits = `${shas.length} RED commit${shas.length === 1 ? "" : "s"}`;
-    return { code: 0, report: `frozen-check: all ${frozen.length} RED test lines from ${commits} are at HEAD` };
+    return { code: 0, report: `frozen-check: all ${frozen.length} RED test lines from ${commits} are ${target.where}` };
   }
-  const { code, summary } = verdict(missing, frozen.length, body);
-  const lines = missing.map(({ path, line, sha, text }) => `${path}:${line} (RED ${sha})  ${text}`);
+  const { code, summary } = staged
+    ? stagedVerdict(missing, frozen.length, mode.excepted)
+    : verdict(missing, frozen.length, mode.body);
+  const lines = missing.map((entry) => missingLine(entry, staged));
   return { code, report: [...lines, `frozen-check: ${summary}`].join("\n") };
 }

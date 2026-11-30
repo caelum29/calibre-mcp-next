@@ -15,7 +15,7 @@ describe("pre-commit hook: oxlint missing", () => {
   it("formats and re-stages, notes that oxlint is missing and lets the commit through", () => {
     const root = tempDir();
     git(root, "init", "-q", "-b", "main");
-    copyFromRepo(root, ".githooks", ".claude/hooks/lib");
+    copyFromRepo(root, ".githooks", ".claude/hooks/lib", "scripts/lib");
     write(root, ".gitignore", "node_modules/\n");
     git(root, "add", "-A");
     git(root, "commit", "-qm", "init");

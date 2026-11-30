@@ -38,7 +38,7 @@ function standIns(root: string): void {
 /** A repo with the tracked hooks enabled and one commit, made before the hooks were switched on. */
 function repo(root = tempDir()): string {
   git(root, "init", "-q", "-b", "main");
-  copyFromRepo(root, ".githooks", ".claude/hooks/lib");
+  copyFromRepo(root, ".githooks", ".claude/hooks/lib", "scripts/lib");
   write(root, ".gitignore", "node_modules/\nran-*\nlinted\n.claude/worktrees/\n");
   write(root, "old.ts", "old\n");
   git(root, "add", "-A");
