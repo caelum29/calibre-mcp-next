@@ -24,6 +24,6 @@ export function boundedPageRanges(pageCount: number | undefined, bound: PageBoun
 
 /** The `Pages:` count of a pdfinfo report; undefined when it has none. */
 export function pdfPageCount(report: string): number | undefined {
-  const pages = /^Pages:\s*(\d+)\s*$/m.exec(report)?.[1];
+  const pages = /^Pages:\s+(\d+)/m.exec(report)?.[1];
   return pages === undefined ? undefined : Number(pages);
 }
