@@ -1,0 +1,28 @@
+test/app/add-books-isbn-scan.test.ts
+  s_c360ca3f024d92::t_51e74cb30ee9df 1-55,57-58
+  s_c360ca3f024d92::t_474e57298eba76 56
+test/fakes/fake-text-extractor.ts
+  s_c360ca3f024d92::t_06f8ddf8a08c5d 4-5,23-24,31,34
+test/adapters/converters/local-text-extractor-bound.test.ts
+  s_c360ca3f024d92::t_474e57298eba76 50
+  s_c360ca3f024d92::t_14fd804e0d231c 1-33,35-49,51-71
+  s_c360ca3f024d92::t_d6d0dea7072e28 34
+src/app/ports/converters.ts
+  s_c360ca3f024d92::t_06f8ddf8a08c5d 22-32,35-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "50c763879b2b21a7fcf54e5418f455c6aeda2364",
+  "prompts": {},
+  "sessions": {
+    "s_c360ca3f024d92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "484d7f10-edf4-406b-a0ad-7914dbc23384",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
