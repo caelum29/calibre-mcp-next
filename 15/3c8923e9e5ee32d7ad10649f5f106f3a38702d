@@ -1,0 +1,21 @@
+src/domain/book/isbn.ts
+  s_8e187580bc6795::t_7b02fdbc5c2427 66
+src/domain/write/add-books.ts
+  s_8e187580bc6795::t_7b02fdbc5c2427 73-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "153c8923e9e5ee32d7ad10649f5f106f3a38702d",
+  "prompts": {},
+  "sessions": {
+    "s_8e187580bc6795": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "352638e1-a7f3-4a76-a43a-c66426886a8b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
