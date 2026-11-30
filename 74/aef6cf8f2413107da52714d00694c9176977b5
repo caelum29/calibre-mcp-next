@@ -1,0 +1,35 @@
+src/tools/kit/types.ts
+  s_2b8be6ca34d0ca::t_713d8eba985632 18-35,37-50
+  s_2b8be6ca34d0ca::t_59a27cb5f9d30a 36
+test/helpers.ts
+  s_2b8be6ca34d0ca::t_09c255d6045926 2,16,18,56-57,60-62,114-119,131-134
+src/tools/kit/elicitation.ts
+  s_2b8be6ca34d0ca::t_17cc7b2780dda5 1-3,5-9,11-12,14,17-19,22-26
+  s_2b8be6ca34d0ca::t_59a27cb5f9d30a 4,10,13,15-16,20-21
+test/tools/status.capabilities.test.ts
+  s_2b8be6ca34d0ca::t_8724b7277ff7ed 1-55
+  s_2b8be6ca34d0ca::t_29e037a2f80de2 56-58
+test/tools/remove-books.tool.test.ts
+  s_2b8be6ca34d0ca::t_e8d796e233352a 132
+  s_2b8be6ca34d0ca::t_8d62e63a7ce8fe 8,131
+  s_2b8be6ca34d0ca::t_ee0ed6a592ea2d 9,64,87-90
+  s_2b8be6ca34d0ca::t_5bff17ea308629 1-7,10-63,65-86,91-130,133-174
+test/tools/kit/elicitation.test.ts
+  s_2b8be6ca34d0ca::t_b9a1d40c30e92a 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74aef6cf8f2413107da52714d00694c9176977b5",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
