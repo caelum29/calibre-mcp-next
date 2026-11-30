@@ -1,9 +1,11 @@
 // Stop hook: when the session ends with uncommitted changes to code or config, run `pnpm check`
 // (about 10 s) and send failures back to the agent (exit 2) so it does not report "done" on red.
-// It blocks once per stop: on the retry `stop_hook_active` is true and the session may end.
+// It blocks once per stop: on the retry `stop_hook_active` is true and the session may end. While
+// another live session holds the worktree, the changes may be its work, so it skips the check (#264).
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { repoRoot } from "./lib/repo-root.mjs";
+import { otherSessions } from "./lib/session-lock.mjs";
 
 const PATHS = ["src", "test", "package.json", "pnpm-lock.yaml", "tsconfig*.json", "*.config.ts", "mise.toml", ".nvmrc"];
 
@@ -15,6 +17,14 @@ if (input.stop_hook_active) process.exit(0);
 
 const status = spawnSync("git", ["status", "--porcelain", "--", ...PATHS], { cwd: root, encoding: "utf8" });
 if (status.status !== 0 || status.stdout.trim() === "") process.exit(0);
+
+const [other] = typeof input.session_id === "string" ? otherSessions(root, input.session_id) : [];
+if (other !== undefined) {
+  process.stderr.write(
+    `check-on-stop: pnpm check skipped: session ${other.id} also works in this worktree (since ${other.since}), so the changes may be its own.\n`,
+  );
+  process.exit(0);
+}
 
 const check = spawnSync("pnpm", ["check"], { cwd: root, encoding: "utf8" });
 if (check.status !== 0) {

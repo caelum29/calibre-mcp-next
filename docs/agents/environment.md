@@ -19,8 +19,14 @@
   refuse running prettier (this repo formats with `pnpm exec oxfmt <files>`), refuse a Remote Control `send_message` report to Artem that is not written in Ukrainian (fewer than half
   of its plain words outside code are Cyrillic; status checklists and short acks pass), refuse a
   `gh pr create` or `gh pr edit` whose body (`--body-file`/`-F`, a heredoc or quoted `--body`) fails
-  CI's PR body check (`scripts/pr-body-check.mjs`), and run `pnpm check` when a session stops with
-  uncommitted code changes.
+  CI's PR body check (`scripts/pr-body-check.mjs`), refuse a `git push` or `gh pr edit` whose PR is
+  already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
+  the command through with a note), and run `pnpm check` when a session stops with uncommitted code
+  changes.
+- **One session per worktree.** The SessionStart hook lists each session in
+  `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
+  warns a session that starts where another live one works: ask Artem for a free worktree. While
+  another live session is listed, the Stop hook skips `pnpm check`, since the changes may be its own.
 - **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
   session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.
