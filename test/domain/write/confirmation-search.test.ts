@@ -130,3 +130,40 @@ describe("a token of the earlier shape (version 1)", () => {
     ).toEqual({ ok: false, error: { code: "confirmation_invalid", reason: "unreadable" } });
   });
 });
+
+// Added after the #244 mutation run: a well-signed search payload with any claim of the wrong type
+// reads as no Confirmation, rather than as one with holes in it.
+describe("a well-signed search payload that is not a search Confirmation", () => {
+  const valid = {
+    v: 2,
+    purpose: "update_books",
+    libraryId: "L",
+    query: QUERY,
+    found: 3,
+    digest: "d",
+    change: "c",
+    expiresAt: NOW + 1,
+  };
+  const read = (claims: object) => {
+    const payload = toBase64Url(JSON.stringify(claims));
+    return readSelectionConfirmation(signer, `${payload}.${signer.sign(payload)}`, {
+      purpose: "update_books",
+      now: NOW,
+    });
+  };
+
+  it("reads the valid payload these cases start from", () => {
+    expect(read(valid).ok).toBe(true);
+  });
+
+  it.each<[string, object]>([
+    ["a query that is no string", { ...valid, query: 7 }],
+    ["a count that is no integer", { ...valid, found: 1.5 }],
+    ["a count that is a string", { ...valid, found: "3" }],
+    ["a digest that is no string", { ...valid, digest: 7 }],
+    ["a change that is no string", { ...valid, change: 7 }],
+    ["no change", { ...valid, change: undefined }],
+  ])("is unreadable with %s", (_, claims) => {
+    expect(read(claims)).toEqual({ ok: false, error: { code: "confirmation_invalid", reason: "unreadable" } });
+  });
+});

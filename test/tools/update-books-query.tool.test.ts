@@ -122,3 +122,32 @@ describe("calibre_update_books with a query, in-band", () => {
     expect(parityGaps(applied.structuredContent ?? {}, text)).toEqual([]);
   });
 });
+
+// Added after the #244 mutation run: an Unconfirmed write is listed in full in a summarised result too.
+describe("calibre_update_books with a query: a summarised result", () => {
+  it("lists an Unconfirmed write as the one Book of a 500-Book result over the budget", async () => {
+    const server = pythonShelf(500);
+    const client = await connect(server);
+    const args = { query: QUERY, add_tags: ["to-check"] };
+    const preview = await update(client, args);
+    const lost: ContentServerError = {
+      code: "write_unconfirmed",
+      retryable: false,
+      url: fakeSettings.serverUrl,
+      status: 500,
+    };
+    let writes = 0;
+    const setFields = server.setFields.bind(server);
+    server.setFields = (...call) => {
+      writes += 1;
+      if (writes < 450) return setFields(...call);
+      return Promise.resolve(err(lost));
+    };
+    const applied = await update(client, { ...args, confirmation: confirmationOf(preview.structuredContent) });
+    expect(applied.structuredContent).toMatchObject({
+      summarised: true,
+      books: [{ book_id: 450, outcome: "unconfirmed", error_code: "write_unconfirmed" }],
+    });
+    expect(parityGaps(applied.structuredContent ?? {}, textOf(applied))).toEqual([]);
+  });
+});

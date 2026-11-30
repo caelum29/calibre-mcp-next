@@ -7,7 +7,7 @@ import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
-import type { PageRequest } from "../../src/domain/book/search.js";
+import type { PageRequest, SearchPage } from "../../src/domain/book/search.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { FieldChanges } from "../../src/domain/write/field-values.js";
 import { storedFieldsOf } from "../../src/domain/write/book-update.js";
@@ -207,7 +207,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     return Promise.resolve(ok(this.#counts.get(libraryId) ?? 0));
   }
 
-  search(libraryId: string, query: string, page: PageRequest) {
+  search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>> {
     this.searches.push({ libraryId, query, ...page });
     const failure = this.#failure ?? this.#searchFailure;
     if (failure) return Promise.resolve(err(failure));
