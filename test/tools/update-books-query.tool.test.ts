@@ -1,0 +1,124 @@
+// Tool seam (#244): calibre_update_books with a query through the in-memory MCP client. The in-band
+// Preview names the query and the count, lists the first 20 changing Books and "and N more", and
+// the call that passes its confirmation writes them. A 500-Book result stays within the ~8K-token
+// budget, with the same facts in the text and structuredContent (ADR-0010).
+import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import type { JsonObject } from "../../src/domain/kernel/json.js";
+import { err } from "../../src/domain/kernel/result.js";
+import { parityGaps } from "../catalog/channel-parity.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
+
+const open: Connected[] = [];
+afterEach(async () => {
+  await Promise.all(open.splice(0).map((c) => c.close()));
+});
+
+const LIB = "test-library";
+const QUERY = 'tags:"=python" and not identifiers:isbn:true';
+/** About 8K tokens at about 4 characters a token (ADR-0010). */
+const BUDGET_CHARS = 32_000;
+
+const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+
+/** `n` Python Books without the to-check tag, all found by `QUERY`. */
+function pythonShelf(n: number): FakeContentServer {
+  return new FakeContentServer({
+    info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+    books: {
+      [LIB]: range(n).map((id) => aBook({ id, title: `Python Book ${id}`, authors: ["Ann Author"], tags: ["Python"] })),
+    },
+    matches: { [LIB]: { [QUERY]: range(n) } },
+  });
+}
+
+async function connect(server: FakeContentServer) {
+  const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+    server,
+    settings: { ...fakeSettings, writeEnabled: true },
+  });
+  open.push(connected);
+  return connected.client;
+}
+
+const textOf = (result: { content: { type: string; text?: string }[] }): string =>
+  result.content.map((c) => (c.type === "text" ? (c.text ?? "") : "")).join("\n");
+
+const update = (client: Connected["client"], args: JsonObject) =>
+  client.callTool({ name: "calibre_update_books", arguments: { library_id: LIB, ...args } });
+
+const confirmationOf = (structured: unknown) => z.object({ confirmation: z.string() }).parse(structured).confirmation;
+
+describe("calibre_update_books with a query, in-band", () => {
+  it("previews 37 Books as the first 20 and 17 more, then writes all 37 on the call with its confirmation", async () => {
+    const server = pythonShelf(37);
+    const client = await connect(server);
+    const args = { query: QUERY, add_tags: ["to-check"] };
+    const preview = await update(client, args);
+    expect(preview.structuredContent).toMatchObject({
+      outcome: "preview",
+      query: QUERY,
+      found: 37,
+      more: 17,
+      unchanged_count: 0,
+      book_ids: range(20),
+    });
+    const text = textOf(preview);
+    expect(text).toContain(QUERY);
+    expect(text).toContain("and 17 more");
+    expect(text).toContain("the same query");
+    expect(parityGaps(preview.structuredContent ?? {}, text)).toEqual([]);
+    expect(server.writes).toEqual([]);
+
+    const applied = await update(client, { ...args, confirmation: confirmationOf(preview.structuredContent) });
+    expect(applied.structuredContent).toMatchObject({ outcome: "updated", query: QUERY, retry_ids: [] });
+    expect(server.writes.map((w) => w.bookId)).toEqual(range(37));
+  });
+
+  it("keeps a 500-Book result within the budget, with the same facts in both channels", async () => {
+    const server = pythonShelf(500);
+    const client = await connect(server);
+    const args = { query: QUERY, add_tags: ["to-check"] };
+    const preview = await update(client, args);
+    const applied = await update(client, { ...args, confirmation: confirmationOf(preview.structuredContent) });
+    const text = textOf(applied);
+    expect(applied.structuredContent).toMatchObject({ outcome: "updated", summarised: true, applied: range(500) });
+    expect(text).toContain("500 applied");
+    expect([text.length, JSON.stringify(applied.structuredContent).length].every((n) => n < BUDGET_CHARS)).toBe(true);
+    expect(parityGaps(applied.structuredContent ?? {}, text)).toEqual([]);
+  });
+
+  it("keeps the failed Book and retry_ids of a 500-Book result over the budget", async () => {
+    const server = pythonShelf(500);
+    const client = await connect(server);
+    const args = { query: QUERY, add_tags: ["to-check"] };
+    const preview = await update(client, args);
+    // Each write before the 400th is applied; refusing every one from there shows where it stopped.
+    const refusal: ContentServerError = {
+      code: "write_access_denied",
+      retryable: false,
+      url: fakeSettings.serverUrl,
+      reason: "read-only",
+    };
+    let writes = 0;
+    const setFields = server.setFields.bind(server);
+    server.setFields = (...call) => {
+      writes += 1;
+      if (writes < 400) return setFields(...call);
+      return Promise.resolve(err(refusal));
+    };
+    const applied = await update(client, { ...args, confirmation: confirmationOf(preview.structuredContent) });
+    const text = textOf(applied);
+    expect(applied.structuredContent).toMatchObject({
+      summarised: true,
+      books: [{ book_id: 400, outcome: "failed", error_code: "write_access_denied" }],
+      retry_ids: range(500).slice(399),
+    });
+    expect(text).toContain("Book 400: failed [write_access_denied]");
+    expect(text.length).toBeLessThan(BUDGET_CHARS);
+    expect(parityGaps(applied.structuredContent ?? {}, text)).toEqual([]);
+  });
+});

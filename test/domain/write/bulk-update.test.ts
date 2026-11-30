@@ -25,11 +25,6 @@ describe("planBulkUpdate", () => {
     ["neither book_ids nor query", { addTags: ["a"] }, { reason: "selection_none" }],
     ["an empty book_ids", { ids: [], addTags: ["a"] }, { reason: "selection_none" }],
     [
-      "a query alone, before the search Selection exists",
-      { query: "tags:Python", addTags: ["a"] },
-      { reason: "query_unsupported" },
-    ],
-    [
       "more ids than the cap",
       { ids: ids(MAX_BOOK_IDS + 1), addTags: ["a"] },
       { reason: "too_many_books", count: 51, max: 50 },
@@ -48,6 +43,13 @@ describe("planBulkUpdate", () => {
     ],
   ])("refuses %s with invalid_input", (_, call, error) => {
     expect(planBulkUpdate(call)).toEqual({ ok: false, error: { code: "invalid_input", ...error } });
+  });
+
+  it("plans the change on the Books a query names, the query trimmed (#244)", () => {
+    expect(planBulkUpdate({ query: '  tags:"=python"  ', addTags: ["to-check"] })).toEqual({
+      ok: true,
+      value: { query: 'tags:"=python"', change: { addTags: ["to-check"], removeTags: [] } },
+    });
   });
 
   it("takes exactly the cap", () => {
@@ -110,11 +112,11 @@ describe("planBulkUpdate and describeBulkUpdateInvalid, after the mutation run",
     [{ code: "invalid_input", reason: "selection_both" }, "The call names Books both by book_ids and by query."],
     [
       { code: "invalid_input", reason: "selection_none" },
-      "The call names no Books. Pass book_ids, as calibre_find_books gives them.",
+      "The call names no Books. Pass book_ids, as calibre_find_books gives them, or a Calibre query.",
     ],
     [
-      { code: "invalid_input", reason: "query_unsupported" },
-      "A query cannot name the Books yet. Find them with calibre_find_books",
+      { code: "invalid_input", reason: "too_many_matches", count: 501, max: 500 },
+      "The query finds 501 Books, over the 500 one call may change. Narrow the query, or split it into calls of up to 50 book_ids from calibre_find_books pages.",
     ],
     [
       { code: "invalid_input", reason: "no_change" },

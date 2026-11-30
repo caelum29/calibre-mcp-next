@@ -30,7 +30,7 @@ export interface BulkUpdatePlan {
 /** Why a call is refused before anything is read or written. */
 export type BulkUpdateInvalid =
   | { code: "invalid_input"; reason: "selection_both" | "selection_none" | "query_unsupported" | "no_change" }
-  | { code: "invalid_input"; reason: "too_many_books"; count: number; max: number }
+  | { code: "invalid_input"; reason: "too_many_books" | "too_many_matches"; count: number; max: number }
   | { code: "invalid_input"; reason: "tag_in_two_operations" | "comma_in_tag"; tags: string[] };
 
 const tidyTags = (tags: readonly string[] | undefined): string[] => {
@@ -95,6 +95,8 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
       return "A query cannot name the Books yet. Find them with calibre_find_books and pass their book_ids.";
     case "too_many_books":
       return `The call names ${error.count} book_ids, over the ${error.max} one call may change. Split them into calls of up to ${error.max} book_ids.`;
+    case "too_many_matches":
+      throw new Error("not implemented");
     case "no_change":
       return "The call changes nothing. Pass the tags to add in add_tags or the tags to drop in remove_tags.";
     case "comma_in_tag":

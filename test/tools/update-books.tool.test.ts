@@ -229,7 +229,7 @@ describe("calibre_update_books: what each round reports", () => {
   });
 
   it("logs no Book and no Library for a refused call that names none", async () => {
-    expect(await loggedMetas({ query: "tags:Python", add_tags: ["to-check"] })).toEqual([{}]);
+    expect(await loggedMetas({ add_tags: ["to-check"] })).toEqual([{}]);
   });
 
   it("lists the unchanged Books of an applied change, and each Book's authors joined", async () => {

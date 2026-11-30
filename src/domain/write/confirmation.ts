@@ -164,3 +164,45 @@ export function changeDigest(signer: ConfirmationSigner, canonical: string): str
   // ":" is no base64url character, so a digest is never the signature of a token's payload.
   return signer.sign(`change:${canonical}`);
 }
+
+/** What the Preview of a search Selection showed: the query, how many Books it found, their digest (ADR-0035). */
+export interface SearchConfirmation {
+  purpose: ConfirmationPurpose;
+  libraryId: string;
+  query: string;
+  /** How many Books the search found. */
+  found: number;
+  /** {@link selectionDigest} of those Books. */
+  digest: string;
+  /** Digest of the call's change. */
+  change: string;
+  expiresAt: number;
+}
+
+/** The signed token of a search Preview, valid for CONFIRMATION_TTL_MS from `now`. */
+export function issueSearchConfirmation(
+  _signer: ConfirmationSigner,
+  _preview: Omit<SearchConfirmation, "expiresAt">,
+  _now: number,
+): IssuedConfirmation {
+  throw new Error("not implemented");
+}
+
+/** What a token of either Selection shape holds, once its signature, shape, purpose and expiry check out. */
+export function readSelectionConfirmation(
+  _signer: ConfirmationSigner,
+  _token: string,
+  _expected: { purpose: ConfirmationPurpose; now: number },
+): Result<Confirmation | SearchConfirmation, ConfirmationRefused> {
+  throw new Error("not implemented");
+}
+
+/** One keyed digest of every (Book id, last_modified) pair, in id order. */
+export function selectionDigest(_signer: ConfirmationSigner, _books: readonly PreviewedBook[]): string {
+  throw new Error("not implemented");
+}
+
+/** Whether the search now finds another number of Books, or Books whose digest differs. */
+export function searchChangedSincePreview(_confirmation: SearchConfirmation, _found: number, _digest: string): boolean {
+  throw new Error("not implemented");
+}
