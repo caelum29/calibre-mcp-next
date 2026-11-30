@@ -79,10 +79,15 @@ export function recheckedSurvivors(first, second) {
   return [...first.filter((s) => !isRechecked(s)), ...second.filter(isRechecked)];
 }
 
-/** The folders `pnpm mutate` diffs when no `--mutate` names the files. */
-export const MUTATED_DIRS = ["src"];
+/** The folders `pnpm mutate` diffs when no `--mutate` names the files (ADR-0032). */
+export const MUTATED_DIRS = ["src", "scripts/lib"];
+// the server's TypeScript and the scripts' shared modules; entry points and tests stay out (ADR-0032)
+const MUTATED = /^(?:src\/.+\.ts|scripts\/lib\/.+\.mjs)$/;
 
 /** The lines `pnpm mutate` mutates with no `--mutate`: the diff's and each untracked file's, in scope. */
 export function branchLines(diff, untracked) {
-  throw new Error(`not implemented: branchLines(${diff.length}, ${Object.keys(untracked).length})`);
+  // an untracked file is new in every line
+  const whole = Object.entries(untracked).map(([file, count]) => [file, [[1, count]]]);
+  const all = { ...changedLines(diff), ...Object.fromEntries(whole) };
+  return Object.fromEntries(Object.entries(all).filter(([file]) => MUTATED.test(file)));
 }
