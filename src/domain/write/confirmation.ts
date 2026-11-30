@@ -1,7 +1,9 @@
 // The Confirmation of a Preview (GLOSSARY, ADR-0003 point 2): a token that carries what the Preview
 // showed (its Library, the ids asked for, each Book's last_modified) with an expiry, signed through
 // the Signer port because it comes back from the client. Pure: the use-case passes in the Signer.
-import type { Result } from "../kernel/result.js";
+import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
+import type { JsonObject } from "../kernel/json.js";
+import { err, ok, type Result } from "../kernel/result.js";
 
 /** What the Confirmation needs of the Signer port (src/app/ports/runtime.ts); domain/ cannot import a port. */
 export interface ConfirmationSigner {
@@ -38,14 +40,42 @@ export type ConfirmationRefused =
   | { code: "confirmation_invalid"; reason: "unreadable" | "expired" | "other_call" }
   | { code: "confirmation_invalid"; reason: "books_changed"; changed: number[]; gone: number[] };
 
+/** A signed Confirmation and the moment it expires. */
+export interface IssuedConfirmation {
+  token: string;
+  expiresAt: number;
+}
+
+/** What changed since a Preview: Books edited (a later last_modified) and Books no longer there. */
+export interface PreviewChanges {
+  changed: number[];
+  gone: number[];
+}
+
+/** Bump when the token's shape changes: older tokens are then refused, never misread. */
+const VERSION = 1;
+
 /** The signed token of `preview`, valid for CONFIRMATION_TTL_MS from `now`. */
 export function issueConfirmation(
   signer: ConfirmationSigner,
   preview: Omit<Confirmation, "expiresAt">,
   now: number,
-): { token: string; expiresAt: number } {
-  throw new Error(`not implemented: issueConfirmation ${String(signer)} ${String(preview)} ${now}`);
+): IssuedConfirmation {
+  const expiresAt = now + CONFIRMATION_TTL_MS;
+  const claims = {
+    v: VERSION,
+    purpose: preview.purpose,
+    libraryId: preview.libraryId,
+    ids: preview.ids,
+    books: preview.books.map((book) => [book.id, book.lastModified]),
+    expiresAt,
+  };
+  const payload = toBase64Url(JSON.stringify(claims));
+  // The signature covers the encoded text, so no character of the token can change unnoticed.
+  return { token: `${payload}.${signer.sign(payload)}`, expiresAt };
 }
+
+const UNREADABLE = { code: "confirmation_invalid", reason: "unreadable" } as const;
 
 /** What a token's Preview showed, once its signature, shape, purpose and expiry check out. */
 export function readConfirmation(
@@ -53,18 +83,69 @@ export function readConfirmation(
   token: string,
   expected: { purpose: ConfirmationPurpose; now: number },
 ): Result<Confirmation, ConfirmationRefused> {
-  throw new Error(`not implemented: readConfirmation ${String(signer)} ${token} ${String(expected)}`);
+  const dot = token.indexOf(".");
+  const payload = token.slice(0, dot);
+  if (dot < 0 || !signer.verify(payload, token.slice(dot + 1))) return err(UNREADABLE);
+  const confirmation = claimsOf(payload);
+  if (confirmation?.purpose !== expected.purpose) return err(UNREADABLE);
+  if (expected.now >= confirmation.expiresAt) return err({ code: "confirmation_invalid", reason: "expired" });
+  return ok(confirmation);
 }
+
+const isId = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) > 0;
+
+const isBook = (value: unknown): value is [number, string] =>
+  Array.isArray(value) && value.length === 2 && isId(value[0]) && typeof value[1] === "string";
+
+// JSON.parse answers `any`: narrowed once here, at the boundary.
+const isClaims = (value: unknown): value is JsonObject =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+/** The Confirmation a signed payload holds; undefined when it is not one this version wrote. */
+function claimsOf(payload: string): Confirmation | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fromBase64Url(payload));
+  } catch {
+    return undefined;
+  }
+  if (!isClaims(parsed)) return undefined;
+  const { v, purpose, libraryId, ids, books, expiresAt } = parsed;
+  const valid =
+    v === VERSION &&
+    purpose === "remove_books" &&
+    typeof libraryId === "string" &&
+    Array.isArray(ids) &&
+    ids.every(isId) &&
+    Array.isArray(books) &&
+    books.every(isBook) &&
+    Number.isSafeInteger(expiresAt);
+  if (!valid) return undefined;
+  return {
+    purpose,
+    libraryId,
+    ids,
+    books: books.map(([id, lastModified]) => ({ id, lastModified })),
+    expiresAt: Number(expiresAt),
+  };
+}
+
+const idSet = (ids: readonly number[]): string => [...new Set(ids)].toSorted((a, b) => a - b).join(",");
 
 /** Whether a call asks for exactly the ids its Confirmation's Preview was for, in any order. */
 export function confirmsCall(confirmation: Confirmation, ids: readonly number[]): boolean {
-  throw new Error(`not implemented: confirmsCall ${String(confirmation)} ${String(ids)}`);
+  return idSet(confirmation.ids) === idSet(ids);
 }
 
 /** The Previewed Books whose last_modified moved since the Preview, and those no longer there. */
-export function changesSincePreview(
-  confirmation: Confirmation,
-  current: readonly PreviewedBook[],
-): { changed: number[]; gone: number[] } {
-  throw new Error(`not implemented: changesSincePreview ${String(confirmation)} ${String(current)}`);
+export function changesSincePreview(confirmation: Confirmation, current: readonly PreviewedBook[]): PreviewChanges {
+  const now = new Map(current.map((book) => [book.id, book.lastModified]));
+  const changed: number[] = [];
+  const gone: number[] = [];
+  for (const { id, lastModified } of confirmation.books) {
+    const seen = now.get(id);
+    if (seen === undefined) gone.push(id);
+    else if (seen !== lastModified) changed.push(id);
+  }
+  return { changed, gone };
 }
