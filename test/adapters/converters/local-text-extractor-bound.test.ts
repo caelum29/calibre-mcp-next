@@ -2,6 +2,7 @@
 // last pages through pdftotext instead of the whole file, within its own time budget. The page
 // tests run the real pdftotext and are skipped, with what they need in their name, without poppler.
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -133,6 +134,23 @@ describe.skipIf(process.platform === "win32")("a bounded PDF's page count (stand
     expect(await extractor.extract(pdf, undefined, bound)).toMatchObject({
       ok: false,
       error: { code: "file_corrupted" },
+    });
+  });
+});
+
+// The CI race of #258: a converter's timer can fire before the clock the budget reads reaches the
+// deadline. A frozen budget clock is that race at its widest: the budget never looks spent.
+describe.skipIf(process.platform === "win32")("a bounded extraction whose pdfinfo the budget stopped", () => {
+  it("ends with the budget's timeout and starts no pdftotext, whatever the budget's clock says", async () => {
+    const marker = join(root, "pdftotext-ran");
+    const pdftotext = script("marking-pdftotext", `printf '' > '${marker}'\n${RANGE_PDFTOTEXT}`);
+    const pdfinfo = script("slow-pdfinfo-frozen", "sleep 5");
+    const extractor = createLocalTextExtractor({ converters: { pdftotext, pdfinfo }, now: () => 0 });
+    const pdf = { format: "pdf", bytes: new TextEncoder().encode("%PDF") };
+    const result = await extractor.extract(pdf, undefined, { pages: bound.pages, timeoutMs: 500 });
+    expect({ result, pdftotextRan: existsSync(marker) }).toEqual({
+      result: { ok: false, error: { code: "conversion_timeout", retryable: true, format: "pdf", seconds: 0.5 } },
+      pdftotextRan: false,
     });
   });
 });

@@ -33,6 +33,8 @@ export interface LocalTextExtractorOptions {
   timeoutMs?: number;
   /** The shutdown signal (#150); each call can add its own (#151). */
   signal?: RunLimits["signal"];
+  /** The clock a bound's budget reads, in ms; `Date.now` by default. Converter timers run apart from it. */
+  now?: () => number;
 }
 
 /** The converters on PATH or in the usual install directories. */
@@ -158,12 +160,13 @@ async function boundedPdf(poppler: Poppler, files: Files, bound: PageBound): Pro
 export function createLocalTextExtractor(options: LocalTextExtractorOptions): TextExtractor {
   const { converters } = options;
   const timeoutMs = options.timeoutMs ?? 120_000;
+  const now = options.now ?? Date.now;
 
   /** Each conversion its own limit; a bound's budget is shared by every run of the call (#233). */
   function budgetOf(bound: ExtractBound | undefined): Budget {
     if (bound === undefined) return { remainingMs: () => timeoutMs, seconds: timeoutMs / 1000 };
-    const deadline = Date.now() + bound.timeoutMs;
-    return { remainingMs: () => Math.max(0, deadline - Date.now()), seconds: bound.timeoutMs / 1000 };
+    const deadline = now() + bound.timeoutMs;
+    return { remainingMs: () => Math.max(0, deadline - now()), seconds: bound.timeoutMs / 1000 };
   }
 
   function convert(files: Files, bound: ExtractBound | undefined): Promise<Extracted> {
