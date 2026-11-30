@@ -1,0 +1,25 @@
+test/domain/write/bulk-update-rename.test.ts
+  s_a50f734b5f0d48::t_683a6f8c3bc81b 55-59
+test/app/update-books-rename.survivors.test.ts
+  s_a50f734b5f0d48::t_683a6f8c3bc81b 1-57
+test/domain/write/tag-rename.test.ts
+  s_a50f734b5f0d48::t_683a6f8c3bc81b 1-60
+src/domain/write/tag-rename.ts
+  s_a50f734b5f0d48::t_5f668cf6ea5881 23-27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0ae1549f3e9ae357c4d541199572475d67f98744",
+  "prompts": {},
+  "sessions": {
+    "s_a50f734b5f0d48": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d17ffaa0-6df0-49c8-bd2d-1713209ad116",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
