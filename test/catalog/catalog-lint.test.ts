@@ -143,6 +143,41 @@ describe("catalog lint", () => {
     expect(lintCatalog([aTool({ inputSchema, outputSchema }), reader()])).toEqual([]);
   });
 
+  it("fails a parameter named more, naming what to call it instead (#148, #253)", () => {
+    const found = lintCatalog([aTool({ inputSchema: oneParam("more") }), reader()]);
+    expect(found).toEqual([
+      {
+        rule: "banned-wire-name",
+        tools: ["fx_find_books"],
+        field: "inputSchema.more",
+        message:
+          "fx_find_books: inputSchema.more is a banned wire name: name what it counts (#148), e.g. unlisted_count, total_capped",
+      },
+    ]);
+  });
+
+  it("fails more nested in the output schema, inside an object and inside array items", () => {
+    const outputSchema = {
+      type: "object" as const,
+      properties: {
+        page: { type: "object", properties: { more: { type: "integer" } } },
+        hits: { type: "array", items: { type: "object", properties: { more: { type: "boolean" } } } },
+      },
+    };
+    expect(rules([aTool({ outputSchema }), reader()])).toEqual([
+      "banned-wire-name fx_find_books outputSchema.page.more",
+      "banned-wire-name fx_find_books outputSchema.hits[].more",
+    ]);
+  });
+
+  it("passes has_more and other names that only contain more", () => {
+    const outputSchema = {
+      type: "object" as const,
+      properties: { has_more: { type: "boolean" }, more_info: { type: "string" }, unlisted_count: { type: "integer" } },
+    };
+    expect(lintCatalog([aTool({ outputSchema }), reader()])).toEqual([]);
+  });
+
   it("fails a missing title and every annotation hint left unset", () => {
     expect(rules([aTool({ title: undefined, annotations: { readOnlyHint: true } }), reader()])).toEqual([
       "title fx_find_books",
