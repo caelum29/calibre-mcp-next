@@ -452,6 +452,19 @@ describe("architecture detectors", () => {
     ]);
   });
 
+  // #245: an error message holding `"from" or "to"` was read as an import of `or `
+  it("reads no import from a string that holds from and a quote", () => {
+    const src = [`import { z } from "zod";`, `const msg = 'A rename has an empty "from" or "to"';`].join("\n");
+    expect(importsOf(file("src/tools/x.ts", src))).toEqual(["zod"]);
+  });
+
+  it("flags a forbidden import with the layer's fix", () => {
+    const domain = file("src/domain/x.ts", `import { Injectable } from "@nestjs/common";`);
+    expect(layerViolations([domain])).toEqual([
+      "src/domain/x.ts → @nestjs/common: domain/ is pure: move I/O behind a port in src/app/ports/<group>.ts and pass the data in.",
+    ]);
+  });
+
   it.each([
     ["src/domain/x.ts", `import { readFileSync } from "node:fs";`],
     ["src/domain/x.ts", `import { getStatus } from "../app/status.js";`],
