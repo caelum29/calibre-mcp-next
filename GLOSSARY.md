@@ -204,10 +204,10 @@ the file is read.
 _Avoid_: import root, whitelist
 
 **Duplicate** _(of a file being added)_:
-A Book of the Library, or one an earlier file of the same call added, with the file's ISBN or the same
-work: the same title and authors after the matcher of `find_duplicates` folds case, accents,
-punctuation and a filename slug, with no conflicting edition. A Duplicate is not uploaded unless the call
-allows it. Calibre's own check, the same title and authors, runs after this server's.
+A Book of the Library, or one an earlier file of the same call added, with the file's ISBN (an ISBN-10
+and the ISBN-13 made from it are the same ISBN) or the same work: the same title and authors after the
+matcher of `find_duplicates` folds case, accents, punctuation and a filename slug, with no conflicting
+edition. A Duplicate is not uploaded unless the call allows it. Calibre's own check, the same title and authors, runs after this server's.
 
 ### Serving
 
