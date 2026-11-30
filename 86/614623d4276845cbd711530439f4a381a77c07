@@ -1,0 +1,31 @@
+src/adapters/AGENTS.md
+  s_2b8be6ca34d0ca::t_f6b07ce6a55391 18-20
+.env.example
+  s_2b8be6ca34d0ca::t_f6b07ce6a55391 23-27
+docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md
+  s_2b8be6ca34d0ca::t_f6b07ce6a55391 32-33
+src/calibre-core.module.ts
+  s_2b8be6ca34d0ca::t_8e47c7bf567664 14-15,37,114-120,152-153
+AGENTS.md
+  s_2b8be6ca34d0ca::t_f6b07ce6a55391 58-60
+src/adapters/runtime/hmac-signer.ts
+  s_2b8be6ca34d0ca::t_9883dac5a8471d 4-6,16-19,22-26,28-32,36-67
+src/adapters/runtime/system-clock.ts
+  s_2b8be6ca34d0ca::t_8e47c7bf567664 1-7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "86614623d4276845cbd711530439f4a381a77c07",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
