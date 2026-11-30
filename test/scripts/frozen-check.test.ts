@@ -471,3 +471,25 @@ describe("frozenCheck against the index", () => {
     expect(staged(root).code).toBe(1);
   });
 });
+
+/** A RED commit of two test files, both then changed and staged. */
+function twoChanged() {
+  const root = repo();
+  commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST, "test/b.test.ts": TEST });
+  const changedTest = TEST.replace("toBe(2)", "toBe(3)");
+  for (const path of ["test/a.test.ts", "test/b.test.ts"]) write(root, path, changedTest);
+  git(root, "add", "-A");
+  return root;
+}
+
+describe("frozenCheck against the index: several files (#247 mutants)", () => {
+  it("fails when one changed file is excepted and the other is not", () => {
+    expect(staged(twoChanged(), ["test/a.test.ts"]).code).toBe(1);
+  });
+
+  it("names every excepted file that let a changed line through", () => {
+    expect(staged(twoChanged(), ["test/a.test.ts", "test/b.test.ts"]).report.split("\n").at(-1)).toBe(
+      "frozen-check: 2 of 8 RED test lines changed or removed, all in excepted files: test/a.test.ts, test/b.test.ts",
+    );
+  });
+});

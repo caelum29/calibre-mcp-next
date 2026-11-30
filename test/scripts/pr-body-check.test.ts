@@ -448,3 +448,24 @@ describe("checkPrBody: a deferred item names its issue (#247)", () => {
     expect(checkPrBody(body)).toEqual({ ok: false, problems: [deferredWithoutIssue("deferred: the GUI check")] });
   });
 });
+
+const testPlan = (list: string) => `${withDeviations("none")}\n\n## Test plan\n\n${list}\n`;
+
+describe("checkPrBody: deferred item edges (#247 mutants)", () => {
+  it("ends a deferred item at a blank or whitespace-only line, so a later paragraph's issue does not count", () => {
+    expect(checkPrBody(testPlan("- deferred: the GUI check\n   \nSee #6 for the rest."))).toEqual({
+      ok: false,
+      problems: [deferredWithoutIssue("deferred: the GUI check")],
+    });
+  });
+
+  it.each(["- deferred: the GUI check   ", "- deferred: the GUI check<!-- see #6 -->"])(
+    "quotes a deferred item without its trailing spaces or comment, whose issue does not count: %j",
+    (list) => {
+      expect(checkPrBody(testPlan(list))).toEqual({
+        ok: false,
+        problems: [deferredWithoutIssue("deferred: the GUI check")],
+      });
+    },
+  );
+});
