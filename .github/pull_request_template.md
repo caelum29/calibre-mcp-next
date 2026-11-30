@@ -6,6 +6,10 @@
 
 <!-- ADRs added or touched, or "none". A change that contradicts an ADR says so here. -->
 
+## Deviations
+
+<!-- `none`, or one bullet per value, outcome, limit, error code or ADR the ticket did not ask for, including each 'not asked for' finding of the Spec review that you kept. Artem decides each before merge. -->
+
 ## Test plan
 
 <!-- Commands run and their result. `pnpm check` runs everything CI runs. -->
