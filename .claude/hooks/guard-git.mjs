@@ -1,11 +1,13 @@
 // PreToolUse hook (Bash): refuse the git commands that skip review or destroy work, and the tools
 // this repo does not use. main changes only through a pull request with green CI (AGENTS.md
 // "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative. It also
-// runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266).
+// runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266),
+// and refuses a push or `gh pr edit` on a PR that is already merged or closed (#264).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 import { prBodyArgument } from "./lib/pr-body-arg.mjs";
+import { finishedPrRefusal } from "./lib/pr-state.mjs";
 
 const WHOLE_TREE =
   "this discards the uncommitted changes in every file. To keep them, commit them first (a WIP commit is fine); otherwise check out or restore the files by name.";
@@ -103,12 +105,20 @@ function notChecked(reason) {
   return undefined;
 }
 
-const body = prBody(command, input.cwd ?? process.cwd());
+const cwd = input.cwd ?? process.cwd();
+const body = prBody(command, cwd);
 const result = body === undefined ? { ok: true } : checkPrBody(body);
 if (!result.ok) {
   // the lines scripts/pr-body-check.mjs prints in CI's PR title check
   process.stderr.write(
     `Blocked by .claude/hooks/guard-git.mjs: PR body check failed:\n${result.problems.join("\n")}\nFix the body, then run the command again.\n`,
   );
+  process.exit(2);
+}
+
+// last: it is the one rule that may call the network
+const finishedPr = finishedPrRefusal(code, cwd);
+if (finishedPr !== undefined) {
+  process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${finishedPr}\n`);
   process.exit(2);
 }
