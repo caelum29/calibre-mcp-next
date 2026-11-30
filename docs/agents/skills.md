@@ -16,6 +16,10 @@ ones is its own PR:
   testing, limits), each claim checked against the installed package. Edit it in place; a PR that
   bumps `@nestjs/mcp` re-checks it.
 
+**Locally extended pages.** `docs/agents/issue-tracker.md` is the `setup-matt-pocock-skills`
+template plus lines of ours (the "Characterization criterion" rule). Rerunning that skill
+overwrites it, so a refresh carries the local lines over; `test/agents-md.test.ts` lists them.
+
 **The repo's copy wins.** The source is `.claude/skills/` in this repo. A personal copy with the
 same name (an account skill on claude.ai, `~/.claude/skills/`) may be older and describe another
 layout (`CONTEXT.md` instead of `GLOSSARY.md`), so a session uses this repo's copy. Artem keeps
