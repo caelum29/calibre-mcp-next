@@ -1,7 +1,8 @@
 // The Books of a calibre_update_books Selection (GLOSSARY) as the use-case read them, and what its
 // Confirmation binds: by ids, each Book's last_modified; by a query, the count and one digest of the
 // Books, so a Book that started to match, left or changed means nothing is written (ADR-0035, #244).
-// Also the Preview built over them: a search's lists its first changing Books and counts the rest. Pure.
+// Also each Book's plan under the change, tags and Fields with no phantom diff (#246), and the
+// Preview built over them: a search's lists its first changing Books and counts the rest. Pure.
 import type { BookSnapshot, BookVersion } from "../book/book.js";
 import { webUiLink } from "../book/book-details.js";
 import { err, ok, type Result } from "../kernel/result.js";

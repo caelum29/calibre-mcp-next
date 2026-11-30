@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import {
   bulkUpdateBookIds,
+  changedFieldsOf,
   isSearchPreview,
   type BookOutcome,
   type BulkBook,
@@ -59,12 +60,6 @@ export const updateBooksOutput = z.object({
   summarised: z.boolean().optional(),
 });
 
-/** The Fields that change on one Book, tags first when they change, under their wire names (#246). */
-function changedWire({ tags, fields = [] }: Partial<Pick<ChangedBook, "tags" | "fields">>): JsonObject[] {
-  const tagsChange = tags !== undefined && JSON.stringify(tags.before) !== JSON.stringify(tags.after);
-  return [...(tagsChange ? [{ field: "tags", before: tags.before, after: tags.after }] : []), ...fields];
-}
-
 /** One Book under its wire names; titles and authors fenced (#117). */
 function bookWire(book: BulkBook & { outcome: string } & Partial<ChangedBook>, wrap: WrapBookText): JsonObject {
   return {
@@ -73,7 +68,8 @@ function bookWire(book: BulkBook & { outcome: string } & Partial<ChangedBook>, w
     authors: wrap(book.authors.join(", ")),
     link: book.link,
     outcome: book.outcome,
-    changed: changedWire(book),
+    // A Book the change leaves as it is has no tags diff and lists nothing.
+    changed: book.tags === undefined ? [] : changedFieldsOf({ ...book, tags: book.tags }),
     error_code: null,
     confirmed_by_reread: false,
   };

@@ -1,7 +1,8 @@
-// One change to many Books (calibre_update_books, #243, #244, #245): the checks a call passes
-// before anything is read, the plan they leave (the Selection, by ids or by a query, and the tag
-// operations: add, remove, rename), the canonical form of the change its Confirmation binds, and
-// Calibre's exact tag search. Pure.
+// One change to many Books (calibre_update_books, #243 to #246): the checks a call passes before
+// anything is read, the plan they leave (the Selection, by ids or by a query, and the change: tag
+// operations, a whole tag list or Fields set to one value, never one Book's own title, identifiers
+// or series_index), the canonical form of the change its Confirmation binds, and Calibre's exact
+// tag search. Pure.
 import { err, ok, type Result } from "../kernel/result.js";
 import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
 import type { FieldEdits, InvalidInput } from "./book-update.js";
@@ -168,9 +169,13 @@ const BULK_FIELDS = [
   "customFields",
 ] as const satisfies readonly (keyof BulkFieldEdits)[];
 
+/** Whether `edits` sets this Field: an empty custom_fields names no column, so it sets none. */
+const sets = (edits: FieldEdits, key: (typeof BULK_FIELDS)[number]): boolean =>
+  key === "customFields" ? Object.keys(edits.customFields ?? {}).length > 0 : edits[key] !== undefined;
+
 /** The Fields `edits` sets on many Books, each left-out one dropped; undefined when it sets none. */
 function bulkFieldsOf(edits: FieldEdits): BulkFieldEdits | undefined {
-  const set = BULK_FIELDS.filter((key) => edits[key] !== undefined);
+  const set = BULK_FIELDS.filter((key) => sets(edits, key));
   if (set.length === 0) return undefined;
   const fields: BulkFieldEdits = {};
   for (const key of set) Object.assign(fields, { [key]: edits[key] });

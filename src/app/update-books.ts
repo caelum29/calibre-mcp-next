@@ -1,4 +1,5 @@
-// Use-case: one tag change to many Books (calibre_update_books, #243, #244, #245). A call without a
+// Use-case: one change to many Books (calibre_update_books): a tag change (#243, #244, #245) or
+// Fields set to one value (#246), checked by calibre_update_book's Field rules. A call without a
 // Confirmation reads the Selection (by ids, or every page of a query up to its cap) and makes the
 // Preview, with the reach of a change of case, and its signed Confirmation (ADR-0003); a call with an
 // accepted one reads the Selection again, writes each changed Book with its own set-fields in id

@@ -1,5 +1,5 @@
-// calibre_update_books: one tag change (add, remove, rename) or Fields set to one value (#246) for many Books, named by book_ids or by a
-// Calibre query, only on the human's Confirmation of the Preview (ADR-0003, ADR-0035). A client that
+// calibre_update_books: one tag change (add, remove, rename) or Fields set to one value (#246) for
+// many Books, named by book_ids or by a Calibre query, only on the human's Confirmation of the Preview (ADR-0003, ADR-0035). A client that
 // declares form elicitation gets the Preview as a form and the writes on the human's yes; any other
 // connection gets the in-band Preview and confirms with its confirmation token (ADR-0034). Listed only
 // with the Write gate on (ADR-0009).

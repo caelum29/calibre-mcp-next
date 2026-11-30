@@ -114,3 +114,13 @@ describe("canonicalChange with Fields", () => {
     );
   });
 });
+
+// From the #246 Spec review: an empty custom_fields names no Field, so the call changes nothing.
+describe("planBulkUpdate with an empty custom_fields", () => {
+  it("refuses it as no_change, like a call with no Field", () => {
+    expect(planBulkUpdate({ ids: [1], fields: { customFields: {} } })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "no_change" },
+    });
+  });
+});

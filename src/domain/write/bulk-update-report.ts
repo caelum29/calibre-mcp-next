@@ -26,6 +26,12 @@ export interface ChangedBook extends BulkBook {
   fields?: FieldDiff[];
 }
 
+/** The Fields that change on one Book, its tags first when they change, as a report lists them (#246). */
+export function changedFieldsOf({ tags, fields = [] }: ChangedBook): FieldDiff[] {
+  const tagsChange = tags.before.length !== tags.after.length || tags.before.some((tag, at) => tag !== tags.after[at]);
+  return [...(tagsChange ? [{ field: "tags", before: tags.before, after: tags.after }] : []), ...fields];
+}
+
 /** A rename that changes only the case of a tag, and the Books it reaches beyond the Selection (#245). */
 export interface CaseRename {
   from: string;

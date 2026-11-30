@@ -1,10 +1,12 @@
-// The text of a calibre_update_books result (#243, #244): the in-band Preview, the form the human
-// answers, the per-Book outcomes of an applied change with the ids to retry, and the call that had
-// nothing to change. Every fact of structuredContent is in it too (ADR-0010); titles and authors are
-// fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
+// The text of a calibre_update_books result (#243 to #246): the in-band Preview, with each Book's
+// changing tags and Fields, the form the human answers, the per-Book outcomes of an applied change
+// with the ids to retry, and the call that had nothing to change. Every fact of structuredContent is
+// in it too (ADR-0010); titles and authors are fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
+import type { JsonValue } from "../kernel/json.js";
 import {
+  changedFieldsOf,
   isSearchPreview,
   type BookOutcome,
   type BulkBook,
@@ -15,7 +17,6 @@ import {
   type IdsPreview,
   type NothingToChange,
   type SearchPreview,
-  type TagDiff,
 } from "./bulk-update-report.js";
 import { shown } from "./book-update.js";
 import { CHANGE_PARAMETERS } from "./bulk-update.js";
@@ -26,16 +27,14 @@ const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
 
 const idList = (ids: readonly number[]): string => ids.join(", ");
 
-const tagList = (tags: readonly string[]): string => JSON.stringify(tags);
-
-const tagsChange = (tags: TagDiff): boolean => tagList(tags.before) !== tagList(tags.after);
+// A tag list is shown whole: the human confirms every tag a Book keeps; another Field may be cut.
+const valueOf = (field: string, value: JsonValue): string => (field === "tags" ? JSON.stringify(value) : shown(value));
 
 /** What changes on one Book: its tags when they change, then each other Field that does (#246). */
-const diff = ({ tags, fields = [] }: ChangedBook): string =>
-  [
-    ...(tagsChange(tags) ? [`tags ${tagList(tags.before)} → ${tagList(tags.after)}`] : []),
-    ...fields.map((field) => `${field.field} ${shown(field.before)} → ${shown(field.after)}`),
-  ].join("; ");
+const diff = (book: ChangedBook): string =>
+  changedFieldsOf(book)
+    .map(({ field, before, after }) => `${field} ${valueOf(field, before)} → ${valueOf(field, after)}`)
+    .join("; ");
 
 /** What a change touches on these Books: "tags" when only tags change, else "metadata" (#246). */
 const touched = (books: readonly BulkBook[]): string =>
