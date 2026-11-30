@@ -1,10 +1,19 @@
-// PreToolUse hook (Bash): refuse the git commands that skip review or destroy work. main changes
-// only through a pull request with green CI (AGENTS.md "Process"). Exit 2 blocks the call and
-// shows the agent the reason and the safe alternative.
+// PreToolUse hook (Bash): refuse the git commands that skip review or destroy work, and the tools
+// this repo does not use. main changes only through a pull request with green CI (AGENTS.md
+// "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative.
 import { readFileSync } from "node:fs";
 
 const WHOLE_TREE =
   "this discards the uncommitted changes in every file. To keep them, commit them first (a WIP commit is fine); otherwise check out or restore the files by name.";
+
+// A command word starts the command or follows ; && || | $( ` or a newline, maybe after a runner.
+const COMMAND_START = String.raw`(?:^|[;&|\n\x60]|\$\()\s*`;
+const RUNNER = String.raw`(?:(?:npx|bunx|pnpm(?:\s+(?:exec|dlx))?|yarn(?:\s+dlx)?|xargs)(?:\s+-\S+)*\s+)?`;
+
+/** Matches running `tool` bare, by a path ending in /tool, or through a runner, at any version. */
+function runs(tool) {
+  return new RegExp(String.raw`${COMMAND_START}${RUNNER}(?:[^\s;&|]*\/)?${tool}(?:@\S+)?(?=$|[\s;&|)\x60])`);
+}
 
 const RULES = [
   {
@@ -41,6 +50,11 @@ const RULES = [
     // unstaging alone leaves every file's content as it is
     allows: (match) => /\s(--staged|-S)(\s|$)/.test(match) && !/\s(--worktree|-W)(\s|$)/.test(match),
     reason: WHOLE_TREE,
+  },
+  // #186, #193: prettier is not installed, and its failure got lost behind >/dev/null.
+  {
+    pattern: runs("prettier"),
+    reason: "this repo formats with oxfmt: `pnpm exec oxfmt <files>`",
   },
 ];
 
