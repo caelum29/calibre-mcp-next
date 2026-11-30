@@ -44,9 +44,9 @@ describe("calibre_status", () => {
     ];
     for (const fact of facts) expect(text).toContain(fact);
     expect(result.structuredContent).toMatchObject({
-      calibreVersion: "9.19.0",
-      libraries: [{ id: "Main_Books", name: "Main Books", isDefault: true, fullTextSearch: "enabled" }],
-      writeGate: "on",
+      calibre_version: "9.19.0",
+      libraries: [{ library_id: "Main_Books", name: "Main Books", is_default: true, full_text_search: "enabled" }],
+      write_gate: "on",
       login: "none",
     });
   });
@@ -62,9 +62,9 @@ describe("calibre_status", () => {
     expect(text).toMatch(/Calibre version unknown/);
     expect(text).toMatch(/Libraries unknown/);
     expect(result.structuredContent).toMatchObject({
-      calibreVersion: "unknown",
+      calibre_version: "unknown",
       libraries: "unknown",
-      contentServer: { reachable: false, problem: { code: "unreachable", retryable: true } },
+      content_server: { reachable: false, problem: { code: "unreachable", retryable: true } },
     });
   });
 });

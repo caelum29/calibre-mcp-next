@@ -1,6 +1,6 @@
 // The Passages of one Book text, as calibre_search_in_book reports them. Excerpts are Book text,
 // so each goes inside the Untrusted fence (one nonce per result); the text names the fence
-// without its nonce. Pure. Types, not interfaces: this is the tool's structuredContent.
+// without its nonce. Pure. The tool maps it to its structuredContent.
 import { oneLine } from "../kernel/one-line.js";
 import type { Passage, PassageMode } from "./passages.js";
 import type { InvalidPattern, PatternTimeout } from "./safe-regex.js";
@@ -73,7 +73,7 @@ export function describeInvalidPassageCursor(error: InvalidPassageCursor): strin
     case "unreadable":
       return `This cursor was not issued by calibre_search_in_book, or it was changed. Pass the cursor exactly as the last result gave it. ${SEARCH_AGAIN}`;
     case "other_search":
-      return `This cursor continues another search: another Book, Format, Library, query or mode. Pass it with the same id, query and mode (and format and library, if any) it came from. ${SEARCH_AGAIN}`;
+      return `This cursor continues another search: another Book, Format, Library, query or mode. Pass it with the same book_id, query and mode (and format and library_id, if any) it came from. ${SEARCH_AGAIN}`;
     case "text_changed":
       return `The Book's text changed since this cursor was issued (the Book was converted again), so its Passages are no longer the same. ${SEARCH_AGAIN}`;
   }

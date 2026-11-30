@@ -16,6 +16,9 @@ providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or
   through as a `CallToolResult`. Build it with `toolOk(text, data)`: a bare value becomes raw JSON
   text. A result that carries Book text is built with `fencedToolOk` (`kit/fenced-result.ts`), which
   fences the text and every Book-text field of `structuredContent` with one fresh nonce (#117).
+- **Wire names are snake_case; the tool maps both ways**: parameters to the camelCase use-case input,
+  the use-case result to `structuredContent`, field by field (`book_id`, `library_id`,
+  [ADR-0008, _Wire names_](../../docs/adr/0008-narrow-tools-for-host-tool-search.md#wire-names)).
 - **Text carries everything.** Some clients drop `structuredContent`, so the text repeats every
   fact the model must act on.
 - **Hand the Server log its facts.** Pass `toolOk` and `toolError` a third argument with the

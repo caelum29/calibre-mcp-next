@@ -6,11 +6,11 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK_OUTLINE, type GetBookOutline } from "../app/book-outline.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
-import { formatOutline, limitOutline, outlineTitles } from "../domain/outline/book-outline.js";
+import { formatOutline, limitOutline, outlineTitles, type BookOutlineView } from "../domain/outline/book-outline.js";
 import { MAX_SECTION_LEVEL } from "../domain/outline/section-depth.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { fencedToolOk } from "./kit/fenced-result.js";
+import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
@@ -21,8 +21,8 @@ const DEFAULT_LEVEL = 2;
 const MAX_SECTIONS = 150;
 
 const getBookOutlineInput = z.object({
-  id: CoercedInt().describe("The Book's id, as calibre_find_books gives it (42)."),
-  library: z
+  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
+  library_id: z
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
@@ -30,30 +30,57 @@ const getBookOutlineInput = z.object({
     .string()
     .optional()
     .describe("A Format to outline (EPUB, PDF, …). Omit for the best Format with text, as calibre_read_book picks."),
-  maxLevel: limitParam(MAX_SECTION_LEVEL, DEFAULT_LEVEL).describe(
+  max_level: limitParam(MAX_SECTION_LEVEL, DEFAULT_LEVEL).describe(
     `Deepest section level to list, 1 (chapters or parts only) to ${MAX_SECTION_LEVEL}; default ${DEFAULT_LEVEL}.`,
   ),
 });
 
 const getBookOutlineOutput = z.object({
-  libraryId: z.string(),
-  bookId: z.number().int(),
+  library_id: z.string(),
+  book_id: z.number().int(),
   format: z.string(),
   source: z.enum(["pdf-outline", "epub-toc", "chapters"]).nullable(),
-  totalChars: z.number().int(),
-  frontMatterEnd: z.number().int(),
-  totalSections: z.number().int().describe("All sections; more than listed when maxLevel or the cap cut it."),
+  total_chars: z.number().int(),
+  front_matter_end: z.number().int(),
+  total_sections: z.number().int().describe("All sections, also those max_level or the cap left out."),
   titles: z.string().describe("One title per line, in sections order, fenced as in the text."),
   sections: z.array(
     z.object({
       level: z.number().int(),
-      charStart: z.number().int(),
-      charEnd: z.number().int(),
+      char_start: z.number().int(),
+      char_end: z.number().int(),
       parent: z.number().int().nullable(),
-      frontMatter: z.boolean(),
+      front_matter: z.boolean(),
     }),
   ),
 });
+
+type GetBookOutlineInput = z.infer<typeof getBookOutlineInput>;
+type OutlineShown = ReturnType<typeof limitOutline<BookOutlineView>>;
+
+/**
+ * The Outline under its wire names (ADR-0008, *Wire names*): one fenced titles field, not a fence
+ * per title, since a 150-section outline would carry 150 (#147).
+ */
+function wireOf(view: OutlineShown, wrap: WrapBookText): z.infer<typeof getBookOutlineOutput> {
+  return {
+    library_id: view.libraryId,
+    book_id: view.bookId,
+    format: view.format,
+    source: view.source,
+    total_chars: view.totalChars,
+    front_matter_end: view.frontMatterEnd,
+    total_sections: view.totalSections,
+    titles: outlineTitles(view, { wrap }),
+    sections: view.sections.map((s) => ({
+      level: s.level,
+      char_start: s.charStart,
+      char_end: s.charEnd,
+      parent: s.parent,
+      front_matter: s.frontMatter,
+    })),
+  };
+}
 
 /** `calibre_get_book_outline`: the Outline of one Book, its titles inside the Untrusted fence. */
 @Injectable()
@@ -79,24 +106,20 @@ export class GetBookOutlineTool {
     outputSchema: getBookOutlineOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
-  async getBookOutline(input: z.infer<typeof getBookOutlineInput>, ctx: McpContext): Promise<ToolResult> {
+  async getBookOutline(input: GetBookOutlineInput, ctx: McpContext): Promise<ToolResult> {
+    const { book_id: id, library_id: library, format } = input;
     // a cancelled call stops the conversion it started (#151)
-    const outline = await this.run({ ...input, signal: ctx.signal });
-    const bookIds = [input.id];
+    const outline = await this.run({ id, library, format, signal: ctx.signal });
+    const bookIds = [id];
     if (!outline.ok) {
       const facts = { libraryId: failedLibraryId(outline.error), bookIds };
       return toolError(outline.error.code, describeSharedError(outline.error), facts);
     }
-    const view = limitOutline(outline.value, { maxLevel: input.maxLevel, maxSections: MAX_SECTIONS });
+    const view = limitOutline(outline.value, { maxLevel: input.max_level, maxSections: MAX_SECTIONS });
     return fencedToolOk(this.nonces, {
       text: (fence) => formatOutline(view, fence),
       data: view,
-      // One fenced titles field, not a fence per title: a 150-section outline would carry 150 (#147).
-      fenceData: (data, wrap) => ({
-        ...data,
-        titles: outlineTitles(data, { wrap }),
-        sections: data.sections.map(({ title: _title, ...section }) => section),
-      }),
+      fenceData: wireOf,
       facts: { libraryId: view.libraryId, bookIds },
     });
   }

@@ -5,7 +5,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK, type GetBook } from "../app/get-book.js";
-import { formatBookDetails } from "../domain/book/book-details.js";
+import { formatBookDetails, type BookDetails } from "../domain/book/book-details.js";
 import { parseBookRef } from "../domain/book/book-ref.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt } from "./kit/coerce.js";
@@ -13,23 +13,25 @@ import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const getBookInput = z.object({
-  id: z
+  book_id: z
     .union([CoercedInt(), z.string().min(1)])
-    .describe("The Book's id, as calibre_find_books gives it (42). Its uuid works too, bare or as uuid:…"),
-  library: z
+    .describe("The Book's book_id, as calibre_find_books gives it (42). Its uuid works too, bare or as uuid:…"),
+  library_id: z
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
 });
 
+type GetBookInput = z.infer<typeof getBookInput>;
+
 const fieldValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()]);
 
 const getBookOutput = z.object({
-  libraryId: z.string(),
+  library_id: z.string(),
   link: z.string(),
   book: z.object({
     // Not .int(): its safe-integer bounds would push the schema over the ADR-0010 budget.
-    id: z.number(),
+    book_id: z.number(),
     uuid: z.string(),
     title: z.string(),
     authors: z.array(z.string()),
@@ -41,10 +43,34 @@ const getBookOutput = z.object({
     languages: z.array(z.string()),
     publisher: z.string().nullable(),
     published: z.string().nullable(),
-    lastModified: z.string(),
-    customFields: z.array(z.object({ key: z.string(), name: z.string(), value: fieldValue })),
+    last_modified: z.string(),
+    custom_fields: z.array(z.object({ key: z.string(), name: z.string(), value: fieldValue })),
   }),
 });
+
+/** The details under their wire names (ADR-0008, *Wire names*); custom-column keys are data. */
+function wireOf({ libraryId, link, book }: BookDetails): z.infer<typeof getBookOutput> {
+  return {
+    library_id: libraryId,
+    link,
+    book: {
+      book_id: book.id,
+      uuid: book.uuid,
+      title: book.title,
+      authors: book.authors,
+      formats: book.formats,
+      series: book.series,
+      tags: book.tags,
+      rating: book.rating,
+      identifiers: book.identifiers,
+      languages: book.languages,
+      publisher: book.publisher,
+      published: book.published,
+      last_modified: book.lastModified,
+      custom_fields: book.customFields,
+    },
+  };
+}
 
 /** `calibre_get_book`: every Field and Format of one Book, by id or uuid. */
 @Injectable()
@@ -58,24 +84,24 @@ export class GetBookTool {
     description:
       "Show the details of one book in my Calibre library: authors, series, tags, rating, publisher, " +
       "identifiers such as ISBN, custom columns and which formats (EPUB, PDF, …) it has. Use it when you " +
-      "know the Book's id, from calibre_find_books or from the user, or its uuid. Empty Fields show a dash. " +
+      "know the Book's book_id, from calibre_find_books or from the user, or its uuid. Empty Fields show a dash. " +
       "The result ends with a link that opens the Book in Calibre's web UI, for the user to check. " +
-      "Not for finding a Book by title or author: use calibre_find_books instead. An id the Library has no " +
-      "Book for comes back as a book_not_found error that says how to find the right id.",
+      "Not for finding a Book by title or author: use calibre_find_books instead. A book_id the Library has no " +
+      "Book for comes back as a book_not_found error that says how to find the right one.",
     inputSchema: getBookInput,
     outputSchema: getBookOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { "anthropic/alwaysLoad": true },
   })
-  async getBook(input: z.infer<typeof getBookInput>): Promise<ToolResult> {
-    const found = await this.run(input);
+  async getBook(input: GetBookInput): Promise<ToolResult> {
+    const found = await this.run({ id: input.book_id, library: input.library_id });
     if (!found.ok) {
       // A uuid that matched no Book names no Book id.
-      const ref = parseBookRef(input.id);
+      const ref = parseBookRef(input.book_id);
       const facts = { libraryId: failedLibraryId(found.error), bookIds: ref?.kind === "id" ? [ref.id] : [] };
       return toolError(found.error.code, describeSharedError(found.error), facts);
     }
     const { libraryId, book } = found.value;
-    return toolOk(formatBookDetails(found.value), found.value, { libraryId, bookIds: [book.id] });
+    return toolOk(formatBookDetails(found.value), wireOf(found.value), { libraryId, bookIds: [book.id] });
   }
 }

@@ -54,7 +54,7 @@ describe.skipIf(process.platform === "win32").each<[string, Mode]>([
     const { client, slow } = await connect(mode, `cancel-${era}`);
     const controller = new AbortController();
     const call = client.callTool(
-      { name: "calibre_read_book", arguments: { id: book.id } },
+      { name: "calibre_read_book", arguments: { book_id: book.id } },
       { signal: controller.signal },
     );
     call.catch(() => undefined);

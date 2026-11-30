@@ -55,7 +55,7 @@ function shelf(snippet = DARCY): FakeContentServer {
 
 const hitsShape = z.object({
   total: z.number(),
-  books: z.array(z.object({ id: z.number(), title: z.string(), snippets: z.array(z.string()).nullable() })),
+  books: z.array(z.object({ book_id: z.number(), title: z.string(), snippets: z.array(z.string()).nullable() })),
 });
 
 describe("calibre_search_full_text", () => {
@@ -73,12 +73,13 @@ describe("calibre_search_full_text", () => {
       total: 1,
       books: [
         {
-          id: 8,
+          book_id: 8,
           title: "Pride and Prejudice",
           snippets: [untrustedFence(fakeNonce(1)).wrap(DARCY_SHOWN)],
         },
       ],
     });
+    expect(result.structuredContent).toMatchObject({ library_id: "My_Books", snippets_stopped_by: null });
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 
@@ -113,7 +114,7 @@ describe("calibre_search_full_text", () => {
     const result = await client.callTool({ name: "calibre_search_full_text", arguments: { query: "darcy" } });
     expect(result.isError).toBeFalsy();
     expect(hitsShape.parse(result.structuredContent).books).toEqual([
-      { id: 8, title: "Pride and Prejudice", snippets: null },
+      { book_id: 8, title: "Pride and Prejudice", snippets: null },
     ]);
     expect(textOf(result)).not.toContain("[untrusted ");
   });
@@ -132,7 +133,7 @@ describe("calibre_search_full_text", () => {
     const client = await connect(shelf());
     const result = await client.callTool({
       name: "calibre_search_full_text",
-      arguments: { query: "darcy", library: "Work" },
+      arguments: { query: "darcy", library_id: "Work" },
     });
     expect(result.isError).toBe(true);
     const text = textOf(result);

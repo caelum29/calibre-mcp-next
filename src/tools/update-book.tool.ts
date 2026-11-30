@@ -6,7 +6,12 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { UPDATE_BOOK, type UpdateBook, type UpdateBookError } from "../app/update-book.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { describeInvalidInput, formatBookUpdate } from "../domain/write/book-update.js";
+import {
+  describeInvalidInput,
+  formatBookUpdate,
+  type BookUpdate,
+  type FieldEdits,
+} from "../domain/write/book-update.js";
 import { CoercedInt, CoercedNumber, jsonArray, jsonRecord } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -14,8 +19,8 @@ import type { ToolResult } from "./kit/types.js";
 const nameList = (what: string) => jsonArray(z.string().min(1)).optional().describe(what);
 
 const updateBookInput = z.object({
-  id: CoercedInt().describe("The Book's id, as calibre_find_books or calibre_get_book gives it (42)."),
-  library: z
+  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books or calibre_get_book gives it (42)."),
+  library_id: z
     .string()
     .optional()
     .describe(
@@ -60,14 +65,45 @@ const fieldValue = z.union([
 ]);
 
 const updateBookOutput = z.object({
-  libraryId: z.string(),
-  bookId: z.number(),
+  library_id: z.string(),
+  book_id: z.number(),
   title: z.string(),
   changed: z.array(z.object({ field: z.string(), before: fieldValue, after: fieldValue })),
-  confirmedByReRead: z.boolean(),
+  confirmed_by_reread: z.boolean(),
 });
 
 type UpdateBookInput = z.infer<typeof updateBookInput>;
+
+/** The Field edits a call's parameters name, camelCase for the use-case (ADR-0008, *Wire names*). */
+function editsOf(input: UpdateBookInput): FieldEdits {
+  return {
+    title: input.title,
+    authors: input.authors,
+    tags: input.tags,
+    series: input.series,
+    seriesIndex: input.series_index,
+    rating: input.rating,
+    publisher: input.publisher,
+    pubdate: input.pubdate,
+    languages: input.languages,
+    identifiers: input.identifiers,
+    customFields: input.custom_fields,
+  };
+}
+
+// A diff value is any stored JSON value; the schema names the shapes Calibre stores.
+type UpdateWire = Omit<z.infer<typeof updateBookOutput>, "changed"> & { changed: BookUpdate["changed"] };
+
+/** The update under its wire names; `changed[].field` is data, the Field's wire name already. */
+function wireOf(update: BookUpdate): UpdateWire {
+  return {
+    library_id: update.libraryId,
+    book_id: update.bookId,
+    title: update.title,
+    changed: update.changed.map((diff) => ({ field: diff.field, before: diff.before, after: diff.after })),
+    confirmed_by_reread: update.confirmedByReRead,
+  };
+}
 
 /** `calibre_update_book`: set Fields of one Book, reporting only the Fields that changed. */
 @Injectable()
@@ -83,7 +119,7 @@ export class UpdateBookTool {
       "publication date, languages, identifiers such as ISBN, or custom columns, several in one call. Use it when " +
       "the user asks to fix or fill in a Book's Fields. A Field you pass replaces its whole value (send every tag " +
       "to keep); identifiers merge by scheme instead. Fields you leave out stay as they are. The result lists each " +
-      "Field that changed, before and after. Find the Book's id with calibre_find_books first. Not for reading a " +
+      "Field that changed, before and after. Find the Book's book_id with calibre_find_books first. Not for reading a " +
       "Book's Fields: use calibre_get_book instead. A write Calibre refuses, or whose answer was lost and not " +
       "confirmed by a read, comes back as an error that says what to check.",
     inputSchema: updateBookInput,
@@ -91,14 +127,14 @@ export class UpdateBookTool {
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   })
   async updateBook(input: UpdateBookInput): Promise<ToolResult> {
-    const { id, library, ...fields } = input;
-    const updated = await this.run({ id, library, fields });
+    const id = input.book_id;
+    const updated = await this.run({ id, library: input.library_id, fields: editsOf(input) });
     if (!updated.ok) {
       const facts = { libraryId: failedLibraryId(updated.error), bookIds: [id] };
       return toolError(updated.error.code, describeUpdateError(updated.error), facts);
     }
     const { libraryId, bookId } = updated.value;
-    return toolOk(formatBookUpdate(updated.value), updated.value, { libraryId, bookIds: [bookId] });
+    return toolOk(formatBookUpdate(updated.value), wireOf(updated.value), { libraryId, bookIds: [bookId] });
   }
 }
 

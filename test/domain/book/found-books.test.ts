@@ -1,6 +1,11 @@
 // Domain seam: the text of a page of found Books, for the cases the tool tests do not reach.
 import { describe, expect, it } from "vitest";
-import { formatFoundBooks, searchHint, type FoundBooks } from "../../../src/domain/book/found-books.js";
+import {
+  describeInvalidCursor,
+  formatFoundBooks,
+  searchHint,
+  type FoundBooks,
+} from "../../../src/domain/book/found-books.js";
 
 const page = (over: Partial<FoundBooks> = {}): FoundBooks => ({
   libraryId: "My_Books",
@@ -72,5 +77,13 @@ describe("searchHint", () => {
   it("adds the hint as its own line after the empty result", () => {
     const text = formatFoundBooks(page({ query: 'tags:"detective', total: 0, books: [], hint: unclosed }), 20);
     expect(text).toBe(`0 Books matching tags:"detective in Library My_Books.\n${unclosed}`);
+  });
+});
+
+describe("describeInvalidCursor", () => {
+  it("names the library_id parameter for a cursor from another search", () => {
+    expect(describeInvalidCursor({ code: "invalid_cursor", reason: "other_search" })).toBe(
+      "This cursor continues a different search (another query or library_id). Pass only the cursor, or the same query and library_id it came from, or search again without one.",
+    );
   });
 });

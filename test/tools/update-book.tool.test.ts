@@ -45,15 +45,15 @@ describe("calibre_update_book", () => {
     const client = await connect(shelf(), true);
     const result = await client.callTool({
       name: "calibre_update_book",
-      arguments: { id: 7, library: "test-library", identifiers: { isbn: "Y" } },
+      arguments: { book_id: 7, library_id: "test-library", identifiers: { isbn: "Y" } },
     });
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toEqual({
-      libraryId: "test-library",
-      bookId: 7,
+      library_id: "test-library",
+      book_id: 7,
       title: "A Christmas Carol",
       changed: [{ field: "identifiers", before: { isbn: "X", url: "U" }, after: { isbn: "Y", url: "U" } }],
-      confirmedByReRead: false,
+      confirmed_by_reread: false,
     });
     expect(textOf(result)).toBe(
       [
@@ -68,11 +68,11 @@ describe("calibre_update_book", () => {
     const { tools } = await (await connect(shelf(), true)).listTools();
     expect(tools.at(-1)?.name).toBe("calibre_update_book");
     expect(Object.keys(tools.at(-1)?.outputSchema?.properties ?? {})).toEqual([
-      "libraryId",
-      "bookId",
+      "library_id",
+      "book_id",
       "title",
       "changed",
-      "confirmedByReRead",
+      "confirmed_by_reread",
     ]);
     expect(tools.at(-1)?.outputSchema).toMatchObject({
       properties: { changed: { items: { properties: { field: {}, before: {}, after: {} } } } },
@@ -93,7 +93,7 @@ describe("calibre_update_book", () => {
     const client = await connect(shelf(), true);
     const result = await client.callTool({
       name: "calibre_update_book",
-      arguments: { id: "7", library: "test-library", tags: '["Classic", "Victorian"]', rating: "4.5" },
+      arguments: { book_id: "7", library_id: "test-library", tags: '["Classic", "Victorian"]', rating: "4.5" },
     });
     expect(result.structuredContent).toMatchObject({
       changed: [
@@ -103,11 +103,25 @@ describe("calibre_update_book", () => {
     });
   });
 
+  it("sets the series position from series_index and reports it under that wire name", async () => {
+    const client = await connect(shelf(), true);
+    const result = await client.callTool({
+      name: "calibre_update_book",
+      arguments: { book_id: 7, library_id: "test-library", series: "Christmas Books", series_index: 1 },
+    });
+    expect(result.structuredContent).toMatchObject({
+      changed: [
+        { field: "series", before: null, after: "Christmas Books" },
+        { field: "series_index", after: 1 },
+      ],
+    });
+  });
+
   it("answers a call that sets no Field with invalid_input and what to pass", async () => {
     const client = await connect(shelf(), true);
     const result = await client.callTool({
       name: "calibre_update_book",
-      arguments: { id: 7, library: "test-library" },
+      arguments: { book_id: 7, library_id: "test-library" },
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toBe(
@@ -119,7 +133,7 @@ describe("calibre_update_book", () => {
     const client = await connect(shelf(), true);
     const result = await client.callTool({
       name: "calibre_update_book",
-      arguments: { id: 7, library: "test-library", custom_fields: { "#genre": "x" } },
+      arguments: { book_id: 7, library_id: "test-library", custom_fields: { "#genre": "x" } },
     });
     expect(textOf(result)).toBe(
       "[invalid_input] The Book has no custom column #genre that this tool can set (long-text columns are left out). Its custom columns: none. Check the names with calibre_get_book.",
@@ -130,7 +144,7 @@ describe("calibre_update_book", () => {
     const client = await connect(shelf(), true);
     const result = await client.callTool({
       name: "calibre_update_book",
-      arguments: { id: 7, library: "test-library", title: "" },
+      arguments: { book_id: 7, library_id: "test-library", title: "" },
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^Input validation error: .*title/);
@@ -140,7 +154,7 @@ describe("calibre_update_book", () => {
     const client = await connect(shelf(), true);
     const result = await client.callTool({
       name: "calibre_update_book",
-      arguments: { id: 7, library: "test-library", identifiers: ["isbn:9780132350884"] },
+      arguments: { book_id: 7, library_id: "test-library", identifiers: ["isbn:9780132350884"] },
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^Input validation error: .*identifiers/);

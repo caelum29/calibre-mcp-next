@@ -1,7 +1,7 @@
 // The Libraries the Content Server serves, as `calibre_list_libraries` reports them, and their
 // plain-text rendering. Pure: the use-case in app/list-libraries.ts gathers the facts. The text
 // carries every fact of the structured form, because clients may drop structuredContent (ADR-0010).
-// Types, not interfaces: the listing is the tool's structuredContent, a JSON object.
+// The tool maps the listing to its structuredContent.
 
 export type ListedLibrary = {
   id: string;

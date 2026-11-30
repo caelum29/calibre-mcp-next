@@ -31,7 +31,7 @@ describe("describeSharedError", () => {
   it("describes a Library that is not served as describeLibraryNotFound does, naming the IDs to pass", () => {
     const message = describeSharedError(libraryNotFound);
     expect(message).toBe(describeLibraryNotFound(libraryNotFound));
-    expect(message).toContain("Pass library as one of these Library IDs: My_Books, Papers");
+    expect(message).toContain("Pass library_id as one of these Library IDs: My_Books, Papers");
   });
 
   it("describes an unknown Book as describeBookNotFound does, pointing at calibre_find_books", () => {

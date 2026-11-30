@@ -1,7 +1,7 @@
 // One window of a Book text, as calibre_read_book reports it. Book text goes inside the Untrusted
 // fence (calibre-mcp #643): the text names the fence without its nonce, so the real closing
 // delimiter appears once, after the window. Pure: the use-case in app/read-book.ts gathers the
-// facts. Types, not interfaces, for the result: it is the tool's structuredContent.
+// facts. The tool maps the result to its structuredContent.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 
 export type BookWindow = {
@@ -52,7 +52,7 @@ export function describeInvalidReadCursor(error: InvalidReadCursor): string {
     case "unreadable":
       return `This cursor was not issued by calibre_read_book, or it was changed. Pass the cursor exactly as the last result gave it. ${RESTART}`;
     case "other_book":
-      return `This cursor continues another Book, Format or Library. Pass it with the same id (and format and library, if any) it came from. ${RESTART}`;
+      return `This cursor continues another Book, Format or Library. Pass it with the same book_id (and format and library_id, if any) it came from. ${RESTART}`;
     case "text_changed":
       return `The Book's text changed since this cursor was issued (the Book was converted again), so its offset no longer points to the same place. ${RESTART}`;
   }

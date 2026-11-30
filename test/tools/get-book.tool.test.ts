@@ -42,7 +42,7 @@ function shelf(): FakeContentServer {
 describe("calibre_get_book", () => {
   it("shows every Field and both Formats in the text and in structuredContent, a dash for an empty Field", async () => {
     const client = await connect(shelf());
-    const result = await client.callTool({ name: "calibre_get_book", arguments: { id: 42 } });
+    const result = await client.callTool({ name: "calibre_get_book", arguments: { book_id: 42 } });
     expect(result.isError).toBeFalsy();
     const text = textOf(result);
     expect(text).toBe(
@@ -65,8 +65,8 @@ describe("calibre_get_book", () => {
     );
     expect(text).not.toContain("undefined");
     expect(result.structuredContent).toMatchObject({
-      libraryId: "My_Books",
-      book: { id: 42, formats: ["EPUB", "PDF"], series: null, customFields: [{ key: "#read", value: true }] },
+      library_id: "My_Books",
+      book: { book_id: 42, formats: ["EPUB", "PDF"], series: null, custom_fields: [{ key: "#read", value: true }] },
     });
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
@@ -75,11 +75,11 @@ describe("calibre_get_book", () => {
     "answers an unknown id (%j) with book_not_found and steers to calibre_find_books",
     async (id) => {
       const client = await connect(shelf());
-      const result = await client.callTool({ name: "calibre_get_book", arguments: { id } });
+      const result = await client.callTool({ name: "calibre_get_book", arguments: { book_id: id } });
       expect(result.isError).toBe(true);
       expect(textOf(result)).toBe(
         "[book_not_found] Library My_Books has no Book with id 9999. Find the Book with calibre_find_books " +
-          "(by title, author or tag) and pass the id it gives. If the Book may be in another Library, pass library " +
+          "(by title, author or tag) and pass the book_id it gives. If the Book may be in another Library, pass library_id " +
           "as one of the Library IDs calibre_list_libraries gives.",
       );
     },
@@ -87,7 +87,32 @@ describe("calibre_get_book", () => {
 
   it("takes a numeric string id as the number", async () => {
     const client = await connect(shelf());
-    const result = await client.callTool({ name: "calibre_get_book", arguments: { id: "42" } });
-    expect(result.structuredContent).toMatchObject({ book: { id: 42, title: "Fluent Python" } });
+    const result = await client.callTool({ name: "calibre_get_book", arguments: { book_id: "42" } });
+    expect(result.structuredContent).toMatchObject({ book: { book_id: 42, title: "Fluent Python" } });
+  });
+
+  it("takes library_id as a display name and answers with snake_case names at every depth", async () => {
+    const client = await connect(shelf());
+    const result = await client.callTool({
+      name: "calibre_get_book",
+      arguments: { book_id: 42, library_id: "My Books" },
+    });
+    expect(result.structuredContent).toMatchObject({
+      library_id: "My_Books",
+      link: expect.stringContaining("book_id=42"),
+      book: {
+        book_id: 42,
+        last_modified: "2026-03-01T10:00:00+00:00",
+        custom_fields: [{ key: "#read", name: "Read", value: true }],
+      },
+    });
+    expect(JSON.stringify(result.structuredContent)).not.toMatch(/"(id|libraryId|lastModified|customFields)":/);
+  });
+
+  it("refuses the old id argument with an input error that names book_id", async () => {
+    const client = await connect(shelf());
+    const result = await client.callTool({ name: "calibre_get_book", arguments: { id: 42 } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toContain("book_id");
   });
 });

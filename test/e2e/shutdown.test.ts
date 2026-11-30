@@ -56,7 +56,12 @@ describe.skipIf(process.platform === "win32")("stdio process with a conversion i
       params: { protocolVersion: "2025-11-25", capabilities: {}, clientInfo: { name: "raw", version: "0" } },
     });
     send({ jsonrpc: "2.0", method: "notifications/initialized" });
-    send({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "calibre_read_book", arguments: { id: 8 } } });
+    send({
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/call",
+      params: { name: "calibre_read_book", arguments: { book_id: 8 } },
+    });
     try {
       const pids = await ebookConvert.started(30_000);
       stopped = Date.now();

@@ -1,5 +1,5 @@
 // One page of a Book search, as `calibre_find_books` reports it. Pure: the use-case in
-// app/find-books.ts gathers the facts. Types, not interfaces: this is the tool's structuredContent.
+// app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
 import type { BookSummary } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 
@@ -41,7 +41,7 @@ export interface InvalidCursor {
 export function describeInvalidCursor(error: InvalidCursor): string {
   return error.reason === "unreadable"
     ? "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one."
-    : "This cursor continues a different search (another query or library). Pass only the cursor, or the same query and library it came from, or search again without one.";
+    : "This cursor continues a different search (another query or library_id). Pass only the cursor, or the same query and library_id it came from, or search again without one.";
 }
 
 /**

@@ -20,5 +20,3 @@ declared schemas; the reviewer checks the rest:
   (`z.looseObject`) are wire names too; lint cannot see them.
 - **Text says the wire name.** A tool or parameter description, a hint, an error message or the
   text content that names a parameter or field uses its wire name (`max_chars`, `next_cursor`).
-- **Review against the rule, not the neighbours.** Until #226 merges, the Read tools still use
-  camelCase and `id`; new code follows this section.

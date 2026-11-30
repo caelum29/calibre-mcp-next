@@ -48,17 +48,84 @@ describe("catalog lint", () => {
     expect(found?.message).toBe('fx_find_books: parameter "query" has no description');
   });
 
-  it("fails a Book id named `id` in one tool and `bookId` in another, naming both tools", () => {
-    const found = lintCatalog([aTool({ inputSchema: oneParam("id") }), reader({ inputSchema: oneParam("bookId") })]);
-    expect(found).toEqual([
-      {
-        rule: "one-name-per-concept",
-        tools: ["fx_find_books", "fx_read_book"],
-        field: "Book id",
-        message:
-          'Book id is spelled several ways: "id" in fx_find_books; "bookId" in fx_read_book. Use one name everywhere.',
-      },
+  it("fails a camelCase Book id parameter twice: its casing, and the canonical name book_id", () => {
+    const found = lintCatalog([aTool({ inputSchema: oneParam("bookId") }), reader()]);
+    expect(found.map((v) => `${v.rule} ${v.field ?? ""}`)).toEqual([
+      "snake-case-name inputSchema.bookId",
+      "one-name-per-concept inputSchema.bookId",
     ]);
+    expect(found[1]?.message).toContain("book_id");
+  });
+
+  it("fails a camelCase property nested in the output schema, naming its JSON path", () => {
+    const outputSchema = {
+      type: "object" as const,
+      properties: { book: { type: "object", properties: { lastModified: { type: "string" } } } },
+    };
+    expect(rules([aTool({ outputSchema }), reader()])).toEqual([
+      "snake-case-name fx_find_books outputSchema.book.lastModified",
+    ]);
+  });
+
+  it("fails a bare id on the items of an output array, asking for book_id", () => {
+    const outputSchema = {
+      type: "object" as const,
+      properties: { books: { type: "array", items: { type: "object", properties: { id: { type: "integer" } } } } },
+    };
+    const found = lintCatalog([aTool({ outputSchema }), reader()]);
+    expect(found.map((v) => `${v.rule} ${v.field ?? ""}`)).toEqual(["one-name-per-concept outputSchema.books[].id"]);
+    expect(found[0]?.message).toContain("book_id");
+  });
+
+  it("fails a Library parameter named library even when it is the only spelling in the catalog", () => {
+    const found = lintCatalog([aTool({ inputSchema: oneParam("library") }), reader()]);
+    expect(found.map((v) => `${v.rule} ${v.tools.join("+")} ${v.field ?? ""}`)).toEqual([
+      "one-name-per-concept fx_find_books inputSchema.library",
+    ]);
+    expect(found[0]?.message).toContain("library_id");
+  });
+
+  it("fails a camelCase identifier in a parameter description", () => {
+    const inputSchema = {
+      type: "object" as const,
+      properties: { query: { type: "string", description: "Words to look for; see maxLevel." } },
+    };
+    expect(rules([aTool({ inputSchema }), reader()])).toEqual([
+      "camel-case-description fx_find_books inputSchema.query",
+    ]);
+  });
+
+  it("fails a camelCase property of a schema hoisted into $defs", () => {
+    const outputSchema = {
+      type: "object" as const,
+      properties: { book: { $ref: "#/$defs/book" } },
+      $defs: { book: { type: "object", properties: { lastModified: { type: "string" } } } },
+    };
+    expect(rules([aTool({ outputSchema }), reader()])).toEqual([
+      "snake-case-name fx_find_books outputSchema.$defs.book.lastModified",
+    ]);
+  });
+
+  it("passes snake_case names at any depth, and leaves the keys of an open record alone", () => {
+    const outputSchema = {
+      type: "object" as const,
+      properties: {
+        library_id: { type: "string" },
+        books: {
+          type: "array",
+          items: { type: "object", properties: { book_id: { type: "integer" }, total_chars: { type: "integer" } } },
+        },
+        identifiers: { type: "object", additionalProperties: { type: "string" } },
+      },
+    };
+    const inputSchema = {
+      type: "object" as const,
+      properties: {
+        book_id: { type: "integer", description: "The Book." },
+        max_chars: { type: "integer", description: "Longest window." },
+      },
+    };
+    expect(lintCatalog([aTool({ inputSchema, outputSchema }), reader()])).toEqual([]);
   });
 
   it("fails a missing title and every annotation hint left unset", () => {
