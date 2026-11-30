@@ -53,6 +53,7 @@ describe("findBooks", () => {
         books: [],
         nextCursor: null,
         hint: null,
+        sentQuery: null,
       },
     });
   });
@@ -144,5 +145,53 @@ describe("findBooks", () => {
       ok: false,
       error: { ...refusal, libraryId: "My_Books" },
     });
+  });
+
+  it("names no sent expression when the query has no ISBN to expand", async () => {
+    const result = await findBooks(over(pythonShelf()), { query: 'tags:"python"', limit: 1 });
+    expect(result).toMatchObject({ ok: true, value: { sentQuery: null } });
+  });
+});
+
+// #237: Calibre matches an identifier as text, so the use-case sends an ISBN in both forms.
+describe("findBooks with an ISBN", () => {
+  const BOTH = "(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)";
+  const asIsbn10 = aBook({ title: "Domain-Driven Design", identifiers: { isbn: "0321127420" } });
+  const asIsbn13 = aBook({ title: "Domain-Driven Design, reprint", identifiers: { isbn: "9780321127426" } });
+
+  /** The fake cannot evaluate Calibre's search: only the expression with both forms finds the two Books. */
+  function isbnShelf(): FakeContentServer {
+    return new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [asIsbn10, asIsbn13] },
+      matches: { [myBooks.id]: { [BOTH]: [asIsbn10.id, asIsbn13.id] } },
+    });
+  }
+
+  it("finds a Book stored with the ISBN-13 by its ISBN-10", async () => {
+    const result = await findBooks(over(isbnShelf()), { query: "isbn:0321127420", limit: 20 });
+    expect(result.ok && idsOf(result.value.books)).toContain(asIsbn13.id);
+  });
+
+  it("finds a Book stored with the ISBN-10 by its hyphenated ISBN-13", async () => {
+    const result = await findBooks(over(isbnShelf()), { query: "978-0-321-12742-6", limit: 20 });
+    expect(result.ok && idsOf(result.value.books)).toContain(asIsbn10.id);
+  });
+
+  it("keeps the model's query in the result and names the expression sent", async () => {
+    const server = isbnShelf();
+    const result = await findBooks(over(server), { query: "isbn:0321127420", limit: 20 });
+    expect(result).toMatchObject({ ok: true, value: { query: "isbn:0321127420", sentQuery: BOTH, total: 2 } });
+    expect(server.searches.map((s) => s.query)).toEqual([BOTH]);
+  });
+
+  it("sends the same expansion for the next page, through a Cursor for the model's query", async () => {
+    const server = isbnShelf();
+    const first = await findBooks(over(server), { query: "isbn:0321127420", limit: 1 });
+    const cursor = (first.ok && first.value.nextCursor) || "";
+    const second = await findBooks(over(server), { query: "isbn:0321127420", limit: 1, cursor });
+    expect(second).toMatchObject({ ok: true, value: { offset: 1, query: "isbn:0321127420", sentQuery: BOTH } });
+    expect(second.ok && idsOf(second.value.books)).toEqual([asIsbn13.id]);
+    expect(server.searches.map((s) => s.query)).toEqual([BOTH, BOTH]);
   });
 });

@@ -19,8 +19,8 @@ const findBooksInput = z.object({
     .string()
     .optional()
     .describe(
-      'Calibre search expression, sent to Calibre unchanged, e.g. tags:"python" and rating:>=4. ' +
-        "Omit to match every Book. With a cursor, omit it or repeat the same one.",
+      'Calibre search expression, e.g. tags:"python" and rating:>=4, or an ISBN (alone or as isbn:…), ' +
+        "which matches as ISBN-10 and ISBN-13. Omit to match every Book. With a cursor, omit it or repeat the same one.",
     ),
   library_id: z
     .string()
@@ -43,6 +43,7 @@ const findBooksOutput = z.object({
   books: z.array(z.object({ book_id: z.number().int(), title: z.string(), authors: z.array(z.string()) })),
   next_cursor: z.string().nullable(),
   hint: z.string().nullable(),
+  sent_query: z.string().nullable(),
 });
 
 type FindBooksInput = z.infer<typeof findBooksInput>;
@@ -57,6 +58,7 @@ function wireOf(found: FoundBooks): z.infer<typeof findBooksOutput> {
     books: found.books.map((b) => ({ book_id: b.id, title: b.title, authors: b.authors })),
     next_cursor: found.nextCursor,
     hint: found.hint,
+    sent_query: found.sentQuery,
   };
 }
 
@@ -82,7 +84,8 @@ export class FindBooksTool {
       "Find books in my Calibre library by title, author, tag, series or any Calibre search expression. " +
       "Gives each matching Book's book_id, title and authors, a page at a time, and how many match in all; " +
       'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s own search language ' +
-      '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not) and goes to Calibre unchanged. ' +
+      '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
+      "as ISBN-10 and ISBN-13; the result then names the expression sent to Calibre. " +
       "When more Books match than fit on a page, the result ends with a cursor: pass it back for the next page. " +
       "Searches metadata only, not the words inside a Book's text. Not for choosing a Library or seeing how " +
       "many Books each one holds: use calibre_list_libraries instead. An expression Calibre cannot parse, or " +

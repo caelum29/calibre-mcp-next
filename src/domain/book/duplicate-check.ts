@@ -5,7 +5,7 @@
 import { mainTitle, matchAddedBook } from "./add-probe.js";
 import type { Book } from "./book.js";
 import type { FileProbe } from "./file-probe.js";
-import { toIsbn10, toIsbn13 } from "./isbn.js";
+import { isbnForms, toIsbn13 } from "./isbn.js";
 import { foldAccents, type CandidateBook } from "./normalize.js";
 
 /** The Books a file duplicates, and why. */
@@ -40,12 +40,10 @@ const escapeQuoted = (text: string): string => text.replaceAll(/[\\"]/g, String.
  * `identifiers:isbn:` for both forms of a `978` ISBN in one expression, the one form of any other:
  * the Library keeps the ISBN-10s written before ADR-0033 and by other tools (#232).
  */
-function isbnQuery(isbn: string): string {
-  const isbn13 = toIsbn13(isbn);
-  const isbn10 = toIsbn10(isbn13);
-  const query = `identifiers:isbn:${isbn13}`;
-  return isbn10 === undefined ? query : `${query} or identifiers:isbn:${isbn10}`;
-}
+const isbnQuery = (isbn: string): string =>
+  isbnForms(isbn)
+    .map((form) => `identifiers:isbn:${form}`)
+    .join(" or ");
 
 /**
  * The Calibre search expressions whose hits are the file's candidates: its ISBN, its title words,

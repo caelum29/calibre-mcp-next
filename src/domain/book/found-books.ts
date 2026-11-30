@@ -2,6 +2,7 @@
 // app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
 import type { BookSummary } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
+import { sendsBothForms } from "./isbn-search.js";
 
 export type FoundBooks = {
   libraryId: string;
@@ -16,6 +17,8 @@ export type FoundBooks = {
   nextCursor: string | null;
   /** What may be wrong with an expression that matched nothing; null when nothing looks wrong. */
   hint: string | null;
+  /** The expression sent to Calibre when it differs from `query`: its ISBNs in both forms (#237). */
+  sentQuery: string | null;
 };
 
 /** An odd number of `"` not escaped with a backslash: one quote is never closed. */
@@ -67,19 +70,39 @@ function searchPhrase(found: FoundBooks): string {
 }
 
 /**
- * The page as text: a summary line with the total and the offset, one line per Book, then the next
- * cursor when there is one. `limit` tells a count (0) from a page that came back empty.
+ * The line naming the expression sent to Calibre, when the ISBNs in the query were expanded (#237).
+ * It says "both forms" only when one was sent: a `979` ISBN-13 has no ISBN-10.
+ */
+function sentLine(found: FoundBooks): string[] {
+  if (found.sentQuery === null) return [];
+  const sent = `Sent to Calibre as ${oneLine(found.sentQuery)}`;
+  return [
+    sendsBothForms(found.query) ? `${sent}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).` : `${sent}.`,
+  ];
+}
+
+/**
+ * The page as text: a summary line with the total and the offset, the expression sent when it is
+ * not the query, one line per Book, then the next cursor when there is one. `limit` tells a count
+ * (0) from a page that came back empty.
  */
 export function formatFoundBooks(found: FoundBooks, limit: number): string {
+  const lines = pageLines(found, limit);
+  // Every page starts with its one summary line; the sent expression follows it.
+  lines.splice(1, 0, ...sentLine(found));
+  return lines.join("\n");
+}
+
+function pageLines(found: FoundBooks, limit: number): string[] {
   const { total, offset, books } = found;
   const search = searchPhrase(found);
-  if (total === 0) return found.hint === null ? `0 Books${search}.` : `0 Books${search}.\n${found.hint}`;
-  if (limit === 0) return `${plural(total)}${search}. None listed for limit 0: pass a limit above 0 to list them.`;
+  if (total === 0) return found.hint === null ? [`0 Books${search}.`] : [`0 Books${search}.`, found.hint];
+  if (limit === 0) return [`${plural(total)}${search}. None listed for limit 0: pass a limit above 0 to list them.`];
   if (books.length === 0) {
-    return `No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`;
+    return [`No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`];
   }
   const where = `offset ${offset}, Books ${offset + 1}–${offset + books.length}`;
   const lines = [`Showing ${books.length} of ${plural(total)}${search} (${where}):`, ...books.map(bookLine)];
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);
-  return lines.join("\n");
+  return lines;
 }

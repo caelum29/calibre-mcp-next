@@ -1,8 +1,10 @@
 // Use-case: the Books a Calibre search expression matches in one Library, one page at a time,
-// with the total. The expression goes to Calibre unchanged; `limit: 0` asks for the count alone.
+// with the total. The expression goes to Calibre with its ISBNs in both forms (#237); `limit: 0`
+// asks for the count alone.
 // A Cursor continues the search it came from and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
+import { expandIsbns } from "../domain/book/isbn-search.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -72,19 +74,32 @@ export const createFindBooks =
 /** DI token for {@link FindBooks}. */
 export const FIND_BOOKS = Symbol("FindBooks");
 
-/** One page of the search from `start`: the ids, then their titles and authors, the next cursor and any hint. */
+/**
+ * One page of the search from `start`: the ids, then their titles and authors, the next cursor and
+ * any hint. Every page sends the query with its ISBNs expanded; the Cursor keeps the model's.
+ */
 async function pageAt(
   server: ContentServer,
   start: SearchPosition,
   limit: number,
 ): Promise<Result<FoundBooks, ContentServerError>> {
   const { libraryId, query, offset } = start;
-  const page = await server.search(libraryId, query, { offset, limit });
+  const sent = expandIsbns(query);
+  const page = await server.search(libraryId, sent.query, { offset, limit });
   if (!page.ok) return page;
   const { total, bookIds } = page.value;
   const books = bookIds.length === 0 ? ok([]) : await server.bookSummaries(libraryId, bookIds);
   if (!books.ok) return books;
   const next = offset + bookIds.length;
   const nextCursor = bookIds.length > 0 && next < total ? encodeSearchCursor({ ...start, offset: next }) : null;
-  return ok({ libraryId, query, total, offset, books: books.value, nextCursor, hint: searchHint(query, total) });
+  return ok({
+    libraryId,
+    query,
+    total,
+    offset,
+    books: books.value,
+    nextCursor,
+    hint: searchHint(query, total),
+    sentQuery: sent.expanded ? sent.query : null,
+  });
 }
