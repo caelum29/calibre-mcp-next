@@ -12,7 +12,7 @@ export interface ConfirmationSigner {
 }
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
-export type ConfirmationPurpose = "remove_books";
+export type ConfirmationPurpose = "remove_books" | "update_books";
 
 /** Every purpose a token may name; a new Write call that confirms adds its own here. */
 const PURPOSES: readonly unknown[] = ["remove_books"] satisfies readonly ConfirmationPurpose[];
@@ -33,6 +33,8 @@ export interface Confirmation {
   ids: number[];
   /** The Books the Preview found, with their versions. */
   books: PreviewedBook[];
+  /** Digest of the call's change, for a call that carries one (calibre_update_books). */
+  change?: string | undefined;
   /** Milliseconds since the epoch from which the Confirmation is refused. */
   expiresAt: number;
 }
@@ -137,7 +139,7 @@ function claimsOf(payload: string): Confirmation | undefined {
 const idSet = (ids: readonly number[]): string => [...new Set(ids)].toSorted((a, b) => a - b).join(",");
 
 /** Whether a call asks for exactly the ids its Confirmation's Preview was for, in any order. */
-export function confirmsCall(confirmation: Confirmation, ids: readonly number[]): boolean {
+export function confirmsCall(confirmation: Confirmation, ids: readonly number[], _change?: string): boolean {
   return idSet(confirmation.ids) === idSet(ids);
 }
 
@@ -152,4 +154,9 @@ export function changesSincePreview(confirmation: Confirmation, current: readonl
     else if (seen !== lastModified) changed.push(id);
   }
   return { changed, gone };
+}
+
+/** The digest of a call's change in its canonical form, keyed so the model cannot make one. */
+export function changeDigest(signer: ConfirmationSigner, canonical: string): string {
+  throw new Error(`not implemented: changeDigest ${canonical}`);
 }
