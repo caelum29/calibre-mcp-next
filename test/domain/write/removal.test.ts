@@ -136,6 +136,12 @@ describe("describeConfirmationRefused", () => {
     ).toBe(`Books changed since the Preview: 4. Books no longer in the Library: 3, 5. ${next}`);
   });
 
+  it("names only the gone Books when none changed", () => {
+    expect(
+      describeConfirmationRefused({ code: "confirmation_invalid", reason: "books_changed", changed: [], gone: [3] }),
+    ).toBe(`Books no longer in the Library: 3. ${next}`);
+  });
+
   it("names only the changed Books when none is gone", () => {
     expect(
       describeConfirmationRefused({ code: "confirmation_invalid", reason: "books_changed", changed: [4], gone: [] }),

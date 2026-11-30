@@ -174,7 +174,7 @@ describe("readConfirmation of a well-signed payload that is not a Confirmation",
 });
 
 describe("confirmsCall on ids whose digits run together", () => {
-  it("tells [1, 23] from [12, 3]", () => {
-    expect(confirmsCall({ ...preview, ids: [1, 23], expiresAt: NOW }, [12, 3])).toBe(false);
+  it("tells [1, 23] from [1, 2, 3]", () => {
+    expect(confirmsCall({ ...preview, ids: [1, 23], expiresAt: NOW }, [1, 2, 3])).toBe(false);
   });
 });

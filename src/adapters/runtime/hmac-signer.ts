@@ -46,8 +46,8 @@ function storedKey(root: string): Buffer {
   writeFileSync(draft, randomBytes(32).toString("hex"), { mode: 0o600 });
   try {
     linkSync(draft, file);
-  } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
+  } catch {
+    // EEXIST: the key already there wins. Any other failure surfaces as the read below fails.
   } finally {
     unlinkSync(draft);
   }

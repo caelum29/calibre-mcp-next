@@ -275,6 +275,49 @@ describe("removeBooks: a removal Calibre did not confirm", () => {
   });
 });
 
+describe("removeBooks: a read that fails", () => {
+  const timeout: ContentServerError = { code: "timeout", retryable: true, url, attempts: 3 };
+
+  it("fails the Preview with the read's error, naming the Library", async () => {
+    expect(await run(new SummariesFail(shelf()), { ids: [3] })).toEqual(err({ ...timeout, libraryId: "test-library" }));
+  });
+
+  it("fails the Confirmation with the re-read's error, naming the Library, and removes nothing", async () => {
+    const server = shelf();
+    const token = await previewToken(server, { ids: [3] });
+    const failing = new SummariesFail(server);
+    expect(await run(failing, { ids: [3], confirmation: accepted(token) })).toEqual(
+      err({ ...timeout, libraryId: "test-library" }),
+    );
+    expect(server.deletions).toEqual([]);
+  });
+
+  it("fails the Confirmation with library info's error, not as a refused Confirmation", async () => {
+    const server = shelf();
+    const token = await previewToken(server, { ids: [3] });
+    server.failWith(timeout);
+    expect(await run(server, { ids: [3], confirmation: accepted(token) })).toMatchObject({
+      ok: false,
+      error: { code: "timeout" },
+    });
+  });
+});
+
+/** A Calibre whose Book summaries time out while everything else answers. */
+class SummariesFail extends FakeContentServer {
+  constructor(private readonly inner: FakeContentServer) {
+    super();
+  }
+
+  override libraryInfo() {
+    return this.inner.libraryInfo();
+  }
+
+  override bookSummaries() {
+    return Promise.resolve(err<ContentServerError>({ code: "timeout", retryable: true, url, attempts: 3 }));
+  }
+}
+
 /** A Calibre that moves the first Book to its trash and loses the connection before the rest. */
 class HalfDelete extends FakeContentServer {
   constructor(private readonly inner: FakeContentServer) {

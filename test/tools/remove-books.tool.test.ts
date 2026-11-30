@@ -146,6 +146,7 @@ describe("calibre_remove_books in-band", () => {
     const result = await remove(client, { book_ids: [3], confirmation: "eyJ2IjoxfQ.forged" });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[confirmation_invalid\] /);
+    expect(textOf(result)).toContain("not one this server issued");
     expect(server.deletions).toEqual([]);
   });
 
