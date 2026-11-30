@@ -5,6 +5,7 @@ import type { Book } from "../book/book.js";
 import type { DuplicateMatch } from "../book/duplicate-check.js";
 import type { FileProbe } from "../book/file-probe.js";
 import { looksLikeRawFilename } from "../book/filename-guess.js";
+import { isbnToWrite, isValidIsbn10 } from "../book/isbn.js";
 import type { ExtractionError } from "../book-text/extraction-error.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
@@ -66,17 +67,26 @@ export interface AddBooksReport {
 }
 
 /**
+ * The ISBN the fix writes (ADR-0033): an ISBN-10 Calibre took from the embedded metadata as its
+ * ISBN-13, else the probe's ISBN when Calibre stored none. Undefined when the stored one stays.
+ */
+function isbnFix(stored: string | undefined, found: string | undefined): string | undefined {
+  if (stored) return isValidIsbn10(stored) ? isbnToWrite(stored) : undefined;
+  return found === undefined ? undefined : isbnToWrite(found);
+}
+
+/**
  * The Fields to set on a Book Calibre just added, where it stored worse metadata than the probe:
- * a title that is a raw file name, or no ISBN when the probe found one. Empty when nothing is better.
+ * a title that is a raw file name, no ISBN when the probe found one, or an ISBN-10 (ADR-0033).
+ * Empty when nothing is better.
  */
 export function metadataFixes(stored: Book, probe: FileProbe): FieldChanges {
   const fixes: FieldChanges = {};
   const rawTitle = looksLikeRawFilename(stored.title, stored.authors);
   if (rawTitle && probe.title !== stored.title && !looksLikeRawFilename(probe.title)) fixes["title"] = probe.title;
+  const isbn = isbnFix(stored.identifiers["isbn"], probe.isbn);
   // set-fields replaces the whole identifiers map, so the stored schemes go along.
-  if (probe.isbn !== undefined && !stored.identifiers["isbn"]) {
-    fixes["identifiers"] = { ...stored.identifiers, isbn: probe.isbn };
-  }
+  if (isbn !== undefined) fixes["identifiers"] = { ...stored.identifiers, isbn };
   return fixes;
 }
 

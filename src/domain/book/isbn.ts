@@ -53,12 +53,25 @@ export function isValidIsbn(raw: string): boolean {
   return false;
 }
 
-/** The ISBN-10 of a checksum-valid `978` ISBN-13; undefined for anything else (#232). */
+/**
+ * The ISBN-10 of a checksum-valid `978` ISBN-13 (#232): its nine digits after `978` plus a recomputed
+ * mod-11 check character, `X` for 10. Undefined for anything else: a `979` ISBN-13 has no ISBN-10.
+ */
 export function toIsbn10(raw: string): string | undefined {
-  throw new Error(`not implemented: toIsbn10(${raw})`);
+  const s = normalizeIsbn(raw);
+  if (!s.startsWith("978") || !isValidIsbn13(s)) return undefined;
+  const body = s.slice(3, 12);
+  let sum = 0;
+  for (let i = 0; i < 9; i++) sum += (i + 1) * (body.charCodeAt(i) - 48);
+  // Σ i×dᵢ ≡ 0 (mod 11) with weight 10 ≡ -1 makes the check character Σ (i=1..9) mod 11.
+  const check = sum % 11;
+  return `${body}${check === 10 ? "X" : check}`;
 }
 
-/** The form this server writes an `isbn` identifier in (ADR-0033). */
+/**
+ * The form this server writes an `isbn` identifier in (ADR-0033): a checksum-valid ISBN as a bare
+ * ISBN-13, an ISBN-10 converted; anything else exactly as given, since checking it is not ours.
+ */
 export function isbnToWrite(raw: string): string {
-  throw new Error(`not implemented: isbnToWrite(${raw})`);
+  return isValidIsbn(raw) ? toIsbn13(raw) : raw;
 }
