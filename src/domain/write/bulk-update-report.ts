@@ -48,8 +48,8 @@ export interface SearchPreview extends PreviewBase {
   query: string;
   /** How many Books the search found. */
   found: number;
-  /** Changing Books past the ones `books` lists. */
-  more: number;
+  /** Changing Books past the ones `books` lists: the Preview counts them, never lists them (#148's lesson: say what it holds). */
+  unlistedCount: number;
   /** How many Books the change leaves as they are. */
   unchangedCount: number;
 }

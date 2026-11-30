@@ -173,7 +173,7 @@ export function previewOf(
     query: plan.query,
     found: selected.books.length,
     books: changed.slice(0, PREVIEW_BOOKS),
-    more: Math.max(0, changed.length - PREVIEW_BOOKS),
+    unlistedCount: Math.max(0, changed.length - PREVIEW_BOOKS),
     unchangedCount: unchanged.length,
   };
 }

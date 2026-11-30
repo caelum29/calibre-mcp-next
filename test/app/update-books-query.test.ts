@@ -82,7 +82,7 @@ describe("updateBooks over a query: the Preview", () => {
           link: link(id),
           tags: { before: ["Python"], after: ["Python", "to-check"] },
         })),
-        more: 17,
+        unlistedCount: 17,
         unchangedCount: 0,
         confirmation: expect.any(String) as unknown,
         expiresAt: new Date(NOW + CONFIRMATION_TTL_MS).toISOString(),
@@ -95,7 +95,7 @@ describe("updateBooks over a query: the Preview", () => {
     const server = library([book(1), book(2, ["Python", "to-check"]), book(3), book(4, ["To-Check"])]);
     expect(await run(server, toCheck)).toMatchObject({
       ok: true,
-      value: { found: 4, books: [{ id: 1 }, { id: 3 }], more: 0, unchangedCount: 2 },
+      value: { found: 4, books: [{ id: 1 }, { id: 3 }], unlistedCount: 0, unchangedCount: 2 },
     });
   });
 
@@ -109,7 +109,7 @@ describe("updateBooks over a query: the Preview", () => {
     const server = library(range(1, 500).map((id) => book(id)));
     expect(await run(server, toCheck)).toMatchObject({
       ok: true,
-      value: { outcome: "preview", found: 500, more: 480 },
+      value: { outcome: "preview", found: 500, unlistedCount: 480 },
     });
   });
 
@@ -136,7 +136,7 @@ describe("updateBooks over a query: the Preview", () => {
 
   it("reads every page of a search Calibre answers 100 ids at a time", async () => {
     const server = new HundredAPage(library(range(1, 250).map((id) => book(id))));
-    expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 250, more: 230 } });
+    expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 250, unlistedCount: 230 } });
   });
 
   it("asks no Confirmation when the query's Books already are as the change would leave them", async () => {
