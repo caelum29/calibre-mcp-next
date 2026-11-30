@@ -28,8 +28,8 @@ function textOf(result: { content: { type: string; text?: string }[] }): string 
 
 const pageShape = z.object({
   total: z.number(),
-  books: z.array(z.object({ id: z.number() })),
-  nextCursor: z.string(),
+  books: z.array(z.object({ book_id: z.number() })),
+  next_cursor: z.string(),
 });
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
@@ -56,10 +56,10 @@ describe("calibre_find_books", () => {
     const text = textOf(result);
     const structured = pageShape.parse(result.structuredContent);
     expect(text).toMatch(/^Showing 20 of 212 Books matching tags:"python" in Library My_Books/);
-    expect(text.split("\n").at(-1)).toBe(`Next: cursor ${structured.nextCursor}`);
+    expect(text.split("\n").at(-1)).toBe(`Next: cursor ${structured.next_cursor}`);
     expect(structured.total).toBe(212);
     const lineIds = [...text.matchAll(/^- Book (\d+): /gm)].map((m) => Number(m[1]));
-    expect(lineIds).toEqual(structured.books.map((b) => b.id));
+    expect(lineIds).toEqual(structured.books.map((b) => b.book_id));
     expect(lineIds).toHaveLength(20);
     expect(text).toContain(`- Book ${lineIds[0]}: Python 001 — Guido, Raymond Hettinger`);
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
@@ -71,12 +71,12 @@ describe("calibre_find_books", () => {
     expect(result.isError).toBeFalsy();
     expect(textOf(result)).toBe('0 Books matching authors:"Tolkein" in Library My_Books.');
     expect(result.structuredContent).toEqual({
-      libraryId: "My_Books",
+      library_id: "My_Books",
       query: 'authors:"Tolkein"',
       total: 0,
       offset: 0,
       books: [],
-      nextCursor: null,
+      next_cursor: null,
       hint: null,
     });
   });
@@ -90,7 +90,20 @@ describe("calibre_find_books", () => {
     expect(textOf(result)).toBe(
       '212 Books matching tags:"python" in Library My_Books. None listed for limit 0: pass a limit above 0 to list them.',
     );
-    expect(result.structuredContent).toMatchObject({ total: 212, books: [], nextCursor: null });
+    expect(result.structuredContent).toMatchObject({ total: 212, books: [], next_cursor: null });
+  });
+
+  it("pages on with the next_cursor passed back as cursor, in the Library named by library_id", async () => {
+    const client = await connect(pythonShelf());
+    const args = { query: 'tags:"python"', library_id: "My Books", limit: 20 };
+    const first = pageShape.parse(
+      (await client.callTool({ name: "calibre_find_books", arguments: args })).structuredContent,
+    );
+    const next = await client.callTool({
+      name: "calibre_find_books",
+      arguments: { ...args, cursor: first.next_cursor },
+    });
+    expect(next.structuredContent).toMatchObject({ library_id: "My_Books", offset: 20 });
   });
 
   it("refuses a cursor it did not issue with an error that says how to recover", async () => {

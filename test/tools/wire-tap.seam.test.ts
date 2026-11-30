@@ -64,9 +64,11 @@ describe("the wire tap", () => {
     ]);
     const status = await client.callTool({ name: "calibre_status", arguments: {} });
     const serverLog = z
-      .object({ serverLog: z.object({ recentErrors: z.array(z.json()) }) })
+      .object({ server_log: z.object({ recent_errors: z.array(z.json()) }) })
       .parse(status.structuredContent);
-    expect(serverLog.serverLog.recentErrors).toMatchObject([{ tool: "test_bad_out", errorCode: "internal", count: 1 }]);
+    expect(serverLog.server_log.recent_errors).toMatchObject([
+      { tool: "test_bad_out", error_code: "internal", count: 1 },
+    ]);
   });
 
   it("logs a call to an unknown tool once", async () => {

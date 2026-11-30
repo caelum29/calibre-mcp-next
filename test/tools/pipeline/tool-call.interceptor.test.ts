@@ -116,7 +116,7 @@ class NoteResource {
 describe("the tool call line", () => {
   it("closes a calibre_get_book call with one info line: sizes, Library, Book id, the id argument verbatim", async () => {
     const { client, toolCalls, raw } = await connect(shelf());
-    const result = await client.callTool({ name: "calibre_get_book", arguments: { id: 42 } });
+    const result = await client.callTool({ name: "calibre_get_book", arguments: { book_id: 42 } });
     expect(result.isError).toBeFalsy();
     const lines = toolCalls();
     expect(lines).toEqual([
@@ -136,7 +136,7 @@ describe("the tool call line", () => {
           libraryId: "My_Books",
           bookIds: [42],
           rpcId: expect.any(Number),
-          args: { id: 42 },
+          args: { book_id: 42 },
         }),
       },
     ]);
@@ -226,7 +226,7 @@ describe("what the call context gives the line", () => {
     "%j: rpcId, traceId and parentSpanId, and the client name when the era carries it",
     async (mode, client) => {
       const { client: mcp, toolCalls } = await connect(shelf(), [], mode);
-      await mcp.callTool({ name: "calibre_get_book", arguments: { id: 42 }, _meta: { traceparent: TRACEPARENT } });
+      await mcp.callTool({ name: "calibre_get_book", arguments: { book_id: 42 }, _meta: { traceparent: TRACEPARENT } });
       const [line] = toolCalls();
       expect(line).toMatchObject({
         meta: {

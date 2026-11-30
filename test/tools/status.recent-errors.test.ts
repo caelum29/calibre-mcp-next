@@ -58,11 +58,11 @@ interface Status {
 async function status(client: Connected["client"]): Promise<Status> {
   const result = await client.callTool({ name: "calibre_status", arguments: {} });
   const text = result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
-  return { text, serverLog: withServerLog.parse(result.structuredContent ?? {}).serverLog };
+  return { text, serverLog: withServerLog.parse(result.structuredContent ?? {}).server_log };
 }
 
 const TS = LOG_NOW.toISOString();
-const withServerLog = z.object({ serverLog: z.unknown() });
+const withServerLog = z.object({ server_log: z.unknown() });
 
 describe("calibre_status, Recent errors", () => {
   it("groups two unreachable calibre_find_books calls into one group with count 2, in both channels", async () => {
@@ -74,8 +74,15 @@ describe("calibre_status, Recent errors", () => {
     }
     const { text, serverLog } = await status(client);
     expect(serverLog).toMatchObject({
-      recentErrors: [
-        { tool: "calibre_find_books", errorCode: "unreachable", libraryId: null, count: 2, firstAt: TS, lastAt: TS },
+      recent_errors: [
+        {
+          tool: "calibre_find_books",
+          error_code: "unreachable",
+          library_id: null,
+          count: 2,
+          first_at: TS,
+          last_at: TS,
+        },
       ],
     });
     expect(text).toContain(`- calibre_find_books · unreachable · no Library · count 2, first ${TS}, last ${TS}`);
@@ -85,9 +92,9 @@ describe("calibre_status, Recent errors", () => {
     const server = shelf();
     server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
     const client = await connect({ server });
-    await client.callTool({ name: "calibre_find_books", arguments: { library: "My Books" } });
+    await client.callTool({ name: "calibre_find_books", arguments: { library_id: "My Books" } });
     expect((await status(client)).serverLog).toMatchObject({
-      recentErrors: [{ tool: "calibre_find_books", errorCode: "unreachable", libraryId: null, count: 1 }],
+      recent_errors: [{ tool: "calibre_find_books", error_code: "unreachable", library_id: null, count: 1 }],
     });
   });
 
@@ -98,7 +105,9 @@ describe("calibre_status, Recent errors", () => {
       await client.callTool({ name: "calibre_search_full_text", arguments: { query: "dune", library } });
     }
     expect((await status(client)).serverLog).toMatchObject({
-      recentErrors: [{ tool: "calibre_search_full_text", errorCode: "fts_disabled", libraryId: "My_Books", count: 2 }],
+      recent_errors: [
+        { tool: "calibre_search_full_text", error_code: "fts_disabled", library_id: "My_Books", count: 2 },
+      ],
     });
   });
 
@@ -107,18 +116,18 @@ describe("calibre_status, Recent errors", () => {
     texts.failWith({ code: "converter_missing", retryable: false, format: "pdf", converter: "pdftotext" });
     const client = await connect({ server: shelf(), providerOverrides: [{ token: BOOK_TEXT_SOURCE, value: texts }] });
     for (const library of ["My Books", "My_Books"]) {
-      await client.callTool({ name: "calibre_read_book", arguments: { id: 42, library } });
+      await client.callTool({ name: "calibre_read_book", arguments: { book_id: 42, library_id: library } });
     }
     expect((await status(client)).serverLog).toMatchObject({
-      recentErrors: [{ tool: "calibre_read_book", errorCode: "converter_missing", libraryId: "My_Books", count: 2 }],
+      recent_errors: [{ tool: "calibre_read_book", error_code: "converter_missing", library_id: "My_Books", count: 2 }],
     });
   });
 
   it("says No server errors since start, with the pid and uptime, after a normal call", async () => {
     const client = await connect({ server: shelf() });
-    await client.callTool({ name: "calibre_get_book", arguments: { id: 42 } });
+    await client.callTool({ name: "calibre_get_book", arguments: { book_id: 42 } });
     const { text, serverLog } = await status(client);
-    expect(serverLog).toMatchObject({ pid: 4242, uptimeMs: 0, recentErrors: [] });
+    expect(serverLog).toMatchObject({ pid: 4242, uptime_ms: 0, recent_errors: [] });
     expect(text).toContain("No server errors since start.");
     expect(text).toContain("Process 4242, up 0 s.");
   });
@@ -134,7 +143,7 @@ describe("calibre_status, Recent errors", () => {
     });
     const client = await connect({ server });
     await client.callTool({ name: "calibre_find_books", arguments: { query: 'tags:"x' } });
-    expect((await status(client)).serverLog).toMatchObject({ recentErrors: [] });
+    expect((await status(client)).serverLog).toMatchObject({ recent_errors: [] });
   });
 
   it("adds an internal group for a throwing tool", async () => {
@@ -142,7 +151,7 @@ describe("calibre_status, Recent errors", () => {
     await client.callTool({ name: "test_kaboom", arguments: {} });
     const { text, serverLog } = await status(client);
     expect(serverLog).toMatchObject({
-      recentErrors: [{ tool: "test_kaboom", errorCode: "internal", libraryId: null, count: 1 }],
+      recent_errors: [{ tool: "test_kaboom", error_code: "internal", library_id: null, count: 1 }],
     });
     expect(text).toContain(`- test_kaboom · internal · no Library · count 1, first ${TS}, last ${TS}`);
   });
@@ -158,7 +167,10 @@ describe("calibre_status, Recent errors", () => {
     const client = await connect({ logDir, serverWith: (log) => createContentServer(settings, log) });
     const { text, serverLog } = await status(client);
     const logFile = path.join(logDir, "calibre-mcp-2026-11-26.jsonl");
-    expect(serverLog).toMatchObject({ logFile, contentServerRetries: { retries: 1, gaveUps: 0, lastAt: TS } });
+    expect(serverLog).toMatchObject({
+      log_file: logFile,
+      content_server_retries: { retries: 1, gave_ups: 0, last_at: TS },
+    });
     expect(text).toContain(`Log file: ${logFile}.`);
     expect(text).toContain(`Content Server retries: 1, give-ups: 0, last at ${TS}.`);
   });

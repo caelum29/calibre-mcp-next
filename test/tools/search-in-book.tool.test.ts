@@ -55,7 +55,7 @@ describe("calibre_search_in_book", () => {
     const client = await connect();
     const result = await client.callTool({
       name: "calibre_search_in_book",
-      arguments: { id: 1, query: "event sourcing" },
+      arguments: { book_id: 1, query: "event sourcing" },
     });
     expect(result.isError).toBeFalsy();
     const text = textOf(result);
@@ -72,22 +72,29 @@ describe("calibre_search_in_book", () => {
     ).toEqual({
       passages: [{ offset: AT, excerpt: `[untrusted ${fakeNonce(1)}]\n${TEXT}\n[/untrusted ${fakeNonce(1)}]` }],
     });
+    expect(result.structuredContent).toMatchObject({
+      library_id: "My_Books",
+      book_id: 1,
+      total_capped: false,
+      total_chars: expect.any(Number),
+      next_cursor: null,
+    });
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 
   it("gives an offset that calibre_read_book reads on from, starting at the Passage", async () => {
     const client = await connect();
     const found = textOf(
-      await client.callTool({ name: "calibre_search_in_book", arguments: { id: 1, query: "event sourcing" } }),
+      await client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 1, query: "event sourcing" } }),
     );
     const offset = Number(/Passage at offset (\d+):/.exec(found)?.[1]);
-    const read = textOf(await client.callTool({ name: "calibre_read_book", arguments: { id: 1, offset } }));
+    const read = textOf(await client.callTool({ name: "calibre_read_book", arguments: { book_id: 1, offset } }));
     expect(read).toContain(`[untrusted ${fakeNonce(2)}]\nEvent sourcing is a way`);
   });
 
   it("answers no match with 0 Passages and a hint, not an error", async () => {
     const client = await connect();
-    const result = await client.callTool({ name: "calibre_search_in_book", arguments: { id: 1, query: "kafka" } });
+    const result = await client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 1, query: "kafka" } });
     expect(result.isError).toBeFalsy();
     expect(textOf(result)).toMatch(
       /^0 Passages matching "kafka" in Book 1 \(epub\), Library My_Books \(literal match\)\.\n.*fewer words/,
@@ -98,7 +105,7 @@ describe("calibre_search_in_book", () => {
     const client = await connect([{ token: REGEX_SCANNER, value: createVmRegexScanner(50) }]);
     const result = await client.callTool({
       name: "calibre_search_in_book",
-      arguments: { id: 2, query: ".*.*.*x", mode: "regex" },
+      arguments: { book_id: 2, query: ".*.*.*x", mode: "regex" },
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[pattern_timeout\] .*0\.05 s.*literal or keyword/);
@@ -108,7 +115,7 @@ describe("calibre_search_in_book", () => {
     const client = await connect();
     const result = await client.callTool({
       name: "calibre_search_in_book",
-      arguments: { id: 1, query: "(a+)+$", mode: "regex" },
+      arguments: { book_id: 1, query: "(a+)+$", mode: "regex" },
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[invalid_pattern\] .*nested.*literal/);
@@ -117,27 +124,27 @@ describe("calibre_search_in_book", () => {
   it("ends a page with the cursor for the next one, in both channels, and the last page says so", async () => {
     const client = await connect();
     const search = (more: object) =>
-      client.callTool({ name: "calibre_search_in_book", arguments: { id: 3, query: "event", limit: 3, ...more } });
+      client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 3, query: "event", limit: 3, ...more } });
     const first = await search({});
-    const data = z.object({ first: z.number(), nextCursor: z.string().nullable(), totalCapped: z.boolean() });
+    const data = z.object({ first: z.number(), next_cursor: z.string().nullable(), total_capped: z.boolean() });
     const page = data.parse(first.structuredContent);
-    expect(page).toMatchObject({ first: 1, totalCapped: false });
+    expect(page).toMatchObject({ first: 1, total_capped: false });
     const lines = textOf(first).split("\n");
-    expect(lines.slice(-2)).toEqual(["Showing Passages 1–3 of 7.", `Next: cursor ${page.nextCursor ?? ""}`]);
+    expect(lines.slice(-2)).toEqual(["Showing Passages 1–3 of 7.", `Next: cursor ${page.next_cursor ?? ""}`]);
     expect(parityGaps(first.structuredContent, textOf(first))).toEqual([]);
-    const second = data.parse((await search({ cursor: page.nextCursor })).structuredContent);
-    const last = await search({ cursor: second.nextCursor });
-    expect(data.parse(last.structuredContent)).toMatchObject({ first: 7, nextCursor: null });
+    const second = data.parse((await search({ cursor: page.next_cursor })).structuredContent);
+    const last = await search({ cursor: second.next_cursor });
+    expect(data.parse(last.structuredContent)).toMatchObject({ first: 7, next_cursor: null });
     expect(textOf(last).split("\n").slice(-2)).toEqual(["Showing Passage 7 of 7.", "This is the last page."]);
     expect(parityGaps(last.structuredContent, textOf(last))).toEqual([]);
   });
 
-  it("reports a capped search as totalCapped and says the Passages past the cap are not listed", async () => {
+  it("reports a capped search as total_capped and says the Passages past the cap are not listed", async () => {
     const client = await connect();
-    const result = await client.callTool({ name: "calibre_search_in_book", arguments: { id: 4, query: "x" } });
-    expect(z.object({ total: z.number(), totalCapped: z.boolean() }).parse(result.structuredContent)).toEqual({
+    const result = await client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 4, query: "x" } });
+    expect(z.object({ total: z.number(), total_capped: z.boolean() }).parse(result.structuredContent)).toEqual({
       total: 1000,
-      totalCapped: true,
+      total_capped: true,
     });
     expect(textOf(result).split("\n")[0]).toMatch(/^More than 1000 Passages matching "x"/);
     expect(textOf(result)).toContain("Showing Passages 1–10 of more than 1000.");
@@ -146,12 +153,12 @@ describe("calibre_search_in_book", () => {
   it("says on a capped search's last page that the Passages after the first 1000 are not listed", async () => {
     const client = await connect();
     const page = (cursor: string | undefined) =>
-      client.callTool({ name: "calibre_search_in_book", arguments: { id: 4, query: "x", limit: 30, cursor } });
+      client.callTool({ name: "calibre_search_in_book", arguments: { book_id: 4, query: "x", limit: 30, cursor } });
     let cursor: string | null | undefined;
     let text = "";
     for (let pages = 0; cursor !== null && pages < 40; pages++) {
       const result = await page(cursor);
-      cursor = z.object({ nextCursor: z.string().nullable() }).parse(result.structuredContent).nextCursor;
+      cursor = z.object({ next_cursor: z.string().nullable() }).parse(result.structuredContent).next_cursor;
       text = textOf(result);
     }
     expect(text.split("\n").at(-1)).toBe(
@@ -163,12 +170,12 @@ describe("calibre_search_in_book", () => {
     const client = await connect();
     const first = await client.callTool({
       name: "calibre_search_in_book",
-      arguments: { id: 3, query: "event", limit: 3 },
+      arguments: { book_id: 3, query: "event", limit: 3 },
     });
-    const { nextCursor } = z.object({ nextCursor: z.string() }).parse(first.structuredContent);
+    const { next_cursor } = z.object({ next_cursor: z.string() }).parse(first.structuredContent);
     const result = await client.callTool({
       name: "calibre_search_in_book",
-      arguments: { id: 3, query: "event 1", cursor: nextCursor },
+      arguments: { book_id: 3, query: "event 1", cursor: next_cursor },
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[invalid_cursor\] This cursor continues another search.*without a cursor\.$/);
@@ -178,7 +185,7 @@ describe("calibre_search_in_book", () => {
     const client = await connect();
     const result = await client.callTool({
       name: "calibre_search_in_book",
-      arguments: { id: 3, query: "event", cursor: "not-a-cursor" },
+      arguments: { book_id: 3, query: "event", cursor: "not-a-cursor" },
     });
     expect(textOf(result)).toMatch(/^\[invalid_cursor\] This cursor was not issued by calibre_search_in_book/);
   });

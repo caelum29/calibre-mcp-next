@@ -59,7 +59,7 @@ describe.each([
     const client = await connect(mode);
     const result = await client.callTool({ name: "calibre_status", arguments: {} });
     expect(result.isError).toBeFalsy();
-    expect(result.structuredContent).toMatchObject({ protocolEra: era });
+    expect(result.structuredContent).toMatchObject({ protocol_era: era });
   });
 });
 
