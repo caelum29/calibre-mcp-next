@@ -1,0 +1,86 @@
+src/tools/search-full-text.tool.ts
+  s_ed1d3bb2eb206e::t_184ccd4313f623 12,29,39,44,54,57-75,108-109,116
+  s_ed1d3bb2eb206e::t_999d51bafbefd3 9
+src/tools/read-book.tool.ts
+  s_ed1d3bb2eb206e::t_5cf2e59eca2109 9-14,17,28-29,40,44,50-51,55,57,60-75,111-112,114-115,123
+src/tools/status.tool.ts
+  s_ed1d3bb2eb206e::t_999d51bafbefd3 25-27
+  s_ed1d3bb2eb206e::t_2f48da95c210b8 30-31
+  s_ed1d3bb2eb206e::t_5484adf9b05f12 8-9,17-18,23,32,34-36,39-103,129
+src/domain/book/found-books.ts
+  s_ed1d3bb2eb206e::t_004e6b212d9459 44
+  s_ed1d3bb2eb206e::t_6c042698f5781d 2
+src/domain/book/book-details.ts
+  s_ed1d3bb2eb206e::t_6c042698f5781d 2
+  s_ed1d3bb2eb206e::t_004e6b212d9459 122
+src/domain/library/library-choice.ts
+  s_ed1d3bb2eb206e::t_004e6b212d9459 78
+src/tools/search-in-book.tool.ts
+  s_ed1d3bb2eb206e::t_184ccd4313f623 14,19,27,38,49,53-54,59-60,68,72-91,128-129,131-132,140
+src/tools/update-book.tool.ts
+  s_ed1d3bb2eb206e::t_999d51bafbefd3 94-96,98,103
+  s_ed1d3bb2eb206e::t_57a95071475390 9-14,22-23,68-69,72,77-93,97,99-102,104-107,122,130-131,137
+src/tools/get-book-outline.tool.ts
+  s_ed1d3bb2eb206e::t_999d51bafbefd3 9
+  s_ed1d3bb2eb206e::t_4dcadacbedc76e 13,24-25,33,39-40,43-44,50-51,53,58-84,109-110,112-113,118,122
+  s_ed1d3bb2eb206e::t_2f48da95c210b8 45
+src/domain/passages/book-passages.ts
+  s_ed1d3bb2eb206e::t_6c042698f5781d 3
+  s_ed1d3bb2eb206e::t_004e6b212d9459 76
+src/tools/find-books.tool.ts
+  s_ed1d3bb2eb206e::t_88823680200d07 83
+  s_ed1d3bb2eb206e::t_999d51bafbefd3 96-101
+  s_ed1d3bb2eb206e::t_996f4b3ae7b3a7 8,25,35,39,43-44,48-62,95,107
+src/domain/outline/book-outline.ts
+  s_ed1d3bb2eb206e::t_6c042698f5781d 13,139
+  s_ed1d3bb2eb206e::t_004e6b212d9459 112
+test/domain/write/book-update.test.ts
+  s_ed1d3bb2eb206e::t_5ebeda1e3622c0 111
+test/app-module.test.ts
+  s_ed1d3bb2eb206e::t_ca96327fb89a40 55
+src/domain/write/book-update.ts
+  s_ed1d3bb2eb206e::t_6c042698f5781d 57,64
+  s_ed1d3bb2eb206e::t_3b5159a4d7826b 30-31,42,75,89-102,111,115
+src/domain/full-text/full-text-hits.ts
+  s_ed1d3bb2eb206e::t_6c042698f5781d 3-4
+test/domain/outline/book-outline-limits.test.ts
+  s_ed1d3bb2eb206e::t_247b8b001619c4 44
+src/domain/reading/book-window.ts
+  s_ed1d3bb2eb206e::t_6c042698f5781d 4
+  s_ed1d3bb2eb206e::t_004e6b212d9459 55
+src/tools/get-book.tool.ts
+  s_ed1d3bb2eb206e::t_88823680200d07 8,16,18-19,28,32,44-45,49-53,70-72,85,87-88,95,98,103
+  s_ed1d3bb2eb206e::t_1a9607e7002492 54-69
+test/app/update-book.test.ts
+  s_ed1d3bb2eb206e::t_5ebeda1e3622c0 98,183
+test/domain/diagnosis/shared-error.test.ts
+  s_ed1d3bb2eb206e::t_247b8b001619c4 34
+test/domain/library/library-choice.test.ts
+  s_ed1d3bb2eb206e::t_247b8b001619c4 34,49
+src/domain/library/library-listing.ts
+  s_ed1d3bb2eb206e::t_6c042698f5781d 4
+src/tools/AGENTS.md
+  s_ed1d3bb2eb206e::t_21253275fbcfdc 19-21
+src/tools/list-libraries.tool.ts
+  s_ed1d3bb2eb206e::t_5cf2e59eca2109 9,16,18-19,22,25-37,60
+test/catalog/catalog-lint.ts
+  s_ed1d3bb2eb206e::t_c59e6fdcbdcd29 13,27-29,31-42,167-173,192-195,197-201,205,209,211-248,266-268,275
+  s_ed1d3bb2eb206e::t_e6fc9239c80ff8 5,174-175,178,182-191,196,202-204,206,210
+  s_ed1d3bb2eb206e::t_ec8b651987bfb9 176-177,179-181,207-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0e76cd3b1760863821d0787539b06e741b6ac32",
+  "prompts": {},
+  "sessions": {
+    "s_ed1d3bb2eb206e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "653855bd-3518-4255-887c-8a825c771c23",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
