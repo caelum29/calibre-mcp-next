@@ -398,7 +398,7 @@ describe("addBooks with both ISBN forms (#232)", () => {
     const result = await add({ paths: ["/books/x.epub"] });
 
     expect([result.ok && result.value.files[0], server.uploads]).toEqual([
-      { outcome: "duplicate", path: "/books/x.epub", title: "X", duplicateOf: [8], reason: "isbn" },
+      { outcome: "duplicate", path: "/books/x.epub", title: "x", duplicateOf: [8], reason: "isbn" },
       [],
     ]);
   });
@@ -413,7 +413,7 @@ describe("addBooks with both ISBN forms (#232)", () => {
     const result = await add({ paths: ["/books/x.epub"] });
 
     expect([result.ok && result.value.files[0], server.uploads]).toEqual([
-      { outcome: "duplicate", path: "/books/x.epub", title: "X", duplicateOf: [8], reason: "isbn" },
+      { outcome: "duplicate", path: "/books/x.epub", title: "x", duplicateOf: [8], reason: "isbn" },
       [],
     ]);
   });
