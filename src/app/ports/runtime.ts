@@ -18,6 +18,8 @@ export const RUNTIME_INFO = Symbol("RuntimeInfo");
 export interface Settings extends ContentServerSettings {
   /** The Write gate (ADR-0009): write tools exist only when this is on. */
   writeEnabled: boolean;
+  /** Absolute folders calibre_add_books may read files from (CALIBRE_MCP_ADD_ROOTS, #33). */
+  addRoots: string[];
 }
 
 /** DI token for {@link Settings}. */

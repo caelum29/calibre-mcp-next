@@ -9,6 +9,9 @@ import { AppModule } from "../src/app.module.js";
 import { CONTENT_SERVER_WRITES, type ContentServerWrites } from "../src/app/ports/content-server.js";
 import { SERVER_LOG } from "../src/app/ports/log.js";
 import { UPDATE_BOOK, type UpdateBook } from "../src/app/update-book.js";
+import { ADD_BOOKS, type AddBooks } from "../src/app/add-books.js";
+import { METADATA_READER } from "../src/app/ports/converters.js";
+import { LOCAL_FILES, type LocalFiles } from "../src/app/ports/local-files.js";
 import { WriteModule } from "../src/write.module.js";
 import { connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
 
@@ -102,6 +105,34 @@ describe("Write gate (ADR-0009)", () => {
     expect(() => moduleRef.get(WriteModule)).toThrow();
     expect(() => moduleRef.get<ContentServerWrites>(CONTENT_SERVER_WRITES)).toThrow();
     expect(() => moduleRef.get<UpdateBook>(UPDATE_BOOK)).toThrow();
+    await moduleRef.close();
+  });
+
+  it("leaves calibre_add_books, the add roots and the metadata reader out with the gate off (#33)", async () => {
+    const moduleRef = await graph(false);
+    expect(
+      [
+        () => moduleRef.get<AddBooks>(ADD_BOOKS),
+        () => moduleRef.get<LocalFiles>(LOCAL_FILES),
+        () => moduleRef.get<object>(METADATA_READER),
+      ].filter((get) => {
+        try {
+          get();
+          return true;
+        } catch {
+          return false;
+        }
+      }),
+    ).toEqual([]);
+    await moduleRef.close();
+  });
+
+  it("binds calibre_add_books over the add roots with the gate on (#33)", async () => {
+    const moduleRef = await graph(true);
+    expect([typeof moduleRef.get<AddBooks>(ADD_BOOKS), typeof moduleRef.get<LocalFiles>(LOCAL_FILES).open]).toEqual([
+      "function",
+      "function",
+    ]);
     await moduleRef.close();
   });
 

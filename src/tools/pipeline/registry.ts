@@ -11,6 +11,7 @@ import { SearchInBookTool } from "../search-in-book.tool.js";
 import { SearchFullTextTool } from "../search-full-text.tool.js";
 import { StatusTool } from "../status.tool.js";
 import { UpdateBookTool } from "../update-book.tool.js";
+import { AddBooksTool } from "../add-books.tool.js";
 
 export const toolProviders = [
   StatusTool,
@@ -24,4 +25,4 @@ export const toolProviders = [
 ] as const;
 
 /** The Write tools, listed after the Read tools and only with the Write gate on. */
-export const writeToolProviders = [UpdateBookTool] as const;
+export const writeToolProviders = [AddBooksTool, UpdateBookTool] as const;

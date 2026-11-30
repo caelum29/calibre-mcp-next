@@ -193,8 +193,21 @@ A write sent to the Content Server whose outcome this server does not know, beca
 back or the answer was a server error, and one read afterwards did not show the Library holding what
 the write asked for ([ADR-0027](docs/adr/0027-an-unconfirmed-write-is-checked-by-one-read.md)). It is
 reported as neither a **Committed write** nor a failure, and the model checks the Library before it
-tries again.
+tries again. An added file is checked by no read: a search cannot tell its new Book from a copy added
+earlier, so an add with no answer is always reported as an Unconfirmed write for that file (#33).
 _Avoid_: failed write (when no answer came)
+
+**Add root**:
+A folder `calibre_add_books` may read files from (`CALIBRE_MCP_ADD_ROOTS`). A path counts as inside one
+only by its real location, links resolved, and a path outside every Add root is refused before any of
+the file is read.
+_Avoid_: import root, whitelist
+
+**Duplicate** _(of a file being added)_:
+A Book of the Library, or one an earlier file of the same call added, with the file's ISBN or the same
+work: the same title and authors after the matcher of `find_duplicates` folds case, accents,
+punctuation and a filename slug, with no conflicting edition. A Duplicate is not uploaded unless the call
+allows it. Calibre's own check, the same title and authors, runs after this server's.
 
 ### Serving
 

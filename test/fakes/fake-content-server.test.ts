@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { ok } from "../../src/domain/kernel/result.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
-import { describeContentServerWritesContract } from "../contracts/content-server-writes.contract.js";
+import {
+  describeContentServerWritesContract,
+  REFUSAL_REASON,
+  type WritesTarget,
+} from "../contracts/content-server-writes.contract.js";
 import { aBook, aLibrary } from "./builders.js";
 import { FakeContentServer } from "./fake-content-server.js";
 
@@ -68,6 +72,7 @@ const DARCY_SNIPPET =
 function testLibraryFake(): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
+    uploads: { "write-probe.epub": { title: "Write Probe", authors: ["Probe Author"] } },
     info: { libraries: [library], defaultLibraryId: library.id },
     ftsLibraryIds: [library.id],
     bookCounts: { [library.id]: 12 },
@@ -166,4 +171,18 @@ describe("FakeContentServer search", () => {
   );
 });
 
-describeContentServerWritesContract("FakeContentServer", () => Promise.resolve(testLibraryFake()));
+/** The fake as a contract target: it enters each failure state through failNext. */
+function fakeTarget(): WritesTarget {
+  const fake = testLibraryFake();
+  const url = "http://localhost:8080";
+  return {
+    writes: fake,
+    refuseNext: (method) =>
+      fake.failNext(method, { code: "write_access_denied", retryable: false, url, reason: REFUSAL_REASON }),
+    dropNext: (method) =>
+      fake.failNext(method, { code: "write_unconfirmed", retryable: false, url }, { afterApplying: true }),
+    sent: (method) => (method === "addBook" ? fake.uploads.length : fake.writes.length),
+  };
+}
+
+describeContentServerWritesContract("FakeContentServer", () => Promise.resolve(fakeTarget()));

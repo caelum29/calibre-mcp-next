@@ -30,6 +30,7 @@ export const fakeSettings: Settings = {
   maxRetries: 0,
   retryBaseDelayMs: 1,
   totalDeadlineMs: 5000,
+  addRoots: [],
 };
 
 /** Ports a test replaces; anything not given is a fake, never the real adapter (no network in tests). */

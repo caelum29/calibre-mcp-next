@@ -33,9 +33,9 @@ export const CoercedInt = (): z.ZodType<number> => z.preprocess(fromNumericStrin
 /** Number that may arrive as a numeric string (`"4.5"` → 4.5), converted as {@link CoercedInt} is. */
 export const CoercedNumber = (): z.ZodType<number> => z.preprocess(fromNumericString, z.number());
 
-/** Array that may arrive as a JSON string (`'["a","b"]'` → `["a", "b"]`). */
-export function jsonArray<T extends z.ZodType>(item: T) {
-  return fromJsonString(z.array(item));
+/** Array that may arrive as a JSON string (`'["a","b"]'` → `["a", "b"]`), within `size` when given. */
+export function jsonArray<T extends z.ZodType>(item: T, size?: { min: number; max: number }) {
+  return fromJsonString(size ? z.array(item).min(size.min).max(size.max) : z.array(item));
 }
 
 /** Open-keyed object that may arrive as a JSON string (`'{"a":"b"}'` → `{ a: "b" }`). */

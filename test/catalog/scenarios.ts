@@ -2,6 +2,8 @@
 // read-only, the property over every tool). A new tool adds its scenarios here: the checks fail for
 // a listed tool that has none.
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
+import { METADATA_READER, TEXT_EXTRACTOR } from "../../src/app/ports/converters.js";
+import { LOCAL_FILES } from "../../src/app/ports/local-files.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
@@ -10,6 +12,9 @@ import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeLocalFiles } from "../fakes/fake-local-files.js";
+import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
+import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { fakeSettings } from "../helpers.js";
 
 export interface Scenario {
@@ -89,6 +94,27 @@ const oneBookShelf = () =>
     books: { [myBooks.id]: [detailedBook] },
     matches: { [myBooks.id]: { [`uuid:"=${detailedBook.uuid}"`]: [42] } },
   });
+
+/** My_Books holds Book 42; a search by its title words finds it (calibre_add_books, #33). */
+const addShelf = () =>
+  new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: [aBook({ id: 42, title: "Fluent Python", authors: ["Luciano Ramalho"] })] },
+    matches: { [myBooks.id]: { 'title:"Fluent Python"': [42] } },
+  });
+
+/** Files under the add root /books, read by fake converters: one duplicate of Book 42, one new. */
+const addFiles = () => [
+  {
+    token: LOCAL_FILES,
+    value: new FakeLocalFiles({
+      roots: ["/books"],
+      files: { "/books/fluent-python.epub": "Fluent Python", "/books/learning-go.pdf": "ISBN 978-0-306-40615-7" },
+    }),
+  },
+  { token: TEXT_EXTRACTOR, value: new FakeTextExtractor() },
+  { token: METADATA_READER, value: new FakeMetadataReader() },
+];
 
 /** My_Books has full-text search on and two Books whose text matches darcy; Work has it off. */
 const darcyShelf = () =>
@@ -482,6 +508,36 @@ export const SCENARIOS: Scenario[] = [
     server: oneBookShelf,
     ports: lockedText,
     logged: BOOK_42,
+  },
+  {
+    title: "a duplicate, a new file fixed after upload, and a path outside the add roots",
+    tool: "calibre_add_books",
+    settings: WRITES_ON,
+    args: {
+      paths: ["/books/fluent-python.epub", "/books/learning-go.pdf", "/etc/passwd"],
+      library_id: "My_Books",
+    },
+    server: addShelf,
+    ports: addFiles,
+    logged: { ...MY, bookIds: [43] },
+  },
+  {
+    title: "a duplicate added anyway",
+    tool: "calibre_add_books",
+    settings: WRITES_ON,
+    args: { paths: ["/books/fluent-python.epub"], library_id: "My_Books", allow_duplicate: true },
+    server: addShelf,
+    ports: addFiles,
+    logged: { ...MY, bookIds: [43] },
+  },
+  {
+    title: "no Library named while two are served",
+    tool: "calibre_add_books",
+    settings: WRITES_ON,
+    args: { paths: ["/books/learning-go.pdf"] },
+    server: addShelf,
+    ports: addFiles,
+    logged: {},
   },
   {
     title: "tags, identifiers and a custom column",
