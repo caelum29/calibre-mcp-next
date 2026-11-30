@@ -2,7 +2,7 @@
 // Ukrainian (#263). RC sessions reported in English although every brief asked for Ukrainian, and
 // Artem had to ask what each term meant. Exit 2 blocks the call and shows the agent the rule.
 import { readFileSync } from "node:fs";
-import { MIN_UKRAINIAN_SHARE, reportLanguage } from "../../scripts/lib/report-language.mjs";
+import { reportLanguage } from "../../scripts/lib/report-language.mjs";
 
 const SEND_MESSAGE = "mcp__claude-code-remote__send_message";
 const RULE =
@@ -32,13 +32,8 @@ function isReport(input) {
 
 const input = readInput();
 if (isReport(input)) {
-  const verdict = reportLanguage(input.tool_input.message);
-  if (!verdict.ok) {
-    const percent = Math.round(verdict.share * 100);
-    const needed = MIN_UKRAINIAN_SHARE * 100;
-    process.stderr.write(
-      `Blocked by .claude/hooks/report-language.mjs (${percent}% of the plain words are Ukrainian, ${needed}% needed): ${RULE}\n`,
-    );
+  if (!reportLanguage(input.tool_input.message).ok) {
+    process.stderr.write(`${RULE}\n`);
     process.exit(2);
   }
 }

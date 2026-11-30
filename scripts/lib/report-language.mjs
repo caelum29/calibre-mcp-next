@@ -3,8 +3,7 @@
 
 // Fewer plain words than this is an ack, not a report: there is nothing to explain in it.
 const MIN_PLAIN_WORDS = 6;
-/** The share of plain words with a Cyrillic letter a report needs. */
-export const MIN_UKRAINIAN_SHARE = 0.5;
+const MIN_UKRAINIAN_SHARE = 0.5;
 
 // A fence opens at a line start (maybe indented, as in a list) and runs to its closing line or to the end.
 const FENCED_CODE = /^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[^\n]*$|(?![\s\S]))/gm;

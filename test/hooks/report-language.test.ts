@@ -62,9 +62,10 @@ describe("report-language hook", () => {
     ]);
   });
 
-  it("names the share of Ukrainian plain words it found", () => {
+  // Artem chose the rule alone over a prefix with the share (PR #268, Deviation 3)
+  it("writes the rule alone on stderr", () => {
     const result = send({ message: "Готово, the branch is pushed and the checks are green" });
-    expect(result.stderr).toContain("(10% of the plain words are Ukrainian, 50% needed)");
+    expect(result.stderr).toBe(`${RULE}\n`);
   });
 
   it("passes JSON that is not a tool call", () => {
