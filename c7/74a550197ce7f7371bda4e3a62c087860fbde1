@@ -1,0 +1,34 @@
+.claude/hooks/session-start.mjs
+  s_3fca4d2a59b97f::t_40fe9d0529bfe7 3-4,9,15-23
+.claude/hooks/guard-git.mjs
+  s_3fca4d2a59b97f::t_655087de76f4a1 4-5,10,108-109,118-122
+  s_3fca4d2a59b97f::t_6080c6bf11c257 123-124
+.claude/hooks/lib/session-lock.mjs
+  s_3fca4d2a59b97f::t_892f367986a921 1-30,32-55,68,71,76-77
+  s_3fca4d2a59b97f::t_c178e3d8aa5d62 31,56-67,69-70,72-75
+scripts/lib/worktree-lock.mjs
+  s_3fca4d2a59b97f::t_0766da9725fa56 2-26,30-34
+.claude/hooks/check-on-stop.mjs
+  s_3fca4d2a59b97f::t_40fe9d0529bfe7 3-4,8,21-27
+  s_3fca4d2a59b97f::t_2b70a4d7ffeb6b 28
+.claude/hooks/lib/pr-state.mjs
+  s_3fca4d2a59b97f::t_655087de76f4a1 1-85
+.claude/hooks/lib/pr-target.mjs
+  s_3fca4d2a59b97f::t_655087de76f4a1 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c774a550197ce7f7371bda4e3a62c087860fbde1",
+  "prompts": {},
+  "sessions": {
+    "s_3fca4d2a59b97f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74deb1fa-1d5c-4d69-b43f-78f5e4106a96",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
