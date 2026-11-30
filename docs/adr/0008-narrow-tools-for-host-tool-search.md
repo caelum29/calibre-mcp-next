@@ -38,6 +38,29 @@ the Old server happen once, at 1.0 ([ADR-0006](0006-next-becomes-calibre-mcp-1-0
 the changelog carries an old-to-new table. After 1.0 a rename is a breaking change and needs a major
 version.
 
+## Wire names
+
+Added 2026-11-30 with Artem (retro 11, finding 3), after `calibre_update_book` (#220) shipped `id`
+because every Read Book tool already did. Applied to the existing tools by
+[#226](https://github.com/caelum29/calibre-mcp-next/issues/226).
+
+- **Every name a client sees is snake_case**: input parameters, and every property of
+  `outputSchema` and `structuredContent` at any depth (`book_id`, `max_chars`, `next_cursor`,
+  `total_chars`). It matches the `calibre_` tool names and the MCP servers models meet most.
+- **One canonical name per concept.** A parameter naming a Book is `book_id` (`book_ids` for
+  several), a Library is `library_id`. `library_id` accepts a Library ID or a display name
+  ([ADR-0026](0026-writes-name-their-library-when-more-than-one-is-served.md)). A result uses
+  the same names at any depth (`books[].book_id`, `libraries[].library_id`), so the model passes
+  on the name it received; a bare `id` appears nowhere on the wire.
+- **Data keeps its spelling.** Identifier types (`isbn`), custom-column keys and Calibre field
+  names given as values are data, not names.
+- **Code inside is camelCase.** Domain, app and adapter types never carry a wire name; each tool
+  maps its parameters to the use-case input and builds `structuredContent` from the use-case result,
+  in `src/tools/`. The Server log ([ADR-0020](0020-server-log-written-for-agents.md)) is not the
+  wire.
+- The server is unreleased, so the rename needs no aliases. Catalog lint checks the casing and the
+  canonical names.
+
 ## Descriptions and parameters
 
 - **The first sentence says what the tool does in the words a user would type** ("Find books in the
@@ -75,9 +98,10 @@ stable; until then the Untrusted fence protects Book text ([ADR-0001](0001-port-
 
 ## Checks that replace the cap
 
-1. **Catalog lint in CI on every PR.** It checks description and `outputSchema` limits, a description on
-   every parameter, all annotations present, "use X instead" naming a real tool, and the total catalog
-   size. Built with the first real tool of the Read slice.
+1. **Catalog lint in CI on every PR.** It checks description and `outputSchema` limits, a description
+   on every parameter, snake_case wire names and the canonical parameter names, all annotations
+   present, "use X instead" naming a real tool, and the total catalog size. Built with the first real
+   tool of the Read slice.
 2. **An LLM tool-selection eval** of realistic requests in Ukrainian, English and Russian, each with the
    expected tool or chain (G14). It runs when a PR changes tool names, descriptions or schemas, and on
    demand, in two modes: all tools loaded, and deferred behind tool search, since that is how Claude

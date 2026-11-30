@@ -31,6 +31,7 @@ Add a new top-level module to the test's `LAYER_OF` table on purpose, never to d
 Read `GLOSSARY.md` and the ADRs for the area before changing it (index with one line per ADR:
 [docs/adr/README.md](docs/adr/README.md)); name terms as the glossary does. The port plan is [ADR-0001](docs/adr/0001-port-by-vertical-slices.md): three Slices (Read,
 Write, Semantic search), use-cases before tools. A change that contradicts an ADR says so in its PR.
+Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 ## Invariants
 
