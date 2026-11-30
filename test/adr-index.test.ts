@@ -56,6 +56,46 @@ describe("adrEntry", () => {
   });
 });
 
+// An agent can write an ADR as `accepted` that Artem never saw (ADR-0034, retro 12, #247). From this
+// number on, an accepted ADR names who decided it; older ADRs were written before the rule.
+const FIRST_ADR_NAMING_ITS_DECISION = 36;
+const DECIDED = /decided with artem|asked for in \[?#\d+/i;
+
+/** Why an accepted ADR from FIRST_ADR_NAMING_ITS_DECISION on does not count as decided, or undefined. */
+function undecidedProblem(file: string, markdown: string): string | undefined {
+  const number = Number(file.slice(0, 4));
+  if (number < FIRST_ADR_NAMING_ITS_DECISION || adrEntry(file, markdown).status !== "accepted") return undefined;
+  if (DECIDED.test(markdown)) return undefined;
+  return `docs/adr/${file} is accepted but names no decision: an ADR an agent writes on its own stays \`status: proposed\`, in the README row too, until Artem accepts it. Then add the line "Decided with Artem on <date>, …" (or "Asked for in #N") and set \`status: accepted\``;
+}
+
+const adr = (status: string, body: string) => `---\nstatus: ${status}\ndate: 2026-12-01\n---\n\n# A rule\n\n${body}\n`;
+
+describe("undecidedProblem", () => {
+  it("fails an accepted ADR numbered 0036 or higher that names no decision", () => {
+    expect(undecidedProblem("0036-a-rule.md", adr("accepted", "Decided in #34."))).toMatch(
+      /^docs\/adr\/0036-a-rule\.md is accepted but names no decision: .*status: proposed/,
+    );
+  });
+
+  it.each([
+    "Decided with Artem on 2026-12-01, in the triage of #247.",
+    "decided WITH artem in #250",
+    "Asked for in #247.",
+    "Asked for in [#247](https://github.com/caelum29/calibre-mcp-next/issues/247).",
+  ])("passes an accepted ADR that says %j", (line) => {
+    expect(undecidedProblem("0040-a-rule.md", adr("accepted", line))).toBeUndefined();
+  });
+
+  it("passes a proposed ADR with no decision line", () => {
+    expect(undecidedProblem("0036-a-rule.md", adr("proposed", "Decided in #34."))).toBeUndefined();
+  });
+
+  it.each(["0035-a-rule.md", "0001-a-rule.md"])("passes %s, written before the rule", (file) => {
+    expect(undecidedProblem(file, adr("accepted", "Decided in #34."))).toBeUndefined();
+  });
+});
+
 describe("docs/adr/README.md", () => {
   const DIR = join(import.meta.dirname, "..", "docs", "adr");
 
@@ -69,5 +109,12 @@ describe("docs/adr/README.md", () => {
       index,
       "docs/adr/README.md: give every ADR one row `| [NNNN](file.md) | <its # heading> | <its status> |`, in number order",
     ).toEqual(adrs);
+  });
+
+  it("has every accepted ADR from 0036 on name who decided it", () => {
+    const problems = readdirSync(DIR)
+      .filter((file) => /^\d{4}-.+\.md$/.test(file))
+      .flatMap((file) => undecidedProblem(file, readFileSync(join(DIR, file), "utf8")) ?? []);
+    expect(problems).toEqual([]);
   });
 });

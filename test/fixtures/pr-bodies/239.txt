@@ -1,0 +1,99 @@
+<!-- claude-projects-attribution: {"github_login":"caelum29"} -->
+_Requested by **Artem** · [project thread](https://claude.ai/code/project/chan_01EEe2xPB8WrxFJe9hKaVPih?thread=cmsg_01EEe2xPB8WrxFJe9hKaVPih77qGkHtGGgSh4HdfVf7wnC)_
+
+## Summary
+
+Closes #34. `calibre_remove_books` moves Books to Calibre's trash only on the human's **Confirmation** of the **Preview** (ADR-0003). This PR also builds the shared machinery that `calibre_update_books` (#35) reuses: the signed Confirmation, the `Signer` port and its HMAC adapter, and the Confirmation path.
+
+```text
+calibre_remove_books(book_ids, library_id?, confirmation?)
+  path = confirmationPath(client capabilities)            # status reports it
+  ├─ elicitation (client declares form elicitation)
+  │    1st call  → removeBooks(preview) → input_required { form: Preview, requestState: Confirmation }
+  │    retry     → removeBooks(answer from requestState + inputResponses)
+  │                 yes → re-read, refuse if a Book changed, delete-books once → "Removed 2 Books (in Calibre's trash)"
+  │                 no  → declined, nothing removed
+  └─ in_band (no form elicitation, or a legacy connection = capabilities unknown)
+       1st call  → Preview + confirmation token (shown to the user)
+       2nd call with confirmation → same removal as above
+```
+
+```text
+src/
+├── domain/write/confirmation.ts       # Confirmation token: issue, read (signature, shape, purpose, expiry), bind to Preview
+├── domain/write/removal.ts            # Preview / removal / decline reports and their text
+├── domain/diagnosis/client-capabilities.ts  # declared capabilities → confirmation path
+├── app/remove-books.ts                # use-case: Preview, or apply an accepted Confirmation; ADR-0027 re-read
+├── app/ports/runtime.ts               # + Signer, Clock ports
+├── adapters/runtime/hmac-signer.ts    # HMAC-SHA256; CALIBRE_MCP_SECRET, else signer.key (0600) in the Data directory
+├── adapters/content-server/…          # + delete-books (10 s, sent once); Book summaries keep last_modified
+├── tools/kit/elicitation.ts           # hand-built input_required literal, capabilities, the human's answer (no SDK import)
+└── tools/remove-books.tool.ts         # the tool; calibre_status gains client_capabilities + confirmation_path
+```
+
+- The Preview establishes that each Book exists (delete-books answers 200 `{}` for a missing id, #31 probe). Unknown ids are reported as not found; all unknown is `book_not_found`.
+- The Confirmation carries the Library ID, the ids asked for and each Book's `last_modified`. It expires after 10 minutes and is signed through `Signer`. A token signed by one process verifies in another on the same Data directory.
+- Every Preview, form and result carries a web UI link to each Book (ADR-0003 point 5, `webUiLink`). Titles and authors go through `fencedToolOk` (#117).
+- A removal with no answer, or a 500, is checked by one read (ADR-0027): all gone → removed, "confirmed by re-read"; otherwise `write_unconfirmed`, naming the Books gone and the Books still there.
+- New error code `confirmation_invalid` (reasons: unreadable, expired, other_call, books_changed). It is one code because the model's next step is the same for each: a new Preview (as ADR-0026 kept `library_not_found`).
+- Found by the mutation run and fixed: the `tool call` line dropped the Library and Book ids of an `input_required` round (`summarizeResult` returned early on a result without `content`).
+
+## Decisions
+
+- **ADR-0034 (new)**: the human's Confirmation is a hand-built `input_required` result, read back through `McpContext`. `@nestjs/mcp` 0.0.5 re-exports neither `inputRequired` nor `acceptedContent`. The SDK calls hand-built literals "equally legal", and `@nestjs/mcp` passes any `resultType: "input_required"` value through. So `src/` still imports no SDK module, and the invariant is **not bent**. `test/tools/kit/elicitation.test.ts` keeps the literal equal to the SDK builder. A connection whose capabilities are unknown (every legacy one) takes the in-band path. ADR-0034 amends ADR-0003, and ADR-0003 has the `Amended by` line.
+- **Consequence to know**: `stdio: { legacy: "serve" }` stays, so until Claude Desktop, Claude Code and Cowork open 2026-07-28 connections, a removal in them is confirmed **in-band by the model**. ADR-0034 records this, and `calibre_status` shows the path on every connection.
+- `Signer` and `Clock` are bound in `CalibreCoreModule` (not write-gated: Widget handles, #24, will use `Signer` too). No key file is written until the first token is signed. Pointers were updated in ADR-0019, root `AGENTS.md` and `src/adapters/AGENTS.md`. `CALIBRE_MCP_SECRET` was added to `.env.example`.
+- `calibre_status` keeps `client_capabilities` and `confirmation_path` undeclared on a loose top-level object, so its `outputSchema` stays inside the ADR-0010 1,500-character budget. This follows the precedent of `server_log`. Both values are typed in `StatusWire` and are in the text.
+- `bookSummaries` now returns `last_modified` and refuses a summary without one. The ticket asked for this; `find_books` is unaffected.
+- `book_ids` is capped at 50 per call, so a human can read the Preview in one go.
+- GLOSSARY: **Preview** and **Confirmation** were sharpened. The `nestjs-mcp` skill's Limits now point at `kit/elicitation.ts`.
+
+No change contradicts an ADR.
+
+## Test plan
+
+- RED commits, one per seam (`test(write): failing test for #34`), each followed by its GREEN:
+  - domain Confirmation over a fake Signer;
+  - the HMAC Signer, plus the fast-check property (any changed character of a signed token is refused);
+  - the delete-books contract replaying the #31 recordings (Book 16, missing Book 99, the 403 refusal, a drop), plus 500, 404 and the 10 s timeout;
+  - the use-case over `FakeContentServer` and a fixed clock;
+  - two MCP client paths (elicitation accepted or declined; in-band Preview then confirm, on a modern and a legacy connection) and the status capabilities.
+- Ticket Examples:
+  1. Form lists both titles, then "Removed 2 Books (in Calibre's trash)": use-case and tool.
+  2. Book 4 edited → `books_changed` naming 4: use-case.
+  3. Forged or expired token → `confirmation_invalid`; `[3, 999]` → 999 not found; a second process accepts the token: domain, adapter and use-case.
+- `pnpm check`: green (227 files, 2836 tests passed, 24 skipped).
+- `pnpm frozen:check`: all 813 RED test lines from 5 RED commits are at HEAD.
+- `pnpm mutate`: first run 155 survivors on changed lines, then 22, now **7**. Each of the 7 is equivalent:
+  - `app/remove-books.ts:71` `purpose: "write"` → `""`: a confirming call is always bound to the Confirmation's Library, so the write-needs-a-Library check never applies to it.
+  - `domain/write/confirmation.ts:93` `dot < 0` → `false` or `dot <= 0`: a token with no dot, or with an empty payload, fails `verify` or the JSON parse anyway.
+  - `domain/write/confirmation.ts:113` the parse `catch` emptied: `parsed` stays `undefined` and `isClaims` refuses it.
+  - `domain/write/confirmation.ts:106` `typeof value === "object"` → `true`: destructuring a primitive gives `undefined` fields, and the version check refuses it.
+  - `domain/diagnosis/client-capabilities.ts:34` (two mutants) `capabilities !== "unknown"` → `true`: `"unknown".formElicitation` is `undefined`, so the path is in-band either way.
+
+## Code review
+
+Run with the repo's `code-review` skill (Standards and Spec in parallel).
+
+| Finding | Disposition |
+|---|---|
+| Std: `removeBooks()` tool method had no JSDoc | fixed |
+| Std/Spec: ADR index table reflowed (67 lines) | fixed: ADR-0034 title shortened to fit the column, so the diff is one row |
+| Std/Spec: `client_capabilities` and `confirmation_path` not in the declared `outputSchema` | kept on purpose (ADR-0010 budget, `server_log` precedent); typed in `StatusWire`, in the text, stated above |
+| Smell: `books(n)` count formatter reads like a collection | fixed: `bookCount` |
+| Smell: tool sniffs `"gone" in error` | fixed partly: domain guard `isRemovalUnconfirmed`. A separate code was rejected: a delete-books write with no answer is always re-read, so it is always the per-Book shape, but the read port's error type still includes `write_unconfirmed` |
+| Smell: book ids derived three times | fixed: `removalBookIds(report)` |
+| Smell: `removalBook(ports, …)` used only `serverUrl` | fixed |
+| Smell: `ConfirmationSigner` duplicates `Signer` | fixed: `Signer extends ConfirmationSigner` |
+| Smell: one-member `ConfirmationPurpose` hardcoded in parsing | fixed: `PURPOSES` set, the one place #35 adds its purpose |
+| Smell: constants declared after use | fixed |
+| Smell: libraryId, ids and books travel together | rejected: they already travel as the `Confirmation` type |
+| Spec: no 10 s timeout test, no tool-level unconfirmed or re-read test | fixed: adapter timeout test, tool tests for re-read and for `write_unconfirmed` |
+| Spec: `declined` outcome and `MAX_BOOKS` not asked for | kept: a human can decline the form; the cap keeps the Preview readable |
+| Spec: Toolset `write` not declared | left undone: #178 is not built (see below) |
+| Std: `test/app/status.test.ts` request edits sit in a GREEN commit | kept: they adapt existing tests to the new `StatusRequest` field, not RED lines |
+
+## Left undone
+
+- Toolset `write` is not declared on `calibre_remove_books`: `CALIBRE_MCP_TOOLSETS` (#178, narrow tools/list by Toolset) is not built yet. I noted on #178 that this tool belongs in `write`.
+

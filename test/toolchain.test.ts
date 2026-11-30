@@ -31,3 +31,17 @@ describe("pnpm settings", () => {
     );
   });
 });
+
+// `pnpm mutate` prints its survivors from the JSON report, so Stryker's clear-text test list and
+// per-mutant diffs were 870 to 3546 lines of noise in a session's context (retro 12, #247)
+describe("stryker.config.json", () => {
+  it("keeps the clear-text reporter to its score table", () => {
+    const config: unknown = JSON.parse(read("stryker.config.json"));
+    expect(
+      typeof config === "object" && config !== null && "clearTextReporter" in config
+        ? config.clearTextReporter
+        : undefined,
+      "set clearTextReporter to { allowColor: false, reportTests: false, reportMutants: false }: `pnpm mutate` prints the survivor summary from reports/mutation/mutation.json, so the test list and mutant diffs are noise",
+    ).toEqual({ allowColor: false, reportTests: false, reportMutants: false });
+  });
+});

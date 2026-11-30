@@ -93,6 +93,12 @@ describe("checkPrBody", () => {
 const PR_220 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodies", "220.txt"), "utf8");
 const PR_208 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodies", "208.txt"), "utf8");
 
+// a closing body with `## ` sections also lists its Deviations (#247); the Left undone tests add it as `none`
+const DEVIATIONS = "\n\n## Deviations\n\nnone\n";
+
+const missingDeviations = (refs: string) =>
+  `\`## Deviations\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per Deviation: a value, outcome, limit, error code or ADR the ticket did not ask for, including each "not asked for" finding of the Spec review you kept. Artem decides each Deviation before merge.`;
+
 const missingSection = (refs: string) =>
   `\`## Left undone\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). A partial PR writes \`Refs ${refs}\` instead.`;
 
@@ -107,12 +113,15 @@ const NOT_IN_THIS_PR =
 function pr220Moved(bullet: string): string {
   const original = PR_220.split("\n").find((line) => line.startsWith("- **Not in this PR"));
   if (original === undefined) throw new Error("PR #220 fixture lost its Not in this PR bullet");
-  return PR_220.replace(`${original}\n`, "").replace("## Test plan", `## Left undone\n\n- ${bullet}\n\n## Test plan`);
+  return PR_220.replace(`${original}\n`, "").replace(
+    "## Test plan",
+    `## Left undone\n\n- ${bullet}\n\n## Deviations\n\nnone\n\n## Test plan`,
+  );
 }
 
 describe("checkPrBody: Left undone (#228)", () => {
   it("fails PR #220's body as merged, which closed #32 with no Left undone section", () => {
-    expect(checkPrBody(PR_220)).toEqual({ ok: false, problems: [missingSection("#32")] });
+    expect(checkPrBody(PR_220)).toEqual({ ok: false, problems: [missingSection("#32"), missingDeviations("#32")] });
   });
 
   it("fails PR #220's body with its Not in this PR bullet under Left undone, quoting the bullet", () => {
@@ -131,7 +140,7 @@ describe("checkPrBody: Left undone (#228)", () => {
   });
 
   it.each(["none", "None", "- none", "* NONE", "+ none"])("passes a closing body whose section is just %j", (none) => {
-    expect(checkPrBody(`## Summary\n\nCloses #5.\n\n## Left undone\n\n${none}\n`)).toEqual({ ok: true });
+    expect(checkPrBody(`## Summary\n\nCloses #5.\n\n## Left undone\n\n${none}\n${DEVIATIONS}`)).toEqual({ ok: true });
   });
 
   it.each(["## Summary\n\nRefs #5.", "## Summary\n\nRefs #5.\n\n## Left undone\n\n- the GUI check"])(
@@ -147,12 +156,15 @@ describe("checkPrBody: Left undone (#228)", () => {
 
   it("ends the section at the next `## ` heading", () => {
     const body =
-      "## Summary\n\nCloses #5.\n\n## Left undone\n\n- the GUI check, #6\n\n## Test plan\n\n- ran pnpm check";
+      "## Summary\n\nCloses #5.\n\n## Left undone\n\n- the GUI check, #6\n\n## Test plan\n\n- ran pnpm check" +
+      DEVIATIONS;
     expect(checkPrBody(body)).toEqual({ ok: true });
   });
 
   it("checks a section that ends the body, and reads its heading in any case", () => {
-    expect(checkPrBody("## Summary\n\nFixes #5.\n\n## left undone\n\n- the GUI check\n")).toEqual({
+    expect(
+      checkPrBody("## Summary\n\nFixes #5.\n\n## Deviations\n\nnone\n\n## left undone\n\n- the GUI check\n"),
+    ).toEqual({
       ok: false,
       problems: [bulletWithoutIssue("the GUI check", "#5")],
     });
@@ -163,11 +175,12 @@ describe("checkPrBody: Left undone (#228)", () => {
     "- the GUI check\n  follow-up: #6",
     "1. the GUI check (#6)\n   - asked Artem",
   ])("passes a bullet whose item holds an issue reference: %j", (section) => {
-    expect(checkPrBody(`## Summary\n\nCloses #5.\n\n## Left undone\n\n${section}`)).toEqual({ ok: true });
+    expect(checkPrBody(`## Summary\n\nCloses #5.\n\n## Left undone\n\n${section}${DEVIATIONS}`)).toEqual({ ok: true });
   });
 
   it("fails every bullet with no issue reference, and one beside `none`", () => {
-    const body = "## Summary\n\nCloses #5.\n\n## Left undone\n\n- none\n- the GUI check, #6\n* the recording";
+    const body =
+      "## Summary\n\nCloses #5.\n\n## Left undone\n\n- none\n- the GUI check, #6\n* the recording" + DEVIATIONS;
     expect(checkPrBody(body)).toEqual({
       ok: false,
       problems: [bulletWithoutIssue("none", "#5"), bulletWithoutIssue("the recording", "#5")],
@@ -179,14 +192,14 @@ describe("checkPrBody: Left undone (#228)", () => {
     "## Left undone\n\nNothing left.\n",
     "## Left undone",
   ])("fails a section with no bullet and no `none`: %j", (section) => {
-    expect(checkPrBody(`## Summary\n\nCloses #5, fixes #6.\n\n${section}`)).toEqual({
+    expect(checkPrBody(`## Summary\n\nCloses #5, fixes #6.\n\n## Deviations\n\nnone\n\n${section}`)).toEqual({
       ok: false,
       problems: [missingSection("#5, #6")],
     });
   });
 
   it("reports a negated closing keyword and the missing section together", () => {
-    expect(checkPrBody("## Summary\n\nThis doesn't fix #4. Closes #5.")).toEqual({
+    expect(checkPrBody(`## Summary\n\nThis doesn't fix #4. Closes #5.${DEVIATIONS}`)).toEqual({
       ok: false,
       problems: [fix("#4"), missingSection("#5")],
     });
@@ -195,11 +208,19 @@ describe("checkPrBody: Left undone (#228)", () => {
 
 describe("checkPrBody: Left undone in a body from GitHub's web form", () => {
   it("passes `none` between CRLF line ends", () => {
-    expect(checkPrBody("## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\nnone\r\n")).toEqual({ ok: true });
+    expect(
+      checkPrBody(
+        "## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\nnone\r\n\r\n## Deviations\r\n\r\nnone\r\n",
+      ),
+    ).toEqual({ ok: true });
   });
 
   it("quotes a bullet without its CRLF line end", () => {
-    expect(checkPrBody("## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\n- the GUI check\r\n")).toEqual({
+    expect(
+      checkPrBody(
+        "## Summary\r\n\r\nCloses #5.\r\n\r\n## Deviations\r\n\r\nnone\r\n\r\n## Left undone\r\n\r\n- the GUI check\r\n",
+      ),
+    ).toEqual({
       ok: false,
       problems: [bulletWithoutIssue("the GUI check", "#5")],
     });
@@ -213,7 +234,8 @@ describe("checkPrBody: Left undone in a body from GitHub's web form", () => {
   });
 });
 
-const closing = (section: string) => `## Summary\n\nCloses #5.\n\n## Left undone\n\n${section}`;
+const closing = (section: string) =>
+  `## Summary\n\nCloses #5.\n\n## Deviations\n\nnone\n\n## Left undone\n\n${section}`;
 
 describe("checkPrBody: Left undone edge cases (#228 mutants)", () => {
   it.each(["<!-- the template's comment -->\nnone", "none <!-- nothing left -->", "none \n \n", "  none"])(
@@ -235,7 +257,7 @@ describe("checkPrBody: Left undone edge cases (#228 mutants)", () => {
   });
 
   it("names a reference closed twice once, as first written", () => {
-    expect(checkPrBody("## Summary\n\nCloses Owner/Repo#4, closes owner/repo#4.")).toEqual({
+    expect(checkPrBody(`## Summary\n\nCloses Owner/Repo#4, closes owner/repo#4.${DEVIATIONS}`)).toEqual({
       ok: false,
       problems: [missingSection("Owner/Repo#4")],
     });
@@ -251,13 +273,13 @@ describe("checkPrBody: Left undone edge cases (#228 mutants)", () => {
 
 describe("checkPrBody: Left undone beside fenced blocks (#228 review)", () => {
   it("reads no heading inside a fenced block", () => {
-    const body = "## Summary\n\nCloses #5.\n\n```diff\n+## Left undone\n+none\n```\n";
+    const body = `## Summary\n\nCloses #5.\n\n\`\`\`diff\n+## Left undone\n+none\n\`\`\`\n${DEVIATIONS}`;
     expect(checkPrBody(body)).toEqual({ ok: false, problems: [missingSection("#5")] });
   });
 
   it("does not end the section at a heading quoted in a fenced block", () => {
     const body =
-      "## Summary\n\nCloses #5.\n\n## Left undone\n\n- a #6\n\n~~~md\n## Test plan\n~~~\n\n- the GUI check\n";
+      "## Summary\n\nCloses #5.\n\n## Deviations\n\nnone\n\n## Left undone\n\n- a #6\n\n~~~md\n## Test plan\n~~~\n\n- the GUI check\n";
     expect(checkPrBody(body)).toEqual({ ok: false, problems: [bulletWithoutIssue("the GUI check", "#5")] });
   });
 
@@ -291,6 +313,138 @@ describe("checkPrBody: a footer after Left undone (#228 CI)", () => {
   });
 
   it("fails a closing body with a footer and no Left undone section", () => {
-    expect(checkPrBody(`## Summary\n\nCloses #5.${FOOTER}`)).toEqual({ ok: false, problems: [missingSection("#5")] });
+    expect(checkPrBody(`## Summary\n\nCloses #5.${DEVIATIONS}${FOOTER}`)).toEqual({
+      ok: false,
+      problems: [missingSection("#5")],
+    });
+  });
+});
+
+// PR #231 decided a Deviation silently and wrote "Deferred to the tickets that adapt those modules"
+// with no issue to pick the work up (retro 12, #247)
+const PR_231 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodies", "231.txt"), "utf8");
+const PR_239 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodies", "239.txt"), "utf8");
+
+const deferredWithoutIssue = (item: string) =>
+  `"deferred" item names no issue: "${item}". File the follow-up issue and link it (#N).`;
+
+const PORTED_MODULES =
+  "**Ported modules, 155** (`edition` 38, `normalize` 41, `filename-guess` 34, `add-probe` 20, `isbn` 11, `extract-isbn` 7, plus timeouts): characterization ports (ADR-0017). The old tests are what pinned this code, and many branches (Cyrillic ordinals, pubdate gaps, copy suffixes, author parentheticals) are reachable only through find_duplicates or recover_metadata cases this ticket does not port. Deferred to the tickets that adapt those modules.";
+
+const withDeviations = (section: string) =>
+  `## Summary\n\nCloses #5.\n\n## Left undone\n\nnone\n\n## Deviations\n\n${section}`;
+
+describe("checkPrBody: Deviations (#247)", () => {
+  it("fails PR #239's body as merged, which closed #34 with no Deviations section", () => {
+    expect(checkPrBody(PR_239)).toEqual({ ok: false, problems: [missingDeviations("#34")] });
+  });
+
+  it.each(["none", "None", "- none", "- `MAX_BOOKS` 50, not asked for", "1. a fourth outcome\n2. a new code"])(
+    "passes a closing body whose Deviations section is %j",
+    (section) => {
+      expect(checkPrBody(withDeviations(section))).toEqual({ ok: true });
+    },
+  );
+
+  it.each(["", "<!-- `none`, or one bullet per value -->", "We kept the cap."])(
+    "fails a Deviations section with no bullet and no `none`: %j",
+    (section) => {
+      expect(checkPrBody(withDeviations(section))).toEqual({ ok: false, problems: [missingDeviations("#5")] });
+    },
+  );
+
+  it("passes a closing body with no `## ` heading, and a body that closes nothing, without the section", () => {
+    expect(checkPrBody("Closes #5")).toEqual({ ok: true });
+    expect(checkPrBody("## Summary\n\nRefs #5.")).toEqual({ ok: true });
+  });
+
+  it("ends the section at the next heading, at a footer, and reads no heading in a fence", () => {
+    expect(checkPrBody(`${withDeviations("none")}\n## Test plan\n\n- ran it${FOOTER}`)).toEqual({ ok: true });
+    expect(checkPrBody(`${withDeviations("")}${FOOTER}`)).toEqual({ ok: false, problems: [missingDeviations("#5")] });
+    const fenced = "## Summary\n\nCloses #5.\n\n## Left undone\n\nnone\n\n```md\n## Deviations\nnone\n```\n";
+    expect(checkPrBody(fenced)).toEqual({ ok: false, problems: [missingDeviations("#5")] });
+  });
+
+  it("reads the section between CRLF line ends", () => {
+    const body = "## Summary\r\n\r\nCloses #5.\r\n\r\n## Left undone\r\n\r\nnone\r\n\r\n## deviations\r\n\r\nnone\r\n";
+    expect(checkPrBody(body)).toEqual({ ok: true });
+  });
+
+  it("reports a missing Left undone before a missing Deviations", () => {
+    expect(checkPrBody("## Summary\n\nCloses #5.")).toEqual({
+      ok: false,
+      problems: [missingSection("#5"), missingDeviations("#5")],
+    });
+  });
+});
+
+describe("checkPrBody: a deferred item names its issue (#247)", () => {
+  it("fails PR #231's body on its Deferred item and its missing Deviations, not on its deferred items with a follow-up", () => {
+    expect(checkPrBody(PR_231)).toEqual({
+      ok: false,
+      problems: [missingDeviations("#33"), deferredWithoutIssue(PORTED_MODULES)],
+    });
+  });
+
+  it("passes PR #231's body once the item names an issue and the Deviations are listed", () => {
+    const fixed = PR_231.replace("adapt those modules.", "adapt those modules (#250).").replace(
+      "## Left undone",
+      "## Deviations\n\n- a fourth outcome, `unconfirmed`\n\n## Left undone",
+    );
+    expect(checkPrBody(fixed)).toEqual({ ok: true });
+  });
+
+  it.each([
+    "- deferred: the GUI check",
+    "* The GUI check is Deferred.",
+    "1. DEFERRED, see below",
+    "- the run\n  - the GUI check, deferred to a later ticket",
+    "- the run\n    1. deeper\n       - deferred: the recording",
+  ])("fails a deferred list item with no issue, at any depth: %j", (list) => {
+    const item =
+      list
+        .split("\n")
+        .at(-1)
+        ?.replace(/^\s*(?:[-*+]|\d+[.)])\s+/, "") ?? "";
+    expect(checkPrBody(`${withDeviations("none")}\n\n## Test plan\n\n${list}\n`)).toEqual({
+      ok: false,
+      problems: [deferredWithoutIssue(item)],
+    });
+  });
+
+  it.each([
+    "- deferred: the GUI check, #6",
+    "- deferred: the GUI check, caelum29/calibre-mcp-next#6",
+    "- deferred: the GUI check\n  follow-up: #6",
+    "- the run, deferred? no: done\n  #6",
+    "- undeferred work\n- deferredness",
+    "- the run #6\n  - deferred: the GUI check (#7)",
+  ])("passes a deferred item that names an issue, or a word that only contains deferred: %j", (list) => {
+    expect(checkPrBody(`${withDeviations("none")}\n\n## Test plan\n\n${list}\n`)).toEqual({ ok: true });
+  });
+
+  it("fails a nested deferred item whose parent names the issue, quoting the nested item", () => {
+    const list = "- the run, #6\n  - deferred: the GUI check";
+    expect(checkPrBody(`${withDeviations("none")}\n\n## Test plan\n\n${list}\n`)).toEqual({
+      ok: false,
+      problems: [deferredWithoutIssue("deferred: the GUI check")],
+    });
+  });
+
+  it.each([
+    "The GUI check is deferred.",
+    "```text\n- deferred: the GUI check\n```",
+    "<!-- - deferred: the GUI check -->",
+  ])("ignores prose outside list items, fenced blocks and comments: %j", (text) => {
+    expect(checkPrBody(`${withDeviations("none")}\n\n## Test plan\n\n${text}\n`)).toEqual({ ok: true });
+  });
+
+  it("checks no deferred item in a body that closes nothing", () => {
+    expect(checkPrBody("## Summary\n\nRefs #5.\n\n- deferred: the GUI check")).toEqual({ ok: true });
+  });
+
+  it("quotes a deferred item without its CRLF line end", () => {
+    const body = `${withDeviations("none")}\r\n\r\n## Test plan\r\n\r\n- deferred: the GUI check\r\n`;
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [deferredWithoutIssue("deferred: the GUI check")] });
   });
 });

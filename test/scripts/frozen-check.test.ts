@@ -364,3 +364,110 @@ describe("frozenCheck, edge cases", () => {
     });
   });
 });
+
+// The pre-commit hook runs the check on what is about to be committed: the staged index, not HEAD,
+// so an edit to a RED line is refused before it lands rather than in CI (retro 12, #247)
+const INDEX_FAILED = "frozen-check: 1 of 4 RED test lines changed or removed in the staged files";
+const IMPORT_HINT =
+  "  an import line: leave it as it is and put the new name on a second import line from the same module";
+
+const staged = (root: string, excepted?: string[]) =>
+  frozenCheck({ cwd: root, base: "main", against: "index", excepted });
+
+/** A branch with one RED commit, and `files` written and staged on top of it. */
+function stagedOnRed(files: Record<string, string>) {
+  const root = repo();
+  const red = commit(root, "test(read): failing test for #7", { "test/a.test.ts": TEST });
+  for (const [path, text] of Object.entries(files)) write(root, path, text);
+  git(root, "add", "-A");
+  return { root, red };
+}
+
+describe("frozenCheck against the index", () => {
+  it("fails on a staged change to a RED line, naming the file, its line and the RED commit", () => {
+    const { root, red } = stagedOnRed({ "test/a.test.ts": TEST.replace("toBe(2)", "toBe(3)") });
+    expect(staged(root)).toEqual({
+      code: 1,
+      report: [`test/a.test.ts:3 (RED ${red})  expect(a()).toBe(2);`, INDEX_FAILED].join("\n"),
+    });
+  });
+
+  it("passes the same staged change when compared with HEAD, as the CLI does", () => {
+    const { root } = stagedOnRed({ "test/a.test.ts": TEST.replace("toBe(2)", "toBe(3)") });
+    expect(check(root).code).toBe(0);
+  });
+
+  it("passes a staged line added beside the RED lines", () => {
+    const { root } = stagedOnRed({ "test/a.test.ts": `${TEST}it("b", () => {});\n` });
+    expect(staged(root)).toEqual({
+      code: 0,
+      report: "frozen-check: all 4 RED test lines from 1 RED commit are in the staged files",
+    });
+  });
+
+  it("reads the staged content, not the file on disk", () => {
+    const { root } = stagedOnRed({});
+    write(root, "test/a.test.ts", "unstaged rewrite\n");
+    expect(staged(root).code).toBe(0);
+  });
+
+  it("fails on a staged deletion of the test file", () => {
+    const { root } = stagedOnRed({});
+    git(root, "rm", "-q", "test/a.test.ts");
+    expect(staged(root).report.split("\n").at(-1)).toBe(
+      "frozen-check: 4 of 4 RED test lines changed or removed in the staged files",
+    );
+  });
+
+  it("follows a staged rename of the test file", () => {
+    const { root } = stagedOnRed({});
+    git(root, "mv", "test/a.test.ts", "test/b.test.ts");
+    expect(staged(root).code).toBe(0);
+  });
+
+  it("names the second-import-line fix under a changed RED import line", () => {
+    const root = repo();
+    const red = commit(root, "test(read): failing test for #7", {
+      "test/a.test.ts": 'import { readFileSync } from "node:fs";\n',
+    });
+    write(root, "test/a.test.ts", 'import { existsSync, readFileSync } from "node:fs";\n');
+    git(root, "add", "-A");
+    expect(staged(root)).toEqual({
+      code: 1,
+      report: [
+        `test/a.test.ts:1 (RED ${red})  import { readFileSync } from "node:fs";`,
+        IMPORT_HINT,
+        "frozen-check: 1 of 1 RED test lines changed or removed in the staged files",
+      ].join("\n"),
+    });
+  });
+
+  it("passes a second import line from the same module that leaves the RED one alone", () => {
+    const root = repo();
+    commit(root, "test(read): failing test for #7", { "test/a.test.ts": 'import { readFileSync } from "node:fs";\n' });
+    write(root, "test/a.test.ts", 'import { readFileSync } from "node:fs";\nimport { existsSync } from "node:fs";\n');
+    git(root, "add", "-A");
+    expect(staged(root).code).toBe(0);
+  });
+
+  it("lets a changed RED line through in an excepted file, and still reports it", () => {
+    const { root, red } = stagedOnRed({ "test/a.test.ts": TEST.replace("toBe(2)", "toBe(3)") });
+    expect(staged(root, ["test/a.test.ts"])).toEqual({
+      code: 0,
+      report: [
+        `test/a.test.ts:3 (RED ${red})  expect(a()).toBe(2);`,
+        "frozen-check: 1 of 4 RED test lines changed or removed, all in excepted files: test/a.test.ts",
+      ].join("\n"),
+    });
+  });
+
+  it("still fails on a changed RED line in a file the exception does not name", () => {
+    const { root } = stagedOnRed({ "test/a.test.ts": TEST.replace("toBe(2)", "toBe(3)") });
+    expect(staged(root, ["test/b.test.ts"]).code).toBe(1);
+  });
+
+  it("checks the RED commit itself when it is being amended: its lines are at HEAD", () => {
+    const { root } = stagedOnRed({ "test/a.test.ts": TEST.replace("toBe(1)", "toBe(0)") });
+    expect(staged(root).code).toBe(1);
+  });
+});

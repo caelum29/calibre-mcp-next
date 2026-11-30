@@ -1,0 +1,104 @@
+<!-- claude-projects-attribution: {"github_login":"caelum29"} -->
+_Requested by **Artem** · [project thread](https://claude.ai/code/project/chan_01EEe2xPB8WrxFJe9hKaVPih?thread=cmsg_01EEe2xPB8WrxFJe9hKaVPihJBd2k85TBsBM3fBiUwg8kn)_
+
+## Summary
+
+Closes #33. `calibre_add_books` adds up to 20 local files as new Books. Each file is checked for a Duplicate before anything is uploaded. When Calibre stores worse metadata than ours, one `set-fields` fixes it.
+
+```text
+calibre_add_books(paths[1..20], library_id?, allow_duplicate?)
+  addBooks                                     src/app/add-books.ts
+    LibraryResolver.resolve(purpose: write)    two Libraries, none named → library_not_found, no file opened (ADR-0026)
+    per file, one after another:
+      LocalFiles.open                          realpath inside an Add root, else path_not_allowed before any read
+      MetadataReader.read + TextExtractor      EPUB OPF / pdfinfo; ISBN: front, back, labelled middle, never an ad (#198)
+        file_corrupted                         → refused: Calibre adds any bytes (#31)
+      probeFile                                embedded title, else learning-go-2nd-edition.epub → "Learning Go 2nd Edition"
+      unless allow_duplicate:
+        search isbn, title words, main title   + this call's earlier Books (#341)
+        findDuplicates                         ported same-work matcher, ISBN-10 = its ISBN-13 → duplicate, not uploaded (#204)
+      ContentServerWrites.addBook              POST /cdb/add-book/<job>/<y|n>/<name>/<lib>, sent once, 120 s (ADR-0025)
+        duplicates in answer                   → duplicate, reason calibre, the one Book with that title named (#555)
+        413                                    → refused upload_too_large;  no answer → unconfirmed (no re-read)
+      ContentServer.book + metadataFixes       raw file-name title → probe title; no ISBN → found ISBN
+        ContentServerWrites.setFields          once; a failure → added with fix_failed
+```
+
+```text
+src/domain/book/   isbn, extract-isbn, edition, normalize, filename-guess, add-probe   (ported, ADR-0017)
+                   file-probe, duplicate-check, embedded-metadata                    (new)
+src/domain/write/  add-books (outcomes, fixes, text), upload (add-book answer)
+src/app/           add-books.ts; ports: LocalFiles (local-files.ts), MetadataReader, ContentServerWrites.addBook
+src/adapters/      local-files/local-files.ts, converters/local-metadata-reader.ts,
+                   content-server-writes.ts addBook, run-converter captureStdout, env-settings CALIBRE_MCP_ADD_ROOTS
+src/tools/         add-books.tool.ts (listed before calibre_update_book, Write gate only)
+test/fakes/        FakeContentServer.addBook + uploads (additive), FakeLocalFiles, FakeMetadataReader
+```
+
+New settings: `CALIBRE_MCP_ADD_ROOTS` (path-delimiter list; default `~/Documents`, `~/Downloads`, as in the Old server). It is in `.env.example`. New error codes: none. `path_not_allowed` and `file_not_found` are per-file refusal codes inside a successful result, not tool error codes.
+
+## Decisions
+
+- **ADR-0027, the add-book bullet ("decided in #33"):** decided as *no read*. A search cannot tell this file's new Book from a copy added earlier (by the GUI, by an earlier call). An over-limit upload through `fetch` can also end as ECONNRESET instead of a 413 (#31 probe). So an add with no answer is always an Unconfirmed write for that file. Its text says the file may be over Calibre's limit. GLOSSARY "Unconfirmed write" records this. ADR-0027 is not edited: its decision text defers to this ticket.
+- **A fourth per-file outcome, `unconfirmed`,** beside the ticket's `added`, `duplicate` and `refused`. The update comment asks for an Unconfirmed write per file, and calling it `refused` would tell the model nothing was written.
+- **Refused before upload: `file_corrupted`** from the converter, since Calibre does not validate files (#31 probe). Other converter failures (missing converter, scanned PDF) only mean no ISBN.
+- **Calibre's own duplicate answer** is reported as `duplicate` with `reason: calibre`. It names the one Book whose title matches up to case, accents and punctuation (the ported `pickSkippedMatch`, #555), otherwise none.
+- **Untrusted fence:** titles (read from the file by us or by Calibre) are fenced in the text and in `structuredContent` (#117). The `file_corrupted` detail is the converter's last error line, shown unfenced, as `describeExtractionError` already shows it for the Read tools.
+- **Toolset `write` (#178) is not declared:** no Toolset mechanism exists in `src/` yet.
+- **Ported per ADR-0017** from calibre-mcp `dfe9a8e` (commit a6950d0, lint-forced changes only). The probe's input type is `CandidateBook`, the Old server's Book cut to the Fields the matcher reads. `pnpm port:check`: **20 of 122 old assertions missing**:
+  - `identicalKey`, `authorToAuthorSort` (8): not ported, since no add flow uses them (find_duplicates and merge territory).
+  - `isPlaceholderTitle`, `isUsableTitle` (10): not ported, used by recover_metadata.
+  - `add-book.dup-probe-341-review` tool part (2): bound to the old calibredb post-add probe and its `MAX_PROBED` cap. The new check runs before upload, file by file.
+- `UpdateBookPorts.writes` narrowed to `Pick<ContentServerWrites, "setFields">`, so the update use-case does not see `addBook`.
+
+## Frozen-test exception
+
+- `test/domain/book/file-probe.test.ts:42` (RED dc59b34): the middle-of-text filler changes from `"x".repeat(25_000)` to `"z".repeat(25_000)`. The ported labelled-ISBN regex takes a newline plus `x` after the digits as an ISBN-10 check character, so the test measured the filler, not the middle scan. The quirk is in ported code (characterization) and is left as it is.
+
+## Code review (`/code-review` against origin/main)
+
+Standards:
+- fixed: stale headers (`add-probe.ts`, the `local-files` port path), the adapters' group list, the `titleQuery` alias, `DuplicateFile.reason` derived from `DuplicateMatch`, an unused `timeoutMs` option, and the metadata fix split into its own step.
+- rejected: "repeated switch on outcome" (text in domain, wire in tool, which ADR-0008 says is the only translator); "Feature Envy" of `candidateOf` and `metadataFixes` (domain functions over `Book`, the repo's pattern).
+
+Spec:
+- deferred: the ISBN search uses the probe's own ISBN form only. A Library copy stored under the other form (ISBN-10 vs ISBN-13) is found only by the title queries. Follow-up #232.
+- deferred: the text extractor converts the whole file for an ISBN from the first pages, up to 20 conversions a call. A page-limited extraction would need a port change. Follow-up #233.
+- rejected: unfenced converter detail (see Decisions); no early stop of the batch after a server-wide refusal (each later file fails cheaply with the same code).
+
+## Left undone
+
+- The ISBN search uses only the found ISBN form (10 vs 13): #232
+- The ISBN scan converts the whole file to read the first pages: #233
+
+## Test plan
+
+- `pnpm check`: green (219 files, 2623 tests, 24 skipped).
+- `pnpm frozen:check`: 1 of 1116 RED lines changed, see the exception above.
+- RED → GREEN per seam:
+  - domain: `test/domain/book/{file-probe,duplicate-check,embedded-metadata}.test.ts`, `test/domain/write/add-books.test.ts`, plus the ported tests.
+  - use-case: `test/app/add-books.test.ts` covers Examples 1–3, the Add root check before any read, `allow_duplicate`, `file_corrupted`, a failed search, ADR-0026, Calibre's duplicate, 413, unconfirmed (sent once), and a failed fix.
+  - adapter contract: `test/contracts/content-server-writes.contract.ts` covers add-book new (Book 16) and duplicate from the #31 recordings. It also runs, for `setFields` and `addBook` on both targets, a 403 refusal (→ `write_access_denied` with Calibre's reason) and a dropped connection (→ `write_unconfirmed`, sent once). The fake enters these through `failNext`, the adapter through the 403 recording and the replay `drop`.
+  - adapter: `content-server-writes.test.ts` (413 recording, job ids, `y`, encoding, unreadable answers), `local-files.test.ts` (links, `..`, directories), `local-metadata-reader.test.ts` (OPF; pdfinfo, skipped without poppler).
+  - tool: `test/tools/add-books.tool.test.ts` covers a mixed batch (added + duplicate) with parity, and a path outside `CALIBRE_MCP_ADD_ROOTS`. It also checks the wire names of unconfirmed and fix_failed, and the Library error.
+  - catalog scenarios; `app-module.test.ts`: with the gate off, `ADD_BOOKS`, `LOCAL_FILES` and `METADATA_READER` are not in the graph.
+- `pnpm mutate`: the first run left 274 survivors on the changed lines. After the added tests (commit "kill mutation survivors"), 238 remain, mutation score 81.7%:
+  - **Ported modules, 155** (`edition` 38, `normalize` 41, `filename-guess` 34, `add-probe` 20, `isbn` 11, `extract-isbn` 7, plus timeouts): characterization ports (ADR-0017). The old tests are what pinned this code, and many branches (Cyrillic ordinals, pubdate gaps, copy suffixes, author parentheticals) are reachable only through find_duplicates or recover_metadata cases this ticket does not port. Deferred to the tickets that adapt those modules.
+  - **Equivalent, behind a best-effort catch or a filter:**
+    - `local-metadata-reader` (17): optional chaining and checks whose throw the catch-all turns into `{}`, and temporary-file name strings.
+    - `local-files` (6): the catch blocks of `realpath` and `stat`, and a root filter whose `undefined` can never be a prefix.
+    - `content-server-writes` (4): answer shapes that still end in `bad_response`.
+  - **Equivalent elsewhere:**
+    - `file-probe` (6): for a text of 20 000 characters or fewer, the back slice is the whole text, and `slugTitleQuery` trims anyway.
+    - `duplicate-check` (2): `+` in a split followed by `filter(Boolean)`, and `{isbn: undefined}`.
+    - `embedded-metadata` (4): `name[1]` always exists after the regex; `<=`/`<` at U+10FFFF.
+    - `write/add-books` (1): a raw title equal to the probe's makes the probe raw too.
+    - `add-books.tool` (1): `fix_failed: undefined` is dropped from JSON.
+  - **`run-converter` (5):** piping stdout without keeping it, and the spawn default when stdio is `[]`.
+  - **`app/add-books` (7):** `?? ""` after `split().pop()`; a wordless title's `ok([])` equals the search over no queries; this call's earlier Book keeps `stored` authors and identifiers, which no test reads beyond ISBN.
+  - **`calibre-core.module` (3):** module wiring literals, as in #32.
+
+
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_

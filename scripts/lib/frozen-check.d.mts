@@ -1,10 +1,16 @@
 // Types for frozen-check.mjs, so the TypeScript tests can import it without allowJs.
 
-/** Where to look: the repository, the ref the branch is compared to, and the PR body if there is one. */
+/**
+ * Where to look: the repository, the ref the branch is compared to, and the PR body if there is one.
+ * `against` picks what the RED lines must still be in: HEAD (the CLI and CI) or the staged index (the
+ * pre-commit hook), where `excepted` names the files whose changed RED lines are let through.
+ */
 export interface FrozenCheckInput {
   cwd: string;
   base: string;
   body?: string | undefined;
+  against?: "HEAD" | "index" | undefined;
+  excepted?: readonly string[] | undefined;
 }
 
 /** The exit code (1: a RED line changed or removed with no exception; 2: git failed) and the report. */
