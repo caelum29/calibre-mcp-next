@@ -1,0 +1,25 @@
+src/adapters/runtime/hmac-signer.ts
+  s_2b8be6ca34d0ca::t_b4b0d0d073bae7 1-23
+test/domain/write/confirmation.property.test.ts
+  s_2b8be6ca34d0ca::t_ccfac1378d83c4 1-37
+test/adapters/runtime/hmac-signer.test.ts
+  s_2b8be6ca34d0ca::t_6843a403ac6583 17
+  s_2b8be6ca34d0ca::t_41964652a55223 9
+  s_2b8be6ca34d0ca::t_5d6fe914303c4c 1-8,10-16,18-92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78180ea2fde0b3df66ff9dd1e93403f4a7085deb",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
