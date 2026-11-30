@@ -53,7 +53,7 @@ describe("formatBulkUpdatePreview of a search", () => {
         "1 of the 4 Books already are as the change would leave them.",
         `${UNTRUSTED_FENCE_LEGEND} Titles and authors as Calibre stores them:`,
         "<<Book 1: Title 1, by Ann\nBook 2: Title 2, by Ann>>",
-        'Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, add_tags and remove_tags and confirmation "tok". It expires at 2026-11-30T12:10:00.000Z, and is refused if the query then finds other Books or any of them changes first.',
+        'Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, add_tags, remove_tags and rename_tags and confirmation "tok". It expires at 2026-11-30T12:10:00.000Z, and is refused if the query then finds other Books or any of them changes first.',
       ].join("\n"),
     );
   });
@@ -102,7 +102,7 @@ describe("formatBulkUpdate over a query", () => {
     const text = formatBulkUpdate(update(3, 2), wrap);
     expect(text).toContain('The Books are the ones the query "tags:Python" found.');
     expect(text).toContain(
-      "retry_ids: 2, 3. Call calibre_update_books with the same query, add_tags and remove_tags for a new Preview: the Books written already are then unchanged.",
+      "retry_ids: 2, 3. Call calibre_update_books with the same query, add_tags, remove_tags and rename_tags for a new Preview: the Books written already are then unchanged.",
     );
     expect(text).toContain(`- Book 1: applied, tags ["Python"] → ["Python","x"] (${link(1)})`);
   });

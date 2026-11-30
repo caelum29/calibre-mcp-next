@@ -95,7 +95,10 @@ export const PROBE_EPUB: Uint8Array<ArrayBuffer> = new Uint8Array(
   }),
 );
 
-/** A write the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025). */
+/**
+ * A request the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025): a
+ * write, or a GET that reads what a write before it left.
+ */
 export interface WriteTarget {
   method: string;
   target: string;
@@ -103,6 +106,9 @@ export interface WriteTarget {
   /** The server it is sent to; `local-write` when absent. */
   server?: WriteServer;
 }
+
+/** Book 10's tags with only the case of Classic changed (#245). */
+export const CASE_ONLY_TAGS = ["Fiction", "Detective", "Short stories", "classic"];
 
 const PROBE_TAG_BODY = { changes: { tags: ["probe"] }, loaded_book_ids: [3] };
 // `add-book/<job id>/<add duplicates>/<file name>`: Calibre echoes the job id, so each add has its own
@@ -115,8 +121,8 @@ const addProbe = (jobId: number): WriteTarget => ({
 /**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
  * local-write server sees one story: a tag set on Book 3, the probe EPUB added as Book 16 and again
- * as a duplicate, Book 16 deleted and then listed in Calibre's trash, and a delete of a Book that
- * never existed.
+ * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
+ * existed, and a change of case on Book 10 read back on Book 5 (#245).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: PROBE_TAG_BODY } },
@@ -141,6 +147,14 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
     server: "read-only",
   },
   { ...addProbe(3), server: "small-body-limit" },
+  // #245: a change of case on one Book (Classic to classic on Book 10), then Book 5, which carries
+  // Classic too and was never written: does Calibre rename the tag on every Book? (old #332)
+  {
+    method: "POST",
+    target: `/cdb/set-fields/10/${LIBRARY}`,
+    body: { json: { changes: { tags: CASE_ONLY_TAGS }, loaded_book_ids: [10] } },
+  },
+  { method: "GET", target: `/ajax/books/${LIBRARY}?ids=5` },
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */

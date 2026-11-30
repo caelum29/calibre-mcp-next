@@ -74,7 +74,15 @@ describe("the write targets", () => {
   it("send set-fields, add-book, delete-books and a trash listing to the local-write server", () => {
     const routes = writesTo("/cdb/").map(({ target }) => target.split("/").slice(2, 4).join("/"));
     expect(new Set(routes)).toEqual(
-      new Set(["set-fields/3", "add-book/1", "add-book/2", "delete-books/16", "delete-books/99", "cmd/trash"]),
+      new Set([
+        "set-fields/3",
+        "add-book/1",
+        "add-book/2",
+        "delete-books/16",
+        "delete-books/99",
+        "cmd/trash",
+        "set-fields/10",
+      ]),
     );
   });
 

@@ -1,7 +1,8 @@
 // How FakeContentServer stores a set-fields write on its in-memory Book: each named Field replaced
-// whole, as Calibre's set-fields does (#31 live probe), a date-only pubdate kept as UTC midnight.
+// whole, as Calibre's set-fields does (#31 live probe), a date-only pubdate kept as UTC midnight, and
+// a tag set in another case renamed on every Book, as Calibre keeps one tag per name (#245 recording).
 import type { Book } from "../../src/domain/book/book.js";
-import type { ChangeValue, FieldChanges } from "../../src/domain/write/field-values.js";
+import { sameItemName, type ChangeValue, type FieldChanges } from "../../src/domain/write/field-values.js";
 
 const text = (value: ChangeValue): string | undefined =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
@@ -75,4 +76,16 @@ export function applyChanges(book: Book, changes: FieldChanges): Book | undefine
     }
   }
   return next;
+}
+
+/**
+ * Each tag of `written` that another Book of `books` carries in another case, respelled there: Calibre
+ * keeps one tag per name in any case, so a change of case on one Book renames it on all (#245).
+ */
+export function renameTagCases(books: Book[], written: Book): void {
+  for (const [at, book] of books.entries()) {
+    if (book.id === written.id) continue;
+    const tags = book.tags.map((tag) => written.tags.find((own) => sameItemName(own, tag)) ?? tag);
+    if (tags.some((tag, i) => tag !== book.tags[i])) books[at] = { ...book, tags };
+  }
 }

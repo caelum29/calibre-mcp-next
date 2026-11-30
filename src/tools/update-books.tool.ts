@@ -1,7 +1,8 @@
-// calibre_update_books: one tag change to many Books, named by book_ids or by a Calibre query, only
-// on the human's Confirmation of the Preview (ADR-0003, ADR-0035). A client that declares form elicitation gets the Preview as a form
-// and the writes on the human's yes; any other connection gets the in-band Preview and confirms
-// with its confirmation token (ADR-0034). Listed only with the Write gate on (ADR-0009).
+// calibre_update_books: one tag change (add, remove, rename) to many Books, named by book_ids or by a
+// Calibre query, only on the human's Confirmation of the Preview (ADR-0003, ADR-0035). A client that
+// declares form elicitation gets the Preview as a form and the writes on the human's yes; any other
+// connection gets the in-band Preview and confirms with its confirmation token (ADR-0034). Listed only
+// with the Write gate on (ADR-0009).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
@@ -68,6 +69,16 @@ const updateBooksInput = z.object({
   remove_tags: jsonArray(z.string())
     .optional()
     .describe('Tags to drop from each Book that has them, in any case (["unread"]).'),
+  rename_tags: jsonArray(
+    z.object({
+      from: z.string().describe("The tag to rename, in any case (js)."),
+      to: z.string().describe("Its new name (JavaScript)."),
+    }),
+  )
+    .optional()
+    .describe(
+      'Tags to rename on each Book that has them, in its place ([{ from: "js", to: "JavaScript" }]). A change of case alone (python to Python) renames the tag on every Book of the Library, and the Preview says how many.',
+    ),
   confirmation: z
     .string()
     .optional()
@@ -106,6 +117,10 @@ const updateBooksOutput = z.object({
   found: z.number().optional(),
   unlisted_count: z.number().optional(),
   unchanged_count: z.number().optional(),
+  // A Preview's renames that change only the case of a tag: Calibre renames it on every Book (#245).
+  case_renames: z
+    .array(z.object({ from: z.string(), to: z.string(), book_count: z.number(), outside_count: z.number() }))
+    .optional(),
   // An applied change's: its applied Books, and whether only the failed ones are listed (ADR-0010).
   applied: z.array(z.number()).optional(),
   summarised: z.boolean().optional(),
@@ -139,6 +154,19 @@ const NO_CONFIRMATION = { confirmation: null, expires_at: null };
 /** The lists of a report that names no Book by outcome. */
 const NOTHING = { books: [], unchanged: [], not_found: [], retry_ids: [] };
 
+/** The reach of each change of case under its wire names; absent when there is none (#245). */
+const caseRenamesWire = ({ caseRenames }: BulkUpdatePreview): JsonObject =>
+  caseRenames === undefined
+    ? {}
+    : {
+        case_renames: caseRenames.map(({ from, to, bookCount, outsideCount }) => ({
+          from,
+          to,
+          book_count: bookCount,
+          outside_count: outsideCount,
+        })),
+      };
+
 /** A Preview under its wire names: a search's counts what it does not list (ADR-0035). */
 function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject {
   const base = {
@@ -146,6 +174,7 @@ function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject 
     retry_ids: [],
     confirmation: report.confirmation,
     expires_at: report.expiresAt,
+    ...caseRenamesWire(report),
   };
   if (!isSearchPreview(report)) return { ...base, unchanged: report.unchanged, not_found: report.notFound };
   const { query, found, unlistedCount, unchangedCount } = report;
@@ -216,7 +245,7 @@ function textOf(report: BulkUpdateReport, wrap: WrapBookText): string {
   }
 }
 
-/** `calibre_update_books`: add and remove tags on many Books once the human confirmed the Preview. */
+/** `calibre_update_books`: add, remove and rename tags on many Books once the human confirmed the Preview. */
 @Injectable()
 export class UpdateBooksTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
@@ -231,7 +260,7 @@ export class UpdateBooksTool {
     description:
       `Change tags or other metadata of many books at once: up to ${MAX_BOOK_IDS} picked by id, or up to ` +
       `${MAX_QUERY_BOOKS} that a Calibre search finds (query). Use it when the user ` +
-      "asks to add or remove tags on several Books: an added tag keeps the spelling the Library already uses, " +
+      "asks to add, remove or rename tags on several Books: an added tag keeps the spelling the Library already uses, " +
       "and each Book's other tags stay in their order. Nothing changes without the user's yes: clients that can " +
       "ask the user show them each changing Book's tags before and after; in other clients the first call returns " +
       "a Preview with a link to each Book in Calibre and a confirmation, which you show the user and pass back in " +
@@ -251,6 +280,7 @@ export class UpdateBooksTool {
       library: input.library_id,
       addTags: input.add_tags,
       removeTags: input.remove_tags,
+      renameTags: input.rename_tags,
     };
     if (confirmationPath(clientCapabilitiesOf(ctx)) === "in_band") {
       const token = input.confirmation;

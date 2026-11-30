@@ -23,6 +23,16 @@ export interface ChangedBook extends BulkBook {
   tags: TagDiff;
 }
 
+/** A rename that changes only the case of a tag, and the Books it reaches beyond the Selection (#245). */
+export interface CaseRename {
+  from: string;
+  to: string;
+  /** How many Books of the Library carry the tag: Calibre renames it on each. */
+  bookCount: number;
+  /** How many of them the Selection does not name. */
+  outsideCount: number;
+}
+
 /** What every Preview holds: the Books it lists and the Confirmation that applies the change. */
 interface PreviewBase {
   outcome: "preview";
@@ -33,6 +43,8 @@ interface PreviewBase {
   confirmation: string;
   /** ISO time from which the Confirmation is refused. */
   expiresAt: string;
+  /** The renames that change only the case of a tag; absent when there are none. */
+  caseRenames?: CaseRename[];
 }
 
 /** The Preview of a book_ids Selection: every changing Book, and the ids the rest are. */

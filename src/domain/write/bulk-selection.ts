@@ -6,7 +6,10 @@ import type { BookVersion } from "../book/book.js";
 import { webUiLink } from "../book/book-details.js";
 import { PREVIEW_BOOKS, type SelectionPlan } from "./bulk-update.js";
 import type {
+  BookOutcome,
   BulkBook,
+  BulkUpdate,
+  CaseRename,
   BulkUpdateDeclined,
   BulkUpdatePreview,
   NothingToChange,
@@ -25,7 +28,7 @@ import {
   type IssuedConfirmation,
   type SearchConfirmation,
 } from "./confirmation.js";
-import { mergeTags } from "./tag-ops.js";
+import { changeTags, type TagChange } from "./tag-ops.js";
 
 /** The Books a Selection names, as the Content Server has them now. */
 export interface SelectedBooks {
@@ -101,17 +104,14 @@ export const previewedIds = (confirmation: Confirmation | SearchConfirmation): n
 export interface PlannedTags {
   book: BookVersion;
   tags: TagDiff;
-  /** Whether the change adds or removes any tag of this Book. */
+  /** Whether the change adds, removes or renames any tag of this Book. */
   changes: boolean;
 }
 
-/** Each Book's tags after adding `addTags` (in the Library's spelling) and dropping `removeTags`. */
-export const planTags = (
-  books: readonly BookVersion[],
-  change: { addTags: readonly string[]; removeTags: readonly string[] },
-): PlannedTags[] =>
+/** Each Book's tags after the change, its added tags and renamed-to tags in the Library's spelling. */
+export const planTags = (books: readonly BookVersion[], change: TagChange): PlannedTags[] =>
   books.map((book) => {
-    const merged = mergeTags(book.tags, change.addTags, change.removeTags);
+    const merged = changeTags(book.tags, change);
     const changes = merged.added.length > 0 || merged.removed.length > 0;
     return { book, tags: { before: [...book.tags], after: merged.tags }, changes };
   });
@@ -128,6 +128,20 @@ export const bulkBookOf = (serverUrl: string, libraryId: string, book: BookVersi
 export const queryOf = (named: SelectionPlan | Confirmation | SearchConfirmation): { query?: string } =>
   "query" in named ? { query: named.query } : {};
 
+/** An applied change: each Book's outcome, and the failed and not attempted ones to retry. */
+export const updatedOf = (
+  libraryId: string,
+  { books, notFound }: { books: BookOutcome[]; notFound: number[] },
+  confirmation: Confirmation | SearchConfirmation,
+): BulkUpdate => ({
+  outcome: "updated",
+  libraryId,
+  books,
+  notFound,
+  retryIds: books.filter((b) => b.outcome === "failed" || b.outcome === "not_attempted").map((b) => b.id),
+  ...queryOf(confirmation),
+});
+
 /** The human said no to the Preview this Confirmation was for. */
 export const declinedOf = (libraryId: string, confirmation: Confirmation | SearchConfirmation): BulkUpdateDeclined => ({
   outcome: "declined",
@@ -140,6 +154,8 @@ export const declinedOf = (libraryId: string, confirmation: Confirmation | Searc
 export interface PreviewContent extends PreviewBinding {
   planned: readonly PlannedTags[];
   serverUrl: string;
+  /** The renames that change only the case of a tag, with their reach (#245). */
+  caseRenames: readonly CaseRename[];
 }
 
 /**
@@ -166,6 +182,7 @@ export function previewOf(
     libraryId,
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
+    ...(content.caseRenames.length > 0 && { caseRenames: [...content.caseRenames] }),
   } as const;
   if ("ids" in plan) return { ...base, books: changed, unchanged, notFound: selected.notFound };
   return {

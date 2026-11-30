@@ -123,7 +123,7 @@ const tagConfirmation = issueConfirmation(
     libraryId: myBooks.id,
     ids: [42],
     books: [{ id: 42, lastModified: detailedBook.lastModified }],
-    change: changeDigest(new FakeSigner(), canonicalChange({ addTags: ["to-check"], removeTags: [] })),
+    change: changeDigest(new FakeSigner(), canonicalChange({ renameTags: [], addTags: ["to-check"], removeTags: [] })),
   },
   CLOCK_NOW,
 ).token;
@@ -140,7 +140,7 @@ const searchTagConfirmation = issueSearchConfirmation(
     query: BOOK_42_QUERY,
     found: 1,
     digest: selectionDigest(new FakeSigner(), [{ id: 42, lastModified: detailedBook.lastModified }]),
-    change: changeDigest(new FakeSigner(), canonicalChange({ addTags: ["to-check"], removeTags: [] })),
+    change: changeDigest(new FakeSigner(), canonicalChange({ renameTags: [], addTags: ["to-check"], removeTags: [] })),
   },
   CLOCK_NOW,
 ).token;
@@ -688,6 +688,14 @@ export const SCENARIOS: Scenario[] = [
     tool: "calibre_update_books",
     settings: WRITES_ON,
     args: { book_ids: [42], library_id: "My_Books", add_tags: ["PYTHON"] },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "an in-band Preview of a change of case, with its reach (#245)",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], library_id: "My_Books", rename_tags: [{ from: "python", to: "Python" }] },
     server: oneBookShelf,
     logged: BOOK_42,
   },
