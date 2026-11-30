@@ -7,7 +7,7 @@ import type { BookSnapshot } from "../../../src/domain/book/book.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import { planBooks } from "../../../src/domain/write/bulk-selection.js";
 import { describeBulkInvalid } from "../../../src/domain/write/bulk-update.js";
-import type { BulkUpdate } from "../../../src/domain/write/bulk-update-report.js";
+import { changedFieldsOf, type BulkUpdate } from "../../../src/domain/write/bulk-update-report.js";
 import { formatBulkUpdate } from "../../../src/domain/write/bulk-update-text.js";
 import { changeTags } from "../../../src/domain/write/tag-ops.js";
 
@@ -115,5 +115,34 @@ describe("describeBulkInvalid for a custom column", () => {
 
   it("says the call changes nothing for a Field change that sets none", () => {
     expect(describeBulkInvalid({ code: "invalid_input", reason: "no_fields" })).toContain("The call changes nothing.");
+  });
+});
+
+describe("changedFieldsOf", () => {
+  const base = { id: 1, title: "T", authors: [], link: "l" };
+
+  it("lists a tag list of the same length that changes, such as a change of case", () => {
+    expect(changedFieldsOf({ ...base, tags: { before: ["python"], after: ["Python"] } })).toEqual([
+      { field: "tags", before: ["python"], after: ["Python"] },
+    ]);
+  });
+
+  it("lists no tags when they stay as they are", () => {
+    expect(changedFieldsOf({ ...base, tags: { before: ["a"], after: ["a"] }, fields: publisherDiff })).toEqual(
+      publisherDiff,
+    );
+  });
+});
+
+describe("formatBulkUpdate's diff values", () => {
+  it("shows a long tag list whole and cuts a long Field value", () => {
+    const tags = Array.from({ length: 30 }, (_, at) => `tag-${at}`);
+    const long = "P".repeat(200);
+    const fields = [{ field: "publisher", before: null, after: long }];
+    const books = update([
+      { ...book, tags: { before: [], after: tags }, fields, outcome: "applied", confirmedByReRead: false },
+    ]);
+    const line = formatBulkUpdate(books, (t) => t).split("\n")[1] ?? "";
+    expect([line.includes(JSON.stringify(tags)), line.includes(long), line.includes("…")]).toEqual([true, false, true]);
   });
 });
