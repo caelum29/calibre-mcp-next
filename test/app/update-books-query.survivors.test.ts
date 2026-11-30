@@ -165,3 +165,15 @@ describe("updateBooks reading a search Selection again on Apply", () => {
     expect(later.batches).toEqual([]);
   });
 });
+
+// Added after the #244 code review: the count is of the Books read, the ones the digest covers.
+describe("updateBooks over a query whose Book is gone before it is read", () => {
+  it("counts only the Books it read", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: [book(1), book(2)] },
+      matches: { [LIB]: { [QUERY]: [1, 2, 3] } },
+    });
+    expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 2 } });
+  });
+});

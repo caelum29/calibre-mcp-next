@@ -33,8 +33,6 @@ export interface SelectedBooks {
   books: BookVersion[];
   /** Ids the call asked for that are no Book; none for a search. */
   notFound: number[];
-  /** How many Books the search found; for book_ids, how many were found. */
-  found: number;
 }
 
 /** What the Confirmation of a Preview binds: its Library, its Selection and the Books it read, its change. */
@@ -56,7 +54,7 @@ export function confirmationOf(
   const common = { purpose: "update_books", libraryId, change } as const;
   if ("ids" in plan) return issueConfirmation(signer, { ...common, ids: plan.ids, books }, now);
   const digest = selectionDigest(signer, books);
-  return issueSearchConfirmation(signer, { ...common, query: plan.query, found: selected.found, digest }, now);
+  return issueSearchConfirmation(signer, { ...common, query: plan.query, found: selected.books.length, digest }, now);
 }
 
 /** A search's Books read again: the same count and digest as its Preview, or why its yes no longer holds. */
@@ -66,17 +64,17 @@ export function searchRefusal(
   current: SelectedBooks,
 ): ConfirmationRefused | undefined {
   const digest = selectionDigest(signer, current.books);
-  if (!searchChangedSincePreview(confirmation, current.found, digest)) return undefined;
-  return searchFoundOther(confirmation, current.found);
+  if (!searchChangedSincePreview(confirmation, current.books.length, digest)) return undefined;
+  return searchFoundOther(confirmation, current.books.length);
 }
 
 /** books_changed for a search: its digest names no Book, so the counts are what it can name. */
-export const searchFoundOther = (confirmation: SearchConfirmation, now: number): ConfirmationRefused => ({
+export const searchFoundOther = (confirmation: SearchConfirmation, foundNow: number): ConfirmationRefused => ({
   code: "confirmation_invalid",
   reason: "books_changed",
   changed: [],
   gone: [],
-  found: { previewed: confirmation.found, now },
+  found: { previewed: confirmation.found, now: foundNow },
 });
 
 /** A book_ids Selection read again: undefined while every Book is as its Preview showed it. */
@@ -173,7 +171,7 @@ export function previewOf(
   return {
     ...base,
     query: plan.query,
-    found: selected.found,
+    found: selected.books.length,
     books: changed.slice(0, PREVIEW_BOOKS),
     more: Math.max(0, changed.length - PREVIEW_BOOKS),
     unchangedCount: unchanged.length,

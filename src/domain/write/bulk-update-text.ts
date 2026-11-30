@@ -186,6 +186,10 @@ export const summarisesBulkUpdate = (update: BulkUpdate): boolean =>
 
 const stopped = (book: BookOutcome): boolean => book.outcome === "failed" || book.outcome === "unconfirmed";
 
+/** The Books an applied change lists one by one: all of them, or past the budget only the failed and Unconfirmed ones. */
+export const listedBooks = (update: BulkUpdate, summarised = summarisesBulkUpdate(update)): BookOutcome[] =>
+  summarised ? update.books.filter(stopped) : update.books;
+
 /** The ids of the Books with `outcome`, as one line. */
 function idsLine(update: BulkUpdate, outcome: BookOutcome["outcome"], label: string): string[] {
   const ids = update.books.filter((book) => book.outcome === outcome).map((book) => book.id);
@@ -194,7 +198,7 @@ function idsLine(update: BulkUpdate, outcome: BookOutcome["outcome"], label: str
 
 /** An applied change over the budget: counts, the ids per outcome, and only the failed Books in full. */
 function summarisedText(update: BulkUpdate, wrap: WrapMetadata): string {
-  const listed = update.books.filter(stopped);
+  const listed = listedBooks(update, true);
   return [
     ...summary(update),
     ...queryLine(update),

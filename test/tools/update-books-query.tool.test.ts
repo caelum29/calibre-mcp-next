@@ -151,3 +151,22 @@ describe("calibre_update_books with a query: a summarised result", () => {
     expect(parityGaps(applied.structuredContent ?? {}, textOf(applied))).toEqual([]);
   });
 });
+
+// Added after the #244 code review: a query Calibre cannot parse reaches the model as invalid_query.
+describe("calibre_update_books with a query Calibre cannot parse", () => {
+  it("answers invalid_query, and writes nothing", async () => {
+    const server = pythonShelf(3);
+    server.failSearchWith({
+      code: "invalid_query",
+      retryable: false,
+      url: fakeSettings.serverUrl,
+      query: "tags:(",
+      reason: "unbalanced parenthesis",
+    });
+    const client = await connect(server);
+    const result = await update(client, { query: "tags:(", add_tags: ["to-check"] });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_query\] /);
+    expect(server.writes).toEqual([]);
+  });
+});

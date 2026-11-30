@@ -34,6 +34,7 @@ import {
   formatBulkUpdatePreview,
   formatBulkUpdateQuestion,
   formatNothingToChange,
+  listedBooks,
   summarisesBulkUpdate,
 } from "../domain/write/bulk-update-text.js";
 import { describeNoBookFound } from "../domain/write/removal.js";
@@ -155,9 +156,7 @@ function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject 
 /** An applied change under its wire names; over the budget, only the failed Books are listed (ADR-0010). */
 function updateWire(report: BulkUpdate, wrap: WrapBookText): JsonObject {
   const summarised = summarisesBulkUpdate(report);
-  const listed = summarised
-    ? report.books.filter((book) => book.outcome === "failed" || book.outcome === "unconfirmed")
-    : report.books;
+  const listed = listedBooks(report, summarised);
   const idsOf = (outcome: BookOutcome["outcome"]) =>
     report.books.flatMap((book) => (book.outcome === outcome ? [book.id] : []));
   return {

@@ -161,18 +161,16 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
     const found = await summariesOf(scope, plan.ids);
     if (!found.ok) return found;
     if (found.value.length === 0) return err({ code: "book_not_found", ids: plan.ids });
-    return ok({ books: found.value, notFound: missingFrom(plan.ids, found.value), found: found.value.length });
+    return ok({ books: found.value, notFound: missingFrom(plan.ids, found.value) });
   }
-  const matched = await searchAll(scope, plan.query);
-  if (!matched.ok) return matched;
-  const { total, ids } = matched.value;
+  const read = await readSearch(scope, plan.query);
+  if (!read.ok) return read;
+  const { total, books } = read.value;
   if (total > MAX_QUERY_BOOKS) {
     return err({ code: "invalid_input", reason: "too_many_matches", count: total, max: MAX_QUERY_BOOKS });
   }
-  if (ids.length === 0) return err({ code: "book_not_found", query: plan.query });
-  const found = await summariesOf(scope, ids);
-  if (!found.ok) return found;
-  return ok({ books: found.value, notFound: [], found: ids.length });
+  if (books.length === 0) return err({ code: "book_not_found", query: plan.query });
+  return ok({ books, notFound: [] });
 }
 
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */
@@ -188,20 +186,29 @@ async function reselect(
     if (!current.ok) return current;
     const refused = idsRefusal(confirmation, current.value);
     if (refused) return err(refused);
-    const notFound = missingFrom(confirmation.ids, confirmation.books);
-    return ok({ books: current.value, notFound, found: current.value.length });
+    return ok({ books: current.value, notFound: missingFrom(confirmation.ids, confirmation.books) });
   }
   // The query runs again: a Book that started to match after the Preview is not covered by its yes.
-  const matched = await searchAll(scope, confirmation.query);
-  if (!matched.ok) return matched;
-  const { total, ids } = matched.value;
-  // Past the cap the count already differs, and its ids were not read.
+  const read = await readSearch(scope, confirmation.query);
+  if (!read.ok) return read;
+  const { total, books } = read.value;
+  // Past the cap the count already differs, and its Books were not read.
   if (total > MAX_QUERY_BOOKS) return err(searchFoundOther(confirmation, total));
-  const current = await summariesOf(scope, ids);
-  if (!current.ok) return current;
-  const selected = { books: current.value, notFound: [], found: ids.length };
+  const selected = { books, notFound: [] };
   const refused = searchRefusal(scope.ports.signer, confirmation, selected);
   return refused ? err(refused) : ok(selected);
+}
+
+/** The Books a search finds, as the Content Server has them; none read past MAX_QUERY_BOOKS. */
+async function readSearch(
+  scope: Scope,
+  query: string,
+): Promise<Result<{ total: number; books: BookVersion[] }, ContentServerError>> {
+  const matched = await searchAll(scope, query);
+  if (!matched.ok) return matched;
+  const { total, ids } = matched.value;
+  const books = await summariesOf(scope, ids);
+  return books.ok ? ok({ total, books: books.value }) : books;
 }
 
 /** The ids a search finds, every page of them, unless it finds more than MAX_QUERY_BOOKS. */
