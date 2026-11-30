@@ -29,6 +29,9 @@ describe("isTemplateSearch", () => {
     ["", "the empty expression"],
     [String.raw`title:"a \" template:x"`, "inside a quoted value with an escaped quote"],
     [String.raw`title:a\(template:x`, "after an escaped parenthesis, still one word"],
+    // Added after pnpm mutate: an escape stays part of its word, and a word needs its colon.
+    [String.raw`\(template:x`, "a word that starts with an escaped parenthesis"],
+    ["templateX", "a word one longer than template, with no colon"],
   ])("finds none in %s (%s)", (query) => {
     expect(isTemplateSearch(query)).toBe(false);
   });
