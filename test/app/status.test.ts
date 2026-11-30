@@ -15,6 +15,7 @@ function settings(over: Partial<Settings> = {}): Settings {
     maxRetries: 0,
     retryBaseDelayMs: 1,
     totalDeadlineMs: 5000,
+    addRoots: [],
     ...over,
   };
 }

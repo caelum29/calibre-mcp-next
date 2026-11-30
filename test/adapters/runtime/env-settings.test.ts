@@ -1,3 +1,5 @@
+import { homedir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { loadSettings } from "../../../src/adapters/runtime/env-settings.js";
 
@@ -10,7 +12,24 @@ describe("loadSettings", () => {
       maxRetries: 2,
       retryBaseDelayMs: 250,
       totalDeadlineMs: 25_000,
+      addRoots: [join(homedir(), "Documents"), join(homedir(), "Downloads")],
     });
+  });
+
+  it("reads the add roots from CALIBRE_MCP_ADD_ROOTS, split on the path delimiter and made absolute (#33)", () => {
+    const roots = ["/books", "", " relative/dir ", "/more/"].join(delimiter);
+    expect(loadSettings({ CALIBRE_MCP_ADD_ROOTS: roots }).addRoots).toEqual([
+      "/books",
+      resolve("relative/dir"),
+      "/more",
+    ]);
+  });
+
+  it("keeps the default add roots for a blank CALIBRE_MCP_ADD_ROOTS", () => {
+    expect(loadSettings({ CALIBRE_MCP_ADD_ROOTS: "  " }).addRoots).toEqual([
+      join(homedir(), "Documents"),
+      join(homedir(), "Downloads"),
+    ]);
   });
 
   it("reads the URL, login and Write gate, trimming blanks and the trailing slash", () => {

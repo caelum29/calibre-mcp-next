@@ -44,6 +44,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): Settings {
     maxRetries: 2,
     retryBaseDelayMs: 250,
     totalDeadlineMs: 25_000,
+    addRoots: [],
   };
   const username = text(env["CALIBRE_MCP_USERNAME"]);
   // A password is kept as typed (spaces can be part of it); only an all-blank one counts as unset.
