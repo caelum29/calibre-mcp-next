@@ -47,4 +47,6 @@ export type BookSummary = Pick<Book, "id" | "title" | "authors">;
 export interface BookVersion extends BookSummary {
   /** ISO timestamp of the Book's last change, as `/ajax/books` gives it. */
   lastModified: string;
+  /** The Book's tags in Calibre's order: a bulk tag change merges into them (#243). */
+  tags: string[];
 }

@@ -306,9 +306,17 @@ describe("bookSummaries", () => {
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
     expect(result).toEqual({
       ok: true,
-      value: [{ id: 3, title: "A", authors: ["B"], lastModified: "2026-11-26T07:50:17+00:00" }],
+      // A summary without tags is a Book with none (#243).
+      value: [{ id: 3, title: "A", authors: ["B"], lastModified: "2026-11-26T07:50:17+00:00", tags: [] }],
     });
     expect(server.requests.map((r) => r.target)).toEqual(["/ajax/books/test-library?ids=99,3"]);
+  });
+
+  it("calls tags that are no list of names bad_response (#243)", async () => {
+    const body = '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": "x"}}';
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 
   it("asks nothing for no ids", async () => {

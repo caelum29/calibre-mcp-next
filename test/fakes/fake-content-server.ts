@@ -226,7 +226,9 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
     const summaries = ids.flatMap((id) => {
       const book = books.get(id);
-      return book ? [{ id, title: book.title, authors: [...book.authors], lastModified: book.lastModified }] : [];
+      return book
+        ? [{ id, title: book.title, authors: [...book.authors], lastModified: book.lastModified, tags: [...book.tags] }]
+        : [];
     });
     return Promise.resolve(ok(summaries));
   }
