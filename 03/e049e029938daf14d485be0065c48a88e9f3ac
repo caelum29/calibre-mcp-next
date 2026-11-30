@@ -1,0 +1,29 @@
+docs/adr/README.md
+  s_2b8be6ca34d0ca::t_5f03787c855ec1 17-50
+docs/adr/0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md
+  s_2b8be6ca34d0ca::t_b4c4b74ef176f3 1-67
+.claude/skills/nestjs-mcp/SKILL.md
+  s_2b8be6ca34d0ca::t_222f8108c7a9d2 177-178
+docs/adr/0003-confirm-destructive-writes-with-the-human.md
+  s_2b8be6ca34d0ca::t_5f03787c855ec1 8-11
+AGENTS.md
+  s_2b8be6ca34d0ca::t_222f8108c7a9d2 56-58
+GLOSSARY.md
+  s_2b8be6ca34d0ca::t_222f8108c7a9d2 179-180,185-188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "03e049e029938daf14d485be0065c48a88e9f3ac",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
