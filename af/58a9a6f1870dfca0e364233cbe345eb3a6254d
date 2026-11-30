@@ -1,0 +1,21 @@
+docs/agents/skills.md
+  s_8e3755e4a16ee2::t_ade1ff3465827d 19-22
+docs/agents/environment.md
+  s_8e3755e4a16ee2::t_ade1ff3465827d 37-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "af58a9a6f1870dfca0e364233cbe345eb3a6254d",
+  "prompts": {},
+  "sessions": {
+    "s_8e3755e4a16ee2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "532a633d-2609-45fb-908b-12ad57bde27d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
