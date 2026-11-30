@@ -67,7 +67,7 @@ describe("an update_books Confirmation whose change is not a string", () => {
   it("is unreadable", () => {
     const payload = toBase64Url(
       JSON.stringify({
-        v: 1,
+        v: 2,
         purpose: "update_books",
         libraryId: "L",
         ids: [12],
