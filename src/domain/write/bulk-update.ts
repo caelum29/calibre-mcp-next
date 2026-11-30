@@ -4,6 +4,7 @@
 // Calibre's exact tag search. Pure.
 import { err, ok, type Result } from "../kernel/result.js";
 import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
+import type { FieldEdits, InvalidInput } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
 import type { TagChange, TagRename } from "./tag-ops.js";
 
@@ -19,6 +20,18 @@ export const PREVIEW_BOOKS = 20;
 /** The tag operations of one call, each tag once. */
 export type TagOperations = TagChange;
 
+/** The Fields besides tags one call may set on many Books, under calibre_update_book's rules (#246). */
+export type BulkFieldEdits = Pick<
+  FieldEdits,
+  "authors" | "series" | "rating" | "publisher" | "pubdate" | "languages" | "customFields"
+>;
+
+/** One call's change: its tag operations or its whole tag list, and the Fields it sets (#246). */
+export interface BulkChange extends TagOperations {
+  /** Absent when the call sets no Field besides tags. */
+  fields?: BulkFieldEdits | undefined;
+}
+
 /** The parameters a change is made of, as the texts name them together. */
 export const TAG_OPERATIONS = "add_tags, remove_tags and rename_tags";
 
@@ -29,13 +42,15 @@ export interface BulkUpdateCall {
   addTags?: readonly string[] | undefined;
   removeTags?: readonly string[] | undefined;
   renameTags?: readonly TagRename[] | undefined;
+  /** The Fields to set, `tags` (the whole list) among them, as calibre_update_book names them (#246). */
+  fields?: FieldEdits | undefined;
 }
 
 /** The Books a call names: by id, each once, or by a Calibre search. */
 export type SelectionPlan = { ids: number[] } | { query: string };
 
 /** A call that passed the checks: its Selection and its change. */
-export type BulkUpdatePlan = SelectionPlan & { change: TagOperations };
+export type BulkUpdatePlan = SelectionPlan & { change: BulkChange };
 
 /** A search that found no Book: the next call is a search with calibre_find_books. */
 export interface NoBookMatches {
@@ -44,13 +59,20 @@ export interface NoBookMatches {
 }
 
 /** A refusal that needs nothing but its reason to be acted on. */
-type BareReason = "selection_both" | "selection_none" | "no_change" | "empty_tag_in_rename";
+type BareReason =
+  | "selection_both"
+  | "selection_none"
+  | "no_change"
+  | "empty_tag_in_rename"
+  | "tags_with_tag_operations";
 
 /** Why a call is refused before anything is read or written. */
 export type BulkUpdateInvalid =
   | { code: "invalid_input"; reason: BareReason }
   | { code: "invalid_input"; reason: "too_many_books" | "too_many_matches"; count: number; max: number }
-  | { code: "invalid_input"; reason: "tag_in_two_operations" | "comma_in_tag"; tags: string[] };
+  | { code: "invalid_input"; reason: "tag_in_two_operations" | "comma_in_tag"; tags: string[] }
+  /** Fields one Book holds alone (title, identifiers, series_index), by their wire names. */
+  | { code: "invalid_input"; reason: "single_book_fields"; fields: string[] };
 
 const tidyTags = (tags: readonly string[] | undefined): string[] => {
   const out: string[] = [];
@@ -155,13 +177,24 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
       return "A rename in rename_tags has an empty from or to. Give each rename the tag to rename as its from and the new name as its to; to drop a tag, pass it in remove_tags.";
     case "tag_in_two_operations":
       return `These tags are named twice across ${TAG_OPERATIONS}: ${quoted(error.tags)}. Name each tag once.`;
+    case "single_book_fields":
+    case "tags_with_tag_operations":
+      throw new Error(`not implemented: ${error.reason}`);
   }
+}
+
+/** What the model reads for a call refused before any write: its change, or a Field the Library cannot take (#246). */
+export function describeBulkInvalid(error: BulkUpdateInvalid | (InvalidInput & { libraryId?: string })): string {
+  if (error.reason === "unknown_custom_field") throw new Error("not implemented: unknown_custom_field");
+  // A call reaches set-fields only with a change, so the per-Book check never finds none.
+  if (error.reason === "no_fields") return describeBulkUpdateInvalid({ code: "invalid_input", reason: "no_change" });
+  return describeBulkUpdateInvalid(error);
 }
 
 const sorted = (tags: readonly string[]): string[] => [...tags].toSorted();
 
 /** The change as one text, the same for the same tags and renames in any order. */
-export function canonicalChange(change: TagOperations): string {
+export function canonicalChange(change: BulkChange): string {
   const rename = sorted(change.renameTags.map(({ from, to }) => JSON.stringify([from, to])));
   return JSON.stringify({ add: sorted(change.addTags), remove: sorted(change.removeTags), rename });
 }

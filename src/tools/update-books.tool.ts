@@ -13,7 +13,7 @@ import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Result } from "../domain/kernel/result.js";
 import {
-  describeBulkUpdateInvalid,
+  describeBulkInvalid,
   describeNoBookMatches,
   MAX_BOOK_IDS,
   MAX_QUERY_BOOKS,
@@ -317,7 +317,7 @@ export class UpdateBooksTool {
 function describeUpdateError(error: UpdateBooksError): string {
   switch (error.code) {
     case "invalid_input":
-      return describeBulkUpdateInvalid(error);
+      return describeBulkInvalid(error);
     case "confirmation_invalid":
       return describeBulkConfirmationRefused(error);
     case "book_not_found":

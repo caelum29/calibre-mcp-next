@@ -5,7 +5,7 @@
 // cannot parse. A template search is refused before any request (#172). Expected failures are
 // returned as ContentServerError values (ADR-0016).
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
-import type { BookVersion } from "../../domain/book/book.js";
+import type { BookSnapshot } from "../../domain/book/book.js";
 import { parseBookJson } from "./book-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
@@ -184,9 +184,9 @@ const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
 /** `/ajax/books` maps each id to its metadata, or to null when no Book has that id. */
-function parseBookSummaries(json: unknown, ids: readonly number[]): BookVersion[] | undefined {
+function parseBookSummaries(json: unknown, ids: readonly number[]): BookSnapshot[] | undefined {
   if (!isRecord(json)) return undefined;
-  const summaries: BookVersion[] = [];
+  const summaries: BookSnapshot[] = [];
   for (const id of ids) {
     const entry = json[String(id)];
     if (entry === undefined || entry === null) continue;
@@ -196,7 +196,7 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookVersion[
     // A Preview binds its Confirmation to last_modified (#34): a summary without one is unreadable.
     // So is one without tags: a bulk tag change would otherwise write the added tags over them (#243).
     if (typeof lastModified !== "string") return undefined;
-    summaries.push({ id, title, authors, lastModified, tags });
+    summaries.push({ id, title, authors, lastModified, tags, rating: 0, languages: [], customFields: [] });
   }
   return summaries;
 }

@@ -4,6 +4,12 @@
 import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 
+/** Every Book of the Test library, as one recorded Book summaries read asks for them. */
+const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+
+/** The Test library's one custom column, `#shelf`, holding `value`. */
+const shelfOf = (value: string | null) => [{ key: "#shelf", name: "Shelf", datatype: "text", value }];
+
 export function describeContentServerContract(name: string, makeServer: () => Promise<ContentServer>): void {
   describe(`ContentServer contract: ${name}`, () => {
     it("lists the Libraries with the default one and the Calibre version", async () => {
@@ -122,6 +128,32 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
           { id: 10, tags },
         ],
       });
+    });
+
+    // #246: a bulk Field change reads each Book's settable Fields from its summary, as /ajax/book has them.
+    it("gives each Book's series, publisher, languages, pubdate, rating and custom columns in its summary", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);
+      const picked = result.ok ? result.value.filter((b) => [3, 5, 9, 12].includes(b.id)) : result;
+      expect(picked).toMatchObject([
+        {
+          id: 3,
+          series: { name: "Sherlock Holmes", index: 1 },
+          rating: 5,
+          languages: ["eng"],
+          published: "1892-10-14T00:00:00+00:00",
+          customFields: shelfOf("Detective shelf"),
+        },
+        { id: 5, rating: 5, languages: ["rus"], customFields: shelfOf("Полка поэзии") },
+        { id: 9, rating: 0, customFields: shelfOf(null) },
+        { id: 12, publisher: "Independently published", published: "2018-12-30T22:00:00+00:00" },
+      ]);
+    });
+
+    // Calibre's null publisher and series, and its "None" pubdate, are absent, as in a Book.
+    it("leaves a Field Calibre has no value for out of the summary", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);
+      const book = (id: number) => (result.ok ? result.value.find((b) => b.id === id) : undefined);
+      expect([book(3)?.publisher, book(5)?.series, book(9)?.published]).toEqual([undefined, undefined, undefined]);
     });
 
     it("gives the title and authors of each Book asked for, in the order asked", async () => {

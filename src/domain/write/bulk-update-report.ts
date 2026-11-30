@@ -3,6 +3,7 @@
 // Unconfirmed write is its own outcome, neither applied nor failed (GLOSSARY), decided with Artem. A
 // search Selection's Preview counts what it does not list, so 500 Books stay readable (ADR-0035).
 import type { ContentServerError } from "../content-server/content-server-error.js";
+import type { FieldDiff } from "./book-update.js";
 
 /** One Book of a report, with its page in Calibre's web UI for the human to check (ADR-0003 point 5). */
 export interface BulkBook {
@@ -21,6 +22,8 @@ export interface TagDiff {
 /** A Book the change reaches, and how. */
 export interface ChangedBook extends BulkBook {
   tags: TagDiff;
+  /** The Fields besides tags that change, before and after; absent when none does (#246). */
+  fields?: FieldDiff[];
 }
 
 /** A rename that changes only the case of a tag, and the Books it reaches beyond the Selection (#245). */
@@ -45,6 +48,8 @@ interface PreviewBase {
   expiresAt: string;
   /** The renames that change only the case of a tag; absent when there are none. */
   caseRenames?: CaseRename[];
+  /** The call replaces each Book's whole tag list (`tags`), dropping every tag not in it (#246). */
+  replacesTags?: true;
 }
 
 /** The Preview of a book_ids Selection: every changing Book, and the ids the rest are. */

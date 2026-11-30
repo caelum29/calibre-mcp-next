@@ -39,6 +39,8 @@ export interface TagChange {
   renameTags: readonly TagRename[];
   addTags: readonly string[];
   removeTags: readonly string[];
+  /** The whole tag list each Book gets (calibre_update_books' `tags`, #246); absent = the Book's own, changed. */
+  replaceTags?: readonly string[] | undefined;
 }
 
 /** Each tag a rename names replaced in its place; a Book that already carries `to` keeps it once. */
