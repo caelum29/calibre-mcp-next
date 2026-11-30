@@ -220,3 +220,112 @@ describe("the report", () => {
     for (const { title } of ONE_PER_BUCKET) expect(stdout).not.toContain(title);
   });
 });
+
+/** The eval of one fake Library, with the TIMEOUT-aware extractor. */
+const run = (server: FakeContentServer, limit?: number) =>
+  evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY, limit });
+
+describe("evaluateIsbns, edge cases", () => {
+  it("counts a Book whose lookup fails under no text with its code", async () => {
+    const server = libraryOf(ONE_PER_BUCKET.slice(0, 1));
+    server.failBookWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    const result = await run(server);
+
+    expect(result.ok && result.value.books.map((b) => [b.bucket, b.error])).toEqual([["noText", "unreachable"]]);
+  });
+
+  it("takes a blank stored ISBN for none", async () => {
+    const result = await run(libraryOf([{ title: "Blank", isbn: "  ", text: "ISBN 0132350882" }]));
+
+    expect(result.ok && result.value.books.map((b) => [b.bucket, b.stored])).toEqual([["foundNoneStored", undefined]]);
+  });
+
+  it("takes text of only white space for no text layer", async () => {
+    const result = await run(libraryOf([{ title: "Blank pages", text: " \n\f \n" }]));
+
+    expect(result.ok && result.value.books.map((b) => [b.bucket, b.error])).toEqual([["noText", "no_text_layer"]]);
+  });
+
+  it("finds the text around an ISBN-10 printed with a lower-case check character", async () => {
+    const text = "Copyright. ISBN 1-55860-832-x. Printed";
+    const result = await run(libraryOf([{ title: "Lower x", isbn: "9780132350884", text }]));
+
+    expect(result.ok && result.value.books[0]?.context).toBe(text);
+  });
+
+  it("stops at the limit inside a later page", async () => {
+    const many = Array.from({ length: 450 }, (_, i) => ({ title: `Book ${i}`, text: "ISBN 0132350882" }));
+    const result = await run(libraryOf(many), 250);
+
+    expect(result.ok && result.value.books).toHaveLength(250);
+  });
+
+  it("reports progress after each Book", async () => {
+    const progress: [number, number][] = [];
+    await evaluateIsbns(
+      { server: libraryOf(ONE_PER_BUCKET.slice(0, 2)), extractor: extractor() },
+      { libraryId: LIBRARY, onProgress: (done, total) => progress.push([done, total]) },
+    );
+
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+    ]);
+  });
+});
+
+describe("outPathOutside, the refusal", () => {
+  it("names the path and why", () => {
+    const refused = outPathOutside("/repo/isbn.md", { repoRoot: "/repo", cwd: "/" });
+
+    expect(refused).toEqual(
+      err("/repo/isbn.md is inside the repository: the report holds Library titles and text, write it elsewhere"),
+    );
+  });
+});
+
+describe("renderReport", () => {
+  it("writes a heading per bucket with its Books, their ISBNs, error and context", () => {
+    const file = renderReport({
+      libraryId: "Lib",
+      books: [
+        { id: 1, title: "A", bucket: "agree", stored: "0306406152", found: "9780306406157" },
+        { id: 2, title: "B", bucket: "disagree", stored: "1", found: "2", context: "x\n  ISBN 2\ty" },
+        { id: 3, title: "C", bucket: "noText", error: "no_text_layer" },
+        { id: 4, title: "D", bucket: "neither" },
+      ],
+      counts: { agree: 1, disagree: 1, foundNoneStored: 0, storedNoneFound: 0, neither: 1, noText: 1 },
+    });
+
+    expect(file).toBe(
+      [
+        "# ISBN eval of Lib",
+        "",
+        "agree: 1\ndisagree: 1\nfound, none stored: 0\nstored, none found: 0\nneither: 1\nno text: 1\n",
+        "## agree (1)",
+        "",
+        "- #1 A (stored 0306406152, found 9780306406157)",
+        "",
+        "## disagree (1)",
+        "",
+        "- #2 B (stored 1, found 2)",
+        "  > x ISBN 2 y",
+        "",
+        "## found, none stored (0)",
+        "",
+        "",
+        "## stored, none found (0)",
+        "",
+        "",
+        "## neither (1)",
+        "",
+        "- #4 D",
+        "",
+        "## no text (1)",
+        "",
+        "- #3 C (no_text_layer)",
+        "",
+      ].join("\n"),
+    );
+  });
+});
