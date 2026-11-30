@@ -5,7 +5,8 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_STATUS, type GetStatus } from "../app/status.js";
-import { formatStatus } from "../domain/diagnosis/status.js";
+import type { ServerSnapshot } from "../domain/diagnosis/recent-errors.js";
+import { formatStatus, type StatusReport } from "../domain/diagnosis/status.js";
 import { toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
@@ -13,24 +14,92 @@ const fullTextSearch = z.enum(["enabled", "disabled", "unknown"]);
 
 const statusOutput = z.object({
   server: z.object({ name: z.string(), version: z.string() }),
-  protocolEra: z.enum(["modern", "legacy"]),
-  contentServer: z.object({
+  protocol_era: z.enum(["modern", "legacy"]),
+  content_server: z.object({
     url: z.string(),
     reachable: z.boolean(),
     problem: z.object({ code: z.string(), retryable: z.boolean(), message: z.string() }).nullable(),
   }),
-  calibreVersion: z.string(),
+  calibre_version: z.string(),
   libraries: z.union([
-    z.array(z.object({ id: z.string(), name: z.string(), isDefault: z.boolean(), fullTextSearch })),
+    z.array(
+      z.object({ library_id: z.string(), name: z.string(), is_default: z.boolean(), full_text_search: fullTextSearch }),
+    ),
     z.literal("unknown"),
   ]),
-  login: z.enum(["none", "digest", "basic", "unknown"]),
-  writeGate: z.enum(["on", "off"]),
+  // none, digest, basic or unknown; a plain string keeps the snake_case schema inside the ADR-0010 budget
+  login: z.string(),
+  write_gate: z.enum(["on", "off"]),
   warnings: z.array(z.string()),
-  // Its shape is ServerSnapshot (src/domain/diagnosis/recent-errors.ts); declared open to stay inside the ADR-0010
-  // schema budget. The text carries every fact of it, as of the rest of the report.
-  serverLog: z.looseObject({}),
+  // Its shape is ServerLogWire below; declared open to stay inside the ADR-0010 schema budget. The text
+  // carries every fact of it, as of the rest of the report.
+  server_log: z.looseObject({}),
 });
+
+/** The Server log's snapshot under its wire names: lint cannot see inside the open server_log. */
+type ServerLogWire = {
+  pid: number;
+  uptime_ms: number;
+  log_file: string | null;
+  content_server_retries: { retries: number; gave_ups: number; last_at?: string };
+  recent_errors: {
+    tool: string;
+    error_code: string;
+    library_id: string | null;
+    count: number;
+    first_at: string;
+    last_at: string;
+  }[];
+};
+
+type StatusWire = Omit<z.infer<typeof statusOutput>, "server_log"> & { server_log: ServerLogWire };
+
+function serverLogWire(log: ServerSnapshot): ServerLogWire {
+  const { retries, gaveUps, lastAt } = log.contentServerRetries;
+  return {
+    pid: log.pid,
+    uptime_ms: log.uptimeMs,
+    log_file: log.logFile,
+    // last_at stays absent before the first retry, as in the snapshot
+    content_server_retries: { retries, gave_ups: gaveUps, ...(lastAt !== undefined && { last_at: lastAt }) },
+    recent_errors: log.recentErrors.map((g) => ({
+      tool: g.tool,
+      error_code: g.errorCode,
+      library_id: g.libraryId,
+      count: g.count,
+      first_at: g.firstAt,
+      last_at: g.lastAt,
+    })),
+  };
+}
+
+/** The report under its wire names (ADR-0008, *Wire names*). */
+function wireOf(report: StatusReport): StatusWire {
+  const { libraries } = report;
+  return {
+    server: { name: report.server.name, version: report.server.version },
+    protocol_era: report.protocolEra,
+    content_server: {
+      url: report.contentServer.url,
+      reachable: report.contentServer.reachable,
+      problem: report.contentServer.problem,
+    },
+    calibre_version: report.calibreVersion,
+    libraries:
+      libraries === "unknown"
+        ? libraries
+        : libraries.map((l) => ({
+            library_id: l.id,
+            name: l.name,
+            is_default: l.isDefault,
+            full_text_search: l.fullTextSearch,
+          })),
+    login: report.login,
+    write_gate: report.writeGate,
+    warnings: report.warnings,
+    server_log: serverLogWire(report.serverLog),
+  };
+}
 
 /** `calibre_status`: Content Server reachability, its Libraries and this server's setup. */
 @Injectable()
@@ -57,6 +126,6 @@ export class StatusTool {
   })
   async status(_input: unknown, ctx: McpContext): Promise<ToolResult> {
     const report = await this.run({ era: ctx.era });
-    return toolOk(formatStatus(report), report);
+    return toolOk(formatStatus(report), wireOf(report));
   }
 }

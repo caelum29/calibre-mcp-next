@@ -31,7 +31,7 @@ describe("describeLibraryNotFound", () => {
     expect(
       describeLibraryNotFound({ code: "library_not_found", reason: "unknown", libraryId: "Nope", known: ["A", "B"] }),
     ).toBe(
-      'The Content Server serves no Library "Nope". Pass library as one of these Library IDs: A, B (calibre_list_libraries lists them with their names).',
+      'The Content Server serves no Library "Nope". Pass library_id as one of these Library IDs: A, B (calibre_list_libraries lists them with their names).',
     );
   });
 
@@ -46,7 +46,7 @@ describe("describeLibraryNotFound", () => {
     expect(
       describeLibraryNotFound({ code: "library_not_found", reason: "write_needs_library", libraryId: null, known }),
     ).toBe(
-      "This call changes a Library and the Content Server serves more than one, so it must name which. Pass library as one of these Library IDs: A, B (calibre_list_libraries lists them with their names).",
+      "This call changes a Library and the Content Server serves more than one, so it must name which. Pass library_id as one of these Library IDs: A, B (calibre_list_libraries lists them with their names).",
     );
   });
 });

@@ -75,7 +75,7 @@ export function resolveLibrary(
 /** What the model reads when no Library could be chosen, and the Library IDs it may pass instead. */
 export function describeLibraryNotFound(error: LibraryNotFound): string {
   const known = error.known.length > 0 ? error.known.join(", ") : "none";
-  return `${notFoundCause(error)} Pass library as one of these Library IDs: ${known} (calibre_list_libraries lists them with their names).`;
+  return `${notFoundCause(error)} Pass library_id as one of these Library IDs: ${known} (calibre_list_libraries lists them with their names).`;
 }
 
 function notFoundCause(error: LibraryNotFound): string {

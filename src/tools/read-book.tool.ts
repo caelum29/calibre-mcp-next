@@ -6,10 +6,15 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READ_BOOK, type ReadBook, type ReadBookError } from "../app/read-book.js";
-import { describeInvalidPosition, describeInvalidReadCursor, formatBookWindow } from "../domain/reading/book-window.js";
+import {
+  describeInvalidPosition,
+  describeInvalidReadCursor,
+  formatBookWindow,
+  type BookWindow,
+} from "../domain/reading/book-window.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { fencedToolOk } from "./kit/fenced-result.js";
+import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
@@ -20,8 +25,8 @@ const DEFAULT_CHARS = 8000;
 const MIN_CHARS = 500;
 
 const readBookInput = z.object({
-  id: CoercedInt().describe("The Book's id, as calibre_find_books gives it (42)."),
-  library: z
+  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
+  library_id: z
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
@@ -32,25 +37,41 @@ const readBookInput = z.object({
   cursor: z
     .string()
     .optional()
-    .describe("The next cursor from the previous result, to read on from where it ended. Not with offset."),
+    .describe("The next_cursor from the previous result, to read on from where it ended. Not with offset."),
   offset: CoercedInt()
     .optional()
     .describe("Character offset to start at, without a cursor (0 is the start). Not with cursor."),
-  maxChars: limitParam(MAX_CHARS, DEFAULT_CHARS, MIN_CHARS).describe(
+  max_chars: limitParam(MAX_CHARS, DEFAULT_CHARS, MIN_CHARS).describe(
     `Longest window in characters, ${MIN_CHARS} to ${MAX_CHARS}; default ${DEFAULT_CHARS}. A window ends at a sentence where it can.`,
   ),
 });
 
 const readBookOutput = z.object({
-  libraryId: z.string(),
-  bookId: z.number().int(),
+  library_id: z.string(),
+  book_id: z.number().int(),
   format: z.string(),
   start: z.number().int(),
   end: z.number().int(),
-  totalChars: z.number().int(),
+  total_chars: z.number().int(),
   text: z.string().describe("The window of Book text inside the Untrusted fence, as in the text content."),
-  nextCursor: z.string().nullable(),
+  next_cursor: z.string().nullable(),
 });
+
+type ReadBookInput = z.infer<typeof readBookInput>;
+
+/** The window under its wire names (ADR-0008, *Wire names*), its text inside the result's fence. */
+function wireOf(window: BookWindow, wrap: WrapBookText): z.infer<typeof readBookOutput> {
+  return {
+    library_id: window.libraryId,
+    book_id: window.bookId,
+    format: window.format,
+    start: window.start,
+    end: window.end,
+    total_chars: window.totalChars,
+    text: wrap(window.text),
+    next_cursor: window.nextCursor,
+  };
+}
 
 function describeError(error: ReadBookError): string {
   switch (error.code) {
@@ -87,10 +108,11 @@ export class ReadBookTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { "anthropic/alwaysLoad": true },
   })
-  async readBook(input: z.infer<typeof readBookInput>, ctx: McpContext): Promise<ToolResult> {
+  async readBook(input: ReadBookInput, ctx: McpContext): Promise<ToolResult> {
+    const { book_id: id, library_id: library, format, cursor, offset, max_chars: maxChars } = input;
     // a cancelled call stops the conversion it started (#151)
-    const window = await this.run({ ...input, signal: ctx.signal });
-    const bookIds = [input.id];
+    const window = await this.run({ id, library, format, cursor, offset, maxChars, signal: ctx.signal });
+    const bookIds = [id];
     if (!window.ok) {
       const facts = { libraryId: failedLibraryId(window.error), bookIds };
       return toolError(window.error.code, describeError(window.error), facts);
@@ -98,7 +120,7 @@ export class ReadBookTool {
     return fencedToolOk(this.nonces, {
       text: (fence) => formatBookWindow(window.value, fence),
       data: window.value,
-      fenceData: (data, wrap) => ({ ...data, text: wrap(data.text) }),
+      fenceData: (data, wrap) => wireOf(data, wrap),
       facts: { libraryId: window.value.libraryId, bookIds },
     });
   }

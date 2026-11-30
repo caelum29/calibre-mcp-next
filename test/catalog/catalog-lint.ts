@@ -2,6 +2,7 @@
 // Every rule is a small function returning violations that name the tool and the field, so a
 // failure says what to fix. The thresholds follow ADR-0008 and ADR-0010.
 import type { Client } from "@modelcontextprotocol/client";
+import { z } from "zod";
 
 export type ListedTool = Awaited<ReturnType<Client["listTools"]>>["tools"][number];
 
@@ -9,7 +10,7 @@ export interface Violation {
   rule: string;
   /** The tool or tools at fault. */
   tools: string[];
-  /** The parameter, hint or schema the violation is about, when there is one. */
+  /** The parameter, hint or schema the violation is about, when there is one: a schema property by its JSON path. */
   field?: string;
   message: string;
 }
@@ -23,16 +24,22 @@ export const MAX_CATALOG_CHARS = 40_000;
 const HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const;
 
 /**
- * One concept, one parameter name across the catalog (ADR-0008, *Context Engineering* §4.2.1).
- * Each group lists the spellings that mean the same thing; a catalog may use only one of them.
+ * One concept, one wire name (ADR-0008, *Wire names*; *Context Engineering* §4.2.1). Each group
+ * lists the spellings that mean the same thing; any but the canonical one fails, in inputs and
+ * outputs at any depth, even when it is the only spelling in the catalog.
  */
-const CONCEPTS = {
-  "Book id": ["id", "bookId", "book_id", "bookid"],
-  "Book ids": ["ids", "bookIds", "book_ids", "bookids"],
-  Library: ["library", "libraryId", "library_id", "lib"],
-  Format: ["format", "fmt", "fileFormat", "file_format"],
-  Cursor: ["cursor", "pageToken", "page_token", "next"],
-};
+const CONCEPTS: { concept: string; canonical: string; spellings: string[] }[] = [
+  { concept: "Book id", canonical: "book_id", spellings: ["id", "bookId", "bookid"] },
+  { concept: "Book ids", canonical: "book_ids", spellings: ["ids", "bookIds", "bookids"] },
+  { concept: "Library", canonical: "library_id", spellings: ["library", "libraryId", "lib"] },
+  { concept: "Format", canonical: "format", spellings: ["fmt", "fileFormat", "file_format"] },
+  { concept: "Cursor", canonical: "cursor", spellings: ["pageToken", "page_token", "next"] },
+];
+
+/** A wire name: lower snake_case (ADR-0008, *Wire names*). */
+const SNAKE_CASE_NAME = /^[a-z][a-z0-9]*(_[a-z0-9]+)*$/;
+/** A camelCase identifier inside prose: a lowercase word with an uppercase letter after its start. */
+const CAMEL_CASE_WORD = /\b[a-z]+[A-Z]\w*\b/;
 
 const SNAKE_TOKEN = /\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b/g;
 
@@ -157,26 +164,88 @@ function lintOutputSchema(tool: ListedTool): Violation[] {
   return [violation({ rule: "output-schema-size", tool, message, field: "outputSchema" })];
 }
 
-/** One spelling per concept: `id` in one tool and `bookId` in another is a violation naming both. */
-function lintVocabulary(tools: ListedTool[]): Violation[] {
-  const out: Violation[] = [];
-  for (const [concept, spellings] of Object.entries(CONCEPTS)) {
-    const users = new Map<string, string[]>();
-    for (const tool of tools) {
-      for (const name of [...paramsOf(tool).keys()].filter((n) => spellings.includes(n))) {
-        users.set(name, [...(users.get(name) ?? []), tool.name]);
-      }
-    }
-    if (users.size < 2) continue;
-    const detail = [...users].map(([name, by]) => `"${name}" in ${by.join(", ")}`).join("; ");
-    out.push({
-      rule: "one-name-per-concept",
-      tools: [...new Set([...users.values()].flat())],
-      field: concept,
-      message: `${concept} is spelled several ways: ${detail}. Use one name everywhere.`,
-    });
-  }
-  return out;
+/** One named property of a JSON Schema, with its path from the schema root and its description. */
+interface SchemaProperty {
+  path: string;
+  name: string;
+  description: string | undefined;
+}
+
+/** The parts of a JSON Schema node that name or nest properties; anything else is ignored. */
+const schemaNode = z.object({
+  description: z.unknown().optional(),
+  properties: z.record(z.string(), z.json()).optional(),
+  items: z.union([z.array(z.json()), z.json()]).optional(),
+  anyOf: z.array(z.json()).optional(),
+  oneOf: z.array(z.json()).optional(),
+  allOf: z.array(z.json()).optional(),
+  additionalProperties: z.json().optional(),
+});
+type SchemaNode = z.infer<typeof schemaNode>;
+
+/** The schemas a node nests under one path: union branches, array items, open-record values. */
+function nestedSchemas(node: SchemaNode, path: string): [unknown, string][] {
+  const branches = [node.anyOf, node.oneOf, node.allOf].flatMap((list) =>
+    (list ?? []).map((branch): [unknown, string] => [branch, path]),
+  );
+  const items = Array.isArray(node.items) ? node.items : [node.items];
+  // An open record's keys are data (identifier schemes, custom-column keys); its values' properties are names.
+  return [
+    ...branches,
+    ...items.map((item): [unknown, string] => [item, `${path}[]`]),
+    [node.additionalProperties, `${path}.*`],
+  ];
+}
+
+/** Every named property of `schema` at any depth, each at its JSON path (`outputSchema.books[].book_id`). */
+function propertiesOf(schema: unknown, path: string): SchemaProperty[] {
+  const parsed = schemaNode.safeParse(schema);
+  if (!parsed.success) return [];
+  const own = Object.entries(parsed.data.properties ?? {}).flatMap(([name, child]) => {
+    const at = `${path}.${name}`;
+    const description = schemaNode.safeParse(child).data?.description;
+    const text = typeof description === "string" ? description : undefined;
+    return [{ path: at, name, description: text }, ...propertiesOf(child, at)];
+  });
+  return [...own, ...nestedSchemas(parsed.data, path).flatMap(([child, at]) => propertiesOf(child, at))];
+}
+
+const wireProperties = (tool: ListedTool): SchemaProperty[] => [
+  ...propertiesOf(tool.inputSchema, "inputSchema"),
+  ...propertiesOf(tool.outputSchema, "outputSchema"),
+];
+
+/** Every wire name is snake_case, at any depth of the input and output schemas. */
+function lintSnakeCase(tool: ListedTool): Violation[] {
+  return wireProperties(tool).flatMap(({ path, name }) =>
+    SNAKE_CASE_NAME.test(name)
+      ? []
+      : [violation({ rule: "snake-case-name", tool, message: `${path} is not snake_case`, field: path })],
+  );
+}
+
+/** A concept has one canonical wire name: `id` or `bookId` for a Book is a violation asking for book_id. */
+function lintCanonicalNames(tool: ListedTool): Violation[] {
+  return wireProperties(tool).flatMap(({ path, name }) => {
+    const group = CONCEPTS.find((c) => c.spellings.includes(name));
+    if (group === undefined) return [];
+    const message = `${path} names a ${group.concept} as "${name}": call it ${group.canonical}`;
+    return [violation({ rule: "one-name-per-concept", tool, message, field: path })];
+  });
+}
+
+/** Descriptions say the wire name: no camelCase identifier in the tool's or a property's description. */
+function lintCamelCaseDescriptions(tool: ListedTool): Violation[] {
+  const described = [
+    { path: "description", description: tool.description },
+    ...wireProperties(tool).map(({ path, description }) => ({ path, description })),
+  ];
+  return described.flatMap(({ path, description }) => {
+    const word = CAMEL_CASE_WORD.exec(description ?? "")?.[0];
+    if (word === undefined) return [];
+    const message = `the description at ${path} names "${word}": use the snake_case wire name`;
+    return [violation({ rule: "camel-case-description", tool, message, field: path })];
+  });
 }
 
 /** Characters of the `tools/list` result as JSON: what a host loads when it loads every tool. */
@@ -194,11 +263,14 @@ export function lintCatalog(tools: ListedTool[]): Violation[] {
     ...lintParameters(tool),
     ...lintAnnotations(tool),
     ...lintOutputSchema(tool),
+    ...lintSnakeCase(tool),
+    ...lintCanonicalNames(tool),
+    ...lintCamelCaseDescriptions(tool),
   ]);
   const size = catalogSize(tools);
   const total: Violation[] =
     size > MAX_CATALOG_CHARS
       ? [{ rule: "catalog-size", tools: [], message: `tools/list is ${size} chars, over ${MAX_CATALOG_CHARS}` }]
       : [];
-  return [...perTool, ...lintVocabulary(tools), ...total];
+  return [...perTool, ...total];
 }

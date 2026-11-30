@@ -1,7 +1,7 @@
 // One Calibre full-text search, as `calibre_search_full_text` reports it: the matching Books with
 // their snippets. Snippets are Book text, so the text puts them inside the Untrusted fence. Pure:
-// the use-case in app/search-full-text.ts gathers the facts. Types, not interfaces: this is the
-// tool's structuredContent.
+// the use-case in app/search-full-text.ts gathers the facts. The tool maps it to its
+// structuredContent.
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { FtsIndexing } from "./full-text-matches.js";
 import { oneLine } from "../kernel/one-line.js";

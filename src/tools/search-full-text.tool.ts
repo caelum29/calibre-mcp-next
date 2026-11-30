@@ -6,10 +6,10 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_FULL_TEXT, type SearchFullText, type SearchFullTextError } from "../app/search-full-text.js";
-import { describeFtsQueryError, formatFullTextHits } from "../domain/full-text/full-text-hits.js";
+import { describeFtsQueryError, formatFullTextHits, type FullTextHits } from "../domain/full-text/full-text-hits.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { limitParam } from "./kit/coerce.js";
-import { fencedToolOk } from "./kit/fenced-result.js";
+import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
@@ -26,7 +26,7 @@ const searchFullTextInput = z.object({
       'Words to find in the text of Books, sent to Calibre unchanged (SQLite FTS5): bare words match any form ("sourcing" finds "sourced"), ' +
         '"a phrase" in double quotes matches in order, word* matches a prefix, and AND/OR/NOT go between terms. No field filters such as title:.',
     ),
-  library: z
+  library_id: z
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
@@ -36,12 +36,12 @@ const searchFullTextInput = z.object({
 });
 
 const searchFullTextOutput = z.object({
-  libraryId: z.string(),
+  library_id: z.string(),
   query: z.string(),
   total: z.number().int(),
   books: z.array(
     z.object({
-      id: z.number().int(),
+      book_id: z.number().int(),
       title: z.string(),
       authors: z.array(z.string()),
       snippets: z
@@ -51,8 +51,27 @@ const searchFullTextOutput = z.object({
     }),
   ),
   indexing: z.object({ left: z.number().int(), total: z.number().int() }),
-  snippetsStoppedBy: z.string().nullable(),
+  snippets_stopped_by: z.string().nullable(),
 });
+
+type SearchFullTextInput = z.infer<typeof searchFullTextInput>;
+
+/** The hits under their wire names (ADR-0008, *Wire names*), each snippet inside the result's fence. */
+function wireOf(hits: FullTextHits, wrap: WrapBookText): z.infer<typeof searchFullTextOutput> {
+  return {
+    library_id: hits.libraryId,
+    query: hits.query,
+    total: hits.total,
+    books: hits.books.map((b) => ({
+      book_id: b.id,
+      title: b.title,
+      authors: b.authors,
+      snippets: b.snippets?.map((snippet) => wrap(snippet)) ?? null,
+    })),
+    indexing: { left: hits.indexing.left, total: hits.indexing.total },
+    snippets_stopped_by: hits.snippetsStoppedBy,
+  };
+}
 
 function describeError(error: SearchFullTextError): string {
   switch (error.code) {
@@ -86,18 +105,15 @@ export class SearchFullTextTool {
     outputSchema: searchFullTextOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
-  async searchFullText(input: z.infer<typeof searchFullTextInput>): Promise<ToolResult> {
-    const found = await this.run(input);
+  async searchFullText(input: SearchFullTextInput): Promise<ToolResult> {
+    const found = await this.run({ query: input.query, library: input.library_id, limit: input.limit });
     if (!found.ok) {
       return toolError(found.error.code, describeError(found.error), { libraryId: failedLibraryId(found.error) });
     }
     return fencedToolOk(this.nonces, {
       text: (fence) => formatFullTextHits(found.value, fence, MAX_LIMIT),
       data: found.value,
-      fenceData: (data, wrap) => ({
-        ...data,
-        books: data.books.map((b) => ({ ...b, snippets: b.snippets?.map((s) => wrap(s)) ?? null })),
-      }),
+      fenceData: (data, wrap) => wireOf(data, wrap),
       facts: { libraryId: found.value.libraryId, bookIds: found.value.books.map((b) => b.id) },
     });
   }

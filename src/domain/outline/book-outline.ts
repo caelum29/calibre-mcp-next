@@ -10,7 +10,7 @@ import { bookSections, type SectionSource } from "./structure/sections.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 
 /** One section of the Outline, in Book text coordinates. */
-// Types, not interfaces: they are the tool's structuredContent (JSON objects).
+// The tool maps the Outline to its structuredContent.
 export type OutlineSection = {
   title: string;
   /** Nesting depth, 1 = top level. */
@@ -109,7 +109,7 @@ function sectionLine(s: OutlineSection, i: number): string {
 function restHint(view: Outline & { totalSections: number }): string {
   if (view.sections.length === view.totalSections) return "";
   const deepest = Math.max(0, ...view.sections.map((s) => s.level));
-  return `, down to level ${deepest}; pass a higher maxLevel (up to ${MAX_SECTION_LEVEL}) for the rest`;
+  return `, down to level ${deepest}; pass a higher max_level (up to ${MAX_SECTION_LEVEL}) for the rest`;
 }
 
 /** The text of an Outline result: a header, then the sections inside the Untrusted fence. */
@@ -136,7 +136,7 @@ export function formatOutline(
 }
 
 /**
- * The structuredContent `titles`: every listed title on one line, in sections order, inside the
+ * The `titles` field of the tool's structuredContent: every listed title on one line, in sections order, inside the
  * fence, so the result carries one fence per channel (#147); empty, unfenced, without sections, as
  * the text then has no fence either.
  */

@@ -6,21 +6,34 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { LIST_LIBRARIES, type ListLibraries } from "../app/list-libraries.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
-import { formatLibraryListing } from "../domain/library/library-listing.js";
+import { formatLibraryListing, type LibraryListing } from "../domain/library/library-listing.js";
 import { toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const listLibrariesOutput = z.object({
   libraries: z.array(
     z.object({
-      id: z.string(),
+      library_id: z.string(),
       name: z.string(),
-      isDefault: z.boolean(),
-      bookCount: z.union([z.number().int(), z.literal("unknown")]),
+      is_default: z.boolean(),
+      book_count: z.union([z.number().int(), z.literal("unknown")]),
     }),
   ),
-  unlistedDefault: z.string().nullable(),
+  unlisted_default: z.string().nullable(),
 });
+
+/** The listing under its wire names (ADR-0008, *Wire names*). */
+function wireOf(listing: LibraryListing): z.infer<typeof listLibrariesOutput> {
+  return {
+    libraries: listing.libraries.map((l) => ({
+      library_id: l.id,
+      name: l.name,
+      is_default: l.isDefault,
+      book_count: l.bookCount,
+    })),
+    unlisted_default: listing.unlistedDefault,
+  };
+}
 
 /** `calibre_list_libraries`: the Libraries the Content Server serves, and the default one. */
 @Injectable()
@@ -44,6 +57,6 @@ export class ListLibrariesTool {
   async listLibraries(): Promise<ToolResult> {
     const listing = await this.run();
     if (!listing.ok) return toolError(listing.error.code, describeContentServerError(listing.error));
-    return toolOk(formatLibraryListing(listing.value), listing.value);
+    return toolOk(formatLibraryListing(listing.value), wireOf(listing.value));
   }
 }

@@ -52,7 +52,7 @@ describe.each([
     const { tools } = await client.listTools();
     const status = tools.find((t) => t.name === "calibre_status");
     expect(status?.annotations).toMatchObject({ readOnlyHint: true, idempotentHint: true });
-    expect(status?.outputSchema?.properties).toHaveProperty("protocolEra");
+    expect(status?.outputSchema?.properties).toHaveProperty("protocol_era");
   });
 
   it("answers calibre_status with the connection's protocol era", async () => {

@@ -27,7 +27,8 @@ export interface FieldEdits {
   tags?: string[] | undefined;
   /** Series name; an empty string removes the Book from its series. */
   series?: string | undefined;
-  series_index?: number | undefined;
+  /** Position in the series (1, 2.5). */
+  seriesIndex?: number | undefined;
   /** Stars, 0 to 5 in half steps; 0 clears the rating. */
   rating?: number | undefined;
   publisher?: string | undefined;
@@ -38,7 +39,7 @@ export interface FieldEdits {
   /** By scheme: a listed scheme is set, a null one removed, an unlisted one kept (#563). */
   identifiers?: Record<string, string | null> | undefined;
   /** By lookup name with its `#` (`#shelf`). */
-  custom_fields?: Record<string, CustomValue> | undefined;
+  customFields?: Record<string, CustomValue> | undefined;
 }
 
 /** Why the call's Field edits cannot be written: it sets none, or a custom column the Book lacks. */
@@ -53,14 +54,14 @@ export type InvalidInput =
       known: string[];
     };
 
-/** One Field the write changed: its value before and after, as stored. A type: it is structuredContent. */
+/** One Field the write changed: its value before and after, as stored. The tool reports it in structuredContent as it is. */
 export type FieldDiff = {
   field: string;
   before: JsonValue;
   after: JsonValue;
 };
 
-/** What one update did to one Book; the tool's structuredContent. */
+/** What one update did to one Book; the tool maps it to its structuredContent. */
 export type BookUpdate = {
   libraryId: string;
   bookId: number;
@@ -71,7 +72,7 @@ export type BookUpdate = {
   confirmedByReRead: boolean;
 };
 
-/** The built-in Fields a call may set, in the order a diff lists them. */
+/** The built-in Fields a call may set, by Calibre's names (also their wire names), in the order a diff lists them. */
 export const BUILT_IN_FIELDS = [
   "title",
   "authors",
@@ -85,6 +86,20 @@ export const BUILT_IN_FIELDS = [
   "identifiers",
 ] as const;
 
+/** The edit that sets each built-in Field: Field names are Calibre's own, edits are camelCase. */
+const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits, "customFields">> = {
+  title: "title",
+  authors: "authors",
+  tags: "tags",
+  series: "series",
+  series_index: "seriesIndex",
+  rating: "rating",
+  publisher: "publisher",
+  pubdate: "pubdate",
+  languages: "languages",
+  identifiers: "identifiers",
+};
+
 /** Custom columns a call may set: not long-text ones, whose HTML no tool shows (see bookFields). */
 const settableColumns = (book: Book): string[] =>
   book.customFields.filter((field) => field.datatype !== "comments").map((field) => field.key);
@@ -93,11 +108,11 @@ const settableColumns = (book: Book): string[] =>
 export function changesFor(book: Book, edits: FieldEdits): Result<FieldChanges, InvalidInput> {
   const changes: Record<string, ChangeValue> = {};
   for (const field of BUILT_IN_FIELDS) {
-    const value = edits[field];
+    const value = edits[EDIT_OF[field]];
     if (value !== undefined) changes[field] = value;
   }
   if (typeof changes["pubdate"] === "string") changes["pubdate"] = normalisePubdate(changes["pubdate"]);
-  const custom = Object.entries(edits.custom_fields ?? {});
+  const custom = Object.entries(edits.customFields ?? {});
   const known = settableColumns(book);
   const unknown = custom.map(([key]) => key).filter((key) => !known.includes(key));
   if (unknown.length > 0) return err({ code: "invalid_input", reason: "unknown_custom_field", unknown, known });

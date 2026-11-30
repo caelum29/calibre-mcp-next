@@ -5,7 +5,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
-import { describeInvalidCursor, formatFoundBooks } from "../domain/book/found-books.js";
+import { describeInvalidCursor, formatFoundBooks, type FoundBooks } from "../domain/book/found-books.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
@@ -22,7 +22,7 @@ const findBooksInput = z.object({
       'Calibre search expression, sent to Calibre unchanged, e.g. tags:"python" and rating:>=4. ' +
         "Omit to match every Book. With a cursor, omit it or repeat the same one.",
     ),
-  library: z
+  library_id: z
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
@@ -32,18 +32,33 @@ const findBooksInput = z.object({
   cursor: z
     .string()
     .optional()
-    .describe("The next cursor from the previous result, to get the next page of the same search."),
+    .describe("The next_cursor from the previous result, to get the next page of the same search."),
 });
 
 const findBooksOutput = z.object({
-  libraryId: z.string(),
+  library_id: z.string(),
   query: z.string(),
   total: z.number().int(),
   offset: z.number().int(),
-  books: z.array(z.object({ id: z.number().int(), title: z.string(), authors: z.array(z.string()) })),
-  nextCursor: z.string().nullable(),
+  books: z.array(z.object({ book_id: z.number().int(), title: z.string(), authors: z.array(z.string()) })),
+  next_cursor: z.string().nullable(),
   hint: z.string().nullable(),
 });
+
+type FindBooksInput = z.infer<typeof findBooksInput>;
+
+/** The page under its wire names (ADR-0008, *Wire names*). */
+function wireOf(found: FoundBooks): z.infer<typeof findBooksOutput> {
+  return {
+    library_id: found.libraryId,
+    query: found.query,
+    total: found.total,
+    offset: found.offset,
+    books: found.books.map((b) => ({ book_id: b.id, title: b.title, authors: b.authors })),
+    next_cursor: found.nextCursor,
+    hint: found.hint,
+  };
+}
 
 function describeError(error: FindBooksError): string {
   switch (error.code) {
@@ -65,7 +80,7 @@ export class FindBooksTool {
     title: "Find Calibre books",
     description:
       "Find books in my Calibre library by title, author, tag, series or any Calibre search expression. " +
-      "Gives each matching Book's id, title and authors, a page at a time, and how many match in all; " +
+      "Gives each matching Book's book_id, title and authors, a page at a time, and how many match in all; " +
       'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s own search language ' +
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not) and goes to Calibre unchanged. ' +
       "When more Books match than fit on a page, the result ends with a cursor: pass it back for the next page. " +
@@ -77,14 +92,19 @@ export class FindBooksTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     _meta: { "anthropic/alwaysLoad": true },
   })
-  async findBooks(input: z.infer<typeof findBooksInput>): Promise<ToolResult> {
-    const found = await this.run(input);
+  async findBooks(input: FindBooksInput): Promise<ToolResult> {
+    const found = await this.run({
+      query: input.query,
+      library: input.library_id,
+      limit: input.limit,
+      cursor: input.cursor,
+    });
     if (!found.ok) {
       const facts = { libraryId: failedLibraryId(found.error) };
       return toolError(found.error.code, describeError(found.error), facts);
     }
     const { libraryId, books } = found.value;
-    return toolOk(formatFoundBooks(found.value, input.limit), found.value, {
+    return toolOk(formatFoundBooks(found.value, input.limit), wireOf(found.value), {
       libraryId,
       bookIds: books.map((b) => b.id),
     });

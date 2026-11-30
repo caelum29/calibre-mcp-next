@@ -95,7 +95,7 @@ describe("updateBook", () => {
   it("sets tags, languages and a custom column in one call, each replaced whole", async () => {
     const server = shelf();
     const result = await update(server, {
-      fields: { tags: ["Classic"], languages: ["eng", "ukr"], custom_fields: { "#shelf": "Attic" } },
+      fields: { tags: ["Classic"], languages: ["eng", "ukr"], customFields: { "#shelf": "Attic" } },
     });
     expect(result.ok && result.value.changed).toEqual([
       { field: "tags", before: ["Fiction"], after: ["Classic"] },
@@ -180,7 +180,7 @@ describe("updateBook", () => {
 
   it("refuses a custom column the Book lacks or a long-text one, naming the ones it may set", async () => {
     const server = shelf();
-    const result = await update(server, { fields: { custom_fields: { "#genre": "x", "#notes": "y" } } });
+    const result = await update(server, { fields: { customFields: { "#genre": "x", "#notes": "y" } } });
     expect(result).toEqual({
       ok: false,
       error: {

@@ -108,7 +108,7 @@ describe("changesFor", () => {
     const result = changesFor(
       aBook({ customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }] }),
       {
-        custom_fields: { "#shelf": "Desk" },
+        customFields: { "#shelf": "Desk" },
         languages: ["eng"],
         title: "T",
         rating: 4,

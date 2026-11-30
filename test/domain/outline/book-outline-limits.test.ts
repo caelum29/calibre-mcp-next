@@ -41,7 +41,7 @@ describe("formatOutline", () => {
     const [header = ""] = formatOutline(limitOutline(view, { maxLevel: 1, maxSections: 150 }), plain).split("\n");
     expect(header).toBe(
       "Outline of Book 7 in Shelf (pdf, 50 characters): 2 of 3 sections from the PDF outline (pdf-outline), " +
-        "down to level 1; pass a higher maxLevel (up to 4) for the rest. " +
+        "down to level 1; pass a higher max_level (up to 4) for the rest. " +
         "The body starts at character 0; sections before it are marked front matter.",
     );
   });

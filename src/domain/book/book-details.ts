@@ -1,5 +1,5 @@
 // One Book's details, as `calibre_get_book` reports them. Pure: the use-case in app/get-book.ts
-// gathers the facts. Types, not interfaces: this is the tool's structuredContent.
+// gathers the facts. The tool maps it to its structuredContent.
 import type { Book, CustomField, FieldValue } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 
@@ -119,7 +119,7 @@ export function formatBookDetails(details: BookDetails): string {
 export function describeBookNotFound(error: BookNotFound): string {
   return (
     `Library ${error.libraryId} has no Book with id ${oneLine(error.id)}. Find the Book with calibre_find_books ` +
-    "(by title, author or tag) and pass the id it gives. If the Book may be in another Library, pass library " +
+    "(by title, author or tag) and pass the book_id it gives. If the Book may be in another Library, pass library_id " +
     "as one of the Library IDs calibre_list_libraries gives."
   );
 }

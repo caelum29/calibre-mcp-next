@@ -11,11 +11,12 @@ import {
   describeInvalidPattern,
   describePatternTimeout,
   formatBookPassages,
+  type BookPassages,
 } from "../domain/passages/book-passages.js";
 import { PASSAGE_MODES } from "../domain/passages/passages.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
-import { fencedToolOk } from "./kit/fenced-result.js";
+import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
@@ -23,7 +24,7 @@ const MAX_LIMIT = 30;
 const DEFAULT_LIMIT = 10;
 
 const searchInBookInput = z.object({
-  id: CoercedInt().describe("The Book's id, as calibre_find_books gives it (42)."),
+  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
   query: z
     .string()
     .min(1)
@@ -34,7 +35,7 @@ const searchInBookInput = z.object({
     .describe(
       "literal (default): the exact phrase. keyword: every word within 200 characters, in any order. regex: a JavaScript regular expression; patterns that can backtrack badly are refused.",
     ),
-  library: z
+  library_id: z
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
@@ -45,18 +46,18 @@ const searchInBookInput = z.object({
   cursor: z
     .string()
     .optional()
-    .describe("The next cursor from the previous result, for the Passages after it. Same id, query and mode."),
+    .describe("The next_cursor from the previous result, for the Passages after it. Same book_id, query and mode."),
 });
 
 const searchInBookOutput = z.object({
-  libraryId: z.string(),
-  bookId: z.number().int(),
+  library_id: z.string(),
+  book_id: z.number().int(),
   format: z.string(),
   query: z.string(),
   mode: z.enum(PASSAGE_MODES),
   total: z.number().int(),
-  totalCapped: z.boolean().describe("True when total is a lower bound: counting stopped there."),
-  totalChars: z.number().int(),
+  total_capped: z.boolean().describe("True when total is a lower bound: counting stopped there."),
+  total_chars: z.number().int(),
   first: z.number().int().describe("Number of the first Passage shown, from 1; 0 when none matched."),
   passages: z.array(
     z.object({
@@ -64,9 +65,29 @@ const searchInBookOutput = z.object({
       excerpt: z.string().describe("The excerpt inside the Untrusted fence, as in the text content."),
     }),
   ),
-  nextCursor: z.string().nullable(),
+  next_cursor: z.string().nullable(),
   hint: z.string().nullable(),
 });
+
+type SearchInBookInput = z.infer<typeof searchInBookInput>;
+
+/** The Passages under their wire names (ADR-0008, *Wire names*), each excerpt inside the result's fence. */
+function wireOf(found: BookPassages, wrap: WrapBookText): z.infer<typeof searchInBookOutput> {
+  return {
+    library_id: found.libraryId,
+    book_id: found.bookId,
+    format: found.format,
+    query: found.query,
+    mode: found.mode,
+    total: found.total,
+    total_capped: found.totalCapped,
+    total_chars: found.totalChars,
+    first: found.first,
+    passages: found.passages.map((p) => ({ offset: p.offset, excerpt: wrap(p.excerpt) })),
+    next_cursor: found.nextCursor,
+    hint: found.hint,
+  };
+}
 
 function describeError(error: SearchInBookError): string {
   switch (error.code) {
@@ -104,10 +125,11 @@ export class SearchInBookTool {
     outputSchema: searchInBookOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
-  async searchInBook(input: z.infer<typeof searchInBookInput>, ctx: McpContext): Promise<ToolResult> {
+  async searchInBook(input: SearchInBookInput, ctx: McpContext): Promise<ToolResult> {
+    const { book_id: id, library_id: library, format, query, mode, limit, cursor } = input;
     // a cancelled call stops the conversion it started (#151)
-    const found = await this.run({ ...input, signal: ctx.signal });
-    const bookIds = [input.id];
+    const found = await this.run({ id, library, format, query, mode, limit, cursor, signal: ctx.signal });
+    const bookIds = [id];
     if (!found.ok) {
       const facts = { libraryId: failedLibraryId(found.error), bookIds };
       return toolError(found.error.code, describeError(found.error), facts);
@@ -115,10 +137,7 @@ export class SearchInBookTool {
     return fencedToolOk(this.nonces, {
       text: (fence) => formatBookPassages(found.value, fence),
       data: found.value,
-      fenceData: (data, wrap) => ({
-        ...data,
-        passages: data.passages.map((p) => ({ ...p, excerpt: wrap(p.excerpt) })),
-      }),
+      fenceData: (data, wrap) => wireOf(data, wrap),
       facts: { libraryId: found.value.libraryId, bookIds },
     });
   }
