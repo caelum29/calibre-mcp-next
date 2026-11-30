@@ -61,4 +61,21 @@ describe("report-language hook", () => {
       [expect.stringContaining("report-language")],
     ]);
   });
+
+  it("names the share of Ukrainian plain words it found", () => {
+    const result = send({ message: "Готово, the branch is pushed and the checks are green" });
+    expect(result.stderr).toContain("(10% of the plain words are Ukrainian, 50% needed)");
+  });
+
+  it("passes JSON that is not a tool call", () => {
+    expect(hook("null").status).toBe(0);
+  });
+
+  it("is registered in .claude/settings.json on send_message", () => {
+    const settings = JSON.parse(readFileSync(join(import.meta.dirname, "../../.claude/settings.json"), "utf8"));
+    expect(settings.hooks.PreToolUse).toContainEqual({
+      matcher: SEND_MESSAGE,
+      hooks: [{ type: "command", command: 'node "$CLAUDE_PROJECT_DIR/.claude/hooks/report-language.mjs"' }],
+    });
+  });
 });
