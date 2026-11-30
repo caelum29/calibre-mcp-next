@@ -12,7 +12,7 @@
 
 ## Test plan
 
-<!-- Commands run and their result. `pnpm check` runs everything CI runs. -->
+<!-- Commands run and their result. `pnpm check` runs everything CI runs. List each `pnpm mutate` survivor on the changed lines as "killed by <test>" or "equivalent: <reason>". -->
 
 ## Left undone
 
