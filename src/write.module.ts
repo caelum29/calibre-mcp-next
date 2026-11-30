@@ -2,8 +2,11 @@
 // gate on (ADR-0009), so with the gate off no write tool is listed and no write code is built. Never
 // imports the Read module.
 import { Module } from "@nestjs/common";
+import { ADD_BOOKS, createAddBooks } from "./app/add-books.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
+import { METADATA_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
+import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { createUpdateBook, UPDATE_BOOK } from "./app/update-book.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { writeToolProviders } from "./tools/pipeline/registry.js";
@@ -15,6 +18,14 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       server: CONTENT_SERVER,
       writes: CONTENT_SERVER_WRITES,
       libraries: LIBRARY_RESOLVER,
+    }),
+    provideOverPorts(ADD_BOOKS, createAddBooks, {
+      server: CONTENT_SERVER,
+      writes: CONTENT_SERVER_WRITES,
+      libraries: LIBRARY_RESOLVER,
+      files: LOCAL_FILES,
+      extractor: TEXT_EXTRACTOR,
+      metadata: METADATA_READER,
     }),
     ...writeToolProviders,
   ],

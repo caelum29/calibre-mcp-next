@@ -1,5 +1,7 @@
 // Settings adapter: reads the server's configuration from environment variables. A bad value is a
 // startup error (the process cannot do anything useful with it), not a failed tool result.
+import { homedir } from "node:os";
+import { delimiter, join, resolve } from "node:path";
 import type { Settings } from "../../app/ports/runtime.js";
 
 const DEFAULT_URL = "http://localhost:8080";
@@ -34,6 +36,20 @@ function serverUrl(raw: string | undefined): string {
   return value.replace(/\/+$/, "");
 }
 
+/**
+ * Folders calibre_add_books may read files from (#33): CALIBRE_MCP_ADD_ROOTS, split on the path
+ * delimiter (`:` on macOS and Linux) and made absolute; by default the user's Documents and Downloads.
+ */
+function addRoots(raw: string | undefined): string[] {
+  const value = text(raw);
+  if (value === undefined) return [join(homedir(), "Documents"), join(homedir(), "Downloads")];
+  return value
+    .split(delimiter)
+    .map((root) => root.trim())
+    .filter(Boolean)
+    .map((root) => resolve(root));
+}
+
 export function loadSettings(env: NodeJS.ProcessEnv): Settings {
   const settings: Settings = {
     serverUrl: serverUrl(env["CALIBRE_MCP_SERVER_URL"]),
@@ -44,7 +60,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): Settings {
     maxRetries: 2,
     retryBaseDelayMs: 250,
     totalDeadlineMs: 25_000,
-    addRoots: [],
+    addRoots: addRoots(env["CALIBRE_MCP_ADD_ROOTS"]),
   };
   const username = text(env["CALIBRE_MCP_USERNAME"]);
   // A password is kept as typed (spaces can be part of it); only an all-blank one counts as unset.

@@ -15,6 +15,8 @@ import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor, findConverters } from "./adapters/converters/local-text-extractor.js";
+import { createLocalMetadataReader } from "./adapters/converters/local-metadata-reader.js";
+import { createLocalFiles } from "./adapters/local-files/local-files.js";
 import { findBinary } from "./adapters/converters/find-binary.js";
 import { processLog } from "./adapters/log/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
@@ -26,7 +28,8 @@ import { provideOverPorts } from "./provide-over-ports.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
-import { OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
+import { METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
+import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
 import { NONCE_SOURCE, RUNTIME_INFO, SETTINGS, type Settings } from "./app/ports/runtime.js";
@@ -49,7 +52,10 @@ class ConverterShutdown implements BeforeApplicationShutdown {
 /** Both Content Server adapters over one transport; private to this module, not a port. */
 const CONTENT_SERVER_HTTP = Symbol("ContentServerHttp");
 
-/** The write port, bound only with the Write gate on: with it off no write code is built (ADR-0019). */
+/**
+ * The write port and the ports only Write use-cases read (the add roots, a file's own metadata),
+ * bound only with the Write gate on: with it off no write code is built (ADR-0019).
+ */
 const writeProviders = (settings: Settings): Provider[] =>
   settings.writeEnabled
     ? [
@@ -58,8 +64,16 @@ const writeProviders = (settings: Settings): Provider[] =>
           useFactory: (http: ContentServerPorts) => http.writes,
           inject: [CONTENT_SERVER_HTTP],
         },
+        { provide: LOCAL_FILES, useFactory: () => createLocalFiles(settings.addRoots) },
+        {
+          provide: METADATA_READER,
+          useFactory: () => createLocalMetadataReader({ pdfinfo: findBinary(process.env, "pdfinfo") }),
+        },
       ]
     : [];
+
+/** The tokens of {@link writeProviders}, exported with them. */
+const WRITE_TOKENS = [CONTENT_SERVER_WRITES, LOCAL_FILES, METADATA_READER];
 
 /** Every port of the core, bound to its adapter for these settings. */
 const coreProviders = (settings: Settings): Provider[] => [
@@ -130,7 +144,8 @@ export class CalibreCoreModule {
         BOOK_TEXT_SOURCE,
         LIBRARY_RESOLVER,
         REGEX_SCANNER,
-        ...(settings.writeEnabled ? [CONTENT_SERVER_WRITES] : []),
+        TEXT_EXTRACTOR,
+        ...(settings.writeEnabled ? WRITE_TOKENS : []),
       ],
     };
   }
