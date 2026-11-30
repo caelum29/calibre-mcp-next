@@ -1,0 +1,19 @@
+test/scripts/survivor-report.test.ts
+  s_f03bff369ca82b::t_acf5a3bce6d183 3-4,28-30,37,42-45,53-56,66,71,74-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c88f58a58bf24c7ea37c93ad6e0cf4a8141fd1a",
+  "prompts": {},
+  "sessions": {
+    "s_f03bff369ca82b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cecd958c-e01d-4a66-81da-c2e9f8638fcf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
