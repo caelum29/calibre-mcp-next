@@ -1,11 +1,13 @@
-// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields`, sent once through
-// the one transport the read port uses too, so both share one login. Calibre stores a rating as
-// twice its stars; this adapter converts both ways, so the port speaks the stars of /ajax/book.
+// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields` and `/cdb/add-book`,
+// each sent once through the one transport the read port uses too, so both share one login. Calibre
+// stores a rating as twice its stars; this adapter converts both ways, so the port speaks the stars
+// of /ajax/book.
 import type { ContentServer, ContentServerSettings, ContentServerWrites } from "../../app/ports/content-server.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
+import type { NamedBook, UploadAnswer } from "../../domain/write/upload.js";
 import { contentServerOver, NO_RETRY_LOG } from "./content-server.js";
 import { createTransport, type RetryLog, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
@@ -13,6 +15,8 @@ import { parseStoredFields } from "./stored-fields-json.js";
 
 /** ADR-0025: one attempt, 10 seconds, for set-fields. */
 const SET_FIELDS_TIMEOUT_MS = 10_000;
+/** ADR-0025: one attempt, 120 seconds (Calibre's own idle-connection timeout), for add-book. */
+const ADD_BOOK_TIMEOUT_MS = 120_000;
 
 /** The read port and the write port of one Content Server. */
 export interface ContentServerPorts {
@@ -41,7 +45,42 @@ function calibreChanges(changes: FieldChanges): JsonObject {
   return json;
 }
 
+const strings = (value: JsonValue | undefined): string[] =>
+  Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
+
+/** Title and authors as Calibre names a Book in an add-book answer; a missing one reads as empty. */
+const namedBook = (json: JsonObject): NamedBook => ({
+  title: typeof json["title"] === "string" ? json["title"] : "",
+  authors: strings(json["authors"]),
+});
+
+/**
+ * Calibre's add-book answer: `book_id` for a Book it added, else `duplicates` naming the Books with
+ * the same title and authors (#31 live probe). Undefined for anything else.
+ */
+function uploadAnswerOf(json: unknown): UploadAnswer | undefined {
+  if (!isRecord(json)) return undefined;
+  const { book_id: bookId, duplicates } = json;
+  if (typeof bookId === "number") return { ...namedBook(json), added: true, bookId };
+  if (bookId !== undefined || !Array.isArray(duplicates)) return undefined;
+  return { ...namedBook(json), added: false, duplicates: duplicates.filter(isRecord).map(namedBook) };
+}
+
+/** The add-book answer of a 200; undefined when it is no 200, no JSON, or not that shape. */
+function parseUploadAnswer(answer: { status: number; text: string }): UploadAnswer | undefined {
+  if (answer.status !== 200) return undefined;
+  let json: unknown;
+  try {
+    json = JSON.parse(answer.text);
+  } catch {
+    return undefined;
+  }
+  return uploadAnswerOf(json);
+}
+
 function writesOver(transport: Transport): ContentServerWrites {
+  // Calibre echoes the job id and never reuses it for anything: a counter per adapter is enough.
+  let jobs = 0;
   const unreadable = (status: number) =>
     err<ContentServerError>({ code: "bad_response", retryable: false, url: transport.url, status });
 
@@ -64,8 +103,18 @@ function writesOver(transport: Transport): ContentServerWrites {
       const stored = isRecord(json) ? json[String(bookId)] : undefined;
       return isRecord(stored) ? ok(parseStoredFields(stored)) : unreadable(status);
     },
-    addBook(libraryId, file) {
-      throw new Error(`not implemented: addBook(${libraryId}, ${file.name}) over ${transport.url}`);
+    async addBook(libraryId, file, allowDuplicate): Promise<Result<UploadAnswer, ContentServerError>> {
+      jobs += 1;
+      const duplicates = allowDuplicate ? "y" : "n";
+      const target = `/cdb/add-book/${jobs}/${duplicates}/${encodeURIComponent(file.name)}/${encodeURIComponent(libraryId)}`;
+      const outcome = await transport.write(
+        { method: "POST", target, body: { bytes: file.bytes } },
+        ADD_BOOK_TIMEOUT_MS,
+      );
+      if (!outcome.ok) return outcome;
+      // A 2xx is a Committed write even when this server cannot read the answer.
+      const answer = parseUploadAnswer(outcome.value);
+      return answer ? ok(answer) : unreadable(outcome.value.status);
     },
   };
 }
