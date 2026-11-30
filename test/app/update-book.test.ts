@@ -259,3 +259,49 @@ describe("updateBook", () => {
     });
   });
 });
+
+// #232, ADR-0033: an isbn this server writes is a bare ISBN-13; a checksum-invalid one goes as given.
+describe("updateBook writing an isbn (#232)", () => {
+  it("writes an ISBN-10 as its ISBN-13 and shows the ISBN-13 stored", async () => {
+    const server = shelf();
+    const result = await update(server, { fields: { identifiers: { isbn: "0-306-40615-2" } } });
+    expect([result.ok && result.value.changed, server.writes.map((w) => w.changes)]).toEqual([
+      [{ field: "identifiers", before: { isbn: "X", url: "U" }, after: { isbn: "9780306406157", url: "U" } }],
+      [{ identifiers: { isbn: "9780306406157", url: "U" } }],
+    ]);
+  });
+
+  it("writes an ISBN-10 as its ISBN-13 under an upper-case scheme name too", async () => {
+    const server = shelf();
+    await update(server, { fields: { identifiers: { ISBN: "0-306-40615-2" } } });
+    expect(server.writes.map((w) => w.changes)).toEqual([{ identifiers: { isbn: "9780306406157", url: "U" } }]);
+  });
+
+  it("writes a checksum-invalid isbn exactly as given", async () => {
+    const server = shelf();
+    await update(server, { fields: { identifiers: { isbn: "0-306-40615-3" } } });
+    expect(server.writes.map((w) => w.changes)).toEqual([{ identifiers: { isbn: "0-306-40615-3", url: "U" } }]);
+  });
+
+  // An Amazon ASIN of a printed book is its ISBN-10: only the isbn scheme follows ADR-0033.
+  it("writes an ISBN-10 under another scheme exactly as given", async () => {
+    const server = shelf();
+    await update(server, { fields: { identifiers: { amazon: "0306406152" } } });
+    expect(server.writes.map((w) => w.changes)).toEqual([
+      { identifiers: { isbn: "X", url: "U", amazon: "0306406152" } },
+    ]);
+  });
+
+  it("confirms a write whose answer was lost by reading back the ISBN-13 it sent", async () => {
+    const server = shelf();
+    server.failNext("setFields", dropped, { afterApplying: true });
+    const result = await update(server, { fields: { identifiers: { isbn: "0-306-40615-2" } } });
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        changed: [{ field: "identifiers", after: { isbn: "9780306406157", url: "U" } }],
+        confirmedByReRead: true,
+      },
+    });
+  });
+});

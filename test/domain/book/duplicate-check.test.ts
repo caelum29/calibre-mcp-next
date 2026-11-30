@@ -17,7 +17,30 @@ describe("duplicateQueries", () => {
   it("should_search_the_isbn_the_title_words_and_the_main_title", () => {
     expect(
       duplicateQueries({ title: "Clean Code: A Handbook", authors: ["Robert C. Martin"], isbn: "9780132350884" }),
-    ).toEqual(["identifiers:isbn:9780132350884", 'title:"Clean Code A Handbook"', 'title:"Clean Code"']);
+    ).toEqual([
+      "identifiers:isbn:9780132350884 or identifiers:isbn:0132350882",
+      'title:"Clean Code A Handbook"',
+      'title:"Clean Code"',
+    ]);
+  });
+
+  // #232: the Library keeps ISBN-10s written before ADR-0033, so the search names both forms.
+  it("should_search_both_forms_of_an_isbn_10_in_one_query", () => {
+    expect(duplicateQueries({ title: "—", authors: [], isbn: "0306406152" })).toEqual([
+      "identifiers:isbn:9780306406157 or identifiers:isbn:0306406152",
+    ]);
+  });
+
+  it("should_search_both_forms_of_a_978_isbn_13_in_one_query", () => {
+    expect(duplicateQueries({ title: "—", authors: [], isbn: "9780306406157" })).toEqual([
+      "identifiers:isbn:9780306406157 or identifiers:isbn:0306406152",
+    ]);
+  });
+
+  it("should_search_a_979_isbn_13_alone_since_it_has_no_isbn_10", () => {
+    expect(duplicateQueries({ title: "—", authors: [], isbn: "9791032305690" })).toEqual([
+      "identifiers:isbn:9791032305690",
+    ]);
   });
 
   it("should_search_only_the_title_words_without_an_isbn_or_a_subtitle", () => {
