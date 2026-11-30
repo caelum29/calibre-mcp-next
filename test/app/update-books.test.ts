@@ -134,7 +134,7 @@ describe("updateBooks: the Preview", () => {
   });
 
   it("asks no Confirmation when no Book would change, and is not an error", async () => {
-    const server = shelf({ books: [book(1, ["to-check"]), book(2, [])] });
+    const server = shelf({ books: [book(1, ["to-check"]), book(2, ["To-Check"])] });
     expect(await run(server, { ids: [1, 2, 99], addTags: ["TO-CHECK"], removeTags: ["unread"] })).toEqual({
       ok: true,
       value: { outcome: "nothing_to_change", libraryId: LIB, unchanged: [1, 2], notFound: [99] },

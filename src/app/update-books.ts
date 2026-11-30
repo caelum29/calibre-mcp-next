@@ -2,14 +2,41 @@
 // makes the Preview and its signed Confirmation (ADR-0003); a call with an accepted one re-reads the
 // Books, writes each changed Book with its own set-fields in id order (ADR-0035), and stops at the
 // first failed or Unconfirmed write (ADR-0027). Domain + ports only.
+import type { BookVersion } from "../domain/book/book.js";
+import { webUiLink } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import type { InLibrary } from "../domain/library/in-library.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
-import type { Result } from "../domain/kernel/result.js";
-import type { BulkUpdateInvalid } from "../domain/write/bulk-update.js";
-import type { BulkUpdateReport } from "../domain/write/bulk-update-report.js";
-import type { ConfirmationRefused } from "../domain/write/confirmation.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import {
+  canonicalChange,
+  exactTagQuery,
+  planBulkUpdate,
+  type BulkUpdateInvalid,
+  type BulkUpdatePlan,
+  type TagOperations,
+} from "../domain/write/bulk-update.js";
+import type {
+  BookOutcome,
+  BulkBook,
+  BulkUpdate,
+  BulkUpdatePreview,
+  BulkUpdateReport,
+  NothingToChange,
+  TagDiff,
+} from "../domain/write/bulk-update-report.js";
+import {
+  changeDigest,
+  changesSincePreview,
+  confirmsCall,
+  issueConfirmation,
+  readConfirmation,
+  type Confirmation,
+  type ConfirmationRefused,
+} from "../domain/write/confirmation.js";
+import { matchesIntended, sameItemName } from "../domain/write/field-values.js";
 import type { NoBookFound } from "../domain/write/removal.js";
+import { mergeTags } from "../domain/write/tag-ops.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
@@ -45,13 +72,226 @@ export type UpdateBooksError =
   | ConfirmationRefused
   | InLibrary<ContentServerError | NoBookFound | ConfirmationRefused>;
 
+const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
+
 /** Preview the change `request` asks for, or apply the one its Confirmation accepted. */
-export function updateBooks(
+export async function updateBooks(
   ports: UpdateBooksPorts,
   request: UpdateBooksRequest,
 ): Promise<Result<BulkUpdateReport, UpdateBooksError>> {
-  throw new Error(`not implemented: updateBooks ${ports.settings.serverUrl} ${String(request.ids)}`);
+  // Checked before any read, so a refused call never reaches the Content Server.
+  const plan = planBulkUpdate(request);
+  if (!plan.ok) return plan;
+  // The Confirmation binds the change, so it cannot apply another change to the same Books.
+  const digest = changeDigest(ports.signer, canonicalChange(plan.value.change));
+  if (!request.confirmation) return preview(ports, { ...plan.value, digest }, request.library);
+  const read = readConfirmation(ports.signer, request.confirmation.token, {
+    purpose: "update_books",
+    now: ports.clock.now(),
+  });
+  if (!read.ok) return read;
+  const confirmation = read.value;
+  if (!confirmsCall(confirmation, plan.value.ids, digest)) return err(OTHER_CALL);
+  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
+  const library = await ports.libraries.resolve({
+    requested: request.library,
+    boundLibraryId: confirmation.libraryId,
+    purpose: "write",
+  });
+  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
+  if (!request.confirmation.accepted) {
+    return ok({ outcome: "declined", libraryId: library.value, bookIds: confirmation.books.map((b) => b.id) });
+  }
+  return inLibrary(library.value, await apply({ ports, libraryId: library.value }, confirmation, plan.value.change));
 }
+
+/** The ports and the Library a call resolved: what every step after the resolution works in. */
+interface Scope {
+  ports: UpdateBooksPorts;
+  libraryId: string;
+}
+
+/** A checked call with the digest of its change. */
+type DigestedPlan = BulkUpdatePlan & { digest: string };
+
+/** The Preview of the change in the Library the call names, with its signed Confirmation. */
+async function preview(
+  ports: UpdateBooksPorts,
+  plan: DigestedPlan,
+  requested: string | undefined,
+): Promise<Result<BulkUpdatePreview | NothingToChange, UpdateBooksError>> {
+  // A write may not fall back on the Default Library while more than one is served (ADR-0026).
+  const library = await ports.libraries.resolve({ requested, purpose: "write" });
+  if (!library.ok) return library;
+  return inLibrary(library.value, await previewIn({ ports, libraryId: library.value }, plan));
+}
+
+async function previewIn(
+  { ports, libraryId }: Scope,
+  { ids, change, digest }: DigestedPlan,
+): Promise<Result<BulkUpdatePreview | NothingToChange, ContentServerError | NoBookFound>> {
+  const found = await ports.server.bookSummaries(libraryId, ids);
+  if (!found.ok) return found;
+  if (found.value.length === 0) return err({ code: "book_not_found", ids });
+  const planned = await plannedTags({ ports, libraryId }, found.value, change);
+  if (!planned.ok) return planned;
+  const notFound = missingFrom(ids, found.value);
+  const unchanged = planned.value.filter((p) => !p.changes).map((p) => p.book.id);
+  const changed = planned.value.filter((p) => p.changes);
+  // Nothing to approve: the human is not asked to confirm a no-op.
+  if (changed.length === 0) return ok({ outcome: "nothing_to_change", libraryId, unchanged, notFound });
+  const books = found.value.map(({ id, lastModified }) => ({ id, lastModified }));
+  const issued = issueConfirmation(
+    ports.signer,
+    { purpose: "update_books", libraryId, ids, books, change: digest },
+    ports.clock.now(),
+  );
+  return ok({
+    outcome: "preview",
+    libraryId,
+    books: changed.map((p) => ({ ...bulkBook({ ports, libraryId }, p.book), tags: p.tags })),
+    unchanged,
+    notFound,
+    confirmation: issued.token,
+    expiresAt: new Date(issued.expiresAt).toISOString(),
+  });
+}
+
+/** One Book with the tags the change leaves it. */
+interface PlannedTags {
+  book: BookVersion;
+  tags: TagDiff;
+  /** Whether the change adds or removes any tag of this Book. */
+  changes: boolean;
+}
+
+/** Each Book's tags after the change, its added tags in the Library's spelling (ADR-0035). */
+async function plannedTags(
+  scope: Scope,
+  books: readonly BookVersion[],
+  change: TagOperations,
+): Promise<Result<PlannedTags[], ContentServerError>> {
+  const spelled = await librarySpellings(
+    scope,
+    change.addTags,
+    books.flatMap((book) => book.tags),
+  );
+  if (!spelled.ok) return spelled;
+  return ok(
+    books.map((book) => {
+      const merged = mergeTags(book.tags, spelled.value, change.removeTags);
+      const changes = merged.added.length > 0 || merged.removed.length > 0;
+      return { book, tags: { before: [...book.tags], after: merged.tags }, changes };
+    }),
+  );
+}
+
+/**
+ * Each tag in the spelling the Library already uses: from `known` (the Selection's tags) first,
+ * else from one Book an exact tag search finds; a tag the Library lacks keeps the caller's spelling.
+ * Calibre keeps one tag per name in any case, so another spelling would rename it everywhere (#332).
+ */
+async function librarySpellings(
+  scope: Scope,
+  tags: readonly string[],
+  known: readonly string[],
+): Promise<Result<string[], ContentServerError>> {
+  const spelled = await Promise.all(
+    tags.map(async (tag): Promise<Result<string, ContentServerError>> => {
+      const local = known.find((k) => sameItemName(k, tag));
+      return local === undefined ? librarySpelling(scope, tag) : ok(local);
+    }),
+  );
+  const failed = spelled.find((r) => !r.ok);
+  if (failed && !failed.ok) return failed;
+  return ok(spelled.flatMap((r) => (r.ok ? [r.value] : [])));
+}
+
+async function librarySpelling({ ports, libraryId }: Scope, tag: string): Promise<Result<string, ContentServerError>> {
+  const page = await ports.server.search(libraryId, exactTagQuery(tag), { offset: 0, limit: 1 });
+  if (!page.ok) return page;
+  const id = page.value.bookIds[0];
+  if (id === undefined) return ok(tag);
+  const found = await ports.server.bookSummaries(libraryId, [id]);
+  if (!found.ok) return found;
+  return ok(found.value[0]?.tags.find((t) => sameItemName(t, tag)) ?? tag);
+}
+
+/** The accepted change: re-read, refuse when a Book changed since the Preview, else write each Book. */
+async function apply(
+  scope: Scope,
+  confirmation: Confirmation,
+  change: TagOperations,
+): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused>> {
+  const { ports, libraryId } = scope;
+  const current = await ports.server.bookSummaries(
+    libraryId,
+    confirmation.books.map((book) => book.id),
+  );
+  if (!current.ok) return current;
+  const { changed, gone } = changesSincePreview(confirmation, current.value);
+  if (changed.length > 0 || gone.length > 0) {
+    return err({ code: "confirmation_invalid", reason: "books_changed", changed, gone });
+  }
+  // Computed from the tags re-read now, equal to the Preview's since no Book changed.
+  const planned = await plannedTags(scope, current.value, change);
+  if (!planned.ok) return planned;
+  const books = await writeEach(scope, planned.value);
+  return ok({
+    outcome: "updated",
+    libraryId,
+    books,
+    notFound: missingFrom(confirmation.ids, confirmation.books),
+    retryIds: books.filter((b) => b.outcome === "failed" || b.outcome === "not_attempted").map((b) => b.id),
+  });
+}
+
+/**
+ * One set-fields write per changed Book, in id order. A failed or Unconfirmed write stops the
+ * loop, so a systemic refusal fails once; the Books written before it stay applied (old #213).
+ */
+async function writeEach(scope: Scope, planned: readonly PlannedTags[]): Promise<BookOutcome[]> {
+  const outcomes: BookOutcome[] = [];
+  let stopped = false;
+  for (const { book, tags, changes } of planned.toSorted((a, b) => a.book.id - b.book.id)) {
+    const base = bulkBook(scope, book);
+    if (!changes) outcomes.push({ ...base, outcome: "unchanged" });
+    else if (stopped) outcomes.push({ ...base, tags, outcome: "not_attempted" });
+    else {
+      // Sequential on purpose: each outcome decides whether the next Book is written.
+      const outcome = await writeOne(scope, { ...base, tags });
+      stopped = outcome.outcome !== "applied";
+      outcomes.push(outcome);
+    }
+  }
+  return outcomes;
+}
+
+/** One Book's write, and when no answer came, one read of its tags (ADR-0027); never retried (ADR-0025). */
+async function writeOne({ ports, libraryId }: Scope, book: BulkBook & { tags: TagDiff }): Promise<BookOutcome> {
+  const sent = await ports.writes.setFields(libraryId, book.id, { tags: book.tags.after });
+  if (sent.ok) return { ...book, outcome: "applied", confirmedByReRead: false };
+  if (sent.error.code !== "write_unconfirmed") return { ...book, outcome: "failed", error: sent.error };
+  const reread = await ports.server.bookSummaries(libraryId, [book.id]);
+  const now = reread.ok ? reread.value[0]?.tags : undefined;
+  // A failed read leaves it an Unconfirmed write.
+  return now !== undefined && matchesIntended("tags", now, book.tags.after)
+    ? { ...book, outcome: "applied", confirmedByReRead: true }
+    : { ...book, outcome: "unconfirmed", error: sent.error };
+}
+
+const bulkBook = ({ ports, libraryId }: Scope, book: BookVersion): BulkBook => ({
+  id: book.id,
+  title: book.title,
+  authors: [...book.authors],
+  link: webUiLink(ports.settings.serverUrl, libraryId, book.id),
+});
+
+/** The ids no found Book has. */
+const missingFrom = (ids: readonly number[], found: readonly { id: number }[]): number[] => {
+  const seen = new Set(found.map((book) => book.id));
+  return ids.filter((id) => !seen.has(id));
+};
 
 /** updateBooks bound to its ports: what the tool injects (ADR-0021). */
 export type UpdateBooks = (request: UpdateBooksRequest) => Promise<Result<BulkUpdateReport, UpdateBooksError>>;
