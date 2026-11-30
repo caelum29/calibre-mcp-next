@@ -1,0 +1,35 @@
+scripts/lib/report-language.mjs
+  s_1f81c6b61b4c5b::t_eb8c4471ea638f 1-7
+scripts/lib/report-language.d.mts
+  s_1f81c6b61b4c5b::t_eb8c4471ea638f 1-7
+test/scripts/report-language.test.ts
+  s_1f81c6b61b4c5b::t_5bd87796642035 64-65,79-80,93
+  s_1f81c6b61b4c5b::t_d88694cce0c248 1-63,66-78,81-92,94-95
+test/hooks/report-language.test.ts
+  s_1f81c6b61b4c5b::t_8152cc2d15117e 1-19,28-40,42-57,59-61
+  s_1f81c6b61b4c5b::t_04860a3e929471 41
+  s_1f81c6b61b4c5b::t_502b770da2e9a6 20-27
+  s_1f81c6b61b4c5b::t_5c34d704f015c2 58,62-64
+test/fixtures/report-language/233-english.txt
+  s_1f81c6b61b4c5b::t_33f00c51701ffa 1-33
+test/fixtures/report-language/247-ukrainian.txt
+  s_1f81c6b61b4c5b::t_5c64487883860e 1-24
+test/fixtures/report-language/round-2-ukrainian.txt
+  s_1f81c6b61b4c5b::t_9137df64ab63c9 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "258b9274975cdcd974f395802713b9cf57a8ef1d",
+  "prompts": {},
+  "sessions": {
+    "s_1f81c6b61b4c5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea84a776-57cb-415b-a0be-818ebde9230d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
