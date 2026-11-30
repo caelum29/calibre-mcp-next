@@ -261,6 +261,10 @@ describe("checkPrBody: Left undone beside fenced blocks (#228 review)", () => {
     expect(checkPrBody(body)).toEqual({ ok: false, problems: [bulletWithoutIssue("the GUI check", "#5")] });
   });
 
+  it("passes `none` beside a fenced block in the section", () => {
+    expect(checkPrBody(closing("none\n\n```text\nrun log\n```\n"))).toEqual({ ok: true });
+  });
+
   it("does not take a body whose only `## ` line is fenced as written with sections", () => {
     expect(checkPrBody("Closes #5.\n\n```md\n## Summary\n```\n")).toEqual({ ok: true });
   });
