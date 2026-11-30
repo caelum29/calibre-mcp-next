@@ -1,0 +1,105 @@
+{
+  "target": "/ajax/books/test-library?ids=5",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "2207",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Mon, 30 Nov 2026 16:48:07 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "5": {
+      "languages": [
+        "rus"
+      ],
+      "title_sort": "Красавице, которая нюхала табак",
+      "series": null,
+      "publisher": null,
+      "identifiers": {
+        "gutenberg": "5316"
+      },
+      "link_maps": {},
+      "rating": 5,
+      "author_sort": "Pushkin, Aleksandr Sergeevich",
+      "pubdate": "2004-02-29T22:00:00+00:00",
+      "uuid": "f46565da-9306-47bf-89ff-99f075db14ea",
+      "pages": 9,
+      "cover": "/get/cover/5/test-library",
+      "series_index": null,
+      "author_sort_map": {
+        "Александр Пушкин": "Пушкин, Александр"
+      },
+      "comments": "Стихотворение Пушкина. Кириллица в названии, авторе и тегах.",
+      "application_id": 5,
+      "authors": [
+        "Александр Пушкин"
+      ],
+      "last_modified": "2026-11-30T16:48:07.654104+00:00",
+      "thumbnail": "/get/thumb/5/test-library",
+      "tags": [
+        "Поэзия",
+        "classic"
+      ],
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "user_categories": {},
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": "Полка поэзии",
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "title": "Красавице, которая нюхала табак",
+      "format_metadata": {
+        "epub": {
+          "path": "/var/folders/_0/zhr8glc17vz9sln2mrqcbfqr0000gn/T/calibre-mcp-record-uWyVEL/test-library/Alieksandr Pushkin/Krasavitsie, kotoraia niukhala tabak (5)/Krasavitsie, kotoraia niukhala tabak - Alieksandr Pushkin.epub",
+          "size": 73101,
+          "mtime": "2026-11-30T16:48:04.380663+00:00"
+        }
+      },
+      "formats": [
+        "epub"
+      ],
+      "main_format": {
+        "epub": "/get/epub/5/test-library"
+      },
+      "other_formats": {},
+      "category_urls": {
+        "languages": {},
+        "series": {},
+        "publisher": {},
+        "#shelf": {
+          "Полка поэзии": "/ajax/books_in/237368656c66/32/test-library"
+        },
+        "authors": {
+          "Александр Пушкин": "/ajax/books_in/617574686f7273/3132/test-library"
+        },
+        "tags": {
+          "Поэзия": "/ajax/books_in/74616773/3334/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
+        }
+      }
+    }
+  }
+}

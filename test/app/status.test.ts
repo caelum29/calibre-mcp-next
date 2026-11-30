@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getStatus } from "../../src/app/status.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { formatStatus } from "../../src/domain/diagnosis/status.js";
-import { aLibrary, aLibraryInfo } from "../fakes/builders.js";
+import { aCalibreVersion, aLibrary, aLibraryInfo } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeServerLog } from "../fakes/fake-server-log.js";
 import { fakeRuntime } from "../helpers.js";
@@ -109,6 +109,28 @@ describe("status use-case", () => {
       );
       expect(report.warnings.length > 0).toBe(warns);
       if (warns) expect(formatStatus(report)).toMatch(/clear text/i);
+    },
+  );
+
+  // #172: before 9.2.1 Calibre itself runs template searches, which can run code inside it.
+  it("warns that Calibre 9.2.0 runs template searches and names 9.2.1", async () => {
+    const server = new FakeContentServer({ info: aLibraryInfo({ calibreVersion: aCalibreVersion("9.2.0") }) });
+    const report = await getStatus(
+      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      { era: "modern", clientCapabilities: "unknown" },
+    );
+    expect(report.warnings).toEqual([expect.stringMatching(/9\.2\.0.*template.*9\.2\.1/i)]);
+  });
+
+  it.each([aCalibreVersion("9.2.1"), aCalibreVersion("9.19"), "unknown" as const])(
+    "gives no template warning for Calibre %o",
+    async (calibreVersion) => {
+      const server = new FakeContentServer({ info: aLibraryInfo({ calibreVersion }) });
+      const report = await getStatus(
+        { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+        { era: "modern", clientCapabilities: "unknown" },
+      );
+      expect(report.warnings).toEqual([]);
     },
   );
 

@@ -7,14 +7,18 @@ import { z } from "zod";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { err } from "../../src/domain/kernel/result.js";
+import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
 const open: Connected[] = [];
+const replays: ReplayServer[] = [];
 afterEach(async () => {
   await Promise.all(open.splice(0).map((c) => c.close()));
+  await Promise.all(replays.splice(0).map((r) => r.close()));
 });
 
 const LIB = "test-library";
@@ -168,5 +172,27 @@ describe("calibre_update_books with a query Calibre cannot parse", () => {
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[invalid_query\] /);
     expect(server.writes).toEqual([]);
+  });
+});
+
+// #172: the query Selection goes through the same search as calibre_find_books, so a template
+// search is refused before any request, the Preview call included.
+describe("calibre_update_books with a template search", () => {
+  it("refuses the Preview call as invalid_query, searching and writing nothing", async () => {
+    const replay = await startReplayServer();
+    replays.push(replay);
+    const writes = new FakeContentServer();
+    const settings = { ...fakeSettings, serverUrl: replay.url, writeEnabled: true };
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: createContentServer(settings),
+      writes,
+      settings,
+    });
+    open.push(connected);
+    const result = await update(connected.client, { query: 'template:"program: 1"', add_tags: ["to-check"] });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_query\] .*template searches are not allowed/i);
+    expect(replay.requests.filter((r) => r.target.startsWith("/ajax/search/"))).toEqual([]);
+    expect(writes.writes).toEqual([]);
   });
 });

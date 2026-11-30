@@ -73,6 +73,13 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       expect(result).toEqual({ ok: true, value: { total: 0, bookIds: [] } });
     });
 
+    // #172: a template search can run code inside Calibre before 9.2.1, so it is refused on every version.
+    it("refuses a template search as invalid_query, not retryable", async () => {
+      const query = "tags:detective and (not TEMPLATE:x)";
+      const result = await (await makeServer()).search("test-library", query, { offset: 0, limit: 20 });
+      expect(result).toMatchObject({ ok: false, error: { code: "invalid_query", retryable: false, query } });
+    });
+
     it("finds one Book by its uuid", async () => {
       const result = await (
         await makeServer()

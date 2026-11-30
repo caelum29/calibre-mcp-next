@@ -19,10 +19,25 @@ export type ContentServerError =
   | { code: Code<"write_access_denied">; retryable: false; url: string; reason: string }
   /** `reason` is Calibre's own text, which names its limit in bytes. */
   | { code: Code<"upload_too_large">; retryable: false; url: string; reason: string }
-  /** `reason` is Calibre's own explanation, shortened. */
-  | { code: Code<"invalid_query">; retryable: false; url: string; query: string; reason: string }
+  /**
+   * `reason` is Calibre's own explanation, shortened. `template`: a template search, refused
+   * before it was sent (#172), so the fix is a field search, not the quotes.
+   */
+  | { code: Code<"invalid_query">; retryable: false; url: string; query: string; reason: string; template?: true }
   /** Calibre answers HTTP 428 to full-text search in a Library that has it turned off. */
   | { code: Code<"fts_disabled">; retryable: false; url: string; libraryId: string };
+
+/** A template search refused before it reached Calibre (#172), whatever the Calibre version. */
+export function templateSearchRefused(url: string, query: string): ContentServerError {
+  return {
+    code: "invalid_query",
+    retryable: false,
+    url,
+    query,
+    reason: "template searches are not allowed",
+    template: true,
+  };
+}
 
 /** What the model reads when a Content Server call failed: the cause and the next step. */
 export function describeContentServerError(error: ContentServerError): string {
@@ -53,6 +68,10 @@ export function describeContentServerError(error: ContentServerError): string {
       // Only the human can turn it on, so the message names the steps and no retry.
       return `Calibre full-text search is off for Library "${error.libraryId}". Ask the user to enable it in Calibre: click the FT button left of the search bar, turn on full text indexing, and let it finish (on a large library that can take hours; Calibre stays usable meanwhile). To find Books by title, author or tag now, use calibre_find_books.`;
     case "invalid_query":
+      // A template search is refused on purpose (#172): quotes and parentheses are not the fix.
+      if (error.template) {
+        return `The search expression ${JSON.stringify(error.query)} holds a template search (template:), and template searches are not allowed: a template can run code inside Calibre. Search by field instead, as field:value: tags:"python", title:"dune", authors:"herbert", joined with and, or, not.`;
+      }
       return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
   }
 }

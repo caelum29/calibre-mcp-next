@@ -1,6 +1,7 @@
 // Ports of the converter adapters (src/adapters/converters/): the local programs that turn a Format
 // file into raw text and read its Outline sources (ADR-0004).
 import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
+import type { PageBound } from "../../domain/book-text/page-bound.js";
 import type { ConversionAborted, ExtractionError } from "../../domain/book-text/extraction-error.js";
 import type { EmbeddedMetadata } from "../../domain/book/file-probe.js";
 import type { Result } from "../../domain/kernel/result.js";
@@ -19,10 +20,24 @@ export interface RawText {
   converter: ConverterLabel;
 }
 
+/**
+ * How much of a Format file one extraction reads, and how long it may take (#233): the add path's
+ * ISBN scan needs only the front and back matter, never the whole file.
+ */
+export interface ExtractBound {
+  /** Pages from the start and from the end of a PDF converted by pdftotext; other Formats are whole. */
+  pages: PageBound;
+  /** The whole extraction's time budget, in place of the adapter's limit per conversion. */
+  timeoutMs: number;
+}
+
 /** Turns a Format file into raw text with a local converter (ADR-0004); failures are values. */
 export interface TextExtractor {
-  /** `signal` is the call's own: when it aborts (the client cancelled, #151), the run stops. */
-  extract(file: FormatFile, signal?: AbortSignal): Promise<Result<RawText, ExtractionError>>;
+  /**
+   * `signal` is the call's own: when it aborts (the client cancelled, #151), the run stops.
+   * Without `bound` the whole file is converted, as the Book text cache needs it.
+   */
+  extract(file: FormatFile, signal?: AbortSignal, bound?: ExtractBound): Promise<Result<RawText, ExtractionError>>;
 }
 
 /** DI token for {@link TextExtractor}. */
