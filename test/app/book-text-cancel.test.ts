@@ -1,6 +1,7 @@
 // Use-case seam (#151): a cancelled tool call stops its own conversion. The request's signal reaches
 // both converter ports, and an Outline read that was aborted fails the whole call and caches
-// nothing, so the next call converts and reads again. Over the in-memory fakes.
+// nothing, so the next call converts and reads again. Over the in-memory fakes. The Book text the
+// cache keeps is the whole file: the use-case never bounds its extraction (#233).
 import { describe, expect, it } from "vitest";
 import { createBookTextSource } from "../../src/app/book-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
@@ -27,6 +28,14 @@ function setup() {
   const stored = () => cache.get({ ...request, format: "pdf", lastModified: book.lastModified });
   return { extractor, reader, source, request, stored };
 }
+
+describe("BookTextSource, the whole file (#233)", () => {
+  it("asks the extractor for the whole file, never a bounded part", async () => {
+    const { extractor, source, request } = setup();
+    await source.bookText(request);
+    expect(extractor.bounds).toEqual([undefined]);
+  });
+});
 
 describe("BookTextSource, a call's signal", () => {
   it("hands the request's signal to the extractor", async () => {

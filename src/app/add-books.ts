@@ -26,7 +26,7 @@ import {
 import type { FieldChanges } from "../domain/write/field-values.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
-import type { MetadataReader, TextExtractor } from "./ports/converters.js";
+import type { ExtractBound, MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
 
@@ -93,6 +93,13 @@ async function addOne(call: AddCall, path: string): Promise<FileOutcome> {
   return upload(call, { path, file: opened.value, probe: probe.value });
 }
 
+/** The PDF pages the ISBN scan reads: the copyright page sits in front, a back cover's barcode behind (#233). */
+export const ISBN_SCAN_PAGES = { first: 20, last: 10 } as const;
+/** One file's ISBN scan may take this long, as the Old server's; past it the file has no ISBN. */
+export const ISBN_SCAN_TIMEOUT_MS = 30_000;
+/** The extraction the ISBN scan asks for, so it never converts a whole long file (#233). */
+export const ISBN_SCAN_BOUND: ExtractBound = { pages: ISBN_SCAN_PAGES, timeoutMs: ISBN_SCAN_TIMEOUT_MS };
+
 /** The file's format as Calibre and the converters name it: its extension, lower case. */
 const formatOf = (name: string): string => (name.includes(".") ? (name.split(".").pop() ?? "") : "").toLowerCase();
 
@@ -105,9 +112,12 @@ async function probeOf(
   file: LocalFile,
 ): Promise<Result<FileProbe, Extract<ExtractionError, { code: "file_corrupted" }>>> {
   const formatFile = { format: formatOf(file.name), bytes: file.bytes };
-  const [embedded, text] = await Promise.all([ports.metadata.read(formatFile), ports.extractor.extract(formatFile)]);
+  const [embedded, text] = await Promise.all([
+    ports.metadata.read(formatFile),
+    ports.extractor.extract(formatFile, undefined, ISBN_SCAN_BOUND),
+  ]);
   if (!text.ok && text.error.code === "file_corrupted") return err(text.error);
-  // No text (a scanned PDF, no converter) only means no ISBN: the title still comes from the name.
+  // No text (a scanned PDF, no converter, the scan out of time) only means no ISBN: the title still comes from the name.
   return ok(probeFile({ fileName: file.name, embedded, text: text.ok ? text.value.text : undefined }));
 }
 
