@@ -1,0 +1,19 @@
+test/scripts/report-language.test.ts
+  s_1f81c6b61b4c5b::t_88a12cfd03ef3a 92-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "88f94e39c991784dcadce6020eb7e29203518611",
+  "prompts": {},
+  "sessions": {
+    "s_1f81c6b61b4c5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea84a776-57cb-415b-a0be-818ebde9230d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
