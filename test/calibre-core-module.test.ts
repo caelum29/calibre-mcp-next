@@ -26,7 +26,7 @@ const silentLog = createJsonlLog({
 });
 
 async function core() {
-  return Test.createTestingModule({ imports: [CalibreCoreModule] })
+  return Test.createTestingModule({ imports: [CalibreCoreModule.forRoot()] })
     .overrideProvider(SERVER_LOG)
     .useValue(silentLog)
     .compile();
@@ -50,7 +50,7 @@ describe("CalibreCoreModule", () => {
     // A provider outside the core injects the token: only an exported token resolves here.
     const SLICE = Symbol("slice");
     const moduleRef = await Test.createTestingModule({
-      imports: [CalibreCoreModule],
+      imports: [CalibreCoreModule.forRoot()],
       providers: [
         { provide: SLICE, useFactory: (libraries: LibraryResolver) => libraries, inject: [LIBRARY_RESOLVER] },
       ],

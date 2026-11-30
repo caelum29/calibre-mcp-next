@@ -2,7 +2,14 @@
 // (ADR-0017); the examples of issue #16 are added at the end.
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { CoercedBool, CoercedInt, jsonArray, jsonRecord, limitParam } from "../../../src/tools/kit/coerce.js";
+import {
+  CoercedBool,
+  CoercedInt,
+  CoercedNumber,
+  jsonArray,
+  jsonRecord,
+  limitParam,
+} from "../../../src/tools/kit/coerce.js";
 
 describe("CoercedBool", () => {
   it("treats the string 'false' as false (the -32602 trap)", () => {
@@ -34,6 +41,15 @@ describe("CoercedInt", () => {
   });
   it("reads a numeric string with spaces around it", () => {
     expect(CoercedInt().parse(" 7 ")).toBe(7);
+  });
+});
+
+describe("CoercedNumber", () => {
+  it("coerces a numeric string with a fraction", () => {
+    expect(CoercedNumber().parse(" 4.5 ")).toBe(4.5);
+  });
+  it.each(["", "  ", "four", null, true])("rejects %j instead of reading it as a number", (input) => {
+    expect(CoercedNumber().safeParse(input).success).toBe(false);
   });
 });
 

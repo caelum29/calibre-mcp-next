@@ -15,7 +15,7 @@ process.on("uncaughtException", (err) => {
   process.exit(1);
 });
 
-const app = await NestFactory.createApplicationContext(AppModule, { logger });
+const app = await NestFactory.createApplicationContext(AppModule.forRoot(), { logger });
 app.enableShutdownHooks();
 logger.log(`listening on stdio (node ${process.version})`, "Main");
 // The wire tap logs what the SDK refuses before or after Nest (#72); removed by #64.

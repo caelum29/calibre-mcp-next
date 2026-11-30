@@ -1,14 +1,18 @@
 // In-memory ContentServer for use-case tests (ADR-0014). Built from the builders in builders.ts;
-// the contract suite in test/contracts/ keeps it behaving like the real adapter over the replay
-// server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015).
-import type { ContentServer } from "../../src/app/ports/content-server.js";
+// the contract suites in test/contracts/ keep it behaving like the real adapter over the replay
+// server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
+// write port too, with state: a read after a write sees it (ADR-0025).
+import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import type { PageRequest } from "../../src/domain/book/search.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
+import type { FieldChanges } from "../../src/domain/write/field-values.js";
+import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import { aLibraryInfo } from "./builders.js";
+import { applyChanges } from "./apply-changes.js";
 
 export interface FakeContentServerOptions {
   info?: Partial<LibraryInfo>;
@@ -50,7 +54,22 @@ export interface SearchCall extends PageRequest {
   query: string;
 }
 
-export class FakeContentServer implements ContentServer {
+/** One write as the fake received it, for tests that check what reached the write port. */
+export interface WriteCall {
+  method: keyof ContentServerWrites;
+  libraryId: string;
+  bookId: number;
+  changes: FieldChanges;
+}
+
+/** A failure the next call of one write method returns, applied first or not. */
+interface PlannedFailure {
+  error: ContentServerError;
+  /** The write reached Calibre and was applied before its answer was lost. */
+  afterApplying: boolean;
+}
+
+export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly #info: LibraryInfo;
   readonly #fts: Set<string>;
   readonly #counts: Map<string, number>;
@@ -72,6 +91,9 @@ export class FakeContentServer implements ContentServer {
   /** Every `formatFile` call, as its {@link formatFileKey}, in order. */
   readonly downloads: string[] = [];
   readonly #countFailures = new Map<string, ContentServerError>();
+  /** Every write, in order. */
+  readonly writes: WriteCall[] = [];
+  readonly #nextFailures = new Map<keyof ContentServerWrites, PlannedFailure>();
 
   constructor(options: FakeContentServerOptions = {}) {
     this.#info = aLibraryInfo(options.info);
@@ -123,6 +145,18 @@ export class FakeContentServer implements ContentServer {
   /** Make only `ftsSnippets` of one Book fail, as when Calibre stalls on a large Book. */
   failSnippetsWith(bookId: number, error: ContentServerError): void {
     this.#snippetFailures.set(bookId, error);
+  }
+
+  /**
+   * Make the next call of one write method fail with `error`. `afterApplying: true` applies the
+   * write first, as when Calibre applied it and the connection dropped before its answer came.
+   */
+  failNext(
+    method: keyof ContentServerWrites,
+    error: ContentServerError,
+    options: { afterApplying?: boolean } = {},
+  ): void {
+    this.#nextFailures.set(method, { error, afterApplying: options.afterApplying ?? false });
   }
 
   recover(): void {
@@ -215,6 +249,28 @@ export class FakeContentServer implements ContentServer {
     const refused = this.#refuseFullText(libraryId) ?? errOf(this.#snippetFailures.get(bookId));
     if (refused) return Promise.resolve(refused);
     return Promise.resolve(ok([...(this.#fullText.get(libraryId)?.[query]?.snippets?.[bookId] ?? [])]));
+  }
+
+  setFields(libraryId: string, bookId: number, changes: FieldChanges) {
+    this.writes.push({ method: "setFields", libraryId, bookId, changes: structuredClone(changes) });
+    const planned = this.#nextFailures.get("setFields");
+    this.#nextFailures.delete("setFields");
+    if (this.#failure) return Promise.resolve(err(this.#failure));
+    if (planned && !planned.afterApplying) return Promise.resolve(err(planned.error));
+    const books = this.#books.get(libraryId);
+    const index = books?.findIndex((book) => book.id === bookId) ?? -1;
+    const book = books?.[index];
+    if (!this.#serves(libraryId) || !books || !book) return Promise.resolve(this.#notFound());
+    const applied = applyChanges(book, changes);
+    // Calibre answers 500 to a Field name it does not have: a KeyError inside set-fields.
+    if (!applied) {
+      return Promise.resolve(
+        err<ContentServerError>({ code: "write_unconfirmed", retryable: false, url: this.#url, status: 500 }),
+      );
+    }
+    books[index] = applied;
+    if (planned) return Promise.resolve(err(planned.error));
+    return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }
 
   /** What Calibre answers before any full-text work: a failure, 404, or 428 when it is off. */

@@ -1,7 +1,7 @@
 # src/domain/ — pure types and logic
 
 One group per GLOSSARY area (kernel, library, content-server, book, book-text, outline, reading,
-passages, full-text, diagnosis). A file here imports other domain files only: no `node:`, no
+passages, full-text, diagnosis, write). A file here imports other domain files only: no `node:`, no
 packages. I/O sits behind a port in `src/app/ports/`, and the use-case passes the data in.
 
 - **Scan markup with `outline/markup-tags.ts`**, never with `[\s\S]*?` or `[^>]*>`: those rescan

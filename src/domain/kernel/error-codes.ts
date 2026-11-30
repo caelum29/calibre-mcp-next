@@ -34,6 +34,8 @@ export type ErrorCode =
   | "invalid_pattern"
   /** A regex that ran past its time limit on this Book text. Simplify the pattern. */
   | "pattern_timeout"
+  /** Well-formed arguments the call cannot use: no Field to set, a custom column the Book lacks. */
+  | "invalid_input"
   /** The Library has no Book with the id or uuid the call gave. Look the id up with a search. */
   | "book_not_found"
   /** The Book has no Format text can be extracted from (only spreadsheets, archives, images). */

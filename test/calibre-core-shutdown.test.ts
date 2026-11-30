@@ -40,7 +40,7 @@ describe.skipIf(process.platform === "win32")("CalibreCoreModule on shutdown", (
     const pdftohtml = slowConverter(bin, "pdftohtml");
     // the converter lookup searches PATH first
     vi.stubEnv("PATH", `${bin}${delimiter}${process.env["PATH"] ?? ""}`);
-    const app = await Test.createTestingModule({ imports: [CalibreCoreModule] })
+    const app = await Test.createTestingModule({ imports: [CalibreCoreModule.forRoot()] })
       .overrideProvider(SERVER_LOG)
       .useValue(silentLog)
       .compile();

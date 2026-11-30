@@ -1,0 +1,113 @@
+// Use-case: set the Fields of one Book (calibre_update_book). Reads the Book first (its Library is
+// resolved for a write, ADR-0026), sends one set-fields write (ADR-0025), and after a write with no
+// answer checks one read of the Book before it reports an Unconfirmed write (ADR-0027). Domain + ports only.
+import type { BookNotFound } from "../domain/book/book-details.js";
+import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import {
+  changesFor,
+  changesHeld,
+  fieldDiff,
+  storedFieldsOf,
+  type BookUpdate,
+  type FieldEdits,
+  type InvalidInput,
+} from "../domain/write/book-update.js";
+import type { FieldChanges, StoredFields } from "../domain/write/field-values.js";
+import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
+
+/** The ports updateBook reads and writes through. */
+export interface UpdateBookPorts {
+  server: ContentServer;
+  writes: ContentServerWrites;
+  libraries: LibraryResolver;
+}
+
+/** One call: the Book, its Library, and the Fields to set. */
+export interface UpdateBookRequest {
+  /** Numeric book id. */
+  id: number;
+  /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
+  library?: string | undefined;
+  fields: FieldEdits;
+}
+
+/** Every way an update can fail; after the Library is resolved, a failure names it (#138). */
+export type UpdateBookError =
+  | ContentServerError
+  | LibraryNotFound
+  | InvalidInput
+  | InLibrary<ContentServerError | BookNotFound | InvalidInput>;
+
+/** Set the Fields `request` names on one Book, sending one write, and report what changed. */
+export async function updateBook(
+  ports: UpdateBookPorts,
+  request: UpdateBookRequest,
+): Promise<Result<BookUpdate, UpdateBookError>> {
+  // A write may not fall back on the Default Library while more than one is served (ADR-0026).
+  const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
+  if (!library.ok) return library;
+  return inLibrary(library.value, await updateIn(ports, library.value, request));
+}
+
+/** The update in the Library already chosen: read, write once, and the diff. */
+async function updateIn(
+  ports: UpdateBookPorts,
+  libraryId: string,
+  { id, fields }: UpdateBookRequest,
+): Promise<Result<BookUpdate, ContentServerError | BookNotFound | InvalidInput>> {
+  const before = await ports.server.book(libraryId, id);
+  if (!before.ok) return before;
+  if (!before.value) return err({ code: "book_not_found", id: String(id), libraryId });
+  const changes = changesFor(before.value, fields);
+  if (!changes.ok) return changes;
+  const after = await fieldsAfterWrite(ports, { libraryId, bookId: id, changes: changes.value });
+  if (!after.ok) return after;
+  const title = after.value.fields["title"];
+  return ok({
+    libraryId,
+    bookId: id,
+    title: typeof title === "string" ? title : before.value.title,
+    changed: fieldDiff(storedFieldsOf(before.value), after.value.fields, changes.value),
+    confirmedByReRead: after.value.confirmedByReRead,
+  });
+}
+
+/** One set-fields write: which Book, and the changes it sends. */
+interface SetFieldsCall {
+  libraryId: string;
+  bookId: number;
+  changes: FieldChanges;
+}
+
+/**
+ * The Book's Fields after the write: its answer, or one read when no answer came. The write is
+ * sent once; the read is not a retry (ADR-0027).
+ */
+async function fieldsAfterWrite(
+  ports: UpdateBookPorts,
+  { libraryId, bookId, changes }: SetFieldsCall,
+): Promise<Result<{ fields: StoredFields; confirmedByReRead: boolean }, ContentServerError>> {
+  const sent = await ports.writes.setFields(libraryId, bookId, changes);
+  if (sent.ok) return ok({ fields: sent.value, confirmedByReRead: false });
+  if (sent.error.code !== "write_unconfirmed") return sent;
+  const reread = await ports.server.book(libraryId, bookId);
+  const fields = reread.ok && reread.value ? storedFieldsOf(reread.value) : undefined;
+  // A failed read leaves it an Unconfirmed write, with the text ADR-0025 gives it.
+  return fields && changesHeld(fields, changes) ? ok({ fields, confirmedByReRead: true }) : sent;
+}
+
+/** updateBook bound to its ports: what the tool injects (ADR-0021). */
+export type UpdateBook = (request: UpdateBookRequest) => Promise<Result<BookUpdate, UpdateBookError>>;
+
+/** Binds updateBook to its ports; the Write module calls it through provideOverPorts. */
+export const createUpdateBook =
+  (ports: UpdateBookPorts): UpdateBook =>
+  (request) =>
+    updateBook(ports, request);
+
+/** DI token for {@link UpdateBook}. */
+export const UPDATE_BOOK = Symbol("UpdateBook");

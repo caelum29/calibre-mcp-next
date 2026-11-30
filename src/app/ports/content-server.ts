@@ -6,6 +6,7 @@ import type { ContentServerError } from "../../domain/content-server/content-ser
 import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
+import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 
 /** What the Content Server adapter needs to know: where to call, how to log in, how patient to be. */
 export interface ContentServerSettings {
@@ -64,8 +65,29 @@ export interface ContentServer {
 export const CONTENT_SERVER = Symbol("ContentServer");
 
 /**
+ * The Content Server's writes (ADR-0025), over the same transport and login as {@link ContentServer}.
+ * Each is sent once, never retried: a write sent with no answer, or answered 5xx, fails as
+ * `write_unconfirmed`, since it may already be a Committed write. Bound only with the Write gate on.
+ */
+export interface ContentServerWrites {
+  /**
+   * Set Fields of one Book (`/cdb/set-fields`). Each Field named in `changes` gets its whole new
+   * value, nothing is merged (an `identifiers` change is the full map). Values are in the units of
+   * {@link ContentServer.book} (rating in stars). The answer is the Book's Fields as stored.
+   */
+  setFields(
+    libraryId: string,
+    bookId: number,
+    changes: FieldChanges,
+  ): Promise<Result<StoredFields, ContentServerError>>;
+}
+
+/** DI token for {@link ContentServerWrites}. */
+export const CONTENT_SERVER_WRITES = Symbol("ContentServerWrites");
+
+/**
  * DI tokens of the ports that change a Library. A port either reads or writes, so a tool with
  * `readOnlyHint: true` must never reach one of these (ADR-0008); test/catalog/read-only.test.ts
- * checks it. A write port's token is listed here when the port is declared. None exist yet.
+ * checks it. A write port's token is listed here when the port is declared.
  */
-export const WRITE_PORTS: readonly symbol[] = [];
+export const WRITE_PORTS: readonly symbol[] = [CONTENT_SERVER_WRITES];

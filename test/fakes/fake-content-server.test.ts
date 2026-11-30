@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ok } from "../../src/domain/kernel/result.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
+import { describeContentServerWritesContract } from "../contracts/content-server-writes.contract.js";
 import { aBook, aLibrary } from "./builders.js";
 import { FakeContentServer } from "./fake-content-server.js";
 
@@ -164,3 +165,5 @@ describe("FakeContentServer search", () => {
     },
   );
 });
+
+describeContentServerWritesContract("FakeContentServer", () => Promise.resolve(testLibraryFake()));

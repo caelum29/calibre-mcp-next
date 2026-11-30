@@ -1,15 +1,18 @@
 // Composition root: imports the Slice modules, registers the tool safety net, the tool call line and
 // the tool schemas, configures the MCP server, and wires the stdio wire tap (#72) for main.ts. Slice
 // modules bind adapters to the ports' DI tokens (ADR-0019); the Write module joins only with writes on.
-import { Module, type INestApplicationContext } from "@nestjs/common";
+import { Module, type DynamicModule, type INestApplicationContext } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule } from "@nestjs/mcp";
 import { tapStdio, type StdioStreams } from "./adapters/log/wire-tap.js";
 import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports/log.js";
+import type { Settings } from "./app/ports/runtime.js";
 import { createWireWatcher } from "./domain/diagnosis/wire-frames.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
 import { ReadModule } from "./read.module.js";
+import { WriteModule } from "./write.module.js";
+import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { InternalErrorFilter } from "./tools/pipeline/internal-error.filter.js";
 import { RegistryToolSchemas } from "./tools/pipeline/registry-tool-schemas.js";
 import { ToolCallInterceptor } from "./tools/pipeline/tool-call.interceptor.js";
@@ -17,29 +20,39 @@ import { ToolCallInterceptor } from "./tools/pipeline/tool-call.interceptor.js";
 const runtime = createNodeRuntime();
 
 /** Root module: the Slice modules, the tool safety net and call line, and the stdio MCP server config. */
-@Module({
-  imports: [
-    McpModule.forRoot({
-      name: runtime.serverName(),
-      version: runtime.serverVersion(),
-      // stdio only: no Streamable HTTP endpoint.
-      path: false,
-      // Answer 2025 `initialize` clients too, until Claude Desktop, Claude Code and Cowork are
-      // confirmed to open 2026-07-28 connections.
-      stdio: { legacy: "serve" },
-    }),
-    CalibreCoreModule,
-    ReadModule,
-  ],
-  providers: [
-    { provide: APP_FILTER, useClass: InternalErrorFilter },
-    // Inside the filter: it logs a throw with its duration and rethrows for the filter to answer.
-    { provide: APP_INTERCEPTOR, useClass: ToolCallInterceptor },
-    // Next to McpModule, whose registry holds the tool schemas; the interceptor and the wire tap read them.
-    { provide: TOOL_SCHEMAS, useClass: RegistryToolSchemas },
-  ],
-})
-export class AppModule {}
+@Module({})
+export class AppModule {
+  /**
+   * The root module for these settings, read once before the module graph is built: the Write
+   * module joins only with the Write gate on, so with it off no write tool is listed (ADR-0009).
+   */
+  static forRoot(settings: Settings = loadSettings(process.env)): DynamicModule {
+    return {
+      module: AppModule,
+      imports: [
+        McpModule.forRoot({
+          name: runtime.serverName(),
+          version: runtime.serverVersion(),
+          // stdio only: no Streamable HTTP endpoint.
+          path: false,
+          // Answer 2025 `initialize` clients too, until Claude Desktop, Claude Code and Cowork are
+          // confirmed to open 2026-07-28 connections.
+          stdio: { legacy: "serve" },
+        }),
+        CalibreCoreModule.forRoot(settings),
+        ReadModule,
+        ...(settings.writeEnabled ? [WriteModule] : []),
+      ],
+      providers: [
+        { provide: APP_FILTER, useClass: InternalErrorFilter },
+        // Inside the filter: it logs a throw with its duration and rethrows for the filter to answer.
+        { provide: APP_INTERCEPTOR, useClass: ToolCallInterceptor },
+        // Next to McpModule, whose registry holds the tool schemas; the interceptor and the wire tap read them.
+        { provide: TOOL_SCHEMAS, useClass: RegistryToolSchemas },
+      ],
+    };
+  }
+}
 
 /**
  * Wrap the stdio streams in the wire tap (#72), as main.ts serves them and connectStdio({ tap }) tests

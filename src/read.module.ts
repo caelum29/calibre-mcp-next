@@ -1,4 +1,5 @@
-// The Read slice (ADR-0019): its tools and their use-cases. Never imports the Write module.
+// The Read slice (ADR-0019): its tools and their use-cases, over the ports of the global
+// CalibreCoreModule. Never imports the Write module.
 import { Module } from "@nestjs/common";
 import { createGetBookOutline, GET_BOOK_OUTLINE } from "./app/book-outline.js";
 import { createFindBooks, FIND_BOOKS } from "./app/find-books.js";
@@ -14,13 +15,14 @@ import { createReadBook, READ_BOOK } from "./app/read-book.js";
 import { createSearchFullText, SEARCH_FULL_TEXT } from "./app/search-full-text.js";
 import { createSearchInBook, SEARCH_IN_BOOK } from "./app/search-in-book.js";
 import { createGetStatus, GET_STATUS } from "./app/status.js";
-import { CalibreCoreModule } from "./calibre-core.module.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { toolProviders } from "./tools/pipeline/registry.js";
 
-/** The Read Slice: each Read use-case bound over its ports (ADR-0021), and the tools that inject them. */
+/**
+ * The Read Slice: each Read use-case bound over its ports (ADR-0021), and the tools that inject
+ * them. It imports no CalibreCoreModule: AppModule registers that once, global, with the settings.
+ */
 @Module({
-  imports: [CalibreCoreModule],
   providers: [
     provideOverPorts(GET_STATUS, createGetStatus, {
       server: CONTENT_SERVER,

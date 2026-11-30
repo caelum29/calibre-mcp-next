@@ -1,8 +1,16 @@
-// In-process: the real AppModule served by McpStdioServer over in-memory pipes, one client per era.
+// In-process: the real AppModule served by McpStdioServer over in-memory pipes, one client per era,
+// and the module graph the Write gate picks.
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
-import { connectStdio, type Connected, type Mode } from "./helpers.js";
+import { Test } from "@nestjs/testing";
+import { createJsonlLog } from "../src/adapters/log/jsonl-log.js";
+import { AppModule } from "../src/app.module.js";
+import { CONTENT_SERVER_WRITES, type ContentServerWrites } from "../src/app/ports/content-server.js";
+import { SERVER_LOG } from "../src/app/ports/log.js";
+import { UPDATE_BOOK, type UpdateBook } from "../src/app/update-book.js";
+import { WriteModule } from "../src/write.module.js";
+import { connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
 
 const open: Connected[] = [];
 afterEach(async () => {
@@ -69,5 +77,38 @@ describe("tool safety net", () => {
     const result = await client.callTool({ name: "boom", arguments: {} });
     expect(result.isError).toBe(true);
     expect(result.content).toEqual([{ type: "text", text: expect.stringMatching(/^\[internal\] boom failed/) }]);
+  });
+});
+
+describe("Write gate (ADR-0009)", () => {
+  // A silent Server log: the process logger would write logs/ into the Data directory (#69).
+  const silentLog = createJsonlLog({
+    write: () => undefined,
+    now: () => new Date(0),
+    pid: 1,
+    home: "",
+    logLevel: "error",
+  });
+
+  async function graph(writeEnabled: boolean) {
+    return Test.createTestingModule({ imports: [AppModule.forRoot({ ...fakeSettings, writeEnabled })] })
+      .overrideProvider(SERVER_LOG)
+      .useValue(silentLog)
+      .compile();
+  }
+
+  it("leaves the Write module and the write port out of the graph with the gate off", async () => {
+    const moduleRef = await graph(false);
+    expect(() => moduleRef.get(WriteModule)).toThrow();
+    expect(() => moduleRef.get<ContentServerWrites>(CONTENT_SERVER_WRITES)).toThrow();
+    expect(() => moduleRef.get<UpdateBook>(UPDATE_BOOK)).toThrow();
+    await moduleRef.close();
+  });
+
+  it("binds the write port and the Write use-cases with the gate on", async () => {
+    const moduleRef = await graph(true);
+    expect(typeof moduleRef.get<UpdateBook>(UPDATE_BOOK)).toBe("function");
+    expect(typeof moduleRef.get<ContentServerWrites>(CONTENT_SERVER_WRITES).setFields).toBe("function");
+    await moduleRef.close();
   });
 });
