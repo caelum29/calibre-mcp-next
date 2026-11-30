@@ -32,8 +32,9 @@ const LITERALS = new Set([
 /** Whether a `/` after `previous` divides; otherwise it opens a regex literal. */
 function dividesAfter(previous: SyntaxKind | undefined): boolean {
   if (previous === undefined) return false;
-  // a contextual keyword (`from`, `type`, `of`) can name a value; a reserved one (`return`) cannot
-  const contextual = previous >= SyntaxKind.FirstContextualKeyword && previous <= SyntaxKind.LastKeyword;
+  // a contextual keyword (`from`, `type`, `of`) can name a value; a reserved one (`return`) cannot.
+  // The contextual keywords are the last token kinds, so no upper bound is needed.
+  const contextual = previous >= SyntaxKind.FirstContextualKeyword;
   return ENDS_VALUE.has(previous) || LITERALS.has(previous) || contextual;
 }
 

@@ -34,6 +34,9 @@ describe("importSpecifiers", () => {
     ["a template literal after a substitution", 'const t = `${a} from "x"`;'],
     ["a template literal after a nested object", 'const t = `${f({ a: 1 })} from "x" ${b} import("y")`;'],
     ["a regex literal", `const re = /from "x"/;`],
+    ["a regex literal at the start", `/from "x"/.test(s);`],
+    ["a regex literal that starts with =", `const re = /=from "x"/;`],
+    ["a template literal inside a substitution after an object", 'const t = `${[{ a: 1 }, `from "x"`]}`;'],
     ["a regex literal after return", `function f() { return /import "x"/.test(s); }`],
     ["a regex literal as an argument", `s.replace(/from "x"/g, "");`],
     ["a line comment", `// import x from "y";`],
@@ -52,6 +55,18 @@ describe("importSpecifiers", () => {
       `export * from "./after.js";`,
     ].join("\n");
     expect(importSpecifiers(source)).toEqual(["./after.js"]);
+  });
+
+  // a slash read as a regex here would run to the next slash on the line and hide the import between
+  it.each([
+    ["a name", `const q = a / b; import "./x.js"; const r = c / d;`],
+    ["a number", `const q = 2 / b; import "./x.js"; const r = c / d;`],
+    ["a closing parenthesis", `const q = (a) / b; import "./x.js"; const r = c / d;`],
+    ["a contextual keyword used as a name", `const q = type / b; import "./x.js"; const r = c / d;`],
+    // the first contextual keyword kind, where the range starts
+    ["abstract used as a name", `const q = abstract / b; import "./x.js"; const r = c / d;`],
+  ])("reads a slash after %s as division", (_label, source) => {
+    expect(importSpecifiers(source)).toEqual(["./x.js"]);
   });
 
   it("finds the imports after a template literal with substitutions", () => {
