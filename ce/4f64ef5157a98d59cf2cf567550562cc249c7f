@@ -1,0 +1,24 @@
+src/domain/book/isbn-search.ts
+  s_c66bc69804188e::t_d2a742867463c2 25-33,42
+  s_c66bc69804188e::t_e6e4418d90d9e5 11-16,20-22
+src/domain/book/found-books.ts
+  s_c66bc69804188e::t_3b3b8be53c7393 83-85
+src/domain/book/isbn.ts
+  s_c66bc69804188e::t_56bd0ffcbe8f28 83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ce4f64ef5157a98d59cf2cf567550562cc249c7f",
+  "prompts": {},
+  "sessions": {
+    "s_c66bc69804188e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "13f53247-812c-4e16-a8f4-338234377fda",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
