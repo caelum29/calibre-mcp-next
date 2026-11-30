@@ -144,3 +144,25 @@ describe.skipIf(process.platform === "win32")("the converter adapters on shutdow
     expect(await allGone([pids.converter, pids.worker])).toBe(true);
   });
 });
+
+// pdfinfo reports on stdout (#33): a run that asks keeps it, in order and cut at 64 KB.
+describe("a run that keeps its stdout", () => {
+  it("returns what the program printed only when asked", async () => {
+    const printer = join(root, "printer");
+    writeFileSync(printer, "#!/bin/sh\nprintf 'Title: A\\n'\nprintf 'Author: B\\n'\n", { mode: 0o755 });
+    expect([
+      await runConverter(printer, [], { timeoutMs: 60_000, captureStdout: true }),
+      await runConverter(printer, [], { timeoutMs: 60_000 }),
+    ]).toEqual([
+      { kind: "exited", exitCode: 0, stderr: "", stdout: "Title: A\nAuthor: B\n" },
+      { kind: "exited", exitCode: 0, stderr: "" },
+    ]);
+  });
+
+  it("keeps the first 64 KB of a longer report", async () => {
+    const flood = join(root, "flood");
+    writeFileSync(flood, "#!/bin/sh\nhead -c 70000 /dev/zero | tr '\\0' 'a'\n", { mode: 0o755 });
+    const run = await runConverter(flood, [], { timeoutMs: 60_000, captureStdout: true });
+    expect(run.kind === "exited" && run.stdout?.length).toBe(64 * 1024);
+  });
+});

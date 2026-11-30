@@ -24,6 +24,15 @@ describe("titleFromFileName", () => {
   });
 });
 
+describe("titleFromFileName on mixed case", () => {
+  it("should_keep_the_capitals_of_a_title_that_is_not_all_lower_case", () => {
+    expect([titleFromFileName("Microsoft Word - report Draft.pdf"), titleFromFileName("  learning-go .epub")]).toEqual([
+      "report Draft",
+      "Learning Go",
+    ]);
+  });
+});
+
 describe("isbnInText", () => {
   it("should_find_the_labelled_isbn_of_the_copyright_page", () => {
     expect(isbnInText("Copyright © 2024\nISBN: 978-0-306-40615-7\nAll rights reserved")).toBe("9780306406157");

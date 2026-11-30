@@ -35,6 +35,10 @@ describe("duplicateQueries", () => {
     ]);
   });
 
+  it("should_strip_every_leading_match_kind_sign_from_the_main_title", () => {
+    expect(duplicateQueries({ title: "=~ ^Go: Basics", authors: [] })).toEqual(['title:"Go Basics"', 'title:"Go"']);
+  });
+
   it("should_search_nothing_by_title_for_a_title_without_words", () => {
     expect(duplicateQueries({ title: "—", authors: [] })).toEqual([]);
   });

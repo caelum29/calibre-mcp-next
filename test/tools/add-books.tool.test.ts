@@ -124,6 +124,41 @@ describe("calibre_add_books", () => {
     expect([server.uploads, server.searches]).toEqual([[], []]);
   });
 
+  it("maps an unconfirmed upload and a fix that failed to their wire names", async () => {
+    const server = shelf();
+    server.failNext("addBook", { code: "write_unconfirmed", retryable: false, url: fakeSettings.serverUrl });
+    server.failNext("setFields", { code: "write_access_denied", retryable: false, url: "u", reason: "no" });
+    const client = await connect(server);
+
+    const result = await client.callTool({
+      name: "calibre_add_books",
+      arguments: { paths: [learningGo, learningGo], library_id: "test-library", allow_duplicate: "true" },
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      files: [
+        { path: learningGo, outcome: "unconfirmed", code: "write_unconfirmed" },
+        { path: learningGo, outcome: "added", book_id: 211, fixed: [], fix_failed: "write_access_denied" },
+      ],
+    });
+    expect(parityGaps(result.structuredContent ?? {}, textOf(result))).toEqual([]);
+  });
+
+  it("is an error naming the Libraries when two are served and the call names none", async () => {
+    const work = aLibrary({ id: "Work", name: "Work" });
+    const server = new FakeContentServer({
+      info: { libraries: [testLibrary, work], defaultLibraryId: testLibrary.id },
+    });
+    const result = await (
+      await connect(server)
+    ).callTool({ name: "calibre_add_books", arguments: { paths: [slugged] } });
+    expect([result.isError, textOf(result).startsWith("[library_not_found]"), server.uploads]).toEqual([
+      true,
+      true,
+      [],
+    ]);
+  });
+
   it("is listed with the Write tools, additive and not idempotent, when the Write gate is on", async () => {
     const { tools } = await (await connect(shelf())).listTools();
     const tool = tools.find((t) => t.name === "calibre_add_books");

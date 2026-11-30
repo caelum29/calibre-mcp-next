@@ -99,6 +99,11 @@ describe("formatAddBooks", () => {
     ]);
   });
 
+  it("should_count_one_file_in_the_singular", () => {
+    const text = formatAddBooks({ libraryId: "L", files: [report.files[3]!] }, fence);
+    expect(text.split("\n")[0]).toBe("Library L: 0 added, 0 duplicate, 0 refused, 1 unconfirmed, of 1 file.");
+  });
+
   it("should_leave_out_the_fence_when_no_file_got_as_far_as_a_title", () => {
     const text = formatAddBooks({ libraryId: "L", files: [report.files[2]!] }, fence);
     expect(text).not.toContain("untrusted");

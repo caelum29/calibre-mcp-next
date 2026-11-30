@@ -20,6 +20,19 @@ describe("parseOpfMetadata", () => {
     ]).toEqual([{}, {}]);
   });
 
+  it("should_keep_an_entity_out_of_range_or_unknown_as_written_and_collapse_runs_of_spaces", () => {
+    expect(parseOpfMetadata("<dc:title>A&#0;B &#x110000; &#X41; &nbsp;  C\n\tD</dc:title>")).toEqual({
+      title: "A&#0;B &#x110000; A &nbsp; C D",
+    });
+  });
+
+  it("should_skip_a_self_closing_title_and_read_the_next_one", () => {
+    expect(parseOpfMetadata("<dc:title/><dc:creator>X</dc:creator><dc:title>Real</dc:title>")).toEqual({
+      title: "Real",
+      authors: ["X"],
+    });
+  });
+
   it("should_skip_an_unclosed_title", () => {
     expect(parseOpfMetadata("<dc:title>Never closed")).toEqual({});
   });

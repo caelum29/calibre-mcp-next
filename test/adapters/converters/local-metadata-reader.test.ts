@@ -28,6 +28,13 @@ describe("MetadataReader on EPUB", () => {
     expect(await reader.read({ format: "epub", bytes: bytesOf(data) })).toEqual({});
   });
 
+  it("reads nothing from an EPUB whose container names an OPF it lacks", async () => {
+    const epub = buildEpub({
+      entries: (entries) => entries.filter((entry) => !entry.name.endsWith(".opf")),
+    });
+    expect(await reader.read({ format: "epub", bytes: bytesOf(epub) })).toEqual({});
+  });
+
   it("reads nothing from a format it has no reader for, or a PDF without pdfinfo", async () => {
     expect([
       await reader.read({ format: "mobi", bytes: bytesOf("x") }),
@@ -44,6 +51,11 @@ describe.skipIf(PDFINFO === undefined)("MetadataReader on PDF (needs poppler)", 
     expect(await reader.read({ format: "pdf", bytes: bytesOf(pdf) })).toMatchObject({
       title: "Advanced Microservices",
     });
+  });
+
+  it("reads no PDF info from a file of another format, even with pdfinfo", async () => {
+    const pdf = await buildPdf({ title: "Advanced Microservices", pages: [{ lines: ["x"] }] });
+    expect(await reader.read({ format: "mobi", bytes: bytesOf(pdf) })).toEqual({});
   });
 
   it("reads nothing from a damaged PDF", async () => {

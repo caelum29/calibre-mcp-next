@@ -382,3 +382,93 @@ describe("addBooks at and after the upload", () => {
     ]);
   });
 });
+
+// Edges found by the mutation run (ADR-0018): each reads one input the cases above leave fixed.
+describe("addBooks edges", () => {
+  const timeout: ContentServerError = { code: "timeout", retryable: true, url, attempts: 3 };
+
+  it("names the format by the lower-case extension for both readers", async () => {
+    const { extractor, metadata, add } = world({ files: { "/books/DUNE.PDF": "text" } });
+    await add({ paths: ["/books/DUNE.PDF"] });
+    expect([extractor.calls.map((c) => c.format), metadata.calls.map((c) => c.format)]).toEqual([["pdf"], ["pdf"]]);
+  });
+
+  it("uploads a file the converter cannot read for another reason, only without an ISBN", async () => {
+    const { server, files } = world({ files: { "/books/dune.epub": "ISBN 978-0-306-40615-7" } });
+    const extractor = new FakeTextExtractor(() =>
+      err({ code: "converter_missing", retryable: false, format: "epub", converter: "ebook-convert" }),
+    );
+    const ports = {
+      server,
+      writes: server,
+      libraries: createLibraryResolver({ server }),
+      files,
+      extractor,
+      metadata: new FakeMetadataReader(),
+    };
+    const result = await addBooks(ports, {
+      paths: ["/books/dune.epub"],
+      library: testLibrary.id,
+      allowDuplicate: false,
+    });
+    expect([result.ok && result.value.files[0]?.outcome, server.writes]).toEqual(["added", []]);
+  });
+
+  it("refuses a file when a candidate Book cannot be read", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 5, title: "Dune" })],
+      matches: { 'title:"Dune"': [5] },
+      files: { "/books/dune.epub": "text" },
+      embedded: { text: { title: "Dune" } },
+    });
+    server.failBookWith(timeout);
+    const result = await add({ paths: ["/books/dune.epub"] });
+    expect([result.ok && result.value.files[0], server.uploads]).toEqual([
+      { outcome: "refused", path: "/books/dune.epub", error: timeout },
+      [],
+    ]);
+  });
+
+  it("skips a search hit the Library no longer holds", async () => {
+    const { add } = world({
+      matches: { 'title:"Dune"': [99] },
+      files: { "/books/dune.epub": "x" },
+      embedded: { x: { title: "Dune" } },
+    });
+    const result = await add({ paths: ["/books/dune.epub"] });
+    expect(result.ok && result.value.files[0]?.outcome).toBe("added");
+  });
+
+  it("reports Calibre's duplicate without a Book id when its title has no words or the lookup fails", async () => {
+    const wordless = world({
+      books: [aBook({ id: 5, title: "—", authors: ["A"] })],
+      files: { "/books/a.epub": "a" },
+      uploads: { "a.epub": { title: "—", authors: ["A"] } },
+    });
+    const failing = world({
+      books: [aBook({ id: 5, title: "Dune", authors: ["A"] })],
+      matches: { 'title:"Dune"': [5] },
+      files: { "/books/a.epub": "a" },
+      uploads: { "a.epub": { title: "Dune", authors: ["A"] } },
+    });
+    failing.server.failBookWith(timeout);
+    const results = [await wordless.add({ paths: ["/books/a.epub"] }), await failing.add({ paths: ["/books/a.epub"] })];
+    expect(results.map((r) => r.ok && r.value.files[0])).toEqual([
+      { outcome: "duplicate", path: "/books/a.epub", title: "—", duplicateOf: [], reason: "calibre" },
+      { outcome: "duplicate", path: "/books/a.epub", title: "Dune", duplicateOf: [], reason: "calibre" },
+    ]);
+  });
+
+  it("keeps Calibre's answer and fixes nothing when the added Book cannot be read back", async () => {
+    const { server, add } = world({
+      files: { "/books/learning-go.epub": "ISBN 978-0-306-40615-7" },
+      uploads: { "learning-go.epub": { title: "learning-go", authors: ["Unknown"] } },
+    });
+    server.failBookWith(timeout);
+    const result = await add({ paths: ["/books/learning-go.epub"] });
+    expect([result.ok && result.value.files[0], server.writes]).toEqual([
+      { outcome: "added", path: "/books/learning-go.epub", bookId: 1, title: "learning-go", fixed: [] },
+      [],
+    ]);
+  });
+});
