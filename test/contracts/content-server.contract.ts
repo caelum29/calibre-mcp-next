@@ -101,6 +101,19 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       });
     });
 
+    // #243: a bulk tag change reads each Book's tags from its summary, in the order Calibre keeps them.
+    it("gives each Book's tags in its summary, in Calibre's order", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);
+      const tags = ["Fiction", "Detective", "Short stories", "Classic"];
+      expect(result).toMatchObject({
+        ok: true,
+        value: [
+          { id: 3, tags },
+          { id: 10, tags },
+        ],
+      });
+    });
+
     it("gives the title and authors of each Book asked for, in the order asked", async () => {
       const result = await (
         await makeServer()

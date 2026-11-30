@@ -50,6 +50,7 @@ const TEST_LIBRARY_BOOKS = [
     id: 10,
     title: "The Memoirs of Sherlock Holmes",
     authors: ["Arthur Conan Doyle"],
+    tags: ["Fiction", "Detective", "Short stories", "Classic"],
     lastModified: "2026-11-26T07:50:17+00:00",
   }),
   aBook({
