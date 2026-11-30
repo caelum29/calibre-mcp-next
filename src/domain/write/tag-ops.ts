@@ -1,6 +1,7 @@
 // Tag add/remove merge for calibre_update_books, ported from the Old server's src/domain/tag-ops.ts
 // (#321, ADR-0017): new = (existing ∪ add) \ remove, compared case-insensitively like Calibre's tag
-// items, so a merge never duplicates or misses a tag that differs only in case. Pure.
+// items, so a merge never duplicates or misses a tag that differs only in case. Renames (#245) run
+// first, each in the tag's place. Pure.
 import { sameItemName } from "./field-values.js";
 
 /** One book's merged tag list plus the tags it gained (as given) and lost (as the Book spelled them). */
@@ -34,10 +35,42 @@ export interface TagRename {
   to: string;
 }
 
-/** A Book's tags after `renameTags`, then `removeTags`, then `addTags` (#245). */
-export function changeTags(
-  _existing: readonly string[],
-  _change: { renameTags: readonly TagRename[]; addTags: readonly string[]; removeTags: readonly string[] },
-): TagMerge {
-  throw new Error("not implemented");
+/** The tag operations of one call, as one Book's tags take them (#245). */
+export interface TagChange {
+  renameTags: readonly TagRename[];
+  addTags: readonly string[];
+  removeTags: readonly string[];
+}
+
+/** Each tag a rename names replaced in its place; a Book that already carries `to` keeps it once. */
+function renameInPlace(existing: readonly string[], renames: readonly TagRename[]): TagMerge {
+  const tags: string[] = [];
+  const added: string[] = [];
+  const removed: string[] = [];
+  for (const tag of existing) {
+    const rename = renames.find((r) => sameItemName(r.from, tag));
+    if (!rename || tag === rename.to) {
+      tags.push(tag);
+      continue;
+    }
+    removed.push(tag);
+    if (existing.some((other) => other !== tag && sameItemName(other, rename.to))) continue;
+    tags.push(rename.to);
+    added.push(rename.to);
+  }
+  return { tags, added, removed };
+}
+
+/**
+ * A Book's tags after `renameTags`, then `removeTags`, then `addTags`, compared case-insensitively
+ * (#245). A rename names what it added and removed like the merge does, so a Preview shows its diff.
+ */
+export function changeTags(existing: readonly string[], change: TagChange): TagMerge {
+  const renamed = renameInPlace(existing, change.renameTags);
+  const merged = mergeTags(renamed.tags, change.addTags, change.removeTags);
+  return {
+    tags: merged.tags,
+    added: [...renamed.added, ...merged.added],
+    removed: [...renamed.removed, ...merged.removed],
+  };
 }

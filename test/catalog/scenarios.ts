@@ -692,6 +692,14 @@ export const SCENARIOS: Scenario[] = [
     logged: BOOK_42,
   },
   {
+    title: "an in-band Preview of a change of case, with its reach (#245)",
+    tool: "calibre_update_books",
+    settings: WRITES_ON,
+    args: { book_ids: [42], library_id: "My_Books", rename_tags: [{ from: "python", to: "Python" }] },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
     title: "an in-band Preview of the Books a query finds",
     tool: "calibre_update_books",
     settings: WRITES_ON,

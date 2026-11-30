@@ -36,6 +36,13 @@ const SAMPLES = new Map<string, JsonValue>([
   ["string", "x"],
 ]);
 
+/** An object with each required property sampled, as rename_tags' {from, to} items need (#245). */
+function sampleObject(schema: JsonObject): JsonObject {
+  const properties = isObject(schema["properties"]) ? schema["properties"] : {};
+  const required = Array.isArray(schema["required"]) ? schema["required"].map(String) : [];
+  return Object.fromEntries(required.map((name) => [name, sample(properties[name])]));
+}
+
 /** A valid value for a JSON Schema: its default, else the smallest thing of its type. */
 function sample(schema: unknown): JsonValue {
   if (!isObject(schema)) return "x";
@@ -43,6 +50,7 @@ function sample(schema: unknown): JsonValue {
   const enumValues = schema["enum"];
   if (Array.isArray(enumValues) && enumValues.length > 0) return enumValues[0] ?? "x";
   if (schema["type"] === "array") return [sample(schema["items"])];
+  if (schema["type"] === "object" && isObject(schema["properties"])) return sampleObject(schema);
   return SAMPLES.get(String(schema["type"])) ?? "x";
 }
 

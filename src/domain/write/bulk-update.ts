@@ -1,7 +1,7 @@
-// One change to many Books (calibre_update_books, #243, #244): the checks a call passes before
-// anything is read, the plan they leave (the Selection, by ids or by a query, and the tag
-// operations), the canonical form of the change its Confirmation binds, and Calibre's exact tag
-// search. Pure.
+// One change to many Books (calibre_update_books, #243, #244, #245): the checks a call passes
+// before anything is read, the plan they leave (the Selection, by ids or by a query, and the tag
+// operations: add, remove, rename), the canonical form of the change its Confirmation binds, and
+// Calibre's exact tag search. Pure.
 import { err, ok, type Result } from "../kernel/result.js";
 import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
 import { sameItemName } from "./field-values.js";
@@ -60,7 +60,7 @@ const tidyTags = (tags: readonly string[] | undefined): string[] => {
   return out;
 };
 
-const invalid = (reason: "selection_both" | "selection_none" | "no_change") =>
+const invalid = (reason: "selection_both" | "selection_none" | "no_change" | "empty_tag_in_rename") =>
   err({ code: "invalid_input", reason } as const);
 
 /** Which Selection the call names, or why it names none it can use. */
@@ -78,23 +78,51 @@ function selectionOf(call: BulkUpdateCall): Result<SelectionPlan, BulkUpdateInva
   return ok({ ids });
 }
 
+const tidyRenames = (renames: readonly TagRename[] | undefined): TagRename[] =>
+  (renames ?? []).map(({ from, to }) => ({ from: from.trim(), to: to.trim() }));
+
+/** Each tag the operations name, grouped by the one operation that names it: a rename of case names one. */
+const mentions = ({ renameTags, addTags, removeTags }: TagOperations): string[][] => [
+  ...renameTags.map(({ from, to }) => (sameItemName(from, to) ? [from] : [from, to])),
+  ...addTags.map((tag) => [tag]),
+  ...removeTags.map((tag) => [tag]),
+];
+
+/** The tags two operations name, each once, in the spelling first named. */
+function namedTwice(change: TagOperations): string[] {
+  const seen: string[] = [];
+  const twice: string[] = [];
+  for (const tag of mentions(change).flat()) {
+    const first = seen.find((other) => sameItemName(other, tag));
+    if (first === undefined) seen.push(tag);
+    else if (!twice.some((other) => sameItemName(other, tag))) twice.push(first);
+  }
+  return twice;
+}
+
 /** The tag operations of the call, or why they cannot be applied as one change. */
 function changeOf(call: BulkUpdateCall): Result<TagOperations, BulkUpdateInvalid> {
-  const addTags = tidyTags(call.addTags);
-  const removeTags = tidyTags(call.removeTags);
+  const change = {
+    renameTags: tidyRenames(call.renameTags),
+    addTags: tidyTags(call.addTags),
+    removeTags: tidyTags(call.removeTags),
+  };
+  const named = mentions(change).flat();
   // Calibre splits a tag on commas, so "a,b" would become two tags behind the caller's back.
-  const commas = [...addTags, ...removeTags].filter((tag) => tag.includes(","));
+  const commas = named.filter((tag) => tag.includes(","));
   if (commas.length > 0) return err({ code: "invalid_input", reason: "comma_in_tag", tags: commas });
-  const both = addTags.filter((tag) => removeTags.some((other) => sameItemName(tag, other)));
-  if (both.length > 0) return err({ code: "invalid_input", reason: "tag_in_two_operations", tags: both });
-  if (addTags.length === 0 && removeTags.length === 0) return invalid("no_change");
-  return ok({ renameTags: [], addTags, removeTags });
+  // A rename to nothing would drop the tag: that is remove_tags, named as such.
+  if (change.renameTags.some(({ from, to }) => from === "" || to === "")) return invalid("empty_tag_in_rename");
+  // Applied in one order, a tag named twice would depend on that order.
+  const twice = namedTwice(change);
+  if (twice.length > 0) return err({ code: "invalid_input", reason: "tag_in_two_operations", tags: twice });
+  if (named.length === 0) return invalid("no_change");
+  return ok(change);
 }
 
 /** The renames that change only the case of a tag: Calibre applies them to every Book (#245). */
-export function caseOnlyRenames(_change: TagOperations): TagRename[] {
-  throw new Error("not implemented");
-}
+export const caseOnlyRenames = (change: TagOperations): TagRename[] =>
+  change.renameTags.filter(({ from, to }) => from !== to && sameItemName(from, to));
 
 /** The plan of `call`, or why it is refused. */
 export function planBulkUpdate(call: BulkUpdateCall): Result<BulkUpdatePlan, BulkUpdateInvalid> {
@@ -119,21 +147,23 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
     case "too_many_matches":
       return `The query finds ${error.count} Books, over the ${error.max} one call may change. Narrow the query, or split it into calls of up to ${MAX_BOOK_IDS} book_ids from calibre_find_books pages.`;
     case "no_change":
-      return "The call changes nothing. Pass the tags to add in add_tags or the tags to drop in remove_tags.";
+      return "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags or the tags to rename in rename_tags.";
     case "comma_in_tag":
       return `Calibre splits a tag on commas, so these would become several tags: ${quoted(error.tags)}. Pass each tag as its own entry.`;
     case "empty_tag_in_rename":
-      throw new Error("not implemented");
+      // \u0022 is a quote: a quote right after `from` reads as an import to the architecture test.
+      return "A rename in rename_tags has an empty \u0022from\u0022 or \u0022to\u0022. Give each rename the tag to rename as \u0022from\u0022 and its new name as \u0022to\u0022; to drop a tag, pass it in remove_tags.";
     case "tag_in_two_operations":
-      return `These tags are in both add_tags and remove_tags: ${quoted(error.tags)}. Keep each tag in one of them.`;
+      return `These tags are named twice across add_tags, remove_tags and rename_tags: ${quoted(error.tags)}. Name each tag once.`;
   }
 }
 
 const sorted = (tags: readonly string[]): string[] => [...tags].toSorted();
 
-/** The change as one text, the same for the same tags in any order. */
+/** The change as one text, the same for the same tags and renames in any order. */
 export function canonicalChange(change: TagOperations): string {
-  return JSON.stringify({ add: sorted(change.addTags), remove: sorted(change.removeTags) });
+  const rename = sorted(change.renameTags.map(({ from, to }) => JSON.stringify([from, to])));
+  return JSON.stringify({ add: sorted(change.addTags), remove: sorted(change.removeTags), rename });
 }
 
 /** Calibre's exact, case-insensitive search for Books carrying `tag`. */
