@@ -62,12 +62,15 @@ function renameInPlace(existing: readonly string[], renames: readonly TagRename[
   return { tags, added, removed };
 }
 
-/** The whole list `tags` in place of `existing`: what it adds and what it drops, compared case-insensitively. */
+/**
+ * The whole list `tags` in place of `existing`: what it adds and what it drops, spelled exactly, so a
+ * tag in another case is a change (Calibre then renames it Library-wide, as Artem chose for #246).
+ */
 function replaceTagList(existing: readonly string[], tags: readonly string[]): TagMerge {
   return {
     tags: [...tags],
-    added: tags.filter((t) => !has(existing, t)),
-    removed: existing.filter((t) => !has(tags, t)),
+    added: tags.filter((t) => !existing.includes(t)),
+    removed: existing.filter((t) => !tags.includes(t)),
   };
 }
 

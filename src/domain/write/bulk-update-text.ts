@@ -73,7 +73,9 @@ const unlistedLine = (preview: SearchPreview): string[] => {
 /** A whole tag list replaces each Book's own: every tag not in it goes (#246, old #370). */
 const replaceLine = (preview: BulkUpdatePreview): string[] =>
   preview.replacesTags
-    ? ["tags replaces each Book's whole tag list: the change drops every other tag, as each Book's tags after show."]
+    ? [
+        "tags replaces each Book's whole tag list: the change drops every other tag, as each Book's tags after show. A tag written in another case than the Library's is renamed on every Book that carries it.",
+      ]
     : [];
 
 const unchangedCountLine = (preview: SearchPreview): string =>

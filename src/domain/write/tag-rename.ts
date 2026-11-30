@@ -9,8 +9,6 @@ import type { TagChange, TagRename } from "./tag-ops.js";
 /** The tags whose Library spelling the change takes: each added tag, and each `to` of another tag. */
 export const tagsToSpell = (change: TagChange): string[] => [
   ...change.addTags,
-  // A replace adds every tag the Book lacks, so each takes the Library's spelling too (#246).
-  ...(change.replaceTags ?? []),
   // A change of case keeps the caller's `to`: that spelling is the point of the rename.
   ...change.renameTags.filter(({ from, to }) => !sameItemName(from, to)).map(({ to }) => to),
 ];
@@ -22,7 +20,9 @@ export function inLibrarySpelling(change: TagChange, spellings: ReadonlyMap<stri
     renameTags: change.renameTags.map(({ from, to }) => ({ from, to: spell(to) })),
     addTags: change.addTags.map(spell),
     removeTags: change.removeTags,
-    ...(change.replaceTags !== undefined && { replaceTags: change.replaceTags.map(spell) }),
+    // A whole tag list is written as given, a change of case included: Artem chose that it renames
+    // the tag on every Book that carries it (#246).
+    ...(change.replaceTags !== undefined && { replaceTags: change.replaceTags }),
   };
 }
 

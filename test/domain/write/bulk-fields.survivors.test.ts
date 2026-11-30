@@ -22,11 +22,19 @@ describe("changeTags with a whole tag list", () => {
     });
   });
 
-  it("adds and drops nothing for the same tags in another order and case", () => {
-    expect(changeTags(["a", "B"], { ...noOps, replaceTags: ["b", "A"] })).toEqual({
-      tags: ["b", "A"],
+  it("adds and drops nothing for the same tags in another order", () => {
+    expect(changeTags(["a", "B"], { ...noOps, replaceTags: ["B", "a"] })).toEqual({
+      tags: ["B", "a"],
       added: [],
       removed: [],
+    });
+  });
+
+  it("counts a tag in another case as one added and one dropped, so the Book is written", () => {
+    expect(changeTags(["Python"], { ...noOps, replaceTags: ["python"] })).toEqual({
+      tags: ["python"],
+      added: ["python"],
+      removed: ["Python"],
     });
   });
 });

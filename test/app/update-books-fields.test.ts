@@ -152,7 +152,7 @@ describe("updateBooks with Fields: the Preview", () => {
     });
   });
 
-  it("says a tags replace drops every other tag, and spells its tags as the Library does", async () => {
+  it("says a tags replace drops every other tag, and writes its tags as given", async () => {
     const server = shelf([book(1, { tags: ["Python", "old"] }), book(2, { tags: [] })]);
     const result = await run(server, { ids: [1, 2], fields: { tags: ["python", "new"] } });
     expect(result).toMatchObject({
@@ -160,8 +160,8 @@ describe("updateBooks with Fields: the Preview", () => {
       value: {
         replacesTags: true,
         books: [
-          { id: 1, tags: { before: ["Python", "old"], after: ["Python", "new"] } },
-          { id: 2, tags: { before: [], after: ["Python", "new"] } },
+          { id: 1, tags: { before: ["Python", "old"], after: ["python", "new"] } },
+          { id: 2, tags: { before: [], after: ["python", "new"] } },
         ],
       },
     });
@@ -254,5 +254,18 @@ describe("updateBooks with Fields: Apply", () => {
       await run(server, { ...other, confirmation: { token: preview.value.confirmation, accepted: true } }),
     ).toEqual(err({ code: "confirmation_invalid", reason: "other_call" }));
     expect(server.writes).toEqual([]);
+  });
+});
+
+// Artem's decision on PR #277: a whole tag list is written as given, so a change of case renames
+// the tag on every Book of the Library, as Calibre keeps one tag per name in any case.
+describe("updateBooks with a tags replace that changes a tag's case", () => {
+  it("writes the list as given, and Calibre renames the tag on a Book outside the Selection", async () => {
+    const server = shelf([book(1, { tags: ["Python"] }), book(9, { tags: ["Python", "web"] })]);
+    await confirmed(server, { ids: [1], fields: { tags: ["python"] } });
+    expect([server.writes.map((w) => w.changes), (await stored(server, 9))?.tags]).toEqual([
+      [{ tags: ["python"] }],
+      ["python", "web"],
+    ]);
   });
 });
