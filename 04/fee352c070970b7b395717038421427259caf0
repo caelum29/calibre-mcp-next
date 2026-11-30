@@ -1,0 +1,25 @@
+src/domain/write/removal.ts
+  s_2b8be6ca34d0ca::t_9c5c1741b76ae8 1-59
+src/app/remove-books.ts
+  s_2b8be6ca34d0ca::t_7550f264515c6e 1-58
+test/app/remove-books.test.ts
+  s_2b8be6ca34d0ca::t_fcecfc81e53701 1-287
+  s_2b8be6ca34d0ca::t_b24e510c709bae 288-290
+  s_2b8be6ca34d0ca::t_ab8342516082ae 291-296
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "04fee352c070970b7b395717038421427259caf0",
+  "prompts": {},
+  "sessions": {
+    "s_2b8be6ca34d0ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "60e81068-3243-4567-a4d0-bb778ec2292c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
