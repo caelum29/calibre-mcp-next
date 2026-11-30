@@ -1,0 +1,21 @@
+test/import-specifiers.ts
+  s_34c395ac7e11d5::t_0d72e195aa0b68 3-71,74-85
+test/architecture.test.ts
+  s_34c395ac7e11d5::t_443be395ff7c5c 7,33-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "fa6cbe0fab6a16c33f6e3b4fe8df1d9a5307aad4",
+  "prompts": {},
+  "sessions": {
+    "s_34c395ac7e11d5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b0f5f677-996d-4aa8-91ba-c8bf7c3e3f3f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
