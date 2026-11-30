@@ -1,0 +1,26 @@
+scripts/lib/report-language.mjs
+  s_1f81c6b61b4c5b::t_8d8d6654aa23de 4-31,34-37
+test/hooks/report-language.test.ts
+  s_1f81c6b61b4c5b::t_c3f148c94c1de3 66
+  s_1f81c6b61b4c5b::t_d8beb202678b1e 64-65,67-80
+.claude/hooks/report-language.mjs
+  s_1f81c6b61b4c5b::t_0aab9f12f882f3 1-43
+.claude/settings.json
+  s_1f81c6b61b4c5b::t_137a0de852a415 52-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7c5d3a89bef822c3f29e97a90af062cea420b731",
+  "prompts": {},
+  "sessions": {
+    "s_1f81c6b61b4c5b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ea84a776-57cb-415b-a0be-818ebde9230d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
