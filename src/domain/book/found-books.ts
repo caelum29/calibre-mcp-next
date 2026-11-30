@@ -68,20 +68,32 @@ function searchPhrase(found: FoundBooks): string {
   return `${matching} in Library ${found.libraryId}`;
 }
 
+/** The line naming the expression sent to Calibre, when the ISBNs in the query were expanded (#237). */
+function sentLine(found: FoundBooks): string[] {
+  if (found.sentQuery === null) return [];
+  return [`Sent to Calibre as ${oneLine(found.sentQuery)}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).`];
+}
+
 /**
- * The page as text: a summary line with the total and the offset, one line per Book, then the next
- * cursor when there is one. `limit` tells a count (0) from a page that came back empty.
+ * The page as text: a summary line with the total and the offset, the expression sent when it is
+ * not the query, one line per Book, then the next cursor when there is one. `limit` tells a count
+ * (0) from a page that came back empty.
  */
 export function formatFoundBooks(found: FoundBooks, limit: number): string {
+  const [summary = "", ...rest] = pageLines(found, limit);
+  return [summary, ...sentLine(found), ...rest].join("\n");
+}
+
+function pageLines(found: FoundBooks, limit: number): string[] {
   const { total, offset, books } = found;
   const search = searchPhrase(found);
-  if (total === 0) return found.hint === null ? `0 Books${search}.` : `0 Books${search}.\n${found.hint}`;
-  if (limit === 0) return `${plural(total)}${search}. None listed for limit 0: pass a limit above 0 to list them.`;
+  if (total === 0) return found.hint === null ? [`0 Books${search}.`] : [`0 Books${search}.`, found.hint];
+  if (limit === 0) return [`${plural(total)}${search}. None listed for limit 0: pass a limit above 0 to list them.`];
   if (books.length === 0) {
-    return `No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`;
+    return [`No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`];
   }
   const where = `offset ${offset}, Books ${offset + 1}–${offset + books.length}`;
   const lines = [`Showing ${books.length} of ${plural(total)}${search} (${where}):`, ...books.map(bookLine)];
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);
-  return lines.join("\n");
+  return lines;
 }
