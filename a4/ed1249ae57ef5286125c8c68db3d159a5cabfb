@@ -1,0 +1,20 @@
+test/app/book-text-cancel.test.ts
+  s_c360ca3f024d92::t_c2767915b00d08 3-4,32-38
+  s_c360ca3f024d92::t_f5fa9d74e951e8 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a4ed1249ae57ef5286125c8c68db3d159a5cabfb",
+  "prompts": {},
+  "sessions": {
+    "s_c360ca3f024d92": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "484d7f10-edf4-406b-a0ad-7914dbc23384",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
