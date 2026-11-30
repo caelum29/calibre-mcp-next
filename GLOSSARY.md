@@ -176,12 +176,16 @@ _Avoid_: read-only mode (as a term)
 A tool call that would change a Library, as opposed to a Preview of the same change.
 
 **Preview**:
-The list of exactly what a destructive or bulk Write call would change, shown before anything changes.
+The list of exactly what a destructive or bulk Write call would change, shown before anything changes:
+each Book with its title, authors and a link to it in Calibre's web UI, and the ids that are no Book.
 _Avoid_: dry run
 
 **Confirmation**:
 The human's yes to one Preview. It is bound to what that Preview showed: if the Books changed since,
-the Confirmation no longer applies.
+the Confirmation no longer applies. It travels as a signed token that names the Preview's Library,
+ids and each Book's `last_modified`, and expires minutes later. A client that declares form
+elicitation asks the human for it; on any other connection the model passes the token back after the
+human said yes in the conversation (the in-band path).
 _Avoid_: approval (by the model)
 
 **Committed write**:
