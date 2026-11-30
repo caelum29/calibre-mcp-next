@@ -1,0 +1,56 @@
+.github/pull_request_template.md
+  s_da4819cca0aef2::t_214eee0744c0d3 15
+scripts/lib/report-language.d.mts
+  s_da4819cca0aef2::t_214eee0744c0d3 1-7
+test/scripts/report-language.test.ts
+  s_da4819cca0aef2::t_214eee0744c0d3 1-104
+scripts/lib/report-language.mjs
+  s_da4819cca0aef2::t_214eee0744c0d3 1-39
+docs/adr/0030-mutation-runs-are-fresh-on-the-changed-lines.md
+  s_da4819cca0aef2::t_214eee0744c0d3 13-15
+test/fixtures/report-language/233-english.txt
+  s_da4819cca0aef2::t_214eee0744c0d3 1-33
+.claude/settings.json
+  s_da4819cca0aef2::t_214eee0744c0d3 52-55
+docs/adr/0036-mutation-testing-is-a-signal-never-a-gate.md
+  s_da4819cca0aef2::t_214eee0744c0d3 1-44
+test/scripts/survivor-report.test.ts
+  s_da4819cca0aef2::t_214eee0744c0d3 3-4,28-30,37,42-45,53-56,66,71,74-80
+AGENTS.md
+  s_da4819cca0aef2::t_214eee0744c0d3 74-77
+docs/adr/README.md
+  s_da4819cca0aef2::t_214eee0744c0d3 52
+scripts/lib/survivor-report.d.mts
+  s_da4819cca0aef2::t_214eee0744c0d3 13
+.claude/hooks/report-language.mjs
+  s_da4819cca0aef2::t_214eee0744c0d3 1-39
+docs/agents/environment.md
+  s_da4819cca0aef2::t_214eee0744c0d3 19
+  s_da4819cca0aef2::t_8e54efa5890517 20-23
+scripts/lib/survivor-report.mjs
+  s_da4819cca0aef2::t_214eee0744c0d3 9-13,23,34-35
+docs/adr/0018-quality-gates-beyond-coverage.md
+  s_da4819cca0aef2::t_214eee0744c0d3 11-13
+test/fixtures/report-language/round-2-ukrainian.txt
+  s_da4819cca0aef2::t_214eee0744c0d3 1-26
+test/fixtures/report-language/247-ukrainian.txt
+  s_da4819cca0aef2::t_214eee0744c0d3 1-24
+test/hooks/report-language.test.ts
+  s_da4819cca0aef2::t_214eee0744c0d3 1-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d77314cf05de894d771748daa979d3f536b5b6b1",
+  "prompts": {},
+  "sessions": {
+    "s_da4819cca0aef2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "14e6be19-c47b-4592-b7f5-32c197715ded",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
