@@ -56,7 +56,8 @@ _Avoid_: tag browser (Calibre's GUI panel that shows them)
 **Category item**:
 One value of a Category (the tag `Python`, the author `Tolkien`) with the number of Books that carry it.
 Calibre keeps one item per name regardless of case, so a different case set on one Book renames the
-item on every Book that carries it.
+item on every Book that carries it. Renaming an item to a name the Category already holds merges the
+two into one item.
 
 ### Library filtering
 
@@ -187,7 +188,8 @@ _Avoid_: dry run
 The human's yes to one Preview. It is bound to what that Preview showed: if the Books changed since,
 the Confirmation no longer applies. It travels as a signed token that names the Preview's Library,
 ids and each Book's `last_modified` (for a Selection named by a search: the search and one digest of
-those), and expires minutes later. A client that declares form
+those; for a change to one Category item on every Book that carries it: the item and one digest of
+those Books' ids), and expires minutes later. A client that declares form
 elicitation asks the human for it; on any other connection the model passes the token back after the
 human said yes in the conversation (the in-band path).
 _Avoid_: approval (by the model)
