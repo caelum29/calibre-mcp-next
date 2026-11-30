@@ -13,7 +13,7 @@ import type { FieldChanges } from "../../src/domain/write/field-values.js";
 import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import type { NamedBook, UploadAnswer, UploadFile } from "../../src/domain/write/upload.js";
 import { aBook, aLibraryInfo } from "./builders.js";
-import { applyChanges } from "./apply-changes.js";
+import { applyChanges, renameTagCases } from "./apply-changes.js";
 
 export interface FakeContentServerOptions {
   info?: Partial<LibraryInfo>;
@@ -296,6 +296,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
       );
     }
     books[index] = applied;
+    if ("tags" in changes) renameTagCases(books, applied);
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }

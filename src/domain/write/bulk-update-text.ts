@@ -17,6 +17,7 @@ import {
   type SearchPreview,
   type TagDiff,
 } from "./bulk-update-report.js";
+import { TAG_OPERATIONS } from "./bulk-update.js";
 import type { ConfirmationRefused } from "./confirmation.js";
 import type { WrapMetadata } from "./removal.js";
 
@@ -58,16 +59,27 @@ const unlistedLine = (unlisted: number): string[] =>
 const unchangedCountLine = (preview: SearchPreview): string =>
   `${preview.unchangedCount} of the ${bookCount(preview.found)} already are as the change would leave them.`;
 
+/**
+ * What a change of case reaches beyond the Selection: Calibre keeps one tag per name in any case, so
+ * setting `to` on one Book renames the tag on every Book (#245 recording, old #332).
+ */
+const reachLines = (preview: BulkUpdatePreview): string[] =>
+  (preview.caseRenames ?? []).map(
+    (rename) =>
+      `Renaming "${rename.from}" to "${rename.to}" changes only its case, and Calibre keeps one tag per name in any case: the tag changes on every Book that carries it, ${bookCount(rename.bookCount)} of Library ${preview.libraryId}, ${rename.outsideCount} of them outside the Selection.`,
+  );
+
 /** The in-band Preview: each changing Book's tags, and how to apply it once the user says yes. */
 export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMetadata): string {
   if (isSearchPreview(preview)) return formatSearchPreview(preview, wrap);
   return [
     `This is a preview, nothing changed yet: the tags of ${bookCount(preview.books.length)} of Library ${preview.libraryId} would change.`,
+    ...reachLines(preview),
     ...preview.books.map(previewLine),
     ...unchangedLine(preview.unchanged),
     ...notFoundLine(preview.libraryId, preview.notFound),
     ...fencedNames(preview.books, wrap),
-    `Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, add_tags and remove_tags and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if any of these Books changes first.`,
+    `Show this list to the user. Only after the user says yes, call calibre_update_books again with the same book_ids, ${TAG_OPERATIONS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if any of these Books changes first.`,
   ].join("\n");
 }
 
@@ -76,11 +88,12 @@ function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string
   const changing = preview.books.length + preview.unlistedCount;
   return [
     `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the tags of ${bookCount(changing)} would change.`,
+    ...reachLines(preview),
     ...preview.books.map(previewLine),
     ...unlistedLine(preview.unlistedCount),
     unchangedCountLine(preview),
     ...fencedNames(preview.books, wrap),
-    `Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, add_tags and remove_tags and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if the query then finds other Books or any of them changes first.`,
+    `Show this to the user. Only after the user says yes, call calibre_update_books again with the same query, ${TAG_OPERATIONS} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}, and is refused if the query then finds other Books or any of them changes first.`,
   ].join("\n");
 }
 
@@ -89,6 +102,7 @@ export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
   if (isSearchPreview(preview)) {
     return [
       `Change the tags of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
+      ...reachLines(preview),
       ...preview.books.map(questionLine),
       ...unlistedLine(preview.unlistedCount),
       unchangedCountLine(preview),
@@ -103,6 +117,7 @@ const questionLine = (book: ChangedBook): string => `- ${named(book)} (${book.li
 function idsQuestion(preview: IdsPreview): string {
   return [
     `Change the tags of ${bookCount(preview.books.length)} in Library ${preview.libraryId}?`,
+    ...reachLines(preview),
     ...preview.books.map(questionLine),
     ...unchangedLine(preview.unchanged),
     ...notFoundLine(preview.libraryId, preview.notFound),
@@ -156,11 +171,9 @@ function retryLine(update: BulkUpdate): string[] {
   const ids = `retry_ids: ${idList(update.retryIds)}.`;
   // A search runs again from the start: the Books written already are then unchanged.
   return update.query === undefined
-    ? [
-        `${ids} Call calibre_update_books with these as book_ids and the same add_tags and remove_tags for a new Preview.`,
-      ]
+    ? [`${ids} Call calibre_update_books with these as book_ids and the same ${TAG_OPERATIONS} for a new Preview.`]
     : [
-        `${ids} Call calibre_update_books with the same query, add_tags and remove_tags for a new Preview: the Books written already are then unchanged.`,
+        `${ids} Call calibre_update_books with the same query, ${TAG_OPERATIONS} for a new Preview: the Books written already are then unchanged.`,
       ];
 }
 
@@ -252,7 +265,7 @@ export function describeBulkConfirmationRefused(error: ConfirmationRefused): str
     case "expired":
       return `The confirmation has expired. ${NEW_PREVIEW}`;
     case "other_call":
-      return `The confirmation is for other book_ids, other add_tags or remove_tags, another query, or another Library than this call names. ${NEW_PREVIEW}`;
+      return `The confirmation is for other book_ids, other add_tags, remove_tags or rename_tags, another query, or another Library than this call names. ${NEW_PREVIEW}`;
     case "books_changed": {
       if (error.found) return `${searchChanged(error.found)} ${NEW_PREVIEW}`;
       const parts = [

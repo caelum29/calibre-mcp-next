@@ -1,8 +1,8 @@
-// Use-case: one tag change to many Books (calibre_update_books, #243, #244). A call without a
+// Use-case: one tag change to many Books (calibre_update_books, #243, #244, #245). A call without a
 // Confirmation reads the Selection (by ids, or every page of a query up to its cap) and makes the
-// Preview and its signed Confirmation (ADR-0003); a call with an accepted one reads the Selection
-// again, writes each changed Book with its own set-fields in id order (ADR-0035), and stops at the
-// first failed or Unconfirmed write (ADR-0027). Domain + ports only.
+// Preview, with the reach of a change of case, and its signed Confirmation (ADR-0003); a call with an
+// accepted one reads the Selection again, writes each changed Book with its own set-fields in id
+// order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookVersion } from "../domain/book/book.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -15,14 +15,15 @@ import {
   missingFrom,
   planTags,
   previewOf,
-  queryOf,
   searchFoundOther,
   searchRefusal,
+  updatedOf,
   type PlannedTags,
   type SelectedBooks,
 } from "../domain/write/bulk-selection.js";
 import {
   canonicalChange,
+  caseOnlyRenames,
   confirmsPlan,
   exactTagQuery,
   MAX_QUERY_BOOKS,
@@ -37,6 +38,7 @@ import type {
   BookOutcome,
   BulkBook,
   BulkUpdate,
+  CaseRename,
   ChangedBook,
   BulkUpdatePreview,
   BulkUpdateReport,
@@ -52,6 +54,8 @@ import {
 } from "../domain/write/confirmation.js";
 import { matchesIntended, sameItemName } from "../domain/write/field-values.js";
 import type { NoBookFound } from "../domain/write/removal.js";
+import type { TagRename } from "../domain/write/tag-ops.js";
+import { caseRenameReach, changesCase, inLibrarySpelling, tagsToSpell } from "../domain/write/tag-rename.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
@@ -76,6 +80,8 @@ export interface UpdateBooksRequest {
   library?: string | undefined;
   addTags?: readonly string[] | undefined;
   removeTags?: readonly string[] | undefined;
+  /** Tags to rename on the Books of the Selection, each `from` in any case (#245). */
+  renameTags?: readonly TagRename[] | undefined;
   /** The Confirmation token of the Preview and whether the human accepted it; absent = make a Preview. */
   confirmation?: { token: string; accepted: boolean } | undefined;
 }
@@ -148,8 +154,24 @@ async function previewIn(
   if (!selected.ok) return selected;
   const planned = await plannedTags(scope, selected.value.books, plan.change);
   if (!planned.ok) return planned;
+  const caseRenames = await caseRenamesOf(scope, selected.value.books, plan.change);
+  if (!caseRenames.ok) return caseRenames;
   const content = { libraryId, plan, selected: selected.value, change: plan.digest, planned: planned.value };
-  return ok(previewOf(ports.signer, { ...content, serverUrl: ports.settings.serverUrl }, ports.clock.now()));
+  const serverUrl = ports.settings.serverUrl;
+  return ok(previewOf(ports.signer, { ...content, serverUrl, caseRenames: caseRenames.value }, ports.clock.now()));
+}
+
+/** Each change of case that changes a Book of the Selection, with how many Books carry the tag (#245). */
+async function caseRenamesOf({ ports, libraryId }: Scope, books: readonly BookVersion[], change: TagOperations) {
+  const reach: CaseRename[] = [];
+  // One rename at a time: a call renames a few tags, and the first failed search ends the Preview.
+  for (const rename of caseOnlyRenames(change)) {
+    if (!changesCase(books, rename)) continue;
+    const found = await ports.server.search(libraryId, exactTagQuery(rename.from), { offset: 0, limit: 0 });
+    if (!found.ok) return found;
+    reach.push(caseRenameReach(books, rename, found.value.total));
+  }
+  return ok(reach);
 }
 
 /** Why a Selection gives no Books to preview. */
@@ -251,15 +273,15 @@ async function summariesOf(
   return ok(books.toSorted((a, b) => a.id - b.id));
 }
 
-/** Each Book's tags after the change, its added tags in the Library's spelling (ADR-0035). */
+/** Each Book's tags after the change, its added and renamed-to tags in the Library's spelling (ADR-0035). */
 async function plannedTags(
   scope: Scope,
   books: readonly BookVersion[],
   change: TagOperations,
 ): Promise<Result<PlannedTags[], ContentServerError>> {
   const known = books.flatMap((book) => book.tags);
-  const spelled = await librarySpellings(scope, change.addTags, known);
-  return spelled.ok ? ok(planTags(books, { addTags: spelled.value, removeTags: change.removeTags })) : spelled;
+  const spellings = await librarySpellings(scope, tagsToSpell(change), known);
+  return spellings.ok ? ok(planTags(books, inLibrarySpelling(change, spellings.value))) : spellings;
 }
 
 /**
@@ -271,16 +293,16 @@ async function librarySpellings(
   scope: Scope,
   tags: readonly string[],
   known: readonly string[],
-): Promise<Result<string[], ContentServerError>> {
-  const spelled: string[] = [];
-  // One tag at a time: a call adds a few tags, and the first failed search ends the Preview.
+): Promise<Result<Map<string, string>, ContentServerError>> {
+  const spellings = new Map<string, string>();
+  // One tag at a time: a call names a few tags, and the first failed search ends the Preview.
   for (const tag of tags) {
     const local = known.find((k) => sameItemName(k, tag));
     const found = local === undefined ? await librarySpelling(scope, tag) : ok(local);
     if (!found.ok) return found;
-    spelled.push(found.value);
+    spellings.set(tag, found.value);
   }
-  return ok(spelled);
+  return ok(spellings);
 }
 
 async function librarySpelling({ ports, libraryId }: Scope, tag: string): Promise<Result<string, ContentServerError>> {
@@ -305,14 +327,7 @@ async function apply(
   const planned = await plannedTags(scope, current.value.books, change);
   if (!planned.ok) return planned;
   const books = await writeEach(scope, planned.value);
-  return ok({
-    outcome: "updated",
-    libraryId: scope.libraryId,
-    books,
-    notFound: current.value.notFound,
-    retryIds: books.filter((b) => b.outcome === "failed" || b.outcome === "not_attempted").map((b) => b.id),
-    ...queryOf(confirmation),
-  });
+  return ok(updatedOf(scope.libraryId, { books, notFound: current.value.notFound }, confirmation));
 }
 
 /**
