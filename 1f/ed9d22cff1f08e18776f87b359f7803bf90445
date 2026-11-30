@@ -1,0 +1,29 @@
+src/domain/write/bulk-update-text.ts
+  s_6ded6a314a38a5::t_e313c991f9cd99 76-78
+test/app/update-books-fields.test.ts
+  s_6ded6a314a38a5::t_7809dea6288014 259-271
+  s_6ded6a314a38a5::t_a327c9fcf64e33 155,163-164
+src/domain/write/tag-ops.ts
+  s_6ded6a314a38a5::t_e313c991f9cd99 65-68,72-73
+test/domain/write/bulk-fields.survivors.test.ts
+  s_6ded6a314a38a5::t_e313c991f9cd99 25-27,32-37
+  s_6ded6a314a38a5::t_7deb79d252af63 38-39
+src/domain/write/tag-rename.ts
+  s_6ded6a314a38a5::t_a327c9fcf64e33 23-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1fed9d22cff1f08e18776f87b359f7803bf90445",
+  "prompts": {},
+  "sessions": {
+    "s_6ded6a314a38a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a649d3ad-1d7e-4607-8fe9-b02d7a532bcb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
