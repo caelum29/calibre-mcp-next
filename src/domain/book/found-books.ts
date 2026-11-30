@@ -16,6 +16,8 @@ export type FoundBooks = {
   nextCursor: string | null;
   /** What may be wrong with an expression that matched nothing; null when nothing looks wrong. */
   hint: string | null;
+  /** The expression sent to Calibre when it differs from `query`: its ISBNs in both forms (#237). */
+  sentQuery: string | null;
 };
 
 /** An odd number of `"` not escaped with a backslash: one quote is never closed. */

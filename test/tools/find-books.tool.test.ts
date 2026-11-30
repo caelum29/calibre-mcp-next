@@ -78,6 +78,7 @@ describe("calibre_find_books", () => {
       books: [],
       next_cursor: null,
       hint: null,
+      sent_query: null,
     });
   });
 
@@ -145,6 +146,36 @@ describe("calibre_find_books", () => {
     expect(pageShape.parse(result.structuredContent).books).toHaveLength(50);
     // ADR-0010: about 8K tokens. Text plus the same facts in structuredContent, cut titles included.
     expect(textOf(result).length).toBeLessThan(16_000);
+  });
+});
+
+// #237: an ISBN matches in both forms, and the result names the expression sent to Calibre.
+describe("calibre_find_books with an ISBN", () => {
+  const BOTH = "(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)";
+
+  function isbnShelf(): FakeContentServer {
+    const stored = aBook({ title: "Domain-Driven Design", identifiers: { isbn: "9780321127426" } });
+    return new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [stored] },
+      matches: { [myBooks.id]: { [BOTH]: [stored.id] } },
+    });
+  }
+
+  it("says in its description that an ISBN matches as ISBN-10 and ISBN-13", async () => {
+    const client = await connect(isbnShelf());
+    const { tools } = await client.listTools();
+    const description = tools.find((t) => t.name === "calibre_find_books")?.description ?? "";
+    expect(description).toMatch(/ISBN-10.*ISBN-13/);
+  });
+
+  it("finds the Book by its ISBN-10 and names the expression sent, in both channels", async () => {
+    const client = await connect(isbnShelf());
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { query: "isbn:0321127420" } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ query: "isbn:0321127420", total: 1, sent_query: BOTH });
+    expect(textOf(result).split("\n")[1]).toContain(BOTH);
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
   });
 });
 

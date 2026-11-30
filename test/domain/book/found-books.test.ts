@@ -15,6 +15,7 @@ const page = (over: Partial<FoundBooks> = {}): FoundBooks => ({
   books: [{ id: 1, title: "Fluent Python", authors: ["Luciano Ramalho"] }],
   nextCursor: null,
   hint: null,
+  sentQuery: null,
   ...over,
 });
 
@@ -51,6 +52,30 @@ describe("formatFoundBooks", () => {
       .split("\n")
       .find((l) => l.startsWith("- Book 3"));
     expect(line).toBe(`- Book 3: ${"x".repeat(149)}… — A`);
+  });
+});
+
+describe("formatFoundBooks with an ISBN expanded (#237)", () => {
+  const sent = "(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)";
+  const sentLine = `Sent to Calibre as ${sent}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).`;
+  const isbnPage = (over: Partial<FoundBooks> = {}) => page({ query: "isbn:0321127420", sentQuery: sent, ...over });
+
+  it("names the expression sent on the line after the summary", () => {
+    expect(formatFoundBooks(isbnPage(), 20).split("\n")).toEqual([
+      "Showing 1 of 1 Book matching isbn:0321127420 in Library My_Books (offset 0, Books 1–1):",
+      sentLine,
+      "- Book 1: Fluent Python — Luciano Ramalho",
+      "This is the last page.",
+    ]);
+  });
+
+  it("names it for a search that found nothing, before any hint", () => {
+    const text = formatFoundBooks(isbnPage({ total: 0, books: [], hint: "A hint." }), 20);
+    expect(text).toBe(`0 Books matching isbn:0321127420 in Library My_Books.\n${sentLine}\nA hint.`);
+  });
+
+  it("names it for a count", () => {
+    expect(formatFoundBooks(isbnPage({ total: 2, books: [] }), 0).split("\n")[1]).toBe(sentLine);
   });
 });
 

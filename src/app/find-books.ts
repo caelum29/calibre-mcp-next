@@ -86,5 +86,14 @@ async function pageAt(
   if (!books.ok) return books;
   const next = offset + bookIds.length;
   const nextCursor = bookIds.length > 0 && next < total ? encodeSearchCursor({ ...start, offset: next }) : null;
-  return ok({ libraryId, query, total, offset, books: books.value, nextCursor, hint: searchHint(query, total) });
+  return ok({
+    libraryId,
+    query,
+    total,
+    offset,
+    books: books.value,
+    nextCursor,
+    hint: searchHint(query, total),
+    sentQuery: null,
+  });
 }
