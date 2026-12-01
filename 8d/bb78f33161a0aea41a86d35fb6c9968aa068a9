@@ -1,0 +1,19 @@
+test/scripts/test-timeout.test.ts
+  s_aad3faad0d8e46::t_68d8c1a2b01d47 66-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "8dbb78f33161a0aea41a86d35fb6c9968aa068a9",
+  "prompts": {},
+  "sessions": {
+    "s_aad3faad0d8e46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3978927e-1d6a-4419-a991-29da93178b5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
