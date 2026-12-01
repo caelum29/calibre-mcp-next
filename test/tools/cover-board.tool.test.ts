@@ -138,6 +138,20 @@ describe("calibre_cover_board", () => {
     expect(board.isError).toBe(true);
     expect(textOf(board)).toMatch(/^\[invalid_handle\] /);
   });
+
+  it("tells the model to get a fresh handle, and names a Library that is gone (#24 survivors)", async () => {
+    const dir = dataDir();
+    const a = await instance(shelf(), dir);
+    const found = await a.callTool({ name: "calibre_find_books", arguments: { query: "tags:fiction" } });
+    const elsewhere = new FakeContentServer({
+      info: { libraries: [aLibrary({ id: "Other" })], defaultLibraryId: "Other" },
+    });
+    const b = await instance(elsewhere, dir);
+    const gone = await b.callTool({ name: "calibre_cover_board", arguments: { handle: handleOf(found) } });
+    const garbage = await b.callTool({ name: "calibre_cover_board", arguments: { handle: "garbage" } });
+    expect(textOf(gone)).toMatch(/^\[library_not_found\] .*My_Books/);
+    expect(textOf(garbage)).toContain("Run calibre_find_books or calibre_get_book again");
+  });
 });
 
 describe.each([

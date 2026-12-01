@@ -114,6 +114,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly searches: SearchCall[] = [];
   #failure: ContentServerError | undefined;
   #coverFailure: ContentServerError | undefined;
+  #summariesFailure: ContentServerError | undefined;
   /** Every `coverThumbnail` call, as its {@link coverKey}, in order. */
   readonly coverCalls: string[] = [];
   #ftsFailure: ContentServerError | undefined;
@@ -159,6 +160,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Make only `search` fail, as Calibre does for an expression it cannot parse. */
   failSearchWith(error: ContentServerError): void {
     this.#searchFailure = error;
+  }
+
+  /** Make only `bookSummaries` fail, while library info still answers. */
+  failSummariesWith(error: ContentServerError): void {
+    this.#summariesFailure = error;
   }
 
   /** Make only `coverThumbnail` fail, as a slow cover does. */
@@ -209,6 +215,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#searchFailure = undefined;
     this.#downloadFailure = undefined;
     this.#coverFailure = undefined;
+    this.#summariesFailure = undefined;
     this.#bookFailure = undefined;
     this.#countFailures.clear();
     this.#fullTextFailure = undefined;
@@ -249,7 +256,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   bookSummaries(libraryId: string, ids: readonly number[]) {
-    if (this.#failure) return Promise.resolve(err(this.#failure));
+    const failure = this.#failure ?? this.#summariesFailure;
+    if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
     const summaries = ids.flatMap((id) => {

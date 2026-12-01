@@ -87,7 +87,25 @@ describe("calibre_book_card", () => {
     });
     const card = await client.callTool({ name: "calibre_book_card", arguments: { handle: handleOf(found) } });
     expect(card.content).toContainEqual(expect.objectContaining({ type: "image", mimeType: "image/jpeg" }));
+    expect(card.structuredContent).toMatchObject({ has_cover: true });
     const covers = replay.requests.filter((r) => r.target.startsWith("/get/thumb/8/") && r.authorization);
     expect(covers.map((r) => r.authorization?.split(" ")[0])).toEqual(["Basic"]);
+  });
+});
+
+describe("calibre_book_card failures (#24 survivors)", () => {
+  it("tells the model to get a fresh handle for a garbage one", async () => {
+    const client = await connect({ server: shelf() });
+    const card = await client.callTool({ name: "calibre_book_card", arguments: { handle: "garbage" } });
+    expect(textOf(card)).toContain("Run calibre_find_books or calibre_get_book again");
+  });
+
+  it("names the Library a handle points at when it no longer exists", async () => {
+    const client = await connect({ server: shelf() });
+    const found = await client.callTool({ name: "calibre_get_book", arguments: { book_id: 42 } });
+    const gone = new FakeContentServer({ info: { libraries: [aLibrary({ id: "Other" })], defaultLibraryId: "Other" } });
+    const other = await connect({ server: gone });
+    const card = await other.callTool({ name: "calibre_book_card", arguments: { handle: handleOf(found) } });
+    expect(textOf(card)).toMatch(/^\[library_not_found\] .*My_Books/);
   });
 });

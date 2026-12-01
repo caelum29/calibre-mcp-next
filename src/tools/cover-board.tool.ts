@@ -58,8 +58,7 @@ export class CoverBoardTool {
   async coverBoard(input: z.infer<typeof coverBoardInput>): Promise<ToolResult> {
     const board = await this.run({ handle: input.handle });
     if (!board.ok) {
-      const libraryId = board.error.code === "invalid_handle" ? undefined : failedLibraryId(board.error);
-      return toolError(board.error.code, describeError(board.error), { libraryId });
+      return toolError(board.error.code, describeError(board.error), { libraryId: failedLibraryId(board.error) });
     }
     const { libraryId, label, books } = board.value;
     const lines = boardLines(board.value);

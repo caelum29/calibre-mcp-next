@@ -773,6 +773,24 @@ export const SCENARIOS: Scenario[] = [
     logged: BOOK_42,
   },
   {
+    title: "Book summaries fail",
+    tool: "calibre_cover_board",
+    args: { handle: issueWidgetHandle(new FakeSigner(), { libraryId: myBooks.id, bookIds: [101] }) },
+    server: () => {
+      const server = pythonShelf();
+      server.failSummariesWith({ code: "server_error", retryable: true, url: fakeSettings.serverUrl, status: 503 });
+      return server;
+    },
+    logged: MY,
+  },
+  {
+    title: "handle of a deleted Book",
+    tool: "calibre_book_card",
+    args: { handle: issueWidgetHandle(new FakeSigner(), { libraryId: myBooks.id, bookIds: [404] }) },
+    server: oneBookShelf,
+    logged: MY,
+  },
+  {
     title: "handle of a Library that is gone",
     tool: "calibre_book_card",
     args: { handle: issueWidgetHandle(new FakeSigner(), { libraryId: "Gone", bookIds: [42] }) },

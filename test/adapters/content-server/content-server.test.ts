@@ -547,6 +547,14 @@ describe("coverThumbnail (#24)", () => {
     });
   });
 
+  it("fails as unreachable, not a throw, when nothing listens", async () => {
+    const server = await replay();
+    const url = server.url;
+    await server.close();
+    const result = await createContentServer(settings(url, { maxRetries: 0 })).coverThumbnail("test-library", 8);
+    expect(result).toEqual({ ok: false, error: { code: "unreachable", retryable: true, url } });
+  });
+
   it("calls any other status a bad response", async () => {
     const server = await replay({ intercept: () => ({ status: 403, body: "Forbidden" }) });
     expect(await createContentServer(settings(server.url)).coverThumbnail("test-library", 3)).toEqual({

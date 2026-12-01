@@ -73,3 +73,22 @@ describe("bookCard", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "library_not_found" } });
   });
 });
+
+describe("bookCard failures (#24 survivors)", () => {
+  it("refuses a handle that names no Book", async () => {
+    expect(await cardOf(shelf())({ handle: issued("My Books", []) })).toEqual({
+      ok: false,
+      error: { code: "invalid_handle" },
+    });
+  });
+
+  it("fails with the Library named when the Content Server cannot give the Book", async () => {
+    const server = shelf();
+    server.failBookWith({ code: "timeout", retryable: true, url: "http://x", attempts: 1 });
+    const result = await cardOf(server)({ handle: issued("My Books", [42]) });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "timeout", retryable: true, url: "http://x", attempts: 1, libraryId: "My Books" },
+    });
+  });
+});

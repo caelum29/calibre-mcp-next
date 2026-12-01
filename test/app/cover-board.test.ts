@@ -9,6 +9,8 @@ import { createIssueWidgetHandle } from "../../src/app/widget-handles.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { coverKey, FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
+import { err } from "../../src/domain/kernel/result.js";
+import type { ContentServer } from "../../src/app/ports/content-server.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const serverUrl = "http://localhost:8080";
@@ -105,5 +107,34 @@ describe("coverBoard", () => {
     server.failWith({ code: "unreachable", retryable: true, url: serverUrl });
     const result = await boardOf(server)({ handle: issued("My_Books", [7]) });
     expect(result).toMatchObject({ ok: false, error: { code: "unreachable" } });
+  });
+});
+
+describe("coverBoard failures (#24 survivors)", () => {
+  it("fails with the Library named when the Content Server cannot give the Books", async () => {
+    const fake = shelf();
+    // library info still answers; only the Book summaries read fails
+    const server: ContentServer = {
+      libraryInfo: () => fake.libraryInfo(),
+      ftsEnabled: (l) => fake.ftsEnabled(l),
+      bookCount: (l) => fake.bookCount(l),
+      search: (l, q, p) => fake.search(l, q, p),
+      book: (l, id) => fake.book(l, id),
+      formatFile: (l, id, f) => fake.formatFile(l, id, f),
+      coverThumbnail: (l, id) => fake.coverThumbnail(l, id),
+      ftsSearch: (l, q) => fake.ftsSearch(l, q),
+      ftsSnippets: (l, id, q) => fake.ftsSnippets(l, id, q),
+      bookSummaries: () => Promise.resolve(err({ code: "server_error", retryable: true, url: serverUrl, status: 503 })),
+    };
+    const board = createCoverBoard({
+      server,
+      libraries: createLibraryResolver({ server }),
+      signer: new FakeSigner(),
+      settings: { serverUrl },
+    });
+    expect(await board({ handle: issued("My_Books", [7]) })).toEqual({
+      ok: false,
+      error: { code: "server_error", retryable: true, url: serverUrl, status: 503, libraryId: "My_Books" },
+    });
   });
 });

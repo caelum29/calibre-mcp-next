@@ -58,8 +58,7 @@ export class BookCardTool {
   async bookCard(input: z.infer<typeof bookCardInput>): Promise<ToolResult> {
     const card = await this.run({ handle: input.handle });
     if (!card.ok) {
-      const libraryId = card.error.code === "invalid_handle" ? undefined : failedLibraryId(card.error);
-      return toolError(card.error.code, describeError(card.error), { libraryId });
+      return toolError(card.error.code, describeError(card.error), { libraryId: failedLibraryId(card.error) });
     }
     const { details, downloads, cover } = card.value;
     const { book } = details;

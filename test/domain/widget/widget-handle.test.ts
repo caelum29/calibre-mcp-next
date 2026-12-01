@@ -78,6 +78,30 @@ describe("Widget handle", () => {
   });
 });
 
+/** `claims` as a payload the test's Signer signed, whatever its shape. */
+const signedClaims = (claims: unknown): string => {
+  const payload = toBase64Url(JSON.stringify(claims));
+  return `${payload}.${signer.sign(payload)}`;
+};
+
+describe("Widget handle payloads that are not a Handle's (#24 survivors)", () => {
+  it.each([
+    ["null", null],
+    ["a Book id of 0", { v: 1, l: "My_Books", ids: [0] }],
+    ["a Library that is not text", { v: 1, l: 5, ids: [7] }],
+    ["a label that is not text", { v: 1, l: "My_Books", ids: [7], q: 5 }],
+  ])("refuses a signed payload holding %s", (_name, claims) => {
+    expect(readWidgetHandle(signer, signedClaims(claims))).toEqual({ ok: false, error: { code: "invalid_handle" } });
+  });
+
+  it("refuses a signed payload that is not base64url JSON", () => {
+    expect(readWidgetHandle(signer, `%%%.${signer.sign("%%%")}`)).toEqual({
+      ok: false,
+      error: { code: "invalid_handle" },
+    });
+  });
+});
+
 describe("Widget handle in the text", () => {
   it("is one labelled line the Widget finds again in a longer text", () => {
     const handle = issueWidgetHandle(signer, { libraryId: "My_Books", bookIds: [7, 3, 9] });
