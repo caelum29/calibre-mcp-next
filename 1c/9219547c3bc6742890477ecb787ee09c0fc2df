@@ -1,0 +1,27 @@
+scripts/lib/test-timeout.d.mts
+  s_aad3faad0d8e46::t_905c1a9fa69897 31
+test/AGENTS.md
+  s_aad3faad0d8e46::t_905c1a9fa69897 33-34
+test/scripts/test-timeout.test.ts
+  s_aad3faad0d8e46::t_a1fa28d973b6ed 2-3
+scripts/test.mjs
+  s_aad3faad0d8e46::t_905c1a9fa69897 2-3
+scripts/lib/test-timeout.mjs
+  s_aad3faad0d8e46::t_905c1a9fa69897 58,60-61
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1c9219547c3bc6742890477ecb787ee09c0fc2df",
+  "prompts": {},
+  "sessions": {
+    "s_aad3faad0d8e46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3978927e-1d6a-4419-a991-29da93178b5e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
