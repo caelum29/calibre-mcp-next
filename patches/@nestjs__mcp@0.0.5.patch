@@ -1,0 +1,52 @@
+diff --git a/dist/index.d.ts b/dist/index.d.ts
+index 1092f119eb53e6a8fd05ace11af31270379189bd..f02f7a077ec7bf794013369539ac24f89bade1db 100644
+--- a/dist/index.d.ts
++++ b/dist/index.d.ts
+@@ -1,6 +1,6 @@
+ export { McpModule } from './mcp.module.js';
+ export { MCP_MODULE_OPTIONS, type McpModuleAsyncOptions, type McpModuleRootOptions, type McpOptionsFactory, } from './mcp.module-definition.js';
+-export type { McpAuthOptions, McpHttpOptions, McpModuleOptions, McpModuleStructure, McpPrimitives, McpServing, McpStdioOptions, } from './interfaces/index.js';
++export type { McpAuthOptions, McpExtension, McpExtensionContext, McpHttpOptions, McpModuleOptions, McpModuleStructure, McpPrimitives, McpServing, McpStdioOptions, } from './interfaces/index.js';
+ export * from './decorators/index.js';
+ export type { McpCallKind, McpContext, McpProtocolEra, McpSchema, PromptOptions, ResourceOptions, ResourceTemplateOptions, ToolOptions, } from './interfaces/index.js';
+ export { McpExecutionContext, type McpContextType } from './context/index.js';
+diff --git a/dist/interfaces/mcp-module-options.interface.d.ts b/dist/interfaces/mcp-module-options.interface.d.ts
+index 8b54f4f87be8169416732bb562a0cfdf5df61052..dd152cffd17ed71590c8a6611d770e5b6209472e 100644
+--- a/dist/interfaces/mcp-module-options.interface.d.ts
++++ b/dist/interfaces/mcp-module-options.interface.d.ts
+@@ -1,5 +1,5 @@
+ import type { ControllerOptions, ModuleMetadata, Type } from '@nestjs/common';
+-import type { Icon } from '@modelcontextprotocol/server';
++import type { Icon, McpServer } from '@modelcontextprotocol/server';
+ import type { McpPrimitives, McpServing } from './mcp-serving.interface.js';
+ import type { McpTokenVerifier } from './mcp-token-verifier.interface.js';
+ /** How the Streamable HTTP endpoint serves requests. */
+@@ -72,6 +72,16 @@ export interface McpStdioOptions {
+      */
+     legacy?: 'serve' | 'reject';
+ }
++/** What an extension's `setup` receives: the SDK server it extends, before it connects, and what that server serves. */
++export interface McpExtensionContext {
++    server: McpServer;
++    serving: McpServing;
++}
++/** An MCP extension: `setup` registers its handlers and capability on every server instance the module builds. */
++export interface McpExtension {
++    id: string;
++    setup(ctx: McpExtensionContext): void;
++}
+ /** `forRoot()`'s options, and what the `forRootAsync()` factory returns. */
+ export interface McpModuleOptions {
+     /** The server's name, reported to clients (`serverInfo.name`). */
+@@ -110,6 +120,11 @@ export interface McpModuleOptions {
+     /** OAuth for the HTTP endpoint. Without it, the endpoint accepts every request its route lets through. */
+     auth?: McpAuthOptions;
+     stdio?: McpStdioOptions;
++    /**
++     * Extensions set up, in order, on every server instance after its tools, resources and prompts are registered and
++     * before it connects. A `setup` that throws fails that request (or connection).
++     */
++    extensions?: McpExtension[];
+ }
+ /**
+  * What only the top level of `forRoot()` and `forRootAsync()` takes, because the module's routes and imports must be

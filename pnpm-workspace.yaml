@@ -2,5 +2,9 @@
 # postinstall to fetch the platform binary.
 onlyBuiltDependencies:
   - esbuild
+# The extensions option of @nestjs/mcp (ADR-0038). Keyed by the exact version: a bump leaves the
+# patch unused and `pnpm install` fails until it is re-created (nestjs-mcp skill, Limits).
+patchedDependencies:
+  "@nestjs/mcp@0.0.5": patches/@nestjs__mcp@0.0.5.patch
 # A checkout whose node_modules is older than the lockfile installs before any `pnpm run` or `exec`.
 verifyDepsBeforeRun: install

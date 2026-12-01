@@ -458,6 +458,17 @@ describe("architecture detectors", () => {
     expect(importsOf(file("src/tools/x.ts", src))).toEqual(["zod"]);
   });
 
+  it("names src/tools/extensions/ when it flags an SDK import elsewhere in src/", () => {
+    const kit = file("src/tools/kit/x.ts", `import { McpServer } from "@modelcontextprotocol/server";`);
+    expect(layerViolations([kit])).toEqual([expect.stringContaining("only src/tools/extensions/ may import")]);
+  });
+
+  it("names extensions/ in the tools-root fix", () => {
+    expect(toolsRootViolations([file("src/tools/helper.ts", "")])).toEqual([
+      expect.stringContaining("src/tools/extensions/"),
+    ]);
+  });
+
   it("flags a forbidden import with the layer's fix", () => {
     const domain = file("src/domain/x.ts", `import { Injectable } from "@nestjs/common";`);
     expect(layerViolations([domain])).toEqual([
@@ -479,6 +490,13 @@ describe("architecture detectors", () => {
     ["src/main.ts", `import { toolProviders } from "./tools/pipeline/registry.js";`],
     ["src/main.ts", `import { serveStdio } from "@modelcontextprotocol/server/stdio";`],
     ["src/app.module.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
+    // #298: only src/tools/extensions/ may import the SDK (ADR-0038)
+    ["src/tools/x.tool.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
+    ["src/tools/kit/x.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
+    ["src/tools/pipeline/x.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
+    ["src/app/x.ts", `import { McpServer } from "@modelcontextprotocol/server";`],
+    ["src/tools/extensions/x.ts", `import { Client } from "@modelcontextprotocol/client";`],
+    ["src/tools/extensions/x.ts", `import { createNodeRuntime } from "../../adapters/runtime/node-runtime.js";`],
     ["src/stray.ts", ``],
   ])("flags %s importing %j", (path, source) => {
     expect(layerViolations([file(path, source)])).toHaveLength(1);
@@ -495,6 +513,9 @@ describe("architecture detectors", () => {
       `import { McpModule } from "@nestjs/mcp";\nimport { StatusTool } from "./tools/status.tool.js";`,
     ],
     ["src/main.ts", `import { McpStdioServer } from "@nestjs/mcp";\nimport { AppModule } from "./app.module.js";`],
+    ["src/tools/extensions/x.ts", `import type { McpServer } from "@modelcontextprotocol/server";`],
+    ["src/tools/extensions/x.ts", `import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";`],
+    ["src/tools/extensions/x.ts", `import type { McpExtension } from "@nestjs/mcp";\nimport { z } from "zod";`],
   ])("allows %s importing %j", (path, source) => {
     expect(layerViolations([file(path, source)])).toEqual([]);
   });
