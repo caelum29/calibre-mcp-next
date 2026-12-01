@@ -1,8 +1,8 @@
 // The text of a calibre_update_books result (#243 to #246): the in-band Preview, with each Book's
 // changing tags and Fields and each value written in the Library's spelling (ADR-0039), the form the
 // human answers, the per-Book outcomes of an applied change with the ids to retry, and the call that
-// had nothing to change. Every fact of structuredContent is
-// in it too (ADR-0010); titles and authors are fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
+// had nothing to change. Every fact of structuredContent is in it too (ADR-0010); titles and authors
+// are fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import type { JsonValue } from "../kernel/json.js";

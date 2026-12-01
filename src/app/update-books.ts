@@ -231,7 +231,9 @@ async function reselect(
 
 /** Each Book's plan under the change, and the spelling each Category value of the change is written in. */
 interface SpelledPlan {
+  /** Each Book of the Selection under the change. */
   books: PlannedBook[];
+  /** Each Category value of the change, asked and written (ADR-0039). */
   spellings: LibrarySpelling[];
 }
 
@@ -370,9 +372,9 @@ async function librarySpellings(
   // One value at a time: a call names a few values, and the first failed search ends the call.
   for (const value of values) {
     const own = selectionSpelling(books, value);
-    const found = own === undefined ? await ports.items.lookup(libraryId, value) : ok({ spelling: own });
-    if (!found.ok) return found;
-    spellings.push({ field: value.field, asked: value.name, written: found.value.spelling ?? value.name });
+    const found = own === undefined ? await ports.items.lookup(libraryId, value) : undefined;
+    if (found?.ok === false) return found;
+    spellings.push({ field: value.field, asked: value.name, written: own ?? found?.value.spelling ?? value.name });
   }
   return ok(spellings);
 }

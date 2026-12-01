@@ -1,7 +1,7 @@
 // Category items (GLOSSARY): Calibre's exact search for one item of a Category Field, and the names a
 // Book carries in that Field. Calibre keeps one item per name regardless of case, so a write to some
 // Books takes the item's Library spelling, found through this query (ADR-0039, #284). Pure.
-import type { BookSnapshot } from "../book/book.js";
+import type { BookSnapshot, FieldValue } from "../book/book.js";
 
 /** A Category Field whose items Calibre keeps one per name in any case: a custom column by its `#` key. */
 export type CategoryField = "tags" | "series" | "publisher" | "authors" | `#${string}`;
@@ -28,10 +28,10 @@ export function categoryItemQuery(field: CategoryField, name: string): string {
   return `${field}:"${quotable(match)}"`;
 }
 
-/** A custom column's value as the names it holds: a text or series column holds one, a multiple one several. */
-function columnNames(value: unknown): string[] {
+/** A custom column value as the names it holds: a text or series column holds one, a multiple one several. */
+export function columnItemNames(value: FieldValue | undefined): string[] {
   if (typeof value === "string") return [value];
-  return Array.isArray(value) ? value.filter((name): name is string => typeof name === "string") : [];
+  return Array.isArray(value) ? value : [];
 }
 
 /** The names `book` carries in `field`: none when it has no value there. */
@@ -46,6 +46,6 @@ export function itemNamesOf(book: BookSnapshot, field: CategoryField): string[] 
     case "publisher":
       return book.publisher === undefined ? [] : [book.publisher];
     default:
-      return columnNames(book.customFields.find((column) => column.key === field)?.value);
+      return columnItemNames(book.customFields.find((column) => column.key === field)?.value);
   }
 }

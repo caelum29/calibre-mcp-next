@@ -6,9 +6,10 @@ import { describe, expect, it } from "vitest";
 import type { BookSnapshot, CustomField } from "../../../src/domain/book/book.js";
 import { planChange } from "../../../src/domain/write/bulk-selection.js";
 import type { BulkChange } from "../../../src/domain/write/bulk-update.js";
+import type { LibrarySpelling } from "../../../src/domain/write/bulk-update-report.js";
 import {
+  differingSpellings,
   inLibrarySpelling,
-  respelled,
   selectionSpelling,
   valuesToSpell,
 } from "../../../src/domain/write/library-spelling.js";
@@ -116,7 +117,7 @@ describe("selectionSpelling", () => {
 });
 
 describe("inLibrarySpelling", () => {
-  const spellings = [
+  const spellings: LibrarySpelling[] = [
     { field: "tags", asked: "x", written: "X" },
     { field: "tags", asked: "d", written: "D" },
     { field: "series", asked: "s", written: "S" },
@@ -172,11 +173,11 @@ describe("inLibrarySpelling", () => {
   });
 });
 
-describe("respelled", () => {
+describe("differingSpellings", () => {
   it("keeps only the values whose spelling differs from the one asked for", () => {
-    const same = { field: "tags", asked: "x", written: "x" };
-    const other = { field: "tags", asked: "y", written: "Y" };
-    expect(respelled([same, other])).toEqual([other]);
+    const same: LibrarySpelling = { field: "tags", asked: "x", written: "x" };
+    const other: LibrarySpelling = { field: "tags", asked: "y", written: "Y" };
+    expect(differingSpellings([same, other])).toEqual([other]);
   });
 });
 

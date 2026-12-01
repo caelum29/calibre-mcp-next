@@ -50,7 +50,7 @@ import {
 import type { FieldChanges } from "./field-values.js";
 import type { NoBookFound } from "./removal.js";
 import { changeTags, type TagChange } from "./tag-ops.js";
-import { inLibrarySpelling, respelled } from "./library-spelling.js";
+import { differingSpellings, inLibrarySpelling } from "./library-spelling.js";
 
 /** The Books a Selection names, as the Content Server has them now. */
 export interface SelectedBooks {
@@ -136,7 +136,8 @@ export interface PlannedBook {
 }
 
 /**
- * Each Book under the change: its tags after it, and of `fieldChanges` only what the Book does not hold yet, so no diff is a phantom (#202).
+ * Each Book under the change: its tags after it, and of `fieldChanges` only what the Book does not
+ * hold yet, so no diff is a phantom (#202).
  */
 export const planBooks = (
   books: readonly BookSnapshot[],
@@ -223,7 +224,7 @@ export function previewOf(
     return { outcome: "nothing_to_change", libraryId, unchanged, notFound: selected.notFound, ...queryOf(plan) };
   }
   const issued = confirmationOf(signer, content, now);
-  const spellings = respelled(content.librarySpellings);
+  const spellings = differingSpellings(content.librarySpellings);
   const base = {
     outcome: "preview",
     libraryId,

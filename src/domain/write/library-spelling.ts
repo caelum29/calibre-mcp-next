@@ -4,7 +4,7 @@
 // the spelling the Selection's own Books give, and the change with each spelling in place. Pure.
 import type { BookSnapshot, CustomField } from "../book/book.js";
 import { ok, type Result } from "../kernel/result.js";
-import { itemNamesOf, type CategoryField, type CategoryItemRef } from "../library/category-item.js";
+import { columnItemNames, itemNamesOf, type CategoryField, type CategoryItemRef } from "../library/category-item.js";
 import { fieldChangesOf, type CustomValue, type InvalidInput } from "./book-update.js";
 import type { BulkChange, BulkFieldEdits } from "./bulk-update.js";
 import type { LibrarySpelling } from "./bulk-update-report.js";
@@ -13,12 +13,7 @@ import { sameItemName } from "./field-values.js";
 /** Custom column datatypes Calibre keeps one item per name in any case; an enumeration keeps its case. */
 const SPELLED_DATATYPES: ReadonlySet<string> = new Set(["text", "series"]);
 
-/** The names a custom column value holds: one for a text, several for a multiple column. */
-const namesIn = (value: CustomValue): string[] => {
-  if (typeof value === "string") return [value];
-  return Array.isArray(value) ? value : [];
-};
-
+/** Each name as an item of `field`. */
 const refs = (field: CategoryField, names: readonly string[]): CategoryItemRef[] =>
   // An empty value clears the Field: there is no item to spell.
   names.flatMap((name) => (name === "" ? [] : [{ field, name }]));
@@ -39,7 +34,7 @@ function customRefs(edits: BulkFieldEdits["customFields"], columns: readonly Cus
   return Object.entries(edits ?? {}).flatMap(([key, value]) => {
     const column = columns.find((c) => c.key === key);
     const spelled = column !== undefined && isColumnKey(key) && SPELLED_DATATYPES.has(column.datatype);
-    return spelled ? refs(key, namesIn(value)) : [];
+    return spelled ? refs(key, columnItemNames(value)) : [];
   });
 }
 
@@ -75,7 +70,7 @@ export const selectionSpelling = (
 ): string | undefined => books.flatMap((book) => itemNamesOf(book, field)).find((own) => sameItemName(own, name));
 
 /** Each spelling that differs from the value asked for: what a Preview names (ADR-0039). */
-export const respelled = (spellings: readonly LibrarySpelling[]): LibrarySpelling[] =>
+export const differingSpellings = (spellings: readonly LibrarySpelling[]): LibrarySpelling[] =>
   spellings.filter(({ asked, written }) => asked !== written);
 
 /** A custom column value with each of its names spelled. */
@@ -85,7 +80,10 @@ function spellValue(value: CustomValue, spell: (name: string) => string): Custom
 }
 
 /** The Fields with each Category value spelled; a Field the call does not set stays absent. */
-function spelledFields(fields: BulkFieldEdits, spell: (field: string) => (name: string) => string): BulkFieldEdits {
+function spelledFields(
+  fields: BulkFieldEdits,
+  spell: (field: CategoryField) => (name: string) => string,
+): BulkFieldEdits {
   const { authors, series, publisher, customFields } = fields;
   return {
     ...fields,
@@ -94,7 +92,10 @@ function spelledFields(fields: BulkFieldEdits, spell: (field: string) => (name: 
     ...(publisher !== undefined && { publisher: spell("publisher")(publisher) }),
     ...(customFields !== undefined && {
       customFields: Object.fromEntries(
-        Object.entries(customFields).map(([key, value]) => [key, spellValue(value, spell(key))]),
+        Object.entries(customFields).map(([key, value]) => [
+          key,
+          isColumnKey(key) ? spellValue(value, spell(key)) : value,
+        ]),
       ),
     }),
   };
@@ -103,7 +104,7 @@ function spelledFields(fields: BulkFieldEdits, spell: (field: string) => (name: 
 /** The change with each value of {@link valuesToSpell} in the Library's spelling, as `spellings` give it. */
 export function inLibrarySpelling(change: BulkChange, spellings: readonly LibrarySpelling[]): BulkChange {
   const spell =
-    (field: string) =>
+    (field: CategoryField) =>
     (name: string): string =>
       spellings.find((s) => s.field === field && s.asked === name)?.written ?? name;
   const tag = spell("tags");

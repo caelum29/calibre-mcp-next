@@ -208,3 +208,16 @@ describe("updateBooks: what a spelling costs", () => {
     expect([server.searches, server.writes.map((w) => w.changes)]).toEqual([[], [{ "#status": "done" }]]);
   });
 });
+
+describe("updateBooks: a series custom column in the Library's spelling", () => {
+  const SAGA: CustomField = { key: "#saga", name: "Saga", datatype: "series", value: null };
+
+  it("writes a series column value as the Library spells it, after one lookup", async () => {
+    const server = shelf(
+      [book(1, { customFields: [{ ...SAGA }] }), book(9, { customFields: [column(SAGA, "Dune Chronicles")] })],
+      { '#saga:"=dune chronicles"': [9] },
+    );
+    await confirmed(server, { ids: [1], fields: { customFields: { "#saga": "dune chronicles" } } });
+    expect(server.writes.map((w) => w.changes)).toEqual([{ "#saga": "Dune Chronicles" }]);
+  });
+});
