@@ -5,11 +5,14 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
+import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/widget-handles.js";
 import { describeInvalidCursor, formatFoundBooks, type FoundBooks } from "../domain/book/found-books.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
+import { widgetHandleLine } from "../domain/widget/widget-handle.js";
 import { limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
+import { COVER_BOARD_URI, drawnWith } from "./kit/widgets.js";
 
 const MAX_LIMIT = 50;
 const DEFAULT_LIMIT = 20;
@@ -44,12 +47,13 @@ const findBooksOutput = z.object({
   next_cursor: z.string().nullable(),
   hint: z.string().nullable(),
   sent_query: z.string().nullable(),
+  widget_handle: z.string().nullable(),
 });
 
 type FindBooksInput = z.infer<typeof findBooksInput>;
 
-/** The page under its wire names (ADR-0008, *Wire names*). */
-function wireOf(found: FoundBooks): z.infer<typeof findBooksOutput> {
+/** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
+function wireOf(found: FoundBooks, widgetHandle: string | null): z.infer<typeof findBooksOutput> {
   return {
     library_id: found.libraryId,
     query: found.query,
@@ -59,6 +63,7 @@ function wireOf(found: FoundBooks): z.infer<typeof findBooksOutput> {
     next_cursor: found.nextCursor,
     hint: found.hint,
     sent_query: found.sentQuery,
+    widget_handle: widgetHandle,
   };
 }
 
@@ -75,7 +80,10 @@ function describeError(error: FindBooksError): string {
 @Injectable()
 export class FindBooksTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(FIND_BOOKS) private readonly run: FindBooks) {}
+  constructor(
+    @Inject(FIND_BOOKS) private readonly run: FindBooks,
+    @Inject(ISSUE_WIDGET_HANDLE) private readonly handles: IssueWidgetHandle,
+  ) {}
 
   @Tool({
     name: "calibre_find_books",
@@ -93,7 +101,7 @@ export class FindBooksTool {
     inputSchema: findBooksInput,
     outputSchema: findBooksOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    _meta: { "anthropic/alwaysLoad": true },
+    _meta: { "anthropic/alwaysLoad": true, ...drawnWith(COVER_BOARD_URI) },
   })
   async findBooks(input: FindBooksInput): Promise<ToolResult> {
     const found = await this.run({
@@ -106,10 +114,16 @@ export class FindBooksTool {
       const facts = { libraryId: failedLibraryId(found.error) };
       return toolError(found.error.code, describeError(found.error), facts);
     }
-    const { libraryId, books } = found.value;
-    return toolOk(formatFoundBooks(found.value, input.limit), wireOf(found.value), {
+    const { libraryId, books, query } = found.value;
+    const bookIds = books.map((b) => b.id);
+    // The Cover board shows the page the model saw; a page with no Books has nothing to draw.
+    const handle = bookIds.length > 0 ? this.handles({ libraryId, bookIds, label: query || undefined }) : null;
+    const lines = formatFoundBooks(found.value, input.limit).split("\n");
+    // Before the last line: the page still ends with its cursor, or with "This is the last page."
+    if (handle !== null) lines.splice(-1, 0, widgetHandleLine(handle));
+    return toolOk(lines.join("\n"), wireOf(found.value, handle), {
       libraryId,
-      bookIds: books.map((b) => b.id),
+      bookIds,
     });
   }
 }

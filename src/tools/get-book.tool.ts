@@ -5,12 +5,15 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK, type GetBook } from "../app/get-book.js";
+import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/widget-handles.js";
 import { formatBookDetails, type BookDetails } from "../domain/book/book-details.js";
 import { parseBookRef } from "../domain/book/book-ref.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
+import { widgetHandleLine } from "../domain/widget/widget-handle.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
+import { BOOK_CARD_URI, drawnWith } from "./kit/widgets.js";
 
 const getBookInput = z.object({
   book_id: z
@@ -46,10 +49,11 @@ const getBookOutput = z.object({
     last_modified: z.string(),
     custom_fields: z.array(z.object({ key: z.string(), name: z.string(), value: fieldValue })),
   }),
+  widget_handle: z.string(),
 });
 
 /** The details under their wire names (ADR-0008, *Wire names*); custom-column keys are data. */
-function wireOf({ libraryId, link, book }: BookDetails): z.infer<typeof getBookOutput> {
+function wireOf({ libraryId, link, book }: BookDetails, widgetHandle: string): z.infer<typeof getBookOutput> {
   return {
     library_id: libraryId,
     link,
@@ -69,6 +73,7 @@ function wireOf({ libraryId, link, book }: BookDetails): z.infer<typeof getBookO
       last_modified: book.lastModified,
       custom_fields: book.customFields,
     },
+    widget_handle: widgetHandle,
   };
 }
 
@@ -76,7 +81,10 @@ function wireOf({ libraryId, link, book }: BookDetails): z.infer<typeof getBookO
 @Injectable()
 export class GetBookTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(GET_BOOK) private readonly run: GetBook) {}
+  constructor(
+    @Inject(GET_BOOK) private readonly run: GetBook,
+    @Inject(ISSUE_WIDGET_HANDLE) private readonly handles: IssueWidgetHandle,
+  ) {}
 
   @Tool({
     name: "calibre_get_book",
@@ -91,7 +99,7 @@ export class GetBookTool {
     inputSchema: getBookInput,
     outputSchema: getBookOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
-    _meta: { "anthropic/alwaysLoad": true },
+    _meta: { "anthropic/alwaysLoad": true, ...drawnWith(BOOK_CARD_URI) },
   })
   async getBook(input: GetBookInput): Promise<ToolResult> {
     const found = await this.run({ id: input.book_id, library: input.library_id });
@@ -102,6 +110,8 @@ export class GetBookTool {
       return toolError(found.error.code, describeSharedError(found.error), facts);
     }
     const { libraryId, book } = found.value;
-    return toolOk(formatBookDetails(found.value), wireOf(found.value), { libraryId, bookIds: [book.id] });
+    const handle = this.handles({ libraryId, bookIds: [book.id] });
+    const text = `${formatBookDetails(found.value)}\n${widgetHandleLine(handle)}`;
+    return toolOk(text, wireOf(found.value, handle), { libraryId, bookIds: [book.id] });
   }
 }

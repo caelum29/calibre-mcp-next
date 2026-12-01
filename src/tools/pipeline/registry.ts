@@ -2,6 +2,8 @@
 // which follows these arrays, so tools/list is deterministic across connections (MCP 2026-07-28
 // expects it). A new tool class goes here, and nowhere else: a Read tool into toolProviders, a
 // Write tool into writeToolProviders, which only the Write module lists (ADR-0009).
+import { BookCardTool } from "../book-card.tool.js";
+import { CoverBoardTool } from "../cover-board.tool.js";
 import { FindBooksTool } from "../find-books.tool.js";
 import { GetBookOutlineTool } from "../get-book-outline.tool.js";
 import { GetBookTool } from "../get-book.tool.js";
@@ -11,6 +13,7 @@ import { SearchInBookTool } from "../search-in-book.tool.js";
 import { SearchFullTextTool } from "../search-full-text.tool.js";
 import { StatusTool } from "../status.tool.js";
 import { UpdateBookTool } from "../update-book.tool.js";
+import { WidgetViews } from "../widget-views.tool.js";
 import { AddBooksTool } from "../add-books.tool.js";
 import { RemoveBooksTool } from "../remove-books.tool.js";
 import { UpdateBooksTool } from "../update-books.tool.js";
@@ -24,6 +27,10 @@ export const toolProviders = [
   ReadBookTool,
   SearchInBookTool,
   GetBookOutlineTool,
+  // app-only: only the Widgets call them (ADR-0012), so they come last
+  CoverBoardTool,
+  BookCardTool,
+  WidgetViews,
 ] as const;
 
 /** The Write tools, listed after the Read tools and only with the Write gate on. */

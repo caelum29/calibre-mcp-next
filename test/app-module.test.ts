@@ -47,6 +47,8 @@ describe.each([
       "calibre_read_book",
       "calibre_search_in_book",
       "calibre_get_book_outline",
+      "calibre_cover_board",
+      "calibre_book_card",
     ]);
   });
 

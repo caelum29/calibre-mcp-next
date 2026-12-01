@@ -77,9 +77,9 @@ describe.each([
     expect(order.slice(-2)).toEqual(["first", "second"]);
   });
 
-  it("advertises no extension with the production list", async () => {
+  it("advertises only MCP Apps with the production list (#24)", async () => {
     const client = await connect(mode);
-    expect(client.getServerCapabilities()?.extensions).toBeUndefined();
+    expect(Object.keys(client.getServerCapabilities()?.extensions ?? {})).toEqual(["io.modelcontextprotocol/ui"]);
   });
 
   it("fails the connection when a setup throws, and logs an error naming the extension", async () => {

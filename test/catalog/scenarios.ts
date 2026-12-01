@@ -24,6 +24,7 @@ import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { CLOCK_NOW, fakeSettings } from "../helpers.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
+import { issueWidgetHandle } from "../../src/domain/widget/widget-handle.js";
 
 export interface Scenario {
   title: string;
@@ -746,5 +747,36 @@ export const SCENARIOS: Scenario[] = [
     args: { book_ids: [42], query: "tags:python", add_tags: ["to-check"] },
     server: oneBookShelf,
     logged: { bookIds: [42] },
+  },
+  // The Widgets' app-only tools (#24), with handles signed by the connection's FakeSigner.
+  {
+    title: "a search's handle",
+    tool: "calibre_cover_board",
+    args: {
+      handle: issueWidgetHandle(new FakeSigner(), { libraryId: myBooks.id, bookIds: [101, 102], label: "tags:python" }),
+    },
+    server: pythonShelf,
+    logged: { ...MY, bookIds: [101, 102] },
+  },
+  {
+    title: "garbage handle",
+    tool: "calibre_cover_board",
+    args: { handle: "garbage" },
+    server: pythonShelf,
+    logged: NOTHING,
+  },
+  {
+    title: "Book 42's handle",
+    tool: "calibre_book_card",
+    args: { handle: issueWidgetHandle(new FakeSigner(), { libraryId: myBooks.id, bookIds: [42] }) },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "handle of a Library that is gone",
+    tool: "calibre_book_card",
+    args: { handle: issueWidgetHandle(new FakeSigner(), { libraryId: "Gone", bookIds: [42] }) },
+    server: oneBookShelf,
+    logged: NOTHING,
   },
 ];

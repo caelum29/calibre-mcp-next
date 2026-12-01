@@ -133,6 +133,8 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   invalid_query: false,
   library_not_found: false,
   invalid_cursor: false,
+  // a stale or forged Widget handle: the model's search runs again, nothing is wrong with the machine
+  invalid_handle: false,
   invalid_position: false,
   invalid_pattern: false,
   pattern_timeout: false,

@@ -28,6 +28,8 @@ export type ErrorCode =
   | "library_not_found"
   /** A cursor this server did not issue, or one for a different search, Book, Format or text. */
   | "invalid_cursor"
+  /** A Widget handle this server did not issue, one changed since, or one for another Widget (#24). */
+  | "invalid_handle"
   /** The place to read a Book text from is not one: outside the text, or both cursor and offset. */
   | "invalid_position"
   /** A regex this server refuses or cannot compile: malformed, too long, or prone to backtracking. */

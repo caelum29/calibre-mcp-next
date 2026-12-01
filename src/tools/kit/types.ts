@@ -8,10 +8,20 @@ export interface TextBlock {
   text: string;
 }
 
+/** An image, base64-encoded: a cover a Widget shows (#24). */
+export interface ImageBlock {
+  type: "image";
+  data: string;
+  mimeType: string;
+}
+
 /** Structural match of the SDK CallToolResult. */
 export interface ToolResult {
-  /** Always non-empty, and always carries what the model must act on: clients may drop structuredContent. */
-  content: TextBlock[];
+  /**
+   * Always non-empty, and always starts with the text block that carries what the model must act on:
+   * clients may drop structuredContent. Only a Widget's app-only tool adds images after it.
+   */
+  content: [TextBlock, ...ImageBlock[]];
   structuredContent?: JsonObject;
   isError?: boolean;
 }

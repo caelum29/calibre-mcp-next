@@ -1,5 +1,6 @@
 // Tool seam: calibre_get_book through the in-memory MCP client, over a FakeContentServer (issue #18).
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -61,6 +62,7 @@ describe("calibre_get_book", () => {
         "UUID: 0d6f0a3e-8a0e-4c1b-9a37-1f2e3d4c5b6a",
         "Last modified: 2026-03-01T10:00:00+00:00",
         "Open in Calibre: http://localhost:8080/#book_id=42&library_id=My_Books&panel=book_details",
+        `Widget handle: ${z.object({ widget_handle: z.string() }).parse(result.structuredContent).widget_handle}`,
       ].join("\n"),
     );
     expect(text).not.toContain("undefined");

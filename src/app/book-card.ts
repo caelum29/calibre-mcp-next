@@ -1,15 +1,24 @@
 // Use-case: the Book card of a Widget handle (ADR-0012): the details calibre_get_book gives of the one
 // Book the handle names, a download link per Format (never carrying the login) and the cover thumbnail.
 // A handle that names more than one Book is not a card's.
-import { downloadLink, type BookDetails } from "../domain/book/book-details.js";
+import { bookFields, downloadLink, webUiLink, type BookDetails } from "../domain/book/book-details.js";
 import type { BookCover } from "../domain/book/book.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { readWidgetHandle, type InvalidHandle } from "../domain/widget/widget-handle.js";
-import { getBook, type GetBookError, type GetBookPorts } from "./get-book.js";
+import { inLibrary } from "../domain/library/in-library.js";
+import type { BookNotFound } from "../domain/book/book-details.js";
+import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import type { InLibrary } from "../domain/library/in-library.js";
+import type { LibraryNotFound } from "../domain/library/library-choice.js";
+import type { ContentServer, ContentServerSettings } from "./ports/content-server.js";
+import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Signer } from "./ports/runtime.js";
 
-export interface BookCardPorts extends GetBookPorts {
+export interface BookCardPorts {
+  server: ContentServer;
+  libraries: LibraryResolver;
   signer: Signer;
+  settings: Pick<ContentServerSettings, "serverUrl">;
 }
 
 export interface BookCardRequest {
@@ -30,7 +39,11 @@ export interface BookCard {
   cover: BookCover | null;
 }
 
-export type BookCardError = InvalidHandle | GetBookError;
+export type BookCardError =
+  | InvalidHandle
+  | ContentServerError
+  | LibraryNotFound
+  | InLibrary<ContentServerError | BookNotFound>;
 
 export async function bookCard(
   ports: BookCardPorts,
@@ -41,12 +54,17 @@ export async function bookCard(
   const [id, ...more] = handle.value.bookIds;
   if (id === undefined || more.length > 0) return err({ code: "invalid_handle" });
   // Named by id, so a Library that is gone fails rather than falling back to the default one.
-  const details = await getBook(ports, { id, library: handle.value.libraryId });
-  if (!details.ok) return details;
-  const { libraryId, book } = details.value;
+  const library = await ports.libraries.resolve({ requested: handle.value.libraryId, purpose: "read" });
+  if (!library.ok) return library;
+  const libraryId = library.value;
+  const found = await ports.server.book(libraryId, id);
+  if (!found.ok) return inLibrary(libraryId, found);
+  if (!found.value) return err({ code: "book_not_found", id: String(id), libraryId });
+  const book = bookFields(found.value);
+  const link = webUiLink(ports.settings.serverUrl, libraryId, id);
   const cover = await ports.server.coverThumbnail(libraryId, id);
   return ok({
-    details: details.value,
+    details: { libraryId, link, book },
     downloads: book.formats.map((format) => ({
       format,
       url: downloadLink(ports.settings.serverUrl, { libraryId, bookId: id, format }),
