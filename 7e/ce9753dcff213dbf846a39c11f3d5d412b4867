@@ -1,0 +1,29 @@
+package.json
+  s_dcb2460b9c5c8f::t_e389ff9242d9af 27-28,45
+  s_dcb2460b9c5c8f::t_64a95b6d1e2bba 69
+.oxfmtrc.json
+  s_dcb2460b9c5c8f::t_e389ff9242d9af 9-10
+scripts/gen-languages.mjs
+  s_dcb2460b9c5c8f::t_f6ee03a5b34e2b 32,35
+  s_dcb2460b9c5c8f::t_f1d8317b37da2b 1-31,33-34,36-47
+pnpm-lock.yaml
+  s_dcb2460b9c5c8f::t_f5eb4d4fa0f0ee 74-76,1882-1884,3863-3864
+src/domain/write/iso-639.generated.ts
+  s_dcb2460b9c5c8f::t_00fcdc3b2ffcb9 1-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7ece9753dcff213dbf846a39c11f3d5d412b4867",
+  "prompts": {},
+  "sessions": {
+    "s_dcb2460b9c5c8f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b0d1566-b702-4160-9e65-443d3114a75a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
