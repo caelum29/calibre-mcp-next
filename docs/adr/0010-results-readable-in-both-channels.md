@@ -22,7 +22,7 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
   The Old server's semantic search spent 5.8K characters on it. A tool may go past it only through
   the catalog lint's exception table (`OUTPUT_SCHEMA_EXCEPTIONS` in `test/catalog/catalog-lint.ts`),
   each entry with its own limit and reason. Decided with Artem on 2026-11-30, for
-  `calibre_update_books` (#244).
+  `calibre_update_books` (#244); `calibre_status` joined it on 2026-12-01, for Write access (#223).
 - **A result stays under about 8K tokens.** Longer results paginate and say how to get more ("Showing 20
   of 212. Next: cursor …"), with a server-issued Cursor where position matters.
 - **No `_meta["anthropic/maxResultSizeChars"]`**: results are kept small instead of raising the host's

@@ -35,9 +35,9 @@ const declaredStatus = z.object({
   // none, digest, basic or unknown; a plain string keeps the snake_case schema inside the ADR-0010 budget
   login: z.string(),
   write_gate: z.enum(["on", "off"]),
-  // Named but open, like server_log: its shape ({access, reason}) is WriteAccess, typed in StatusWire;
-  // declared in full it would put the schema past the ADR-0010 budget. The text carries it (#223).
-  write_access: z.unknown().optional(),
+  // Declared in full: it puts the schema past the ADR-0010 budget, through the catalog lint's exception
+  // table (decided with Artem on 2026-12-01, #223). `reason` is absent only for `allowed`.
+  write_access: z.object({ access: z.enum(["allowed", "refused", "unknown"]), reason: z.string().optional() }),
   warnings: z.array(z.string()),
   // Its shape is ServerLogWire below; declared open to stay inside the ADR-0010 schema budget. The text
   // carries every fact of it, as of the rest of the report.
