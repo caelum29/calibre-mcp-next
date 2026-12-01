@@ -291,7 +291,7 @@ function oneCallModel(tool: string, usage: Usage, id = "claude-opus-5-5") {
   return { model, sent };
 }
 
-describe("runToolEval: more of the loop", () => {
+describe("runToolEval: first turn, unannotated tools, cache writes, progress", () => {
   it("sends the model no results on its first turn", async () => {
     const { model, sent } = oneCallModel("calibre_find_books", USAGE);
     await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] }));
@@ -342,7 +342,7 @@ describe("runToolEval: more of the loop", () => {
   });
 });
 
-describe("renderReport: the whole page", () => {
+describe("renderReport: page layout, empty modes and the failure list", () => {
   it("renders one mode with no failures, and its cost", async () => {
     const model = new StubModel({ [FIND.request]: { any: [[call("calibre_find_books")]] } });
     const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["deferred"] })));

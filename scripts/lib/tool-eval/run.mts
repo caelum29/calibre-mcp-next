@@ -94,9 +94,11 @@ export interface ToolEvalRun {
 /** The run, or why it was skipped. */
 export type ToolEvalOutcome = { status: "ran"; run: ToolEvalRun } | { status: "skipped"; reason: string };
 
-const ZERO: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+/** No tokens: where a sum of usages starts. */
+export const ZERO_USAGE: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
 
-function add(a: Usage, b: Usage): Usage {
+/** Two usages added field by field. */
+export function addUsage(a: Usage, b: Usage): Usage {
   return {
     inputTokens: a.inputTokens + b.inputTokens,
     outputTokens: a.outputTokens + b.outputTokens,
@@ -132,11 +134,11 @@ async function playCase(
   const cap = (evalCase.expect.budget ?? evalCase.expect.chain.length + 1) + 1;
   const reads = readTools(catalog);
   const calls: RecordedCall[] = [];
-  let usage = ZERO;
+  let usage = ZERO_USAGE;
   let results: (ToolOutcome & { id: string })[] = [];
   for (;;) {
     const turn = await session.next(results);
-    usage = add(usage, turn.usage);
+    usage = addUsage(usage, turn.usage);
     if (turn.calls.length === 0) break;
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
     if (calls.length >= cap) break;
@@ -149,10 +151,10 @@ async function playCase(
 /** Every case in one mode, scored and priced. */
 async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mode): Promise<ModeRun> {
   const scores: CaseScore[] = [];
-  let usage = ZERO;
+  let usage = ZERO_USAGE;
   for (const evalCase of request.cases) {
     const played = await playCase(ports, { evalCase, mode, catalog: request.catalog });
-    usage = add(usage, played.usage);
+    usage = addUsage(usage, played.usage);
     scores.push(scoreCase(evalCase, played.calls, request.catalog));
     request.onProgress?.(scores.length, request.cases.length);
   }
@@ -166,7 +168,7 @@ export async function runToolEval(ports: ToolEvalPorts, request: ToolEvalRequest
   }
   const modes: ModeRun[] = [];
   for (const mode of request.modes) modes.push(await runMode(ports, request, mode));
-  const usage = modes.map((run) => run.usage).reduce(add, ZERO);
+  const usage = modes.map((run) => run.usage).reduce(addUsage, ZERO_USAGE);
   const { datasetVersion } = request;
   const run = { model: ports.model.id, datasetVersion, caseCount: request.cases.length, modes, usage };
   return { status: "ran", run: { ...run, costUsd: costOf(ports.model.id, usage) } };

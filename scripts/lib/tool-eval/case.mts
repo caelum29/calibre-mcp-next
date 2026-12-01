@@ -91,15 +91,17 @@ export function asJson(value: unknown): JsonValue {
   throw new Error(`not JSON: ${typeof value}`);
 }
 
+const NOT_A_LIST = "not a JSON list of cases";
+
 /** The cases of one file as read, or why the file itself is unreadable. */
 function readFile(file: CaseFile): { cases: CaseShape[] } | { problem: string } {
   let parsed: JsonValue;
   try {
     parsed = asJson(JSON.parse(file.text));
   } catch {
-    return { problem: "not a JSON list of cases" };
+    return { problem: NOT_A_LIST };
   }
-  if (!Array.isArray(parsed)) return { problem: "not a JSON list of cases" };
+  if (!Array.isArray(parsed)) return { problem: NOT_A_LIST };
   const where = { file: file.path, split: splitOf(file.path) };
   return { cases: parsed.map((value) => readCase(value, where)) };
 }
@@ -197,7 +199,7 @@ const pathsIn = (value: string): string[] => value.match(PATH_LIKE) ?? [];
 /** Lower case, single spaces: how a pasted request is compared with a description. */
 const normalized = (value: string): string => value.toLowerCase().replaceAll(/\s+/g, " ").trim();
 
-/** A holdout request found in a tool description: it was used to tune it (lesson 028). */
+/** A holdout request found in a tool description: it was used to tune it (AI Evals course, lesson 028). */
 function pastedInto(request: string, tools: ReadonlyMap<string, CatalogTool>): string[] {
   return [...tools.values()].flatMap((tool) =>
     normalized(tool.description ?? "").includes(normalized(request))

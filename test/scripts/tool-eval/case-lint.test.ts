@@ -319,7 +319,7 @@ describe("datasetVersion", () => {
 const withQuery = (query: JsonValue) =>
   aCase({ expect: { chain: [{ tool: "calibre_find_books", arguments: { query } }] } });
 
-describe("lintCases: matchers and odd values", () => {
+describe("lintCases: malformed matchers, null steps, padded holdout requests", () => {
   it.each([
     ["a $one_of that is not a list", { $one_of: "Doyle" }, "$one_of is not a list"],
     ["a $contains that is not a list", { $contains: "Doyle" }, "$contains is not a list of strings"],
@@ -357,7 +357,7 @@ describe("lintCases: matchers and odd values", () => {
   });
 });
 
-describe("parseCases: what it reads", () => {
+describe("parseCases: budget, arguments and every problem named", () => {
   it("keeps the budget and the arguments a case sets", () => {
     const [parsed] = parseCases([
       file(FIND, [

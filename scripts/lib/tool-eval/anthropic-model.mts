@@ -4,7 +4,17 @@
 // manual `pnpm tool:eval`, never by `pnpm check`: every call costs money.
 import Anthropic from "@anthropic-ai/sdk";
 import { asJson, type CatalogTool, type JsonObject } from "./case.mjs";
-import type { Mode, ModelCall, ModelSession, ModelTurn, SelectionModel, ToolOutcome, Usage } from "./run.mjs";
+import {
+  addUsage,
+  ZERO_USAGE,
+  type Mode,
+  type ModelCall,
+  type ModelSession,
+  type ModelTurn,
+  type SelectionModel,
+  type ToolOutcome,
+  type Usage,
+} from "./run.mjs";
 
 /**
  * The host's part of the prompt, kept short and fixed: what a client says about a connected server.
@@ -48,13 +58,6 @@ function usageOf(usage: Anthropic.Usage): Usage {
   };
 }
 
-const sum = (a: Usage, b: Usage): Usage => ({
-  inputTokens: a.inputTokens + b.inputTokens,
-  outputTokens: a.outputTokens + b.outputTokens,
-  cacheReadTokens: a.cacheReadTokens + b.cacheReadTokens,
-  cacheWriteTokens: a.cacheWriteTokens + b.cacheWriteTokens,
-});
-
 /** One case's conversation, its history kept here, every assistant block sent back unchanged. */
 class ApiSession implements ModelSession {
   private readonly messages: Anthropic.MessageParam[];
@@ -77,10 +80,10 @@ class ApiSession implements ModelSession {
       }));
       this.messages.push({ role: "user", content });
     }
-    let usage: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+    let usage = ZERO_USAGE;
     for (let pause = 0; ; pause += 1) {
       const response = await this.client.messages.create({ ...this.request, messages: this.messages });
-      usage = sum(usage, usageOf(response.usage));
+      usage = addUsage(usage, usageOf(response.usage));
       this.messages.push({ role: "assistant", content: response.content });
       // a refusal or an answer ends the case with the calls made so far
       if (response.stop_reason !== "pause_turn" || pause >= MAX_PAUSES) return { calls: callsOf(response), usage };

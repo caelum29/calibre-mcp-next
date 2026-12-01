@@ -234,7 +234,7 @@ describe("summarize", () => {
   });
 });
 
-describe("scoreCase: more argument shapes", () => {
+describe("scoreCase: string-array $contains, literal objects, repeated tools", () => {
   const add = aCase({
     expect: { chain: [{ tool: "calibre_find_books", arguments: { query: { $contains: ["time-machine"] } } }] },
   });
@@ -299,7 +299,7 @@ describe("scoreCase: a tool with no annotations", () => {
   });
 });
 
-describe("summarize: order", () => {
+describe("summarize: sorted tag values, splits seen", () => {
   it("lists the values of each tag sorted, and only the splits it saw", () => {
     const summary = summarize(scores().slice(0, 3));
 
@@ -307,7 +307,7 @@ describe("summarize: order", () => {
   });
 });
 
-describe("scoreCase: edge values", () => {
+describe("scoreCase: null literals, numbers against $contains, a failed tool", () => {
   it("matches a null literal", () => {
     const nulled = aCase({ expect: { chain: [{ tool: "calibre_find_books", arguments: { library_id: null } }] } });
 

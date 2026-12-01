@@ -63,10 +63,10 @@ function readTags(value: JsonValue | undefined, problems: string[]): CaseTags {
 function matcherProblems(args: JsonObject, where: string): string[] {
   return Object.entries(args).flatMap(([name, expected]) => {
     if (!isObject(expected)) return [];
-    const oneOf = expected["$one_of"];
+    const options = expected["$one_of"];
     const contains = expected["$contains"];
     const problems: string[] = [];
-    if (oneOf !== undefined && !Array.isArray(oneOf)) problems.push(`${where}.${name}: $one_of is not a list`);
+    if (options !== undefined && !Array.isArray(options)) problems.push(`${where}.${name}: $one_of is not a list`);
     const strings =
       Array.isArray(contains) && contains.length > 0 && contains.every((part) => typeof part === "string");
     if (contains !== undefined && !strings) problems.push(`${where}.${name}: $contains is not a list of strings`);
