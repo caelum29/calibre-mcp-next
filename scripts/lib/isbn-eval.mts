@@ -137,8 +137,9 @@ function compare(stored: string | undefined, text: string): Pick<BookIsbnEval, "
 }
 
 /**
- * Whether the stored ISBN is printed in the text too, as ISBN-10 or ISBN-13: the page lists the same
- * book's ISBNs for print and ebook, and the scan took another one (#295). A stored ISBN that fails its
+ * Whether the stored ISBN is printed in the text too, as ISBN-10 or ISBN-13 (#295). The buckets name
+ * this check, not a verdict: printed usually means the page lists the print and ebook ISBNs and the
+ * scan took another one, but a book often prints only one of them. A stored ISBN that fails its
  * checksum has no ISBN-13 to compare, so it never counts as printed.
  */
 function printedIn(text: string, stored: string): boolean {
@@ -166,8 +167,8 @@ function contextOf(text: string, isbn: string): string | undefined {
 /** Every bucket, in the order the report and stdout list them, with its heading. */
 const BUCKETS: [IsbnBucket, string][] = [
   ["agree", "agree"],
-  ["disagreeStoredInText", "disagree, other format"],
-  ["disagreeStoredNotInText", "disagree, other book"],
+  ["disagreeStoredInText", "disagree, stored in text"],
+  ["disagreeStoredNotInText", "disagree, stored not in text"],
   ["foundNoneStored", "found, none stored"],
   ["storedNoneFound", "stored, none found"],
   ["neither", "neither"],
