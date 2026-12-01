@@ -5,6 +5,7 @@ import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
+import type { WriteAccess } from "../../domain/content-server/write-access.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 import type { UploadAnswer, UploadFile } from "../../domain/write/upload.js";
@@ -68,6 +69,12 @@ export interface ContentServer {
    * CALIBRE_HIGHLIGHT markers; an empty list when the Book has none.
    */
   ftsSnippets(libraryId: string, bookId: number, query: string): Promise<Result<string[], ContentServerError>>;
+  /**
+   * Write access: whether Calibre accepts writes from this login, asked of one Library by a probe
+   * that changes nothing (`POST /cdb/cmd/set_metadata/999`, #223). A read sent as POST, so it is on
+   * this port, never a write port (ADR-0025). Every failure is part of the answer, as `unknown`.
+   */
+  writeAccess(libraryId: string): Promise<WriteAccess>;
 }
 
 /** DI token for {@link ContentServer}. */

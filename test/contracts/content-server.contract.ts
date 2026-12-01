@@ -1,8 +1,13 @@
 // What the ContentServer port promises, stated once and run against two targets (ADR-0015): the
 // in-memory FakeContentServer and the real adapter over the replay server. The scenario is the
-// Test library: one Library `test-library` of 12 Books, FTS on, Calibre 9.19.0.
+// Test library: one Library `test-library` of 12 Books, FTS on, Calibre 9.19.0. Write access (#223)
+// needs two Calibres: one that takes local writes and one that refuses them.
 import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
+import { REFUSAL_REASON } from "./content-server-writes.contract.js";
+
+/** Whether the Calibre a target stands for takes writes: the recorder's local-write or read-only server. */
+export type CalibreWrites = "allowed" | "refused";
 
 /** Every Book of the Test library, as one recorded Book summaries read asks for them. */
 const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
@@ -10,8 +15,23 @@ const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 /** The Test library's one custom column, `#shelf`, holding `value`. */
 const shelfOf = (value: string | null) => [{ key: "#shelf", name: "Shelf", datatype: "text", value }];
 
-export function describeContentServerContract(name: string, makeServer: () => Promise<ContentServer>): void {
+export function describeContentServerContract(
+  name: string,
+  makeServer: (writes?: CalibreWrites) => Promise<ContentServer>,
+): void {
   describe(`ContentServer contract: ${name}`, () => {
+    // #223: the probe changes nothing, and Calibre answers it before it reads the module version
+    it("says Calibre accepts writes from this login where it takes local writes", async () => {
+      expect(await (await makeServer("allowed")).writeAccess("test-library")).toEqual({ access: "allowed" });
+    });
+
+    it("says Calibre refuses writes from this login, with Calibre's reason, where it refuses them", async () => {
+      expect(await (await makeServer("refused")).writeAccess("test-library")).toEqual({
+        access: "refused",
+        reason: REFUSAL_REASON,
+      });
+    });
+
     it("lists the Libraries with the default one and the Calibre version", async () => {
       const result = await (await makeServer()).libraryInfo();
       expect(result).toMatchObject({

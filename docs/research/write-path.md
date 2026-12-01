@@ -175,3 +175,20 @@ editing the same field (tags) in the dialog, which would be the dialog's own, la
   challenges recorded for reads.
 - **`Server: calibre 9.19.0`** is on every 200 answer, and missing from Calibre's plain 401, 403 and
   413 answers.
+
+### 5. Write access probe
+
+2026-12-01, Calibre 9.19.0, for [#223](https://github.com/caelum29/calibre-mcp-next/issues/223),
+recorded the same way (`pnpm record:fixtures`, on disposable copies of the Test library).
+`POST /cdb/cmd/set_metadata/999?library_id=test-library` with no body answers:
+
+- with local writes allowed (`--enable-local-write`): **404** `text/plain`
+  `The module set_metadata is not available in version: 999.Make sure the version of calibre used for the server and calibredb match`
+  (no space after the first period, as Calibre writes it);
+- with local writes refused (`--disable-local-write`): **403** `Anonymous users are not allowed to
+  make changes`, the refusal of every other write.
+
+Calibre checks write access before it reads the module version, so the probe never runs
+`set_metadata` and changes nothing. One request, two answers: the two recordings are tagged by the
+server they were made on (`local-write--…`, `read-only--…`), and the replay server answers with the
+one its `writeServer` option names. `calibre_status` reports the verdict as Write access.

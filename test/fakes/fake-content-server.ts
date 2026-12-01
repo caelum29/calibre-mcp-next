@@ -8,6 +8,7 @@ import {
   templateSearchRefused,
   type ContentServerError,
 } from "../../src/domain/content-server/content-server-error.js";
+import { probeFailed, type WriteAccess } from "../../src/domain/content-server/write-access.js";
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import type { PageRequest, SearchPage } from "../../src/domain/book/search.js";
@@ -55,6 +56,8 @@ export interface FakeContentServerOptions {
    * without metadata: its name without the extension, by "Unknown".
    */
   uploads?: Record<string, UploadedMetadata>;
+  /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
+  writeAccess?: WriteAccess;
 }
 
 /** What Calibre reads from an uploaded file: its answer's title and authors, plus stored identifiers. */
@@ -132,6 +135,9 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Every `deleteBooks` call, in order. */
   readonly deletions: { libraryId: string; bookIds: number[] }[] = [];
   readonly #uploadMetadata: Map<string, UploadedMetadata>;
+  readonly #writeAccess: WriteAccess;
+  /** The Library ID of every Write access probe, in order. */
+  readonly writeAccessProbes: string[] = [];
 
   constructor(options: FakeContentServerOptions = {}) {
     this.#info = aLibraryInfo(options.info);
@@ -145,6 +151,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#fullText = new Map(Object.entries(options.fullText ?? {}));
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
     this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
+    this.#writeAccess = options.writeAccess ?? { access: "allowed" };
   }
 
   /** Make every call fail with this error until `recover()`. */
@@ -322,6 +329,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const refused = this.#refuseFullText(libraryId) ?? errOf(this.#snippetFailures.get(bookId));
     if (refused) return Promise.resolve(refused);
     return Promise.resolve(ok([...(this.#fullText.get(libraryId)?.[query]?.snippets?.[bookId] ?? [])]));
+  }
+
+  writeAccess(libraryId: string): Promise<WriteAccess> {
+    this.writeAccessProbes.push(libraryId);
+    return Promise.resolve(this.#failure ? probeFailed(this.#failure) : { ...this.#writeAccess });
   }
 
   setFields(libraryId: string, bookId: number, changes: FieldChanges) {

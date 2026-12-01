@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
+import { WRITE_SERVER_FLAGS, type WriteServer } from "./record-targets.js";
 import { bodyBytes, bodyHash, type Recording } from "./recording.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
@@ -46,6 +47,11 @@ export interface ReplayOptions {
   intercept?: (target: string, attempt: number, method: string) => Canned | undefined;
   /** Hand-made recordings served next to the committed ones, such as a write no one recorded yet. */
   extraRecordings?: readonly Recording[];
+  /**
+   * The recorder's write server whose tagged recordings answer (`<server>--…`, #223): a request
+   * recorded on two servers gets the answer of this one. `local-write` when absent.
+   */
+  writeServer?: WriteServer;
 }
 
 export interface ReplayServer {
@@ -57,9 +63,14 @@ export interface ReplayServer {
 interface Recordings {
   /** By {@link requestKey}: a write answers only its own method, target and body (ADR-0025). */
   open: Map<string, Recording>;
+  /** Recordings tagged by the write server they were made on, by {@link requestKey}. */
+  tagged: Map<string, Map<string, Recording>>;
   digest: Recording;
   basic: Recording;
 }
+
+// built from the recorder's servers, so a new one is replayed without a second edit here
+const WRITE_SERVER_TAG = new RegExp(`^(${Object.keys(WRITE_SERVER_FLAGS).join("|")})--`);
 
 const requestKey = (method: string, target: string, hash: string | undefined): string =>
   `${method} ${target} ${hash ?? ""}`;
@@ -85,16 +96,21 @@ function receivedBodyHash(contentType: string | undefined, body: Uint8Array): st
 
 function loadRecordings(extra: readonly Recording[]): Recordings {
   const open = new Map<string, Recording>(extra.map((recording) => [recordingKey(recording), recording]));
+  const tagged = new Map<string, Map<string, Recording>>();
   const challenge: Partial<Record<"digest" | "basic", Recording>> = {};
   for (const file of readdirSync(FIXTURES).filter((f) => f.endsWith(".json"))) {
     const recording: unknown = JSON.parse(readFileSync(join(FIXTURES, file), "utf8"));
     if (!isRecording(recording)) throw new Error(`${file} is not a recording`);
     const tag = /^(digest|basic)--/.exec(file)?.[1];
+    const server = WRITE_SERVER_TAG.exec(file)?.[1];
     if (tag === "digest" || tag === "basic") challenge[tag] = recording;
-    else open.set(recordingKey(recording), recording);
+    else if (server) {
+      const byKey = tagged.get(server) ?? new Map<string, Recording>();
+      tagged.set(server, byKey.set(recordingKey(recording), recording));
+    } else open.set(recordingKey(recording), recording);
   }
   if (!challenge.digest || !challenge.basic) throw new Error("fixtures lack the digest/basic challenge recordings");
-  return { open, digest: challenge.digest, basic: challenge.basic };
+  return { open, tagged, digest: challenge.digest, basic: challenge.basic };
 }
 
 function isRecording(value: unknown): value is Recording {
@@ -177,7 +193,8 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     const { login } = options;
     const challenge = login && recordings[login.scheme];
     if (login && challenge && !authorized(req, login, challenge)) return send(res, challenge);
-    const recording = recordings.open.get(requestKey(method, target, hash));
+    const key = requestKey(method, target, hash);
+    const recording = recordings.tagged.get(options.writeServer ?? "local-write")?.get(key) ?? recordings.open.get(key);
     if (recording) return send(res, recording);
     res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${method} ${target}`);
   };

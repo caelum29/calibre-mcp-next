@@ -1,6 +1,7 @@
 // The status report of the `calibre_status` tool and its plain-text rendering. Pure: the use-case
 // in app/status.ts gathers the facts. Clients may drop structuredContent, so formatStatus carries
 // every fact in the report (ADR-0010).
+import type { WriteAccess } from "../content-server/write-access.js";
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { AuthScheme } from "../library/library.js";
 import type { ConfirmationPath } from "./client-capabilities.js";
@@ -29,6 +30,8 @@ export type StatusReport = {
   /** The login scheme that worked; `unknown` when the Content Server could not be asked. */
   login: AuthScheme | "unknown";
   writeGate: "on" | "off";
+  /** Whether Calibre accepts writes from this login, whatever the Write gate says (#223). */
+  writeAccess: WriteAccess;
   /** The capability names the connection's client declared; `unknown` on a legacy connection (ADR-0003 point 4). */
   clientCapabilities: string[] | "unknown";
   /** How a destructive write gets its Confirmation on this connection. */
@@ -53,6 +56,7 @@ export function formatStatus(report: StatusReport): string {
       ? `Content Server at ${cs.url}: reachable. Calibre version ${report.calibreVersion}. Login: ${report.login}.`
       : `Content Server at ${cs.url}: unreachable. ${cs.problem?.message ?? ""} Calibre version unknown. Libraries unknown.`,
     `Write gate: ${report.writeGate} (write tools are ${report.writeGate === "on" ? "listed" : "not listed"}).`,
+    renderWriteAccess(report.writeAccess),
     ...renderConfirmation(report),
   ];
   if (report.libraries !== "unknown") {
@@ -61,6 +65,18 @@ export function formatStatus(report: StatusReport): string {
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
   lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");
+}
+
+/** Calibre's own answer, next to the Write gate it is not (#223). */
+function renderWriteAccess(writeAccess: WriteAccess): string {
+  switch (writeAccess.access) {
+    case "allowed":
+      return "Write access: allowed (Calibre accepts writes from this login).";
+    case "refused":
+      return `Write access: refused (${writeAccess.reason}): Calibre refuses writes from this login.`;
+    case "unknown":
+      return `Write access: unknown (${writeAccess.reason}): this server could not tell whether Calibre accepts writes.`;
+  }
 }
 
 /** Which capabilities the client declared, and so who confirms a destructive write (ADR-0003 points 3, 4). */

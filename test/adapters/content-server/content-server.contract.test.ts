@@ -5,12 +5,14 @@ import { describeContentServerContract } from "../../contracts/content-server.co
 import { startReplayServer } from "../../fakes/replay-server.js";
 
 const replay = await startReplayServer();
-afterAll(() => replay.close());
+// the recordings of the read-only server answer the Write access probe with its refusal (#223)
+const readOnly = await startReplayServer({ writeServer: "read-only" });
+afterAll(() => Promise.all([replay.close(), readOnly.close()]));
 
-describeContentServerContract("HTTP adapter over the replay server", () =>
+describeContentServerContract("HTTP adapter over the replay server", (writes) =>
   Promise.resolve(
     createContentServer({
-      serverUrl: replay.url,
+      serverUrl: writes === "refused" ? readOnly.url : replay.url,
       requestTimeoutMs: 1000,
       maxRetries: 0,
       retryBaseDelayMs: 1,
