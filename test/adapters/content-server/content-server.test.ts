@@ -522,11 +522,11 @@ describe("formatFile", () => {
 });
 
 describe("coverThumbnail (#24)", () => {
-  it("asks /get/thumb/<id>/<library> for a 120x160 thumbnail", async () => {
+  it("asks /get/thumb/<id>/<library> for a 268x356 thumbnail", async () => {
     const server = await replay();
     const result = await createContentServer(settings(server.url)).coverThumbnail("test-library", 8);
-    expect(result.ok && result.value?.bytes.length).toBe(7496);
-    expect(server.requests.map((r) => r.target)).toEqual(["/get/thumb/8/test-library?sz=120x160"]);
+    expect(result.ok && result.value?.bytes.length).toBe(37_688);
+    expect(server.requests.map((r) => r.target)).toEqual(["/get/thumb/8/test-library?sz=268x356"]);
   });
 
   it("sends the login with the cover request of a remote Library", async () => {

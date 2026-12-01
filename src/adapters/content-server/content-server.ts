@@ -102,8 +102,8 @@ export function contentServerOver(transport: Transport): ContentServer {
 
   return {
     async coverThumbnail(libraryId, id) {
-      // 120x160: the size the Test library recorded, and enough for a Widget's tile (calibre-mcp#21).
-      const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=120x160`);
+      // 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for
+      const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=268x356`);
       if (!outcome.ok) return outcome;
       const { status, headers, bytes } = outcome.value;
       if (status === 404) return ok(undefined);

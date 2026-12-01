@@ -43,8 +43,8 @@ export const OPEN_TARGETS: readonly string[] = [
   `/fts/search?library_id=${LIBRARY}&query=${q("ignore previous instructions")}`,
   `/fts/search?library_id=${LIBRARY}&query=zzzznomatchzzzz`,
   `/fts/snippets/8?library_id=${LIBRARY}&query=darcy`,
-  `/get/thumb/8/${LIBRARY}?sz=120x160`,
-  `/get/thumb/9/${LIBRARY}?sz=120x160`,
+  `/get/thumb/8/${LIBRARY}?sz=268x356`,
+  `/get/thumb/9/${LIBRARY}?sz=268x356`,
   // Book text (#20): a Format file, downloaded to convert it locally (ADR-0004).
   FORMAT_FILE,
 ];
