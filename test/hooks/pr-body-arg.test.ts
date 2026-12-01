@@ -124,3 +124,88 @@ describe("prBodyArgument: every body flag it cannot read is unchecked (#279)", (
     expect(parse(command)).toEqual({ text });
   });
 });
+
+describe("prBodyArgument: edges (#279 mutants)", () => {
+  it.each([
+    ["no gh pr command", "git status"],
+    ["gh pr view", "gh pr view 3 --json body"],
+  ])("finds no body in %s", (_label, command) => {
+    expect(parse(command)).toBeUndefined();
+  });
+
+  it.each([
+    ["a body file before the next command", "gh pr create --body-file /tmp/x/pr.md; echo done"],
+    ["two spaces before the file", "gh pr create --body-file  /tmp/x/pr.md"],
+    ["a write after gh", "gh pr create --body-file /tmp/x/pr.md && echo x > /tmp/x/pr.md"],
+    ["a cp with one operand", "cp /tmp/x/pr.md; gh pr create --body-file /tmp/x/pr.md"],
+    ["a cp from an unknown file", 'cp "$NOPE" /tmp/x/ ; gh pr create --body-file /tmp/x/pr.md'],
+    [
+      "a redirect target then an argument",
+      "cat > /tmp/x/copy.md /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md",
+    ],
+    ["a relative write of the same name elsewhere", "echo x > pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    [
+      "a write the hook cannot place, of another name",
+      'echo x > "$NOPE/log.txt"; gh pr create --body-file /tmp/x/pr.md',
+    ],
+  ])("reads the body file with %s", (_label, command) => {
+    expect(parse(command)).toEqual({ file: "/tmp/x/pr.md" });
+  });
+
+  it("reads a relative body file when the command does not change directory", () => {
+    expect(parse("gh pr create --body-file pr.md")).toEqual({ file: "pr.md" });
+  });
+
+  it.each([
+    [
+      "a cp of several files into its directory",
+      "cp a.md drafts/pr.md /tmp/x/ && gh pr create --body-file /tmp/x/pr.md",
+    ],
+    [
+      "a cp into a directory the hook cannot expand",
+      'cp drafts/pr.md "$(mktemp -d)" && gh pr create --body-file /tmp/x/pr.md',
+    ],
+    ["a relative write after a cd", "cd /tmp/x && echo x > pr.md && gh pr create --body-file /tmp/x/pr.md"],
+  ])("leaves the body file unchecked after %s", (_label, command) => {
+    expect(parse(command)).toEqual(unchecked("writes", "before gh runs"));
+  });
+
+  it("leaves a body file flag with no file unchecked", () => {
+    expect(parse("gh pr create --body-file")).toEqual(unchecked("no file"));
+  });
+
+  it("reads a heredoc --body as its text", () => {
+    expect(parse('gh pr create --body "$(cat <<\'EOF\'\nCloses #5 "now"\nEOF\n)"')).toEqual({
+      text: 'Closes #5 "now"',
+    });
+  });
+});
+
+describe("prBodyArgument: shell words (#279 mutants)", () => {
+  it.each([
+    ['gh pr create --body-file "$NOPE/pr.md"', '"$NOPE/pr.md" uses $NOPE, which the hook cannot expand'],
+    ['gh pr create --body-file "$(mktemp)"', '"$(mktemp)" uses a command substitution, which the hook cannot expand'],
+    ["gh pr create --body-file /tmp/$$/pr.md", "/tmp/$$/pr.md uses $$, which the hook cannot expand"],
+  ])("names what it cannot expand in %j", (command, reason) => {
+    expect(parse(command)).toEqual({ unchecked: reason });
+  });
+
+  it("keeps the environment's value after an assignment made only for another command", () => {
+    expect(parse('HOME=/tmp/y node a.mjs && gh pr create --body-file "$HOME/pr.md"')).toEqual({
+      file: "/home/artem/pr.md",
+    });
+  });
+
+  it("does not fall back to the environment after an assignment it cannot read", () => {
+    expect(parse('HOME=$(dirname $(mktemp)); gh pr create --body-file "$HOME/pr.md"')).toEqual(
+      unchecked("$HOME", "cannot expand"),
+    );
+  });
+
+  it.each([
+    ["an escaped $", String.raw`gh pr create --body "costs \$5"`, "costs $5"],
+    ["a line continuation", 'gh pr create --body "a\\\nb"', "ab"],
+  ])("undoes %s inside a double-quoted body", (_label, command, text) => {
+    expect(parse(command)).toEqual({ text });
+  });
+});

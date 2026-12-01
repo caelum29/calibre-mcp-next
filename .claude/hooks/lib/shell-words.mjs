@@ -5,7 +5,7 @@
 const blank = (text) => " ".repeat(text.length);
 // a heredoc: its delimiter line stays code, its body and closing line are text
 const HEREDOC_BODY = /(<<-?\s*(['"]?)(\w+)\2[^\n]*\n)[\s\S]*?\n\s*\3(?=\n|$)/g;
-const QUOTED = /'[^']*'|"(?:[^"\\]|\\.)*"/g;
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
 
 /** `command` with every quoted character and heredoc body turned into a space, so positions still match. */
 export function blankQuoted(command) {
@@ -15,7 +15,7 @@ export function blankQuoted(command) {
 }
 
 // a word's pieces: quoted text, a substitution without nested parentheses, an escape, a bare character
-const WORD = /(?:'[^']*'|"(?:[^"\\]|\\.)*"|\$\([^()]*\)|`[^`]*`|\\.|[^\s;&|()<>'"\\`])+/y;
+const WORD = /(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\([^()]*\)|`[^`]*`|\\[\s\S]|[^\s;&|()<>'"\\`])+/y;
 const PIECE = /'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)|([^'"\\]+)/gs;
 // inside double quotes or bare text: an escape, a variable, a special parameter or substitution, literal text
 const TOKEN = /\\([$`"\\\n])|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|\$[\d$?!#@*({-]|`|[^\\$`]+|[\\$]/g;
