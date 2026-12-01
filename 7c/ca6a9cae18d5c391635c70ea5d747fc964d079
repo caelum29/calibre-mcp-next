@@ -1,0 +1,26 @@
+prototypes/mcp-apps-widget/server.ts
+  s_acb5449b010056::t_33e24bb316e6fd 1-6,8-86,90-97
+  s_acb5449b010056::t_4031d08a4d0dde 7,87-89
+prototypes/mcp-apps-widget/desktop.sh
+  s_acb5449b010056::t_976278606219d1 1-17
+prototypes/mcp-apps-widget/README.md
+  s_acb5449b010056::t_b6a21890e91bd6 1-18
+prototypes/mcp-apps-widget/tsconfig.json
+  s_acb5449b010056::t_8dc2698737586f 1
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7cca6a9cae18d5c391635c70ea5d747fc964d079",
+  "prompts": {},
+  "sessions": {
+    "s_acb5449b010056": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b3e1b001-7f90-4632-a2b2-a6d62ec081b7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
