@@ -1,20 +1,24 @@
 // The Read slice (ADR-0019): its tools and their use-cases, over the ports of the global
 // CalibreCoreModule. Never imports the Write module.
 import { Module } from "@nestjs/common";
+import { BOOK_CARD, createBookCard } from "./app/book-card.js";
 import { createGetBookOutline, GET_BOOK_OUTLINE } from "./app/book-outline.js";
+import { COVER_BOARD, createCoverBoard } from "./app/cover-board.js";
 import { createFindBooks, FIND_BOOKS } from "./app/find-books.js";
 import { createGetBook, GET_BOOK } from "./app/get-book.js";
 import { createListLibraries, LIST_LIBRARIES } from "./app/list-libraries.js";
+import { createOpenInViewer, OPEN_IN_VIEWER } from "./app/open-in-viewer.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
-import { RUNTIME_INFO, SETTINGS } from "./app/ports/runtime.js";
+import { BOOK_VIEWER, RUNTIME_INFO, SETTINGS, SIGNER } from "./app/ports/runtime.js";
 import { createReadBook, READ_BOOK } from "./app/read-book.js";
 import { createSearchFullText, SEARCH_FULL_TEXT } from "./app/search-full-text.js";
 import { createSearchInBook, SEARCH_IN_BOOK } from "./app/search-in-book.js";
 import { createGetStatus, GET_STATUS } from "./app/status.js";
+import { createIssueWidgetHandle, ISSUE_WIDGET_HANDLE } from "./app/issue-widget-handle.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { toolProviders } from "./tools/pipeline/registry.js";
 
@@ -48,6 +52,25 @@ import { toolProviders } from "./tools/pipeline/registry.js";
       libraries: LIBRARY_RESOLVER,
       texts: BOOK_TEXT_SOURCE,
       scanner: REGEX_SCANNER,
+    }),
+    // The Widgets (ADR-0012): handles signed through the Signer every process on the Data directory shares.
+    provideOverPorts(ISSUE_WIDGET_HANDLE, createIssueWidgetHandle, { signer: SIGNER }),
+    provideOverPorts(COVER_BOARD, createCoverBoard, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+      signer: SIGNER,
+      settings: SETTINGS,
+    }),
+    provideOverPorts(OPEN_IN_VIEWER, createOpenInViewer, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+      viewer: BOOK_VIEWER,
+    }),
+    provideOverPorts(BOOK_CARD, createBookCard, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+      signer: SIGNER,
+      settings: SETTINGS,
     }),
     ...toolProviders,
   ],

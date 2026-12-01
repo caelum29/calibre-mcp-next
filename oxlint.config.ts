@@ -6,7 +6,15 @@ import { defineConfig } from "oxlint";
 export default defineConfig({
   extends: [cloudflare],
   env: cloudflare.env,
-  ignorePatterns: [...cloudflare.ignorePatterns, "dist/**", "coverage/**", "assets/**", ".claude/worktrees/**"],
+  ignorePatterns: [
+    ...cloudflare.ignorePatterns,
+    "dist/**",
+    "coverage/**",
+    "assets/**",
+    ".claude/worktrees/**",
+    // browser JS of the Widget views, ported from calibre-mcp and run in the host's iframe, not in Node (#24)
+    "src/tools/widgets/views/**",
+  ],
   rules: {
     // stdout is the JSON-RPC stream on stdio; log with Nest's Logger, which src/adapters/log/jsonl-log.ts writes to stderr.
     "no-console": "error",

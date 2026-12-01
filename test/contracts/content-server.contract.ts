@@ -235,6 +235,12 @@ export function describeContentServerContract(name: string, makeServer: () => Pr
       expect(await (await makeServer()).book("test-library", 99)).toEqual({ ok: true, value: undefined });
     });
 
+    it("gives a Book's cover thumbnail as a JPEG (#24)", async () => {
+      const result = await (await makeServer()).coverThumbnail("test-library", 8);
+      expect(result.ok && result.value?.mimeType).toBe("image/jpeg");
+      expect(result.ok && [...(result.value?.bytes.subarray(0, 3) ?? [])]).toEqual([0xff, 0xd8, 0xff]);
+    });
+
     it("finds the Books whose text matches, with title, authors and the indexing progress", async () => {
       expect(await (await makeServer()).ftsSearch("test-library", "darcy")).toEqual({
         ok: true,

@@ -1,0 +1,63 @@
+/*@ Cover-board shell (#271 source, inlined by scripts/gen-widgets.mjs): base, meta row
+   + variant toggle; the palette comes from shared/tokens.css (#271). Both variants consume its tokens. @*/
+{{include ../shared/tokens.css}}
+/* board-only: a lighter scrim, and a thinner page stack sized for tile covers */
+:root{
+  --scrim: light-dark(rgba(255,253,250,.88), rgba(38,38,36,.88));
+  --pagestack: 1.5px 0 0 var(--pages), 2.5px 0 0 var(--pages-line), 4px 0 0 var(--pages), 5px 0 0 var(--pages-line);
+}
+/* ============ base ============ */
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--tx);
+  font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  padding:10px 0 0;
+}
+body[data-collapsed="1"]{display:none}
+a{color:var(--accent)} a:hover{color:var(--tx)}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
+svg.i{width:12px;height:12px;stroke:currentColor;stroke-width:2.75;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ============ widget shell ============ */
+.widget{position:relative; max-width:800px; margin:0 auto;}
+.meta{
+  display:flex; align-items:center; gap:12px;
+  padding:0 18px 6px; min-height:24px;
+}
+/* layout toggle left, query centred, counter right — equal-basis sides keep the query centred */
+.meta .side{flex:1 1 0; display:flex; align-items:center; gap:12px}
+.meta .side-r{justify-content:flex-end}
+.meta .note{
+  font-size:12.5px; color:var(--tx-muted);
+  display:none; align-items:center; gap:6px;
+}
+.meta .note::before{
+  content:""; width:7px; height:7px; border-radius:50%;
+  background:var(--accent); opacity:.7; flex:none; display:inline-block;
+}
+.widget[data-lowconf="1"] .meta .note{display:inline-flex}
+/* what the model searched for — query + mode + bundle, so the board isn't a black box */
+.meta .query{
+  display:none; align-items:center; gap:6px; min-width:0; flex:0 1 auto;
+  font-size:12.5px; color:var(--tx-muted);
+}
+.widget[data-state="results"] .meta .query.has-q,
+.widget[data-state="hero"] .meta .query.has-q{display:inline-flex}
+.meta .query .qt{
+  font-family:ui-monospace, SFMono-Regular, Menlo, monospace; font-size:12px; color:var(--tx);
+  background:var(--skel); padding:2px 7px; border-radius:6px;
+  min-width:0; overflow:hidden; overflow-wrap:anywhere;
+  /* up to 2 lines; a longer query expands on click instead of being cut for good */
+  display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; line-clamp:2;
+}
+.meta .query.clamped .qt{cursor:pointer}
+.meta .query.expanded .qt{display:block; -webkit-line-clamp:unset; line-clamp:none}
+.meta .query .qm{white-space:nowrap}
+.meta .pos{font-size:12px; color:var(--tx-muted); font-variant-numeric:tabular-nums; white-space:nowrap;}
+/* chrome-level variant toggle (shelf ⇄ coverflow) */
+.vswitch{display:inline-flex; background:var(--btn); box-shadow:var(--shadow); border-radius:999px; padding:2px}
+.vswitch button{display:grid; place-items:center; width:26px; height:20px; border-radius:999px; color:var(--tx-muted)}
+.vswitch button:hover{color:var(--accent)}
+.vswitch button[aria-pressed="true"]{background:var(--accent-tint); color:var(--accent)}

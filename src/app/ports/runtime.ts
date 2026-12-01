@@ -1,6 +1,7 @@
 // Ports of the runtime adapters (src/adapters/runtime/): facts about the process, the settings read
 // from the environment, and fresh nonces. Tokens are plain symbols, so app/ stays free of the framework.
 import type { ConfirmationSigner } from "../../domain/write/confirmation.js";
+import type { Result } from "../../domain/kernel/result.js";
 import type { ContentServerSettings } from "./content-server.js";
 
 /** Facts about the running server process. */
@@ -58,3 +59,21 @@ export interface Clock {
 
 /** DI token for {@link Clock}. */
 export const CLOCK = Symbol("Clock");
+
+/** The local Calibre viewer could not be launched: nothing handles calibre:// links on this computer. */
+export interface ViewerUnavailable {
+  code: "viewer_unavailable";
+  reason: string;
+}
+
+/**
+ * Opens a Book in the local Calibre viewer through its calibre:// link, which Calibre's installer
+ * registers (#24, ported from calibre-mcp's calibre_open_book). Changes no Library.
+ */
+export interface BookViewer {
+  /** Hands `url` (a calibre:// link) to the operating system; it opens the viewer. */
+  open(url: string): Promise<Result<void, ViewerUnavailable>>;
+}
+
+/** DI token for {@link BookViewer}. */
+export const BOOK_VIEWER = Symbol("BookViewer");

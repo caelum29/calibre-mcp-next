@@ -101,6 +101,15 @@ export function contentServerOver(transport: Transport): ContentServer {
   }
 
   return {
+    async coverThumbnail(libraryId, id) {
+      // 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for
+      const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=268x356`);
+      if (!outcome.ok) return outcome;
+      const { status, headers, bytes } = outcome.value;
+      if (status === 404) return ok(undefined);
+      if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
+      return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
+    },
     async formatFile(libraryId, id, format) {
       const outcome = await get(
         `/get/${encodeURIComponent(format.toUpperCase())}/${id}/${encodeURIComponent(libraryId)}`,

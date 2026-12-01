@@ -521,6 +521,49 @@ describe("formatFile", () => {
   });
 });
 
+describe("coverThumbnail (#24)", () => {
+  it("asks /get/thumb/<id>/<library> for a 268x356 thumbnail", async () => {
+    const server = await replay();
+    const result = await createContentServer(settings(server.url)).coverThumbnail("test-library", 8);
+    expect(result.ok && result.value?.bytes.length).toBe(37_688);
+    expect(server.requests.map((r) => r.target)).toEqual(["/get/thumb/8/test-library?sz=268x356"]);
+  });
+
+  it("sends the login with the cover request of a remote Library", async () => {
+    const server = await replay({ login: { scheme: "basic", username: "reader", password: "pw" } });
+    const adapter = createContentServer(settings(server.url, { username: "reader", password: "pw" }));
+    const result = await adapter.coverThumbnail("test-library", 9);
+    expect(result.ok && result.value?.mimeType).toBe("image/jpeg");
+    const authenticated = server.requests.filter((r) => r.target.startsWith("/get/thumb/") && r.authorization);
+    expect(authenticated.map((r) => r.authorization?.split(" ")[0])).toEqual(["Basic"]);
+  });
+
+  // Hand-made answer: no recording of a Book without a cover yet (ADR-0015 exception).
+  it("answers no cover, not a failure, when Calibre has none (404)", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "No cover" }) });
+    expect(await createContentServer(settings(server.url)).coverThumbnail("test-library", 3)).toEqual({
+      ok: true,
+      value: undefined,
+    });
+  });
+
+  it("fails as unreachable, not a throw, when nothing listens", async () => {
+    const server = await replay();
+    const url = server.url;
+    await server.close();
+    const result = await createContentServer(settings(url, { maxRetries: 0 })).coverThumbnail("test-library", 8);
+    expect(result).toEqual({ ok: false, error: { code: "unreachable", retryable: true, url } });
+  });
+
+  it("calls any other status a bad response", async () => {
+    const server = await replay({ intercept: () => ({ status: 403, body: "Forbidden" }) });
+    expect(await createContentServer(settings(server.url)).coverThumbnail("test-library", 3)).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 403 },
+    });
+  });
+});
+
 describe("ftsSearch and ftsSnippets", () => {
   it("asks /fts/search with the Library and the query percent-encoded as typed", async () => {
     const server = await replay();

@@ -34,7 +34,16 @@ import { METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/po
 import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
-import { CLOCK, NONCE_SOURCE, RUNTIME_INFO, SETTINGS, SIGNER, type Settings } from "./app/ports/runtime.js";
+import {
+  BOOK_VIEWER,
+  CLOCK,
+  NONCE_SOURCE,
+  RUNTIME_INFO,
+  SETTINGS,
+  SIGNER,
+  type Settings,
+} from "./app/ports/runtime.js";
+import { createCalibreViewer } from "./adapters/runtime/calibre-viewer.js";
 import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
 
 /**
@@ -118,6 +127,8 @@ const coreProviders = (settings: Settings): Provider[] => [
     inject: [DATA_DIR],
   },
   { provide: CLOCK, useFactory: createSystemClock },
+  // the Widgets' Open button: the Calibre viewer this computer has (#24)
+  { provide: BOOK_VIEWER, useFactory: () => createCalibreViewer() },
   { provide: REGEX_SCANNER, useFactory: () => createVmRegexScanner() },
   // pdftohtml ships with poppler, beside pdftotext
   {
@@ -151,6 +162,7 @@ export class CalibreCoreModule {
         NONCE_SOURCE,
         SIGNER,
         CLOCK,
+        BOOK_VIEWER,
         DATA_DIR,
         BOOK_TEXT_SOURCE,
         LIBRARY_RESOLVER,

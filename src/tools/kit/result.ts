@@ -4,7 +4,7 @@
 import type { ToolOutcome } from "../../domain/diagnosis/tool-call.js";
 import type { ErrorCode } from "../../domain/kernel/error-codes.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
-import type { InputRequiredResult, ToolResult } from "./types.js";
+import type { ImageBlock, InputRequiredResult, ToolResult } from "./types.js";
 
 /** What a tool states about its call for the `tool call` line: the Library ID it resolved, the Book ids it acted on. */
 export interface OutcomeFacts {
@@ -18,6 +18,15 @@ const outcomes = new WeakMap<ToolResult | InputRequiredResult, ToolOutcome>();
 /** A success: `text` for the model, `structuredContent` for clients that read it, `facts` for the log only. */
 export function toolOk(text: string, structuredContent: JsonObject, facts: OutcomeFacts = {}): ToolResult {
   return withOutcome({ content: [{ type: "text", text }], structuredContent }, facts);
+}
+
+/** A success with images after its text: an app-only Widget tool's covers (#24). */
+export function toolOkWithImages(
+  text: string,
+  structuredContent: JsonObject,
+  images: { images: ImageBlock[]; facts?: OutcomeFacts },
+): ToolResult {
+  return withOutcome({ content: [{ type: "text", text }, ...images.images], structuredContent }, images.facts ?? {});
 }
 
 /** A failure the model reads as `[code] message`; the log takes `code` from here, never from the text. */

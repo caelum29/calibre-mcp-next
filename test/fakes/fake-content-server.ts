@@ -3,7 +3,7 @@
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
-import type { Book, SettableFields } from "../../src/domain/book/book.js";
+import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
   type ContentServerError,
@@ -47,6 +47,8 @@ export interface FakeContentServerOptions {
    * UTF-8 of "<FORMAT> of book <id>"; a Format the Book does not list is Calibre's 404.
    */
   files?: Record<string, Uint8Array>;
+  /** Cover thumbnails per {@link coverKey}; a Book not named here has no cover. */
+  covers?: Record<string, BookCover>;
   /**
    * Title and authors Calibre reads from an uploaded file, by file name, and the identifiers it
    * stores from the file's embedded metadata. A file not named here is read as Calibre reads one
@@ -63,6 +65,9 @@ export interface UploadedMetadata extends NamedBook {
 /** Key of {@link FakeContentServerOptions.files}: Library ID, book id and upper-case Format. */
 export const formatFileKey = (libraryId: string, id: number, format: string): string =>
   `${libraryId}/${id}/${format.toUpperCase()}`;
+
+/** Key of {@link FakeContentServerOptions.covers}: Library ID and book id. */
+export const coverKey = (libraryId: string, id: number): string => `${libraryId}/${id}`;
 
 /** One `search` call as the fake received it, for tests that check what reached the port. */
 export interface SearchCall extends PageRequest {
@@ -100,6 +105,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly #matches: Map<string, Record<string, number[]>>;
   readonly #url: string;
   readonly #files: Map<string, Uint8Array>;
+  readonly #covers: Map<string, BookCover>;
   readonly #fullText: Map<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
   readonly #indexing: FtsIndexing;
   #fullTextFailure: ContentServerError | undefined;
@@ -107,6 +113,10 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Every `search` call, in order. */
   readonly searches: SearchCall[] = [];
   #failure: ContentServerError | undefined;
+  #coverFailure: ContentServerError | undefined;
+  #summariesFailure: ContentServerError | undefined;
+  /** Every `coverThumbnail` call, as its {@link coverKey}, in order. */
+  readonly coverCalls: string[] = [];
   #ftsFailure: ContentServerError | undefined;
   #searchFailure: ContentServerError | undefined;
   #downloadFailure: ContentServerError | undefined;
@@ -131,6 +141,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#matches = new Map(Object.entries(options.matches ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
     this.#files = new Map(Object.entries(options.files ?? {}));
+    this.#covers = new Map(Object.entries(options.covers ?? {}));
     this.#fullText = new Map(Object.entries(options.fullText ?? {}));
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
     this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
@@ -149,6 +160,16 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Make only `search` fail, as Calibre does for an expression it cannot parse. */
   failSearchWith(error: ContentServerError): void {
     this.#searchFailure = error;
+  }
+
+  /** Make only `bookSummaries` fail, while library info still answers. */
+  failSummariesWith(error: ContentServerError): void {
+    this.#summariesFailure = error;
+  }
+
+  /** Make only `coverThumbnail` fail, as a slow cover does. */
+  failCoverWith(error: ContentServerError): void {
+    this.#coverFailure = error;
   }
 
   /** Make only `formatFile` fail, as a download that times out does. */
@@ -193,6 +214,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#ftsFailure = undefined;
     this.#searchFailure = undefined;
     this.#downloadFailure = undefined;
+    this.#coverFailure = undefined;
+    this.#summariesFailure = undefined;
     this.#bookFailure = undefined;
     this.#countFailures.clear();
     this.#fullTextFailure = undefined;
@@ -233,7 +256,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   bookSummaries(libraryId: string, ids: readonly number[]) {
-    if (this.#failure) return Promise.resolve(err(this.#failure));
+    const failure = this.#failure ?? this.#summariesFailure;
+    if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
     const summaries = ids.flatMap((id) => {
@@ -260,6 +284,13 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const found = this.#books.get(libraryId)?.find((book) => book.id === id);
     return Promise.resolve(ok(found && structuredClone(found)));
+  }
+
+  coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>> {
+    const failure = this.#failure ?? this.#coverFailure;
+    if (failure) return Promise.resolve(err(failure));
+    this.coverCalls.push(coverKey(libraryId, id));
+    return Promise.resolve(ok(this.#covers.get(coverKey(libraryId, id))));
   }
 
   formatFile(libraryId: string, id: number, format: string) {

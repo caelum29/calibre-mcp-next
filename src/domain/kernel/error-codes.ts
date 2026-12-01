@@ -28,6 +28,12 @@ export type ErrorCode =
   | "library_not_found"
   /** A cursor this server did not issue, or one for a different search, Book, Format or text. */
   | "invalid_cursor"
+  /** A widget_handle this server did not issue, one changed since, or a Book card's naming more than one Book (#24). */
+  | "invalid_handle"
+  /** The Book has no Format to open in the Calibre viewer, or not the one the call named (#24). */
+  | "format_not_found"
+  /** Nothing on this computer opens calibre:// links: the Calibre viewer could not be launched (#24). */
+  | "viewer_unavailable"
   /** The place to read a Book text from is not one: outside the text, or both cursor and offset. */
   | "invalid_position"
   /** A regex this server refuses or cannot compile: malformed, too long, or prone to backtracking. */

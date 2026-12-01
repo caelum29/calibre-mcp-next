@@ -24,6 +24,11 @@ export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
  * decided with Artem on 2026-11-30). A tool not named here stays within the budget.
  */
 export const OUTPUT_SCHEMA_EXCEPTIONS = {
+  calibre_get_book: {
+    max: 1560,
+    reason:
+      "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent, null when the Signer cannot sign (1550)",
+  },
   calibre_update_books: {
     max: 1850,
     reason:
@@ -287,9 +292,25 @@ function lintCamelCaseDescriptions(tool: ListedTool): Violation[] {
   });
 }
 
-/** Characters of the `tools/list` result as JSON: what a host loads when it loads every tool. */
+const UiMeta = z.object({ ui: z.object({ visibility: z.array(z.string()).optional() }) });
+
+/**
+ * The tools a host shows the model: MCP Apps hosts leave out a tool whose `_meta.ui.visibility`
+ * does not include "model" (SEP-1865, "Visibility"), such as a Widget's app-only tool (#24).
+ */
+export function modelFacingTools(tools: ListedTool[]): ListedTool[] {
+  return tools.filter((tool) => {
+    const meta = UiMeta.safeParse(tool._meta);
+    return !meta.success || meta.data.ui.visibility?.includes("model") !== false;
+  });
+}
+
+/**
+ * Characters of the `tools/list` result as JSON: what a host loads when it loads every tool. App-only
+ * Widget tools are left out: the host never puts them in the model's context (#24).
+ */
 export function catalogSize(tools: ListedTool[]): number {
-  return JSON.stringify({ tools }).length;
+  return JSON.stringify({ tools: modelFacingTools(tools) }).length;
 }
 
 /** Every violation in the catalog, in tool order, then the catalog-wide rules. */

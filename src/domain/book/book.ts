@@ -56,3 +56,9 @@ export type SettableFields = Pick<Book, "series" | "rating" | "publisher" | "pub
 
 /** A Book's version with the Fields a bulk update sets: what the Book summaries read gives (#246). */
 export interface BookSnapshot extends BookVersion, SettableFields {}
+
+/** A Book's cover image as Calibre serves it: the bytes and their media type (`image/jpeg`). */
+export interface BookCover {
+  bytes: Uint8Array;
+  mimeType: string;
+}

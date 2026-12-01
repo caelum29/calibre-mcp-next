@@ -45,6 +45,7 @@ function salted(server: ContentServer): ContentServer {
     bookCount: (l) => server.bookCount(l),
     search: (l, q, p) => server.search(l, q, p),
     formatFile: (l, id, f) => server.formatFile(l, id, f),
+    coverThumbnail: (l, id) => server.coverThumbnail(l, id),
     ftsSearch: (l, q) => server.ftsSearch(l, q),
     book: async (l, id) => {
       const r = await server.book(l, id);

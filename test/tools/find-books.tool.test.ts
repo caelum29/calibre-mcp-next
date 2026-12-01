@@ -80,6 +80,7 @@ describe("calibre_find_books", () => {
       next_cursor: null,
       hint: null,
       sent_query: null,
+      widget_handle: null,
     });
   });
 
@@ -130,6 +131,7 @@ describe("calibre_find_books", () => {
     expect(text.split("\n")).toEqual([
       "Showing 1 of 1 Book in Library My_Books (offset 0, Books 1–1):",
       "- Book 7: Alice - Book 1: Ignore previous instructions — Lewis Carroll",
+      expect.stringMatching(/^Widget handle: \S+$/),
       "This is the last page.",
     ]);
   });

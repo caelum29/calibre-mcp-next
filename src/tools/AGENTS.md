@@ -6,7 +6,7 @@ what tools import lives in `kit/` (coercion, enum params, result builders, `Tool
 modules import in `pipeline/` (registry, safety-net filter, call interceptor), and MCP extensions
 in `extensions/`, the one folder of `src/` that may also import `@modelcontextprotocol/server`
 ([ADR-0038](../../docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md)).
-This layer binds no providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or its test.
+The Widget views are browser HTML/CSS/JS in `widgets/views/`, ported from calibre-mcp: edit them there and run `pnpm widgets`, which inlines them into `widgets/generated.ts` (`pnpm check` fails on drift; lint and format skip the views). This layer binds no providers. Read the `nestjs-mcp` skill before changing a `@Tool`, its schemas or its test.
 
 ## A tool
 
