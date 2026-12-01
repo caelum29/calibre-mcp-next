@@ -1,0 +1,21 @@
+scripts/lib/isbn-eval.mts
+  s_ab5dcf6449bb1d::t_a20c818cf83d8e 49
+  s_ab5dcf6449bb1d::t_24841d2011c13c 151,154
+  s_ab5dcf6449bb1d::t_39e373966e5350 10,135-144,150,155-159,203-229,232,234-238
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "21e2e80593651eac8da6b8b7c5ef4c7baf72f923",
+  "prompts": {},
+  "sessions": {
+    "s_ab5dcf6449bb1d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "591028a8-e587-412f-935f-3ade6d91b0d3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
