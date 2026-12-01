@@ -73,3 +73,21 @@ describe("calibre_open_book", () => {
     expect(modelFacingTools(tools).map((t) => t.name)).not.toContain("calibre_open_book");
   });
 });
+
+describe("calibre_open_book failures (#24 survivors)", () => {
+  it("answers a Format the Book lacks with format_not_found naming the ones it has", async () => {
+    const client = await connect(new FakeBookViewer());
+    const result = await client.callTool({ name: "calibre_open_book", arguments: { book_id: 42, format: "MOBI" } });
+    expect(result.content).toEqual([
+      { type: "text", text: "[format_not_found] Book 42 has no MOBI Format; it has EPUB, PDF." },
+    ]);
+  });
+
+  it("answers a Library the Content Server does not serve with library_not_found naming it", async () => {
+    const client = await connect(new FakeBookViewer());
+    const result = await client.callTool({ name: "calibre_open_book", arguments: { book_id: 42, library_id: "Nope" } });
+    expect(result.content).toEqual([
+      expect.objectContaining({ text: expect.stringMatching(/^\[library_not_found\] .*"Nope"/) }),
+    ]);
+  });
+});

@@ -70,3 +70,35 @@ describe("openInViewer", () => {
     });
   });
 });
+
+describe("openInViewer failures and Libraries (#24 survivors)", () => {
+  it("opens a Book of the Library the call names, not the default one", async () => {
+    const work = aLibrary({ id: "Work", name: "Work" });
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+      books: { [work.id]: [aBook({ id: 42, formats: ["EPUB"] })] },
+    });
+    const { ports, viewer } = over(server);
+    await openInViewer(ports, { bookId: 42, library: "Work" });
+    expect(viewer.opened).toEqual(["calibre://view-book/Work/42/EPUB"]);
+  });
+
+  it("refuses a Library the Content Server does not serve, opening nothing", async () => {
+    const { ports, viewer } = over();
+    const result = await openInViewer(ports, { bookId: 42, library: "Nope" });
+    expect(result).toMatchObject({ ok: false, error: { code: "library_not_found" } });
+    expect(viewer.opened).toEqual([]);
+  });
+
+  it("fails with the Library named when the Content Server cannot give the Book", async () => {
+    const server = shelf();
+    server.failBookWith({ code: "timeout", retryable: true, url: "http://x", attempts: 1 });
+    const { ports, viewer } = over(server);
+    const result = await openInViewer(ports, { bookId: 42, library: "My_Books" });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "timeout", retryable: true, url: "http://x", attempts: 1, libraryId: "My_Books" },
+    });
+    expect(viewer.opened).toEqual([]);
+  });
+});

@@ -33,3 +33,11 @@ describe("calibre viewer launcher", () => {
     });
   });
 });
+
+describe("calibre viewer launcher arguments (#24 survivors)", () => {
+  it("passes the link as the opener's last argument", async () => {
+    // `test -n <link>` succeeds only when the link arrives as an argument
+    const viewer = createCalibreViewer({ command: "test", args: ["-n"] });
+    expect(await viewer.open("calibre://view-book/My_Books/42/EPUB")).toEqual({ ok: true, value: undefined });
+  });
+});

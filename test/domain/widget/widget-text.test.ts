@@ -2,7 +2,12 @@
 // structuredContent carries, so a client that shows only text loses nothing.
 import { describe, expect, it } from "vitest";
 import { downloadLink } from "../../../src/domain/book/book-details.js";
-import { describeInvalidHandle, formatBookCard, formatCoverBoard } from "../../../src/domain/widget/widget-text.js";
+import {
+  describeFormatNotFound,
+  describeInvalidHandle,
+  formatBookCard,
+  formatCoverBoard,
+} from "../../../src/domain/widget/widget-text.js";
 import { aBook } from "../../fakes/builders.js";
 import { bookFields } from "../../../src/domain/book/book-details.js";
 
@@ -71,6 +76,20 @@ describe("downloadLink", () => {
   it("drops every trailing slash of the server URL and percent-encodes the Library", () => {
     expect(downloadLink("http://calibre.lan:8080//", { libraryId: "My Books", bookId: 42, format: "epub" })).toBe(
       "http://calibre.lan:8080/get/EPUB/42/My%20Books",
+    );
+  });
+});
+
+describe("describeFormatNotFound", () => {
+  it("names the Formats the Book has", () => {
+    expect(describeFormatNotFound({ bookId: 42, format: "MOBI", formats: ["EPUB", "PDF"] })).toBe(
+      "Book 42 has no MOBI Format; it has EPUB, PDF.",
+    );
+  });
+
+  it("says when the Book has no Format at all", () => {
+    expect(describeFormatNotFound({ bookId: 7, format: null, formats: [] })).toBe(
+      "Book 7 has no Format to open in the Calibre viewer.",
     );
   });
 });
