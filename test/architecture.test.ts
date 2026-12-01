@@ -98,9 +98,8 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
 const EXTENSIONS_DIR = "src/tools/extensions/";
 const SDK_SERVER = /^@modelcontextprotocol\/server(?:\/|$)/;
 
-/** Why `path` (in layer `from`) may not import `target`, or undefined when it may. */
-function importViolation(path: string, from: Layer, target: string): string | undefined {
-  if (path.startsWith(EXTENSIONS_DIR) && SDK_SERVER.test(target)) return undefined;
+/** Why `from` may not import `target`, or undefined when it may. */
+function importViolation(from: Layer, target: string): string | undefined {
   const rule = ALLOWED[from];
   if (target.startsWith("src/")) {
     const to = layerOf(target);
@@ -118,7 +117,8 @@ function layerViolations(files: readonly SourceFile[]): string[] {
     const from = layerOf(file.path);
     if (!from) return [`${file.path}: no layer. Put it under src/{domain,app,tools,adapters}/.`];
     return importsOf(file).flatMap((target) => {
-      const fix = importViolation(file.path, from, target);
+      if (file.path.startsWith(EXTENSIONS_DIR) && SDK_SERVER.test(target)) return [];
+      const fix = importViolation(from, target);
       return fix ? [`${file.path} → ${target}: ${fix}`] : [];
     });
   });
