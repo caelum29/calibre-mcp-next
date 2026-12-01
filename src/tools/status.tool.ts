@@ -5,6 +5,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_STATUS, type GetStatus } from "../app/status.js";
+import type { WriteAccess } from "../domain/content-server/write-access.js";
 import type { ServerSnapshot } from "../domain/diagnosis/recent-errors.js";
 import { formatStatus, type StatusReport } from "../domain/diagnosis/status.js";
 import { clientCapabilitiesOf } from "./kit/elicitation.js";
@@ -34,6 +35,9 @@ const declaredStatus = z.object({
   // none, digest, basic or unknown; a plain string keeps the snake_case schema inside the ADR-0010 budget
   login: z.string(),
   write_gate: z.enum(["on", "off"]),
+  // Named but open, like server_log: its shape ({access, reason}) is WriteAccess, typed in StatusWire;
+  // declared in full it would put the schema past the ADR-0010 budget. The text carries it (#223).
+  write_access: z.unknown().optional(),
   warnings: z.array(z.string()),
   // Its shape is ServerLogWire below; declared open to stay inside the ADR-0010 schema budget. The text
   // carries every fact of it, as of the rest of the report.
@@ -58,7 +62,8 @@ type ServerLogWire = {
   }[];
 };
 
-type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log"> & {
+type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log" | "write_access"> & {
+  write_access: WriteAccess;
   server_log: ServerLogWire;
   client_capabilities: string[] | "unknown";
   confirmation_path: "elicitation" | "in_band";
@@ -106,6 +111,7 @@ function wireOf(report: StatusReport): StatusWire {
           })),
     login: report.login,
     write_gate: report.writeGate,
+    write_access: report.writeAccess,
     client_capabilities: report.clientCapabilities,
     confirmation_path: report.confirmationPath,
     warnings: report.warnings,
@@ -125,7 +131,7 @@ export class StatusTool {
     description:
       "Check the connection to Calibre. Reports whether the Content Server is reachable, the Calibre " +
       "version, each Library with its Library ID and whether full-text search is enabled, the login " +
-      "in use, whether write tools are enabled, the MCP protocol era of this connection, the capabilities " +
+      "in use, whether write tools are enabled and whether Calibre accepts writes from this login, the MCP protocol era of this connection, the capabilities " +
       "its client declared and so whether destructive writes ask the user through elicitation, and this " +
       "server's Recent errors: the Server faults it has seen since it started, grouped by tool, error " +
       "code and Library with a count and first and last time, plus its Content Server retries and " +

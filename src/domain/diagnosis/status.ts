@@ -56,6 +56,7 @@ export function formatStatus(report: StatusReport): string {
       ? `Content Server at ${cs.url}: reachable. Calibre version ${report.calibreVersion}. Login: ${report.login}.`
       : `Content Server at ${cs.url}: unreachable. ${cs.problem?.message ?? ""} Calibre version unknown. Libraries unknown.`,
     `Write gate: ${report.writeGate} (write tools are ${report.writeGate === "on" ? "listed" : "not listed"}).`,
+    renderWriteAccess(report.writeAccess),
     ...renderConfirmation(report),
   ];
   if (report.libraries !== "unknown") {
@@ -64,6 +65,18 @@ export function formatStatus(report: StatusReport): string {
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
   lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");
+}
+
+/** Calibre's own answer, next to the Write gate it is not (#223). */
+function renderWriteAccess(writeAccess: WriteAccess): string {
+  switch (writeAccess.access) {
+    case "allowed":
+      return "Write access: allowed (Calibre accepts writes from this login).";
+    case "refused":
+      return `Write access: refused (${writeAccess.reason}): Calibre refuses writes from this login.`;
+    case "unknown":
+      return `Write access: unknown (${writeAccess.reason}): this server could not tell whether Calibre accepts writes.`;
+  }
 }
 
 /** Which capabilities the client declared, and so who confirms a destructive write (ADR-0003 points 3, 4). */
