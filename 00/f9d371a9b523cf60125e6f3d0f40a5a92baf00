@@ -1,0 +1,71 @@
+scripts/lib/tool-eval/case-shape.mts
+  s_710b73ba8be952::t_6b282cd8ec137e 1-3,15,19-33,36-37,41-42,49-55,59-100
+  s_710b73ba8be952::t_024077b667c384 4-14,16-18,34-35,38-40,43-48,56-58
+scripts/lib/tool-eval/cost.mts
+  s_710b73ba8be952::t_295dd20dcb864c 14,16-19,22,26
+  s_710b73ba8be952::t_7e2cda0d70a9b2 1-13,15,20-21,23-25,27-34
+eval/tool-selection/README.md
+  s_710b73ba8be952::t_ce15f762d236c1 1-93
+scripts/lib/tool-eval/score.mts
+  s_710b73ba8be952::t_9ce6d5d78e41cd 4,43-45,51-52,58-65,71-99,102-122,128,131-133,140-171,179,186-188,191
+  s_710b73ba8be952::t_0b038d5b804eb2 46-50,53-57,129-130,184-185,189-190
+  s_710b73ba8be952::t_1958c0bf100314 5,66-70,100-101,123-127,172-178
+scripts/lib/tool-eval/run.mts
+  s_710b73ba8be952::t_b1246865388d46 131
+  s_710b73ba8be952::t_7e2cda0d70a9b2 6-8,97-130,132-161,164-166
+  s_710b73ba8be952::t_9d85d4b4f2d9d5 167-169
+  s_710b73ba8be952::t_027020f22fdc54 170-172
+scripts/tool-eval.mts
+  s_710b73ba8be952::t_0ea0f407540e75 1-26,30-106
+  s_710b73ba8be952::t_3087ce093f6c25 27-29
+scripts/lib/tool-eval/server-tools.mts
+  s_710b73ba8be952::t_e5982d8f3f2a5d 1-56
+  s_191dd24d286b46::t_28eec7d934bb17 57-60
+package.json
+  s_710b73ba8be952::t_ceb6b9782b7b4c 32
+  s_710b73ba8be952::t_f22ee629e429a3 54
+knip.json
+  s_710b73ba8be952::t_3087ce093f6c25 3
+test/scripts/tool-eval/run.test.ts
+  s_710b73ba8be952::t_295dd20dcb864c 272-273
+scripts/lib/tool-eval/anthropic-model.mts
+  s_710b73ba8be952::t_d1f17aaead5467 1-5,7-20,26-29,31-37,39-119
+  s_710b73ba8be952::t_5bf4e858907007 6,21-25,30,38
+scripts/lib/tool-eval/report.mts
+  s_710b73ba8be952::t_7f397346d5586b 3-44,48-59
+scripts/lib/tool-eval/case.mts
+  s_710b73ba8be952::t_ba8f83548471d4 5-6,140-152,156-201
+  s_710b73ba8be952::t_c69226793c33ff 122-123
+  s_710b73ba8be952::t_e50337baf7d4ca 202-206
+  s_710b73ba8be952::t_2badded88a1492 81-84,86-106,109-121,124,129-139
+  s_710b73ba8be952::t_5bf4e858907007 85
+  s_710b73ba8be952::t_1958c0bf100314 153-155
+scripts/lib/tool-eval/path-filter.mts
+  s_710b73ba8be952::t_7e2cda0d70a9b2 1-21
+pnpm-lock.yaml
+  s_710b73ba8be952::t_5adcf9546f96c3 41-43,94,98-106,302-305,787-790,1339-1341,1758-1760,1904-1907,2215-2217,2261-2263,2444-2451,2677-2678,3068-3069,3366-3367,3434,3562,3749-3750,3871-3875,4207-4211,4243-4244,4338,4355
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "00f9d371a9b523cf60125e6f3d0f40a5a92baf00",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_710b73ba8be952": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fb301bab-75fb-4183-b4a0-91a965df5cc2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
