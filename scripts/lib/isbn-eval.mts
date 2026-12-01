@@ -7,7 +7,7 @@ import type { ContentServer } from "../../src/app/ports/content-server.js";
 import type { TextExtractor } from "../../src/app/ports/converters.js";
 import type { Book } from "../../src/domain/book/book.js";
 import { isbnInText } from "../../src/domain/book/file-probe.js";
-import { toIsbn13 } from "../../src/domain/book/isbn.js";
+import { isbnForms, isValidIsbn, toIsbn13 } from "../../src/domain/book/isbn.js";
 import { chooseExtractFormat } from "../../src/domain/book-text/extract-format.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { ErrorCode } from "../../src/domain/kernel/error-codes.js";
@@ -28,7 +28,14 @@ export interface IsbnEvalRequest {
 }
 
 /** Where a Book lands when its found ISBN is compared with its stored one. */
-export type IsbnBucket = "agree" | "disagree" | "foundNoneStored" | "storedNoneFound" | "neither" | "noText";
+export type IsbnBucket =
+  | "agree"
+  | "disagreeOtherFormat"
+  | "disagreeOtherBook"
+  | "foundNoneStored"
+  | "storedNoneFound"
+  | "neither"
+  | "noText";
 
 /** One Book's outcome. */
 export interface BookIsbnEval {
@@ -39,7 +46,7 @@ export interface BookIsbnEval {
   stored?: string | undefined;
   /** The ISBN the scan found, as the scan gives it. */
   found?: string | undefined;
-  /** For `disagree`: 80 characters each side of the found ISBN as printed. */
+  /** For both `disagree` buckets: 80 characters each side of the found ISBN as printed. */
   context?: string | undefined;
   /** For `noText`: why the Book gave no text. */
   error?: ErrorCode | undefined;
@@ -125,17 +132,32 @@ function compare(stored: string | undefined, text: string): Pick<BookIsbnEval, "
   if (found === undefined) return { bucket: stored === undefined ? "neither" : "storedNoneFound" };
   if (stored === undefined) return { bucket: "foundNoneStored", found };
   if (toIsbn13(stored) === toIsbn13(found)) return { bucket: "agree", found };
-  return { bucket: "disagree", found, context: contextOf(text, found) };
+  const bucket = printedIn(text, stored) ? "disagreeOtherFormat" : "disagreeOtherBook";
+  return { bucket, found, context: contextOf(text, found) };
+}
+
+/**
+ * Whether the stored ISBN is printed in the text too, as ISBN-10 or ISBN-13: the page lists the same
+ * book's ISBNs for print and ebook, and the scan took another one (#295). A stored ISBN that fails its
+ * checksum has no ISBN-13 to compare, so it never counts as printed.
+ */
+function printedIn(text: string, stored: string): boolean {
+  return isValidIsbn(stored) && isbnForms(stored).some((form) => printedAt(text, form) !== undefined);
 }
 
 /** Characters of text kept each side of a disagreeing ISBN. */
 const CONTEXT_CHARS = 80;
 
-/** The text around the first place `isbn` is printed, its digits perhaps split by hyphens or spaces. */
-function contextOf(text: string, isbn: string): string | undefined {
+/** The first place `isbn` is printed, its digits perhaps split by hyphens or spaces. */
+function printedAt(text: string, isbn: string): RegExpExecArray | undefined {
   // an ISBN is digits and maybe an X: nothing to escape; no digit either side, so not inside a longer run
   const digits = isbn.split("").join(String.raw`[\s-]*`);
-  const printed = new RegExp(String.raw`(?<![\dX])${digits}(?![\dX])`, "i").exec(text);
+  return new RegExp(String.raw`(?<![\dX])${digits}(?![\dX])`, "i").exec(text) ?? undefined;
+}
+
+/** The text around the first place `isbn` is printed. */
+function contextOf(text: string, isbn: string): string | undefined {
+  const printed = printedAt(text, isbn);
   if (!printed) return undefined;
   const end = printed.index + printed[0].length;
   return text.slice(Math.max(0, printed.index - CONTEXT_CHARS), end + CONTEXT_CHARS);
@@ -144,7 +166,8 @@ function contextOf(text: string, isbn: string): string | undefined {
 /** Every bucket, in the order the report and stdout list them, with its heading. */
 const BUCKETS: [IsbnBucket, string][] = [
   ["agree", "agree"],
-  ["disagree", "disagree"],
+  ["disagreeOtherFormat", "disagree, other format"],
+  ["disagreeOtherBook", "disagree, other book"],
   ["foundNoneStored", "found, none stored"],
   ["storedNoneFound", "stored, none found"],
   ["neither", "neither"],
@@ -153,7 +176,15 @@ const BUCKETS: [IsbnBucket, string][] = [
 
 /** How many Books landed in each bucket. */
 function countsOf(books: readonly BookIsbnEval[]): Record<IsbnBucket, number> {
-  const counts = { agree: 0, disagree: 0, foundNoneStored: 0, storedNoneFound: 0, neither: 0, noText: 0 };
+  const counts = {
+    agree: 0,
+    disagreeOtherFormat: 0,
+    disagreeOtherBook: 0,
+    foundNoneStored: 0,
+    storedNoneFound: 0,
+    neither: 0,
+    noText: 0,
+  };
   for (const { bucket } of books) counts[bucket] += 1;
   return counts;
 }
@@ -170,23 +201,44 @@ export function outPathOutside(out: string, where: { repoRoot: string; cwd: stri
   return ok(absolute);
 }
 
-/** One line per Book of a bucket. */
-function bookLine(book: BookIsbnEval): string {
-  const facts = [book.stored && `stored ${book.stored}`, book.found && `found ${book.found}`, book.error]
-    .filter(Boolean)
-    .join(", ");
-  const line = `- #${book.id} ${book.title}${facts ? ` (${facts})` : ""}`;
-  // one line: a converter's line breaks would split the list item
-  return book.context === undefined ? line : `${line}\n  > ${book.context.replaceAll(/\s+/g, " ")}`;
+/** One Markdown table row: a title's or a converter's line breaks and `|` would split it. */
+function tableRow(cells: readonly (string | number)[]): string {
+  const safe = cells.map((cell) =>
+    String(cell)
+      .replaceAll(/\s+/g, " ")
+      .replaceAll("|", String.raw`\|`),
+  );
+  return `| ${safe.join(" | ")} |`;
 }
 
-/** The report file: every Book under its bucket. */
+/** An ISBN as the comparison sees it (ADR-0033), or an empty cell. */
+function isbn13Cell(isbn: string | undefined): string {
+  return isbn === undefined ? "" : toIsbn13(isbn);
+}
+
+/** The header and alignment rows of a bucket's table. */
+const BOOK_TABLE_HEAD = ["| # | Title | Stored (ISBN-13) | Found (ISBN-13) | Note |", "|---:|---|---|---|---|"];
+
+/** One row per Book: stored and found side by side, then why it gave no text or where its ISBN was printed. */
+function bookRow(book: BookIsbnEval): string {
+  const note = book.error ?? book.context ?? "";
+  return tableRow([book.id, book.title, isbn13Cell(book.stored), isbn13Cell(book.found), note]);
+}
+
+/** A bucket's heading and its Books' table; an empty bucket keeps the heading only. */
+function bucketSection(run: IsbnEval, [bucket, heading]: [IsbnBucket, string]): string[] {
+  const books = run.books.filter((b) => b.bucket === bucket);
+  const title = `## ${heading} (${run.counts[bucket]})`;
+  return books.length === 0 ? [title, ""] : [title, "", ...BOOK_TABLE_HEAD, ...books.map(bookRow), ""];
+}
+
+/** The report file: the counts, then every Book in its bucket's table. */
 export function renderReport(run: IsbnEval): string {
-  const sections = BUCKETS.map(([bucket, heading]) => {
-    const books = run.books.filter((b) => b.bucket === bucket);
-    return [`## ${heading} (${run.counts[bucket]})`, "", ...books.map(bookLine), ""].join("\n");
-  });
-  return [`# ISBN eval of ${run.libraryId}`, "", renderCounts(run.counts), ...sections].join("\n");
+  const counts = BUCKETS.map(([bucket, heading]) => tableRow([heading, run.counts[bucket]]));
+  const sections = BUCKETS.flatMap((entry) => bucketSection(run, entry));
+  return [`# ISBN eval of ${run.libraryId}`, "", "| bucket | Books |", "|---|---:|", ...counts, "", ...sections].join(
+    "\n",
+  );
 }
 
 /** What stdout gets: one count per bucket, no titles. */
