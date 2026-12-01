@@ -1,0 +1,24 @@
+test/app/cover-board.test.ts
+  s_191dd24d286b46::t_a4f0310c18ba4f 141-154
+test/tools/widget-handle-signer.tool.test.ts
+  s_191dd24d286b46::t_a4f0310c18ba4f 29-30,40,66-74
+  s_191dd24d286b46::t_b9f59fa1276bb9 75-76
+test/app/issue-widget-handle.test.ts
+  s_191dd24d286b46::t_a4f0310c18ba4f 1-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b0057013792c3cec7e048e26004662e6cad380a1",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
