@@ -30,8 +30,8 @@ export interface IsbnEvalRequest {
 /** Where a Book lands when its found ISBN is compared with its stored one. */
 export type IsbnBucket =
   | "agree"
-  | "disagreeOtherFormat"
-  | "disagreeOtherBook"
+  | "disagreeStoredInText"
+  | "disagreeStoredNotInText"
   | "foundNoneStored"
   | "storedNoneFound"
   | "neither"
@@ -132,7 +132,7 @@ function compare(stored: string | undefined, text: string): Pick<BookIsbnEval, "
   if (found === undefined) return { bucket: stored === undefined ? "neither" : "storedNoneFound" };
   if (stored === undefined) return { bucket: "foundNoneStored", found };
   if (toIsbn13(stored) === toIsbn13(found)) return { bucket: "agree", found };
-  const bucket = printedIn(text, stored) ? "disagreeOtherFormat" : "disagreeOtherBook";
+  const bucket = printedIn(text, stored) ? "disagreeStoredInText" : "disagreeStoredNotInText";
   return { bucket, found, context: contextOf(text, found) };
 }
 
@@ -166,8 +166,8 @@ function contextOf(text: string, isbn: string): string | undefined {
 /** Every bucket, in the order the report and stdout list them, with its heading. */
 const BUCKETS: [IsbnBucket, string][] = [
   ["agree", "agree"],
-  ["disagreeOtherFormat", "disagree, other format"],
-  ["disagreeOtherBook", "disagree, other book"],
+  ["disagreeStoredInText", "disagree, other format"],
+  ["disagreeStoredNotInText", "disagree, other book"],
   ["foundNoneStored", "found, none stored"],
   ["storedNoneFound", "stored, none found"],
   ["neither", "neither"],
@@ -178,8 +178,8 @@ const BUCKETS: [IsbnBucket, string][] = [
 function countsOf(books: readonly BookIsbnEval[]): Record<IsbnBucket, number> {
   const counts = {
     agree: 0,
-    disagreeOtherFormat: 0,
-    disagreeOtherBook: 0,
+    disagreeStoredInText: 0,
+    disagreeStoredNotInText: 0,
     foundNoneStored: 0,
     storedNoneFound: 0,
     neither: 0,
