@@ -92,16 +92,16 @@ if (hit) {
 function prBody(command, cwd) {
   const body = prBodyArgument(command, { cwd });
   if (body === undefined || "text" in body) return body?.text;
-  if ("unchecked" in body) return notChecked(body.unchecked);
+  if ("unchecked" in body) return blockUnchecked(body.unchecked);
   try {
     return readFileSync(resolve(cwd, body.file), "utf8");
   } catch (error) {
-    return notChecked(`${body.file}: ${error.message}`);
+    return blockUnchecked(`${body.file}: ${error.message}`);
   }
 }
 
 /** Blocks a body the hook cannot check: a note on stderr let six bodies through unseen (#279). */
-function notChecked(reason) {
+function blockUnchecked(reason) {
   process.stderr.write(
     `Blocked by .claude/hooks/guard-git.mjs: The PR body was not checked: ${reason}. Write the body to a file first, then run \`gh pr create --body-file <absolute path>\` as a command of its own.\n`,
   );

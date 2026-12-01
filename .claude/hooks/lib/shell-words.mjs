@@ -20,6 +20,8 @@ const PIECE = /'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)|([^'"\\]+)/gs;
 // inside double quotes or bare text: an escape, a variable, a special parameter or substitution, literal text
 const TOKEN = /\\([$`"\\\n])|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|\$[\d$?!#@*({-]|`|[^\\$`]+|[\\$]/g;
 const SUBSTITUTION = /^(?:\$\(|`)$/;
+// a bare ~ that starts a word and ends it or a path's first part is $HOME
+const TILDE = /^~(?=\/|$)/;
 
 /** The shell word that starts at `index` in `text`, or "" when none does. */
 export function wordAt(text, index) {
@@ -57,12 +59,14 @@ function expandText(text, lookup) {
 }
 
 /**
- * The value the shell gives `word`, with its variables read through `lookup` (undefined: unknown), or
+ * The value the shell gives `word`, with a leading `~` and its variables read through `lookup` (undefined: unknown), or
  * `{ unknown }` naming the first part the hook cannot expand.
  */
 export function expandWord(word, lookup) {
-  let value = "";
-  for (const [, single, double, escaped, bare] of word.matchAll(PIECE)) {
+  const home = TILDE.test(word) ? lookup("HOME") : "";
+  if (home === undefined) return { unknown: "~" };
+  let value = home;
+  for (const [, single, double, escaped, bare] of word.replace(TILDE, "").matchAll(PIECE)) {
     const text = single ?? escaped ?? expandText(double ?? bare, lookup);
     if (typeof text !== "string") return text;
     value += text;

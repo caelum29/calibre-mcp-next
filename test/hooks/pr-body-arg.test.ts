@@ -183,9 +183,18 @@ describe("prBodyArgument: edges (#279 mutants)", () => {
 
 describe("prBodyArgument: shell words (#279 mutants)", () => {
   it.each([
-    ['gh pr create --body-file "$NOPE/pr.md"', '"$NOPE/pr.md" uses $NOPE, which the hook cannot expand'],
-    ['gh pr create --body-file "$(mktemp)"', '"$(mktemp)" uses a command substitution, which the hook cannot expand'],
-    ["gh pr create --body-file /tmp/$$/pr.md", "/tmp/$$/pr.md uses $$, which the hook cannot expand"],
+    [
+      'gh pr create --body-file "$NOPE/pr.md"',
+      '"$NOPE/pr.md" uses $NOPE, which the hook cannot expand: name the body file by its literal path',
+    ],
+    [
+      'gh pr create --body-file "$(mktemp)"',
+      '"$(mktemp)" uses a command substitution, which the hook cannot expand: name the body file by its literal path',
+    ],
+    [
+      "gh pr create --body-file /tmp/$$/pr.md",
+      "/tmp/$$/pr.md uses $$, which the hook cannot expand: name the body file by its literal path",
+    ],
   ])("names what it cannot expand in %j", (command, reason) => {
     expect(parse(command)).toEqual({ unchecked: reason });
   });
@@ -207,5 +216,34 @@ describe("prBodyArgument: shell words (#279 mutants)", () => {
     ["a line continuation", 'gh pr create --body "a\\\nb"', "ab"],
   ])("undoes %s inside a double-quoted body", (_label, command, text) => {
     expect(parse(command)).toEqual({ text });
+  });
+});
+
+describe("prBodyArgument: review findings (#279 review)", () => {
+  it.each([
+    ["gh pr create --body-file ~/pr.md", "/home/artem/pr.md"],
+    ["HOME=/tmp/x; gh pr create -F ~/pr.md", "/tmp/x/pr.md"],
+    ["F=~/pr.md; gh pr create -F $F", "/home/artem/pr.md"],
+  ])("expands a leading ~ to $HOME: %j", (command, file) => {
+    expect(parse(command)).toEqual({ file });
+  });
+
+  it.each([
+    ["a quoted ~", "gh pr create --body-file '~/pr.md'", "~/pr.md"],
+    ["a ~ inside a path", "gh pr create --body-file a~/pr.md", "a~/pr.md"],
+  ])("keeps %s as written", (_label, command, file) => {
+    expect(parse(command)).toEqual({ file });
+  });
+
+  it("leaves ~ unchecked when HOME is set nowhere", () => {
+    expect(prBodyArgument("gh pr create --body-file ~/pr.md", { cwd: "/repo", env: {} })).toEqual(
+      unchecked("~/pr.md uses ~, which the hook cannot expand"),
+    );
+  });
+
+  it("leaves a body file unchecked when git mv writes it first", () => {
+    expect(parse("git mv draft.md /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md")).toEqual(
+      unchecked("writes", "before gh runs"),
+    );
   });
 });

@@ -4,11 +4,11 @@
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { blankQuoted, expandWord, variablesAfter, wordAt, wordsAt } from "./shell-words.mjs";
 
-// the gh command starts the command or follows ; & | ( or a newline
-const GH_PR = /(?:^|[;&|(\n])\s*gh\s+pr\s+(?:create|edit)\b/;
+// a command starts the command line or follows ; & | ( or a newline
+const COMMAND_START = String.raw`(?:^|[;&|(\n])\s*`;
+const GH_PR = new RegExp(String.raw`${COMMAND_START}gh\s+pr\s+(?:create|edit)\b`);
 // the gh command ends at the next separator outside quotes
 const SEPARATOR = /[;&|\n]/;
-const COMMAND_START = String.raw`(?:^|[;&|(\n])\s*`;
 const CHANGES_DIRECTORY = new RegExp(String.raw`${COMMAND_START}(?:cd|pushd)\b`);
 const BODY_FLAG = /\s(--body-file|--body|-F|-b)(?=[\s=]|$)/;
 const FILE_FLAGS = new Set(["--body-file", "-F"]);
@@ -17,7 +17,7 @@ const HEREDOC = /"\$\(cat\s+<<\s*(['"]?)(\w+)\1[ \t]*\n([\s\S]*?)\n\2[ \t]*\n\s*
 // > >> >| &> and n> write their target; >& duplicates a descriptor
 const REDIRECT = /(?<![<>])\d*>>?\|?(?!&)/g;
 const TEE = new RegExp(String.raw`${COMMAND_START}tee(?=[^\S\n])`, "g");
-const COPY = new RegExp(String.raw`${COMMAND_START}(?:cp|mv)(?=[^\S\n])`, "g");
+const COPY = new RegExp(String.raw`${COMMAND_START}(?:cp|(?:git\s+)?mv)(?=[^\S\n])`, "g");
 const NO_VARIABLES = () => undefined;
 
 /** The first `gh pr create` or `gh pr edit` in `command`, cut at its end, with what runs before it. */
@@ -44,7 +44,7 @@ const operands = (words) => words.filter((word) => !word.startsWith("-"));
 /** A written word with its value, undefined when the hook cannot expand it. */
 const target = (word, expand) => ({ word, value: expand(word) });
 
-/** The paths a `cp`/`mv` may write: its destination, and each source's file name inside it. */
+/** The paths a `cp`, `mv` or `git mv` may write: its destination, and each source's file name inside it. */
 function copyTargets(words, expand) {
   if (words.length < 2) return [];
   const destination = target(words.at(-1), expand);
@@ -88,7 +88,10 @@ function bodyFile(call, at, context) {
   if (word === "") return { unchecked: "the body file flag has no file" };
   const lookup = variablesAfter(call.before, context.env);
   const expanded = expandWord(word, lookup);
-  if (!("value" in expanded)) return { unchecked: `${word} uses ${expanded.unknown}, which the hook cannot expand` };
+  if (!("value" in expanded)) {
+    const reason = `${word} uses ${expanded.unknown}, which the hook cannot expand`;
+    return { unchecked: `${reason}: name the body file by its literal path` };
+  }
   const path = expanded.value;
   if (!isAbsolute(path) && CHANGES_DIRECTORY.test(blankQuoted(call.before))) {
     return { unchecked: `the command changes directory before gh reads ${path}` };
