@@ -181,3 +181,60 @@ describe("status use-case, Server log", () => {
     });
   });
 });
+
+// #223: Write access, from a probe that changes nothing, beside the Write gate
+const statusOf = (server: FakeContentServer, writeEnabled: boolean) =>
+  getStatus(
+    { server, settings: settings({ writeEnabled }), runtime: fakeRuntime, log: new FakeServerLog() },
+    { era: "modern", clientCapabilities: "unknown" },
+  );
+
+describe("status use-case, Write access", () => {
+  const REFUSAL = "Anonymous users are not allowed to make changes";
+  const refusing = () =>
+    new FakeContentServer({
+      info: { libraries: [comics, main], defaultLibraryId: main.id },
+      writeAccess: { access: "refused", reason: REFUSAL },
+    });
+
+  it("probes the Default Library once and reports what Calibre allows", async () => {
+    const server = new FakeContentServer({ info: { libraries: [comics, main], defaultLibraryId: main.id } });
+    const report = await statusOf(server, true);
+    expect(report.writeAccess).toEqual({ access: "allowed" });
+    expect(server.writeAccessProbes).toEqual(["Main_Books"]);
+  });
+
+  it("sends no probe when the Content Server is unreachable, and reports Write access unknown", async () => {
+    const server = new FakeContentServer();
+    server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    const report = await statusOf(server, true);
+    expect(report.writeAccess).toEqual({ access: "unknown", reason: "the Content Server is unreachable" });
+    expect(server.writeAccessProbes).toEqual([]);
+  });
+
+  it("warns once, with the gate on and Calibre refusing, naming the setting, the error code and where to grant it", async () => {
+    const report = await statusOf(refusing(), true);
+    expect(report.writeAccess).toEqual({ access: "refused", reason: REFUSAL });
+    expect(report.warnings).toEqual([
+      expect.stringMatching(
+        /CALIBRE_MCP_ENABLE_WRITE.*write_access_denied.*Allow un-authenticated local connections to make changes.*Preferences > Sharing over the net > User accounts/,
+      ),
+    ]);
+  });
+
+  it("probes with the gate off too, and reports the refusal without a warning", async () => {
+    const server = refusing();
+    const report = await statusOf(server, false);
+    expect([report.writeAccess, report.warnings, server.writeAccessProbes]).toEqual([
+      { access: "refused", reason: REFUSAL },
+      [],
+      ["Main_Books"],
+    ]);
+  });
+
+  it("adds no warning when it cannot tell, with the gate on", async () => {
+    const server = new FakeContentServer({ writeAccess: { access: "unknown", reason: "HTTP 500" } });
+    const report = await statusOf(server, true);
+    expect([report.writeAccess, report.warnings]).toEqual([{ access: "unknown", reason: "HTTP 500" }, []]);
+  });
+});

@@ -84,6 +84,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
       calibreVersion: "unknown",
       libraries: "unknown",
       login: "unknown",
+      writeAccess: { access: "unknown", reason: "not implemented" },
       warnings: [],
       serverLog: ports.log.snapshot(),
     };
@@ -95,6 +96,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     calibreVersion: value.calibreVersion === "unknown" ? "unknown" : value.calibreVersion.text,
     libraries: await describeLibraries(server, value),
     login: value.authScheme,
+    writeAccess: { access: "unknown", reason: "not implemented" },
     warnings: [...basicOverPlainHttp(settings.serverUrl, value), ...templatesRunInCalibre(value)],
     // After asking Calibre, so the retries of this very check are counted too.
     serverLog: ports.log.snapshot(),

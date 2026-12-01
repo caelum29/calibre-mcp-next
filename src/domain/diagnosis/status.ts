@@ -1,6 +1,7 @@
 // The status report of the `calibre_status` tool and its plain-text rendering. Pure: the use-case
 // in app/status.ts gathers the facts. Clients may drop structuredContent, so formatStatus carries
 // every fact in the report (ADR-0010).
+import type { WriteAccess } from "../content-server/write-access.js";
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { AuthScheme } from "../library/library.js";
 import type { ConfirmationPath } from "./client-capabilities.js";
@@ -29,6 +30,8 @@ export type StatusReport = {
   /** The login scheme that worked; `unknown` when the Content Server could not be asked. */
   login: AuthScheme | "unknown";
   writeGate: "on" | "off";
+  /** Whether Calibre accepts writes from this login, whatever the Write gate says (#223). */
+  writeAccess: WriteAccess;
   /** The capability names the connection's client declared; `unknown` on a legacy connection (ADR-0003 point 4). */
   clientCapabilities: string[] | "unknown";
   /** How a destructive write gets its Confirmation on this connection. */
