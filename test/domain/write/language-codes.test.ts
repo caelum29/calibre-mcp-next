@@ -28,6 +28,12 @@ describe("languageCode: entries Calibre reads", () => {
   });
 });
 
+describe("languageCode: a 2-letter entry that is no ISO 639-1 code", () => {
+  it("is read as a name: Au is the language avt", () => {
+    expect(languageCode("Au")).toEqual({ ok: true, value: "avt" });
+  });
+});
+
 describe("languageCode: entries Calibre would drop", () => {
   it.each(["Engish", "", "  ", "xx", "qqq", "-US"])("%j has no code", (entry) => {
     expect(languageCode(entry)).toEqual({ ok: false, error: { entry, why: "no_code" } });
