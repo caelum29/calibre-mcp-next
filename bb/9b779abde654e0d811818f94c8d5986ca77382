@@ -1,0 +1,23 @@
+src/domain/book/book-details.ts
+  s_191dd24d286b46::t_4aa275d3739bc0 44-52
+  s_191dd24d286b46::t_ca6f1c956880cb 53-55
+src/app/book-card.ts
+  s_191dd24d286b46::t_4aa275d3739bc0 1-4,6-8,29,35-57,61
+  s_191dd24d286b46::t_bd76e6250a85df 64-65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bb9b779abde654e0d811818f94c8d5986ca77382",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
