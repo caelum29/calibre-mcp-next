@@ -2,7 +2,7 @@ import { PassThrough } from "node:stream";
 import { Client, type ClientCapabilities } from "@modelcontextprotocol/client";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Provider } from "@nestjs/common";
-import { McpStdioServer } from "@nestjs/mcp";
+import { McpStdioServer, type McpExtension } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
 import { createJsonlLog, type JsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { AppModule, tappedStdio } from "../src/app.module.js";
@@ -14,6 +14,7 @@ import {
 } from "../src/app/ports/content-server.js";
 import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
 import { CLOCK, RUNTIME_INFO, SETTINGS, SIGNER, type RuntimeInfo, type Settings } from "../src/app/ports/runtime.js";
+import { MCP_EXTENSIONS } from "../src/tools/extensions/registry.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
 import { FakeSigner } from "./fakes/fake-signer.js";
 
@@ -55,6 +56,8 @@ export interface PortOverrides {
   tap?: boolean;
   /** What the test client declares (`elicitation` for the human's Confirmation, ADR-0003); none unless given. */
   clientCapabilities?: ClientCapabilities;
+  /** The MCP extensions every server instance is set up with (ADR-0038); the production list unless given. */
+  extensions?: McpExtension[];
 }
 
 /** The wall clock every connection's use-cases read: a Confirmation expires against it. */
@@ -117,10 +120,12 @@ export async function connectStdio(
     .useValue(new FakeSigner())
     .overrideProvider(CLOCK)
     .useValue({ now: () => CLOCK_NOW });
+  const withExtensions =
+    ports.extensions === undefined ? defaults : defaults.overrideProvider(MCP_EXTENSIONS).useValue(ports.extensions);
   // After the defaults, so a test's own value wins: the read-only check swaps the write ports.
   const builder = (ports.providerOverrides ?? []).reduce(
     (b, { token, value }) => b.overrideProvider(token).useValue(value),
-    defaults,
+    withExtensions,
   );
   const moduleRef = await builder.setLogger(log).compile();
   await moduleRef.init();
@@ -132,15 +137,22 @@ export async function connectStdio(
     { name: "test", version: "0" },
     { versionNegotiation: { mode }, ...(ports.clientCapabilities && { capabilities: ports.clientCapabilities }) },
   );
-  await client.connect(new StdioServerTransport(toClient, toServer));
+  const close = async (): Promise<void> => {
+    await client.close();
+    toServer.end();
+    await served;
+    await moduleRef.close();
+  };
+  try {
+    await client.connect(new StdioServerTransport(toClient, toServer));
+  } catch (error) {
+    // a connection the server refused (an extension's setup threw) still releases the module
+    await close();
+    throw error;
+  }
   return {
     client,
     writeRaw: (text) => void toServer.write(text),
-    close: async () => {
-      await client.close();
-      toServer.end();
-      await served;
-      await moduleRef.close();
-    },
+    close,
   };
 }
