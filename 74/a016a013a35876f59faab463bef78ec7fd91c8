@@ -1,0 +1,64 @@
+src/tools/widgets/views/card/card.html
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-74
+.oxfmtrc.json
+  s_191dd24d286b46::t_860e18e077488b 4
+  s_191dd24d286b46::t_1743c54106ce81 5-10
+src/tools/widgets/views/board/core.js
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-406
+src/tools/widgets/views/board/shelf.js
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-108
+oxlint.config.ts
+  s_191dd24d286b46::t_a1bcdc13736a06 9-14
+  s_191dd24d286b46::t_860e18e077488b 15-17
+src/tools/widgets/views/board/boot.js
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-25
+src/tools/widgets/views/board/board.html
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-58
+src/tools/widgets/views/board/views.html
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-57
+src/tools/widgets/views/card/card.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-168
+src/tools/widgets/views/board/arrows.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-12
+src/tools/widgets/views/card/card.js
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-455
+src/tools/widgets/generated.ts
+  s_191dd24d286b46::t_860e18e077488b 1-7
+src/tools/widgets/views/board/cover.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-59
+src/tools/widgets/views/board/coverflow.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-38
+package.json
+  s_191dd24d286b46::t_860e18e077488b 25-26,42
+src/tools/widgets/views/board/states.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-54
+src/tools/widgets/views/board/coverflow.js
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-108
+src/tools/widgets/views/shared/tokens.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-52
+src/tools/widgets/views/board/shelf.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-46
+src/tools/widgets/views/shared/rpc.js
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-28
+scripts/gen-widgets.mjs
+  s_191dd24d286b46::t_860e18e077488b 1-59
+  s_191dd24d286b46::t_f6bc134d45897c 60-61
+src/tools/widgets/views/board/shell.css
+  s_191dd24d286b46::t_4d7a2cf358b93c 1-63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "74a016a013a35876f59faab463bef78ec7fd91c8",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
