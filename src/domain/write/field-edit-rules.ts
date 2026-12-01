@@ -4,7 +4,7 @@
 import { err, ok, type Result } from "../kernel/result.js";
 import type { FieldEdits } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
-import { pubdateToWrite } from "./pubdate.js";
+import { isFullDate, normalisePubdate } from "./pubdate.js";
 
 /** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
 export type FieldRefusal =
@@ -44,6 +44,19 @@ export function commaInTags(tags: readonly string[]): FieldRefusal | undefined {
 // Calibre stores a rating as int(stars * 2), so 3.3 would land as 3 stars unasked.
 const onHalfStep = (stars: number): boolean => stars >= 0 && stars <= 5 && Number.isInteger(stars * 2);
 
+/**
+ * The pubdate to write for a call's value, or undefined when it is none of the forms taken: "" (clears),
+ * a year, a year-month, a real day or an ISO date-time on one. Calibre reads any other string by a
+ * locale's rule (05/06/2020 is May or June) or fills it from today ("May 2020" is the 15th).
+ */
+function pubdateToWrite(value: string): string | undefined {
+  const v = value.trim();
+  if (v === "" || isFullDate(v)) return v;
+  const pinned = normalisePubdate(v);
+  // a year or a real year-month is pinned; anything else comes back as typed
+  return pinned === v ? undefined : pinned;
+}
+
 /** The Field edits in the form Calibre stores them, or why the call is refused, Fields in Calibre's order. */
 export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, FieldRefusal> {
   // set-fields stores "Smith & Jones" as one author "Smith ; Jones", never as two authors.
@@ -63,7 +76,8 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   return ok({ ...edits, ...(tags && { tags }), ...(written !== undefined && { pubdate: written }) });
 }
 
-const quoted = (values: readonly string[]): string => values.map((value) => `"${value}"`).join(", ");
+/** Values in double quotes, comma-separated, as the refusal texts name them. */
+export const quoted = (values: readonly string[]): string => values.map((value) => `"${value}"`).join(", ");
 
 /** An author entry split on its ampersands, as the entries to pass instead. */
 const splitAuthor = (author: string): string[] =>

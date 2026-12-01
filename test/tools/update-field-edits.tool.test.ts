@@ -169,3 +169,21 @@ describe("calibre_update_books with Field edits", () => {
     expect(applied.structuredContent).toMatchObject({ outcome: "updated", applied: [1, 2] });
   });
 });
+
+describe("Field edit rules, review follow-ups (#278)", () => {
+  it("calibre_update_books refuses a malformed pubdate before choosing a Library, while two are served and none is named", async () => {
+    const client = await connect(shelf([LIB, OTHER]));
+    const result = await client.callTool({
+      name: "calibre_update_books",
+      arguments: { book_ids: [1], pubdate: "garbage" },
+    });
+    expect(textOf(result)).toContain('[invalid_input] pubdate "garbage"');
+  });
+
+  it("calibre_update_book clears the tags for a list of empty entries, as for []", async () => {
+    const server = shelf();
+    const client = await connect(server);
+    await updateBook(client, { tags: ["", "  "] });
+    expect(server.writes.map((w) => w.changes)).toEqual([{ tags: [] }]);
+  });
+});

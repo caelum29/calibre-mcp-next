@@ -9,7 +9,9 @@ import type { FieldEdits, InvalidInput } from "./book-update.js";
 import {
   commaInTags,
   describeFieldRefusal,
+  isFieldRefusal,
   normaliseFieldEdits,
+  quoted,
   tidyTags,
   type FieldRefusal,
 } from "./field-edit-rules.js";
@@ -213,10 +215,10 @@ export function planBulkUpdate(call: BulkUpdateCall): Result<BulkUpdatePlan, Bul
   return ok({ ...selection.value, change: change.value });
 }
 
-const quoted = (tags: readonly string[]): string => tags.map((tag) => `"${tag}"`).join(", ");
-
 /** What the model reads for a refused call: the cause and the next call. */
 export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
+  // A Field refusal reads the same in calibre_update_book (#278).
+  if (isFieldRefusal(error)) return describeFieldRefusal(error);
   switch (error.reason) {
     case "selection_both":
       return "The call names Books both by book_ids and by query. Name them one way: pass book_ids, or query alone.";
@@ -228,11 +230,6 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
       return `The query finds ${error.count} Books, over the ${error.max} one call may change. Narrow the query, or split it into calls of up to ${MAX_BOOK_IDS} book_ids from calibre_find_books pages.`;
     case "no_change":
       return "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags, the tags to rename in rename_tags, or a Field to set, such as publisher or series.";
-    case "comma_in_tag":
-    case "ampersand_in_author":
-    case "malformed_pubdate":
-    case "rating_off_half_step":
-      return describeFieldRefusal(error);
     case "empty_tag_in_rename":
       return "A rename in rename_tags has an empty from or to. Give each rename the tag to rename as its from and the new name as its to; to drop a tag, pass it in remove_tags.";
     case "tag_in_two_operations":
