@@ -35,6 +35,17 @@ describe("classifyWriteProbe", () => {
   });
 });
 
+// #223 mutation survivor: only a 404 says the version was read, so only a 404 with the text is allowed
+describe("classifyWriteProbe, the version text on another status", () => {
+  it("should_not_read_the_version_text_as_allowed_unless_the_status_is_404", () => {
+    const body = "The module set_metadata is not available in version: 999.";
+    expect([classifyWriteProbe(200, body), classifyWriteProbe(500, body)]).toEqual([
+      { access: "unknown", reason: "HTTP 200" },
+      { access: "unknown", reason: "HTTP 500" },
+    ]);
+  });
+});
+
 describe("probeFailed", () => {
   const url = "http://localhost:8080";
 
