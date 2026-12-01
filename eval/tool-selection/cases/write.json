@@ -1,0 +1,112 @@
+[
+  {
+    "id": "uk-update-book",
+    "request": "Виправ метадані книги 9: видавець Heinemann, рік 1895",
+    "tags": {
+      "intent": "update",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 9,
+            "publisher": {
+              "$contains": ["Heinemann"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-update-books-ids",
+    "request": "Tag books 3 and 10 with detective",
+    "tags": {
+      "intent": "update-many",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_books",
+          "arguments": {
+            "book_ids": [3, 10]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-update-books-query",
+    "request": "Добавь тег scanned всем PDF-книгам",
+    "tags": {
+      "intent": "update-many",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_books",
+          "arguments": {
+            "query": {
+              "$contains": ["pdf"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-remove-book",
+    "request": "Удали книгу 4 из моей библиотеки",
+    "tags": {
+      "intent": "remove",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_remove_books",
+          "arguments": {
+            "book_ids": [4]
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-add-file",
+    "request": "Додай у Calibre файл time-machine.epub з моєї папки Завантаження",
+    "tags": {
+      "intent": "add",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_add_books",
+          "arguments": {
+            "paths": {
+              "$contains": ["time-machine.epub"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  }
+]

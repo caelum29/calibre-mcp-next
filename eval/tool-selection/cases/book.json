@@ -1,0 +1,50 @@
+[
+  {
+    "id": "uk-book-isbn",
+    "request": "Який ISBN у книги 8?",
+    "tags": {
+      "intent": "details",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 8
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-book-formats",
+    "request": "What formats do I have for Pride and Prejudice?",
+    "tags": {
+      "intent": "details",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Pride and Prejudice"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 8
+          }
+        }
+      ]
+    }
+  }
+]

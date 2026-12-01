@@ -1,0 +1,145 @@
+[
+  {
+    "id": "uk-fulltext-concept",
+    "request": "У якій з моїх книг пояснюють хвостову рекурсію (tail recursion)?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["recursion", "рекурс"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-fulltext-phrase",
+    "request": "Which of my books mention Baker Street?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["Baker Street"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-fulltext-phrase",
+    "request": "Найди книги, в тексте которых встречается фраза free software",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["free software"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-in-book-title",
+    "request": "Where does Free as in Freedom talk about the GPL?",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Free as in Freedom"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 15,
+            "query": {
+              "$contains": ["GPL", "General Public License"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-in-book-id",
+    "request": "Знайди в книзі 14 місця, де йдеться про streams",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 14,
+            "query": {
+              "$contains": ["stream"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-in-book-word",
+    "request": "Найди в книге 12 все упоминания pigeonhole",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 12,
+            "query": {
+              "$contains": ["pigeonhole"]
+            }
+          }
+        }
+      ]
+    }
+  }
+]

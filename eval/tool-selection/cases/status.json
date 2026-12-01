@@ -1,0 +1,66 @@
+[
+  {
+    "id": "uk-status-started",
+    "request": "Я запустив Calibre, перевір, чи ти його бачиш",
+    "tags": {
+      "intent": "status",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-status-fts",
+    "request": "Is full-text search enabled in my library?",
+    "tags": {
+      "intent": "status",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-libraries",
+    "request": "Какие библиотеки у меня есть и сколько в них книг?",
+    "tags": {
+      "intent": "libraries",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_libraries"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-no-tool",
+    "request": "What is the difference between the EPUB and PDF formats in general?",
+    "tags": {
+      "intent": "none",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": []
+    }
+  }
+]

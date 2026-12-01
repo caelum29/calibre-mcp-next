@@ -1,0 +1,139 @@
+[
+  {
+    "id": "en-read-chapter",
+    "request": "Read chapter 3 of book 12",
+    "tags": {
+      "intent": "read",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 12
+          }
+        },
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 12
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-read-chapter",
+    "request": "Почнімо з 8-ї глави книги 14",
+    "tags": {
+      "intent": "read",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 14
+          }
+        },
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-outline-title",
+    "request": "Какие главы есть в книге Discrete Mathematics: An Open Introduction?",
+    "tags": {
+      "intent": "outline",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Discrete Mathematics"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 12
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-outline-overview",
+    "request": "Що цікавого в книзі Introduction to Modern Statistics? Глянь зміст",
+    "tags": {
+      "intent": "outline",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Modern Statistics"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-read-opening",
+    "request": "Read me the opening of A Christmas Carol",
+    "tags": {
+      "intent": "read",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Christmas Carol"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 7
+          }
+        }
+      ],
+      "budget": 4
+    }
+  }
+]
