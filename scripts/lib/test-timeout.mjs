@@ -20,3 +20,13 @@ export function testTimeouts(value) {
   }
   return { testTimeout: ms, hookTimeout: ms };
 }
+
+/** The e2e stdio tests' timeout for the variable's value: its test timeout, never below 30 s (#281). */
+export function e2eTestTimeout(value) {
+  throw new Error(`not implemented: e2eTestTimeout(${value})`);
+}
+
+/** On a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
+export function testLoadAware(context) {
+  throw new Error(`not implemented: testLoadAware(${JSON.stringify(context)})`);
+}
