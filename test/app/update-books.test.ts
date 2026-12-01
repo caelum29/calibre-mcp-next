@@ -3,6 +3,7 @@
 // an accepted Confirmation writes each changed Book once, in id order, and stops at the first
 // failure, so a Committed write before it is reported applied (old #213). Ticket examples 1 to 4.
 import { describe, expect, it } from "vitest";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { removeBooks } from "../../src/app/remove-books.js";
 import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books.js";
@@ -51,6 +52,7 @@ function portsOver(server: FakeContentServer) {
     server,
     writes: server,
     libraries: createLibraryResolver({ server }),
+    items: createCategoryItems({ server }),
     signer: new FakeSigner(),
     clock: { now: () => NOW },
     settings: { serverUrl: url },

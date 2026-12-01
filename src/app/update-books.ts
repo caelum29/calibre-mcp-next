@@ -63,6 +63,7 @@ import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
 import { caseRenameReach, changesCase, tagsToSpell } from "../domain/write/tag-rename.js";
 import { sameItemName, type FieldChanges } from "../domain/write/field-values.js";
+import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
@@ -72,6 +73,8 @@ export interface UpdateBooksPorts {
   server: ContentServer;
   writes: Pick<ContentServerWrites, "setFields">;
   libraries: LibraryResolver;
+  /** The Library spelling of a Category item no Book of the Selection carries (ADR-0039). */
+  items: CategoryItems;
   signer: Signer;
   clock: Clock;
   /** The Content Server URL, for the web UI links (ADR-0003 point 5). */

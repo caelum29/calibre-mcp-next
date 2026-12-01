@@ -2,6 +2,7 @@
 // Confirmation, the write order, and the one read after a write with no answer (ADR-0027), which
 // compares tags as Calibre stores them and never takes a vanished Book for an applied one.
 import { describe, expect, it } from "vitest";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books.js";
 import type { Book } from "../../src/domain/book/book.js";
@@ -34,6 +35,7 @@ const run = (server: FakeContentServer, request: UpdateBooksRequest) =>
       server,
       writes: server,
       libraries: createLibraryResolver({ server }),
+      items: createCategoryItems({ server }),
       signer: new FakeSigner(),
       clock: { now: () => NOW },
       settings: { serverUrl: url },

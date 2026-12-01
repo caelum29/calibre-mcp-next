@@ -4,6 +4,7 @@
 // a Book that starts to match, leaves or changes before the Confirmation means nothing is written
 // (ADR-0035). Ticket examples 1 to 3.
 import { describe, expect, it } from "vitest";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books.js";
 import type { Book } from "../../src/domain/book/book.js";
@@ -42,6 +43,7 @@ function portsOver(server: FakeContentServer, now = NOW) {
     server,
     writes: server,
     libraries: createLibraryResolver({ server }),
+    items: createCategoryItems({ server }),
     signer: new FakeSigner(),
     clock: { now: () => now },
     settings: { serverUrl: url },

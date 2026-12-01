@@ -42,6 +42,16 @@ export interface CaseRename {
   outsideCount: number;
 }
 
+/** A Category value the change writes in the Library's spelling instead of the case asked for (ADR-0039). */
+export interface LibrarySpelling {
+  /** The Field by its Calibre name (`series`, `#shelf`). */
+  field: string;
+  /** The value as the call gave it. */
+  asked: string;
+  /** The value as the Library already spells it, which the change writes. */
+  written: string;
+}
+
 /** What every Preview holds: the Books it lists and the Confirmation that applies the change. */
 interface PreviewBase {
   outcome: "preview";
@@ -54,6 +64,8 @@ interface PreviewBase {
   expiresAt: string;
   /** The renames that change only the case of a tag; absent when there are none. */
   caseRenames?: CaseRename[];
+  /** The values written in the Library's spelling, not the case asked for; absent when there are none. */
+  librarySpellings?: LibrarySpelling[];
   /** The call replaces each Book's whole tag list (`tags`), dropping every tag not in it (#246). */
   replacesTags?: true;
 }
