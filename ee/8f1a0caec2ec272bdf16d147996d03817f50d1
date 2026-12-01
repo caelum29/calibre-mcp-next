@@ -1,0 +1,79 @@
+src/tools/get-book.tool.ts
+  s_191dd24d286b46::t_3ddbe51e45970c 8,12,16,52,56,76,84-87,102,113-115
+src/tools/widgets/cover-board-view.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 1-52
+README.md
+  s_191dd24d286b46::t_4374745e5fcd9e 23-24
+test/tools/find-books.tool.test.ts
+  s_191dd24d286b46::t_24ae2f9f423d54 83,134
+src/tools/cover-board.tool.ts
+  s_191dd24d286b46::t_f9d2f014b122d5 1-36,39-49,52-70,78,83-85
+  s_191dd24d286b46::t_0f206e6d453d5f 50-51
+  s_191dd24d286b46::t_6d48139eb7ce35 37-38,71-77,79-82
+test/catalog/catalog-lint.ts
+  s_191dd24d286b46::t_4374745e5fcd9e 27-31
+  s_191dd24d286b46::t_7c4e19dadc657b 308-311,313
+src/domain/kernel/error-codes.ts
+  s_191dd24d286b46::t_f05abc60cb49ea 31-32
+src/tools/kit/widgets.ts
+  s_191dd24d286b46::t_626bfe4d25051c 1-31
+src/domain/widget/widget-text.ts
+  s_191dd24d286b46::t_6d48139eb7ce35 34-37
+  s_191dd24d286b46::t_f05abc60cb49ea 1-33,38-50
+src/tools/widget-views.tool.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 1-34
+src/tools/extensions/registry.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 4,9-10
+src/tools/book-card.tool.ts
+  s_191dd24d286b46::t_0f206e6d453d5f 50-51
+  s_191dd24d286b46::t_872da70967d10f 82
+  s_191dd24d286b46::t_f9d2f014b122d5 1-49,52-81,83-88
+src/tools/kit/types.ts
+  s_191dd24d286b46::t_df72f669d194eb 11-17,20-24
+src/app/book-card.ts
+  s_191dd24d286b46::t_7c4e19dadc657b 9-14,17-19,21,42-46
+  s_191dd24d286b46::t_0f206e6d453d5f 4,8,57-64,67
+src/tools/widgets/bridge.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 1-129
+test/tools/get-book.tool.test.ts
+  s_191dd24d286b46::t_fba4cd6ee0220b 3,65
+src/tools/find-books.tool.ts
+  s_191dd24d286b46::t_3ddbe51e45970c 8,11,15,50,55-56,66,83-86,104,117-120,126
+  s_191dd24d286b46::t_0f206e6d453d5f 121-124
+src/tools/extensions/mcp-apps.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 1-16
+src/read.module.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 4,6,15,20,55-68
+test/app-module.test.ts
+  s_191dd24d286b46::t_4374745e5fcd9e 50-51
+test/tools/extensions/mcp-extensions.test.ts
+  s_191dd24d286b46::t_4374745e5fcd9e 80,82
+src/tools/widgets/book-card-view.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 1-63
+test/catalog/scenarios.ts
+  s_191dd24d286b46::t_be0e2737d7291a 27,751-754,758-760,768-781
+  s_191dd24d286b46::t_6d48139eb7ce35 755-757,761-767
+src/tools/pipeline/registry.ts
+  s_191dd24d286b46::t_8a292b1ee14c1b 5-6,16,30-33
+src/tools/kit/result.ts
+  s_191dd24d286b46::t_df72f669d194eb 7,23-29
+  s_191dd24d286b46::t_f8a20ab6baae84 30-31
+src/domain/diagnosis/tool-call.ts
+  s_191dd24d286b46::t_f05abc60cb49ea 136-137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ee8f1a0caec2ec272bdf16d147996d03817f50d1",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
