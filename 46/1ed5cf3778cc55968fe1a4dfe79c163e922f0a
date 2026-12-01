@@ -1,0 +1,37 @@
+test/fakes/fake-content-server.test.ts
+  s_21865b4b6f8a74::t_a9bdc3112e0194 193-206
+  s_21865b4b6f8a74::t_9e20e7c19b9faf 4,106,109,135
+test/adapters/content-server/content-server.test.ts
+  s_21865b4b6f8a74::t_a9bdc3112e0194 666-701
+test/adapters/content-server/content-server.contract.test.ts
+  s_21865b4b6f8a74::t_9e20e7c19b9faf 8-10,12,15
+src/adapters/content-server/content-server.ts
+  s_21865b4b6f8a74::t_024f343eef5dc3 182-184
+test/catalog/secrets.test.ts
+  s_21865b4b6f8a74::t_d9cf1b29ce3f37 50
+test/contracts/content-server.contract.ts
+  s_21865b4b6f8a74::t_9e20e7c19b9faf 3-4,7-10,18-21,23-34
+src/app/ports/content-server.ts
+  s_21865b4b6f8a74::t_024f343eef5dc3 8,72-77
+test/fakes/fake-content-server.ts
+  s_21865b4b6f8a74::t_024f343eef5dc3 11,59-60,138-140,154,334-335
+  s_21865b4b6f8a74::t_c40fdc939e402e 336-337
+test/app/cover-board.test.ts
+  s_21865b4b6f8a74::t_ee9aa95a756dec 127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "461ed5cf3778cc55968fe1a4dfe79c163e922f0a",
+  "prompts": {},
+  "sessions": {
+    "s_21865b4b6f8a74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad9d0d80-8f1b-4f0b-88ae-93aa8253eb4d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
