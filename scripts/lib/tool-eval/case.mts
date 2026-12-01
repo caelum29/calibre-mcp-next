@@ -2,6 +2,8 @@
 // realistic request in Ukrainian, English or Russian with the tool or chain it should lead to, tagged
 // so scores split by intent, difficulty, language and source. The case lint keeps the files honest
 // against the live tools/list: a renamed tool or parameter cannot silently leave stale cases.
+import { createHash } from "node:crypto";
+import { readCase, type CaseShape } from "./case-shape.mjs";
 
 /** A JSON value, as a case file or a tool call's arguments carry it. */
 export type JsonValue = string | number | boolean | null | JsonValue[] | JsonObject;
@@ -76,12 +78,130 @@ export interface LintFinding {
   message: string;
 }
 
+/** The holdout lives under a `holdout/` folder; every other case file is dev. */
+const splitOf = (path: string): Split => (path.split("/").includes("holdout") ? "holdout" : "dev");
+
+/** Any parsed JSON as a `JsonValue`, checked, so no `any` leaks out of `JSON.parse`. */
+export function asJson(value: unknown): JsonValue {
+  if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean") {
+    return value;
+  }
+  if (Array.isArray(value)) return value.map(asJson);
+  if (typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, asJson(v)]));
+  throw new Error(`not JSON: ${typeof value}`);
+}
+
+/** The cases of one file as read, or why the file itself is unreadable. */
+function readFile(file: CaseFile): { cases: CaseShape[] } | { problem: string } {
+  let parsed: JsonValue;
+  try {
+    parsed = asJson(JSON.parse(file.text));
+  } catch {
+    return { problem: "not a JSON list of cases" };
+  }
+  if (!Array.isArray(parsed)) return { problem: "not a JSON list of cases" };
+  const where = { file: file.path, split: splitOf(file.path) };
+  return { cases: parsed.map((value) => readCase(value, where)) };
+}
+
 /** The cases of every file, each tagged with its file and split; the holdout lives under `holdout/`. */
 export function parseCases(files: readonly CaseFile[]): EvalCase[] {
-  throw new Error(`not implemented: parseCases over ${files.length} files`);
+  return files.flatMap((file) => {
+    const read = readFile(file);
+    if ("problem" in read) throw new Error(`${file.path}: ${read.problem}; run the case lint first`);
+    return read.cases.map((shape) => {
+      if (!shape.ok) throw new Error(`${file.path}: ${shape.problems.join("; ")}; run the case lint first`);
+      return shape.value;
+    });
+  });
+}
+
+/** Names the frozen case set: the first 12 hex digits of a hash over every file, in path order. */
+export function datasetVersion(files: readonly CaseFile[]): string {
+  const hash = createHash("sha256");
+  const sorted = [...files].sort((a, b) => a.path.localeCompare(b.path));
+  for (const file of sorted) hash.update(`${file.path}\n${file.text}\n`);
+  return hash.digest("hex").slice(0, 12);
 }
 
 /** Every problem in the case files against the tools the server lists; empty when all is well. */
 export function lintCases(files: readonly CaseFile[], catalog: readonly CatalogTool[]): LintFinding[] {
-  throw new Error(`not implemented: lintCases over ${files.length} files and ${catalog.length} tools`);
+  const tools = new Map(catalog.map((tool) => [tool.name, tool]));
+  const firstFileOf = new Map<string, string>();
+  return files.flatMap((file): LintFinding[] => {
+    const read = readFile(file);
+    if ("problem" in read) return [{ file: file.path, message: read.problem }];
+    return read.cases.flatMap((shape) => {
+      const messages = shape.ok ? caseProblems(shape.value, { tools, firstFileOf }) : shape.problems;
+      const caseId = shape.ok ? shape.value.id : shape.caseId;
+      return messages.map((message) => ({ file: file.path, caseId, message }));
+    });
+  });
+}
+
+/** What the per-case checks look up: the listed tools, and where each id was first seen. */
+interface LintContext {
+  tools: ReadonlyMap<string, CatalogTool>;
+  firstFileOf: Map<string, string>;
+}
+
+/** The problems of one well-formed case. */
+function caseProblems(evalCase: EvalCase, context: LintContext): string[] {
+  return [
+    ...duplicateId(evalCase, context.firstFileOf),
+    ...evalCase.expect.chain.flatMap((call) => callProblems(call, context.tools)),
+    ...stringsOf(evalCase)
+      .flatMap(pathsIn)
+      .map((path) => `path-like string ${path}: anonymize it before commit`),
+    ...(evalCase.split === "holdout" ? pastedInto(evalCase.request, context.tools) : []),
+  ];
+}
+
+function duplicateId(evalCase: EvalCase, firstFileOf: Map<string, string>): string[] {
+  const first = firstFileOf.get(evalCase.id);
+  if (first !== undefined) return [`id also used in ${first}`];
+  firstFileOf.set(evalCase.id, evalCase.file);
+  return [];
+}
+
+/** An expected call must name a listed tool and only arguments its input schema declares. */
+function callProblems(call: ExpectedCall, tools: ReadonlyMap<string, CatalogTool>): string[] {
+  const tool = tools.get(call.tool);
+  if (tool === undefined) return [`unknown tool ${call.tool}: tools/list has no such tool`];
+  const declared = Object.keys(tool.inputSchema.properties ?? {});
+  return Object.keys(call.arguments ?? {})
+    .filter((name) => !declared.includes(name))
+    .map((name) => `${call.tool} takes no argument ${name}`);
+}
+
+/** Every string a case holds: the request and each string in its expected calls. */
+function stringsOf(evalCase: EvalCase): string[] {
+  const walk = (value: JsonValue): string[] => {
+    if (typeof value === "string") return [value];
+    if (Array.isArray(value)) return value.flatMap(walk);
+    if (typeof value === "object" && value !== null) return Object.values(value).flatMap(walk);
+    return [];
+  };
+  return [evalCase.request, ...evalCase.expect.chain.flatMap((call) => walk(call.arguments ?? {}))];
+}
+
+/**
+ * A path on someone's disk: two or more `/`-separated segments (optionally after `~`, `.` or `..`)
+ * not inside a word or a URL, or a Windows drive path. A bare file name (`time-machine.epub`) or a
+ * Calibre search (`tags:sci-fi`) is not one; sessions name files, and private folders leak names.
+ */
+const PATH_LIKE = /(?<![\w.~/\\:])(?:~|\.{1,2})?(?:\/[^\s/"'`]+){2,}|(?<!\w)[A-Za-z]:\\[^\s"'`]+/g;
+
+const pathsIn = (value: string): string[] => value.match(PATH_LIKE) ?? [];
+
+/** Lower case, single spaces: how a pasted request is compared with a description. */
+const normalized = (value: string): string => value.toLowerCase().replaceAll(/\s+/g, " ").trim();
+
+/** A holdout request found in a tool description: it was used to tune it (lesson 028). */
+function pastedInto(request: string, tools: ReadonlyMap<string, CatalogTool>): string[] {
+  return [...tools.values()].flatMap((tool) =>
+    normalized(tool.description ?? "").includes(normalized(request))
+      ? [`the holdout request is in the description of ${tool.name}: holdout cases never tune descriptions`]
+      : [],
+  );
 }

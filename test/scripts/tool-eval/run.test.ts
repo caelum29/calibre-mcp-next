@@ -269,8 +269,8 @@ describe("renderReport", () => {
         "| language | en | 1/1 |",
         "| source | session | 1/1 |",
         "- uk-find (dev): expected calibre_find_books, called calibre_search_full_text",
-        "| all tools loaded | 6000 | 600 | 12000 | 0 | $0.0192 |",
-        "| total | 12000 | 1200 | 24000 | 0 | $0.0384 |",
+        "| all tools loaded | 5000 | 500 | 10000 | 0 | $0.0160 |",
+        "| total | 10000 | 1000 | 20000 | 0 | $0.0320 |",
       ].filter((line) => !report.includes(line)),
     ).toEqual([]);
   });

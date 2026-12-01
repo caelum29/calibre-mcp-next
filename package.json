@@ -29,6 +29,7 @@
     "books:dump": "tsx test/fixtures/books/dump.ts",
     "record:fixtures": "tsx --env-file-if-exists=.env scripts/record-fixtures.ts",
     "isbn:eval": "tsx --env-file-if-exists=.env scripts/isbn-eval.mts",
+    "tool:eval": "tsx scripts/tool-eval.mts",
     "worktree:setup": "node scripts/worktree-setup.mjs",
     "test": "node scripts/test.mjs",
     "test:watch": "vitest",
@@ -50,6 +51,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "1.10.0",
     "@cantoo/pdf-lib": "2.11.1",
     "@cloudflare/oxlint-config": "0.2.0",
     "@modelcontextprotocol/client": "2.4.0",

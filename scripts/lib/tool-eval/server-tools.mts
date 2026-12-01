@@ -1,0 +1,60 @@
+// The live tools of the tool-selection eval (#25): this server, started from src/ over stdio with the
+// Write gate on (so write tools are listed and a wrong pick can be seen), and pointed at a Content
+// Server that serves only the Test library. The runner sends it read calls only (run.mts).
+import { Client } from "@modelcontextprotocol/client";
+import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+import { asJson, type CatalogTool } from "./case.mjs";
+import type { ToolOutcome, ToolRunner } from "./run.mjs";
+import type { RecordedCall } from "./score.mjs";
+
+/** The only Library the eval may run against (docs/test-library.md). */
+export const TEST_LIBRARY = "test-library";
+
+/** The connected server: its tools, the ones a client always loads, a runner, and a way to stop it. */
+export interface ServerTools {
+  catalog: CatalogTool[];
+  alwaysLoaded: ReadonlySet<string>;
+  runner: ToolRunner;
+  close(): Promise<void>;
+}
+
+/** Whether `serverUrl` serves exactly the Test library, and what it serves when not. */
+export async function servesOnlyTestLibrary(
+  serverUrl: string,
+): Promise<{ ok: true } | { ok: false; serves: string[] }> {
+  const info = asJson(await (await fetch(new URL("/ajax/library-info", serverUrl))).json());
+  const map = typeof info === "object" && info !== null && !Array.isArray(info) ? info["library_map"] : undefined;
+  const ids = typeof map === "object" && map !== null && !Array.isArray(map) ? Object.keys(map) : [];
+  return ids.length === 1 && ids[0] === TEST_LIBRARY ? { ok: true } : { ok: false, serves: ids };
+}
+
+/** The text a client like Claude Desktop shows the model: every text block of the result. */
+function textOf(content: readonly { type: string; text?: string | undefined }[]): string {
+  return content.flatMap((block) => (block.type === "text" && block.text !== undefined ? [block.text] : [])).join("\n");
+}
+
+/** Starts the server from `repoRoot` against `serverUrl` and lists its tools. */
+export async function connectServer(repoRoot: string, serverUrl: string): Promise<ServerTools> {
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: ["--import", "tsx", "src/main.ts"],
+    cwd: repoRoot,
+    // only what the server needs: no API key or other secret reaches it
+    env: { ...getDefaultEnvironment(), CALIBRE_MCP_SERVER_URL: serverUrl, CALIBRE_MCP_ENABLE_WRITE: "1" },
+    stderr: "ignore",
+  });
+  const client = new Client({ name: "calibre-mcp-tool-eval", version: "0" });
+  await client.connect(transport);
+  const { tools } = await client.listTools();
+  const alwaysLoaded = new Set(
+    tools.flatMap((tool) => (tool._meta?.["anthropic/alwaysLoad"] === true ? [tool.name] : [])),
+  );
+  const runner: ToolRunner = {
+    async call(recorded: RecordedCall): Promise<ToolOutcome> {
+      const result = await client.callTool({ name: recorded.tool, arguments: recorded.arguments });
+      const content = Array.isArray(result.content) ? result.content : [];
+      return { text: textOf(content), isError: result.isError === true };
+    },
+  };
+  return { catalog: tools, alwaysLoaded, runner, close: () => client.close() };
+}

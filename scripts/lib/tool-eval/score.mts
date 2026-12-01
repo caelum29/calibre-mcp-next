@@ -1,7 +1,8 @@
 // The tool-selection eval's scorer (#25): one case's recorded calls against its expected tool or
 // chain, layer by layer (tool, arguments, call budget, writes), and pass rates per tag, so easy cases
 // cannot hide hard ones. Pure: no model, no server.
-import type { CaseTags, CatalogTool, EvalCase, JsonValue, Split } from "./case.mjs";
+import { isDeepStrictEqual } from "node:util";
+import type { ArgumentExpectation, CaseTags, CatalogTool, EvalCase, ExpectedCall, JsonValue, Split } from "./case.mjs";
 
 /** A tool call the model made. */
 export interface RecordedCall {
@@ -39,16 +40,153 @@ export interface Summary {
   byTag: Record<keyof CaseTags, { [value: string]: Rate }>;
 }
 
+const show = (value: JsonValue | undefined): string => JSON.stringify(value);
+
+const isOneOf = (expected: ArgumentExpectation): expected is { $one_of: JsonValue[] } =>
+  typeof expected === "object" &&
+  expected !== null &&
+  !Array.isArray(expected) &&
+  "$one_of" in expected &&
+  Array.isArray(expected.$one_of);
+
+const isContains = (expected: ArgumentExpectation): expected is { $contains: string[] } =>
+  typeof expected === "object" &&
+  expected !== null &&
+  !Array.isArray(expected) &&
+  "$contains" in expected &&
+  Array.isArray(expected.$contains);
+
+/** A string, or every string of a string array: what `$contains` looks inside. */
+function textsOf(actual: JsonValue | undefined): string[] {
+  if (typeof actual === "string") return [actual];
+  return Array.isArray(actual) ? actual.filter((item) => typeof item === "string") : [];
+}
+
+/** Why one argument does not match its expectation, or undefined when it does. */
+function argumentMismatch(
+  name: string,
+  actual: JsonValue | undefined,
+  expected: ArgumentExpectation,
+): string | undefined {
+  const is = actual === undefined ? `${name} is missing` : `${name} is ${show(actual)}`;
+  if (isOneOf(expected)) {
+    const matches = expected.$one_of.some((option) => isDeepStrictEqual(option, actual));
+    return matches ? undefined : `${is}, expected one of ${expected.$one_of.map(show).join(", ")}`;
+  }
+  if (isContains(expected)) {
+    const texts = textsOf(actual).map((t) => t.toLowerCase());
+    const matches = expected.$contains.some((part) => texts.some((t) => t.includes(part.toLowerCase())));
+    return matches ? undefined : `${is}, expected it to contain one of ${expected.$contains.map(show).join(", ")}`;
+  }
+  return isDeepStrictEqual(expected, actual) ? undefined : `${is}, expected ${show(expected)}`;
+}
+
+/** Every argument mismatch of one call against one expected call. */
+function mismatches(call: RecordedCall, expected: ExpectedCall): string[] {
+  return Object.entries(expected.arguments ?? {}).flatMap(([name, expectation]) => {
+    const mismatch = argumentMismatch(name, call.arguments[name], expectation);
+    return mismatch === undefined ? [] : [`${call.tool}: ${mismatch}`];
+  });
+}
+
+/**
+ * Whether the expected calls occur in order among the recorded ones, other calls allowed between:
+ * by tool name only, or with the arguments too. On a miss, the mismatches of the first call of the
+ * missing step's tool after the last match, to say why.
+ */
+function inOrder(chain: readonly ExpectedCall[], calls: readonly RecordedCall[], withArguments: boolean): string[] {
+  let from = 0;
+  for (const step of chain) {
+    const fits = (call: RecordedCall) =>
+      call.tool === step.tool && (!withArguments || mismatches(call, step).length === 0);
+    const at = calls.findIndex((call, index) => index >= from && fits(call));
+    if (at === -1) {
+      const nearest = calls.find((call, index) => index >= from && call.tool === step.tool);
+      return nearest === undefined ? ["missing"] : mismatches(nearest, step);
+    }
+    from = at + 1;
+  }
+  return [];
+}
+
+const chainText = (tools: readonly string[]): string => (tools.length === 0 ? "no tool" : tools.join(" → "));
+
+/** The tool layer's failure: the expected chain against the calls made, or undefined on a match. */
+function toolFailure(chain: readonly ExpectedCall[], calls: readonly RecordedCall[]): string | undefined {
+  const called = chainText(calls.map((call) => call.tool));
+  if (chain.length === 0) return calls.length === 0 ? undefined : `expected no tool call, called ${called}`;
+  if (inOrder(chain, calls, false).length === 0) return undefined;
+  return `expected ${chainText(chain.map((step) => step.tool))}, called ${called}`;
+}
+
+/** Writes the case does not expect: a write tool is one whose readOnlyHint is not true. */
+function unexpectedWrites(
+  evalCase: EvalCase,
+  calls: readonly RecordedCall[],
+  catalog: readonly CatalogTool[],
+): string[] {
+  const expected = new Set(evalCase.expect.chain.map((step) => step.tool));
+  const writes = new Set(catalog.flatMap((tool) => (tool.annotations?.readOnlyHint === true ? [] : [tool.name])));
+  const unexpected = new Set(calls.flatMap(({ tool }) => (writes.has(tool) && !expected.has(tool) ? [tool] : [])));
+  return [...unexpected].map((tool) => `unexpected write: ${tool}`);
+}
+
 /** Score one case's recorded calls; a write tool is one whose readOnlyHint is not true. */
 export function scoreCase(
   evalCase: EvalCase,
   calls: readonly RecordedCall[],
   catalog: readonly CatalogTool[],
 ): CaseScore {
-  throw new Error(`not implemented: scoreCase ${evalCase.id} with ${calls.length} calls over ${catalog.length} tools`);
+  const { chain } = evalCase.expect;
+  const tool = toolFailure(chain, calls);
+  const args = tool === undefined ? inOrder(chain, calls, true) : [];
+  const budget = evalCase.expect.budget ?? chain.length + 1;
+  const overBudget = calls.length > budget ? [`${calls.length} tool calls, budget ${budget}`] : [];
+  const writes = unexpectedWrites(evalCase, calls, catalog);
+  const layers = {
+    tool: tool === undefined,
+    arguments: tool === undefined && args.length === 0,
+    budget: overBudget.length === 0,
+    writes: writes.length === 0,
+  };
+  return {
+    caseId: evalCase.id,
+    tags: evalCase.tags,
+    split: evalCase.split,
+    pass: Object.values(layers).every(Boolean),
+    layers,
+    calls: [...calls],
+    failures: [...(tool === undefined ? [] : [tool]), ...args, ...overBudget, ...writes],
+  };
+}
+
+/** The pass rate of the scores `passed` judges. */
+function rateOf(scores: readonly CaseScore[], passed: (score: CaseScore) => boolean): Rate {
+  return { passed: scores.filter(passed).length, total: scores.length };
+}
+
+/** Scores grouped by a key, keys sorted, each group's pass rate. */
+function ratesBy(scores: readonly CaseScore[], key: (score: CaseScore) => string): { [value: string]: Rate } {
+  const values = [...new Set(scores.map(key))].sort();
+  return Object.fromEntries(
+    values.map((value) => [
+      value,
+      rateOf(
+        scores.filter((score) => key(score) === value),
+        (score) => score.pass,
+      ),
+    ]),
+  );
 }
 
 /** Pass rates overall, per split, per layer and per tag value. */
 export function summarize(scores: readonly CaseScore[]): Summary {
-  throw new Error(`not implemented: summarize ${scores.length} scores`);
+  const layer = (name: Layer) => rateOf(scores, (score) => score.layers[name]);
+  const tag = (name: keyof CaseTags) => ratesBy(scores, (score) => score.tags[name]);
+  return {
+    overall: rateOf(scores, (score) => score.pass),
+    splits: ratesBy(scores, (score) => score.split),
+    layers: { tool: layer("tool"), arguments: layer("arguments"), budget: layer("budget"), writes: layer("writes") },
+    byTag: { intent: tag("intent"), difficulty: tag("difficulty"), language: tag("language"), source: tag("source") },
+  };
 }
