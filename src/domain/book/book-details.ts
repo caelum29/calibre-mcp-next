@@ -53,6 +53,11 @@ export function downloadLink(
   return `${base}/get/${encodeURIComponent(format.toUpperCase())}/${bookId}/${encodeURIComponent(libraryId)}`;
 }
 
+/** `calibre://view-book/<library>/<id>/<FORMAT>`: opens a Book in the local Calibre viewer (#24). */
+export function viewerLink(libraryId: string, bookId: number, format: string): string {
+  return `calibre://view-book/${encodeURIComponent(libraryId)}/${bookId}/${encodeURIComponent(format.toUpperCase())}`;
+}
+
 /** The Library has no Book with this id; `id` is printed as the call gave it. */
 export interface BookNotFound {
   code: "book_not_found";

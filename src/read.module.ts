@@ -7,12 +7,13 @@ import { COVER_BOARD, createCoverBoard } from "./app/cover-board.js";
 import { createFindBooks, FIND_BOOKS } from "./app/find-books.js";
 import { createGetBook, GET_BOOK } from "./app/get-book.js";
 import { createListLibraries, LIST_LIBRARIES } from "./app/list-libraries.js";
+import { createOpenInViewer, OPEN_IN_VIEWER } from "./app/open-in-viewer.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
-import { RUNTIME_INFO, SETTINGS, SIGNER } from "./app/ports/runtime.js";
+import { BOOK_VIEWER, RUNTIME_INFO, SETTINGS, SIGNER } from "./app/ports/runtime.js";
 import { createReadBook, READ_BOOK } from "./app/read-book.js";
 import { createSearchFullText, SEARCH_FULL_TEXT } from "./app/search-full-text.js";
 import { createSearchInBook, SEARCH_IN_BOOK } from "./app/search-in-book.js";
@@ -59,6 +60,11 @@ import { toolProviders } from "./tools/pipeline/registry.js";
       libraries: LIBRARY_RESOLVER,
       signer: SIGNER,
       settings: SETTINGS,
+    }),
+    provideOverPorts(OPEN_IN_VIEWER, createOpenInViewer, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+      viewer: BOOK_VIEWER,
     }),
     provideOverPorts(BOOK_CARD, createBookCard, {
       server: CONTENT_SERVER,

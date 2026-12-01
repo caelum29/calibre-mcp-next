@@ -38,7 +38,10 @@ describe("calibre_open_book", () => {
     });
     expect(result.isError).toBeFalsy();
     expect(result.content).toEqual([
-      { type: "text", text: "Opened Book 42 (PDF) of Library My_Books in the Calibre viewer." },
+      {
+        type: "text",
+        text: "Opened Book 42 (PDF) of Library My_Books in the Calibre viewer: calibre://view-book/My_Books/42/PDF",
+      },
     ]);
     expect(result.structuredContent).toEqual({
       library_id: "My_Books",

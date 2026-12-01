@@ -2,7 +2,7 @@
    renderShelf/renderFlow (etc.) and its interactions; declarations hoist, so the core may call them.
    A fragment of the IIFE in board.html: no template literals, no innerHTML, no console.
    Ported from calibre-mcp (#24): the data comes from calibre_cover_board with the result's widget_handle
-   (no cache, no second search), covers arrive as image blocks, Open opens the Book's web UI page. @*/
+   (no cache, no second search), covers arrive as image blocks. @*/
 
 // {{include ../shared/rpc.js}}
   /* ================= widget state ================= */
@@ -226,11 +226,10 @@
     document.querySelectorAll(".card.is-opening").forEach(function (c) { c.classList.remove("is-opening"); });
   }
 
-  // Open the Book's page in Calibre's web UI. calibre-mcp opened the local viewer with a tool this
-  // server does not have yet; the browser asks for the Content Server's login itself.
+  // Open in the local Calibre viewer — a tools/call, never a link, so it never degrades.
   function openBook(bookId) {
-    var b = bookById(bookId);
-    if (b && b.link) rpcRequest("ui/open-link", { url: b.link }).catch(function () {});
+    rpcRequest("tools/call", { name: "calibre_open_book", arguments: { book_id: bookId, library_id: payload.libraryId } })
+      .catch(function () {});
   }
 
   // Search-inside → ui/message. A successful send resolves {} (probe 2026-07-21, #72) —

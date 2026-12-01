@@ -1,7 +1,7 @@
 /*@ Book-card JS: host handshake, data pull, action buttons with degrade layers.
    No template literals, no innerHTML, no console; every book field lands via textContent.
    Ported from calibre-mcp (#24): the data comes from calibre_book_card with the result's widget_handle,
-   the cover arrives as an image block, Open opens the Book's web UI page. @*/
+   the cover arrives as an image block. @*/
 "use strict";
 (function () {
 // {{include ../shared/rpc.js}}
@@ -168,10 +168,39 @@
   }
 
   /* ================= MCP actions ================= */
-  // Open the Book's page in Calibre's web UI. calibre-mcp opened the local viewer with a tool this
-  // server does not have yet; the browser asks for the Content Server's login itself.
-  function onOpen() {
-    rpcRequest("ui/open-link", { url: data.link }).catch(linkFail);
+  // Open in the local viewer — the never-degrading primary. It launches a native app via
+  // a sanctioned tools/call, so it stays visible even when link/message channels fail.
+  function onOpen(btn) {
+    if (btn.dataset.busy === "1") return; // re-entry guard, no visual change
+    btn.dataset.busy = "1";
+    var lbl = btn.querySelector(".lbl");
+    var note = document.getElementById("actNote");
+    if (note) note.textContent = "";
+    // The local open resolves in milliseconds; an instant label swap + disable reads as a
+    // jitter (issue #70) — show the pending state only when the call outlives ~200ms.
+    var t = setTimeout(function () {
+      btn.classList.add("is-busy");
+      if (lbl) lbl.textContent = "Opening\u2026";
+    }, 200);
+    // multi-format books carry the chosen format on the button; the tool defaults otherwise
+    var args = { book_id: data.book.id, library_id: data.libraryId };
+    if (btn.dataset.fmt) args.format = btn.dataset.fmt;
+    rpcRequest("tools/call", { name: "calibre_open_book", arguments: args })
+      .then(function (r) { if (r && r.isError) showActError(r); })
+      .catch(function () { if (note) note.textContent = "Couldn\u2019t reach the server to open the book."; })
+      .then(function () {
+        clearTimeout(t);
+        btn.classList.remove("is-busy");
+        btn.dataset.busy = "";
+        if (lbl) lbl.textContent = "Open";
+      });
+  }
+  function showActError(r) {
+    var note = document.getElementById("actNote");
+    if (!note) return;
+    var txt = "";
+    try { txt = (r.content || []).map(function (c) { return c.text || ""; }).join(" ").trim(); } catch (e) { /* shape */ }
+    note.textContent = txt || "Couldn\u2019t open the book.";
   }
   // A RESOLVED ui/open-link never degrades: Desktop replies with an isError result even when the
   // link opened / the user merely declined the dialog (probe 2026-07-21, issue #69), so the
@@ -205,13 +234,20 @@
     var q = "Find books similar to \"" + (b.title || "book " + b.id) + "\"" +
       ((b.authors || []).length ? " by " + b.authors.join(", ") : "");
     rpcRequest("ui/message", { role: "user", content: [{ type: "text", text: q }] })
-      .catch(function () { document.body.dataset.nosimilar = "1"; }); // no semantic search to fall back on yet
+      .catch(function () { document.body.dataset.nosimilar = "1"; }); // semantic-search fallback: #311
   }
   function onSearchInside() {
     var inp = document.getElementById("searchInput");
     var q = inp.value.trim();
     if (!q) { inp.focus(); return; }
     sendMessage("Search inside \"" + bookTitle() + "\" (book id " + data.book.id + ") for: " + q);
+  }
+  function onFix() {
+    sendMessage("Recover metadata for book " + data.book.id + " (\"" + bookTitle() +
+      "\") \u2014 preview first and wait for my confirmation before applying.");
+  }
+  function onDupes() {
+    sendMessage("Find duplicates of book " + data.book.id + " (\"" + bookTitle() + "\")");
   }
   function onSummarize() {
     sendMessage("Summarize book " + data.book.id + " (\"" + bookTitle() +
@@ -308,15 +344,20 @@
     tags.replaceChildren();
     (b.tags || []).forEach(function (t) { tags.appendChild(el("span", "tag", t)); });
 
-    /* actions: Open primary (the Book's web UI page), Similar ghost, then per-format Read/⬇ pairs. */
+    /* actions: Open primary (never hides), Similar ghost, then per-format Read/⬇ pairs.
+       Multi-format books get one Open per format — otherwise only formats[0] ever opens. */
     var actions = document.getElementById("actions");
     actions.replaceChildren();
-    var open = el("button", "act primary");
-    open.type = "button";
-    open.dataset.open = "1";
-    open.appendChild(svgIcon(ICON_BOOK, "i"));
-    open.appendChild(el("span", "lbl", "Open"));
-    actions.appendChild(open);
+    (formats.length > 1 ? formats : [""]).forEach(function (fmt, i) {
+      var open = el("button", i === 0 ? "act primary" : "act ghost");
+      open.type = "button";
+      open.dataset.open = "1";
+      if (fmt) open.dataset.fmt = fmt;
+      open.appendChild(svgIcon(ICON_BOOK, "i"));
+      open.appendChild(el("span", "lbl", "Open"));
+      if (fmt) open.appendChild(el("span", "fmt", fmt));
+      actions.appendChild(open);
+    });
     var sim = el("button", "act ghost");
     sim.type = "button";
     sim.dataset.similar = "1";
@@ -388,13 +429,15 @@
   /* interactions — one delegated listener over the widget (data-* + closest) */
   w.addEventListener("click", function (e) {
     var openBtn = e.target.closest("[data-open]");
-    if (openBtn) { onOpen(); return; }
+    if (openBtn) { onOpen(openBtn); return; }
     if (e.target.closest("[data-zoom]")) { onCoverZoom(); return; }
     var r = e.target.closest("[data-read]");
     if (r) { onRead(r.dataset.read); return; }
     var dl = e.target.closest("[data-dl]");
     if (dl) { onDownload(dl.dataset.dl); return; }
     if (e.target.closest("[data-similar]")) { onSimilar(); return; }
+    if (e.target.closest("[data-fix]")) { onFix(); return; }
+    if (e.target.closest("[data-dupes]")) { onDupes(); return; }
     if (e.target.closest("[data-sum]")) { onSummarize(); return; }
   });
   document.getElementById("searchForm").addEventListener("submit", function (e) {

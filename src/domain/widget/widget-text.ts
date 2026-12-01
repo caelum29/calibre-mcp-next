@@ -80,6 +80,25 @@ export function describeWidgetError(error: InvalidHandle | SharedError): string 
   return error.code === "invalid_handle" ? describeInvalidHandle(error) : describeSharedError(error);
 }
 
+/** What calibre_open_book says it opened. */
+export function formatOpenedBook(opened: { libraryId: string; bookId: number; format: string; url: string }): string {
+  return `Opened Book ${opened.bookId} (${opened.format}) of Library ${opened.libraryId} in the Calibre viewer: ${opened.url}`;
+}
+
+/** The Book lacks the Format the Open button named, or has none. */
+export function describeFormatNotFound(error: { bookId: number; format: string | null; formats: string[] }): string {
+  if (error.formats.length === 0) return `Book ${error.bookId} has no Format to open in the Calibre viewer.`;
+  return `Book ${error.bookId} has no ${error.format ?? ""} Format; it has ${error.formats.join(", ")}.`;
+}
+
+/** The Calibre viewer could not be launched on this computer. */
+export function describeViewerUnavailable(error: { reason: string }): string {
+  return (
+    `Could not open the Calibre viewer: ${error.reason}. Is Calibre installed on this computer? ` +
+    "Its installer registers the calibre:// links the viewer opens."
+  );
+}
+
 export function describeInvalidHandle(_error: InvalidHandle): string {
   return (
     "This widget_handle was not issued by this server, was changed, or names more than one Book for the Book card. " +

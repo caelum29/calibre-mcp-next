@@ -22,6 +22,7 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_get_book_outline`: the chapter map of one Book, with where each part starts.
 - `calibre_cover_board`: the covers of the Books a `calibre_find_books` result lists, for the Cover board Widget only (app-only, hidden from the model).
 - `calibre_book_card`: one Book's details, cover and download links, for the Book card Widget only (app-only, hidden from the model).
+- `calibre_open_book`: opens a Book in the local Calibre viewer, for the Widgets' Open button only (app-only, hidden from the model).
 - `calibre_add_books`: add local ebook files as new Books, each checked for a duplicate before it is uploaded; listed only with the Write gate on.
 - `calibre_remove_books`: move Books to Calibre's trash, only after the user confirms the Preview (through elicitation where the client supports it, else in-band); listed only with the Write gate on.
 - `calibre_update_books`: add and remove tags on up to 50 Books by id or up to 500 Books a Calibre query finds, only after the user confirms the Preview; each Book is written on its own and reported with its outcome; listed only with the Write gate on.

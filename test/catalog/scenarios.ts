@@ -24,6 +24,8 @@ import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { CLOCK_NOW, fakeSettings } from "../helpers.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
+import { FakeBookViewer } from "../fakes/fake-book-viewer.js";
+import { BOOK_VIEWER } from "../../src/app/ports/runtime.js";
 import { issueWidgetHandle } from "../../src/domain/widget/widget-handle.js";
 
 export interface Scenario {
@@ -789,6 +791,25 @@ export const SCENARIOS: Scenario[] = [
     args: { handle: issueWidgetHandle(new FakeSigner(), { libraryId: myBooks.id, bookIds: [404] }) },
     server: oneBookShelf,
     logged: MY,
+  },
+  {
+    title: "Book 42 in its PDF",
+    tool: "calibre_open_book",
+    args: { book_id: 42, format: "PDF" },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "no Calibre viewer",
+    tool: "calibre_open_book",
+    args: { book_id: 42 },
+    server: oneBookShelf,
+    ports: () => {
+      const viewer = new FakeBookViewer();
+      viewer.failWith("open exited with code 1");
+      return [{ token: BOOK_VIEWER, value: viewer }];
+    },
+    logged: BOOK_42,
   },
   {
     title: "handle of a Library that is gone",

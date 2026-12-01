@@ -135,6 +135,10 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   invalid_cursor: false,
   // a stale or forged Widget handle: the model's search runs again, nothing is wrong with the machine
   invalid_handle: false,
+  // the Book lacks the Format: the call picks another one
+  format_not_found: false,
+  // no calibre:// handler is this machine's setup, not the call's
+  viewer_unavailable: true,
   invalid_position: false,
   invalid_pattern: false,
   pattern_timeout: false,
