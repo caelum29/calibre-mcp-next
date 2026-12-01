@@ -1,0 +1,37 @@
+src/domain/write/bulk-update-report.ts
+  s_ec1581b1d9b04d::t_f2addf760695ec 6,49
+test/domain/write/library-spelling.test.ts
+  s_ec1581b1d9b04d::t_30055192a61f4c 178-179
+  s_ec1581b1d9b04d::t_cf63afa596cd0e 9,120
+  s_ec1581b1d9b04d::t_f2addf760695ec 11,176,180
+src/domain/write/library-spelling.ts
+  s_ec1581b1d9b04d::t_742a0a6a625a2e 7,16,37,73,107
+  s_ec1581b1d9b04d::t_f2addf760695ec 83-86,95-98
+src/domain/write/bulk-update-text.ts
+  s_ec1581b1d9b04d::t_f2addf760695ec 4-5
+test/app/update-books-spelling.test.ts
+  s_ec1581b1d9b04d::t_a5a14df7fca4ff 211-223
+src/domain/write/bulk-selection.ts
+  s_ec1581b1d9b04d::t_f2addf760695ec 53,139-140,227
+src/app/update-books.ts
+  s_ec1581b1d9b04d::t_cf63afa596cd0e 375-377
+  s_ec1581b1d9b04d::t_f2addf760695ec 234,236
+src/domain/library/category-item.ts
+  s_ec1581b1d9b04d::t_742a0a6a625a2e 4,31-32,34,49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "363a6e4e9f65c6c8bd0ff6c0516cb448fdab6c0f",
+  "prompts": {},
+  "sessions": {
+    "s_ec1581b1d9b04d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c1358262-85ff-491b-beaf-e8c245606523",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
