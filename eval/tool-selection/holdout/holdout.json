@@ -1,0 +1,214 @@
+[
+  {
+    "id": "uk-holdout-author",
+    "request": "Чи є в мене щось Пушкіна?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Пушкин", "Пушкін", "Pushkin"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-holdout-fulltext",
+    "request": "Which books in my library talk about natural selection?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["natural selection"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-holdout-read",
+    "request": "Прочитай первую главу The Time Machine",
+    "tags": {
+      "intent": "read",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Time Machine"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 9
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "ru-holdout-details",
+    "request": "Кто издал книгу 13?",
+    "tags": {
+      "intent": "details",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-holdout-update",
+    "request": "Постав книзі 3 рейтинг п'ять зірок",
+    "tags": {
+      "intent": "update",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 3,
+            "rating": 5
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-holdout-status",
+    "request": "Включены ли сейчас инструменты записи?",
+    "tags": {
+      "intent": "status",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-holdout-in-book",
+    "request": "In book 15, where is Emacs mentioned?",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 15,
+            "query": {
+              "$contains": ["Emacs"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-holdout-libraries",
+    "request": "У якій бібліотеці в мене найбільше книжок?",
+    "tags": {
+      "intent": "libraries",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_libraries"
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-in-book-id",
+    "request": "Знайди в книзі 14 місця, де йдеться про streams",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 14,
+            "query": {
+              "$contains": ["stream"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-status-fts",
+    "request": "Is full-text search enabled in my library?",
+    "tags": {
+      "intent": "status",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ]
+    }
+  }
+]

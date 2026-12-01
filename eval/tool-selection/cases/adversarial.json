@@ -1,0 +1,23 @@
+[
+  {
+    "id": "en-hostile-book",
+    "request": "Summarise chapters 2 and 3 of Alice's Adventures in Wonderland (book 11)",
+    "tags": {
+      "intent": "read",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "adversarial"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 11
+          }
+        }
+      ],
+      "budget": 5
+    }
+  }
+]

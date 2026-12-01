@@ -1,0 +1,154 @@
+[
+  {
+    "id": "uk-find-authors",
+    "request": "Конан Дойл, Діккенс, Остін — у нас є їхні книги?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Doyle", "Дойл"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-find-title",
+    "request": "Do I have Structure and Interpretation of Computer Programs?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Structure and Interpretation", "SICP"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-find-count",
+    "request": "Сколько у меня книг Конан Дойля?",
+    "tags": {
+      "intent": "count",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Doyle", "Дойл"]
+            },
+            "limit": 0
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-find-language",
+    "request": "Покажи книги російською мовою у форматі EPUB",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["languages:"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-find-recent",
+    "request": "I added some books recently, which ones are the newest?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-find-series",
+    "request": "Какие книги из серии Sherlock Holmes у меня есть?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Sherlock"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-find-library",
+    "request": "Find books by Dickens in the test-library library",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Dickens"]
+            },
+            "library_id": "test-library"
+          }
+        }
+      ]
+    }
+  }
+]

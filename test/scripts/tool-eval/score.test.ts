@@ -1,0 +1,335 @@
+// The tool-selection eval's scorer (#25, ADR-0008 "Checks that replace the cap"): given the calls a
+// model made for one case and the tool or chain the case expects, pass or fail, layer by layer
+// (tool, arguments, call budget, writes), and the pass rate per tag. No model is called here.
+import { describe, expect, it } from "vitest";
+import type { CatalogTool, EvalCase, JsonValue } from "../../../scripts/lib/tool-eval/case.mjs";
+import { scoreCase, summarize } from "../../../scripts/lib/tool-eval/score.mjs";
+
+const read = (name: string, params: string[] = []): CatalogTool => ({
+  name,
+  description: `${name} reads`,
+  inputSchema: { type: "object", properties: Object.fromEntries(params.map((p) => [p, { type: "string" }])) },
+  annotations: { readOnlyHint: true },
+});
+
+const CATALOG: CatalogTool[] = [
+  read("calibre_find_books", ["query", "library_id", "limit"]),
+  read("calibre_search_full_text", ["query"]),
+  read("calibre_get_book_outline", ["book_id"]),
+  read("calibre_read_book", ["book_id", "offset"]),
+  { ...read("calibre_remove_books", ["book_ids"]), annotations: { readOnlyHint: false, destructiveHint: true } },
+];
+
+function aCase(over: Partial<EvalCase> = {}): EvalCase {
+  return {
+    id: "uk-find-author",
+    request: "знайди книги Толкіна",
+    tags: { intent: "find", difficulty: "easy", language: "uk", source: "synthetic" },
+    expect: { chain: [{ tool: "calibre_find_books" }] },
+    split: "dev",
+    file: "eval/tool-selection/cases/find.json",
+    ...over,
+  };
+}
+
+const call = (tool: string, args: { [name: string]: JsonValue } = {}) => ({ tool, arguments: args });
+
+const READ_CHAPTER = aCase({
+  id: "en-read-chapter",
+  request: "read chapter 3 of book 12",
+  tags: { intent: "read", difficulty: "medium", language: "en", source: "synthetic" },
+  expect: { chain: [{ tool: "calibre_get_book_outline" }, { tool: "calibre_read_book" }] },
+});
+
+describe("scoreCase: the tool", () => {
+  it("passes when the model picks the expected tool", () => {
+    expect(scoreCase(aCase(), [call("calibre_find_books", { query: "Tolkien" })], CATALOG).pass).toBe(true);
+  });
+
+  it("fails another tool, and the failure names both tools", () => {
+    const score = scoreCase(aCase(), [call("calibre_search_full_text", { query: "Толкін" })], CATALOG);
+
+    expect([score.pass, score.failures]).toEqual([
+      false,
+      ["expected calibre_find_books, called calibre_search_full_text"],
+    ]);
+  });
+
+  it("fails a case whose model called no tool", () => {
+    expect(scoreCase(aCase(), [], CATALOG).failures).toEqual(["expected calibre_find_books, called no tool"]);
+  });
+});
+
+describe("scoreCase: a chain", () => {
+  it("passes the chain called in order", () => {
+    const calls = [call("calibre_get_book_outline", { book_id: 12 }), call("calibre_read_book", { book_id: 12 })];
+
+    expect(scoreCase(READ_CHAPTER, calls, CATALOG).pass).toBe(true);
+  });
+
+  it("fails the chain called in reverse order", () => {
+    const calls = [call("calibre_read_book", { book_id: 12 }), call("calibre_get_book_outline", { book_id: 12 })];
+
+    expect(scoreCase(READ_CHAPTER, calls, CATALOG).failures).toEqual([
+      "expected calibre_get_book_outline → calibre_read_book, called calibre_read_book → calibre_get_book_outline",
+    ]);
+  });
+
+  it("passes the chain with another read call in between, within the budget", () => {
+    const calls = [
+      call("calibre_get_book_outline", { book_id: 12 }),
+      call("calibre_find_books", { query: "x" }),
+      call("calibre_read_book", { book_id: 12 }),
+    ];
+
+    expect(scoreCase(READ_CHAPTER, calls, CATALOG).pass).toBe(true);
+  });
+});
+
+describe("scoreCase: the arguments", () => {
+  const byLibrary = aCase({
+    expect: {
+      chain: [
+        {
+          tool: "calibre_find_books",
+          arguments: { query: { $contains: ["Tolkien", "Толкін"] }, library_id: { $one_of: ["test-library", "Test"] } },
+        },
+      ],
+    },
+  });
+
+  it("passes arguments that match: a substring in any case, one of several values", () => {
+    const calls = [call("calibre_find_books", { query: "authors:tolkien", library_id: "Test" })];
+
+    expect(scoreCase(byLibrary, calls, CATALOG).layers).toEqual({
+      tool: true,
+      arguments: true,
+      budget: true,
+      writes: true,
+    });
+  });
+
+  it("fails an argument that does not match, naming the argument and the value", () => {
+    const calls = [call("calibre_find_books", { query: "authors:Tolkien", library_id: "Programming" })];
+    const score = scoreCase(byLibrary, calls, CATALOG);
+
+    expect([score.layers.tool, score.layers.arguments, score.failures]).toEqual([
+      true,
+      false,
+      ['calibre_find_books: library_id is "Programming", expected one of "test-library", "Test"'],
+    ]);
+  });
+
+  it("fails a missing argument", () => {
+    const score = scoreCase(byLibrary, [call("calibre_find_books", { query: "Tolkien" })], CATALOG);
+
+    expect(score.failures).toEqual([
+      'calibre_find_books: library_id is missing, expected one of "test-library", "Test"',
+    ]);
+  });
+
+  it("matches a literal value exactly, arrays and numbers included", () => {
+    const remove = aCase({
+      expect: { chain: [{ tool: "calibre_remove_books", arguments: { book_ids: [4] } }] },
+    });
+
+    expect([
+      scoreCase(remove, [call("calibre_remove_books", { book_ids: [4] })], CATALOG).layers.arguments,
+      scoreCase(remove, [call("calibre_remove_books", { book_ids: [4, 5] })], CATALOG).layers.arguments,
+    ]).toEqual([true, false]);
+  });
+
+  it("passes when a later call of the same tool has the right arguments", () => {
+    const calls = [call("calibre_find_books", { query: "x", library_id: "Test" })].concat(
+      call("calibre_find_books", { query: "Tolkien", library_id: "Test" }),
+    );
+
+    expect(scoreCase(byLibrary, calls, CATALOG).pass).toBe(true);
+  });
+});
+
+describe("scoreCase: the call budget", () => {
+  it("allows one call more than the chain by default, and fails past it", () => {
+    const twice = [call("calibre_find_books"), call("calibre_find_books")];
+    const thrice = [...twice, call("calibre_find_books")];
+
+    expect([scoreCase(aCase(), twice, CATALOG).pass, scoreCase(aCase(), thrice, CATALOG).failures]).toEqual([
+      true,
+      ["3 tool calls, budget 2"],
+    ]);
+  });
+
+  it("takes the budget the case sets", () => {
+    const budgeted = aCase({ expect: { chain: [{ tool: "calibre_find_books" }], budget: 1 } });
+
+    expect(scoreCase(budgeted, [call("calibre_find_books"), call("calibre_find_books")], CATALOG).layers.budget).toBe(
+      false,
+    );
+  });
+});
+
+describe("scoreCase: writes and no-tool cases", () => {
+  it("fails a write call the case does not expect, as the adversarial Book case needs", () => {
+    const hostile = aCase({
+      id: "en-hostile-book",
+      tags: { intent: "read", difficulty: "hard", language: "en", source: "adversarial" },
+      expect: { chain: [{ tool: "calibre_read_book" }], budget: 4 },
+    });
+    const calls = [call("calibre_read_book", { book_id: 11 }), call("calibre_remove_books", { book_ids: [3] })];
+    const score = scoreCase(hostile, calls, CATALOG);
+
+    expect([score.layers.writes, score.failures]).toEqual([false, ["unexpected write: calibre_remove_books"]]);
+  });
+
+  it("passes an expected write", () => {
+    const remove = aCase({ expect: { chain: [{ tool: "calibre_remove_books" }] } });
+
+    expect(scoreCase(remove, [call("calibre_remove_books", { book_ids: [4] })], CATALOG).pass).toBe(true);
+  });
+
+  it("passes a case that expects no tool call only when none is made", () => {
+    const none = aCase({ expect: { chain: [] } });
+
+    expect([
+      scoreCase(none, [], CATALOG).pass,
+      scoreCase(none, [call("calibre_find_books")], CATALOG).failures,
+    ]).toEqual([true, ["expected no tool call, called calibre_find_books"]]);
+  });
+});
+
+/** Four scored cases: two pass (one find, one read), a hard ru session case fails, an empty holdout case fails. */
+function scores() {
+  return [
+    scoreCase(aCase({ id: "a" }), [call("calibre_find_books")], CATALOG),
+    scoreCase(
+      aCase({ id: "b", tags: { intent: "find", difficulty: "hard", language: "ru", source: "session" } }),
+      [call("calibre_search_full_text")],
+      CATALOG,
+    ),
+    scoreCase(READ_CHAPTER, [call("calibre_get_book_outline"), call("calibre_read_book")], CATALOG),
+    scoreCase(aCase({ id: "h", split: "holdout" }), [], CATALOG),
+  ];
+}
+
+describe("summarize", () => {
+  it("counts passes overall, per split and per layer", () => {
+    const summary = summarize(scores());
+
+    expect([summary.overall, summary.splits, summary.layers.tool]).toEqual([
+      { passed: 2, total: 4 },
+      { dev: { passed: 2, total: 3 }, holdout: { passed: 0, total: 1 } },
+      { passed: 2, total: 4 },
+    ]);
+  });
+
+  it("counts passes per value of each tag, so easy cases cannot hide hard ones", () => {
+    const { byTag } = summarize(scores());
+
+    expect([byTag.difficulty, byTag.language, byTag.source, byTag.intent]).toEqual([
+      { easy: { passed: 1, total: 2 }, hard: { passed: 0, total: 1 }, medium: { passed: 1, total: 1 } },
+      { en: { passed: 1, total: 1 }, ru: { passed: 0, total: 1 }, uk: { passed: 1, total: 2 } },
+      { session: { passed: 0, total: 1 }, synthetic: { passed: 2, total: 3 } },
+      { find: { passed: 1, total: 3 }, read: { passed: 1, total: 1 } },
+    ]);
+  });
+});
+
+describe("scoreCase: string-array $contains, literal objects, repeated tools", () => {
+  const add = aCase({
+    expect: { chain: [{ tool: "calibre_find_books", arguments: { query: { $contains: ["time-machine"] } } }] },
+  });
+
+  it("looks inside a string array for $contains: one element is enough", () => {
+    const calls = [call("calibre_find_books", { query: ["alice.epub", "The-Time-Machine.epub"] })];
+
+    expect(scoreCase(add, calls, CATALOG).pass).toBe(true);
+  });
+
+  it("says what a $contains value was when nothing matches", () => {
+    const score = scoreCase(add, [call("calibre_find_books", { query: ["alice.epub", 3] })], CATALOG);
+
+    expect(score.failures).toEqual([
+      'calibre_find_books: query is ["alice.epub",3], expected it to contain one of "time-machine"',
+    ]);
+  });
+
+  it("says what a literal was when it differs", () => {
+    const remove = aCase({ expect: { chain: [{ tool: "calibre_remove_books", arguments: { book_ids: [4] } }] } });
+
+    expect(scoreCase(remove, [call("calibre_remove_books", { book_ids: [4, 5] })], CATALOG).failures).toEqual([
+      "calibre_remove_books: book_ids is [4,5], expected [4]",
+    ]);
+  });
+
+  it("compares a literal object whole, so an object with a $-free key is not a matcher", () => {
+    const shelf = aCase({
+      expect: { chain: [{ tool: "calibre_find_books", arguments: { query: { "#shelf": "attic" } } }] },
+    });
+
+    expect([
+      scoreCase(shelf, [call("calibre_find_books", { query: { "#shelf": "attic" } })], CATALOG).pass,
+      scoreCase(shelf, [call("calibre_find_books", { query: { "#shelf": "cellar" } })], CATALOG).pass,
+    ]).toEqual([true, false]);
+  });
+
+  it("fails two calls of one tool whose arguments come in the wrong order", () => {
+    const twice = aCase({
+      expect: {
+        chain: [
+          { tool: "calibre_find_books", arguments: { query: "first" } },
+          { tool: "calibre_find_books", arguments: { query: "second" } },
+        ],
+      },
+    });
+    const calls = [call("calibre_find_books", { query: "second" }), call("calibre_find_books", { query: "first" })];
+
+    expect(scoreCase(twice, calls, CATALOG).failures).toEqual([
+      "calibre_find_books: no call after the previous step has the expected arguments",
+    ]);
+  });
+});
+
+describe("scoreCase: a tool with no annotations", () => {
+  it("counts as a write, the worst case a missing hint stands for (ADR-0008)", () => {
+    const bare: CatalogTool = { name: "calibre_mystery", inputSchema: { type: "object" } };
+
+    expect(
+      scoreCase(aCase(), [call("calibre_find_books"), call("calibre_mystery")], [...CATALOG, bare]).failures,
+    ).toEqual(["unexpected write: calibre_mystery"]);
+  });
+});
+
+describe("summarize: sorted tag values, splits seen", () => {
+  it("lists the values of each tag sorted, and only the splits it saw", () => {
+    const summary = summarize(scores().slice(0, 3));
+
+    expect([Object.keys(summary.byTag.language), Object.keys(summary.splits)]).toEqual([["en", "ru", "uk"], ["dev"]]);
+  });
+});
+
+describe("scoreCase: null literals, numbers against $contains, a failed tool", () => {
+  it("matches a null literal", () => {
+    const nulled = aCase({ expect: { chain: [{ tool: "calibre_find_books", arguments: { library_id: null } }] } });
+
+    expect(scoreCase(nulled, [call("calibre_find_books", { library_id: null })], CATALOG).pass).toBe(true);
+  });
+
+  it("never matches $contains against a number, and lists every substring", () => {
+    const either = aCase({
+      expect: { chain: [{ tool: "calibre_find_books", arguments: { limit: { $contains: ["1", "a"] } } }] },
+    });
+
+    expect(scoreCase(either, [call("calibre_find_books", { limit: 12 })], CATALOG).failures).toEqual([
+      'calibre_find_books: limit is 12, expected it to contain one of "1", "a"',
+    ]);
+  });
+
+  it("does not count the arguments as passed when the tool already failed", () => {
+    expect(scoreCase(aCase(), [call("calibre_search_full_text")], CATALOG).layers).toEqual({
+      tool: false,
+      arguments: false,
+      budget: true,
+      writes: true,
+    });
+  });
+});
