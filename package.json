@@ -22,6 +22,8 @@
     "start": "node --env-file-if-exists=.env dist/main.js",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "oxlint",
+    "widgets": "node scripts/gen-widgets.mjs",
+    "widgets:check": "node scripts/gen-widgets.mjs --check",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
@@ -37,7 +39,7 @@
     "port:check": "node scripts/port-check.mjs",
     "frozen:check": "node scripts/frozen-check.mjs",
     "red": "node scripts/red.mjs",
-    "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm knip && pnpm test"
+    "check": "pnpm format:check && pnpm lint && pnpm widgets:check && pnpm typecheck && pnpm knip && pnpm test"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",

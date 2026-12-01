@@ -1,5 +1,11 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
   "printWidth": 120,
-  "ignorePatterns": [".claude/skills/", "skills-lock.json", "test/fixtures/content-server/"]
+  "ignorePatterns": [
+    ".claude/skills/",
+    "skills-lock.json",
+    "test/fixtures/content-server/",
+    "src/tools/widgets/views/",
+    "src/tools/widgets/generated.ts"
+  ]
 }
