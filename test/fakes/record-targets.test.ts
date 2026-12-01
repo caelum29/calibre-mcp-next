@@ -147,6 +147,24 @@ describe("recordingProblems for write targets", () => {
     expect(problems[0]?.message).toContain("another target in test/fakes/record-targets.ts");
   });
 
+  // #223: the Write access probe is one request whose answer depends on the server
+  it("records the same request on two servers to two files when both are tagged by server", () => {
+    const allowed: WriteTarget = {
+      method: "POST",
+      target: "/cdb/cmd/set_metadata/999?library_id=test-library",
+      taggedByServer: true,
+    };
+    const refused: WriteTarget = { ...allowed, server: "read-only" };
+    const names = [writeRecordingName(allowed), writeRecordingName(refused)];
+    expect(names).toEqual([
+      expect.stringMatching(/^local-write--post-cdb-cmd-set-metadata-999-library-id-test-library-[0-9a-f]{8}$/),
+      expect.stringMatching(/^read-only--post-cdb-cmd-set-metadata-999-library-id-test-library-[0-9a-f]{8}$/),
+    ]);
+    const files = names.map((name) => `${name}.json`);
+    const tagged = { ...writes, write: [allowed, refused] };
+    expect(recordingProblems({ targets: tagged, pending: [], files })).toEqual([]);
+  });
+
   it("calls a write recording stale once its target is gone", () => {
     const files = [`${writeRecordingName(probe)}.json`];
     const problems = recordingProblems({ targets: { ...writes, write: [] }, pending: [], files });

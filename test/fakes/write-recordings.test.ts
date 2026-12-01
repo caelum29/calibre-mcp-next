@@ -1,11 +1,13 @@
 // The write recordings #31 made on copies of the Test library (ADR-0025): the replay server answers
 // every write target with its own recording, and each recording holds what the live probe found:
-// the stored Book, a duplicate, the trash after a delete, a refused write and a 413.
+// the stored Book, a duplicate, the trash after a delete, a refused write and a 413. #223 adds the
+// Write access probe, one request recorded on two servers, each answered by its own server's replay.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { type WriteServer, WRITE_TARGETS, type WriteTarget, writeRecordingName } from "./record-targets.js";
+import { WRITE_ACCESS_PROBE } from "./record-targets.js";
 import { WRITE_SERVER_FLAGS } from "./record-targets.js";
 import { startReplayServer, type ReplayServer } from "./replay-server.js";
 
@@ -13,12 +15,18 @@ const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const ANONYMOUS_REFUSAL = "Anonymous users are not allowed to make changes";
 
 let server: ReplayServer;
+// a request recorded on two servers (taggedByServer) is answered by the replay of its own server
+let readOnly: ReplayServer;
 beforeAll(async () => {
   server = await startReplayServer();
+  readOnly = await startReplayServer({ writeServer: "read-only" });
 });
 afterAll(async () => {
-  await server.close();
+  await Promise.all([server.close(), readOnly.close()]);
 });
+
+const replayOf = (write: WriteTarget): ReplayServer =>
+  write.taggedByServer && write.server === "read-only" ? readOnly : server;
 
 /** The write targets on `route` sent to the server `on`, in the recorder's order. */
 const writesTo = (route: string, on: WriteServer = "local-write"): WriteTarget[] =>
@@ -62,7 +70,7 @@ async function send(write: WriteTarget): Promise<Answer> {
     init.headers = { "content-type": "application/octet-stream" };
     init.body = new Uint8Array(write.body.bytes);
   }
-  const response = await fetch(new URL(write.target, server.url), init);
+  const response = await fetch(new URL(write.target, replayOf(write).url), init);
   return { status: response.status, headers: response.headers, text: await response.text() };
 }
 
@@ -71,7 +79,7 @@ const jsonOf = async (write: WriteTarget): Promise<z.core.util.JSONType> =>
   z.json().parse(JSON.parse((await send(write)).text));
 
 describe("the write targets", () => {
-  it("send set-fields, add-book, delete-books and a trash listing to the local-write server", () => {
+  it("send set-fields, add-book, delete-books, a trash listing and the Write access probe to the local-write server", () => {
     const routes = writesTo("/cdb/").map(({ target }) => target.split("/").slice(2, 4).join("/"));
     expect(new Set(routes)).toEqual(
       new Set([
@@ -82,6 +90,7 @@ describe("the write targets", () => {
         "delete-books/99",
         "cmd/trash",
         "set-fields/10",
+        "cmd/set_metadata",
       ]),
     );
   });
@@ -153,6 +162,27 @@ describe("a write refused for lack of write access", () => {
   it("keeps no credentials in any write recording", () => {
     const text = WRITE_TARGETS.map(recordingText).join("\n");
     expect(text).not.toMatch(/authorization|cookie|password/i);
+  });
+});
+
+// #223: Calibre checks write access before it reads the module version, so the probe changes nothing
+describe("the Write access probe", () => {
+  it("is a 404 naming the missing module version where local writes are allowed", async () => {
+    const answer = await send(writeTo(WRITE_ACCESS_PROBE));
+    expect([answer.status, answer.text]).toEqual([
+      404,
+      "The module set_metadata is not available in version: 999.Make sure the version of calibre used for the server and calibredb match",
+    ]);
+  });
+
+  it("is the anonymous 403 where local writes are refused", async () => {
+    const answer = await send(writeTo(WRITE_ACCESS_PROBE, { on: "read-only" }));
+    expect([answer.status, answer.text]).toEqual([403, ANONYMOUS_REFUSAL]);
+  });
+
+  it("sends no body to either server", () => {
+    const probes = [...writesTo(WRITE_ACCESS_PROBE), ...writesTo(WRITE_ACCESS_PROBE, "read-only")];
+    expect(probes.map((probe) => probe.body)).toEqual([undefined, undefined]);
   });
 });
 

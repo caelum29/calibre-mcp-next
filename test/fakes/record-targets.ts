@@ -105,10 +105,18 @@ export interface WriteTarget {
   body?: RequestBody;
   /** The server it is sent to; `local-write` when absent. */
   server?: WriteServer;
+  /**
+   * Records to a file named after its server too, so the same request can be recorded on two
+   * servers; the replay server answers it with the recording of the server a test names (#223).
+   */
+  taggedByServer?: true;
 }
 
 /** Book 10's tags with only the case of Classic changed (#245). */
 export const CASE_ONLY_TAGS = ["Fiction", "Detective", "Short stories", "classic"];
+
+/** The write-access probe (#223): Calibre checks write access before it reads the module version. */
+export const WRITE_ACCESS_PROBE = `/cdb/cmd/set_metadata/999?library_id=${LIBRARY}`;
 
 const PROBE_TAG_BODY = { changes: { tags: ["probe"] }, loaded_book_ids: [3] };
 // `add-book/<job id>/<add duplicates>/<file name>`: Calibre echoes the job id, so each add has its own
@@ -155,6 +163,10 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
     body: { json: { changes: { tags: CASE_ONLY_TAGS }, loaded_book_ids: [10] } },
   },
   { method: "GET", target: `/ajax/books/${LIBRARY}?ids=5` },
+  // #223: the Write access probe, the same request on both servers: 404 "not available in version"
+  // where local writes are allowed, 403 where they are refused
+  { method: "POST", target: WRITE_ACCESS_PROBE, taggedByServer: true },
+  { method: "POST", target: WRITE_ACCESS_PROBE, server: "read-only", taggedByServer: true },
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */
@@ -184,9 +196,10 @@ export interface RecordTargets {
   write?: readonly WriteTarget[];
 }
 
-/** File name (without extension) the recorder writes for a write target. */
+/** File name (without extension) the recorder writes for a write target; `<server>--` when tagged. */
 export function writeRecordingName(write: WriteTarget): string {
-  return recordingName(write.target, { method: write.method, bodyHash: hashOf(write) });
+  const name = recordingName(write.target, { method: write.method, bodyHash: hashOf(write) });
+  return write.taggedByServer ? `${write.server ?? "local-write"}--${name}` : name;
 }
 
 const hashOf = ({ body }: RecordTarget): string | undefined => body && bodyHash(body);
@@ -289,8 +302,9 @@ const staleProblem = (file: string): RecordingProblem => ({
     "test/fakes/record-targets.ts and re-record with `pnpm record:fixtures`.",
 });
 
-// The file name leaves the server out (ADR-0025 keys a recording by its request alone), so two
-// targets with one request would record to one file, and the replay could answer only one of them.
+// The file name leaves the server out unless a target is tagged by server (ADR-0025 keys a recording
+// by its request alone), so two untagged targets with one request would record to one file, and the
+// replay could answer only one of them.
 function duplicateProblems(expected: readonly ExpectedRecording[]): RecordingProblem[] {
   const first = new Map<string, ExpectedRecording>();
   return expected.flatMap((recording) => {
@@ -301,7 +315,8 @@ function duplicateProblems(expected: readonly ExpectedRecording[]): RecordingPro
     }
     const message =
       `${label(recording)} records to ${recording.file}, as ${label(earlier)} does: give one of them ` +
-      "another target in test/fakes/record-targets.ts (another job id or Book id).";
+      "another target in test/fakes/record-targets.ts (another job id or Book id), or tag both by server " +
+      "(`taggedByServer`) when the same request must be recorded on two servers.";
     return [{ kind: "duplicate" as const, file: recording.file, message }];
   });
 }
