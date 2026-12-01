@@ -1,0 +1,27 @@
+test/app/open-in-viewer.test.ts
+  s_191dd24d286b46::t_b5773315795fae 73-104
+test/tools/open-book.tool.test.ts
+  s_191dd24d286b46::t_2628ee984fb48d 85-92
+  s_191dd24d286b46::t_b5773315795fae 76-84,93
+test/adapters/runtime/calibre-viewer.test.ts
+  s_191dd24d286b46::t_b5773315795fae 36-43
+test/domain/widget/widget-text.test.ts
+  s_191dd24d286b46::t_b5773315795fae 5-10,82-94
+  s_191dd24d286b46::t_7ab647738f5b27 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "de1b82cddae16ec327893b6277730a43ec794bd3",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
