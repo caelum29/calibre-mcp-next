@@ -1,0 +1,21 @@
+src/app/status.ts
+  s_21865b4b6f8a74::t_581570e1923401 61
+test/fakes/replay-server.ts
+  s_21865b4b6f8a74::t_581570e1923401 8,72-73
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b78d1f85ccb763532e2f07e1e92bf2182eddcbff",
+  "prompts": {},
+  "sessions": {
+    "s_21865b4b6f8a74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad9d0d80-8f1b-4f0b-88ae-93aa8253eb4d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
