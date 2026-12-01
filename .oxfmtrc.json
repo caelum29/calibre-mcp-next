@@ -6,6 +6,7 @@
     "skills-lock.json",
     "test/fixtures/content-server/",
     "src/tools/widgets/views/",
-    "src/tools/widgets/generated.ts"
+    "src/tools/widgets/generated.ts",
+    "src/domain/write/iso-639.generated.ts"
   ]
 }
