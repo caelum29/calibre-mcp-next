@@ -1,0 +1,32 @@
+test/scripts/tool-eval/case-lint.test.ts
+  s_710b73ba8be952::t_bc60904033f3f1 318-320,322,335
+  s_710b73ba8be952::t_86d87ae45be118 9,193-196,198,200-214,216-228,230-314
+  s_710b73ba8be952::t_acb46a3d489bb7 315-317,321,323-334,336-380
+  s_710b73ba8be952::t_46bce73ea4d727 42-45,197,199,215,229
+test/scripts/tool-eval/run.test.ts
+  s_710b73ba8be952::t_11d0f88dc1cb4a 278-401
+scripts/lib/tool-eval/case-shape.mts
+  s_710b73ba8be952::t_acb46a3d489bb7 62-76,84-87
+scripts/lib/tool-eval/score.mts
+  s_710b73ba8be952::t_a403e6fe23afef 105-107
+test/scripts/tool-eval/score.test.ts
+  s_710b73ba8be952::t_acb46a3d489bb7 309-316,318,320-322,324-335
+  s_710b73ba8be952::t_a403e6fe23afef 236-308
+  s_710b73ba8be952::t_39a8dbe2d6c959 317,319,323
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0a4a0410660b5ad5e05191377cf571df781b1f7c",
+  "prompts": {},
+  "sessions": {
+    "s_710b73ba8be952": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fb301bab-75fb-4183-b4a0-91a965df5cc2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
