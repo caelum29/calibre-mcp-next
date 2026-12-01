@@ -1,5 +1,6 @@
 // Tool seam: calibre_status through the in-memory MCP client, over a FakeContentServer.
 import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
@@ -66,5 +67,38 @@ describe("calibre_status", () => {
       libraries: "unknown",
       content_server: { reachable: false, problem: { code: "unreachable", retryable: true } },
     });
+  });
+});
+
+// #223: Write access in the text, right after the Write gate line, and in structuredContent alike
+describe("calibre_status, Write access", () => {
+  const REFUSAL = "Anonymous users are not allowed to make changes";
+
+  it.each([
+    [{ access: "allowed" }, "Write access: allowed"],
+    [{ access: "refused", reason: REFUSAL }, `Write access: refused (${REFUSAL})`],
+  ] as const)("carries %j in the line after the Write gate and in structuredContent", async (writeAccess, line) => {
+    const result = await callStatus(new FakeContentServer({ writeAccess }), { ...fakeSettings, writeEnabled: true });
+    const lines = textOf(result).split("\n");
+    const gate = lines.findIndex((l) => l.startsWith("Write gate:"));
+    expect(lines[gate + 1]?.slice(0, line.length)).toBe(line);
+    expect(result.structuredContent).toMatchObject({ write_access: writeAccess });
+  });
+
+  it("puts the refusal's warning in the text and in structuredContent alike, with the gate on", async () => {
+    const server = new FakeContentServer({ writeAccess: { access: "refused", reason: REFUSAL } });
+    const result = await callStatus(server, { ...fakeSettings, writeEnabled: true });
+    const { warnings } = z.object({ warnings: z.array(z.string()) }).parse(result.structuredContent);
+    expect(warnings).toEqual([expect.stringContaining("write_access_denied")]);
+    expect(textOf(result)).toContain(`Warning: ${warnings[0] ?? "none"}`);
+  });
+
+  it("names write_access in its output schema and Write access in its description", async () => {
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server: new FakeContentServer() });
+    open.push(connected);
+    const { tools } = await connected.client.listTools();
+    const status = tools.find((t) => t.name === "calibre_status");
+    expect(Object.keys(status?.outputSchema?.properties ?? {})).toContain("write_access");
+    expect(status?.description).toMatch(/whether Calibre accepts writes from this login/);
   });
 });
