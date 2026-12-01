@@ -27,7 +27,7 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
   calibre_get_book: {
     max: 1560,
     reason:
-      "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent (1541)",
+      "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent, null when the Signer cannot sign (1550)",
   },
   calibre_update_books: {
     max: 1850,
