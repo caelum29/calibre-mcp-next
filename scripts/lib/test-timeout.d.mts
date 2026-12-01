@@ -28,5 +28,5 @@ export interface TestLoadAwareRun {
   line: string;
 }
 
-/** On a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
+/** Outside CI, on a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
 export function testLoadAware(context: TestLoadContext): TestLoadAwareRun | null;

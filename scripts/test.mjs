@@ -1,6 +1,6 @@
 // `pnpm test` (and so `pnpm check` and the Stop hook): `vitest run` with every argument passed on. On a
-// loaded machine, with CALIBRE_MCP_TEST_TIMEOUT_MS unset, it sets the same test timeout as `pnpm mutate`
-// and prints one line saying so (#281).
+// loaded machine outside CI, with CALIBRE_MCP_TEST_TIMEOUT_MS unset, it sets the same test timeout as
+// `pnpm mutate` and prints one line saying so (#281).
 import { spawnSync } from "node:child_process";
 import { cpus, loadavg } from "node:os";
 import { testLoadAware } from "./lib/test-timeout.mjs";

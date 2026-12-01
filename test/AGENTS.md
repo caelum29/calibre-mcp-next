@@ -30,4 +30,5 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
 - **Under load** (tests time out at 5 s), run `CALIBRE_MCP_TEST_TIMEOUT_MS=60000 pnpm exec vitest run …`;
   never edit `vitest.config.ts` for a timeout (#212). It covers the e2e stdio tests too, which
   keep at least 30 s (#281). `pnpm test` (so `pnpm check`) and `pnpm mutate` set it themselves when
-  the load per core is above 1 and the variable is unset, and print one line saying so.
+  the load per core is above 1 and the variable is unset, and print one line saying so; `pnpm test`
+  leaves CI on Vitest's defaults.

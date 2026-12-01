@@ -55,8 +55,10 @@ export function loadLine(script, { load, cpus }, parts) {
   return `${script}: load ${load.toFixed(1)} on ${cpus} cores, running with ${parts.join(" and ")}\n`;
 }
 
-/** On a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
+/** Outside CI, on a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
 export function testLoadAware(context) {
+  // CI keeps Vitest's defaults, so a slow test fails there the same on a busy runner and an idle one
+  if (context.env.CI) return null;
   const loaded = loadedTestTimeout(context);
   if (loaded === null || loaded.parts.length === 0) return null;
   return { env: loaded.env, line: loadLine("test", context, loaded.parts) };
