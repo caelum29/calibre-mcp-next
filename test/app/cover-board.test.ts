@@ -138,3 +138,17 @@ describe("coverBoard failures (#24 survivors)", () => {
     });
   });
 });
+
+describe("coverBoard of a long page", () => {
+  it("gives every Book once, in the handle's order, however many covers it fetches at a time", async () => {
+    const many = Array.from({ length: 9 }, (_, i) => aBook({ id: 200 + i }));
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: many },
+    });
+    const order = [208, 200, 207, 201, 206, 202, 205, 203, 204];
+    const result = await boardOf(server)({ handle: issued("My_Books", order) });
+    expect(result.ok && result.value.books.map((b) => b.id)).toEqual(order);
+    expect(server.coverCalls).toHaveLength(9);
+  });
+});

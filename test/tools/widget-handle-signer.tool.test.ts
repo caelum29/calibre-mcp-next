@@ -26,6 +26,8 @@ const broken: Signer = {
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 
+const logged: string[] = [];
+
 async function connect(): Promise<Connected["client"]> {
   const server = new FakeContentServer({
     info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
@@ -35,6 +37,7 @@ async function connect(): Promise<Connected["client"]> {
   const connected = await connectStdio({ pin: "2026-07-28" }, [], {
     server,
     providerOverrides: [{ token: SIGNER, value: broken }],
+    logWriter: (line) => void logged.push(line),
   });
   open.push(connected);
   return connected.client;
@@ -58,5 +61,16 @@ describe("Widget handles without a working Signer", () => {
     expect(textOf(result)).toContain(line);
     expect(textOf(result)).not.toContain("Widget handle");
     expect(z.object({ widget_handle: z.null() }).safeParse(result.structuredContent).success).toBe(true);
+  });
+});
+
+describe("the Server log without a working Signer", () => {
+  it("says why the Widgets stay empty and how to bring them back", async () => {
+    const client = await connect();
+    await client.callTool({ name: "calibre_get_book", arguments: { book_id: 42 } });
+    expect(logged.join("\n")).toContain(
+      "no Widget handle, the Widgets stay empty: EACCES: permission denied, open '/data/signer.key.4242.ab12cd34'. " +
+        "Set CALIBRE_MCP_SECRET, or make the Data directory writable.",
+    );
   });
 });
