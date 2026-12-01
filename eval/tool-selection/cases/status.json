@@ -17,23 +17,6 @@
     }
   },
   {
-    "id": "en-status-fts",
-    "request": "Is full-text search enabled in my library?",
-    "tags": {
-      "intent": "status",
-      "difficulty": "medium",
-      "language": "en",
-      "source": "session"
-    },
-    "expect": {
-      "chain": [
-        {
-          "tool": "calibre_status"
-        }
-      ]
-    }
-  },
-  {
     "id": "ru-libraries",
     "request": "Какие библиотеки у меня есть и сколько в них книг?",
     "tags": {

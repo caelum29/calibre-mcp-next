@@ -378,3 +378,22 @@ describe("parseCases: budget, arguments and every problem named", () => {
     );
   });
 });
+
+describe("lintCases: short and relative paths", () => {
+  it.each([
+    ["a home folder alone", "що в ~/Downloads?", "~/Downloads?"],
+    ["a relative path to a file", "add Books/Fantasy/a.epub", "Books/Fantasy/a.epub"],
+    ["a path from the current folder", "open ./library/x", "./library/x"],
+  ])("fails %s", (_label, request, path) => {
+    expect(lines([file(FIND, [aCase({ request })])])).toEqual([
+      `${FIND} uk-find-author: path-like string ${path}: anonymize it before commit`,
+    ]);
+  });
+
+  it.each(["read I/O and and/or notes", "formats:pdf/epub", "see https://example.com/a/b.html"])(
+    "passes %s",
+    (request) => {
+      expect(lines([file(FIND, [aCase({ request })])])).toEqual([]);
+    },
+  );
+});

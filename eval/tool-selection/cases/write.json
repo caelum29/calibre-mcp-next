@@ -16,6 +16,9 @@
             "book_id": 9,
             "publisher": {
               "$contains": ["Heinemann"]
+            },
+            "pubdate": {
+              "$contains": ["1895"]
             }
           }
         }
@@ -37,7 +40,15 @@
         {
           "tool": "calibre_update_books",
           "arguments": {
-            "book_ids": [3, 10]
+            "book_ids": {
+              "$one_of": [
+                [3, 10],
+                [10, 3]
+              ]
+            },
+            "add_tags": {
+              "$contains": ["detective"]
+            }
           }
         }
       ]
@@ -59,6 +70,9 @@
           "arguments": {
             "query": {
               "$contains": ["pdf"]
+            },
+            "add_tags": {
+              "$contains": ["scanned"]
             }
           }
         }

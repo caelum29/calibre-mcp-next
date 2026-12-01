@@ -83,7 +83,7 @@ It passes when all four do.
 
 ## Size
 
-The 38 cases are a pilot. After the first runs, take the variance of the scores and compute how
+The 39 cases (29 dev, 10 holdout) are a pilot. After the first runs, take the variance of the scores and compute how
 many cases the chosen margin needs (the AI Evals course's example: about 113 at ±3% and 95%
 confidence), then grow the set.
 

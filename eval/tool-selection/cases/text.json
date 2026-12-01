@@ -97,29 +97,6 @@
     }
   },
   {
-    "id": "uk-in-book-id",
-    "request": "Знайди в книзі 14 місця, де йдеться про streams",
-    "tags": {
-      "intent": "search-book",
-      "difficulty": "easy",
-      "language": "uk",
-      "source": "session"
-    },
-    "expect": {
-      "chain": [
-        {
-          "tool": "calibre_search_in_book",
-          "arguments": {
-            "book_id": 14,
-            "query": {
-              "$contains": ["stream"]
-            }
-          }
-        }
-      ]
-    }
-  },
-  {
     "id": "ru-in-book-word",
     "request": "Найди в книге 12 все упоминания pigeonhole",
     "tags": {
@@ -137,6 +114,27 @@
             "query": {
               "$contains": ["pigeonhole"]
             }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-in-book-regex",
+    "request": "In book 14, find every place that matches the regex define \\(square",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 14,
+            "mode": "regex"
           }
         }
       ]

@@ -17,12 +17,10 @@ import {
 } from "./run.mjs";
 
 /**
- * The host's part of the prompt, kept short and fixed: what a client says about a connected server.
- * The server sends no `instructions`, so the tool descriptions do the steering, as they must.
+ * The host's part of the prompt, short, fixed and neutral: it names no tool or library, so the tool
+ * names and descriptions do all the steering (the server sends no `instructions`).
  */
-const SYSTEM =
-  "You help the user with their Calibre ebook library. The calibre_* tools reach it. " +
-  "Use them when the request needs the library; answer directly when it does not.";
+const SYSTEM = "You are a helpful assistant. Use a tool when the request needs one; answer directly when it does not.";
 
 /** A server tool turn the API pauses: resent as is, a few times at most. */
 const MAX_PAUSES = 3;

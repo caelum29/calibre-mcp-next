@@ -188,13 +188,26 @@ function stringsOf(evalCase: EvalCase): string[] {
 }
 
 /**
- * A path on someone's disk: two or more `/`-separated segments (optionally after `~`, `.` or `..`)
- * not inside a word or a URL, or a Windows drive path. A bare file name (`time-machine.epub`) or a
+ * A path on someone's disk: a home or relative start with segments, two or more segments from the
+ * root, a relative path ending in a file name, or a Windows drive path; never inside a word or a URL. A bare file name (`time-machine.epub`) or a
  * Calibre search (`tags:sci-fi`) is not one; sessions name files, and private folders leak names.
  */
-const PATH_LIKE = /(?<![\w.~/\\:])(?:~|\.{1,2})?(?:\/[^\s/"'`]+){2,}|(?<!\w)[A-Za-z]:\\[^\s"'`]+/g;
+const PATH_LIKE = new RegExp(
+  [
+    // ~/Downloads, ./books/x: one segment is enough after a home or relative start
+    /(?<![\w.~/\\:])(?:~|\.{1,2})(?:\/[^\s/"'`]+)+/.source,
+    // /Users/reader/Books: two segments or more from the root
+    /(?<![\w.~/\\:])(?:\/[^\s/"'`]+){2,}/.source,
+    // Books/Fantasy/a.epub: a relative path that ends in a file name
+    /(?<![\w./\\:-])[\w-]+(?:\/[\w-]+)*\/[\w-]+\.[A-Za-z0-9]{2,5}\b/.source,
+    // C:\Books\x.pdf
+    /(?<!\w)[A-Za-z]:\\[^\s"'`]+/.source,
+  ].join("|"),
+  "g",
+);
 
-const pathsIn = (value: string): string[] => value.match(PATH_LIKE) ?? [];
+/** The first path-like part of a string: one finding per string, as a path with a space would match twice. */
+const pathsIn = (value: string): string[] => (value.match(PATH_LIKE) ?? []).slice(0, 1);
 
 /** Lower case, single spaces: how a pasted request is compared with a description. */
 const normalized = (value: string): string => value.toLowerCase().replaceAll(/\s+/g, " ").trim();
