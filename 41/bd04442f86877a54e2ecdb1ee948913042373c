@@ -1,0 +1,23 @@
+test/domain/widget/widget-handle.property.test.ts
+  s_191dd24d286b46::t_20a84ab32298a8 1-33
+test/domain/widget/widget-handle.test.ts
+  s_191dd24d286b46::t_20a84ab32298a8 1-92
+src/domain/widget/widget-handle.ts
+  s_191dd24d286b46::t_f3683a865793bf 1-43
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "41bd04442f86877a54e2ecdb1ee948913042373c",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
