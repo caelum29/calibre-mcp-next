@@ -101,8 +101,14 @@ export function contentServerOver(transport: Transport): ContentServer {
   }
 
   return {
-    coverThumbnail(libraryId, id) {
-      throw new Error(`not implemented: coverThumbnail for ${base}`);
+    async coverThumbnail(libraryId, id) {
+      // 120x160: the size the Test library recorded, and enough for a Widget's tile (calibre-mcp#21).
+      const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=120x160`);
+      if (!outcome.ok) return outcome;
+      const { status, headers, bytes } = outcome.value;
+      if (status === 404) return ok(undefined);
+      if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
+      return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
     },
     async formatFile(libraryId, id, format) {
       const outcome = await get(

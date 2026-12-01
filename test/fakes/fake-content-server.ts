@@ -105,6 +105,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly #matches: Map<string, Record<string, number[]>>;
   readonly #url: string;
   readonly #files: Map<string, Uint8Array>;
+  readonly #covers: Map<string, BookCover>;
   readonly #fullText: Map<string, Record<string, { bookIds: number[]; snippets?: Record<number, string[]> }>>;
   readonly #indexing: FtsIndexing;
   #fullTextFailure: ContentServerError | undefined;
@@ -112,6 +113,9 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Every `search` call, in order. */
   readonly searches: SearchCall[] = [];
   #failure: ContentServerError | undefined;
+  #coverFailure: ContentServerError | undefined;
+  /** Every `coverThumbnail` call, as its {@link coverKey}, in order. */
+  readonly coverCalls: string[] = [];
   #ftsFailure: ContentServerError | undefined;
   #searchFailure: ContentServerError | undefined;
   #downloadFailure: ContentServerError | undefined;
@@ -136,6 +140,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#matches = new Map(Object.entries(options.matches ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
     this.#files = new Map(Object.entries(options.files ?? {}));
+    this.#covers = new Map(Object.entries(options.covers ?? {}));
     this.#fullText = new Map(Object.entries(options.fullText ?? {}));
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
     this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
@@ -154,6 +159,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Make only `search` fail, as Calibre does for an expression it cannot parse. */
   failSearchWith(error: ContentServerError): void {
     this.#searchFailure = error;
+  }
+
+  /** Make only `coverThumbnail` fail, as a slow cover does. */
+  failCoverWith(error: ContentServerError): void {
+    this.#coverFailure = error;
   }
 
   /** Make only `formatFile` fail, as a download that times out does. */
@@ -198,6 +208,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#ftsFailure = undefined;
     this.#searchFailure = undefined;
     this.#downloadFailure = undefined;
+    this.#coverFailure = undefined;
     this.#bookFailure = undefined;
     this.#countFailures.clear();
     this.#fullTextFailure = undefined;
@@ -268,7 +279,10 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>> {
-    throw new Error(`not implemented: coverThumbnail of ${libraryId}/${id} in ${this.#files.size} files`);
+    const failure = this.#failure ?? this.#coverFailure;
+    if (failure) return Promise.resolve(err(failure));
+    this.coverCalls.push(coverKey(libraryId, id));
+    return Promise.resolve(ok(this.#covers.get(coverKey(libraryId, id))));
   }
 
   formatFile(libraryId: string, id: number, format: string) {
