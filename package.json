@@ -30,7 +30,7 @@
     "record:fixtures": "tsx --env-file-if-exists=.env scripts/record-fixtures.ts",
     "isbn:eval": "tsx --env-file-if-exists=.env scripts/isbn-eval.mts",
     "worktree:setup": "node scripts/worktree-setup.mjs",
-    "test": "vitest run",
+    "test": "node scripts/test.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
     "mutate": "node scripts/mutate.mjs",

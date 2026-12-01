@@ -1,6 +1,6 @@
 // Types for test-timeout.mjs, so the TypeScript tests and vitest.config.ts can import it without allowJs.
 
-/** The variable `vitest.config.ts` reads and `pnpm mutate` sets on a loaded machine. */
+/** The variable `vitest.config.ts` reads and `pnpm test` and `pnpm mutate` set on a loaded machine. */
 export const TEST_TIMEOUT_ENV: "CALIBRE_MCP_TEST_TIMEOUT_MS";
 
 /** Both Vitest timeouts, in milliseconds. */

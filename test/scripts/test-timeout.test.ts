@@ -1,5 +1,5 @@
 // Tests survive a loaded machine through one variable, CALIBRE_MCP_TEST_TIMEOUT_MS, read by
-// vitest.config.ts (#212): unset keeps Vitest's own defaults, so CI is unchanged.
+// vitest.config.ts (#212): unset keeps Vitest's own defaults; `pnpm test` sets it only on a loaded machine (#281).
 import { describe, expect, it } from "vitest";
 import { e2eTestTimeout, testLoadAware, testTimeouts } from "../../scripts/lib/test-timeout.mjs";
 
