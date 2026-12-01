@@ -5,7 +5,7 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
-import type { WriteServer } from "./record-targets.js";
+import { WRITE_SERVER_FLAGS, type WriteServer } from "./record-targets.js";
 import { bodyBytes, bodyHash, type Recording } from "./recording.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
@@ -69,7 +69,8 @@ interface Recordings {
   basic: Recording;
 }
 
-const WRITE_SERVER_TAG = /^(local-write|read-only|small-body-limit)--/;
+// built from the recorder's servers, so a new one is replayed without a second edit here
+const WRITE_SERVER_TAG = new RegExp(`^(${Object.keys(WRITE_SERVER_FLAGS).join("|")})--`);
 
 const requestKey = (method: string, target: string, hash: string | undefined): string =>
   `${method} ${target} ${hash ?? ""}`;

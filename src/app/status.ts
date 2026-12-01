@@ -58,7 +58,7 @@ function templatesRunInCalibre(info: LibraryInfo): string[] {
 const NOT_PROBED: WriteAccess = { access: "unknown", reason: "the Content Server is unreachable" };
 
 /** The Write gate lists every write tool and Calibre refuses each of them: the user should know first. */
-function writesWillFail(writeGate: "on" | "off", writeAccess: WriteAccess): string[] {
+function writesWillFail(writeGate: StatusReport["writeGate"], writeAccess: WriteAccess): string[] {
   if (writeGate !== "on" || writeAccess.access !== "refused") return [];
   return [
     `The Write gate is on (CALIBRE_MCP_ENABLE_WRITE), but Calibre refuses writes from this login: ${writeAccess.reason}. Every write tool will fail with write_access_denied until the user grants write access in Calibre: "Allow un-authenticated local connections to make changes" (Preferences > Sharing over the net) for a Calibre on this machine without a login, or write access for the user account in Preferences > Sharing over the net > User accounts.`,
