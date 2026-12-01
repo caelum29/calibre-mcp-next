@@ -7,6 +7,7 @@ import { z } from "zod";
 import { UPDATE_BOOK, type UpdateBook, type UpdateBookError } from "../app/update-book.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { describeInvalidInput, formatBookUpdate, type BookUpdate } from "../domain/write/book-update.js";
+import { describeFieldRefusal, isFieldRefusal } from "../domain/write/field-edit-rules.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
@@ -21,8 +22,8 @@ const updateBookInput = z.object({
       "Library ID (or display name) from calibre_list_libraries. Required when the Content Server serves more than one Library.",
     ),
   title: FIELD_PARAMS.title.describe("New title."),
-  authors: FIELD_PARAMS.authors.describe("All authors, in order; replaces the list."),
-  tags: FIELD_PARAMS.tags.describe("All tags; replaces the list, so include the ones to keep."),
+  authors: FIELD_PARAMS.authors.describe("All authors, in order, one per entry (no &); replaces the list."),
+  tags: FIELD_PARAMS.tags.describe("All tags, no comma inside one; replaces the list, so include the ones to keep."),
   series: FIELD_PARAMS.series.describe(SHARED_FIELD_TEXT.series),
   series_index: FIELD_PARAMS.series_index.describe("Position in the series (1, 2.5)."),
   rating: FIELD_PARAMS.rating.describe(SHARED_FIELD_TEXT.rating),
@@ -102,5 +103,7 @@ export class UpdateBookTool {
 }
 
 function describeUpdateError(error: UpdateBookError): string {
-  return error.code === "invalid_input" ? describeInvalidInput(error) : describeSharedError(error);
+  if (error.code !== "invalid_input") return describeSharedError(error);
+  // A Field refusal reads the same in calibre_update_books (#278).
+  return isFieldRefusal(error) ? describeFieldRefusal(error) : describeInvalidInput(error);
 }

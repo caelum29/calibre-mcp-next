@@ -127,7 +127,7 @@ describe("planBulkUpdate and describeBulkUpdateInvalid, after the mutation run",
     ],
     [
       { code: "invalid_input", reason: "comma_in_tag", tags: ["a,b", "c,d"] },
-      'so these would become several tags: "a,b", "c,d".',
+      '"a,b" as "a;b", "c,d" as "c;d". Pass each tag as its own entry.',
     ],
     [
       { code: "invalid_input", reason: "tag_in_two_operations", tags: ["x", "y"] },
