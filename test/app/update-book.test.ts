@@ -305,3 +305,25 @@ describe("updateBook writing an isbn (#232)", () => {
     });
   });
 });
+
+describe("updateBook with languages by name (#283)", () => {
+  it("writes Ukrainian as ukr and confirms a write whose answer was lost by the re-read", async () => {
+    const server = shelf();
+    server.failNext("setFields", dropped, { afterApplying: true });
+    const result = await update(server, { fields: { languages: ["Ukrainian"] } });
+    expect([server.writes.map((w) => w.changes), result]).toMatchObject([
+      [{ languages: ["ukr"] }],
+      {
+        ok: true,
+        value: { changed: [{ field: "languages", before: ["eng"], after: ["ukr"] }], confirmedByReRead: true },
+      },
+    ]);
+  });
+
+  it("refuses an entry Calibre would drop before any Content Server call, which would all fail", async () => {
+    const server = shelf();
+    server.failWith({ code: "unreachable", retryable: true, url });
+    const result = await update(server, { fields: { languages: ["Engish"] } });
+    expect([result.ok || result.error.code, server.writes]).toEqual(["invalid_input", []]);
+  });
+});

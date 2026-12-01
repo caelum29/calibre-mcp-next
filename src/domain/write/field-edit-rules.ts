@@ -4,6 +4,7 @@
 import { err, ok, type Result } from "../kernel/result.js";
 import type { FieldEdits } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
+import type { UnreadLanguage } from "./language-codes.js";
 import { isFullDate, normalisePubdate } from "./pubdate.js";
 
 /** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
@@ -12,7 +13,8 @@ export type FieldRefusal =
   | { code: "invalid_input"; reason: "empty_tags" }
   | { code: "invalid_input"; reason: "ampersand_in_author"; authors: string[] }
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
-  | { code: "invalid_input"; reason: "rating_off_half_step"; value: number };
+  | { code: "invalid_input"; reason: "rating_off_half_step"; value: number }
+  | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] };
 
 const FIELD_REFUSAL_REASONS: readonly string[] = [
   "comma_in_tag",
@@ -20,6 +22,7 @@ const FIELD_REFUSAL_REASONS: readonly string[] = [
   "ampersand_in_author",
   "malformed_pubdate",
   "rating_off_half_step",
+  "unknown_language",
 ] satisfies FieldRefusal["reason"][];
 
 /** Whether an invalid_input is a Field refusal, which {@link describeFieldRefusal} words. */
@@ -113,5 +116,7 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
       return `pubdate "${refusal.value}" is not a date this tool takes. Pass a year (2020), a year-month (2020-05), a day (2020-05-17), an ISO date-time (2020-05-17T10:00:00Z), or "" to clear it.`;
     case "rating_off_half_step":
       return `rating ${refusal.value} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
+    case "unknown_language":
+      throw new Error(`not implemented: unknown_language ${refusal.languages.length}`);
   }
 }

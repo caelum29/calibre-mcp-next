@@ -190,3 +190,53 @@ describe("normaliseFieldEdits: a tags list of only empty entries (Deviation 1 b 
     );
   });
 });
+
+describe("normaliseFieldEdits: languages (#283)", () => {
+  it.each([[["English"]], [["en"]], [["EN-us"]], [["eng"]], [["English", "eng"]]])(
+    "writes %j as the one code eng",
+    (languages) => {
+      expect(normalised({ languages })).toEqual({ ok: true, value: { languages: ["eng"] } });
+    },
+  );
+
+  it("keeps the order first given and an empty list, which clears the languages", () => {
+    expect(normalised({ languages: ["Ukrainian", "en", "ukr"] })).toEqual({
+      ok: true,
+      value: { languages: ["ukr", "eng"] },
+    });
+    expect(normalised({ languages: [] })).toEqual({ ok: true, value: { languages: [] } });
+  });
+
+  it("refuses every entry Calibre would drop, naming each and why, as one refusal", () => {
+    expect(refusalOf({ languages: ["Engish", "eng", "ger", "und"] })).toEqual({
+      code: "invalid_input",
+      reason: "unknown_language",
+      languages: [
+        { entry: "Engish", why: "no_code" },
+        { entry: "ger", why: "bibliographic_code", use: "deu" },
+        { entry: "und", why: "placeholder", code: "und" },
+      ],
+    });
+  });
+
+  it("refuses pubdate before languages", () => {
+    expect(refusalOf({ pubdate: "garbage", languages: ["Engish"] })?.reason).toBe("malformed_pubdate");
+  });
+});
+
+describe("describeFieldRefusal: unknown_language (#283)", () => {
+  it("names languages, each entry and why, the 639-3 code for a 639-2/B one, and the forms taken", () => {
+    const text = describeFieldRefusal({
+      code: "invalid_input",
+      reason: "unknown_language",
+      languages: [
+        { entry: "Engish", why: "no_code" },
+        { entry: "ger", why: "bibliographic_code", use: "deu" },
+        { entry: "und", why: "placeholder", code: "und" },
+      ],
+    });
+    expect(text).toBe(
+      'These languages entries are not languages Calibre stores, and it would drop them: "Engish" (no language by that English name or ISO 639 code), "ger" (a 639-2/B code Calibre does not read: use "deu"), "und" (the code und, which names no language). Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.',
+    );
+  });
+});

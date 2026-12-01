@@ -271,3 +271,18 @@ describe("updateBooks with a tags replace that gives a tag in another case", () 
     ]);
   });
 });
+
+describe("updateBooks with languages by name (#283)", () => {
+  it("reads languages English over a Book with eng as unchanged", async () => {
+    const server = shelf([book(1, { languages: ["eng"] }), book(2, { languages: ["ukr"] })]);
+    const result = await run(server, { ids: [1, 2], fields: { languages: ["English"] } });
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        outcome: "preview",
+        books: [{ id: 2, fields: [{ field: "languages", before: ["ukr"], after: ["eng"] }] }],
+        unchanged: [1],
+      },
+    });
+  });
+});
