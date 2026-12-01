@@ -40,8 +40,10 @@ Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDA
 
 ## Invariants
 
-- **No direct MCP SDK imports in src/.** `@nestjs/mcp` is the seam: it builds the SDK server and
-  runs `serveStdio` under `McpStdioServer`.
+- **No direct MCP SDK imports in src/**, except in `src/tools/extensions/`. `@nestjs/mcp` is the
+  seam: it builds the SDK server and runs `serveStdio` under `McpStdioServer`. Its `extensions`
+  option comes from our patch of the package until upstream ships one, and only the extensions there know it
+  ([ADR-0038](docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md)).
 - **Keep `stdio: { legacy: "serve" }`** in `app.module.ts` until the clients we target (Claude
   Desktop, Claude Code, Cowork) are confirmed to open 2026-07-28 connections. `path: false`: no
   HTTP endpoint.
