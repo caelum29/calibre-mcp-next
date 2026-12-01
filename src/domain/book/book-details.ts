@@ -41,6 +41,18 @@ export function webUiLink(serverUrl: string, libraryId: string, bookId: number):
   return `${base}/#book_id=${bookId}&library_id=${encodeURIComponent(libraryId)}&panel=book_details`;
 }
 
+/**
+ * `<server>/get/<FORMAT>/<id>/<library>`: downloads one Format file from the Content Server. It never
+ * carries the login: the browser that opens it asks for its own (#183 reuses it for calibre_get_book).
+ */
+export function downloadLink(
+  serverUrl: string,
+  { libraryId, bookId, format }: { libraryId: string; bookId: number; format: string },
+): string {
+  const base = serverUrl.replace(/\/+$/, "");
+  return `${base}/get/${encodeURIComponent(format.toUpperCase())}/${bookId}/${encodeURIComponent(libraryId)}`;
+}
+
 /** The Library has no Book with this id; `id` is printed as the call gave it. */
 export interface BookNotFound {
   code: "book_not_found";
