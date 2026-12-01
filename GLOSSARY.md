@@ -57,7 +57,8 @@ _Avoid_: tag browser (Calibre's GUI panel that shows them)
 One value of a Category (the tag `Python`, the author `Tolkien`) with the number of Books that carry it.
 Calibre keeps one item per name regardless of case, so a different case set on one Book renames the
 item on every Book that carries it. Renaming an item to a name the Category already holds merges the
-two into one item.
+two into one item. Its **Library spelling** is the name as the Library already holds it, in its case:
+a write to some Books uses it, so that it renames nothing on the others.
 
 ### Library filtering
 
