@@ -1,0 +1,25 @@
+src/domain/write/field-edit-rules.ts
+  s_dcb2460b9c5c8f::t_3107645c058a17 7,61-73,102-109,122-133,152
+src/tools/kit/field-params.ts
+  s_dcb2460b9c5c8f::t_72ff0a892df3c7 37
+src/domain/write/language-codes.ts
+  s_dcb2460b9c5c8f::t_3a628315c8613c 4-5,13-27,30-37
+src/domain/write/book-update.ts
+  s_dcb2460b9c5c8f::t_72ff0a892df3c7 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "0e68d87aedcfed1b076d76d7b24571ff1765e960",
+  "prompts": {},
+  "sessions": {
+    "s_dcb2460b9c5c8f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b0d1566-b702-4160-9e65-443d3114a75a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
