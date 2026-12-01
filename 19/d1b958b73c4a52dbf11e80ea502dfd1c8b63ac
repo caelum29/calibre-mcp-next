@@ -1,0 +1,35 @@
+test/app/update-book.test.ts
+  s_dcb2460b9c5c8f::t_b9595bc56f4d43 320,322,324
+  s_dcb2460b9c5c8f::t_ca8d310bf97e01 308-319,321,323,325-326
+  s_dcb2460b9c5c8f::t_1766d1863fe41a 327-329
+test/app/update-books-fields.test.ts
+  s_dcb2460b9c5c8f::t_f61f62c1f66168 281-285
+  s_dcb2460b9c5c8f::t_b9595bc56f4d43 274-280,286-288
+test/tools/update-field-edits.tool.test.ts
+  s_dcb2460b9c5c8f::t_f61f62c1f66168 196-221
+  s_dcb2460b9c5c8f::t_3b66db80505580 222-226
+test/domain/write/language-codes.test.ts
+  s_dcb2460b9c5c8f::t_dd39b4bec33e55 1-80
+src/domain/write/language-codes.ts
+  s_dcb2460b9c5c8f::t_39858acd6cb1f7 1-15
+src/domain/write/field-edit-rules.ts
+  s_dcb2460b9c5c8f::t_72fc6a1a314199 7,16-17,25,119-120
+test/domain/write/field-edit-rules.test.ts
+  s_dcb2460b9c5c8f::t_550811d6fae584 193-242
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "19d1b958b73c4a52dbf11e80ea502dfd1c8b63ac",
+  "prompts": {},
+  "sessions": {
+    "s_dcb2460b9c5c8f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b0d1566-b702-4160-9e65-443d3114a75a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
