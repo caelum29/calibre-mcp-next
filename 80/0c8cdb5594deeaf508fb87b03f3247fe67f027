@@ -1,0 +1,22 @@
+test/hooks/pr-body-arg.test.ts
+  s_41efe46a088403::t_942f2ce22791b7 127-182
+  s_41efe46a088403::t_5644cddb676990 183-211
+.claude/hooks/lib/shell-words.mjs
+  s_41efe46a088403::t_bfe7ec52970a1f 8,18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "800c8cdb5594deeaf508fb87b03f3247fe67f027",
+  "prompts": {},
+  "sessions": {
+    "s_41efe46a088403": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e880037-102f-4191-83a1-e15d63c206de",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
