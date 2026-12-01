@@ -179,6 +179,9 @@ export function contentServerOver(transport: Transport): ContentServer {
       const parsed = parseFtsMatches(res.value);
       return parsed ? ok(parsed) : unreadable();
     },
+    writeAccess(libraryId) {
+      return Promise.reject(new Error(`not implemented: writeAccess(${libraryId}) at ${base}`));
+    },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.
       const res = await ftsGet(libraryId, query, `/fts/snippets/${bookId}`);

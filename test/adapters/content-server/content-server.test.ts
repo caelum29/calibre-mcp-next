@@ -663,3 +663,39 @@ describe("ftsSearch and ftsSnippets", () => {
     },
   );
 });
+
+// #223: a read sent as POST (ADR-0025), on the read path; every failure folds into `unknown`
+describe("writeAccess", () => {
+  it("sends one POST with no body to set_metadata at version 999 of the Library", async () => {
+    const server = await replay();
+    await createContentServer(settings(server.url)).writeAccess("test-library");
+    expect(server.requests.map(({ method, target, body }) => ({ method, target, size: body.length }))).toEqual([
+      { method: "POST", target: "/cdb/cmd/set_metadata/999?library_id=test-library", size: 0 },
+    ]);
+  });
+
+  it("answers a 500 with unknown, naming the status, and does not retry it", async () => {
+    const server = await replay({ intercept: () => ({ status: 500 }) });
+    const result = await createContentServer(settings(server.url)).writeAccess("test-library");
+    expect(result).toEqual({ access: "unknown", reason: "HTTP 500" });
+    expect(server.requests).toHaveLength(1);
+  });
+
+  it("answers a 404 without the version text with unknown", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "Not Found" }) });
+    const result = await createContentServer(settings(server.url)).writeAccess("test-library");
+    expect(result).toEqual({ access: "unknown", reason: "HTTP 404" });
+  });
+
+  it("answers a probe that never gets an answer with unknown, not a failure", async () => {
+    const server = await replay({ intercept: () => ({ hold: true }) });
+    const adapter = createContentServer(settings(server.url, { requestTimeoutMs: 20, maxRetries: 0 }));
+    expect(await adapter.writeAccess("test-library")).toEqual({ access: "unknown", reason: "the probe timed out" });
+  });
+
+  it("shortens a long refusal to Calibre's first 300 characters", async () => {
+    const server = await replay({ intercept: () => ({ status: 403, body: ` ${"x".repeat(400)} ` }) });
+    const result = await createContentServer(settings(server.url)).writeAccess("test-library");
+    expect(result).toEqual({ access: "refused", reason: "x".repeat(300) });
+  });
+});

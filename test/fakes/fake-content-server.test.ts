@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ok } from "../../src/domain/kernel/result.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
+import type { CalibreWrites } from "../contracts/content-server.contract.js";
 import {
   describeContentServerWritesContract,
   REFUSAL_REASON,
@@ -102,9 +103,10 @@ const DARCY_SNIPPET =
   "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
 
 /** The Test library as the fake knows it: one Library of 12 Books, FTS on, Calibre 9.19.0. */
-function testLibraryFake(): FakeContentServer {
+function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
+    writeAccess: writes === "refused" ? { access: "refused", reason: REFUSAL_REASON } : { access: "allowed" },
     uploads: { "write-probe.epub": { title: "Write Probe", authors: ["Probe Author"] } },
     info: { libraries: [library], defaultLibraryId: library.id },
     ftsLibraryIds: [library.id],
@@ -130,7 +132,7 @@ function testLibraryFake(): FakeContentServer {
   });
 }
 
-describeContentServerContract("FakeContentServer", () => Promise.resolve(testLibraryFake()));
+describeContentServerContract("FakeContentServer", (writes) => Promise.resolve(testLibraryFake(writes)));
 
 describe("FakeContentServer", () => {
   it("fails every call with the given error until it recovers", async () => {
@@ -188,6 +190,20 @@ describe("FakeContentServer", () => {
 
 // The catalog property test generates search expressions; a plain-object lookup turned `valueOf`
 // into an `[internal]` result.
+describe("FakeContentServer Write access (#223)", () => {
+  it("records each probe by Library ID", async () => {
+    const fake = testLibraryFake();
+    await fake.writeAccess("test-library");
+    expect(fake.writeAccessProbes).toEqual(["test-library"]);
+  });
+
+  it("answers unknown, with why, while every call fails", async () => {
+    const fake = testLibraryFake("refused");
+    fake.failWith({ code: "timeout", retryable: true, url: "http://x", attempts: 1 });
+    expect(await fake.writeAccess("test-library")).toEqual({ access: "unknown", reason: "the probe timed out" });
+  });
+});
+
 describe("FakeContentServer search", () => {
   it.each(["valueOf", "toString", "constructor", "__proto__"])(
     "matches nothing for %s, an expression nobody named",
