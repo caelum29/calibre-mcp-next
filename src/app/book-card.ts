@@ -1,10 +1,10 @@
 // Use-case: the Book card of a Widget handle (ADR-0012): the details calibre_get_book gives of the one
 // Book the handle names, a download link per Format (never carrying the login) and the cover thumbnail.
 // A handle that names more than one Book is not a card's.
-import { bookFields, downloadLink, webUiLink, type BookDetails } from "../domain/book/book-details.js";
-import type { BookCover } from "../domain/book/book.js";
+import { bookFields, downloadLink, webUiLink } from "../domain/book/book-details.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { readWidgetHandle, type InvalidHandle } from "../domain/widget/widget-handle.js";
+import type { BookCardView } from "../domain/widget/widget-text.js";
 import { inLibrary } from "../domain/library/in-library.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -25,20 +25,6 @@ export interface BookCardRequest {
   handle: string;
 }
 
-/** A link that downloads one Format from the Content Server. */
-export interface FormatDownload {
-  format: string;
-  url: string;
-}
-
-/** What the Book card shows. */
-export interface BookCard {
-  details: BookDetails;
-  downloads: FormatDownload[];
-  /** The cover thumbnail; null without one, or when it cannot be fetched. */
-  cover: BookCover | null;
-}
-
 export type BookCardError =
   | InvalidHandle
   | ContentServerError
@@ -48,7 +34,7 @@ export type BookCardError =
 export async function bookCard(
   ports: BookCardPorts,
   request: BookCardRequest,
-): Promise<Result<BookCard, BookCardError>> {
+): Promise<Result<BookCardView, BookCardError>> {
   const handle = readWidgetHandle(ports.signer, request.handle);
   if (!handle.ok) return handle;
   const [id, ...more] = handle.value.bookIds;
@@ -74,13 +60,13 @@ export async function bookCard(
 }
 
 /** bookCard bound to its ports: what the tool injects (ADR-0021). */
-export type BookCardOf = (request: BookCardRequest) => Promise<Result<BookCard, BookCardError>>;
+export type BookCard = (request: BookCardRequest) => Promise<Result<BookCardView, BookCardError>>;
 
 /** Binds bookCard to its ports; the Slice module calls it through provideOverPorts. */
 export const createBookCard =
-  (ports: BookCardPorts): BookCardOf =>
+  (ports: BookCardPorts): BookCard =>
   (request) =>
     bookCard(ports, request);
 
-/** DI token for {@link BookCardOf}. */
+/** DI token for {@link BookCard}. */
 export const BOOK_CARD = Symbol("BookCard");

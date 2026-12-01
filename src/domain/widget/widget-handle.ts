@@ -30,6 +30,9 @@ const VERSION = 1;
 
 const INVALID = err<InvalidHandle>({ code: "invalid_handle" });
 
+/** The longest label a Handle carries; a longer one is cut. */
+export const MAX_LABEL_CHARS = 120;
+
 /** The signed Handle of `what`: base64url JSON, a dot, the signature of that text. */
 export function issueWidgetHandle(
   signer: HandleSigner,
@@ -39,7 +42,8 @@ export function issueWidgetHandle(
     v: VERSION,
     l: what.libraryId,
     ids: what.bookIds,
-    ...(what.label !== undefined && { q: what.label }),
+    // the label is a heading: a long search expression must not make every handle long
+    ...(what.label !== undefined && { q: what.label.slice(0, MAX_LABEL_CHARS) }),
   };
   const payload = toBase64Url(JSON.stringify(claims));
   return `${payload}.${signer.sign(payload)}`;

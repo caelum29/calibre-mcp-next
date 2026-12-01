@@ -4,9 +4,8 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { BOOK_CARD, type BookCardError, type BookCardOf } from "../app/book-card.js";
-import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { describeInvalidHandle, formatBookCard } from "../domain/widget/widget-text.js";
+import { BOOK_CARD, type BookCard } from "../app/book-card.js";
+import { describeWidgetError, formatBookCard } from "../domain/widget/widget-text.js";
 import { failedLibraryId, toolError, toolOkWithImages } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { APP_ONLY, imageOf } from "./kit/widgets.js";
@@ -33,22 +32,19 @@ const bookCardOutput = z.object({
   has_cover: z.boolean(),
 });
 
-function describeError(error: BookCardError): string {
-  return error.code === "invalid_handle" ? describeInvalidHandle(error) : describeSharedError(error);
-}
-
 /** `calibre_book_card`: one Book's details, downloads and cover, for the Book card Widget only. */
 @Injectable()
 export class BookCardTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(BOOK_CARD) private readonly run: BookCardOf) {}
+  constructor(@Inject(BOOK_CARD) private readonly run: BookCard) {}
 
   @Tool({
     name: "calibre_book_card",
     title: "Book card of a book",
     description:
       "Show one book's details, cover and download links, for the book card drawn beside its details. " +
-      "Use it only from the book card, with the widget_handle of a calibre_get_book result, which already gives every Field. Not for looking a Book up: use " +
+      "Use it only from the book card, with the widget_handle of a calibre_get_book result, which already gives every Field. " +
+      "Not for looking a Book up: use " +
       "calibre_get_book instead. A handle this server did not issue comes back as an invalid_handle error.",
     inputSchema: bookCardInput,
     outputSchema: bookCardOutput,
@@ -58,7 +54,7 @@ export class BookCardTool {
   async bookCard(input: z.infer<typeof bookCardInput>): Promise<ToolResult> {
     const card = await this.run({ handle: input.handle });
     if (!card.ok) {
-      return toolError(card.error.code, describeError(card.error), { libraryId: failedLibraryId(card.error) });
+      return toolError(card.error.code, describeWidgetError(card.error), { libraryId: failedLibraryId(card.error) });
     }
     const { details, downloads, cover } = card.value;
     const { book } = details;

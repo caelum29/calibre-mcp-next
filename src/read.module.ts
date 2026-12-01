@@ -17,7 +17,7 @@ import { createReadBook, READ_BOOK } from "./app/read-book.js";
 import { createSearchFullText, SEARCH_FULL_TEXT } from "./app/search-full-text.js";
 import { createSearchInBook, SEARCH_IN_BOOK } from "./app/search-in-book.js";
 import { createGetStatus, GET_STATUS } from "./app/status.js";
-import { createIssueWidgetHandle, ISSUE_WIDGET_HANDLE } from "./app/widget-handles.js";
+import { createIssueWidgetHandle, ISSUE_WIDGET_HANDLE } from "./app/issue-widget-handle.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { toolProviders } from "./tools/pipeline/registry.js";
 

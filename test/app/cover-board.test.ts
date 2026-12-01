@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { createCoverBoard } from "../../src/app/cover-board.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
-import { createIssueWidgetHandle } from "../../src/app/widget-handles.js";
+import { issueWidgetHandle } from "../../src/domain/widget/widget-handle.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { coverKey, FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
@@ -39,7 +39,7 @@ const boardOf = (server: FakeContentServer) =>
 
 /** A handle another process issued for what its search ranked. */
 const issued = (libraryId: string, bookIds: number[], label?: string) =>
-  createIssueWidgetHandle({ signer: new FakeSigner() })({ libraryId, bookIds, label });
+  issueWidgetHandle(new FakeSigner(), { libraryId, bookIds, label });
 
 describe("coverBoard", () => {
   it("resolves another process's handle to the same Books in the same order, with no search", async () => {
@@ -94,7 +94,7 @@ describe("coverBoard", () => {
     ["a garbage handle", () => "garbage"],
     [
       "a handle another key signed",
-      () => createIssueWidgetHandle({ signer: new FakeSigner("other") })({ libraryId: "My_Books", bookIds: [7] }),
+      () => issueWidgetHandle(new FakeSigner("other"), { libraryId: "My_Books", bookIds: [7] }),
     ],
   ])("refuses %s as invalid_handle, showing no Books", async (_name, handle) => {
     const server = shelf();

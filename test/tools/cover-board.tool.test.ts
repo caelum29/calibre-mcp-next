@@ -150,7 +150,7 @@ describe("calibre_cover_board", () => {
     const gone = await b.callTool({ name: "calibre_cover_board", arguments: { handle: handleOf(found) } });
     const garbage = await b.callTool({ name: "calibre_cover_board", arguments: { handle: "garbage" } });
     expect(textOf(gone)).toMatch(/^\[library_not_found\] .*My_Books/);
-    expect(textOf(garbage)).toContain("Run calibre_find_books or calibre_get_book again");
+    expect(textOf(garbage)).toContain("Call calibre_find_books or calibre_get_book again");
   });
 });
 

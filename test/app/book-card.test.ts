@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { createBookCard } from "../../src/app/book-card.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
-import { createIssueWidgetHandle } from "../../src/app/widget-handles.js";
+import { issueWidgetHandle } from "../../src/domain/widget/widget-handle.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { coverKey, FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
@@ -28,8 +28,7 @@ const cardOf = (server: FakeContentServer) =>
     settings: { serverUrl: "https://books.example.org/" },
   });
 
-const issued = (libraryId: string, bookIds: number[]) =>
-  createIssueWidgetHandle({ signer: new FakeSigner() })({ libraryId, bookIds });
+const issued = (libraryId: string, bookIds: number[]) => issueWidgetHandle(new FakeSigner(), { libraryId, bookIds });
 
 describe("bookCard", () => {
   it("gives the Book's details, a download link per Format, and its cover", async () => {

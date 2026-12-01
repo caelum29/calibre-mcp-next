@@ -8,7 +8,7 @@ export const BRIDGE_JS = String.raw`
 var calibre = (function () {
   var nextId = 1;
   var pending = {};
-  var handleSeen = false;
+  var shown;
   function post(message) { window.parent.postMessage(Object.assign({ jsonrpc: "2.0" }, message), "*"); }
   function request(method, params) {
     var id = nextId++;
@@ -37,6 +37,8 @@ var calibre = (function () {
   }
   function start(onHandle, onNone) {
     window.addEventListener("message", function (event) {
+      // only the host frame speaks to a view
+      if (event.source !== window.parent) return;
       var m = event.data;
       if (!m || m.jsonrpc !== "2.0") return;
       if (m.id !== undefined && pending[m.id]) {
@@ -48,7 +50,8 @@ var calibre = (function () {
       if (m.method === "ui/notifications/tool-result") {
         var result = (m.params && m.params.result) || m.params || {};
         var handle = result.isError ? undefined : handleOf(result);
-        if (handle && !handleSeen) { handleSeen = true; onHandle(handle); }
+        // a host may reuse the view for a later result: a new handle loads again
+        if (handle && handle !== shown) { shown = handle; onHandle(handle); }
         else if (!handle) onNone();
       } else if (m.method === "ui/notifications/host-context-changed") {
         applyTheme((m.params && m.params.hostContext) || m.params);

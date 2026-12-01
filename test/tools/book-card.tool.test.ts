@@ -97,7 +97,7 @@ describe("calibre_book_card failures (#24 survivors)", () => {
   it("tells the model to get a fresh handle for a garbage one", async () => {
     const client = await connect({ server: shelf() });
     const card = await client.callTool({ name: "calibre_book_card", arguments: { handle: "garbage" } });
-    expect(textOf(card)).toContain("Run calibre_find_books or calibre_get_book again");
+    expect(textOf(card)).toContain("Call calibre_find_books or calibre_get_book again");
   });
 
   it("names the Library a handle points at when it no longer exists", async () => {

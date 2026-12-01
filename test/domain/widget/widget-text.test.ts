@@ -6,6 +6,7 @@ import { describeInvalidHandle, formatBookCard, formatCoverBoard } from "../../.
 import { aBook } from "../../fakes/builders.js";
 import { bookFields } from "../../../src/domain/book/book-details.js";
 
+const JPEG = { mimeType: "image/jpeg", bytes: new Uint8Array([0xff, 0xd8]) };
 const link = (id: number) => `http://localhost:8080/#book_id=${id}&library_id=My_Books&panel=book_details`;
 
 describe("formatCoverBoard", () => {
@@ -14,8 +15,8 @@ describe("formatCoverBoard", () => {
       libraryId: "My_Books",
       label: "tags:fiction",
       books: [
-        { id: 7, title: "Dune", authors: ["Frank Herbert"], link: link(7), hasCover: true },
-        { id: 3, title: "Emma\nforged", authors: [], link: link(3), hasCover: false },
+        { id: 7, title: "Dune", authors: ["Frank Herbert"], link: link(7), cover: JPEG },
+        { id: 3, title: "Emma\nforged", authors: [], link: link(3), cover: null },
       ],
     });
     expect(text.split("\n")).toEqual([
@@ -29,7 +30,7 @@ describe("formatCoverBoard", () => {
     const text = formatCoverBoard({
       libraryId: "My_Books",
       label: null,
-      books: [{ id: 7, title: "Dune", authors: ["Frank Herbert", "Brian Herbert"], link: link(7), hasCover: true }],
+      books: [{ id: 7, title: "Dune", authors: ["Frank Herbert", "Brian Herbert"], link: link(7), cover: JPEG }],
     });
     expect(text.split("\n")).toEqual([
       "Cover board in Library My_Books: 1 Book.",
@@ -60,8 +61,8 @@ describe("formatBookCard", () => {
 describe("describeInvalidHandle", () => {
   it("tells the model to run the search again for a fresh handle", () => {
     expect(describeInvalidHandle({ code: "invalid_handle" })).toBe(
-      "This Widget handle was not issued by this server, was changed, or names more than one Book for a Book card. " +
-        "Run calibre_find_books or calibre_get_book again and use the handle its result gives.",
+      "This widget_handle was not issued by this server, was changed, or names more than one Book for the Book card. " +
+        "Call calibre_find_books or calibre_get_book again and pass the widget_handle its result gives.",
     );
   });
 });

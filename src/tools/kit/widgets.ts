@@ -1,7 +1,10 @@
 // MCP Apps names the Widget tools share (SEP-1865, ADR-0012): the ui:// resources of the Cover board
 // and the Book card, their MIME type, the `_meta.ui` a tool carries, and a cover as an image block.
 // Plain `@Tool({ _meta })` and `@Resource` carry all of it; only the capability needs an extension.
+import { Logger } from "@nestjs/common";
+import type { SignerUnavailable } from "../../app/issue-widget-handle.js";
 import type { BookCover } from "../../domain/book/book.js";
+import type { Result } from "../../domain/kernel/result.js";
 import type { ImageBlock } from "./types.js";
 
 /** The MIME type an MCP Apps host renders as a Widget. */
@@ -29,3 +32,18 @@ export const imageOf = (cover: BookCover): ImageBlock => ({
   data: Buffer.from(cover.bytes).toString("base64"),
   mimeType: cover.mimeType,
 });
+
+const logger = new Logger("Widgets");
+
+/**
+ * The handle a result offers its Widget, or null when the Signer could not sign one: the result is
+ * complete without it, and the Server log says how to get the Widgets back (#24).
+ */
+export function offeredHandle(issued: Result<string, SignerUnavailable>): string | null {
+  if (issued.ok) return issued.value;
+  logger.warn(
+    `no Widget handle, the Widgets stay empty: ${issued.error.reason}. ` +
+      "Set CALIBRE_MCP_SECRET, or make the Data directory writable.",
+  );
+  return null;
+}

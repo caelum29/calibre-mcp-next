@@ -5,14 +5,14 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
-import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/widget-handles.js";
-import { describeInvalidCursor, formatFoundBooks, type FoundBooks } from "../domain/book/found-books.js";
+import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
+import { describeInvalidCursor, type FoundBooks } from "../domain/book/found-books.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { widgetHandleLine } from "../domain/widget/widget-handle.js";
+import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
 import { limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-import { COVER_BOARD_URI, drawnWith } from "./kit/widgets.js";
+import { COVER_BOARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
 
 const MAX_LIMIT = 50;
 const DEFAULT_LIMIT = 20;
@@ -117,11 +117,9 @@ export class FindBooksTool {
     const { libraryId, books, query } = found.value;
     const bookIds = books.map((b) => b.id);
     // The Cover board shows the page the model saw; a page with no Books has nothing to draw.
-    const handle = bookIds.length > 0 ? this.handles({ libraryId, bookIds, label: query || undefined }) : null;
-    const lines = formatFoundBooks(found.value, input.limit).split("\n");
-    // Before the last line: the page still ends with its cursor, or with "This is the last page."
-    if (handle !== null) lines.splice(-1, 0, widgetHandleLine(handle));
-    return toolOk(lines.join("\n"), wireOf(found.value, handle), {
+    const handle =
+      bookIds.length > 0 ? offeredHandle(this.handles({ libraryId, bookIds, label: query || undefined })) : null;
+    return toolOk(formatFoundBooksWithHandle(found.value, input.limit, handle), wireOf(found.value, handle), {
       libraryId,
       bookIds,
     });

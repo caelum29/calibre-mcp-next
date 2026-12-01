@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 import {
   issueWidgetHandle,
+  MAX_LABEL_CHARS,
   readWidgetHandle,
   widgetHandleLine,
   widgetHandleOfText,
@@ -112,5 +113,13 @@ describe("Widget handle in the text", () => {
 
   it("is not found in a text without one", () => {
     expect(widgetHandleOfText("Found 3 Books.")).toBeUndefined();
+  });
+});
+
+describe("Widget handle label", () => {
+  it("is cut to MAX_LABEL_CHARS, so a long search expression keeps the handle short", () => {
+    const handle = issueWidgetHandle(signer, { libraryId: "My_Books", bookIds: [7], label: "x".repeat(300) });
+    const read = readWidgetHandle(signer, handle);
+    expect(read.ok && read.value.label).toBe("x".repeat(MAX_LABEL_CHARS));
   });
 });

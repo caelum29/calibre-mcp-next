@@ -5,15 +5,15 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK, type GetBook } from "../app/get-book.js";
-import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/widget-handles.js";
-import { formatBookDetails, type BookDetails } from "../domain/book/book-details.js";
+import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
+import type { BookDetails } from "../domain/book/book-details.js";
 import { parseBookRef } from "../domain/book/book-ref.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { widgetHandleLine } from "../domain/widget/widget-handle.js";
+import { formatBookDetailsWithHandle } from "../domain/widget/widget-text.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-import { BOOK_CARD_URI, drawnWith } from "./kit/widgets.js";
+import { BOOK_CARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
 
 const getBookInput = z.object({
   book_id: z
@@ -49,11 +49,11 @@ const getBookOutput = z.object({
     last_modified: z.string(),
     custom_fields: z.array(z.object({ key: z.string(), name: z.string(), value: fieldValue })),
   }),
-  widget_handle: z.string(),
+  widget_handle: z.string().nullable(),
 });
 
 /** The details under their wire names (ADR-0008, *Wire names*); custom-column keys are data. */
-function wireOf({ libraryId, link, book }: BookDetails, widgetHandle: string): z.infer<typeof getBookOutput> {
+function wireOf({ libraryId, link, book }: BookDetails, widgetHandle: string | null): z.infer<typeof getBookOutput> {
   return {
     library_id: libraryId,
     link,
@@ -110,8 +110,8 @@ export class GetBookTool {
       return toolError(found.error.code, describeSharedError(found.error), facts);
     }
     const { libraryId, book } = found.value;
-    const handle = this.handles({ libraryId, bookIds: [book.id] });
-    const text = `${formatBookDetails(found.value)}\n${widgetHandleLine(handle)}`;
+    const handle = offeredHandle(this.handles({ libraryId, bookIds: [book.id] }));
+    const text = formatBookDetailsWithHandle(found.value, handle);
     return toolOk(text, wireOf(found.value, handle), { libraryId, bookIds: [book.id] });
   }
 }
