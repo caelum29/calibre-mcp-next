@@ -287,6 +287,19 @@ function lintCamelCaseDescriptions(tool: ListedTool): Violation[] {
   });
 }
 
+const UiMeta = z.object({ ui: z.object({ visibility: z.array(z.string()).optional() }) });
+
+/**
+ * The tools a host shows the model: MCP Apps hosts leave out a tool whose `_meta.ui.visibility`
+ * does not include "model" (SEP-1865, "Visibility"), such as a Widget's app-only tool (#24).
+ */
+export function modelFacingTools(tools: ListedTool[]): ListedTool[] {
+  return tools.filter((tool) => {
+    const meta = UiMeta.safeParse(tool._meta);
+    return !meta.success || meta.data.ui.visibility?.includes("model") !== false;
+  });
+}
+
 /** Characters of the `tools/list` result as JSON: what a host loads when it loads every tool. */
 export function catalogSize(tools: ListedTool[]): number {
   return JSON.stringify({ tools }).length;
