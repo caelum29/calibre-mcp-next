@@ -2,6 +2,7 @@
 // Server: the pages it asks for, the batches of Book summaries, a search that shrinks while it is
 // paged, and each read that fails, at the Preview and on Apply.
 import { describe, expect, it } from "vitest";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books.js";
 import type { Book } from "../../src/domain/book/book.js";
@@ -85,6 +86,7 @@ const run = (server: FakeContentServer, request: UpdateBooksRequest) =>
       server,
       writes: server,
       libraries: createLibraryResolver({ server }),
+      items: createCategoryItems({ server }),
       signer: new FakeSigner(),
       clock: { now: () => NOW },
       settings: { serverUrl: url },

@@ -4,6 +4,7 @@
 // those. calibre_update_book's Field rules hold: a bare-year pubdate is pinned to 1 January (#423), a
 // custom column the Library lacks or a long-text one is refused before any write. Examples 1 to 4.
 import { describe, expect, it } from "vitest";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books.js";
 import type { Book, CustomField } from "../../src/domain/book/book.js";
@@ -47,6 +48,7 @@ const run = (server: FakeContentServer, request: UpdateBooksRequest) =>
       server,
       writes: server,
       libraries: createLibraryResolver({ server }),
+      items: createCategoryItems({ server }),
       signer: new FakeSigner(),
       clock: { now: () => NOW },
       settings: { serverUrl: url },
@@ -152,7 +154,7 @@ describe("updateBooks with Fields: the Preview", () => {
     });
   });
 
-  it("says a tags replace drops every other tag, and writes its tags as given", async () => {
+  it("says a tags replace drops every other tag, and writes its tags in the Library's spelling (ADR-0039)", async () => {
     const server = shelf([book(1, { tags: ["Python", "old"] }), book(2, { tags: [] })]);
     const result = await run(server, { ids: [1, 2], fields: { tags: ["python", "new"] } });
     expect(result).toMatchObject({
@@ -160,8 +162,8 @@ describe("updateBooks with Fields: the Preview", () => {
       value: {
         replacesTags: true,
         books: [
-          { id: 1, tags: { before: ["Python", "old"], after: ["python", "new"] } },
-          { id: 2, tags: { before: [], after: ["python", "new"] } },
+          { id: 1, tags: { before: ["Python", "old"], after: ["Python", "new"] } },
+          { id: 2, tags: { before: [], after: ["Python", "new"] } },
         ],
       },
     });
@@ -257,15 +259,15 @@ describe("updateBooks with Fields: Apply", () => {
   });
 });
 
-// Artem's decision on PR #277: a whole tag list is written as given, so a change of case renames
-// the tag on every Book of the Library, as Calibre keeps one tag per name in any case.
-describe("updateBooks with a tags replace that changes a tag's case", () => {
-  it("writes the list as given, and Calibre renames the tag on a Book outside the Selection", async () => {
-    const server = shelf([book(1, { tags: ["Python"] }), book(9, { tags: ["Python", "web"] })]);
+// ADR-0039 (#284) replaces Artem's decision on PR #277: a whole tag list is written in the Library's
+// spelling, so it never renames a tag on a Book outside the Selection.
+describe("updateBooks with a tags replace that gives a tag in another case", () => {
+  it("writes the Library's spelling, and the tag on a Book outside the Selection stays as it was", async () => {
+    const server = shelf([book(1, { tags: [] }), book(9, { tags: ["Python", "web"] })], { 'tags:"=python"': [9] });
     await confirmed(server, { ids: [1], fields: { tags: ["python"] } });
     expect([server.writes.map((w) => w.changes), (await stored(server, 9))?.tags]).toEqual([
-      [{ tags: ["python"] }],
-      ["python", "web"],
+      [{ tags: ["Python"] }],
+      ["Python", "web"],
     ]);
   });
 });

@@ -25,10 +25,12 @@ import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/matching/snowball-stemmer.js";
 import { createVmRegexScanner } from "./adapters/matching/vm-regex-scanner.js";
 import { createBookTextSource } from "./app/book-text.js";
+import { createCategoryItems } from "./app/category-items.js";
 import { createLibraryResolver } from "./app/library-resolver.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
+import { CATEGORY_ITEMS } from "./app/ports/category-items.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { LOCAL_FILES } from "./app/ports/local-files.js";
@@ -109,6 +111,8 @@ const coreProviders = (settings: Settings): Provider[] => [
   }),
   // Read and Write use-cases decide which Library a call means in one place (ADR-0026).
   provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER }),
+  // Both update tools and the Category item tools find an item's Library spelling in one place (ADR-0039).
+  provideOverPorts(CATEGORY_ITEMS, createCategoryItems, { server: CONTENT_SERVER }),
   // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
   { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
   // One transport for the read and the write port, so they share one login (ADR-0025).
@@ -166,6 +170,7 @@ export class CalibreCoreModule {
         DATA_DIR,
         BOOK_TEXT_SOURCE,
         LIBRARY_RESOLVER,
+        CATEGORY_ITEMS,
         REGEX_SCANNER,
         TEXT_EXTRACTOR,
         ...(settings.writeEnabled ? WRITE_TOKENS : []),

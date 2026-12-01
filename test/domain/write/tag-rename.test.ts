@@ -1,9 +1,9 @@
-// Added after the #245 mutation run: the pure parts of rename_tags. Each added tag and each `to` of
-// another tag takes the Library's spelling; a change of case changes a Book only while the Book
-// spells the tag otherwise, and its reach counts the Books of the Selection that carry the tag.
+// Added after the #245 mutation run: the pure parts of rename_tags. A change of case changes a Book
+// only while the Book spells the tag otherwise, and its reach counts the Books of the Selection that
+// carry the tag. The Library spelling of the other tags is in library-spelling.test.ts (#284).
 import { describe, expect, it } from "vitest";
 import type { BookVersion } from "../../../src/domain/book/book.js";
-import { caseRenameReach, changesCase, inLibrarySpelling, tagsToSpell } from "../../../src/domain/write/tag-rename.js";
+import { caseRenameReach, changesCase } from "../../../src/domain/write/tag-rename.js";
 
 const rename = (from: string, to: string) => ({ from, to });
 
@@ -13,30 +13,6 @@ const book = (id: number, tags: string[]): BookVersion => ({
   authors: [],
   lastModified: "2026-11-26T07:50:17+00:00",
   tags,
-});
-
-describe("tagsToSpell and inLibrarySpelling", () => {
-  const change = {
-    renameTags: [rename("a", "b"), rename("python", "Python"), rename("c", "d")],
-    addTags: ["x"],
-    removeTags: ["r"],
-  };
-
-  it("spells each added tag and each to of another tag, not a change of case", () => {
-    expect(tagsToSpell(change)).toEqual(["x", "b", "d"]);
-  });
-
-  it("puts each spelling in its place and keeps a tag the map does not name", () => {
-    const spellings = new Map([
-      ["x", "X"],
-      ["d", "D"],
-    ]);
-    expect(inLibrarySpelling(change, spellings)).toEqual({
-      renameTags: [rename("a", "b"), rename("python", "Python"), rename("c", "D")],
-      addTags: ["X"],
-      removeTags: ["r"],
-    });
-  });
 });
 
 describe("changesCase", () => {

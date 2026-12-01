@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import {
   canonicalChange,
   describeBulkUpdateInvalid,
-  exactTagQuery,
   MAX_BOOK_IDS,
   planBulkUpdate,
 } from "../../../src/domain/write/bulk-update.js";
@@ -93,15 +92,6 @@ describe("canonicalChange", () => {
       canonicalChange({ renameTags: [], addTags: ["A"], removeTags: [] }),
     ];
     expect(new Set(forms).size).toBe(3);
-  });
-});
-
-describe("exactTagQuery", () => {
-  it("is Calibre's exact tag match, with quotes and backslashes escaped", () => {
-    expect([exactTagQuery("python"), exactTagQuery(String.raw`a"b\c`)]).toEqual([
-      'tags:"=python"',
-      String.raw`tags:"=a\"b\\c"`,
-    ]);
   });
 });
 

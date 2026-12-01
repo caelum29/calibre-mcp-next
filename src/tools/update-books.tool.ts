@@ -128,7 +128,7 @@ export class UpdateBooksTool {
       `Change tags or other metadata of many books at once: up to ${MAX_BOOK_IDS} picked by id, or up to ` +
       `${MAX_QUERY_BOOKS} that a Calibre search finds (query). Use it when the user ` +
       "asks to add, remove or rename tags on several Books, or to give them one publisher, series, rating, " +
-      "language, pubdate or custom column: an added tag keeps the spelling the Library already uses, " +
+      "language, pubdate or custom column: a value the Library holds keeps its Library spelling, " +
       "and each Book's other tags stay in their order. Nothing changes without the user's yes: clients that can " +
       "ask the user show each changing Book's Fields before and after; in other clients the first call returns " +
       "a Preview with a link to each Book in Calibre and a confirmation, which you show the user and pass back in " +

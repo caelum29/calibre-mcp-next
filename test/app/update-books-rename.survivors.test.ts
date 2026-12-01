@@ -2,6 +2,7 @@
 // the count, none when no Book of the Selection would change, and its failure ends the Preview with
 // the Library named and nothing written.
 import { describe, expect, it } from "vitest";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
@@ -26,6 +27,7 @@ const run = (server: FakeContentServer, request: UpdateBooksRequest) =>
       server,
       writes: server,
       libraries: createLibraryResolver({ server }),
+      items: createCategoryItems({ server }),
       signer: new FakeSigner(),
       clock: { now: () => Date.parse("2026-11-30T12:00:00Z") },
       settings: { serverUrl: url },
