@@ -178,6 +178,12 @@ _Avoid_: read-only mode (as a term)
 **Write call** _(from calibre-mcp)_:
 A tool call that would change a Library, as opposed to a Preview of the same change.
 
+**Field edit**:
+The new value a **Write call** gives one **Field**. Before anything is read, it is put in the form
+Calibre stores (a pubdate's first day, a language's ISO code) or the call is refused, so a **Preview**
+shows, and a **Confirmation** covers, the value that will be written.
+_Avoid_: field update, new value (as a term)
+
 **Preview**:
 The list of exactly what a destructive or bulk Write call would change, shown before anything changes:
 each Book with its title, authors and a link to it in Calibre's web UI, and the ids that are no Book.
