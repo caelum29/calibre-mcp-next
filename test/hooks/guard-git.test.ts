@@ -94,6 +94,8 @@ describe("guard-git hook", () => {
 const CI_CHECK = join(import.meta.dirname, "../../scripts/pr-body-check.mjs");
 const BAD_BODY = "## Summary\n\nCloses #5.\n\n## Deviations\n\nnone. The cap stays at 50.\n\n## Left undone\n\nnone\n";
 const GOOD_BODY = "## Summary\n\nCloses #5.\n\n## Deviations\n\nnone\n\n## Left undone\n\nnone\n";
+const WRITE_FIRST =
+  "Write the body to a file first, then run `gh pr create --body-file <absolute path>` as a command of its own.";
 const NONE_STANDS_ALONE = "`## Deviations` says `none` and then more text: `none` stands alone on its line.";
 
 function guardIn(cwd: string, command: string) {
@@ -134,18 +136,22 @@ describe("guard-git hook: the PR body check before gh pr create and edit (#266)"
     ["a valid heredoc --body", `gh pr create --body "$(cat <<'EOF'\n${GOOD_BODY}EOF\n)"`],
     ["a valid quoted --body", `gh pr edit 3 --body '${GOOD_BODY}'`],
     ["no body", "gh pr create --fill --draft"],
-    ["a body from stdin", `gh pr create --body-file - < ${bad}`],
-    ["a body in a variable", 'gh pr create --body "$BODY"'],
-    ["a body from another command", `gh pr create --body "$(cat ${bad})"`],
     ["another gh command", `gh pr view 12 --json body`],
     ["a commit message that quotes the command", `git commit -m "docs: run gh pr create --body-file ${bad}"`],
   ])("allows %s", (_label, command) => {
     expect(guardIn(dir, command).status).toBe(0);
   });
 
-  it("allows a body file it cannot read, with a note on stderr", () => {
-    const result = guardIn(dir, "gh pr create --body-file missing.md");
-    expect([result.status, result.stderr]).toEqual([0, expect.stringContaining("missing.md")]);
+  // #279: these passed with a note on stderr the agent never saw; now they block
+  it.each([
+    ["a body from stdin", `gh pr create --body-file - < ${bad}`, "stdin"],
+    ["a body in a variable", 'gh pr create --body "$BODY"', "--body"],
+    ["a body from another command", `gh pr create --body "$(cat ${bad})"`, "--body"],
+    ["a body file it cannot read", "gh pr create --body-file missing.md", "missing.md"],
+  ])("blocks %s, which it cannot check", (_label, command, reason) => {
+    const result = guardIn(dir, command);
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(reason)]);
+    expect(result.stderr).toContain(WRITE_FIRST);
   });
 });
 
@@ -159,12 +165,19 @@ describe("guard-git hook: what is not the PR body (#266 review)", () => {
 
   const goodBodyNaming = (text: string) => GOOD_BODY.replace("Closes #5.", `Closes #5. ${text}`);
 
+  // #279: a body the hook cannot read before the command runs blocks; it passed before
   it.each([
     [
       "a body file the same command writes first",
       `cat > bad.md <<'EOF'\n${GOOD_BODY}EOF\ngh pr create --body-file bad.md`,
     ],
     ["a relative body file after a cd", "cd sub && gh pr create --body-file bad.md"],
+  ])("blocks %s, which it cannot check", (_label, command) => {
+    const result = guardIn(dir, command);
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(WRITE_FIRST)]);
+  });
+
+  it.each([
     [
       "a quoted gh command before the real one",
       `git commit -m "$(cat <<'EOF'\nfix: x\n\ngh pr create --body-file ${bad} now checks\nEOF\n)" && gh pr create --body-file good.md`,
@@ -178,5 +191,61 @@ describe("guard-git hook: what is not the PR body (#266 review)", () => {
 
   it("still blocks a bad body file before the next command", () => {
     expect(guardIn(dir, "gh pr create --body-file bad.md; echo done").status).toBe(2);
+  });
+});
+
+// #279: six of seven real calls passed the body file through a shell variable, and the one that ran
+// CI's check on it first was skipped because it read the file; every such body is checked now.
+describe("guard-git hook: a body file named through a variable or read first (#279)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-git-pr-body-var-"));
+  writeFileSync(join(dir, "bad.md"), BAD_BODY);
+  writeFileSync(join(dir, "good.md"), GOOD_BODY);
+  const bad = join(dir, "bad.md");
+  const good = join(dir, "good.md");
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  /** guard-git run with `HOME` set to the temp directory. */
+  const guardWithHome = (command: string) =>
+    spawnSync("node", [HOOK], {
+      input: JSON.stringify({ tool_input: { command }, cwd: dir }),
+      env: { ...process.env, HOME: dir },
+      encoding: "utf8",
+    });
+
+  it.each([
+    ["a variable set earlier in the command", `F=${bad}; gh pr create --body-file "$F"`],
+    [
+      "a body file the command runs CI's check on first",
+      `F=${bad}; BODY="$(cat "$F")" node scripts/pr-body-check.mjs && gh pr edit 1 --body-file "$F"`,
+    ],
+    ["$HOME from the hook's environment", 'gh pr create --body-file "$HOME/bad.md"'],
+  ])("blocks a body CI rejects, named through %s, with the lines CI prints", (_label, command) => {
+    const result = guardWithHome(command);
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(ciStderr(BAD_BODY))]);
+  });
+
+  it.each([
+    ["a variable set earlier in the command", `F=${good}; gh pr create --body-file "$F"`],
+    ["a body file read first", `F=${good}; cat "$F" && gh pr edit 1 --body-file "$F"`],
+    ["$HOME from the hook's environment", 'gh pr create --body-file "$HOME/good.md"'],
+    ["an edit with no body flag", "gh pr edit 5 --add-label x"],
+  ])("allows a valid body, or none, named through %s", (_label, command) => {
+    expect(guardWithHome(command).status).toBe(0);
+  });
+
+  it.each([
+    [
+      "a body file the command writes first",
+      `F=${join(dir, "new.md")}\ncat > "$F" <<'EOF'\n${GOOD_BODY}EOF\ngh pr create --body-file "$F"`,
+      "writes",
+    ],
+    ["a variable set nowhere", 'gh pr create --body-file "$NO_SUCH_VARIABLE_279/pr.md"', "$NO_SUCH_VARIABLE_279"],
+    ["--body with a variable", 'gh pr create --body "$B"', "--body"],
+    ["--body with a command substitution", 'gh pr create --body "$(cat f.md)"', "--body"],
+  ])("blocks %s with the write-it-first message", (_label, command, reason) => {
+    const result = guardWithHome(command);
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(`The PR body was not checked: `)]);
+    expect(result.stderr).toContain(reason);
+    expect(result.stderr).toContain(WRITE_FIRST);
   });
 });

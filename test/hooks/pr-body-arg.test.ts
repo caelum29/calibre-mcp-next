@@ -1,0 +1,126 @@
+// Retro 15: the #266 body check read 1 of 7 real `gh pr create`/`gh pr edit` calls, because six passed
+// the body file through a shell variable and one read the file before gh. The parser expands the
+// command's own variables and skips a body file only when the command writes it first (#279).
+import { describe, expect, it } from "vitest";
+import { prBodyArgument } from "../../.claude/hooks/lib/pr-body-arg.mjs";
+
+const ENV = { HOME: "/home/artem", TMPDIR: "/var/tmp/" };
+const parse = (command: string) => prBodyArgument(command, { cwd: "/repo", env: ENV });
+const escape = (text: string) => text.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+/** `{ unchecked }` with a reason that holds `parts` in order. */
+const unchecked = (...parts: string[]) => ({
+  unchecked: expect.stringMatching(new RegExp(parts.map(escape).join(String.raw`[\s\S]*`))),
+});
+
+describe("prBodyArgument: variables in the body file path (#279)", () => {
+  it.each([
+    ["a ; assignment, quoted use", 'F=/tmp/x/pr.md; gh pr create --body-file "$F"'],
+    ["an && assignment, unquoted use", "F=/tmp/x/pr.md && gh pr create --body-file $F"],
+    ["braces", 'F=/tmp/x/pr.md; gh pr edit 3 --body-file "${F}"'],
+    ["an export", "export F=/tmp/x/pr.md\ngh pr create -F $F"],
+    ["a single-quoted value", "F='/tmp/x/pr.md'; gh pr create --body-file \"$F\""],
+    ["a double-quoted value", 'F="/tmp/x/pr.md"; gh pr create --body-file "$F"'],
+    ["a directory variable and a file name", 'S=/tmp/x; gh pr create --body-file "$S/pr.md"'],
+    ["a value built from another variable", 'D=/tmp/x; F="$D/pr.md"; gh pr create --body-file "$F"'],
+    ["the last of two assignments", 'F=/tmp/y/pr.md; F=/tmp/x/pr.md; gh pr create --body-file "$F"'],
+    ["an assignment that wins over the environment", 'HOME=/tmp/x; gh pr create --body-file "$HOME/pr.md"'],
+    ["the = form of the flag", 'F=/tmp/x/pr.md; gh pr create --body-file="$F"'],
+  ])("expands %s", (_label, command) => {
+    expect(parse(command)).toEqual({ file: "/tmp/x/pr.md" });
+  });
+
+  it.each([
+    ['gh pr create --body-file "$HOME/pr.md"', "/home/artem/pr.md"],
+    ["gh pr create --body-file ${TMPDIR}pr.md", "/var/tmp/pr.md"],
+  ])("expands a variable the command does not set from the hook's environment: %j", (command, file) => {
+    expect(parse(command)).toEqual({ file });
+  });
+
+  it.each([
+    ["a variable set nowhere", 'gh pr create --body-file "$NOPE/pr.md"', "$NOPE"],
+    ["a command substitution", 'F=$(mktemp); gh pr create --body-file "$F"', "$F"],
+    ["a value with a command substitution", 'F="$(mktemp -d)/pr.md"; gh pr create --body-file "$F"', "$F"],
+    ["a variable set only for another command", 'F=/tmp/x/pr.md node a.mjs && gh pr create --body-file "$F"', "$F"],
+    ["a special parameter", 'gh pr create --body-file "/tmp/$$/pr.md"', "$$"],
+    ["a command substitution in the path", 'gh pr create --body-file "$(mktemp)"', "$(mktemp)"],
+  ])("leaves %s unchecked", (_label, command, variable) => {
+    expect(parse(command)).toEqual(unchecked(variable, "cannot expand"));
+  });
+});
+
+describe("prBodyArgument: a body file the command writes or reads before gh (#279)", () => {
+  it.each([
+    [
+      "the CI check run on it",
+      'F=/tmp/x/pr.md; BODY="$(cat "$F")" node scripts/pr-body-check.mjs && gh pr edit 1 --body-file "$F"',
+    ],
+    ["cat", "cat /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["an input redirect", "wc -l < /tmp/x/pr.md; gh pr create --body-file /tmp/x/pr.md"],
+    ["an argument", "node scripts/pr-body-check.mjs /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["a write to another file", "echo hi > /tmp/x/notes.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["a copy from it", "cp /tmp/x/pr.md /tmp/x/old.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["stderr joined to stdout", "pnpm check 2>&1 && gh pr create --body-file /tmp/x/pr.md"],
+    ["a quoted > before it", "echo 'a > /tmp/x/pr.md' && gh pr create --body-file /tmp/x/pr.md"],
+  ])("reads a body file the command only reads or names first: %s", (_label, command) => {
+    expect(parse(command)).toEqual({ file: "/tmp/x/pr.md" });
+  });
+
+  it.each([
+    [
+      "a heredoc into a variable path",
+      'F=/tmp/x/pr.md\ncat > "$F" <<\'EOF\'\n## Summary\nEOF\ngh pr create --body-file "$F"',
+    ],
+    ["an appending redirect", "echo more >> /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["a redirect without a space", "echo x >/tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["a relative redirect to the same file", "echo x > pr.md && gh pr create --body-file /repo/pr.md"],
+    ["tee", "printf x | tee /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["tee -a after another file", "printf x | tee -a log.txt /tmp/x/pr.md; gh pr create --body-file /tmp/x/pr.md"],
+    ["cp onto it", "cp draft.md /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["mv onto it", "mv -f draft.md /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
+    ["cp into its directory", "cp drafts/pr.md /tmp/x/ && gh pr create --body-file /tmp/x/pr.md"],
+    [
+      "a redirect to a path the hook cannot expand",
+      'echo x > "$(mktemp -d)/pr.md"; gh pr create --body-file /tmp/x/pr.md',
+    ],
+  ])("leaves a body file unchecked when the command writes it first: %s", (_label, command) => {
+    expect(parse(command)).toEqual(unchecked("writes", "before gh runs"));
+  });
+
+  it("keeps leaving a relative body file after a cd unchecked", () => {
+    expect(parse("cd sub && gh pr create --body-file pr.md")).toEqual(unchecked("changes directory", "pr.md"));
+  });
+});
+
+describe("prBodyArgument: every body flag it cannot read is unchecked (#279)", () => {
+  it.each([
+    ["a variable", 'gh pr create --body "$B"', "--body"],
+    ["a command substitution", 'gh pr create --body "$(cat f.md)"', "--body"],
+    ["an unquoted variable after -b", "gh pr edit 2 -b $B", "-b"],
+    ["the = form with a variable", 'gh pr create --body="$B"', "--body"],
+    ["a backtick", 'gh pr create --body "`cat f.md`"', "--body"],
+  ])("leaves --body with %s unchecked", (_label, command, flag) => {
+    expect(parse(command)).toEqual(unchecked(flag, "the shell expands"));
+  });
+
+  it("leaves a body from stdin unchecked", () => {
+    expect(parse("gh pr create --body-file - < /tmp/x/pr.md")).toEqual(unchecked("stdin"));
+  });
+
+  it.each([
+    ["no body flag", "gh pr edit 5 --add-label x"],
+    ["a title-only edit", "gh pr edit 5 --title 'fix: x'"],
+    ["--fill", "gh pr create --fill --draft"],
+    ["a body flag inside the title", 'gh pr create --title "x --body $B y" --fill'],
+    ["a body flag of the next command", "gh pr create --fill; grep -F $X notes.txt"],
+  ])("finds no body in %s", (_label, command) => {
+    expect(parse(command)).toBeUndefined();
+  });
+
+  it.each([
+    ["an unquoted word", "gh pr create --body hello", "hello"],
+    ["an empty quoted body", "gh pr create --body ''", ""],
+    ["a double-quoted body", 'gh pr create --body "Closes #5"', "Closes #5"],
+  ])("reads %s as the body", (_label, command, text) => {
+    expect(parse(command)).toEqual({ text });
+  });
+});
