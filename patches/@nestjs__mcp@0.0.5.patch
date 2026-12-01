@@ -50,3 +50,42 @@ index 8b54f4f87be8169416732bb562a0cfdf5df61052..dd152cffd17ed71590c8a6611d770e5b
  }
  /**
   * What only the top level of `forRoot()` and `forRootAsync()` takes, because the module's routes and imports must be
+diff --git a/dist/services/mcp-server.factory.d.ts b/dist/services/mcp-server.factory.d.ts
+index 55ed89566f53f114bb0918772b2b700b8fdd91ae..c33f6fe8a85829c7657c2b5aa1ebc84e9a61f712 100644
+--- a/dist/services/mcp-server.factory.d.ts
++++ b/dist/services/mcp-server.factory.d.ts
+@@ -18,6 +18,8 @@ export declare class McpServerFactory {
+     create(serving: McpServing): Promise<McpServer>;
+     /** The registry's primitives the `filter` option keeps for `serving`; all of them without it. */
+     private select;
++    /** Runs each extension's `setup` in order; one that throws fails this server instance rather than serving it without. */
++    private setUpExtensions;
+     private registerTool;
+     private registerPrompt;
+     private callTool;
+diff --git a/dist/services/mcp-server.factory.js b/dist/services/mcp-server.factory.js
+index c59bc52b818ed0287b54cc367e8f73235dd4e2a5..a01132e07a45acd9a0f6c00a736b6d9bcf2247b4 100644
+--- a/dist/services/mcp-server.factory.js
++++ b/dist/services/mcp-server.factory.js
+@@ -62,8 +62,21 @@ let McpServerFactory = class McpServerFactory {
+         for (const prompt of primitives.prompts) {
+             this.registerPrompt(server, prompt, serving);
+         }
++        this.setUpExtensions(server, serving);
+         return server;
+     }
++    /** Runs each extension's `setup` in order; one that throws fails this server instance rather than serving it without. */
++    setUpExtensions(server, serving) {
++        for (const extension of this.options.extensions ?? []) {
++            try {
++                extension.setup({ server, serving });
++            }
++            catch (error) {
++                this.logger.error(`extension "${extension.id}" failed in setup: ${error instanceof Error ? error.message : String(error)}`, error?.stack);
++                throw error;
++            }
++        }
++    }
+     /** The registry's primitives the `filter` option keeps for `serving`; all of them without it. */
+     async select(serving) {
+         if (!this.options.filter) {

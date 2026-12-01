@@ -1,9 +1,10 @@
 // Composition root: imports the Slice modules, registers the tool safety net, the tool call line and
-// the tool schemas, configures the MCP server, and wires the stdio wire tap (#72) for main.ts. Slice
-// modules bind adapters to the ports' DI tokens (ADR-0019); the Write module joins only with writes on.
+// the tool schemas, configures the MCP server and its extensions (ADR-0038), and wires the stdio wire
+// tap (#72) for main.ts. Slice modules bind adapters to the ports' DI tokens (ADR-0019); the Write
+// module joins only with writes on.
 import { Module, type DynamicModule, type INestApplicationContext } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
-import { McpModule } from "@nestjs/mcp";
+import { McpModule, type McpExtension, type McpModuleOptions } from "@nestjs/mcp";
 import { tapStdio, type StdioStreams } from "./adapters/log/wire-tap.js";
 import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports/log.js";
 import type { Settings } from "./app/ports/runtime.js";
@@ -13,6 +14,7 @@ import { CalibreCoreModule } from "./calibre-core.module.js";
 import { ReadModule } from "./read.module.js";
 import { WriteModule } from "./write.module.js";
 import { loadSettings } from "./adapters/runtime/env-settings.js";
+import { MCP_EXTENSIONS, mcpExtensions } from "./tools/extensions/registry.js";
 import { InternalErrorFilter } from "./tools/pipeline/internal-error.filter.js";
 import { RegistryToolSchemas } from "./tools/pipeline/registry-tool-schemas.js";
 import { ToolCallInterceptor } from "./tools/pipeline/tool-call.interceptor.js";
@@ -30,14 +32,21 @@ export class AppModule {
     return {
       module: AppModule,
       imports: [
-        McpModule.forRoot({
-          name: runtime.serverName(),
-          version: runtime.serverVersion(),
+        McpModule.forRootAsync({
           // stdio only: no Streamable HTTP endpoint.
           path: false,
-          // Answer 2025 `initialize` clients too, until Claude Desktop, Claude Code and Cowork are
-          // confirmed to open 2026-07-28 connections.
-          stdio: { legacy: "serve" },
+          // Provided beside the options factory, so tests override the token like any port.
+          provideInjectionTokensFrom: [{ provide: MCP_EXTENSIONS, useValue: mcpExtensions }],
+          inject: [MCP_EXTENSIONS],
+          useFactory: (extensions: McpExtension[]): McpModuleOptions => ({
+            name: runtime.serverName(),
+            version: runtime.serverVersion(),
+            // Answer 2025 `initialize` clients too, until Claude Desktop, Claude Code and Cowork are
+            // confirmed to open 2026-07-28 connections.
+            stdio: { legacy: "serve" },
+            // Set up on every server instance, after its tools (ADR-0038).
+            extensions,
+          }),
         }),
         CalibreCoreModule.forRoot(settings),
         ReadModule,

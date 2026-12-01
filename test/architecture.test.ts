@@ -94,15 +94,22 @@ const ALLOWED: Record<Layer, { layers: Layer[]; packages: RegExp; fix: string }>
   },
 };
 
-/** Why `from` may not import `target`, or undefined when it may. */
-function importViolation(from: Layer, target: string): string | undefined {
+// ADR-0038: MCP extensions hold the SDK server, so their folder is the one place in src/ that imports it
+const EXTENSIONS_DIR = "src/tools/extensions/";
+const SDK_SERVER = /^@modelcontextprotocol\/server(?:\/|$)/;
+
+/** Why `path` (in layer `from`) may not import `target`, or undefined when it may. */
+function importViolation(path: string, from: Layer, target: string): string | undefined {
+  if (path.startsWith(EXTENSIONS_DIR) && SDK_SERVER.test(target)) return undefined;
   const rule = ALLOWED[from];
   if (target.startsWith("src/")) {
     const to = layerOf(target);
     return to && rule.layers.includes(to) ? undefined : rule.fix;
   }
   if (rule.packages.test(target)) return undefined;
-  const why = SDK.test(target) ? "Nothing in src/ imports the MCP SDK: @nestjs/mcp is the seam. " : "";
+  const why = SDK.test(target)
+    ? `Nothing in src/ imports the MCP SDK: @nestjs/mcp is the seam, and only ${EXTENSIONS_DIR} may import @modelcontextprotocol/server, for an MCP extension's setup (ADR-0038). `
+    : "";
   return `${why}${rule.fix}`;
 }
 
@@ -111,7 +118,7 @@ function layerViolations(files: readonly SourceFile[]): string[] {
     const from = layerOf(file.path);
     if (!from) return [`${file.path}: no layer. Put it under src/{domain,app,tools,adapters}/.`];
     return importsOf(file).flatMap((target) => {
-      const fix = importViolation(from, target);
+      const fix = importViolation(file.path, from, target);
       return fix ? [`${file.path} → ${target}: ${fix}`] : [];
     });
   });
@@ -260,12 +267,12 @@ function fenceViolations(files: readonly SourceFile[]): string[] {
 
 // ── groups inside layers (ADR-0022) ─────────────────────────────────────────────────
 
-/** The tools root holds only tools: what a tool imports is in kit/, what a module imports in pipeline/. */
+/** The tools root holds only tools: what a tool imports is in kit/, what a module imports in pipeline/, extensions in extensions/. */
 function toolsRootViolations(files: readonly SourceFile[]): string[] {
   return files.flatMap((f) =>
     /^src\/tools\/[^/]+$/.test(f.path) && !f.path.endsWith(".tool.ts")
       ? [
-          `${f.path}: only *.tool.ts files sit at the tools root (ADR-0022). Move a helper the tools import into src/tools/kit/, and what the Nest modules import into src/tools/pipeline/.`,
+          `${f.path}: only *.tool.ts files sit at the tools root (ADR-0022). Move a helper the tools import into src/tools/kit/, what the Nest modules import into src/tools/pipeline/, and an MCP extension into ${EXTENSIONS_DIR}.`,
         ]
       : [],
   );
