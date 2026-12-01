@@ -94,6 +94,12 @@ describe("normaliseFieldEdits: pubdate", () => {
   });
 });
 
+describe("normaliseFieldEdits: pubdate months", () => {
+  it.each(["2020-13-01", "2020-00-10", "2020-13-01T10:00:00Z"])("refuses %j, a day in no month", (value) => {
+    expect(refusalOf({ pubdate: value })).toEqual({ code: "invalid_input", reason: "malformed_pubdate", value });
+  });
+});
+
 describe("normaliseFieldEdits: rating", () => {
   it.each([0, 0.5, 3, 3.5, 5])("passes %j on in stars", (rating) => {
     expect(normalised({ rating })).toEqual({ ok: true, value: { rating } });
@@ -159,5 +165,12 @@ describe("describeFieldRefusal", () => {
   it("names rating, the value and the half steps", () => {
     const text = describeFieldRefusal({ code: "invalid_input", reason: "rating_off_half_step", value: 3.3 });
     expect(text).toBe("rating 3.3 is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.");
+  });
+});
+
+describe("describeFieldRefusal: the authors example", () => {
+  it("leaves out the empty name a trailing ampersand gives", () => {
+    const text = describeFieldRefusal({ code: "invalid_input", reason: "ampersand_in_author", authors: ["Smith &"] });
+    expect(text).toContain('(["Smith"])');
   });
 });
