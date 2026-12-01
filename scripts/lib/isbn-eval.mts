@@ -28,7 +28,14 @@ export interface IsbnEvalRequest {
 }
 
 /** Where a Book lands when its found ISBN is compared with its stored one. */
-export type IsbnBucket = "agree" | "disagree" | "foundNoneStored" | "storedNoneFound" | "neither" | "noText";
+export type IsbnBucket =
+  | "agree"
+  | "disagreeOtherFormat"
+  | "disagreeOtherBook"
+  | "foundNoneStored"
+  | "storedNoneFound"
+  | "neither"
+  | "noText";
 
 /** One Book's outcome. */
 export interface BookIsbnEval {
@@ -125,7 +132,7 @@ function compare(stored: string | undefined, text: string): Pick<BookIsbnEval, "
   if (found === undefined) return { bucket: stored === undefined ? "neither" : "storedNoneFound" };
   if (stored === undefined) return { bucket: "foundNoneStored", found };
   if (toIsbn13(stored) === toIsbn13(found)) return { bucket: "agree", found };
-  return { bucket: "disagree", found, context: contextOf(text, found) };
+  return { bucket: "disagreeOtherBook", found, context: contextOf(text, found) };
 }
 
 /** Characters of text kept each side of a disagreeing ISBN. */
@@ -144,7 +151,8 @@ function contextOf(text: string, isbn: string): string | undefined {
 /** Every bucket, in the order the report and stdout list them, with its heading. */
 const BUCKETS: [IsbnBucket, string][] = [
   ["agree", "agree"],
-  ["disagree", "disagree"],
+  ["disagreeOtherFormat", "disagree, other format"],
+  ["disagreeOtherBook", "disagree, other book"],
   ["foundNoneStored", "found, none stored"],
   ["storedNoneFound", "stored, none found"],
   ["neither", "neither"],
@@ -153,7 +161,15 @@ const BUCKETS: [IsbnBucket, string][] = [
 
 /** How many Books landed in each bucket. */
 function countsOf(books: readonly BookIsbnEval[]): Record<IsbnBucket, number> {
-  const counts = { agree: 0, disagree: 0, foundNoneStored: 0, storedNoneFound: 0, neither: 0, noText: 0 };
+  const counts = {
+    agree: 0,
+    disagreeOtherFormat: 0,
+    disagreeOtherBook: 0,
+    foundNoneStored: 0,
+    storedNoneFound: 0,
+    neither: 0,
+    noText: 0,
+  };
   for (const { bucket } of books) counts[bucket] += 1;
   return counts;
 }

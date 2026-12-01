@@ -70,7 +70,8 @@ describe("evaluateIsbns", () => {
 
     expect(result.ok && result.value.counts).toEqual({
       agree: 1,
-      disagree: 1,
+      disagreeOtherFormat: 0,
+      disagreeOtherBook: 1,
       foundNoneStored: 1,
       storedNoneFound: 1,
       neither: 1,
@@ -79,7 +80,7 @@ describe("evaluateIsbns", () => {
     const books = result.ok ? result.value.books : [];
     expect(books.map(({ title, bucket }) => [title, bucket])).toEqual([
       ["Agrees", "agree"],
-      ["Disagrees", "disagree"],
+      ["Disagrees", "disagreeOtherBook"],
       ["Found only", "foundNoneStored"],
       ["Stored only", "storedNoneFound"],
       ["Neither", "neither"],
@@ -93,7 +94,7 @@ describe("evaluateIsbns", () => {
     const server = libraryOf(ONE_PER_BUCKET);
     const result = await evaluateIsbns({ server, extractor: extractor() }, { libraryId: LIBRARY });
 
-    const disagree = result.ok ? result.value.books.find((b) => b.bucket === "disagree") : undefined;
+    const disagree = result.ok ? result.value.books.find((b) => b.bucket === "disagreeOtherBook") : undefined;
     expect(disagree).toMatchObject({ stored: "9780596006624", found: "155860832X" });
     expect(disagree?.context).toContain("Printed in USA. ISBN: 1-55860-832-X. All rights.");
     // 80 characters each side of the ISBN as printed, no more
@@ -209,7 +210,8 @@ describe("the report", () => {
     expect(stdout).toBe(
       [
         "agree: 1",
-        "disagree: 1",
+        "disagree, other format: 0",
+        "disagree, other book: 1",
         "found, none stored: 1",
         "stored, none found: 1",
         "neither: 1",
@@ -288,49 +290,177 @@ describe("outPathOutside, the refusal", () => {
   });
 });
 
+describe("evaluateIsbns, disagree split (#295)", () => {
+  // the page lists the print and the EPUB edition; the scan takes the first, Calibre stores the other
+  const FORMATS_PAGE = "ISBN 978-1-55860-832-0 (paperback)\nISBN {stored} (EPUB)\nAll rights reserved.";
+
+  it.each([
+    ["as a hyphenated ISBN-13", "978-0-306-40615-7"],
+    ["as an ISBN-10 with spaces", "0 306 40615 2"],
+  ])("puts a Book whose stored ISBN is printed %s under other format", async (_label, printed) => {
+    const text = FORMATS_PAGE.replace("{stored}", printed);
+    const result = await run(libraryOf([{ title: "Two formats", isbn: "0306406152", text }]));
+
+    expect(result.ok && result.value.books.map((b) => [b.bucket, b.found])).toEqual([
+      ["disagreeOtherFormat", "9781558608320"],
+    ]);
+  });
+
+  it("puts a Book whose stored ISBN is nowhere in the text under other book", async () => {
+    const text = "ISBN 978-1-55860-832-0 (paperback)\nAll rights reserved.";
+    const result = await run(libraryOf([{ title: "Another book", isbn: "0306406152", text }]));
+
+    expect(result.ok && result.value.books.map((b) => b.bucket)).toEqual(["disagreeOtherBook"]);
+  });
+
+  it("keeps the context around the found ISBN for other format", async () => {
+    const text = FORMATS_PAGE.replace("{stored}", "978-0-306-40615-7");
+    const result = await run(libraryOf([{ title: "Two formats", isbn: "0306406152", text }]));
+
+    expect(result.ok && result.value.books[0]?.context).toBe(text.slice(0, "ISBN 978-1-55860-832-0".length + 80));
+  });
+});
+
 describe("renderReport", () => {
-  it("writes a heading per bucket with its Books, their ISBNs, error and context", () => {
+  /** The header and alignment rows of every bucket's table. */
+  const TABLE_HEAD = ["| # | Title | Stored (ISBN-13) | Found (ISBN-13) | Note |", "|---:|---|---|---|---|"];
+  const ONE_EACH = {
+    agree: 1,
+    disagreeOtherFormat: 1,
+    disagreeOtherBook: 1,
+    foundNoneStored: 1,
+    storedNoneFound: 1,
+    neither: 1,
+    noText: 1,
+  };
+
+  it("tables the counts and each bucket's Books, ISBNs as ISBN-13, error and context in Note (#295)", () => {
     const file = renderReport({
       libraryId: "Lib",
       books: [
         { id: 1, title: "A", bucket: "agree", stored: "0306406152", found: "9780306406157" },
-        { id: 2, title: "B", bucket: "disagree", stored: "1", found: "2", context: "x\n  ISBN 2\ty" },
-        { id: 3, title: "C", bucket: "noText", error: "no_text_layer" },
-        { id: 4, title: "D", bucket: "neither" },
+        {
+          id: 7,
+          title: "G",
+          bucket: "disagreeOtherFormat",
+          stored: "0306406152",
+          found: "9781558608320",
+          context: "y",
+        },
+        {
+          id: 2,
+          title: "B",
+          bucket: "disagreeOtherBook",
+          stored: "9780596006624",
+          found: "155860832X",
+          context: "x\n  ISBN 1-55860-832-X\ty",
+        },
+        { id: 3, title: "C", bucket: "foundNoneStored", found: "0132350882" },
+        { id: 4, title: "D", bucket: "storedNoneFound", stored: "0-306-40615-2" },
+        { id: 5, title: "E", bucket: "neither" },
+        { id: 6, title: "F", bucket: "noText", stored: "9780306406157", error: "no_text_layer" },
       ],
-      counts: { agree: 1, disagree: 1, foundNoneStored: 0, storedNoneFound: 0, neither: 1, noText: 1 },
+      counts: ONE_EACH,
     });
 
     expect(file).toBe(
       [
         "# ISBN eval of Lib",
         "",
-        "agree: 1\ndisagree: 1\nfound, none stored: 0\nstored, none found: 0\nneither: 1\nno text: 1\n",
+        "| bucket | Books |",
+        "|---|---:|",
+        "| agree | 1 |",
+        "| disagree, other format | 1 |",
+        "| disagree, other book | 1 |",
+        "| found, none stored | 1 |",
+        "| stored, none found | 1 |",
+        "| neither | 1 |",
+        "| no text | 1 |",
+        "",
         "## agree (1)",
         "",
-        "- #1 A (stored 0306406152, found 9780306406157)",
+        ...TABLE_HEAD,
+        "| 1 | A | 9780306406157 | 9780306406157 |  |",
         "",
-        "## disagree (1)",
+        "## disagree, other format (1)",
         "",
-        "- #2 B (stored 1, found 2)",
-        "  > x ISBN 2 y",
+        ...TABLE_HEAD,
+        "| 7 | G | 9780306406157 | 9781558608320 | y |",
         "",
-        "## found, none stored (0)",
+        "## disagree, other book (1)",
         "",
+        ...TABLE_HEAD,
+        "| 2 | B | 9780596006624 | 9781558608320 | x ISBN 1-55860-832-X y |",
         "",
-        "## stored, none found (0)",
+        "## found, none stored (1)",
         "",
+        ...TABLE_HEAD,
+        "| 3 | C |  | 9780132350884 |  |",
+        "",
+        "## stored, none found (1)",
+        "",
+        ...TABLE_HEAD,
+        "| 4 | D | 9780306406157 |  |  |",
         "",
         "## neither (1)",
         "",
-        "- #4 D",
+        ...TABLE_HEAD,
+        "| 5 | E |  |  |  |",
         "",
         "## no text (1)",
         "",
-        "- #3 C (no_text_layer)",
+        ...TABLE_HEAD,
+        "| 6 | F | 9780306406157 |  | no_text_layer |",
         "",
       ].join("\n"),
     );
+  });
+
+  it("keeps a row whole when a title or context holds | or a line break (#295)", () => {
+    const file = renderReport({
+      libraryId: "Lib",
+      books: [
+        {
+          id: 2,
+          title: "Pipes | and\nbreaks",
+          bucket: "disagreeOtherBook",
+          stored: "9780596006624",
+          found: "155860832X",
+          context: "left | right\r\nISBN 1-55860-832-X",
+        },
+      ],
+      counts: {
+        ...ONE_EACH,
+        agree: 0,
+        disagreeOtherFormat: 0,
+        foundNoneStored: 0,
+        storedNoneFound: 0,
+        neither: 0,
+        noText: 0,
+      },
+    });
+
+    expect(file.split("\n").filter((line) => line.startsWith("| 2 |"))).toEqual([
+      String.raw`| 2 | Pipes \| and breaks | 9780596006624 | 9781558608320 | left \| right ISBN 1-55860-832-X |`,
+    ]);
+  });
+
+  it("gives an empty bucket its heading with (0) and no table (#295)", () => {
+    const file = renderReport({
+      libraryId: "Lib",
+      books: [{ id: 5, title: "E", bucket: "neither" }],
+      counts: {
+        ...ONE_EACH,
+        agree: 0,
+        disagreeOtherFormat: 0,
+        disagreeOtherBook: 0,
+        foundNoneStored: 0,
+        storedNoneFound: 0,
+        noText: 0,
+      },
+    });
+
+    expect(file).toContain("## agree (0)\n\n## disagree, other format (0)\n\n");
   });
 });
 
