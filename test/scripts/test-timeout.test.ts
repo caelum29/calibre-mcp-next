@@ -63,6 +63,16 @@ describe("testLoadAware (#281)", () => {
     expect(testLoadAware({ load: 50, cpus: Number.NaN, env: {} })).toBeNull();
   });
 
+  it("leaves CI on Vitest's defaults whatever the load, so a slow test fails there the same on every runner", () => {
+    expect(testLoadAware({ load: 4.8, cpus: 4, env: { CI: "true" } })).toBeNull();
+  });
+
+  it("raises it when CI is set but empty, as on a machine that is not CI", () => {
+    expect(testLoadAware({ load: 4.8, cpus: 4, env: { CI: "" } })?.env).toEqual({
+      CALIBRE_MCP_TEST_TIMEOUT_MS: "60000",
+    });
+  });
+
   it("keeps a test timeout the caller exported, and prints nothing", () => {
     expect(testLoadAware({ load: 50, cpus: 10, env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "1000" } })).toBeNull();
   });
