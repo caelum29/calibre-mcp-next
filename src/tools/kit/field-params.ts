@@ -34,7 +34,7 @@ export const SHARED_FIELD_TEXT = {
   publisher: 'Publisher; "" clears it.',
   pubdate:
     'Publication date: a day (2020-05-17), a year (2020) or year-month (2020-05) meaning its first day, or an ISO date-time (2020-05-17T10:00:00Z). "" clears it.',
-  languages: "All languages, as names or ISO codes (eng, ukr); replaces the list.",
+  languages: "All languages, as English names or ISO 639 codes (Ukrainian, uk, ukr); replaces the list.",
   custom_fields:
     'Custom columns by lookup name with its # ({"#shelf": "Desk"}), as calibre_get_book lists them; null clears one.',
 } as const;

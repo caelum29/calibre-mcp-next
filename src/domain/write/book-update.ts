@@ -33,7 +33,7 @@ export interface FieldEdits {
   publisher?: string | undefined;
   /** A date; a bare year or year-month is pinned to its first day (#423). */
   pubdate?: string | undefined;
-  /** Language names or ISO codes, as Calibre accepts them. */
+  /** English names or ISO 639 codes; the Field edit rules write each as its ISO 639-3 code (#283). */
   languages?: string[] | undefined;
   /** By scheme: a listed scheme is set, a null one removed, an unlisted one kept (#563). */
   identifiers?: Record<string, string | null> | undefined;
