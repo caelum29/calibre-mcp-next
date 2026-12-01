@@ -1,67 +1,24 @@
 // Reads the PR body out of a `gh pr create` or `gh pr edit` command, so guard-git can run CI's body
-// check before the body reaches GitHub (#266). Only the forms an agent writes are read: a body file,
-// a heredoc `--body`, and a quoted literal; anything the shell would expand is left unread.
-import { basename, isAbsolute } from "node:path";
+// check before the body reaches GitHub (#266). A body file's variables are expanded from the command
+// and the hook's environment; every body flag it cannot read before the command runs is `unchecked` (#279).
+import { basename, isAbsolute, join, resolve } from "node:path";
+import { blankQuoted, expandWord, variablesAfter, wordAt, wordsAt } from "./shell-words.mjs";
 
-// the gh command starts the command or follows ; & | ( or a newline
-const GH_PR = /(?:^|[;&|(\n])\s*gh\s+pr\s+(?:create|edit)\b/;
+// a command starts the command line or follows ; & | ( or a newline
+const COMMAND_START = String.raw`(?:^|[;&|(\n])\s*`;
+const GH_PR = new RegExp(String.raw`${COMMAND_START}gh\s+pr\s+(?:create|edit)\b`);
 // the gh command ends at the next separator outside quotes
 const SEPARATOR = /[;&|\n]/;
-const CHANGES_DIRECTORY = /(?:^|[;&|(\n])\s*(?:cd|pushd)\b/;
-// text the shell passes as words, not code: a heredoc inside `"$(cat …)"`, a heredoc body, a quoted string
-const QUOTED =
-  /"\$\(cat\s+<<\s*(['"]?)(\w+)\1[ \t]*\n[\s\S]*?\n\2[ \t]*\n\s*\)"|<<-?\s*(['"]?)(\w+)\3[^\n]*\n[\s\S]*?\n\s*\4(?=\n|$)|'[^']*'|"(?:[^"\\]|\\.)*"/g;
-// an argument ends at whitespace, a separator, a closing parenthesis or the end
-const END = String.raw`(?=$|[\s;&|)])`;
-const BODY_FILE = new RegExp(String.raw`\s(?:--body-file|-F)\s+('[^']*'|"[^"]*"|[^\s;&|)'"]+)${END}`, "g");
-const HEREDOC = new RegExp(
-  String.raw`\s(?:--body|-b)\s+"\$\(cat\s+<<\s*(['"]?)(\w+)\1[ \t]*\n([\s\S]*?)\n\2[ \t]*\n\s*\)"${END}`,
-  "g",
-);
-const SINGLE_QUOTED = new RegExp(String.raw`\s(?:--body|-b)\s+'([^']*)'${END}`, "g");
-const DOUBLE_QUOTED = new RegExp(String.raw`\s(?:--body|-b)\s+"((?:[^"\\]|\\.)*)"${END}`, "g");
-// inside double quotes the shell expands these, so the text is not the body gh receives
-const EXPANDS = /(?<!\\)(?:\\\\)*[$`]/;
-
-/** `command` with every quoted character turned into a space, so positions still match the command. */
-const blankQuoted = (command) => command.replaceAll(QUOTED, (quoted) => " ".repeat(quoted.length));
-
-/** The text of a double-quoted shell word, with the backslash escapes the shell removes undone. */
-const unescapeDoubleQuoted = (text) => text.replaceAll("\\\n", "").replaceAll(/\\([$`"\\])/g, "$1");
-
-/** A file argument without its quotes. */
-const unquote = (word) => word.replace(/^(['"])(.*)\1$/s, "$2");
-
-/** The first match of `pattern` in `args` whose flag stands outside quotes in the command. */
-function flag(pattern, { args, code }) {
-  // a match starts at the whitespace before its flag
-  return [...args.matchAll(pattern)].find((match) => code[match.index + 1] !== " ");
-}
-
-/** The body a literal `--body` gives: a heredoc, a single-quoted or a double-quoted text, else undefined. */
-function literalBody(call) {
-  const heredoc = flag(HEREDOC, call);
-  if (heredoc) return heredoc[3];
-  const single = flag(SINGLE_QUOTED, call);
-  if (single) return single[1];
-  const double = flag(DOUBLE_QUOTED, call);
-  return double && !EXPANDS.test(double[1]) ? unescapeDoubleQuoted(double[1]) : undefined;
-}
-
-/** Why a body file cannot be read before the command runs, else undefined. */
-function unreadableBeforeRun(path, before) {
-  if (before.includes(basename(path))) return `the command writes or names ${path} before gh runs`;
-  const moves = !isAbsolute(path) && CHANGES_DIRECTORY.test(blankQuoted(before));
-  return moves ? `the command changes directory before gh reads ${path}` : undefined;
-}
-
-/** The body file argument: the path, `unchecked` with the reason it cannot be read now, or undefined for stdin. */
-function bodyFile(match, before) {
-  const path = unquote(match[1]);
-  if (path === "-") return undefined;
-  const reason = unreadableBeforeRun(path, before);
-  return reason === undefined ? { file: path } : { unchecked: reason };
-}
+const CHANGES_DIRECTORY = new RegExp(String.raw`${COMMAND_START}(?:cd|pushd)\b`);
+const BODY_FLAG = /\s(--body-file|--body|-F|-b)(?=[\s=]|$)/;
+const FILE_FLAGS = new Set(["--body-file", "-F"]);
+// a `--body "$(cat <<'EOF' … EOF )"` heredoc, read as its text
+const HEREDOC = /"\$\(cat\s+<<\s*(['"]?)(\w+)\1[ \t]*\n([\s\S]*?)\n\2[ \t]*\n\s*\)"(?=$|[\s;&|)])/y;
+// > >> >| &> and n> write their target; >& duplicates a descriptor
+const REDIRECT = /(?<![<>])\d*>>?\|?(?!&)/g;
+const TEE = new RegExp(String.raw`${COMMAND_START}tee(?=[^\S\n])`, "g");
+const COPY = new RegExp(String.raw`${COMMAND_START}(?:cp|(?:git\s+)?mv)(?=[^\S\n])`, "g");
+const NO_VARIABLES = () => undefined;
 
 /** The first `gh pr create` or `gh pr edit` in `command`, cut at its end, with what runs before it. */
 function ghPrCall(command) {
@@ -78,16 +35,94 @@ function ghPrCall(command) {
   };
 }
 
+/** Where a match ends. */
+const after = (match) => match.index + match[0].length;
+
+/** The operands of a command: its words that are not options. */
+const operands = (words) => words.filter((word) => !word.startsWith("-"));
+
+/** A written word with its value, undefined when the hook cannot expand it. */
+const target = (word, expand) => ({ word, value: expand(word) });
+
+/** The paths a `cp`, `mv` or `git mv` may write: its destination, and each source's file name inside it. */
+function copyTargets(words, expand) {
+  if (words.length < 2) return [];
+  const destination = target(words.at(-1), expand);
+  const named = words.slice(0, -1).map((source) => {
+    const name = expand(source);
+    const value =
+      destination.value === undefined || name === undefined ? undefined : join(destination.value, basename(name));
+    return { word: source, value };
+  });
+  return [destination, ...named];
+}
+
+/** What a command before gh writes to: redirect targets, `tee` files, `cp`/`mv` destinations. */
+function writtenTargets(before, expand) {
+  const code = blankQuoted(before);
+  const redirects = [...code.matchAll(REDIRECT)].flatMap((match) => wordsAt(before, after(match)).slice(0, 1));
+  const tees = [...code.matchAll(TEE)].flatMap((match) => operands(wordsAt(before, after(match))));
+  const copies = [...code.matchAll(COPY)].flatMap((match) =>
+    copyTargets(operands(wordsAt(before, after(match))), expand),
+  );
+  return [...[...redirects, ...tees].map((word) => target(word, expand)), ...copies];
+}
+
+/** Whether a command before gh writes the body file at `path`. */
+function writesBefore(path, { before, cwd, lookup }) {
+  const expand = (word) => expandWord(word, lookup).value;
+  const moves = CHANGES_DIRECTORY.test(blankQuoted(before));
+  return writtenTargets(before, expand).some(({ word, value }) => {
+    // a target the hook cannot place counts when its file name is the body's
+    const placed = value !== undefined && !(moves && !isAbsolute(value));
+    return placed
+      ? resolve(cwd, value) === resolve(cwd, path)
+      : basename(word.replaceAll(/["']/g, "")) === basename(path);
+  });
+}
+
+/** The body file at `at` in the gh call: `{ file }`, or `{ unchecked }` with why it cannot be read now. */
+function bodyFile(call, at, context) {
+  const word = wordAt(call.args, at);
+  if (word === "-") return { unchecked: "the body comes from stdin" };
+  if (word === "") return { unchecked: "the body file flag has no file" };
+  const lookup = variablesAfter(call.before, context.env);
+  const expanded = expandWord(word, lookup);
+  if (!("value" in expanded)) {
+    const reason = `${word} uses ${expanded.unknown}, which the hook cannot expand`;
+    return { unchecked: `${reason}: name the body file by its literal path` };
+  }
+  const path = expanded.value;
+  if (!isAbsolute(path) && CHANGES_DIRECTORY.test(blankQuoted(call.before))) {
+    return { unchecked: `the command changes directory before gh reads ${path}` };
+  }
+  const writes = writesBefore(path, { before: call.before, cwd: context.cwd, lookup });
+  return writes ? { unchecked: `the command writes ${path} before gh runs` } : { file: path };
+}
+
+/** The literal body at `at` in the gh call: a heredoc or a word with no expansion, else `{ unchecked }`. */
+function bodyText(call, at, flag) {
+  HEREDOC.lastIndex = at;
+  const heredoc = HEREDOC.exec(call.args);
+  if (heredoc) return { text: heredoc[3] };
+  const expanded = expandWord(wordAt(call.args, at), NO_VARIABLES);
+  return "value" in expanded
+    ? { text: expanded.value }
+    : { unchecked: `${flag} holds text the shell expands, so the hook cannot read the body` };
+}
+
 /**
- * The body of the first `gh pr create` or `gh pr edit` in `command`: `{ file }` for a body file (not
- * stdin), `{ text }` for a literal body, `{ unchecked }` with the reason a body file cannot be read
- * before the command runs, undefined when the command has no body the hook can read.
+ * The body of the first `gh pr create` or `gh pr edit` in `command`: `{ file }` for a body file the hook
+ * can read before the command runs (variables expanded from the command, then `env`), `{ text }` for a
+ * literal body, `{ unchecked }` with the reason it cannot read the body, undefined only when the
+ * command has no body flag.
  */
-export function prBodyArgument(command) {
+export function prBodyArgument(command, { cwd = process.cwd(), env = process.env } = {}) {
   const call = ghPrCall(command);
   if (call === undefined) return undefined;
-  const file = flag(BODY_FILE, call);
-  if (file) return bodyFile(file, call.before);
-  const text = literalBody(call);
-  return text === undefined ? undefined : { text };
+  const found = BODY_FLAG.exec(call.code);
+  if (found === null) return undefined;
+  const end = found.index + found[0].length;
+  const at = call.args[end] === "=" ? end + 1 : end + /^[^\S\n]*/.exec(call.args.slice(end))[0].length;
+  return FILE_FLAGS.has(found[1]) ? bodyFile(call, at, { cwd, env }) : bodyText(call, at, found[1]);
 }

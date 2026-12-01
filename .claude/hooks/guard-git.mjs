@@ -1,8 +1,9 @@
 // PreToolUse hook (Bash): refuse the git commands that skip review or destroy work, and the tools
 // this repo does not use. main changes only through a pull request with green CI (AGENTS.md
 // "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative. It also
-// runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266),
-// and refuses a push or `gh pr edit` on a PR that is already merged or closed (#264).
+// runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266) and
+// a body it cannot read blocks (#279), and refuses a push or `gh pr edit` on a PR that is already
+// merged or closed (#264).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
@@ -87,22 +88,24 @@ if (hit) {
   process.exit(2);
 }
 
-/** The PR body `command` gives, read from its file relative to `cwd`; undefined when there is none to read. */
+/** The PR body `command` gives, read from its file relative to `cwd`; undefined when it has no body flag. */
 function prBody(command, cwd) {
-  const body = prBodyArgument(command);
+  const body = prBodyArgument(command, { cwd });
   if (body === undefined || "text" in body) return body?.text;
-  if ("unchecked" in body) return notChecked(body.unchecked);
+  if ("unchecked" in body) return blockUnchecked(body.unchecked);
   try {
     return readFileSync(resolve(cwd, body.file), "utf8");
   } catch (error) {
-    return notChecked(`${body.file}: ${error.message}`);
+    return blockUnchecked(`${body.file}: ${error.message}`);
   }
 }
 
-/** Notes on stderr why the body was let through unchecked. */
-function notChecked(reason) {
-  process.stderr.write(`guard-git: the PR body was not checked: ${reason}\n`);
-  return undefined;
+/** Blocks a body the hook cannot check: a note on stderr let six bodies through unseen (#279). */
+function blockUnchecked(reason) {
+  process.stderr.write(
+    `Blocked by .claude/hooks/guard-git.mjs: The PR body was not checked: ${reason}. Write the body to a file first, then run \`gh pr create --body-file <absolute path>\` as a command of its own.\n`,
+  );
+  process.exit(2);
 }
 
 const cwd = input.cwd ?? process.cwd();
