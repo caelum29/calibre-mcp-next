@@ -1,0 +1,21 @@
+test/domain/content-server/write-access.test.ts
+  s_21865b4b6f8a74::t_9d203566b9e467 1-32
+src/domain/content-server/write-access.ts
+  s_21865b4b6f8a74::t_9d203566b9e467 1-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2120996f662b3fe9a6851414f24e14ccfc11101e",
+  "prompts": {},
+  "sessions": {
+    "s_21865b4b6f8a74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad9d0d80-8f1b-4f0b-88ae-93aa8253eb4d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
