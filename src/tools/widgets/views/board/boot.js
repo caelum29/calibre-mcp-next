@@ -17,9 +17,5 @@
     rpcNotify("ui/notifications/initialized", {});
     ready = true;
     afterReady.splice(0).forEach(function (fn) { fn(); });
-    // If the host never sends tool-result (or sent it before we listened), poll the
-    // cache after a grace period — it has the data the moment the search finishes.
-    setTimeout(function () {
-      if (!sawResult && document.body.dataset.collapsed !== "1" && S.state === "loading") pollData(6);
-    }, 2000);
+    // No cache to poll (ADR-0012): without a tool-result there is no handle, so the board waits for it.
   }).catch(function () { setState("error"); });

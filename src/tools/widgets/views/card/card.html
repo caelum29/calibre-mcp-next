@@ -1,5 +1,5 @@
 <!--@ Book-card document (calibre_get_book). Markup frozen from the approved mockup;
-     cardHtml() fills __VERSION__ and __DEBUG__. @-->
+     src/tools/widgets/views.ts fills __VERSION__. Fix metadata and Find duplicates wait for their tools. @-->
 <!doctype html>
 <html lang="en">
 <head>
@@ -51,8 +51,6 @@
       <button class="more" id="more" type="button">Show more</button>
     </div>
     <div class="curation" id="curation" data-need="msg">
-      <button class="cur" type="button" data-fix><svg class="i" viewBox="0 0 24 24"><path d="M14.7 6.3a4.5 4.5 0 00-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 006-6L14 13l-3-3z"/></svg> Fix metadata</button>
-      <button class="cur" type="button" data-dupes><svg class="i" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg> Find duplicates</button>
       <button class="cur" type="button" data-sum><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 17l.8 2.2L22 20l-2.2.8L19 23l-.8-2.2L16 20l2.2-.8z"/></svg> Summarize</button>
     </div>
     <div class="ids" id="ids"></div>

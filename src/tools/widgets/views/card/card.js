@@ -1,16 +1,19 @@
 /*@ Book-card JS: host handshake, data pull, action buttons with degrade layers.
-   No template literals, no innerHTML, no console; every book field lands via textContent. @*/
+   No template literals, no innerHTML, no console; every book field lands via textContent.
+   Ported from calibre-mcp (#24): the data comes from calibre_book_card with the result's widget_handle,
+   the cover arrives as an image block, Open opens the Book's web UI page. @*/
 "use strict";
 (function () {
 // {{include ../shared/rpc.js}}
-__DEBUG__
   var w = document.getElementById("w");
   var ready = false, afterReady = [], toolArgs = null, sawResult = false;
-  var openLinksOk = true, data = null; // {book, serverUrl, libraryId}
+  var openLinksOk = true, data = null; // {book, base, libraryId, link, cover, downloads}
+  var shownHandle = null;
 
   function whenReady(fn) { if (ready) fn(); else afterReady.push(fn); }
 
   window.addEventListener("message", function (ev) {
+    if (ev.source !== window.parent) return; // only the host frame speaks to a view
     var m = ev.data;
     if (!m || m.jsonrpc !== "2.0") return;
     if (m.id !== undefined && m.method === undefined) {
@@ -37,24 +40,38 @@ __DEBUG__
   });
 
   /* ================= data flow =================
-     Spec hosts keep structuredContent on the tool-result notification; Claude Desktop
-     strips it, so re-call calibre_get_book from the widget (silent, cheap /ajax read). */
+     The result names its Book by a widget_handle (ADR-0012): structuredContent on spec hosts, the
+     "Widget handle:" text line on Claude Desktop, which strips structuredContent (calibre-mcp #21).
+     The card pulls the Book and its cover with a silent widget-initiated calibre_book_card call. */
   function requestedId() {
-    return toolArgs && (toolArgs.id !== undefined ? toolArgs.id : toolArgs.bookId);
+    return toolArgs && (toolArgs.book_id !== undefined ? toolArgs.book_id : toolArgs.id);
   }
 
   function onToolResult(res) {
     sawResult = true;
     if (res && res.isError) { failFrom(res); return; }
-    var sc = res && res.structuredContent;
-    if (sc && sc.book) { gotData(sc); return; }
+    var handle = handleOf(res);
+    if (!handle) { setState("error"); return; }
+    if (handle === shownHandle) return;
+    shownHandle = handle;
     pullData();
+  }
+
+  function handleOf(res) {
+    var sc = res && res.structuredContent;
+    if (sc && typeof sc.widget_handle === "string") return sc.widget_handle;
+    var blocks = (res && res.content) || [];
+    for (var i = 0; i < blocks.length; i++) {
+      var m = blocks[i] && blocks[i].type === "text" && /^Widget handle: (\S+)$/m.exec(String(blocks[i].text || ""));
+      if (m) return m[1];
+    }
+    return null;
   }
 
   function failFrom(res) {
     var txt = "";
     try { txt = (res.content || []).map(function (c) { return c.text || ""; }).join(" "); } catch (e) { /* shape */ }
-    if (/No book with/i.test(txt)) {
+    if (/book_not_found|No book with/i.test(txt)) {
       var id = requestedId();
       document.getElementById("nfId").textContent = "id: " + (id === undefined ? "?" : id);
       setState("notfound");
@@ -65,19 +82,35 @@ __DEBUG__
 
   function pullData() {
     whenReady(function () {
-      var id = requestedId();
-      if (id === undefined || id === null) { setState("error"); return; }
-      var args = { id: id };
-      if (toolArgs && toolArgs.library) args.library = toolArgs.library;
-      rpcRequest("tools/call", { name: "calibre_get_book", arguments: args })
+      if (!shownHandle) { setState("error"); return; }
+      rpcRequest("tools/call", { name: "calibre_book_card", arguments: { handle: shownHandle } })
         .then(function (r) {
           var sc = r && r.structuredContent;
-          if (sc && sc.book) gotData(sc);
+          if (sc && sc.book && !r.isError) gotData(toData(r));
           else if (r && r.isError) failFrom(r);
           else setState("error");
         })
         .catch(function () { setState("error"); });
     });
+  }
+
+  // calibre_book_card's result in the shape the card renders.
+  function toData(r) {
+    var sc = r.structuredContent, b = sc.book;
+    var img = (r.content || []).filter(function (c) { return c.type === "image"; })[0];
+    return {
+      libraryId: sc.library_id,
+      link: sc.link,
+      base: String(sc.link || "").split("/#")[0],
+      cover: sc.has_cover && img ? "data:" + img.mimeType + ";base64," + img.data : "",
+      downloads: sc.downloads || [],
+      book: {
+        id: b.book_id, title: b.title, authors: b.authors, formats: b.formats, tags: b.tags,
+        series: b.series ? b.series.name : null, seriesIndex: b.series ? b.series.index : null,
+        rating: b.rating, publisher: b.publisher, pubdate: b.published,
+        languages: b.languages, identifiers: b.identifiers
+      }
+    };
   }
 
   function gotData(sc) {
@@ -125,52 +158,20 @@ __DEBUG__
     return s.split("\n").map(function (p) { return p.replace(/\s+/g, " ").trim(); })
       .filter(function (p) { return p.length > 0; });
   }
-  function base() { return String(data.serverUrl || "").replace(/\/+$/, ""); }
+  function base() { return String(data.base || "").replace(/\/+$/, ""); }
   function libId() { return encodeURIComponent(data.libraryId || ""); }
   function bookTitle() { var b = data.book; return String(b.title || "book " + b.id); }
-  function thumbUrl(id) {
-    if (!data.serverUrl || !data.libraryId) return data.book.coverUrl || "";
-    return base() + "/get/thumb/" + id + "/" + libId() + "?sz=336x448";
-  }
+  function thumbUrl() { return data.cover; } // served by this server, with its login
   function readUrl(id, fmt) {
     return base() + "/#book_id=" + id + "&fmt=" + encodeURIComponent(fmt) +
       "&library_id=" + libId() + "&mode=read_book";
   }
 
   /* ================= MCP actions ================= */
-  // Open in the local viewer — the never-degrading primary. It launches a native app via
-  // a sanctioned tools/call, so it stays visible even when link/message channels fail.
-  function onOpen(btn) {
-    if (btn.dataset.busy === "1") return; // re-entry guard, no visual change
-    btn.dataset.busy = "1";
-    var lbl = btn.querySelector(".lbl");
-    var note = document.getElementById("actNote");
-    if (note) note.textContent = "";
-    // The local open resolves in milliseconds; an instant label swap + disable reads as a
-    // jitter (issue #70) — show the pending state only when the call outlives ~200ms.
-    var t = setTimeout(function () {
-      btn.classList.add("is-busy");
-      if (lbl) lbl.textContent = "Opening\u2026";
-    }, 200);
-    // multi-format books carry the chosen format on the button; the tool defaults otherwise
-    var args = { id: data.book.id, library: data.libraryId };
-    if (btn.dataset.fmt) args.format = btn.dataset.fmt;
-    rpcRequest("tools/call", { name: "calibre_open_book", arguments: args })
-      .then(function (r) { if (r && r.isError) showActError(r); })
-      .catch(function () { if (note) note.textContent = "Couldn\u2019t reach the server to open the book."; })
-      .then(function () {
-        clearTimeout(t);
-        btn.classList.remove("is-busy");
-        btn.dataset.busy = "";
-        if (lbl) lbl.textContent = "Open";
-      });
-  }
-  function showActError(r) {
-    var note = document.getElementById("actNote");
-    if (!note) return;
-    var txt = "";
-    try { txt = (r.content || []).map(function (c) { return c.text || ""; }).join(" ").trim(); } catch (e) { /* shape */ }
-    note.textContent = txt || "Couldn\u2019t open the book.";
+  // Open the Book's page in Calibre's web UI. calibre-mcp opened the local viewer with a tool this
+  // server does not have yet; the browser asks for the Content Server's login itself.
+  function onOpen() {
+    rpcRequest("ui/open-link", { url: data.link }).catch(linkFail);
   }
   // A RESOLVED ui/open-link never degrades: Desktop replies with an isError result even when the
   // link opened / the user merely declined the dialog (probe 2026-07-21, issue #69), so the
@@ -183,8 +184,8 @@ __DEBUG__
     rpcRequest("ui/open-link", { url: readUrl(data.book.id, fmt) }).catch(linkFail);
   }
   function onDownload(fmt) {
-    var url = base() + "/get/" + encodeURIComponent(fmt) + "/" + data.book.id + "/" + libId();
-    rpcRequest("ui/open-link", { url: url }).catch(linkFail);
+    var d = data.downloads.filter(function (x) { return x.format === fmt; })[0];
+    if (d) rpcRequest("ui/open-link", { url: d.url }).catch(linkFail);
   }
   function onCoverZoom() {
     var url = base() + "/get/cover/" + data.book.id + "/" + libId();
@@ -204,26 +205,13 @@ __DEBUG__
     var q = "Find books similar to \"" + (b.title || "book " + b.id) + "\"" +
       ((b.authors || []).length ? " by " + b.authors.join(", ") : "");
     rpcRequest("ui/message", { role: "user", content: [{ type: "text", text: q }] })
-      .catch(function () { similarFallback(b); });
-  }
-  function similarFallback(b) {
-    rpcRequest("tools/call", {
-      name: "calibre_semantic_search",
-      arguments: { query: (b.title || "") + " " + (b.authors || []).join(" "), scope: "library" },
-    }).catch(function () { document.body.dataset.nosimilar = "1"; });
+      .catch(function () { document.body.dataset.nosimilar = "1"; }); // no semantic search to fall back on yet
   }
   function onSearchInside() {
     var inp = document.getElementById("searchInput");
     var q = inp.value.trim();
     if (!q) { inp.focus(); return; }
     sendMessage("Search inside \"" + bookTitle() + "\" (book id " + data.book.id + ") for: " + q);
-  }
-  function onFix() {
-    sendMessage("Recover metadata for book " + data.book.id + " (\"" + bookTitle() +
-      "\") \u2014 preview first and wait for my confirmation before applying.");
-  }
-  function onDupes() {
-    sendMessage("Find duplicates of book " + data.book.id + " (\"" + bookTitle() + "\")");
   }
   function onSummarize() {
     sendMessage("Summarize book " + data.book.id + " (\"" + bookTitle() +
@@ -273,7 +261,7 @@ __DEBUG__
     ph.appendChild(el("span", raw ? "pt raw" : "pt", title));
     ph.appendChild(el("span", "pa", authors));
     cover.replaceChildren(ph);
-    var src = thumbUrl(b.id);
+    var src = thumbUrl();
     if (src) {
       var img = document.createElement("img");
       img.alt = "";
@@ -320,20 +308,15 @@ __DEBUG__
     tags.replaceChildren();
     (b.tags || []).forEach(function (t) { tags.appendChild(el("span", "tag", t)); });
 
-    /* actions: Open primary (never hides), Similar ghost, then per-format Read/⬇ pairs.
-       Multi-format books get one Open per format — otherwise only formats[0] ever opens. */
+    /* actions: Open primary (the Book's web UI page), Similar ghost, then per-format Read/⬇ pairs. */
     var actions = document.getElementById("actions");
     actions.replaceChildren();
-    (formats.length > 1 ? formats : [""]).forEach(function (fmt, i) {
-      var open = el("button", i === 0 ? "act primary" : "act ghost");
-      open.type = "button";
-      open.dataset.open = "1";
-      if (fmt) open.dataset.fmt = fmt;
-      open.appendChild(svgIcon(ICON_BOOK, "i"));
-      open.appendChild(el("span", "lbl", "Open"));
-      if (fmt) open.appendChild(el("span", "fmt", fmt));
-      actions.appendChild(open);
-    });
+    var open = el("button", "act primary");
+    open.type = "button";
+    open.dataset.open = "1";
+    open.appendChild(svgIcon(ICON_BOOK, "i"));
+    open.appendChild(el("span", "lbl", "Open"));
+    actions.appendChild(open);
     var sim = el("button", "act ghost");
     sim.type = "button";
     sim.dataset.similar = "1";
@@ -405,15 +388,13 @@ __DEBUG__
   /* interactions — one delegated listener over the widget (data-* + closest) */
   w.addEventListener("click", function (e) {
     var openBtn = e.target.closest("[data-open]");
-    if (openBtn) { onOpen(openBtn); return; }
+    if (openBtn) { onOpen(); return; }
     if (e.target.closest("[data-zoom]")) { onCoverZoom(); return; }
     var r = e.target.closest("[data-read]");
     if (r) { onRead(r.dataset.read); return; }
     var dl = e.target.closest("[data-dl]");
     if (dl) { onDownload(dl.dataset.dl); return; }
     if (e.target.closest("[data-similar]")) { onSimilar(); return; }
-    if (e.target.closest("[data-fix]")) { onFix(); return; }
-    if (e.target.closest("[data-dupes]")) { onDupes(); return; }
     if (e.target.closest("[data-sum]")) { onSummarize(); return; }
   });
   document.getElementById("searchForm").addEventListener("submit", function (e) {
@@ -447,9 +428,6 @@ __DEBUG__
     rpcNotify("ui/notifications/initialized", {});
     ready = true;
     afterReady.splice(0).forEach(function (fn) { fn(); });
-    // Host never sent tool-result → pull once the args are known (get_book is cheap).
-    setTimeout(function () {
-      if (!sawResult && w.dataset.state === "loading") pullData();
-    }, 2000);
+    // No tool-result, no handle: the card waits for it (ADR-0012), it never looks the Book up by itself.
   }).catch(function () { setState("error"); });
 })();

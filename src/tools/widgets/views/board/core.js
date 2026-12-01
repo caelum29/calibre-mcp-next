@@ -1,10 +1,10 @@
 /*@ Board core JS — MCP plumbing + shared render/action helpers. Each variant file supplies
    renderShelf/renderFlow (etc.) and its interactions; declarations hoist, so the core may call them.
-   A fragment of the IIFE in board.html: no template literals, no innerHTML, no console. @*/
-  var TOOL = "__TOOL__";
+   A fragment of the IIFE in board.html: no template literals, no innerHTML, no console.
+   Ported from calibre-mcp (#24): the data comes from calibre_cover_board with the result's widget_handle
+   (no cache, no second search), covers arrive as image blocks, Open opens the Book's web UI page. @*/
 
 // {{include ../shared/rpc.js}}
-__DEBUG__
   /* ================= widget state ================= */
   var w = document.getElementById("w"), pos = document.getElementById("pos");
   var S = {
@@ -16,12 +16,14 @@ __DEBUG__
   var afterReady = [];        // thunks queued until then
   var toolArgs = null;        // from ui/notifications/tool-input
   var sawResult = false;      // tool-result notification arrived
-  var payload = null;         // BoardPayload being rendered
+  var payload = null;         // board being rendered: {query, libraryId, books[{bookId,title,authors,link,cover}]}
+  var shownHandle = null;     // the widget_handle the board shows; a later result's new one reloads
 
   function whenReady(fn) { if (ready) fn(); else afterReady.push(fn); }
 
   /* ================= host messages ================= */
   window.addEventListener("message", function (ev) {
+    if (ev.source !== window.parent) return; // only the host frame speaks to a view
     var m = ev.data;
     if (!m || m.jsonrpc !== "2.0") return;
     if (m.id !== undefined && m.method === undefined) {
@@ -50,13 +52,11 @@ __DEBUG__
     }
   });
 
-  // Calls whose results are not a list of books: in-book passages, count aggregates (#67),
-  // and figure hits (#535). countOnly checked as a string too: hosts
-  // forward raw args uncoerced (#67).
+  // calibre_find_books with limit 0 gives only the count: no Books to show. Checked as a string
+  // too: hosts forward raw args uncoerced (calibre-mcp #67).
   function isNoBoardCall(a) {
     if (!a) return false;
-    return a.scope === "book" || a.countOnly === true || a.countOnly === "true" ||
-      a.target === "figures";
+    return a.limit === 0 || a.limit === "0";
   }
 
   function collapse() {
@@ -65,88 +65,62 @@ __DEBUG__
   }
 
   /* ================= data flow =================
-     Spec hosts deliver the full CallToolResult in the notification (_meta.calibreBoard
-     is attached by the search handlers). Claude Desktop strips structuredContent AND
-     _meta there, so we fall back to a widget-initiated tools/call to the app-visibility
-     calibre_board_data cache; a cache miss re-runs the search once, then re-pulls. */
+     The result names its Books by a widget_handle (ADR-0012): structuredContent on spec hosts,
+     the "Widget handle:" text line on Claude Desktop, which strips structuredContent and _meta from
+     the notification (calibre-mcp #21). The board pulls the Books and covers with a widget-initiated
+     tools/call to the app-only calibre_cover_board; nothing is searched again. A result without a
+     handle (no Books, limit 0, no signing key) has nothing to draw: the board collapses. */
   function onToolResult(res) {
     sawResult = true;
     if (document.body.dataset.collapsed === "1") return;
     if (res && res.isError) { setState("error"); return; }
-    // Zero-result searches attach no board payload (issue #68) — when the notification
-    // carries the result text, recognize our own zero-result strings and collapse
-    // without pulling (the cache has nothing for this query).
-    if (isZeroResult(res)) { collapse(); return; }
-    var meta = res && res._meta;
-    if (meta && meta.calibreBoard && meta.calibreBoard.books) { gotPayload(meta.calibreBoard); return; }
-    pullData(false);
+    var handle = handleOf(res);
+    if (!handle) { collapse(); return; }
+    if (handle === shownHandle) return;
+    shownHandle = handle;
+    pullData();
   }
 
-  function isZeroResult(res) {
+  function handleOf(res) {
     var sc = res && res.structuredContent;
-    if (sc && (sc.total === 0 || sc.count === 0)) return true;
-    var c = res && res.content;
-    var t = c && c[0] && c[0].type === "text" ? String(c[0].text) : "";
-    return /^0 books matched|^0 full-text matches|^No matches for/.test(t);
+    if (sc && typeof sc.widget_handle === "string") return sc.widget_handle;
+    var blocks = (res && res.content) || [];
+    for (var i = 0; i < blocks.length; i++) {
+      var m = blocks[i] && blocks[i].type === "text" && /^Widget handle: (\S+)$/m.exec(String(blocks[i].text || ""));
+      if (m) return m[1];
+    }
+    return null;
   }
 
-  // The cache keys on (tool, query, library, filter) — echo the search's own library and
-  // bundle filter so a same-query search elsewhere can't take over this board (#215).
-  function boardDataArgs() {
-    var args = { tool: TOOL };
-    if (toolArgs && typeof toolArgs.query === "string") args.query = toolArgs.query;
-    if (toolArgs && typeof toolArgs.library === "string") args.library = toolArgs.library;
-    if (toolArgs && typeof toolArgs.filter === "string") args.filter = toolArgs.filter;
-    return args;
-  }
-
-  function pullData(isRetryAfterRerun) {
+  function pullData() {
     whenReady(function () {
-      var args = boardDataArgs();
-      rpcRequest("tools/call", { name: "calibre_board_data", arguments: args })
+      if (!shownHandle) { setState("error"); return; }
+      rpcRequest("tools/call", { name: "calibre_cover_board", arguments: { handle: shownHandle } })
         .then(function (r) {
           var sc = r && r.structuredContent;
-          if (sc && sc.books) { gotPayload(sc); return; }
-          fallbackOrFail(isRetryAfterRerun);
-        })
-        .catch(function () { fallbackOrFail(isRetryAfterRerun); });
-    });
-  }
-
-  function fallbackOrFail(isRetryAfterRerun) {
-    // Cache miss (server restarted, stale widget) — re-run the original search once;
-    // its handler repopulates the cache, then the exact-match pull succeeds.
-    if (!isRetryAfterRerun && toolArgs && typeof toolArgs.query === "string") {
-      rpcRequest("tools/call", { name: TOOL, arguments: toolArgs })
-        .then(function (r) {
-          // Zero results never populate the cache (issue #68) — collapse, don't error.
-          if (isZeroResult(r)) { collapse(); return; }
-          pullData(true);
+          if (sc && sc.books && !r.isError) gotPayload(toPayload(r));
+          else setState("error");
         })
         .catch(function () { setState("error"); });
-      return;
-    }
-    setState("error");
+    });
   }
 
-  // Grace path when the host never delivers tool-result: poll the cache only — never
-  // re-run the search, which may still be in flight (a re-run would double the work).
-  function pollData(triesLeft) {
-    whenReady(function () {
-      var args = boardDataArgs();
-      rpcRequest("tools/call", { name: "calibre_board_data", arguments: args })
-        .then(function (r) {
-          if (sawResult) return; // the real path took over meanwhile
-          var sc = r && r.structuredContent;
-          if (sc && sc.books) { gotPayload(sc); return; }
-          if (triesLeft > 0) setTimeout(function () { pollData(triesLeft - 1); }, 2500);
-          else setState("error");
-        })
-        .catch(function () {
-          if (triesLeft > 0) setTimeout(function () { pollData(triesLeft - 1); }, 2500);
-          else setState("error");
-        });
-    });
+  // calibre_cover_board's result as the board renders it: covers pair with has_cover in order.
+  function toPayload(r) {
+    var sc = r.structuredContent;
+    var images = (r.content || []).filter(function (c) { return c.type === "image"; });
+    var next = 0;
+    return {
+      query: sc.label || "",
+      libraryId: sc.library_id,
+      books: sc.books.map(function (b) {
+        var img = b.has_cover ? images[next++] : null;
+        return {
+          bookId: b.book_id, title: b.title, authors: b.authors, link: b.link,
+          cover: img ? "data:" + img.mimeType + ";base64," + img.data : ""
+        };
+      })
+    };
   }
 
   function gotPayload(p) {
@@ -223,10 +197,6 @@ __DEBUG__
   });
 
   /* ================= MCP actions ================= */
-  function thumbUrl(bookId) {
-    var base = String(payload.serverUrl || "").replace(/\/+$/, "");
-    return base + "/get/thumb/" + bookId + "/" + encodeURIComponent(payload.libraryId) + "?sz=268x356";
-  }
   function payloadQuery() {
     return (payload && payload.query) || (toolArgs && toolArgs.query) || "";
   }
@@ -241,7 +211,7 @@ __DEBUG__
   // so that path stays only as the fallback for hosts without ui/message.
   function onCardClick(bookId) {
     if (document.body.dataset.nomsg === "1") {
-      rpcRequest("tools/call", { name: "calibre_get_book", arguments: { id: bookId } })
+      rpcRequest("tools/call", { name: "calibre_get_book", arguments: { book_id: bookId, library_id: payload.libraryId } })
         .then(clearOpening)
         .catch(clearOpening);
       return;
@@ -256,10 +226,11 @@ __DEBUG__
     document.querySelectorAll(".card.is-opening").forEach(function (c) { c.classList.remove("is-opening"); });
   }
 
-  // Open in the local Calibre viewer — a tools/call, never a link, so it never degrades.
+  // Open the Book's page in Calibre's web UI. calibre-mcp opened the local viewer with a tool this
+  // server does not have yet; the browser asks for the Content Server's login itself.
   function openBook(bookId) {
-    rpcRequest("tools/call", { name: "calibre_open_book", arguments: { id: bookId, library: payload.libraryId } })
-      .catch(function () {});
+    var b = bookById(bookId);
+    if (b && b.link) rpcRequest("ui/open-link", { url: b.link }).catch(function () {});
   }
 
   // Search-inside → ui/message. A successful send resolves {} (probe 2026-07-21, #72) —
@@ -335,8 +306,7 @@ __DEBUG__
     img.alt = "";
     img.loading = "lazy";
     img.onerror = function () { img.remove(); }; // no/broken cover → generated placeholder
-    img.src = thumbUrl(b.bookId);
-    cover.appendChild(img);
+    if (b.cover) { img.src = b.cover; cover.appendChild(img); } // covers come from this server
 
     if (typeof b.score === "number") cover.appendChild(el("span", "score", b.score.toFixed(2)));
     cover.appendChild(el("span", "opening", "Opening\u2026"));
@@ -402,5 +372,5 @@ __DEBUG__
 
   document.getElementById("retry").addEventListener("click", function () {
     setState("loading");
-    pullData(false);
+    pullData();
   });

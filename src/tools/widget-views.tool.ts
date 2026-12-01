@@ -4,8 +4,7 @@
 import { Injectable } from "@nestjs/common";
 import { Resource } from "@nestjs/mcp";
 import { BOOK_CARD_URI, COVER_BOARD_URI, WIDGET_MIME_TYPE } from "./kit/widgets.js";
-import { BOOK_CARD_HTML } from "./widgets/book-card-view.js";
-import { COVER_BOARD_HTML } from "./widgets/cover-board-view.js";
+import { BOOK_CARD_HTML, COVER_BOARD_HTML } from "./widgets/views.js";
 
 /** The `ui://` resources of the Cover board and the Book card. */
 @Injectable()

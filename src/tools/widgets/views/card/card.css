@@ -74,6 +74,7 @@ body[data-noread="1"] .coverbtn{cursor:default; pointer-events:none}
 .series{display:inline-flex; align-items:center; gap:6px; font-size:12px;
   color:var(--accent-deep); background:var(--accent-tint);
   padding:3px 10px; border-radius:999px; margin:0 0 10px}
+.series[hidden]{display:none} /* display:inline-flex outranks the hidden attribute */
 .stars{display:inline-flex; gap:1.5px; vertical-align:-2px; margin-right:6px}
 .stars svg{width:13px; height:13px; fill:var(--accent); stroke:none}
 .stars svg.off{fill:var(--skel)}
