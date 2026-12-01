@@ -1,8 +1,11 @@
 // Use-case: the status report. Asks the Content Server what it serves and folds a failure into
 // the report instead of failing the tool: a status check that errors out when Calibre is down
-// would hide exactly the fact it exists to report. Domain + ports only.
+// would hide exactly the fact it exists to report. Write access is probed once, against the Default
+// Library, whatever the Write gate says: the probe writes nothing, and with the gate off it tells the
+// user whether turning it on would work (#223). Domain + ports only.
 import { isAtLeast } from "../domain/content-server/calibre-version.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
+import type { WriteAccess } from "../domain/content-server/write-access.js";
 import type { LibraryInfo } from "../domain/library/library.js";
 import { confirmationPath, type ClientCapabilities } from "../domain/diagnosis/client-capabilities.js";
 import type { ProtocolEra } from "../domain/diagnosis/protocol-era.js";
@@ -51,6 +54,17 @@ function templatesRunInCalibre(info: LibraryInfo): string[] {
   ];
 }
 
+// Calibre lists only the Libraries a login may open, so one probe stands for the login.
+const NOT_PROBED: WriteAccess = { access: "unknown", reason: "the Content Server is unreachable" };
+
+/** The Write gate lists every write tool and Calibre refuses each of them: the user should know first. */
+function writesWillFail(writeGate: "on" | "off", writeAccess: WriteAccess): string[] {
+  if (writeGate !== "on" || writeAccess.access !== "refused") return [];
+  return [
+    `The Write gate is on (CALIBRE_MCP_ENABLE_WRITE), but Calibre refuses writes from this login: ${writeAccess.reason}. Every write tool will fail with write_access_denied until the user grants write access in Calibre: "Allow un-authenticated local connections to make changes" (Preferences > Sharing over the net) for a Calibre on this machine without a login, or write access for the user account in Preferences > Sharing over the net > User accounts.`,
+  ];
+}
+
 async function describeLibraries(server: ContentServer, info: LibraryInfo): Promise<LibraryStatus[]> {
   return Promise.all(
     info.libraries.map(async (library) => {
@@ -84,20 +98,28 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
       calibreVersion: "unknown",
       libraries: "unknown",
       login: "unknown",
-      writeAccess: { access: "unknown", reason: "not implemented" },
+      writeAccess: NOT_PROBED,
       warnings: [],
       serverLog: ports.log.snapshot(),
     };
   }
   const { value } = info;
+  const [libraries, writeAccess] = await Promise.all([
+    describeLibraries(server, value),
+    server.writeAccess(value.defaultLibraryId),
+  ]);
   return {
     ...base,
     contentServer: { url: settings.serverUrl, reachable: true, problem: null },
     calibreVersion: value.calibreVersion === "unknown" ? "unknown" : value.calibreVersion.text,
-    libraries: await describeLibraries(server, value),
+    libraries,
     login: value.authScheme,
-    writeAccess: { access: "unknown", reason: "not implemented" },
-    warnings: [...basicOverPlainHttp(settings.serverUrl, value), ...templatesRunInCalibre(value)],
+    writeAccess,
+    warnings: [
+      ...basicOverPlainHttp(settings.serverUrl, value),
+      ...templatesRunInCalibre(value),
+      ...writesWillFail(base.writeGate, writeAccess),
+    ],
     // After asking Calibre, so the retries of this very check are counted too.
     serverLog: ports.log.snapshot(),
   };
