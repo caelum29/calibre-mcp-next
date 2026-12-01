@@ -172,8 +172,16 @@ A ranking change either reproduces the Baseline or re-freezes it with a stated r
 **Write gate**:
 The setting (`CALIBRE_MCP_ENABLE_WRITE`) that decides whether the server may change a Library. It is read
 once at startup, before the tools are chosen: with the gate off no write tool is listed and no write port
-is built, and the status tool says why. It does not say whether Calibre itself accepts writes.
+is built, and the status tool says why. It does not say whether Calibre itself accepts writes: that
+is **Write access**.
 _Avoid_: read-only mode (as a term)
+
+**Write access**:
+Whether Calibre accepts writes from this server's login: `allowed`, `refused` (with Calibre's reason) or
+`unknown` (with why it could not tell). `calibre_status` reports it from a probe that changes nothing,
+whatever the Write gate says. It is not the Write gate, which is this server's own setting; with the gate
+on and Write access refused, every write fails with `write_access_denied`.
+_Avoid_: write permission, write mode
 
 **Write call** _(from calibre-mcp)_:
 A tool call that would change a Library, as opposed to a Preview of the same change.
