@@ -1,0 +1,42 @@
+src/domain/write/field-edit-rules.ts
+  s_3839760dde1ebd::t_530882c5a930da 83
+  s_3839760dde1ebd::t_d6d9d2504046a8 4,6-7,16-47,49-63,66-74,77-82,84-90
+src/tools/kit/field-params.ts
+  s_3839760dde1ebd::t_530882c5a930da 15-16
+  s_3839760dde1ebd::t_ef6626e823e128 3-4,36
+src/domain/write/pubdate.ts
+  s_3839760dde1ebd::t_3d00e85f1a7fd3 1-3,21-51
+src/domain/write/book-update.ts
+  s_3839760dde1ebd::t_847660147661f4 2,107-109
+src/domain/write/bulk-update.ts
+  s_3839760dde1ebd::t_847660147661f4 9-15,80,84,86-87,128-132,137,142-144,193-196,198,232-235
+test/domain/write/bulk-update.test.ts
+  s_3839760dde1ebd::t_eab64b8cc47aa3 130
+src/tools/update-books.tool.ts
+  s_3839760dde1ebd::t_ef6626e823e128 76
+  s_3839760dde1ebd::t_52880c1ec45f7b 78-79
+  s_3839760dde1ebd::t_8a1aa14b5ff889 77
+src/tools/update-book.tool.ts
+  s_3839760dde1ebd::t_847660147661f4 10,106-108
+  s_3839760dde1ebd::t_ef6626e823e128 25-26
+src/app/update-book.ts
+  s_3839760dde1ebd::t_847660147661f4 18,43,52-54,58
+test/domain/write/bulk-update-fields.test.ts
+  s_3839760dde1ebd::t_34d6aa6a602401 13,17-20
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "19694c8ca9ae4151ec0649c6eb50463b3991bd17",
+  "prompts": {},
+  "sessions": {
+    "s_3839760dde1ebd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85afdae8-6330-45da-bb41-fafb9056e6b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
