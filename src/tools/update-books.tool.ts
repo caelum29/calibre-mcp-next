@@ -73,7 +73,7 @@ const updateBooksInput = z.object({
       'Tags to rename on each Book that has them, in its place ([{ from: "js", to: "JavaScript" }]). A change of case alone (python to Python) renames the tag on every Book of the Library, and the Preview says how many.',
     ),
   tags: FIELD_PARAMS.tags.describe(
-    "All tags of each Book, no comma inside one; replaces its whole list, dropping every other tag. Not with add_tags, remove_tags or rename_tags.",
+    "All tags of each Book, no comma inside one; replaces its whole list, dropping every other tag ([] clears them). Not with add_tags, remove_tags or rename_tags.",
   ),
   authors: FIELD_PARAMS.authors.describe(
     "All authors of each Book, in order, one per entry (no &); replaces the list.",

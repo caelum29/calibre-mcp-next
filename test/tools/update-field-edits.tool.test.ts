@@ -180,10 +180,16 @@ describe("Field edit rules, review follow-ups (#278)", () => {
     expect(textOf(result)).toContain('[invalid_input] pubdate "garbage"');
   });
 
-  it("calibre_update_book clears the tags for a list of empty entries, as for []", async () => {
+  it.each(TOOLS)("%s refuses a tags list of only empty entries, Deviation 1 b on #316", async (_name, tool) => {
+    const refused = await refusedOffline(tool, { tags: ["", "  "] });
+    expect([refused.isError, refusalHead(refused.text), refused.writes]).toEqual([true, "[invalid_input]", 0]);
+    expect(refused.text).toContain("Pass [] to clear");
+  });
+
+  it("calibre_update_book still clears the tags for []", async () => {
     const server = shelf();
     const client = await connect(server);
-    await updateBook(client, { tags: ["", "  "] });
+    await updateBook(client, { tags: [] });
     expect(server.writes.map((w) => w.changes)).toEqual([{ tags: [] }]);
   });
 });

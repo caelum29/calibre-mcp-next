@@ -174,3 +174,19 @@ describe("describeFieldRefusal: the authors example", () => {
     expect(text).toContain('(["Smith"])');
   });
 });
+
+describe("normaliseFieldEdits: a tags list of only empty entries (Deviation 1 b on #316)", () => {
+  it.each([[[""]], [["", "  "]]])("refuses %j: it would clear every tag", (tags) => {
+    expect(refusalOf({ tags })).toEqual({ code: "invalid_input", reason: "empty_tags" });
+  });
+
+  it("refuses it before a malformed pubdate", () => {
+    expect(refusalOf({ tags: [" "], pubdate: "garbage" })?.reason).toBe("empty_tags");
+  });
+
+  it("says to pass [] to clear the tags", () => {
+    expect(describeFieldRefusal({ code: "invalid_input", reason: "empty_tags" })).toBe(
+      "tags holds only empty entries, which would clear every tag. Pass [] to clear the tags, or the tags to keep.",
+    );
+  });
+});

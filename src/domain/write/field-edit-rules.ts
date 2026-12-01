@@ -9,12 +9,14 @@ import { isFullDate, normalisePubdate } from "./pubdate.js";
 /** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
 export type FieldRefusal =
   | { code: "invalid_input"; reason: "comma_in_tag"; tags: string[] }
+  | { code: "invalid_input"; reason: "empty_tags" }
   | { code: "invalid_input"; reason: "ampersand_in_author"; authors: string[] }
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
   | { code: "invalid_input"; reason: "rating_off_half_step"; value: number };
 
 const FIELD_REFUSAL_REASONS: readonly string[] = [
   "comma_in_tag",
+  "empty_tags",
   "ampersand_in_author",
   "malformed_pubdate",
   "rating_off_half_step",
@@ -44,6 +46,15 @@ export function commaInTags(tags: readonly string[]): FieldRefusal | undefined {
 // Calibre stores a rating as int(stars * 2), so 3.3 would land as 3 stars unasked.
 const onHalfStep = (stars: number): boolean => stars >= 0 && stars <= 5 && Number.isInteger(stars * 2);
 
+/** A whole tag list to write, tidied, or why it is refused. */
+function tagsToWrite(given: readonly string[]): Result<string[], FieldRefusal> {
+  const tags = tidyTags(given);
+  // Only empty entries is more likely a slip than a wish to clear every tag: [] says that (Artem, #316).
+  if (given.length > 0 && tags.length === 0) return err({ code: "invalid_input", reason: "empty_tags" });
+  const commas = commaInTags(tags);
+  return commas ? err(commas) : ok(tags);
+}
+
 /**
  * The pubdate to write for a call's value, or undefined when it is none of the forms taken: "" (clears),
  * a year, a year-month, a real day or an ISO date-time on one. Calibre reads any other string by a
@@ -62,9 +73,8 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   // set-fields stores "Smith & Jones" as one author "Smith ; Jones", never as two authors.
   const ampersands = (edits.authors ?? []).filter((author) => author.includes("&"));
   if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
-  const tags = edits.tags === undefined ? undefined : tidyTags(edits.tags);
-  const commas = commaInTags(tags ?? []);
-  if (commas) return err(commas);
+  const tags = edits.tags === undefined ? ok(undefined) : tagsToWrite(edits.tags);
+  if (!tags.ok) return tags;
   const { rating, pubdate } = edits;
   if (rating !== undefined && !onHalfStep(rating)) {
     return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
@@ -73,7 +83,7 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   if (pubdate !== undefined && written === undefined) {
     return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
   }
-  return ok({ ...edits, ...(tags && { tags }), ...(written !== undefined && { pubdate: written }) });
+  return ok({ ...edits, ...(tags.value && { tags: tags.value }), ...(written !== undefined && { pubdate: written }) });
 }
 
 /** Values in double quotes, comma-separated, as the refusal texts name them. */
@@ -93,6 +103,8 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
       const stored = refusal.tags.map((tag) => `"${tag}" as "${tag.replaceAll(",", ";")}"`).join(", ");
       return `Calibre would store each of these tags as one tag with ";" for its comma: ${stored}. Pass each tag as its own entry.`;
     }
+    case "empty_tags":
+      return "tags holds only empty entries, which would clear every tag. Pass [] to clear the tags, or the tags to keep.";
     case "ampersand_in_author": {
       const example = `[${quoted(splitAuthor(refusal.authors[0] ?? ""))}]`;
       return `These authors entries hold "&", which Calibre would not store as written: ${quoted(refusal.authors)}. Pass each author as its own entry (${example}).`;

@@ -23,7 +23,9 @@ const updateBookInput = z.object({
     ),
   title: FIELD_PARAMS.title.describe("New title."),
   authors: FIELD_PARAMS.authors.describe("All authors, in order, one per entry (no &); replaces the list."),
-  tags: FIELD_PARAMS.tags.describe("All tags, no comma inside one; replaces the list, so include the ones to keep."),
+  tags: FIELD_PARAMS.tags.describe(
+    "All tags, no comma inside one; replaces the list, so include the ones to keep. [] clears them.",
+  ),
   series: FIELD_PARAMS.series.describe(SHARED_FIELD_TEXT.series),
   series_index: FIELD_PARAMS.series_index.describe("Position in the series (1, 2.5)."),
   rating: FIELD_PARAMS.rating.describe(SHARED_FIELD_TEXT.rating),
