@@ -313,6 +313,13 @@ describe("evaluateIsbns, disagree split (#295)", () => {
     expect(result.ok && result.value.books.map((b) => b.bucket)).toEqual(["disagreeOtherBook"]);
   });
 
+  it("puts a Book whose stored ISBN fails its checksum under other book, even printed as stored", async () => {
+    const text = FORMATS_PAGE.replace("{stored}", "0306406153");
+    const result = await run(libraryOf([{ title: "Typo", isbn: "0306406153", text }]));
+
+    expect(result.ok && result.value.books.map((b) => b.bucket)).toEqual(["disagreeOtherBook"]);
+  });
+
   it("keeps the context around the found ISBN for other format", async () => {
     const text = FORMATS_PAGE.replace("{stored}", "978-0-306-40615-7");
     const result = await run(libraryOf([{ title: "Two formats", isbn: "0306406152", text }]));

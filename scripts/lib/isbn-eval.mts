@@ -137,8 +137,9 @@ function compare(stored: string | undefined, text: string): Pick<BookIsbnEval, "
 }
 
 /**
- * Whether the stored ISBN is printed in the text too, as ISBN-10 or ISBN-13: the page lists several
- * Formats of the same book and the scan took another (#295). One that fails its checksum never is.
+ * Whether the stored ISBN is printed in the text too, as ISBN-10 or ISBN-13: the page lists the same
+ * book's ISBNs for print and ebook, and the scan took another one (#295). A stored ISBN that fails its
+ * checksum has no ISBN-13 to compare, so it never counts as printed.
  */
 function printedIn(text: string, stored: string): boolean {
   return isValidIsbn(stored) && isbnForms(stored).some((form) => printedAt(text, form) !== undefined);
@@ -211,7 +212,9 @@ function tableRow(cells: readonly (string | number)[]): string {
 }
 
 /** An ISBN as the comparison sees it (ADR-0033), or an empty cell. */
-const isbn13Cell = (isbn: string | undefined): string => (isbn === undefined ? "" : toIsbn13(isbn));
+function isbn13Cell(isbn: string | undefined): string {
+  return isbn === undefined ? "" : toIsbn13(isbn);
+}
 
 /** The header and alignment rows of a bucket's table. */
 const BOOK_TABLE_HEAD = ["| # | Title | Stored (ISBN-13) | Found (ISBN-13) | Note |", "|---:|---|---|---|---|"];
