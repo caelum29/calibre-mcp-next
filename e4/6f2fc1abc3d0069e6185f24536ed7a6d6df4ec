@@ -1,0 +1,31 @@
+docs/test-library.md
+  s_21865b4b6f8a74::t_e285a2c9864f97 93-95
+test/catalog/scenarios.ts
+  s_21865b4b6f8a74::t_9d15214dd610dc 271-282
+docs/research/write-path.md
+  s_21865b4b6f8a74::t_34008f127be305 178-194
+README.md
+  s_21865b4b6f8a74::t_34008f127be305 15
+docs/content-server-coverage.md
+  s_21865b4b6f8a74::t_34008f127be305 87
+  s_21865b4b6f8a74::t_d5f1e2fd3e2149 88
+GLOSSARY.md
+  s_21865b4b6f8a74::t_34008f127be305 175-176,179-184
+  s_21865b4b6f8a74::t_a2d7e92fb39000 185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e46f2fc1abc3d0069e6185f24536ed7a6d6df4ec",
+  "prompts": {},
+  "sessions": {
+    "s_21865b4b6f8a74": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad9d0d80-8f1b-4f0b-88ae-93aa8253eb4d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
