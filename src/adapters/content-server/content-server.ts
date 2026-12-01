@@ -3,12 +3,14 @@
 // and retries. One exception to plain retries: a 5xx to a search with a non-empty expression is not
 // retried but probed once with the empty expression, because Calibre answers 500 to an expression it
 // cannot parse. A template search is refused before any request (#172). Expected failures are
-// returned as ContentServerError values (ADR-0016).
+// returned as ContentServerError values (ADR-0016), apart from the Write access probe (#223), whose
+// every failure is part of its answer.
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookSnapshot } from "../../domain/book/book.js";
 import { parseBookJson, parseSettableFields } from "./book-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
+import { classifyWriteProbe, probeFailed } from "../../domain/content-server/write-access.js";
 import { templateSearchRefused, type ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../../domain/library/library.js";
@@ -179,8 +181,14 @@ export function contentServerOver(transport: Transport): ContentServer {
       const parsed = parseFtsMatches(res.value);
       return parsed ? ok(parsed) : unreadable();
     },
-    writeAccess(libraryId) {
-      return Promise.reject(new Error(`not implemented: writeAccess(${libraryId}) at ${base}`));
+    async writeAccess(libraryId) {
+      // A version no module has: Calibre refuses a login without write access before it reads the
+      // version, and answers 404 for the version otherwise, so set_metadata never runs.
+      const target = `/cdb/cmd/set_metadata/999?library_id=${encodeURIComponent(libraryId)}`;
+      // A 5xx proves nothing either way: handed back to be classified unknown, not retried.
+      const outcome = await transport.read({ method: "POST", target }, false);
+      if (!outcome.ok) return probeFailed(outcome.error);
+      return classifyWriteProbe(outcome.value.status, reasonOf(outcome.value.text));
     },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.

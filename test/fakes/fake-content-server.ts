@@ -8,7 +8,7 @@ import {
   templateSearchRefused,
   type ContentServerError,
 } from "../../src/domain/content-server/content-server-error.js";
-import type { WriteAccess } from "../../src/domain/content-server/write-access.js";
+import { probeFailed, type WriteAccess } from "../../src/domain/content-server/write-access.js";
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import type { PageRequest, SearchPage } from "../../src/domain/book/search.js";
@@ -332,7 +332,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   writeAccess(libraryId: string): Promise<WriteAccess> {
-    return Promise.reject(new Error(`not implemented: writeAccess(${libraryId}) of ${this.#writeAccess.access}`));
+    this.writeAccessProbes.push(libraryId);
+    return Promise.resolve(this.#failure ? probeFailed(this.#failure) : { ...this.#writeAccess });
   }
 
   setFields(libraryId: string, bookId: number, changes: FieldChanges) {
