@@ -1,6 +1,6 @@
 // Ports of the Content Server adapter (src/adapters/content-server/), bound in CalibreCoreModule.
 // Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
-import type { Book, BookSnapshot } from "../../domain/book/book.js";
+import type { Book, BookCover, BookSnapshot } from "../../domain/book/book.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
@@ -50,6 +50,11 @@ export interface ContentServer {
   bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSnapshot[], ContentServerError>>;
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
+  /**
+   * A thumbnail of a Book's cover, small enough for a Widget to show many (#24); undefined when the
+   * Book has none. Sent with the login, so a remote Library's covers reach a Widget through this server.
+   */
+  coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>>;
   /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
   formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
   /**

@@ -101,6 +101,9 @@ export function contentServerOver(transport: Transport): ContentServer {
   }
 
   return {
+    coverThumbnail(libraryId, id) {
+      throw new Error(`not implemented: coverThumbnail for ${base}`);
+    },
     async formatFile(libraryId, id, format) {
       const outcome = await get(
         `/get/${encodeURIComponent(format.toUpperCase())}/${id}/${encodeURIComponent(libraryId)}`,

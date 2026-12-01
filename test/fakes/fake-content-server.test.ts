@@ -7,7 +7,10 @@ import {
   type WritesTarget,
 } from "../contracts/content-server-writes.contract.js";
 import { aBook, aLibrary } from "./builders.js";
-import { FakeContentServer } from "./fake-content-server.js";
+import { coverKey, FakeContentServer } from "./fake-content-server.js";
+
+/** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
+const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
 /** The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. */
 const TEST_LIBRARY_BOOKS = [
@@ -123,6 +126,7 @@ function testLibraryFake(): FakeContentServer {
       },
     },
     ftsIndexing: { left: 0, total: 13 },
+    covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
   });
 }
 
@@ -222,3 +226,9 @@ function fakeTarget(): WritesTarget {
 }
 
 describeContentServerWritesContract("FakeContentServer", () => Promise.resolve(fakeTarget()));
+
+describe("FakeContentServer cover thumbnails (#24)", () => {
+  it("has none for a Book it was given no cover for", async () => {
+    expect(await testLibraryFake().coverThumbnail("test-library", 3)).toEqual({ ok: true, value: undefined });
+  });
+});

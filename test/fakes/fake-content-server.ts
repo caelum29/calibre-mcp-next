@@ -3,7 +3,7 @@
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
-import type { Book, SettableFields } from "../../src/domain/book/book.js";
+import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
   type ContentServerError,
@@ -47,6 +47,8 @@ export interface FakeContentServerOptions {
    * UTF-8 of "<FORMAT> of book <id>"; a Format the Book does not list is Calibre's 404.
    */
   files?: Record<string, Uint8Array>;
+  /** Cover thumbnails per {@link coverKey}; a Book not named here has no cover. */
+  covers?: Record<string, BookCover>;
   /**
    * Title and authors Calibre reads from an uploaded file, by file name, and the identifiers it
    * stores from the file's embedded metadata. A file not named here is read as Calibre reads one
@@ -63,6 +65,9 @@ export interface UploadedMetadata extends NamedBook {
 /** Key of {@link FakeContentServerOptions.files}: Library ID, book id and upper-case Format. */
 export const formatFileKey = (libraryId: string, id: number, format: string): string =>
   `${libraryId}/${id}/${format.toUpperCase()}`;
+
+/** Key of {@link FakeContentServerOptions.covers}: Library ID and book id. */
+export const coverKey = (libraryId: string, id: number): string => `${libraryId}/${id}`;
 
 /** One `search` call as the fake received it, for tests that check what reached the port. */
 export interface SearchCall extends PageRequest {
@@ -260,6 +265,10 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const found = this.#books.get(libraryId)?.find((book) => book.id === id);
     return Promise.resolve(ok(found && structuredClone(found)));
+  }
+
+  coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>> {
+    throw new Error(`not implemented: coverThumbnail of ${libraryId}/${id} in ${this.#files.size} files`);
   }
 
   formatFile(libraryId: string, id: number, format: string) {
