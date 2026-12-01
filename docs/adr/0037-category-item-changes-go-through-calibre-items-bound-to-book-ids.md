@@ -5,6 +5,10 @@ date: 2026-11-30
 
 # Category item changes go through Calibre's `items`, bound to the Books' ids
 
+Amended by [ADR-0039](0039-update-tools-keep-the-library-spelling-of-every-category-item.md): the
+update tools never change an item's case on every Book, so `calibre_update_books` points here when it
+writes a value in the Library's spelling instead of the case asked for.
+
 Decided with Artem on 2026-11-30, grilling
 [#240](https://github.com/caelum29/calibre-mcp-next/issues/240) (rename or remove a tag, series or
 publisher on every Book that carries it; old caelum29/calibre-mcp#503).

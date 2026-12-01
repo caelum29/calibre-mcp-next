@@ -5,6 +5,10 @@ date: 2026-11-30
 
 # Bulk updates write each Book, and an added tag keeps the Library's spelling
 
+Amended by [ADR-0039](0039-update-tools-keep-the-library-spelling-of-every-category-item.md): every
+Category item value, not only an added tag, keeps the Library's spelling in both update tools, and a
+change of case on every Book goes through `calibre_rename_category_item` instead of `rename_tags`.
+
 Decided with Artem on 2026-11-30, grilling
 [#35](https://github.com/caelum29/calibre-mcp-next/issues/35) (`calibre_update_books`: one change to
 many Books, with `add_tags`, `remove_tags` and `rename_tags`).
