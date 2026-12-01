@@ -1,9 +1,10 @@
 // Use-case: one change to many Books (calibre_update_books): a tag change (#243, #244, #245) or
-// Fields set to one value (#246), checked by calibre_update_book's Field rules. A call without a
-// Confirmation reads the Selection (by ids, or every page of a query up to its cap) and makes the
-// Preview, with the reach of a change of case, and its signed Confirmation (ADR-0003); a call with an
-// accepted one reads the Selection again, writes each changed Book with its own set-fields in id
-// order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
+// Fields set to one value (#246), checked by calibre_update_book's Field rules, each Category value in
+// the Library's spelling (ADR-0039). A call without a Confirmation reads the Selection (by ids, or
+// every page of a query up to its cap) and makes the Preview, with the reach of a change of case,
+// and its signed Confirmation (ADR-0003); a call with an accepted one reads the Selection again,
+// writes each changed Book with its own set-fields in id order (ADR-0035), and stops at the first
+// failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -31,7 +32,6 @@ import {
   canonicalChange,
   caseOnlyRenames,
   confirmsPlan,
-  exactTagQuery,
   MAX_QUERY_BOOKS,
   planBulkUpdate,
   type BulkChange,
@@ -49,6 +49,7 @@ import type {
   ChangedBook,
   BulkUpdatePreview,
   BulkUpdateReport,
+  LibrarySpelling,
   NothingToChange,
 } from "../domain/write/bulk-update-report.js";
 import {
@@ -61,8 +62,10 @@ import {
 } from "../domain/write/confirmation.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
-import { caseRenameReach, changesCase, tagsToSpell } from "../domain/write/tag-rename.js";
-import { sameItemName, type FieldChanges } from "../domain/write/field-values.js";
+import { caseRenameReach, changesCase } from "../domain/write/tag-rename.js";
+import type { FieldChanges } from "../domain/write/field-values.js";
+import { categoryItemQuery, type CategoryItemRef } from "../domain/library/category-item.js";
+import { selectionSpelling, valuesToSpell } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
@@ -168,9 +171,10 @@ async function previewIn(
   if (!planned.ok) return planned;
   const caseRenames = await caseRenamesOf(scope, selected.value.books, plan.change);
   if (!caseRenames.ok) return caseRenames;
-  const content = { libraryId, plan, selected: selected.value, change: plan.digest, planned: planned.value };
-  const serverUrl = ports.settings.serverUrl;
-  return ok(previewOf(ports.signer, { ...content, serverUrl, caseRenames: caseRenames.value }, ports.clock.now()));
+  const { books, spellings } = planned.value;
+  const content = { libraryId, plan, selected: selected.value, change: plan.digest, planned: books };
+  const report = { serverUrl: ports.settings.serverUrl, caseRenames: caseRenames.value, librarySpellings: spellings };
+  return ok(previewOf(ports.signer, { ...content, ...report }, ports.clock.now()));
 }
 
 /** Each change of case that changes a Book of the Selection, with how many Books carry the tag (#245). */
@@ -179,7 +183,7 @@ async function caseRenamesOf({ ports, libraryId }: Scope, books: readonly BookVe
   // One rename at a time: a call renames a few tags, and the first failed search ends the Preview.
   for (const rename of caseOnlyRenames(change)) {
     if (!changesCase(books, rename)) continue;
-    const found = await ports.server.search(libraryId, exactTagQuery(rename.from), { offset: 0, limit: 0 });
+    const found = await ports.server.search(libraryId, categoryItemQuery("tags", rename.from), { offset: 0, limit: 0 });
     if (!found.ok) return found;
     reach.push(caseRenameReach(books, rename, found.value.total));
   }
@@ -225,18 +229,28 @@ async function reselect(
   return refused ? err(refused) : ok(selected);
 }
 
+/** Each Book's plan under the change, and the spelling each Category value of the change is written in. */
+interface SpelledPlan {
+  books: PlannedBook[];
+  spellings: LibrarySpelling[];
+}
+
 /**
- * Each Book under the change: its added and renamed-to tags in the Library's spelling (ADR-0035),
- * its Fields under calibre_update_book's rules, refused when the Library cannot take one (#246).
+ * Each Book under the change: each Category value in the Library's spelling (ADR-0039), its Fields
+ * under calibre_update_book's rules, refused when the Library cannot take one (#246).
  */
 async function plannedBooks(
   scope: Scope,
   books: readonly BookSnapshot[],
   change: BulkChange,
-): Promise<Result<PlannedBook[], ContentServerError | InvalidInput>> {
-  const known = books.flatMap((book) => book.tags);
-  const spellings = await librarySpellings(scope, tagsToSpell(change), known);
-  return spellings.ok ? planChange(books, change, spellings.value) : spellings;
+): Promise<Result<SpelledPlan, ContentServerError | InvalidInput>> {
+  // A custom column the Library lacks is refused before any value costs a search.
+  const values = valuesToSpell(books, change);
+  if (!values.ok) return values;
+  const spellings = await librarySpellings(scope, books, values.value);
+  if (!spellings.ok) return spellings;
+  const planned = planChange(books, change, spellings.value);
+  return planned.ok ? ok({ books: planned.value, spellings: spellings.value }) : planned;
 }
 
 /** The accepted change: read the Selection again, refuse when it changed since the Preview, else write each Book. */
@@ -250,7 +264,7 @@ async function apply(
   // Computed from the Fields re-read now, equal to the Preview's since no Book changed.
   const planned = await plannedBooks(scope, current.value.books, change);
   if (!planned.ok) return planned;
-  const books = await writeEach(scope, planned.value);
+  const books = await writeEach(scope, planned.value.books);
   return ok(updatedOf(scope.libraryId, { books, notFound: current.value.notFound }, confirmation));
 }
 
@@ -343,34 +357,24 @@ async function summariesOf(
 }
 
 /**
- * Each tag in the spelling the Library already uses: from `known` (the Selection's tags) first,
- * else from one Book an exact tag search finds; a tag the Library lacks keeps the caller's spelling.
- * Calibre keeps one tag per name in any case, so another spelling would rename it everywhere (#332).
+ * Each value in the spelling the Library already uses: from the Selection's Books first, else from
+ * one CategoryItems lookup; a value the Library lacks keeps the caller's spelling. Calibre keeps one
+ * item per name in any case, so another spelling would rename it on every Book (ADR-0039).
  */
 async function librarySpellings(
-  scope: Scope,
-  tags: readonly string[],
-  known: readonly string[],
-): Promise<Result<Map<string, string>, ContentServerError>> {
-  const spellings = new Map<string, string>();
-  // One tag at a time: a call names a few tags, and the first failed search ends the Preview.
-  for (const tag of tags) {
-    const local = known.find((k) => sameItemName(k, tag));
-    const found = local === undefined ? await librarySpelling(scope, tag) : ok(local);
+  { ports, libraryId }: Scope,
+  books: readonly BookSnapshot[],
+  values: readonly CategoryItemRef[],
+): Promise<Result<LibrarySpelling[], ContentServerError>> {
+  const spellings: LibrarySpelling[] = [];
+  // One value at a time: a call names a few values, and the first failed search ends the call.
+  for (const value of values) {
+    const own = selectionSpelling(books, value);
+    const found = own === undefined ? await ports.items.lookup(libraryId, value) : ok({ spelling: own });
     if (!found.ok) return found;
-    spellings.set(tag, found.value);
+    spellings.push({ field: value.field, asked: value.name, written: found.value.spelling ?? value.name });
   }
   return ok(spellings);
-}
-
-async function librarySpelling({ ports, libraryId }: Scope, tag: string): Promise<Result<string, ContentServerError>> {
-  const page = await ports.server.search(libraryId, exactTagQuery(tag), { offset: 0, limit: 1 });
-  if (!page.ok) return page;
-  const id = page.value.bookIds[0];
-  if (id === undefined) return ok(tag);
-  const found = await ports.server.bookSummaries(libraryId, [id]);
-  if (!found.ok) return found;
-  return ok(found.value[0]?.tags.find((t) => sameItemName(t, tag)) ?? tag);
 }
 
 /** updateBooks bound to its ports: what the tool injects (ADR-0021). */

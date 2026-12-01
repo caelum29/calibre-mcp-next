@@ -1,8 +1,7 @@
 // One change to many Books (calibre_update_books, #243 to #246): the checks a call passes before
 // anything is read, the plan they leave (the Selection, by ids or by a query, and the change: tag
 // operations, a whole tag list or Fields set to one value, never one Book's own title, identifiers
-// or series_index), the canonical form of the change its Confirmation binds, and Calibre's exact
-// tag search. Pure.
+// or series_index), and the canonical form of the change its Confirmation binds. Pure.
 import { err, ok, type Result } from "../kernel/result.js";
 import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
 import type { FieldEdits, InvalidInput } from "./book-update.js";
@@ -276,11 +275,6 @@ export function canonicalChange(change: BulkChange): string {
       fields: keysSorted({ ...fields, ...(fields.customFields && { customFields: keysSorted(fields.customFields) }) }),
     }),
   });
-}
-
-/** Calibre's exact, case-insensitive search for Books carrying `tag`. */
-export function exactTagQuery(tag: string): string {
-  return `tags:"=${tag.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`)}"`;
 }
 
 /** Whether a Confirmation was issued for this call's Selection (its shape, ids or query) and change. */

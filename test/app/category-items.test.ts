@@ -32,14 +32,14 @@ const python = () =>
 describe("CategoryItems.lookup", () => {
   it("gives the Library spelling, the Book count and the first ids from one search", async () => {
     const server = python();
-    const found = await createCategoryItems({ server }).lookup(LIB, "tags", "python", { ids: 2 });
+    const found = await createCategoryItems({ server }).lookup(LIB, { field: "tags", name: "python" }, { ids: 2 });
     expect(found).toEqual({ ok: true, value: { spelling: "Python", bookCount: 3, firstIds: [9, 4] } });
     expect(server.searches).toEqual([{ libraryId: LIB, query: 'tags:"=python"', offset: 0, limit: 2 }]);
   });
 
   it("searches with limit 1 and gives no ids when none are asked for", async () => {
     const server = python();
-    const found = await createCategoryItems({ server }).lookup(LIB, "tags", "python");
+    const found = await createCategoryItems({ server }).lookup(LIB, { field: "tags", name: "python" });
     expect([found, server.searches.map((search) => search.limit)]).toEqual([
       { ok: true, value: { spelling: "Python", bookCount: 3, firstIds: [] } },
       [1],
@@ -49,13 +49,13 @@ describe("CategoryItems.lookup", () => {
   it("gives no spelling, no count and no ids, reading no Book, for an item no Book carries", async () => {
     const server = python();
     server.failSummariesWith(timeout);
-    const found = await createCategoryItems({ server }).lookup(LIB, "series", "Brand New", { ids: 5 });
+    const found = await createCategoryItems({ server }).lookup(LIB, { field: "series", name: "Brand New" }, { ids: 5 });
     expect(found).toEqual({ ok: true, value: { spelling: undefined, bookCount: 0, firstIds: [] } });
   });
 
   it("gives no spelling when the Book the search found is gone", async () => {
     const server = shelf([], { 'tags:"=python"': [77] });
-    const found = await createCategoryItems({ server }).lookup(LIB, "tags", "python");
+    const found = await createCategoryItems({ server }).lookup(LIB, { field: "tags", name: "python" });
     expect(found).toEqual({ ok: true, value: { spelling: undefined, bookCount: 1, firstIds: [] } });
   });
 
@@ -89,19 +89,19 @@ describe("CategoryItems.lookup", () => {
 
   it.each(spelled)("spells $field as the Book the search finds holds it", async ({ field, over, asked, spelling }) => {
     const server = shelf([book(3, over)], { [`${field}:"=${asked}"`]: [3] });
-    const found = await createCategoryItems({ server }).lookup(LIB, field, asked);
+    const found = await createCategoryItems({ server }).lookup(LIB, { field, name: asked });
     expect(found).toMatchObject({ ok: true, value: { spelling, bookCount: 1 } });
   });
 
   it("fails with the search's error", async () => {
     const server = python();
     server.failSearchWith(timeout);
-    expect(await createCategoryItems({ server }).lookup(LIB, "tags", "python")).toEqual(err(timeout));
+    expect(await createCategoryItems({ server }).lookup(LIB, { field: "tags", name: "python" })).toEqual(err(timeout));
   });
 
   it("fails with the Book summaries read's error", async () => {
     const server = python();
     server.failSummariesWith(timeout);
-    expect(await createCategoryItems({ server }).lookup(LIB, "tags", "python")).toEqual(err(timeout));
+    expect(await createCategoryItems({ server }).lookup(LIB, { field: "tags", name: "python" })).toEqual(err(timeout));
   });
 });

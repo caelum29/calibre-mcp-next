@@ -3,7 +3,7 @@
 // find an item's Library spelling the same way. Its file takes the port's name, like library-resolver.ts.
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
-import type { CategoryField } from "../../domain/library/category-item.js";
+import type { CategoryItemRef } from "../../domain/library/category-item.js";
 
 /** One Category item as the Library holds it: its spelling, how many Books carry it, the first of them. */
 export interface CategoryItemLookup {
@@ -24,8 +24,7 @@ export interface CategoryItemLookupOptions {
 export interface CategoryItems {
   lookup(
     libraryId: string,
-    field: CategoryField,
-    name: string,
+    item: CategoryItemRef,
     options?: CategoryItemLookupOptions,
   ): Promise<Result<CategoryItemLookup, ContentServerError>>;
 }

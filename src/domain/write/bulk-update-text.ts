@@ -1,6 +1,7 @@
 // The text of a calibre_update_books result (#243 to #246): the in-band Preview, with each Book's
-// changing tags and Fields, the form the human answers, the per-Book outcomes of an applied change
-// with the ids to retry, and the call that had nothing to change. Every fact of structuredContent is
+// changing tags and Fields and each value written in the Library's spelling (ADR-0039), the form the
+// human answers, the per-Book outcomes of an applied change with the ids to retry, and the call that
+// had nothing to change. Every fact of structuredContent is
 // in it too (ADR-0010); titles and authors are fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
@@ -73,9 +74,7 @@ const unlistedLine = (preview: SearchPreview): string[] => {
 /** A whole tag list replaces each Book's own: every tag not in it goes (#246, old #370). */
 const replaceLine = (preview: BulkUpdatePreview): string[] =>
   preview.replacesTags
-    ? [
-        "tags replaces each Book's whole tag list: the change drops every other tag, as each Book's tags after show. A tag written in another case than the Library's is renamed on every Book that carries it.",
-      ]
+    ? ["tags replaces each Book's whole tag list: the change drops every other tag, as each Book's tags after show."]
     : [];
 
 const unchangedCountLine = (preview: SearchPreview): string =>
@@ -91,6 +90,15 @@ const reachLines = (preview: BulkUpdatePreview): string[] =>
       `Renaming "${rename.from}" to "${rename.to}" changes only its case, and Calibre keeps one tag per name in any case: the tag changes on every Book that carries it, ${bookCount(rename.bookCount)} of Library ${preview.libraryId}, ${rename.outsideCount} of them outside the Selection.`,
   );
 
+/**
+ * Each value the change writes in the Library's spelling instead of the case asked for: Calibre keeps
+ * one item per name in any case, so the asked case would rename the item on every Book (ADR-0039).
+ */
+const spellingLines = (preview: BulkUpdatePreview): string[] =>
+  (preview.librarySpellings ?? []).map(
+    ({ field, asked, written }) => `${field}: writes \`${written}\`, as the Library spells it (asked \`${asked}\`).`,
+  );
+
 /** The in-band Preview: each changing Book's tags, and how to apply it once the user says yes. */
 export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMetadata): string {
   if (isSearchPreview(preview)) return formatSearchPreview(preview, wrap);
@@ -98,6 +106,7 @@ export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMe
     `This is a preview, nothing changed yet: the ${touched(preview.books)} of ${bookCount(preview.books.length)} of Library ${preview.libraryId} would change.`,
     ...replaceLine(preview),
     ...reachLines(preview),
+    ...spellingLines(preview),
     ...preview.books.map(previewLine),
     ...unchangedLine(preview.unchanged),
     ...notFoundLine(preview.libraryId, preview.notFound),
@@ -113,6 +122,7 @@ function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string
     `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the ${touched(preview.books)} of ${bookCount(changing)} would change.`,
     ...replaceLine(preview),
     ...reachLines(preview),
+    ...spellingLines(preview),
     ...preview.books.map(previewLine),
     ...unlistedLine(preview),
     unchangedCountLine(preview),
@@ -128,6 +138,7 @@ export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
       `Change the ${touched(preview.books)} of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
       ...replaceLine(preview),
       ...reachLines(preview),
+      ...spellingLines(preview),
       ...preview.books.map(questionLine),
       ...unlistedLine(preview),
       unchangedCountLine(preview),
@@ -144,6 +155,7 @@ function idsQuestion(preview: IdsPreview): string {
     `Change the ${touched(preview.books)} of ${bookCount(preview.books.length)} in Library ${preview.libraryId}?`,
     ...replaceLine(preview),
     ...reachLines(preview),
+    ...spellingLines(preview),
     ...preview.books.map(questionLine),
     ...unchangedLine(preview.unchanged),
     ...notFoundLine(preview.libraryId, preview.notFound),

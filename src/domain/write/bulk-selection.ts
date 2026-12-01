@@ -22,6 +22,7 @@ import type {
   BulkUpdateDeclined,
   BulkUpdatePreview,
   ChangedBook,
+  LibrarySpelling,
   NothingToChange,
   TagDiff,
 } from "./bulk-update-report.js";
@@ -49,7 +50,7 @@ import {
 import type { FieldChanges } from "./field-values.js";
 import type { NoBookFound } from "./removal.js";
 import { changeTags, type TagChange } from "./tag-ops.js";
-import { inLibrarySpelling } from "./tag-rename.js";
+import { inLibrarySpelling, respelled } from "./library-spelling.js";
 
 /** The Books a Selection names, as the Content Server has them now. */
 export interface SelectedBooks {
@@ -135,8 +136,7 @@ export interface PlannedBook {
 }
 
 /**
- * Each Book under the change: its tags after it (added and renamed-to tags in the Library's
- * spelling), and of `fieldChanges` only what the Book does not hold yet, so no diff is a phantom (#202).
+ * Each Book under the change: its tags after it, and of `fieldChanges` only what the Book does not hold yet, so no diff is a phantom (#202).
  */
 export const planBooks = (
   books: readonly BookSnapshot[],
@@ -200,6 +200,8 @@ export interface PreviewContent extends PreviewBinding {
   serverUrl: string;
   /** The renames that change only the case of a tag, with their reach (#245). */
   caseRenames: readonly CaseRename[];
+  /** Each Category value of the change with the spelling it is written in (ADR-0039). */
+  librarySpellings: readonly LibrarySpelling[];
 }
 
 /**
@@ -221,12 +223,14 @@ export function previewOf(
     return { outcome: "nothing_to_change", libraryId, unchanged, notFound: selected.notFound, ...queryOf(plan) };
   }
   const issued = confirmationOf(signer, content, now);
+  const spellings = respelled(content.librarySpellings);
   const base = {
     outcome: "preview",
     libraryId,
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
     ...(content.caseRenames.length > 0 && { caseRenames: [...content.caseRenames] }),
+    ...(spellings.length > 0 && { librarySpellings: spellings }),
     ...(plan.change?.replaceTags !== undefined && ({ replacesTags: true } as const)),
   } as const;
   if ("ids" in plan) return { ...base, books: changed, unchanged, notFound: selected.notFound };
@@ -241,18 +245,19 @@ export function previewOf(
 }
 
 /**
- * Each Book under the change, its added and renamed-to tags in the Library's `spellings` (ADR-0035)
- * and its Fields under calibre_update_book's rules, or why the Library cannot take one (#246).
+ * Each Book under the change, each Category value in the Library's `spellings` (ADR-0039) and its
+ * Fields under calibre_update_book's rules, or why the Library cannot take one (#246).
  */
 export function planChange(
   books: readonly BookSnapshot[],
   change: BulkChange,
-  spellings: ReadonlyMap<string, string>,
+  spellings: readonly LibrarySpelling[],
 ): Result<PlannedBook[], InvalidInput> {
   // Every Book of a Library has the same custom columns, so the first one's are the Library's.
-  const fieldChanges = fieldChangesOf(books[0]?.customFields ?? [], change.fields ?? {});
+  const spelled = inLibrarySpelling(change, spellings);
+  const fieldChanges = fieldChangesOf(books[0]?.customFields ?? [], spelled.fields ?? {});
   if (!fieldChanges.ok) return fieldChanges;
-  return ok(planBooks(books, inLibrarySpelling(change, spellings), fieldChanges.value));
+  return ok(planBooks(books, spelled, fieldChanges.value));
 }
 
 /** Whether a Book read back after a write with no answer holds every Field the write sent (ADR-0027). */
