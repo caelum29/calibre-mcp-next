@@ -15,6 +15,7 @@ import {
   type FieldEdits,
   type InvalidInput,
 } from "../domain/write/book-update.js";
+import { normaliseFieldEdits, type FieldRefusal } from "../domain/write/field-edit-rules.js";
 import type { FieldChanges, StoredFields } from "../domain/write/field-values.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
@@ -39,6 +40,7 @@ export interface UpdateBookRequest {
 export type UpdateBookError =
   | ContentServerError
   | LibraryNotFound
+  | FieldRefusal
   | InvalidInput
   | InLibrary<ContentServerError | BookNotFound | InvalidInput>;
 
@@ -47,10 +49,13 @@ export async function updateBook(
   ports: UpdateBookPorts,
   request: UpdateBookRequest,
 ): Promise<Result<BookUpdate, UpdateBookError>> {
+  // Before anything is read: a value Calibre would refuse or change never reaches it (#278).
+  const fields = normaliseFieldEdits(request.fields);
+  if (!fields.ok) return fields;
   // A write may not fall back on the Default Library while more than one is served (ADR-0026).
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  return inLibrary(library.value, await updateIn(ports, library.value, request));
+  return inLibrary(library.value, await updateIn(ports, library.value, { ...request, fields: fields.value }));
 }
 
 /** The update in the Library already chosen: read, write once, and the diff. */

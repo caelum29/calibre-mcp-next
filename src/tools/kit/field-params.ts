@@ -1,6 +1,7 @@
 // The Field parameters calibre_update_book and calibre_update_books share (#246): one wire name and
 // one value rule per Field, so a value one tool takes the other takes too, and their mapping to the
-// use-cases' FieldEdits. Each tool gives the descriptions that fit it.
+// use-cases' FieldEdits. Each tool gives the descriptions that fit it. The Field edit rules
+// (src/domain/write/field-edit-rules.ts) check the values both tools take, before any read (#278).
 import { z } from "zod";
 import type { FieldEdits } from "../../domain/write/book-update.js";
 import { CoercedNumber, jsonArray, jsonRecord } from "./coerce.js";
@@ -11,7 +12,8 @@ const nameList = () => jsonArray(z.string().min(1)).optional();
 export const FIELD_PARAMS = {
   title: z.string().min(1).optional(),
   authors: nameList(),
-  tags: nameList(),
+  // an empty tag is dropped by the Field edit rules, as Calibre drops it (#278)
+  tags: jsonArray(z.string()).optional(),
   series: z.string().optional(),
   series_index: CoercedNumber().optional(),
   rating: CoercedNumber().pipe(z.number().min(0).max(5)).optional(),
@@ -31,7 +33,7 @@ export const SHARED_FIELD_TEXT = {
   rating: "Stars, 0 to 5 in half steps; 0 clears it.",
   publisher: 'Publisher; "" clears it.',
   pubdate:
-    'Publication date, 2020-05-17; a bare year (2020) or year-month (2020-05) means its first day. "" clears it.',
+    'Publication date: a day (2020-05-17), a year (2020) or year-month (2020-05) meaning its first day, or an ISO date-time (2020-05-17T10:00:00Z). "" clears it.',
   languages: "All languages, as names or ISO codes (eng, ukr); replaces the list.",
   custom_fields:
     'Custom columns by lookup name with its # ({"#shelf": "Desk"}), as calibre_get_book lists them; null clears one.',

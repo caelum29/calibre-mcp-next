@@ -10,11 +10,14 @@ import {
 } from "../../../src/domain/write/bulk-update.js";
 
 describe("planBulkUpdate with Fields", () => {
-  it("plans the Fields set on every Book, with no tag operation", () => {
+  it("plans the Fields set on every Book, with no tag operation, a bare year pinned to its first day (#278)", () => {
     const fields = { publisher: "O'Reilly", series: "Head First", rating: 4, pubdate: "2020" };
     expect(planBulkUpdate({ ids: [1, 2], fields })).toEqual({
       ok: true,
-      value: { ids: [1, 2], change: { renameTags: [], addTags: [], removeTags: [], fields } },
+      value: {
+        ids: [1, 2],
+        change: { renameTags: [], addTags: [], removeTags: [], fields: { ...fields, pubdate: "2020-01-01" } },
+      },
     });
   });
 

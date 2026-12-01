@@ -1,5 +1,5 @@
 // One Book's Field update, as `calibre_update_book` makes it: which changes a call's Field edits
-// become (a partial pubdate pinned, identifiers merged by scheme), whether a Book read back holds
+// become (identifiers merged by scheme), whether a Book read back holds
 // them (ADR-0027), and the diff of only the Fields that changed (#202). Pure: the use-case in
 // app/update-book.ts reads the Book and sends the write.
 import type { Book, CustomField, SettableFields } from "../book/book.js";
@@ -15,7 +15,6 @@ import {
   type StoredFields,
 } from "./field-values.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
-import { normalisePubdate } from "./pubdate.js";
 
 /** A custom column value as a call sets it; null clears it. */
 export type CustomValue = string | number | boolean | string[] | null;
@@ -105,8 +104,9 @@ const settableColumns = (columns: readonly CustomField[]): string[] =>
   columns.flatMap((field) => (field.datatype === "comments" ? [] : [field.key]));
 
 /**
- * The set-fields changes `edits` become on a Book with these custom `columns`, a partial pubdate
- * pinned (#423), or why a custom column cannot be written. Also calibre_update_books' rule (#246).
+ * The set-fields changes `edits` become on a Book with these custom `columns`, or why a custom
+ * column cannot be written. `edits` already passed the Field edit rules (#278). Also
+ * calibre_update_books' rule (#246).
  */
 export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdits): Result<FieldChanges, InvalidInput> {
   const changes: Record<string, ChangeValue> = {};
@@ -114,7 +114,6 @@ export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdit
     const value = edits[EDIT_OF[field]];
     if (value !== undefined) changes[field] = value;
   }
-  if (typeof changes["pubdate"] === "string") changes["pubdate"] = normalisePubdate(changes["pubdate"]);
   const custom = Object.entries(edits.customFields ?? {});
   const known = settableColumns(columns);
   const unknown = custom.map(([key]) => key).filter((key) => !known.includes(key));

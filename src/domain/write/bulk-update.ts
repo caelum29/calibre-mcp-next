@@ -6,6 +6,15 @@
 import { err, ok, type Result } from "../kernel/result.js";
 import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
 import type { FieldEdits, InvalidInput } from "./book-update.js";
+import {
+  commaInTags,
+  describeFieldRefusal,
+  isFieldRefusal,
+  normaliseFieldEdits,
+  quoted,
+  tidyTags,
+  type FieldRefusal,
+} from "./field-edit-rules.js";
 import { sameItemName } from "./field-values.js";
 import type { TagChange, TagRename } from "./tag-ops.js";
 
@@ -70,23 +79,14 @@ type BareReason =
   | "empty_tag_in_rename"
   | "tags_with_tag_operations";
 
-/** Why a call is refused before anything is read or written. */
+/** Why a call is refused before anything is read or written: its Selection, its tag operations or a Field edit (#278). */
 export type BulkUpdateInvalid =
   | { code: "invalid_input"; reason: BareReason }
   | { code: "invalid_input"; reason: "too_many_books" | "too_many_matches"; count: number; max: number }
-  | { code: "invalid_input"; reason: "tag_in_two_operations" | "comma_in_tag"; tags: string[] }
+  | { code: "invalid_input"; reason: "tag_in_two_operations"; tags: string[] }
   /** Fields one Book holds alone (title, identifiers, series_index), by their wire names. */
-  | { code: "invalid_input"; reason: "single_book_fields"; fields: string[] };
-
-const tidyTags = (tags: readonly string[] | undefined): string[] => {
-  const out: string[] = [];
-  for (const raw of tags ?? []) {
-    const tag = raw.trim();
-    // Calibre strips a tag and drops an empty one, and keeps one tag per name in any case.
-    if (tag !== "" && !out.some((seen) => sameItemName(seen, tag))) out.push(tag);
-  }
-  return out;
-};
+  | { code: "invalid_input"; reason: "single_book_fields"; fields: string[] }
+  | FieldRefusal;
 
 const invalid = (reason: BareReason) => err({ code: "invalid_input", reason } as const);
 
@@ -127,22 +127,23 @@ function tagsInTwoOperations(change: TagOperations): string[] {
   return twice;
 }
 
-/** The tag operations of the call, or its whole tag list, or why they cannot be applied as one change. */
-function tagChangeOf(call: BulkUpdateCall): Result<TagOperations, BulkUpdateInvalid> {
-  const replace = call.fields?.tags;
+/**
+ * The tag operations of the call, or its whole tag list (`replace`, already under the Field edit
+ * rules), or why they cannot be applied as one change.
+ */
+function tagChangeOf(call: BulkUpdateCall, replace: string[] | undefined): Result<TagOperations, BulkUpdateInvalid> {
   const change = {
     renameTags: tidyRenames(call.renameTags),
     addTags: tidyTags(call.addTags),
     removeTags: tidyTags(call.removeTags),
-    ...(replace !== undefined && { replaceTags: tidyTags(replace) }),
+    ...(replace !== undefined && { replaceTags: replace }),
   };
   const operations = tagsByOperation(change);
   // A whole list and a merge on it would give a result that depends on their order.
   if (change.replaceTags !== undefined && operations.length > 0) return invalid("tags_with_tag_operations");
-  const named = [...operations.flat(), ...(change.replaceTags ?? [])];
-  // Calibre splits a tag on commas, so "a,b" would become two tags behind the caller's back.
-  const commas = named.filter((tag) => tag.includes(","));
-  if (commas.length > 0) return err({ code: "invalid_input", reason: "comma_in_tag", tags: commas });
+  // The tag operations take the Field edit rules' tag rule: a comma would not split the tag.
+  const commas = commaInTags(operations.flat());
+  if (commas) return err(commas);
   // A rename to nothing would drop the tag: that is remove_tags, named as such.
   if (change.renameTags.some(({ from, to }) => from === "" || to === "")) return invalid("empty_tag_in_rename");
   // Applied in one order, a tag named twice would depend on that order.
@@ -191,9 +192,12 @@ function changeOf(call: BulkUpdateCall): Result<BulkChange, BulkUpdateInvalid> {
   const edits = call.fields ?? {};
   const single = SINGLE_BOOK_FIELDS.flatMap(([wire, edit]) => (edits[edit] === undefined ? [] : [wire]));
   if (single.length > 0) return err({ code: "invalid_input", reason: "single_book_fields", fields: single });
-  const tags = tagChangeOf(call);
+  // Before any read, so the Preview shows and the Confirmation signs the values to write (#278).
+  const normalised = normaliseFieldEdits(edits);
+  if (!normalised.ok) return normalised;
+  const tags = tagChangeOf(call, normalised.value.tags);
   if (!tags.ok) return tags;
-  const fields = bulkFieldsOf(edits);
+  const fields = bulkFieldsOf(normalised.value);
   const change: BulkChange = fields === undefined ? tags.value : { ...tags.value, fields };
   return changesAnything(change) ? ok(change) : invalid("no_change");
 }
@@ -211,10 +215,10 @@ export function planBulkUpdate(call: BulkUpdateCall): Result<BulkUpdatePlan, Bul
   return ok({ ...selection.value, change: change.value });
 }
 
-const quoted = (tags: readonly string[]): string => tags.map((tag) => `"${tag}"`).join(", ");
-
 /** What the model reads for a refused call: the cause and the next call. */
 export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
+  // A Field refusal reads the same in calibre_update_book (#278).
+  if (isFieldRefusal(error)) return describeFieldRefusal(error);
   switch (error.reason) {
     case "selection_both":
       return "The call names Books both by book_ids and by query. Name them one way: pass book_ids, or query alone.";
@@ -226,8 +230,6 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
       return `The query finds ${error.count} Books, over the ${error.max} one call may change. Narrow the query, or split it into calls of up to ${MAX_BOOK_IDS} book_ids from calibre_find_books pages.`;
     case "no_change":
       return "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags, the tags to rename in rename_tags, or a Field to set, such as publisher or series.";
-    case "comma_in_tag":
-      return `Calibre splits a tag on commas, so these would become several tags: ${quoted(error.tags)}. Pass each tag as its own entry.`;
     case "empty_tag_in_rename":
       return "A rename in rename_tags has an empty from or to. Give each rename the tag to rename as its from and the new name as its to; to drop a tag, pass it in remove_tags.";
     case "tag_in_two_operations":

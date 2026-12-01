@@ -1,0 +1,117 @@
+// Field edit rules (#278, decided on #286): one pure step from a Write call's Field edits to the
+// values Calibre stores, or one refusal, run before anything is read, so a Preview shows and a
+// Confirmation signs what will be written. Built-in Fields only: custom columns need the Library.
+import { err, ok, type Result } from "../kernel/result.js";
+import type { FieldEdits } from "./book-update.js";
+import { sameItemName } from "./field-values.js";
+import { isFullDate, normalisePubdate } from "./pubdate.js";
+
+/** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
+export type FieldRefusal =
+  | { code: "invalid_input"; reason: "comma_in_tag"; tags: string[] }
+  | { code: "invalid_input"; reason: "empty_tags" }
+  | { code: "invalid_input"; reason: "ampersand_in_author"; authors: string[] }
+  | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
+  | { code: "invalid_input"; reason: "rating_off_half_step"; value: number };
+
+const FIELD_REFUSAL_REASONS: readonly string[] = [
+  "comma_in_tag",
+  "empty_tags",
+  "ampersand_in_author",
+  "malformed_pubdate",
+  "rating_off_half_step",
+] satisfies FieldRefusal["reason"][];
+
+/** Whether an invalid_input is a Field refusal, which {@link describeFieldRefusal} words. */
+export const isFieldRefusal = (error: { reason: string }): error is FieldRefusal =>
+  FIELD_REFUSAL_REASONS.includes(error.reason);
+
+/** Tags as Calibre stores them: trimmed, empty ones dropped, one per name in the spelling first given. */
+export function tidyTags(tags: readonly string[] | undefined): string[] {
+  const out: string[] = [];
+  for (const raw of tags ?? []) {
+    const tag = raw.trim();
+    if (tag !== "" && !out.some((seen) => sameItemName(seen, tag))) out.push(tag);
+  }
+  return out;
+}
+
+/** The refusal for the tags that hold a comma, or undefined when none does. */
+export function commaInTags(tags: readonly string[]): FieldRefusal | undefined {
+  // set-fields stores "a,b" as one tag "a;b" (Calibre's multiple_text), never as two tags.
+  const commas = tags.filter((tag) => tag.includes(","));
+  return commas.length > 0 ? { code: "invalid_input", reason: "comma_in_tag", tags: commas } : undefined;
+}
+
+// Calibre stores a rating as int(stars * 2), so 3.3 would land as 3 stars unasked.
+const onHalfStep = (stars: number): boolean => stars >= 0 && stars <= 5 && Number.isInteger(stars * 2);
+
+/** A whole tag list to write, tidied, or why it is refused. */
+function tagsToWrite(given: readonly string[]): Result<string[], FieldRefusal> {
+  const tags = tidyTags(given);
+  // Only empty entries is more likely a slip than a wish to clear every tag: [] says that (Artem, #316).
+  if (given.length > 0 && tags.length === 0) return err({ code: "invalid_input", reason: "empty_tags" });
+  const commas = commaInTags(tags);
+  return commas ? err(commas) : ok(tags);
+}
+
+/**
+ * The pubdate to write for a call's value, or undefined when it is none of the forms taken: "" (clears),
+ * a year, a year-month, a real day or an ISO date-time on one. Calibre reads any other string by a
+ * locale's rule (05/06/2020 is May or June) or fills it from today ("May 2020" is the 15th).
+ */
+function pubdateToWrite(value: string): string | undefined {
+  const v = value.trim();
+  if (v === "" || isFullDate(v)) return v;
+  const pinned = normalisePubdate(v);
+  // a year or a real year-month is pinned; anything else comes back as typed
+  return pinned === v ? undefined : pinned;
+}
+
+/** The Field edits in the form Calibre stores them, or why the call is refused, Fields in Calibre's order. */
+export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, FieldRefusal> {
+  // set-fields stores "Smith & Jones" as one author "Smith ; Jones", never as two authors.
+  const ampersands = (edits.authors ?? []).filter((author) => author.includes("&"));
+  if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
+  const tags = edits.tags === undefined ? ok(undefined) : tagsToWrite(edits.tags);
+  if (!tags.ok) return tags;
+  const { rating, pubdate } = edits;
+  if (rating !== undefined && !onHalfStep(rating)) {
+    return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
+  }
+  const written = pubdate === undefined ? undefined : pubdateToWrite(pubdate);
+  if (pubdate !== undefined && written === undefined) {
+    return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
+  }
+  return ok({ ...edits, ...(tags.value && { tags: tags.value }), ...(written !== undefined && { pubdate: written }) });
+}
+
+/** Values in double quotes, comma-separated, as the refusal texts name them. */
+export const quoted = (values: readonly string[]): string => values.map((value) => `"${value}"`).join(", ");
+
+/** An author entry split on its ampersands, as the entries to pass instead. */
+const splitAuthor = (author: string): string[] =>
+  author
+    .split("&")
+    .map((name) => name.trim())
+    .filter(Boolean);
+
+/** What the model reads for a refused Field edit, and what to pass instead. */
+export function describeFieldRefusal(refusal: FieldRefusal): string {
+  switch (refusal.reason) {
+    case "comma_in_tag": {
+      const stored = refusal.tags.map((tag) => `"${tag}" as "${tag.replaceAll(",", ";")}"`).join(", ");
+      return `Calibre would store each of these tags as one tag with ";" for its comma: ${stored}. Pass each tag as its own entry.`;
+    }
+    case "empty_tags":
+      return "tags holds only empty entries, which would clear every tag. Pass [] to clear the tags, or the tags to keep.";
+    case "ampersand_in_author": {
+      const example = `[${quoted(splitAuthor(refusal.authors[0] ?? ""))}]`;
+      return `These authors entries hold "&", which Calibre would not store as written: ${quoted(refusal.authors)}. Pass each author as its own entry (${example}).`;
+    }
+    case "malformed_pubdate":
+      return `pubdate "${refusal.value}" is not a date this tool takes. Pass a year (2020), a year-month (2020-05), a day (2020-05-17), an ISO date-time (2020-05-17T10:00:00Z), or "" to clear it.`;
+    case "rating_off_half_step":
+      return `rating ${refusal.value} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
+  }
+}

@@ -1,5 +1,6 @@
-// A partial publication date pinned to its first day (#423, #495), ported from the pubdate branch
-// of the Old server's formatFieldValue in src/calibre/metadata-fields.ts (ADR-0017). Pure.
+// The pubdate shapes the Field edit rules take (#278) and a partial date pinned to its first day (#423,
+// #495), ported from the pubdate branch of the Old server's formatFieldValue in
+// src/calibre/metadata-fields.ts (ADR-0017). Pure.
 
 /**
  * Calibre fills the missing parts of a partial date from today (2020 → 2020-<this month>-15),
@@ -11,9 +12,27 @@ export function normalisePubdate(value: string): string {
   const v = value.trim();
   if (/^\d{4}$/.test(v)) return `${v}-01-01`;
   const ym = /^(\d{4})-(\d{1,2})$/.exec(v);
-  // only real months; "2020-13" stays as typed and is Calibre's call
+  // only real months; the Field edit rules refuse "2020-13", which comes back as typed
   if (ym?.[1] !== undefined && ym[2] !== undefined && Number(ym[2]) >= 1 && Number(ym[2]) <= 12) {
     return `${ym[1]}-${ym[2].padStart(2, "0")}-01`;
   }
   return value;
+}
+
+/** A day, then an optional ISO 8601 time of day and offset. */
+const DATE_TIME =
+  /^(\d{4})-(\d{2})-(\d{2})(?:T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{3})?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)?)?$/;
+
+/** Whether the date exists in the calendar: no 29 February 2021, no 31 April. */
+function isRealDay(year: number, month: number, day: number): boolean {
+  const date = new Date(0);
+  // setUTCFullYear, not Date.UTC, which reads years 0 to 99 as 1900 to 1999
+  date.setUTCFullYear(year, month - 1, day);
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day;
+}
+
+/** Whether a trimmed value is a real day, alone or with an ISO 8601 time of day (#278). */
+export function isFullDate(value: string): boolean {
+  const parts = DATE_TIME.exec(value);
+  return parts !== null && isRealDay(Number(parts[1]), Number(parts[2]), Number(parts[3]));
 }
