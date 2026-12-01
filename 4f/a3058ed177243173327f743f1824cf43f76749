@@ -1,0 +1,28 @@
+test/fakes/fake-book-viewer.ts
+  s_191dd24d286b46::t_1d0adb7f7cb834 1-20
+test/app/open-in-viewer.test.ts
+  s_191dd24d286b46::t_1d0adb7f7cb834 1-72
+src/app/open-in-viewer.ts
+  s_191dd24d286b46::t_9565b9347b0448 1-49
+test/tools/open-book.tool.test.ts
+  s_191dd24d286b46::t_28b6016ee743ac 40-42
+  s_191dd24d286b46::t_1d0adb7f7cb834 1-39,43-72
+src/app/ports/runtime.ts
+  s_191dd24d286b46::t_9565b9347b0448 4,62-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4fa3058ed177243173327f743f1824cf43f76749",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
