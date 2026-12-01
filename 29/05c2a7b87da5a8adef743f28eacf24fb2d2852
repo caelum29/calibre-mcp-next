@@ -1,0 +1,40 @@
+src/tools/widget-views.tool.ts
+  s_191dd24d286b46::t_361c5dd160c3cc 7
+src/tools/widgets/generated.ts
+  s_191dd24d286b46::t_361c5dd160c3cc 5
+  s_191dd24d286b46::t_f98a19e3517927 7
+src/tools/widgets/views.ts
+  s_191dd24d286b46::t_361c5dd160c3cc 1-15
+src/tools/widgets/views/board/core.js
+  s_191dd24d286b46::t_47df92b7a6fa3f 3-5,19-20,26,55-56,59,68-72,77-81,84,86-90,92,95,97-98,101,104,108-125,214,229-230,232-233,309,375
+src/tools/widgets/views/card/card.css
+  s_191dd24d286b46::t_f98a19e3517927 77
+src/tools/book-card.tool.ts
+  s_191dd24d286b46::t_361c5dd160c3cc 30-31,78-79
+src/tools/widgets/views/card/card.js
+  s_191dd24d286b46::t_38045cf46c3be5 2-4,10-11,16,43-45,47,53-56,60-70,74,85-86,89,97-115,161,164,171-174,187-188,208,264,311,314-319,391,431
+src/tools/widgets/views/card/card.html
+  s_191dd24d286b46::t_38045cf46c3be5 2
+src/tools/widgets/views/board/board.html
+  s_191dd24d286b46::t_38045cf46c3be5 1-2
+src/tools/widgets/views/board/boot.js
+  s_191dd24d286b46::t_47df92b7a6fa3f 20
+src/tools/AGENTS.md
+  s_191dd24d286b46::t_34b79fff785dfb 9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2905c2a7b87da5a8adef743f28eacf24fb2d2852",
+  "prompts": {},
+  "sessions": {
+    "s_191dd24d286b46": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ae92382b-4e09-47ad-abf6-2fb4d4637153",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
