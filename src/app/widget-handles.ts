@@ -1,4 +1,6 @@
-// Use-case: issue the Widget handle a tool result carries (ADR-0012), signed through the Signer port. Stub for the RED commit of #24.
+// Use-case: the Widget handle a tool result carries (ADR-0012): the Library and the Book ids the
+// model saw, signed through the Signer port so any server process on the Data directory trusts it.
+import { issueWidgetHandle } from "../domain/widget/widget-handle.js";
 import type { Signer } from "./ports/runtime.js";
 
 export interface IssueWidgetHandlePorts {
@@ -12,15 +14,14 @@ export interface WidgetHandleRequest {
   label?: string | undefined;
 }
 
-/** issueWidgetHandle bound to its ports: what a tool injects. */
+/** Issuing Widget handles, bound to its ports: what a tool injects. */
 export type IssueWidgetHandle = (request: WidgetHandleRequest) => string;
 
-/** Binds the issuing of Widget handles to its ports. */
+/** Binds the issuing of Widget handles to its ports; the Slice module calls it through provideOverPorts. */
 export const createIssueWidgetHandle =
   (ports: IssueWidgetHandlePorts): IssueWidgetHandle =>
-  () => {
-    throw new Error(`not implemented: issue with ${typeof ports.signer}`);
-  };
+  (request) =>
+    issueWidgetHandle(ports.signer, request);
 
 /** DI token for {@link IssueWidgetHandle}. */
 export const ISSUE_WIDGET_HANDLE = Symbol("IssueWidgetHandle");
