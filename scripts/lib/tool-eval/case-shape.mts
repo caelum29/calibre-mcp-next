@@ -59,6 +59,21 @@ function readTags(value: JsonValue | undefined, problems: string[]): CaseTags {
   };
 }
 
+/** A `$one_of` must hold a list, a `$contains` a list of strings; anything else would match nothing. */
+function matcherProblems(args: JsonObject, where: string): string[] {
+  return Object.entries(args).flatMap(([name, expected]) => {
+    if (!isObject(expected)) return [];
+    const oneOf = expected["$one_of"];
+    const contains = expected["$contains"];
+    const problems: string[] = [];
+    if (oneOf !== undefined && !Array.isArray(oneOf)) problems.push(`${where}.${name}: $one_of is not a list`);
+    const strings =
+      Array.isArray(contains) && contains.length > 0 && contains.every((part) => typeof part === "string");
+    if (contains !== undefined && !strings) problems.push(`${where}.${name}: $contains is not a list of strings`);
+    return problems;
+  });
+}
+
 function readCall(value: JsonValue, index: number, problems: string[]): ExpectedCall {
   if (!isObject(value) || typeof value["tool"] !== "string") {
     problems.push(`expect.chain[${index}] names no tool`);
@@ -66,7 +81,10 @@ function readCall(value: JsonValue, index: number, problems: string[]): Expected
   }
   const args = value["arguments"];
   if (args === undefined) return { tool: value["tool"] };
-  if (isObject(args)) return { tool: value["tool"], arguments: args };
+  if (isObject(args)) {
+    problems.push(...matcherProblems(args, `expect.chain[${index}].arguments`));
+    return { tool: value["tool"], arguments: args };
+  }
   problems.push(`expect.chain[${index}].arguments is not an object`);
   return { tool: value["tool"] };
 }

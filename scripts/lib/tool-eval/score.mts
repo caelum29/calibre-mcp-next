@@ -102,7 +102,9 @@ function inOrder(chain: readonly ExpectedCall[], calls: readonly RecordedCall[],
     const at = calls.findIndex((call, index) => index >= from && fits(call));
     if (at === -1) {
       const nearest = calls.find((call, index) => index >= from && call.tool === step.tool);
-      return nearest === undefined ? ["missing"] : mismatches(nearest, step);
+      // the names matched in order, so only a call taken by an earlier step can be missing here
+      if (nearest === undefined) return [`${step.tool}: no call after the previous step has the expected arguments`];
+      return mismatches(nearest, step);
     }
     from = at + 1;
   }

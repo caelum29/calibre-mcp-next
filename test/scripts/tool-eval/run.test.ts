@@ -275,3 +275,127 @@ describe("renderReport", () => {
     ).toEqual([]);
   });
 });
+
+/** A model that calls one tool once with the usage given, and records each `next` it was sent. */
+function oneCallModel(tool: string, usage: Usage, id = "claude-opus-5-5") {
+  const sent: (ToolOutcome & { id: string })[][] = [];
+  const model: SelectionModel = {
+    id,
+    start: () => ({
+      next: async (results) => {
+        sent.push(results);
+        return { calls: sent.length === 1 ? [call(tool)] : [], usage };
+      },
+    }),
+  };
+  return { model, sent };
+}
+
+describe("runToolEval: more of the loop", () => {
+  it("sends the model no results on its first turn", async () => {
+    const { model, sent } = oneCallModel("calibre_find_books", USAGE);
+    await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] }));
+
+    expect(sent[0]).toEqual([]);
+  });
+
+  it("never runs a tool the catalog gives no annotations, and tells the model why", async () => {
+    const bare: CatalogTool = { name: "calibre_mystery", inputSchema: { type: "object" } };
+    const { model, sent } = oneCallModel("calibre_mystery", USAGE);
+    const tools = new StubTools();
+    await runToolEval({ model, tools }, request([FIND], { modes: ["all"], catalog: [...CATALOG, bare] }));
+
+    expect([tools.ran, sent[1]]).toEqual([
+      [],
+      [
+        {
+          id: "calibre_mystery-{}",
+          isError: true,
+          text: "The eval does not run calibre_mystery: only read-only tools run here.",
+        },
+      ],
+    ]);
+  });
+
+  it("adds up and prices cache writes too", async () => {
+    const writes: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 1000 };
+    const { model } = oneCallModel("calibre_find_books", writes);
+    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] })));
+
+    // two turns of 1000 cache-write tokens at Opus 5.5's $5 per million
+    expect([run.usage.cacheWriteTokens, run.costUsd]).toEqual([2000, 0.01]);
+  });
+
+  it("reports progress after each case of each mode", async () => {
+    const progress: [number, number][] = [];
+    await runToolEval(
+      { model: new StubModel({}), tools: new StubTools() },
+      request([FIND, READ], { onProgress: (done, total) => progress.push([done, total]) }),
+    );
+
+    expect(progress).toEqual([
+      [1, 2],
+      [2, 2],
+      [1, 2],
+      [2, 2],
+    ]);
+  });
+});
+
+describe("renderReport: the whole page", () => {
+  it("renders one mode with no failures, and its cost", async () => {
+    const model = new StubModel({ [FIND.request]: { any: [[call("calibre_find_books")]] } });
+    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["deferred"] })));
+
+    expect(renderReport(run)).toBe(
+      [
+        "# Tool-selection eval: claude-sonnet-5-5, dataset abc123def456, 1 cases",
+        "",
+        "## Mode: deferred behind tool search",
+        "",
+        "Pass: 1/1 (100%) · dev 1/1 · holdout 0/0",
+        "",
+        "| layer | pass |",
+        "| --- | --- |",
+        "| tool | 1/1 |",
+        "| arguments | 1/1 |",
+        "| budget | 1/1 |",
+        "| writes | 1/1 |",
+        "",
+        "| tag | value | pass |",
+        "| --- | --- | --- |",
+        "| intent | find | 1/1 |",
+        "| difficulty | easy | 1/1 |",
+        "| language | uk | 1/1 |",
+        "| source | synthetic | 1/1 |",
+        "",
+        "No failures.",
+        "",
+        "## Cost",
+        "",
+        "| mode | input tokens | output tokens | cache read | cache write | USD |",
+        "| --- | --- | --- | --- | --- | --- |",
+        "| deferred behind tool search | 2000 | 200 | 4000 | 0 | $0.0064 |",
+        "| total | 2000 | 200 | 4000 | 0 | $0.0064 |",
+        "",
+      ].join("\n"),
+    );
+  });
+
+  it("renders a mode with no cases as 0/0, with no percentage", async () => {
+    const run = ran(
+      await runToolEval({ model: new StubModel({}), tools: new StubTools() }, request([], { modes: ["all"] })),
+    );
+
+    expect(renderReport(run)).toContain("Pass: 0/0 · dev 0/0 · holdout 0/0");
+  });
+
+  it("lists every failure under Failures", async () => {
+    const model = new StubModel({ [FIND.request]: { any: [[call("calibre_search_full_text")]] } });
+    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] })));
+
+    expect(renderReport(run)).toContain(
+      "Failures:\n\n- uk-find (dev): expected calibre_find_books, called calibre_search_full_text\n",
+    );
+  });
+});

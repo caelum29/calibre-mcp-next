@@ -233,3 +233,103 @@ describe("summarize", () => {
     ]);
   });
 });
+
+describe("scoreCase: more argument shapes", () => {
+  const add = aCase({
+    expect: { chain: [{ tool: "calibre_find_books", arguments: { query: { $contains: ["time-machine"] } } }] },
+  });
+
+  it("looks inside a string array for $contains: one element is enough", () => {
+    const calls = [call("calibre_find_books", { query: ["alice.epub", "The-Time-Machine.epub"] })];
+
+    expect(scoreCase(add, calls, CATALOG).pass).toBe(true);
+  });
+
+  it("says what a $contains value was when nothing matches", () => {
+    const score = scoreCase(add, [call("calibre_find_books", { query: ["alice.epub", 3] })], CATALOG);
+
+    expect(score.failures).toEqual([
+      'calibre_find_books: query is ["alice.epub",3], expected it to contain one of "time-machine"',
+    ]);
+  });
+
+  it("says what a literal was when it differs", () => {
+    const remove = aCase({ expect: { chain: [{ tool: "calibre_remove_books", arguments: { book_ids: [4] } }] } });
+
+    expect(scoreCase(remove, [call("calibre_remove_books", { book_ids: [4, 5] })], CATALOG).failures).toEqual([
+      "calibre_remove_books: book_ids is [4,5], expected [4]",
+    ]);
+  });
+
+  it("compares a literal object whole, so an object with a $-free key is not a matcher", () => {
+    const shelf = aCase({
+      expect: { chain: [{ tool: "calibre_find_books", arguments: { query: { "#shelf": "attic" } } }] },
+    });
+
+    expect([
+      scoreCase(shelf, [call("calibre_find_books", { query: { "#shelf": "attic" } })], CATALOG).pass,
+      scoreCase(shelf, [call("calibre_find_books", { query: { "#shelf": "cellar" } })], CATALOG).pass,
+    ]).toEqual([true, false]);
+  });
+
+  it("fails two calls of one tool whose arguments come in the wrong order", () => {
+    const twice = aCase({
+      expect: {
+        chain: [
+          { tool: "calibre_find_books", arguments: { query: "first" } },
+          { tool: "calibre_find_books", arguments: { query: "second" } },
+        ],
+      },
+    });
+    const calls = [call("calibre_find_books", { query: "second" }), call("calibre_find_books", { query: "first" })];
+
+    expect(scoreCase(twice, calls, CATALOG).failures).toEqual([
+      "calibre_find_books: no call after the previous step has the expected arguments",
+    ]);
+  });
+});
+
+describe("scoreCase: a tool with no annotations", () => {
+  it("counts as a write, the worst case a missing hint stands for (ADR-0008)", () => {
+    const bare: CatalogTool = { name: "calibre_mystery", inputSchema: { type: "object" } };
+
+    expect(
+      scoreCase(aCase(), [call("calibre_find_books"), call("calibre_mystery")], [...CATALOG, bare]).failures,
+    ).toEqual(["unexpected write: calibre_mystery"]);
+  });
+});
+
+describe("summarize: order", () => {
+  it("lists the values of each tag sorted, and only the splits it saw", () => {
+    const summary = summarize(scores().slice(0, 3));
+
+    expect([Object.keys(summary.byTag.language), Object.keys(summary.splits)]).toEqual([["en", "ru", "uk"], ["dev"]]);
+  });
+});
+
+describe("scoreCase: edge values", () => {
+  it("matches a null literal", () => {
+    const nulled = aCase({ expect: { chain: [{ tool: "calibre_find_books", arguments: { library_id: null } }] } });
+
+    expect(scoreCase(nulled, [call("calibre_find_books", { library_id: null })], CATALOG).pass).toBe(true);
+  });
+
+  it("never matches $contains against a number, and lists every substring", () => {
+    const either = aCase({
+      expect: { chain: [{ tool: "calibre_find_books", arguments: { limit: { $contains: ["1", "a"] } } }] },
+    });
+
+    expect(scoreCase(either, [call("calibre_find_books", { limit: 12 })], CATALOG).failures).toEqual([
+      'calibre_find_books: limit is 12, expected it to contain one of "1", "a"',
+    ]);
+  });
+
+  it("does not count the arguments as passed when the tool already failed", () => {
+    expect(scoreCase(aCase(), [call("calibre_search_full_text")], CATALOG).layers).toEqual({
+      tool: false,
+      arguments: false,
+      budget: true,
+      writes: true,
+    });
+  });
+});

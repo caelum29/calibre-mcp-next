@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
+  datasetVersion,
   lintCases,
   parseCases,
   type CaseFile,
@@ -37,6 +38,10 @@ function aCase(over: JsonObject = {}): JsonObject {
     ...over,
   };
 }
+
+/** `object` without the field `key`. */
+const omit = (object: JsonObject, key: string): JsonObject =>
+  Object.fromEntries(Object.entries(object).filter(([name]) => name !== key));
 
 const file = (path: string, cases: JsonValue[]): CaseFile => ({ path, text: JSON.stringify(cases) });
 const FIND = "eval/tool-selection/cases/find.json";
@@ -183,5 +188,193 @@ describe("the committed cases", () => {
     const adversarial = parseCases(committedCaseFiles()).filter((c) => c.tags.source === "adversarial");
 
     expect(adversarial.map((c) => c.expect.chain.some((step) => JSON.stringify(step).includes("11")))).toEqual([true]);
+  });
+});
+
+describe("lintCases: the shape of a case", () => {
+  it.each([
+    ["a case that is not an object", 42, ": a case is not an object"],
+    ["a missing id", omit(aCase(), "id"), ": id is missing"],
+    ["an empty request", aCase({ request: " " }), " uk-find-author: request is not a non-empty string"],
+    ["missing tags", omit(aCase(), "tags"), " uk-find-author: tags is missing"],
+    [
+      "a missing intent",
+      aCase({ tags: { difficulty: "easy", language: "uk", source: "session" } }),
+      " uk-find-author: intent is missing",
+    ],
+    [
+      "a missing difficulty",
+      aCase({ tags: { intent: "find", language: "uk", source: "session" } }),
+      " uk-find-author: difficulty is missing",
+    ],
+    [
+      "an unknown source",
+      aCase({ tags: { intent: "find", difficulty: "easy", language: "uk", source: "bot" } }),
+      " uk-find-author: source bot is not one of session, synthetic, adversarial",
+    ],
+    ["a missing expect", omit(aCase(), "expect"), " uk-find-author: expect.chain is missing"],
+    ["a chain that is not a list", aCase({ expect: { chain: "find" } }), " uk-find-author: expect.chain is missing"],
+    ["a step with no tool", aCase({ expect: { chain: [5] } }), " uk-find-author: expect.chain[0] names no tool"],
+    [
+      "arguments that are not an object",
+      aCase({ expect: { chain: [{ tool: "calibre_find_books", arguments: [1] }] } }),
+      " uk-find-author: expect.chain[0].arguments is not an object",
+    ],
+    ...[-1, 1.5, "2"].map((budget): [string, JsonValue, string] => [
+      `the budget ${JSON.stringify(budget)}`,
+      aCase({ expect: { chain: [], budget } }),
+      " uk-find-author: expect.budget is not a whole number",
+    ]),
+  ])("fails %s", (_label, raw, finding) => {
+    expect(lines([file(FIND, [raw])])).toEqual([`${FIND}${finding}`]);
+  });
+
+  it("passes a budget of 0 and a step with no arguments", () => {
+    expect(lines([file(FIND, [aCase({ expect: { chain: [{ tool: "calibre_read_book" }], budget: 0 } })])])).toEqual([]);
+  });
+
+  it("fails a file holding an object, not a list", () => {
+    expect(lines([{ path: FIND, text: JSON.stringify(aCase()) }])).toEqual([`${FIND}: not a JSON list of cases`]);
+  });
+
+  it("fails an argument of a tool whose schema declares none", () => {
+    const bare: CatalogTool = { name: "calibre_status", inputSchema: { type: "object" } };
+    const withArgument = aCase({ expect: { chain: [{ tool: "calibre_status", arguments: { verbose: true } }] } });
+
+    expect(lintCases([file(FIND, [withArgument])], [bare]).map((f) => f.message)).toEqual([
+      "calibre_status takes no argument verbose",
+    ]);
+  });
+
+  it("finds a path inside a list of substrings and a nested object", () => {
+    const nested = aCase({
+      expect: {
+        chain: [
+          {
+            tool: "calibre_find_books",
+            arguments: { query: { $contains: ["Doyle", "~/Books/a.epub"] }, library_id: { x: { y: "/srv/lib/b" } } },
+          },
+        ],
+      },
+    });
+
+    expect(lines([file(FIND, [nested])])).toEqual([
+      `${FIND} uk-find-author: path-like string ~/Books/a.epub: anonymize it before commit`,
+      `${FIND} uk-find-author: path-like string /srv/lib/b: anonymize it before commit`,
+    ]);
+  });
+
+  it("does not take a URL for a path", () => {
+    expect(lines([file(FIND, [aCase({ request: "see https://example.com/a/b/c for the list" })])])).toEqual([]);
+  });
+
+  it("finds a holdout request in a description whatever its case and spacing", () => {
+    const pasted = [
+      tool("calibre_find_books", ["query"], "Find books. Example: ЗНАЙДИ  книги\nКонан Дойла."),
+      CATALOG[1]!,
+    ];
+
+    expect(lintCases([file("eval/tool-selection/holdout/find.json", [aCase()])], pasted)).toHaveLength(1);
+  });
+
+  it("does not check a dev request against the descriptions", () => {
+    const pasted = [tool("calibre_find_books", ["query"], "Example: знайди книги Конан Дойла."), CATALOG[1]!];
+
+    expect(lintCases([file(FIND, [aCase()])], pasted)).toEqual([]);
+  });
+});
+
+describe("parseCases on files that fail the lint", () => {
+  it.each([
+    ["an unreadable file", { path: FIND, text: "nope" }, `${FIND}: not a JSON list of cases; run the case lint first`],
+    [
+      "a broken case",
+      file(FIND, [aCase({ request: "" })]),
+      `${FIND}: request is not a non-empty string; run the case lint first`,
+    ],
+  ])("throws on %s, naming the file", (_label, broken, message) => {
+    expect(() => parseCases([broken])).toThrow(message);
+  });
+});
+
+describe("datasetVersion", () => {
+  const a = file("eval/tool-selection/cases/a.json", [aCase({ id: "a" })]);
+  const b = file("eval/tool-selection/cases/b.json", [aCase({ id: "b" })]);
+
+  it("is 12 hex digits, the same whatever the order of the files", () => {
+    expect([/^[0-9a-f]{12}$/.test(datasetVersion([a, b])), datasetVersion([a, b]) === datasetVersion([b, a])]).toEqual([
+      true,
+      true,
+    ]);
+  });
+
+  it("changes when a case changes", () => {
+    const edited = { ...b, text: b.text.replace("Конан", "Артур Конан") };
+
+    expect(datasetVersion([a, b])).not.toBe(datasetVersion([a, edited]));
+  });
+});
+
+/** A valid case whose one step expects `query` as given. */
+const withQuery = (query: JsonValue) =>
+  aCase({ expect: { chain: [{ tool: "calibre_find_books", arguments: { query } }] } });
+
+describe("lintCases: matchers and odd values", () => {
+  it.each([
+    ["a $one_of that is not a list", { $one_of: "Doyle" }, "$one_of is not a list"],
+    ["a $contains that is not a list", { $contains: "Doyle" }, "$contains is not a list of strings"],
+    ["a $contains holding a number", { $contains: ["Doyle", 3] }, "$contains is not a list of strings"],
+    ["an empty $contains", { $contains: [] }, "$contains is not a list of strings"],
+  ])("fails %s", (_label, query, message) => {
+    expect(lines([file(FIND, [withQuery(query)])])).toEqual([
+      `${FIND} uk-find-author: expect.chain[0].arguments.query: ${message}`,
+    ]);
+  });
+
+  it("passes a null literal and a plain object literal", () => {
+    expect(lines([file(FIND, [withQuery(null), { ...withQuery({ "#shelf": "attic" }), id: "b" }])])).toEqual([]);
+  });
+
+  it.each([
+    ["a null step", null],
+    ["a step whose tool is not a string", { tool: 5 }],
+  ])("fails %s as naming no tool", (_label, step) => {
+    expect(lines([file(FIND, [aCase({ expect: { chain: [step] } })])])).toEqual([
+      `${FIND} uk-find-author: expect.chain[0] names no tool`,
+    ]);
+  });
+
+  it("finds a holdout request with spaces around it, and checks a tool with no description", () => {
+    const pasted = [
+      tool("calibre_find_books", ["query"], "Example: знайди книги Конан Дойла."),
+      { name: "x", inputSchema: { type: "object" as const } },
+    ];
+    const padded = file("eval/tool-selection/holdout/find.json", [aCase({ request: " знайди книги Конан Дойла " })]);
+
+    expect(lintCases([padded], pasted).map((f) => f.message)).toEqual([
+      "the holdout request is in the description of calibre_find_books: holdout cases never tune descriptions",
+    ]);
+  });
+});
+
+describe("parseCases: what it reads", () => {
+  it("keeps the budget and the arguments a case sets", () => {
+    const [parsed] = parseCases([
+      file(FIND, [
+        aCase({ expect: { chain: [{ tool: "calibre_read_book", arguments: { book_id: 11 } }], budget: 4 } }),
+      ]),
+    ]);
+
+    expect(parsed?.expect).toEqual({ chain: [{ tool: "calibre_read_book", arguments: { book_id: 11 } }], budget: 4 });
+  });
+
+  it("names every problem of a broken case", () => {
+    const broken = file(FIND, [
+      aCase({ request: "", tags: { intent: "find", difficulty: "x", language: "uk", source: "session" } }),
+    ]);
+
+    expect(() => parseCases([broken])).toThrow(
+      `${FIND}: request is not a non-empty string; difficulty x is not one of easy, medium, hard; run the case lint first`,
+    );
   });
 });
