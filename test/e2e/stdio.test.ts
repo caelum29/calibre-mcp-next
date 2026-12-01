@@ -7,6 +7,7 @@ import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { TEST_TIMEOUT_ENV, e2eTestTimeout } from "../../scripts/lib/test-timeout.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const PREFIX = "[calibre-mcp] ";
@@ -16,13 +17,15 @@ const SERVER = { command: process.execPath, args: ["--import", "tsx", join(ROOT,
 // Every spawned server gets a temp Data directory: no test writes into the real home (#69).
 const DATA_DIR = mkdtempSync(join(tmpdir(), "cmcp-e2e-"));
 const ENV = { ...process.env, CALIBRE_MCP_DATA_DIR: DATA_DIR };
+// 30 s, or longer when CALIBRE_MCP_TEST_TIMEOUT_MS asks for it under load (#281).
+const E2E_OPTIONS = { timeout: e2eTestTimeout(process.env[TEST_TIMEOUT_ENV]) };
 afterAll(() => rmSync(DATA_DIR, { recursive: true, force: true }));
 
 describe("stdio process", () => {
   it.each([
     { mode: "auto" as const, protocol: "2026-07-28" },
     { mode: "legacy" as const, protocol: "2025-11-25" },
-  ])("serves a $mode client", { timeout: 30_000 }, async ({ mode, protocol }) => {
+  ])("serves a $mode client", E2E_OPTIONS, async ({ mode, protocol }) => {
     const client = new Client({ name: "e2e", version: "0" }, { versionNegotiation: { mode } });
     await client.connect(new StdioClientTransport({ ...SERVER, env: ENV, stderr: "ignore" }));
     try {
@@ -38,7 +41,7 @@ describe("stdio process", () => {
 
   // The v2 client silently skips non-JSON stdout lines, so a stray write would not fail the
   // test above. Read the raw pipe instead: every stdout line must be a JSON-RPC message.
-  it("writes nothing but JSON-RPC to stdout", { timeout: 30_000 }, async () => {
+  it("writes nothing but JSON-RPC to stdout", E2E_OPTIONS, async () => {
     const child = spawn(SERVER.command, SERVER.args, { cwd: ROOT, env: ENV, stdio: ["pipe", "pipe", "ignore"] });
     let stdout = "";
     child.stdout.setEncoding("utf8");
@@ -65,7 +68,7 @@ describe("stdio process", () => {
   });
 
   // ADR-0020: Nest's own startup lines and main.ts's line are Server log records on stderr.
-  it("writes Server log records to stderr, Nest's own lines included", { timeout: 30_000 }, async () => {
+  it("writes Server log records to stderr, Nest's own lines included", E2E_OPTIONS, async () => {
     const env = { ...ENV, CALIBRE_MCP_LOG_LEVEL: "info" };
     const child = spawn(SERVER.command, SERVER.args, { cwd: ROOT, env, stdio: ["pipe", "ignore", "pipe"] });
     let stderr = "";
@@ -84,7 +87,7 @@ describe("stdio process", () => {
     expect(records.map((r) => r["msg"])).toContainEqual(expect.stringMatching(/^listening on stdio/));
   });
 
-  it("writes the daily log file and its README into CALIBRE_MCP_DATA_DIR/logs", { timeout: 30_000 }, async () => {
+  it("writes the daily log file and its README into CALIBRE_MCP_DATA_DIR/logs", E2E_OPTIONS, async () => {
     const dataDir = mkdtempSync(join(tmpdir(), "cmcp-e2e-log-"));
     try {
       const child = spawn(SERVER.command, SERVER.args, {

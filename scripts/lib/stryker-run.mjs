@@ -1,7 +1,13 @@
 // The Stryker arguments of `pnpm mutate` (ADR-0018) and what it reads back from a run (#168): every
 // path writes the json report the survivors section reads, and the error log names a broken dry run.
 import { mutateTargets } from "./changed-lines.mjs";
-import { TEST_TIMEOUT_ENV } from "./test-timeout.mjs";
+import {
+  LOADED_TEST_TIMEOUT_MS,
+  MAX_LOAD_PER_CORE,
+  TEST_TIMEOUT_ENV,
+  loadLine,
+  loadedTestTimeout,
+} from "./test-timeout.mjs";
 
 // stryker.log at error level holds the dry run's failed tests, without the stdout noise
 const REPORTING = ["--reporters", "clear-text,progress,json", "--fileLogLevel", "error"];
@@ -80,30 +86,21 @@ export function failedTests(log) {
   return failedNames(failedBlock(log));
 }
 
-// what a loaded machine needs (#212): 60 s per test, and room for a dry run of the whole suite
-const LOADED_TEST_TIMEOUT_MS = 60_000;
+// what a loaded machine needs on top of the test timeout (#212): room for a dry run of the whole suite
 const LOADED_DRY_RUN_MINUTES = 30;
 const DRY_RUN_FLAG = "--dryRunTimeoutMinutes";
-// above one runnable process per core, the 5 s Vitest default times converter and e2e tests out
-const MAX_LOAD_PER_CORE = 1;
 
 /** On a loaded machine, the env and args that raise the test and dry-run timeouts, and the line saying so; else null. */
 export function loadAware({ load, cpus, env, argv }) {
-  // negated so that no CPU count (NaN) reads as an idle machine, not a loaded one
-  if (!(load / cpus > MAX_LOAD_PER_CORE)) return null;
-  const added = { env: {}, args: [], parts: [] };
-  // a value the caller set already fits this machine, or was chosen on purpose
-  if (env[TEST_TIMEOUT_ENV] === undefined) {
-    added.env[TEST_TIMEOUT_ENV] = String(LOADED_TEST_TIMEOUT_MS);
-    added.parts.push(`a ${LOADED_TEST_TIMEOUT_MS / 1000} s test timeout`);
-  }
+  const loaded = loadedTestTimeout({ load, cpus, env });
+  if (loaded === null) return null;
+  const added = { env: loaded.env, args: [], parts: [...loaded.parts] };
   if (!argv.some((arg) => arg === DRY_RUN_FLAG || arg.startsWith(`${DRY_RUN_FLAG}=`))) {
     added.args.push(DRY_RUN_FLAG, String(LOADED_DRY_RUN_MINUTES));
     added.parts.push(`a ${LOADED_DRY_RUN_MINUTES} min dry run`);
   }
   if (added.parts.length === 0) return null;
-  const line = `mutate: load ${load.toFixed(1)} on ${cpus} cores, running with ${added.parts.join(" and ")}\n`;
-  return { env: added.env, args: added.args, line };
+  return { env: added.env, args: added.args, line: loadLine("mutate", { load, cpus }, added.parts) };
 }
 
 const DRY_RUN_TIMED_OUT = "Initial test run timed out";

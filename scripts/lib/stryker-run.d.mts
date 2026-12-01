@@ -1,5 +1,6 @@
 // Types for stryker-run.mjs, so the TypeScript tests can import it without allowJs.
 import type { ChangedLines } from "./changed-lines.d.mts";
+import type { TestLoadContext } from "./test-timeout.d.mts";
 
 /** One Stryker run of `pnpm mutate`: its arguments and the lines its survivors section covers. */
 export interface StrykerRun {
@@ -20,10 +21,7 @@ export function recheckArgs(targets: string[], argv: string[]): string[];
 export function failedTests(log: string): string[];
 
 /** The machine's load and the caller's own settings: 1-minute load average, CPU count, env, `pnpm mutate` argv. */
-export interface LoadContext {
-  load: number;
-  cpus: number;
-  env: Record<string, string | undefined>;
+export interface LoadContext extends TestLoadContext {
   argv: string[];
 }
 
