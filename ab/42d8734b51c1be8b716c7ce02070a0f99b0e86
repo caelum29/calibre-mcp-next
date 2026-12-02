@@ -1,0 +1,22 @@
+test/hooks/guard-git-merge.test.ts
+  s_8b06830e22bcb3::t_d3054a9750bf65 197-208
+  s_8b06830e22bcb3::t_02dde745582ac0 143,155
+  s_8b06830e22bcb3::t_3e747d9e37f2c5 87-94
+  s_8b06830e22bcb3::t_f00d0cd04c7dab 98-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ab42d8734b51c1be8b716c7ce02070a0f99b0e86",
+  "prompts": {},
+  "sessions": {
+    "s_8b06830e22bcb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbde8d74-e456-424c-9794-916189d65a07",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
