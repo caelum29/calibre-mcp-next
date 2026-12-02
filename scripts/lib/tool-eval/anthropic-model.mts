@@ -1,7 +1,8 @@
 // The live model of the tool-selection eval (#25): Claude through the Messages API. In the deferred
 // mode the tools a client always loads (`anthropic/alwaysLoad`, ADR-0008) stay loaded and the rest
-// wait behind the API's BM25 tool search, which is how Claude Code meets them. Used only by the
-// manual `pnpm tool:eval`, never by `pnpm check`: every call costs money.
+// wait behind the API's BM25 tool search, unseen until a search returns them (Claude Code also lists
+// their names); the turn keeps each search for the report (#326). Used only by the manual
+// `pnpm tool:eval`, never by `pnpm check`: every call costs money.
 import Anthropic from "@anthropic-ai/sdk";
 import { asJson, type CatalogTool, type JsonObject } from "./case.mjs";
 import {
@@ -13,6 +14,7 @@ import {
   type ModelTurn,
   type SelectionModel,
   type ToolOutcome,
+  type ToolSearch,
   type Usage,
 } from "./run.mjs";
 
@@ -78,22 +80,58 @@ class ApiSession implements ModelSession {
       }));
       this.messages.push({ role: "user", content });
     }
-    let usage = ZERO_USAGE;
-    for (let pause = 0; ; pause += 1) {
+    const responses: Anthropic.Message[] = [];
+    for (;;) {
       const response = await this.client.messages.create({ ...this.request, messages: this.messages });
-      usage = addUsage(usage, usageOf(response.usage));
+      responses.push(response);
       this.messages.push({ role: "assistant", content: response.content });
       // a refusal or an answer ends the case with the calls made so far
-      if (response.stop_reason !== "pause_turn" || pause >= MAX_PAUSES) return { calls: callsOf(response), usage };
+      if (response.stop_reason !== "pause_turn" || responses.length > MAX_PAUSES) return turnOf(responses);
     }
   }
 }
 
-/** The client tool calls of a response; tool search runs on the server and is not one. */
-function callsOf(response: Anthropic.Message): ModelCall[] {
-  return response.content.flatMap((block) =>
-    block.type === "tool_use" ? [{ id: block.id, tool: block.name, arguments: inputOf(block.input) }] : [],
+/** What a tool search's result block holds: the tools that came back, or the API's error code. */
+function outcomeOf({ content }: Anthropic.ToolSearchToolResultBlock): Pick<ToolSearch, "tools" | "error"> {
+  if (content.type === "tool_search_tool_result_error") return { tools: [], error: content.error_code };
+  return { tools: content.tool_references.map((reference) => reference.tool_name) };
+}
+
+/** A tool search with what came back, pending when its result is in none of the turn's blocks. */
+function searchOf(
+  block: Anthropic.ServerToolUseBlock,
+  blocks: readonly Anthropic.ContentBlock[],
+  callsBefore: number,
+): ToolSearch {
+  const { query } = inputOf(block.input);
+  const search = { query: typeof query === "string" ? query : JSON.stringify(query ?? ""), callsBefore };
+  const result = blocks.find((b) => b.type === "tool_search_tool_result" && b.tool_use_id === block.id);
+  if (result?.type !== "tool_search_tool_result") return { ...search, tools: [], pending: block.id };
+  return { ...search, ...outcomeOf(result) };
+}
+
+/** The model turn in the API's responses (more than one when it paused): calls, tool searches, tokens. */
+export function turnOf(messages: readonly Anthropic.Message[]): ModelTurn {
+  const blocks = messages.flatMap((message) => message.content);
+  const calls: ModelCall[] = [];
+  const searches: ToolSearch[] = [];
+  for (const block of blocks) {
+    if (block.type === "tool_use") calls.push({ id: block.id, tool: block.name, arguments: inputOf(block.input) });
+    if (block.type === "server_tool_use") searches.push(searchOf(block, blocks, calls.length));
+  }
+  const asked = new Set(blocks.flatMap((block) => (block.type === "server_tool_use" ? [block.id] : [])));
+  // a search made beside a client call gets its result in the next response
+  const lateResults = blocks.flatMap((block) =>
+    block.type === "tool_search_tool_result" && !asked.has(block.tool_use_id)
+      ? [{ id: block.tool_use_id, ...outcomeOf(block) }]
+      : [],
   );
+  return {
+    calls,
+    searches,
+    lateResults,
+    usage: messages.map((message) => usageOf(message.usage)).reduce(addUsage, ZERO_USAGE),
+  };
 }
 
 /** Claude as the model under test; the key comes from the environment, as the SDK reads it. */

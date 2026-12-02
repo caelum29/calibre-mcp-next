@@ -1,7 +1,7 @@
 // The tool-selection eval's runner (#25): plays each case against a model in two modes (all tools
-// loaded; deferred behind tool search, as Claude Code sees them), feeds read results back, never runs
-// a write, and scores and prices each mode. A path filter skips the run when a change touches no
-// tool surface. The model and the tools are ports: a stub in tests, the Claude API and the server live.
+// loaded; deferred behind tool search), feeds read results back, never runs a write, and scores and
+// prices each mode. A path filter skips the run when a change touches no tool surface. The model and
+// the tools are ports: a stub in tests, the Claude API and the server live.
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import { costOf } from "./cost.mjs";
 import { touchesToolSurface } from "./path-filter.mjs";
@@ -25,9 +25,29 @@ export interface ModelCall {
   arguments: JsonObject;
 }
 
-/** One model turn: the calls it made (none ends the case) and its tokens. */
+/** One tool search the API ran for the model (deferred mode): not a call, so never scored. */
+export interface ToolSearch {
+  query: string;
+  /** The tool names that came back. */
+  tools: string[];
+  /** Why the search gave no result. */
+  error?: string;
+  /** How many client calls came before it: in its turn here, in the whole case in a `PlayedCase`. */
+  callsBefore: number;
+  /** Set while its result has not come: the id a later turn's `lateResults` names. */
+  pending?: string;
+}
+
+/** The result of an earlier turn's search: the API sends it late when a client call ran beside the search. */
+export interface LateSearchResult extends Pick<ToolSearch, "tools" | "error"> {
+  id: string;
+}
+
+/** One model turn: the calls it made (none ends the case), the tool searches behind them, its tokens. */
 export interface ModelTurn {
   calls: ModelCall[];
+  searches?: ToolSearch[];
+  lateResults?: LateSearchResult[];
   usage: Usage;
 }
 
@@ -72,10 +92,15 @@ export interface ToolEvalRequest {
   onProgress?: ((done: number, total: number) => void) | undefined;
 }
 
+/** A case's score with the tool searches behind its calls; `callsBefore` counts the whole case. */
+export interface PlayedCase extends CaseScore {
+  searches: ToolSearch[];
+}
+
 /** One mode's scores, pass rates, tokens and cost (undefined when the model has no price). */
 export interface ModeRun {
   mode: Mode;
-  scores: CaseScore[];
+  scores: PlayedCase[];
   summary: Summary;
   usage: Usage;
   costUsd: number | undefined;
@@ -123,6 +148,17 @@ async function answer(
   return { id: call.id, ...(await tools.call({ tool: call.tool, arguments: call.arguments })) };
 }
 
+/** The searches so far with a turn's late results put on the ones that waited for them. */
+function settle(searches: readonly ToolSearch[], late: readonly LateSearchResult[] = []): ToolSearch[] {
+  return searches.map((search) => {
+    const result = late.find(({ id }) => id === search.pending);
+    if (result === undefined) return search;
+    const { query, callsBefore } = search;
+    const { id: _, ...outcome } = result;
+    return { query, callsBefore, ...outcome };
+  });
+}
+
 /** One case in one mode: the model's turns until it calls nothing, or until it is past its budget. */
 async function playCase(
   ports: ToolEvalPorts,
@@ -134,28 +170,32 @@ async function playCase(
   const cap = (evalCase.expect.budget ?? evalCase.expect.chain.length + 1) + 1;
   const reads = readTools(catalog);
   const calls: RecordedCall[] = [];
+  let searches: ToolSearch[] = [];
   let usage = ZERO_USAGE;
   let results: (ToolOutcome & { id: string })[] = [];
   for (;;) {
     const turn = await session.next(results);
     usage = addUsage(usage, turn.usage);
+    // before the break: the model can search and then answer without a call
+    const made = (turn.searches ?? []).map((s) => ({ ...s, callsBefore: s.callsBefore + calls.length }));
+    searches = [...settle(searches, turn.lateResults), ...made];
     if (turn.calls.length === 0) break;
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
     if (calls.length >= cap) break;
     results = [];
     for (const call of turn.calls) results.push(await answer(ports.tools, call, reads));
   }
-  return { calls, usage };
+  return { calls, searches, usage };
 }
 
 /** Every case in one mode, scored and priced. */
 async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mode): Promise<ModeRun> {
-  const scores: CaseScore[] = [];
+  const scores: PlayedCase[] = [];
   let usage = ZERO_USAGE;
   for (const evalCase of request.cases) {
     const played = await playCase(ports, { evalCase, mode, catalog: request.catalog });
     usage = addUsage(usage, played.usage);
-    scores.push(scoreCase(evalCase, played.calls, request.catalog));
+    scores.push({ ...scoreCase(evalCase, played.calls, request.catalog), searches: played.searches });
     request.onProgress?.(scores.length, request.cases.length);
   }
   return { mode, scores, summary: summarize(scores), usage, costUsd: costOf(ports.model.id, usage) };

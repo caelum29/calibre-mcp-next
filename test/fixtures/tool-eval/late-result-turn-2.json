@@ -1,0 +1,74 @@
+{
+  "model": "claude-haiku-5-5",
+  "id": "msg_011ChdBicZuecwKXJ9PJ3eiZ",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "tool_search_tool_result",
+      "tool_use_id": "srvtoolu_01UDmVDaUjHpCDYgJZpuTis7",
+      "content": {
+        "type": "tool_search_tool_search_result",
+        "tool_references": [
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_update_books"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_add_books"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_status"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_update_book"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_rename_category_item"
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01MnTnUcJNwzLbA4eAyyvBYf",
+      "name": "calibre_find_books",
+      "input": {
+        "query": "format:PDF",
+        "limit": 50
+      },
+      "caller": {
+        "type": "direct"
+      }
+    }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 7623,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 183,
+    "output_tokens_details": {
+      "thinking_tokens": 105
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    }
+  },
+  "diagnostics": null
+}

@@ -1,7 +1,7 @@
 // The tool-selection eval's report (#25): per mode, the pass rates per split, layer and tag value,
 // each failure, and what the run cost in tokens and dollars. Markdown, for a PR comment or a file.
 import type { Rate } from "./score.mjs";
-import type { Mode, ModeRun, ToolEvalRun, Usage } from "./run.mjs";
+import type { Mode, ModeRun, PlayedCase, ToolEvalRun, ToolSearch, Usage } from "./run.mjs";
 
 const MODE_NAMES: Record<Mode, string> = {
   all: "all tools loaded",
@@ -11,14 +11,44 @@ const MODE_NAMES: Record<Mode, string> = {
 const rate = (r: Rate | undefined): string => (r === undefined ? "0/0" : `${r.passed}/${r.total}`);
 const percent = (r: Rate): string => (r.total === 0 ? "" : ` (${Math.round((r.passed / r.total) * 100)}%)`);
 
-/** One mode's section: pass line, layers, tags and failures. */
+/** One search: its query, and the tools that came back or why none did. */
+function searchText({ query, tools, error, pending }: ToolSearch): string {
+  if (pending !== undefined) return `search ${JSON.stringify(query)} (no result)`;
+  const found = error === undefined ? `found ${tools.length === 0 ? "nothing" : tools.join(", ")}` : `failed: ${error}`;
+  return `search ${JSON.stringify(query)} (${found})`;
+}
+
+/** The case's tool searches and client calls in the order they happened. */
+function stepsText({ calls, searches }: PlayedCase): string {
+  const searchesAt = (index: number) => searches.filter((s) => s.callsBefore === index).map(searchText);
+  const steps = calls.flatMap((call, index) => [...searchesAt(index), call.tool]);
+  return [...steps, ...searchesAt(calls.length)].join(" → ");
+}
+
+/** What a deferred-mode failure line adds: whether the model searched, what for and what came back. */
+function searchNote(mode: Mode, score: PlayedCase): string {
+  if (mode !== "deferred") return "";
+  return score.searches.length === 0 ? "; no tool search" : `; steps: ${stepsText(score)}`;
+}
+
+/** The passed cases that searched; a failed case shows its searches on its failure line. */
+function passedSearches(scores: readonly PlayedCase[]): string[] {
+  const searched = scores.filter((score) => score.pass && score.searches.length > 0);
+  if (searched.length === 0) return [];
+  const lines = searched.map((score) => `- ${score.caseId} (${score.split}): ${stepsText(score)}`);
+  return ["Tool searches in passed cases:", "", ...lines, ""];
+}
+
+/** One mode's section: pass line, layers, tags, failures and tool searches. */
 function modeSection(run: ModeRun): string[] {
   const { summary } = run;
   const pass = `Pass: ${rate(summary.overall)}${percent(summary.overall)}`;
   const tags = Object.entries(summary.byTag).flatMap(([tag, values]) =>
     Object.entries(values).map(([value, r]) => `| ${tag} | ${value} | ${rate(r)} |`),
   );
-  const failures = run.scores.flatMap((score) => score.failures.map((f) => `- ${score.caseId} (${score.split}): ${f}`));
+  const failures = run.scores.flatMap((score) =>
+    score.failures.map((f) => `- ${score.caseId} (${score.split}): ${f}${searchNote(run.mode, score)}`),
+  );
   return [
     `## Mode: ${MODE_NAMES[run.mode]}`,
     "",
@@ -34,6 +64,7 @@ function modeSection(run: ModeRun): string[] {
     "",
     ...(failures.length === 0 ? ["No failures."] : ["Failures:", "", ...failures]),
     "",
+    ...passedSearches(run.scores),
   ];
 }
 
