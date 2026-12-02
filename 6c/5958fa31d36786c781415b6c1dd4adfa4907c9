@@ -1,0 +1,22 @@
+test/domain/write/confirmation.test.ts
+  s_e27f9604d23b4c::t_77275c076b3ad9 1-3,12-13,16,21-22,26-27,36-37,42-50,52,56-58,64-65,68-69,73,77,81,84-86,90,101-103,105,109,111-113,119,121,123,125,134-138,140,142-143,145,149-152,155,161,166
+  s_e27f9604d23b4c::t_868938ce28d238 6,19,91-94,96,98,104,106,110
+src/domain/write/confirmation.ts
+  s_e27f9604d23b4c::t_77275c076b3ad9 256-297
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c5958fa31d36786c781415b6c1dd4adfa4907c9",
+  "prompts": {},
+  "sessions": {
+    "s_e27f9604d23b4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3add69ed-6e56-45c4-a772-a5660b13fdfb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
