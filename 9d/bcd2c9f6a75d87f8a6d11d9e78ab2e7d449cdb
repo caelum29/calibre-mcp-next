@@ -1,0 +1,25 @@
+test/scripts/tool-eval/anthropic-turn.test.ts
+  s_9a06d22ac93f4c::t_e76248aef045e9 1-73
+test/fixtures/tool-eval/deferred-search.json
+  s_9a06d22ac93f4c::t_e76248aef045e9 1-81
+scripts/lib/tool-eval/anthropic-model.mts
+  s_9a06d22ac93f4c::t_e76248aef045e9 99-103
+scripts/lib/tool-eval/run.mts
+  s_9a06d22ac93f4c::t_e76248aef045e9 28-39,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9dbcd2c9f6a75d87f8a6d11d9e78ab2e7d449cdb",
+  "prompts": {},
+  "sessions": {
+    "s_9a06d22ac93f4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4994a6ac-4b31-4e22-8b3c-29d8e27ce3a3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}

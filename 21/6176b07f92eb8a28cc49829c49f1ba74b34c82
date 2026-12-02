@@ -1,0 +1,28 @@
+test/fixtures/tool-eval/late-result-turn-2.json
+  s_9a06d22ac93f4c::t_485865d514a58f 1-74
+scripts/lib/tool-eval/run.mts
+  s_9a06d22ac93f4c::t_485865d514a58f 37-43,50
+test/scripts/tool-eval/report-searches.test.ts
+  s_9a06d22ac93f4c::t_485865d514a58f 92-108
+test/scripts/tool-eval/anthropic-turn.test.ts
+  s_9a06d22ac93f4c::t_485865d514a58f 59-89
+  s_9a06d22ac93f4c::t_6b018823f34217 90
+test/fixtures/tool-eval/late-result-turn-1.json
+  s_9a06d22ac93f4c::t_485865d514a58f 1-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "216176b07f92eb8a28cc49829c49f1ba74b34c82",
+  "prompts": {},
+  "sessions": {
+    "s_9a06d22ac93f4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4994a6ac-4b31-4e22-8b3c-29d8e27ce3a3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
