@@ -17,7 +17,7 @@ ones is its own PR:
   bumps `@nestjs/mcp` re-checks it.
 
 **Locally extended pages.** `docs/agents/issue-tracker.md` is the `setup-matt-pocock-skills`
-template plus lines of ours (the "Characterization criterion" rule). Rerunning that skill
+template plus lines of ours (the "Characterization criterion" and "Old code" rules). Rerunning that skill
 overwrites it, so a refresh carries the local lines over; `test/agents-md.test.ts` lists them.
 
 **The repo's copy wins.** The source is `.claude/skills/` in this repo. A personal copy with the
