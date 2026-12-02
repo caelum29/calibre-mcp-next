@@ -130,7 +130,10 @@ describe("instruction files", () => {
 // (/setup-matt-pocock-skills) overwrites the page and drops those lines without a diff anyone reads
 // (#228), so each local line is listed here, and docs/agents/skills.md names the page.
 const LOCAL_LINES: ReadonlyMap<string, readonly string[]> = new Map([
-  ["docs/agents/issue-tracker.md", ["- **Characterization criterion**: an acceptance criterion such as"]],
+  [
+    "docs/agents/issue-tracker.md",
+    ["- **Characterization criterion**: an acceptance criterion such as", "- **Old code**: a porting ticket lists"],
+  ],
 ]);
 
 function localLineProblems(files: ReadonlyMap<string, string>): string[] {
@@ -156,12 +159,16 @@ describe("localLineProblems", () => {
     ]);
     expect(localLineProblems(files)).toEqual([
       'docs/agents/issue-tracker.md lost its local line "- **Characterization criterion**: an acceptance criterion such as…": the file is a locally extended copy of a skill\'s template, so a skill refresh must carry the local lines over. Restore the line from git history',
+      'docs/agents/issue-tracker.md lost its local line "- **Old code**: a porting ticket lists…": the file is a locally extended copy of a skill\'s template, so a skill refresh must carry the local lines over. Restore the line from git history',
     ]);
   });
 
   it("asks docs/agents/skills.md to name each locally extended page", () => {
     const files = new Map([
-      ["docs/agents/issue-tracker.md", "- **Characterization criterion**: an acceptance criterion such as x"],
+      [
+        "docs/agents/issue-tracker.md",
+        "- **Characterization criterion**: an acceptance criterion such as x\n- **Old code**: a porting ticket lists y",
+      ],
     ]);
     expect(localLineProblems(files)).toEqual([
       "docs/agents/skills.md does not name docs/agents/issue-tracker.md as locally extended: add a line saying so",
