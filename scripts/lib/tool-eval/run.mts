@@ -32,7 +32,7 @@ export interface ToolSearch {
   tools: string[];
   /** Why the search gave no result. */
   error?: string;
-  /** How many client calls came before it: in its turn as the model gives it, in the case once played. */
+  /** How many client calls came before it: in its turn here, in the whole case in a `PlayedCase`. */
   callsBefore: number;
   /** Set while its result has not come: the id a later turn's `lateResults` names. */
   pending?: string;
