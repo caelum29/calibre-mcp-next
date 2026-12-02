@@ -98,10 +98,12 @@ stable; until then the Untrusted fence protects Book text ([ADR-0001](0001-port-
 
 ## Checks that replace the cap
 
-1. **Catalog lint in CI on every PR.** It checks description and `outputSchema` limits, a description
-   on every parameter, snake_case wire names and the canonical parameter names, all annotations
-   present, "use X instead" naming a real tool, and the total catalog size. Built with the first real
-   tool of the Read slice.
+1. **Catalog lint in CI on every PR.** Built with the first real tool of the Read slice. It checks
+   description and `outputSchema` limits, a description on every parameter, snake_case wire names and
+   the canonical parameter names, all annotations present, "use X instead" naming a real tool, and the
+   total catalog size: up to 65,000 characters of model-facing tools, which is about 25 tools at the
+   ~2,500 characters each measured on 2026-12-02. Decided with Artem on 2026-12-02 (retro 17, #329);
+   a later raise needs the same kind of decision by Artem.
 2. **An LLM tool-selection eval** of realistic requests in Ukrainian, English and Russian, each with the
    expected tool or chain (G14). It runs when a PR changes tool names, descriptions or schemas, and on
    demand, in two modes: all tools loaded, and deferred behind tool search, since that is how Claude
