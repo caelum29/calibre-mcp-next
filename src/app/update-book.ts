@@ -1,8 +1,11 @@
 // Use-case: set the Fields of one Book (calibre_update_book). Reads the Book first (its Library is
-// resolved for a write, ADR-0026), sends one set-fields write (ADR-0025), and after a write with no
-// answer checks one read of the Book before it reports an Unconfirmed write (ADR-0027). Domain + ports only.
+// resolved for a write, ADR-0026), puts each Category value in the Library's spelling (ADR-0039), sends
+// one set-fields write (ADR-0025), and after a write with no answer checks one read of the Book before
+// it reports an Unconfirmed write (ADR-0027). Domain + ports only.
+import type { Book } from "../domain/book/book.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import type { LibrarySpelling } from "../domain/library/category-item.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -17,6 +20,12 @@ import {
 } from "../domain/write/book-update.js";
 import { normaliseFieldEdits, type FieldRefusal } from "../domain/write/field-edit-rules.js";
 import type { FieldChanges, StoredFields } from "../domain/write/field-values.js";
+import {
+  differingSpellings,
+  editsInLibrarySpelling,
+  editValuesToSpell,
+  selectionSpelling,
+} from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
@@ -61,7 +70,7 @@ export async function updateBook(
   return inLibrary(library.value, await updateIn(ports, library.value, { ...request, fields: fields.value }));
 }
 
-/** The update in the Library already chosen: read, write once, and the diff. */
+/** The update in the Library already chosen: read, spell, write once, and the diff. */
 async function updateIn(
   ports: UpdateBookPorts,
   libraryId: string,
@@ -70,18 +79,52 @@ async function updateIn(
   const before = await ports.server.book(libraryId, id);
   if (!before.ok) return before;
   if (!before.value) return err({ code: "book_not_found", id: String(id), libraryId });
-  const changes = changesFor(before.value, fields);
+  const spellings = await librarySpellings(ports, { libraryId, book: before.value, fields });
+  if (!spellings.ok) return spellings;
+  const changes = changesFor(before.value, editsInLibrarySpelling(fields, spellings.value));
   if (!changes.ok) return changes;
   const after = await fieldsAfterWrite(ports, { libraryId, bookId: id, changes: changes.value });
   if (!after.ok) return after;
   const title = after.value.fields["title"];
+  const differing = differingSpellings(spellings.value);
   return ok({
     libraryId,
     bookId: id,
     title: typeof title === "string" ? title : before.value.title,
     changed: fieldDiff(storedFieldsOf(before.value), after.value.fields, changes.value),
     confirmedByReRead: after.value.confirmedByReRead,
+    ...(differing.length > 0 && { librarySpellings: differing }),
   });
+}
+
+/** One Book as read, and the Fields a call sets on it. */
+interface BookEdits {
+  libraryId: string;
+  book: Book;
+  fields: FieldEdits;
+}
+
+/**
+ * Each Category value in the spelling the Library already uses: the Book's own first, else from one
+ * CategoryItems lookup; a value the Library lacks keeps the caller's spelling. Calibre keeps one item
+ * per name in any case, so another spelling would rename it on every Book (ADR-0039).
+ */
+async function librarySpellings(
+  { items }: Pick<UpdateBookPorts, "items">,
+  { libraryId, book, fields }: BookEdits,
+): Promise<Result<LibrarySpelling[], ContentServerError | InvalidInput>> {
+  // A custom column the Book lacks is refused before any value costs a search.
+  const values = editValuesToSpell(book.customFields, fields);
+  if (!values.ok) return values;
+  const spellings: LibrarySpelling[] = [];
+  // One value at a time: a call names a few values, and the first failed lookup ends the call.
+  for (const value of values.value) {
+    const own = selectionSpelling([book], value);
+    const found = own === undefined ? await items.lookup(libraryId, value) : undefined;
+    if (found?.ok === false) return found;
+    spellings.push({ field: value.field, asked: value.name, written: own ?? found?.value.spelling ?? value.name });
+  }
+  return ok(spellings);
 }
 
 /** One set-fields write: which Book, and the changes it sends. */

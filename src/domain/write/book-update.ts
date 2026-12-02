@@ -16,6 +16,7 @@ import {
   type StoredFields,
 } from "./field-values.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
+import { spellingLine } from "./spelling-text.js";
 
 /** A custom column value as a call sets it; null clears it. */
 export type CustomValue = string | number | boolean | string[] | null;
@@ -201,14 +202,21 @@ export function shown(value: JsonValue): string {
   return json.length > MAX_SHOWN_VALUE ? `${json.slice(0, MAX_SHOWN_VALUE - 1)}…` : json;
 }
 
-/** The update as text: what changed, each changed Field before → after, and how it was confirmed. */
+/**
+ * The update as text: what changed, each value written in the Library's spelling instead of the case
+ * asked for (ADR-0039), each changed Field before → after, and how it was confirmed.
+ */
 export function formatBookUpdate(update: BookUpdate): string {
   const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
   const changed =
     update.changed.length === 0
       ? " No Field changed: each already held the value asked for."
       : ` Changed: ${update.changed.map((diff) => diff.field).join(", ")}.`;
-  const lines = [head + changed, ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`)];
+  const lines = [
+    head + changed,
+    ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
+    ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`),
+  ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
     lines.push(
