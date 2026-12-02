@@ -55,7 +55,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@anthropic-ai/sdk": "1.10.0",
+    "@anthropic-ai/sdk": "1.14.0",
     "@cantoo/pdf-lib": "2.11.1",
     "@cloudflare/oxlint-config": "0.2.0",
     "@modelcontextprotocol/client": "2.4.0",
@@ -63,17 +63,17 @@
     "@pdf-lib/fontkit": "1.1.1",
     "@stryker-mutator/core": "10.1.1",
     "@stryker-mutator/vitest-runner": "10.1.1",
-    "@types/node": "24.19.2",
-    "@vitest/coverage-v8": "5.1.0",
+    "@types/node": "24.19.4",
+    "@vitest/coverage-v8": "5.1.2",
     "fast-check": "4.11.0",
     "iso-639-3": "3.0.1",
-    "knip": "6.44.2",
-    "oxfmt": "0.75.0",
-    "oxlint": "1.94.0",
+    "knip": "6.49.0",
+    "oxfmt": "0.80.0",
+    "oxlint": "1.95.0",
     "tsrs": "7.1.0-beta.tsrs4",
     "tsx": "4.23.15",
     "typescript": "7.0.2",
-    "vitest": "5.1.0"
+    "vitest": "5.1.2"
   },
   "engines": {
     "node": ">=24"
