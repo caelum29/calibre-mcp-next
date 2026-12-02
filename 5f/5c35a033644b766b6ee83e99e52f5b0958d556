@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  s_ef783f6d1650a0::t_a4940e4f52ab87 40-42,48,51-55,57
+AGENTS.md
+  s_ef783f6d1650a0::t_a4940e4f52ab87 6
+.github/dependabot.yml
+  s_ef783f6d1650a0::t_a4940e4f52ab87 28
+package.json
+  s_ef783f6d1650a0::t_a4940e4f52ab87 79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "5f5c35a033644b766b6ee83e99e52f5b0958d556",
+  "prompts": {},
+  "sessions": {
+    "s_ef783f6d1650a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d912787c-64be-48f2-b687-413812aa9921",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
