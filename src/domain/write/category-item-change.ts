@@ -20,6 +20,15 @@ export interface ItemChangeCall {
   query?: string | undefined;
 }
 
+/** One change as Calibre's `items` command takes it, every name as it is to be written. */
+export interface CategoryItemChange {
+  action: ItemAction;
+  field: CategoryField;
+  item: string;
+  newName?: string;
+  query?: string;
+}
+
 /** A call that passed the checks no Library is needed for; its Field may still be one it cannot name. */
 export type ItemChangePlan = ItemChangeCall;
 

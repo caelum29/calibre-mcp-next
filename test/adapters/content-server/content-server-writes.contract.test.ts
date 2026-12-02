@@ -34,6 +34,7 @@ const ROUTE: Record<WriteMethod, string> = {
   setFields: "/cdb/set-fields/",
   addBook: "/cdb/add-book/",
   deleteBooks: "/cdb/delete-books/",
+  changeCategoryItem: "/cdb/cmd/items/",
 };
 
 const started: ReplayServer[] = [];

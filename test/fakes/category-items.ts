@@ -1,0 +1,88 @@
+// How FakeContentServer finds and changes Category items (#240): the two search shapes this server
+// builds for an item (its exact search, alone or with a query), and a rename or remove as Calibre's
+// `items` command applies it (cmd_items.py and Cache.rename_items, v9.19.0).
+import type { Book } from "../../src/domain/book/book.js";
+import { categoryItemQuery, type CategoryField } from "../../src/domain/library/category-item.js";
+import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
+import { sameItemName } from "../../src/domain/write/field-values.js";
+
+const BUILT_IN = ["tags", "series", "publisher", "authors"] as const;
+
+/** A book's value in a Field as the names it holds. */
+function namesOf(book: Book, field: CategoryField): string[] {
+  if (field === "tags" || field === "authors") return book[field];
+  if (field === "series") return book.series ? [book.series.name] : [];
+  if (field === "publisher") return book.publisher === undefined ? [] : [book.publisher];
+  const value = book.customFields.find(({ key }) => key === field)?.value;
+  return typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
+}
+
+const fieldsOf = (book: Book): CategoryField[] => [
+  ...BUILT_IN,
+  ...book.customFields.flatMap(({ key }) => (key.startsWith("#") ? [`#${key.slice(1)}` as const] : [])),
+];
+
+/** The ids of the Books whose own item an exact item search names, in any case. */
+function carriers(books: readonly Book[], query: string): number[] {
+  const asked = query.toLowerCase();
+  const carries = (book: Book): boolean =>
+    fieldsOf(book).some((field) =>
+      namesOf(book, field).some((name) => categoryItemQuery(field, name).toLowerCase() === asked),
+    );
+  return books.flatMap((book) => (carries(book) ? [book.id] : []));
+}
+
+/** An item search joined to a query, as carriersQuery writes it. */
+const LIMITED = /^(.+?) and \((.*)\)$/;
+
+/** The ids an item search of this server finds; `search` answers the query it is joined to. */
+export function itemSearch(books: readonly Book[], query: string, search: (query: string) => number[]): number[] {
+  const [, item, limit] = LIMITED.exec(query) ?? [];
+  if (item === undefined || limit === undefined) return carriers(books, query);
+  const found = new Set(search(limit));
+  return carriers(books, item).filter((id) => found.has(id));
+}
+
+/** `book` with `names` as its value in `field`. */
+function withNames(book: Book, field: CategoryField, names: string[]): Book {
+  const next = structuredClone(book);
+  const [name] = names;
+  if (field === "tags" || field === "authors") next[field] = names;
+  else if (field === "series") {
+    if (name === undefined) delete next.series;
+    else next.series = { name, index: book.series?.index ?? 1 };
+  } else if (field === "publisher") {
+    if (name === undefined) delete next.publisher;
+    else next.publisher = name;
+  } else {
+    const column = next.customFields.find(({ key }) => key === field);
+    if (column) column.value = Array.isArray(column.value) ? names : (name ?? null);
+  }
+  return next;
+}
+
+/**
+ * The Books after `change`, and how many it changed: the carriers among `limit` (all when undefined). A
+ * change of case reaches every carrier. Undefined when no Book carries the item.
+ */
+export function changeItem(
+  books: readonly Book[],
+  change: CategoryItemChange,
+  limit: readonly number[] | undefined,
+): { books: Book[]; changed: number } | undefined {
+  const { field, item, newName } = change;
+  const all = carriers(books, categoryItemQuery(field, item));
+  if (all.length === 0) return undefined;
+  const limited = limit === undefined ? all : all.filter((id) => limit.includes(id));
+  const reached = new Set(newName !== undefined && sameItemName(item, newName) ? all : limited);
+  const renamed = (names: string[]): string[] => {
+    const next = names.flatMap((name) =>
+      sameItemName(name, item) ? (newName === undefined ? [] : [newName]) : [name],
+    );
+    return next.filter((name, at) => next.findIndex((other) => sameItemName(other, name)) === at);
+  };
+  return {
+    books: books.map((book) => (reached.has(book.id) ? withNames(book, field, renamed(namesOf(book, field))) : book)),
+    changed: limited.length,
+  };
+}

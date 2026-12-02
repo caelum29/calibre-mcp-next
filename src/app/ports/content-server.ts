@@ -7,6 +7,7 @@ import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { WriteAccess } from "../../domain/content-server/write-access.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
+import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 import type { UploadAnswer, UploadFile } from "../../domain/write/upload.js";
 
@@ -112,6 +113,12 @@ export interface ContentServerWrites {
    * is `write_unconfirmed`: Calibre can fail moving a file to the trash after the delete (ADR-0025).
    */
   deleteBooks(libraryId: string, ids: readonly number[]): Promise<Result<void, ContentServerError>>;
+  /**
+   * Rename or remove one Category item on every Book that carries it, or only on those its `query`
+   * finds (`/cdb/cmd/items/0`, Calibre 9.18 and newer; an older one is `calibre_too_old`). The answer
+   * is how many Books Calibre changed; its own refusal is a `server_error` with Calibre's message.
+   */
+  changeCategoryItem(libraryId: string, change: CategoryItemChange): Promise<Result<number, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServerWrites}. */

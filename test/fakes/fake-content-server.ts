@@ -14,11 +14,13 @@ import type { LibraryInfo } from "../../src/domain/library/library.js";
 import type { PageRequest, SearchPage } from "../../src/domain/book/search.js";
 import { isTemplateSearch } from "../../src/domain/book/search-expression.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
+import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
 import type { FieldChanges } from "../../src/domain/write/field-values.js";
 import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import type { NamedBook, UploadAnswer, UploadFile } from "../../src/domain/write/upload.js";
 import { aBook, aLibraryInfo } from "./builders.js";
 import { applyChanges, renameTagCases } from "./apply-changes.js";
+import { changeItem, itemSearch } from "./category-items.js";
 
 export interface FakeContentServerOptions {
   info?: Partial<LibraryInfo>;
@@ -30,8 +32,9 @@ export interface FakeContentServerOptions {
   books?: Record<string, Book[]>;
   /**
    * The book ids a search expression matches, per Library ID then expression. The fake cannot
-   * evaluate Calibre's search language: an expression not named here matches nothing, and the
-   * empty expression matches every Book of the Library.
+   * evaluate Calibre's search language: an expression not named here matches nothing, except the
+   * exact search of a Category item, alone or with a query (#240), and the empty expression, which
+   * matches every Book of the Library.
    */
   matches?: Record<string, Record<string, number[]>>;
   /**
@@ -134,6 +137,9 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly uploads: UploadCall[] = [];
   /** Every `deleteBooks` call, in order. */
   readonly deletions: { libraryId: string; bookIds: number[] }[] = [];
+  /** Every `changeCategoryItem` call, in order. */
+  readonly itemChanges: ({ libraryId: string } & CategoryItemChange)[] = [];
+  #nextItemCount: number | undefined;
   readonly #uploadMetadata: Map<string, UploadedMetadata>;
   readonly #writeAccess: WriteAccess;
   /** The Library ID of every Write access probe, in order. */
@@ -216,6 +222,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#nextFailures.set(method, { error, afterApplying: options.afterApplying ?? false });
   }
 
+  /** Make the next `changeCategoryItem` report this count, as when a Book gained the item in between. */
+  answerNextItemChange(changed: number): void {
+    this.#nextItemCount = changed;
+  }
+
   recover(): void {
     this.#failure = undefined;
     this.#ftsFailure = undefined;
@@ -254,10 +265,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     // As the adapter: a template search is refused before anything is searched (#172).
     if (isTemplateSearch(query)) return Promise.resolve(err(templateSearchRefused(this.#url, query)));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
-    const all = (this.#books.get(libraryId) ?? []).map((book) => book.id);
-    // A Map, so an expression such as `valueOf` finds no Object.prototype member.
-    const named = new Map(Object.entries(this.#matches.get(libraryId) ?? {}));
-    const matched = query === "" ? all : (named.get(query) ?? []);
+    const matched = this.#matched(libraryId, query);
     const bookIds = matched.slice(page.offset, page.offset + page.limit);
     return Promise.resolve(ok({ total: matched.length, bookIds }));
   }
@@ -397,6 +405,35 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
       (this.#books.get(libraryId) ?? []).filter((book) => !gone.has(book.id)),
     );
     return Promise.resolve(planned ? err(planned.error) : ok(undefined));
+  }
+
+  changeCategoryItem(libraryId: string, change: CategoryItemChange): Promise<Result<number, ContentServerError>> {
+    this.itemChanges.push({ libraryId, ...change });
+    const planned = this.#nextFailures.get("changeCategoryItem");
+    this.#nextFailures.delete("changeCategoryItem");
+    if (this.#failure) return Promise.resolve(err(this.#failure));
+    if (planned && !planned.afterApplying) return Promise.resolve(err(planned.error));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    const limit = change.query === undefined ? undefined : this.#matched(libraryId, change.query);
+    const applied = changeItem(this.#books.get(libraryId) ?? [], change, limit);
+    if (!applied) {
+      // Calibre's `[false, message]`, in the Content Server's language.
+      const reason = `No item named ${change.item} found in the field ${change.field}`;
+      return Promise.resolve(err({ code: "server_error", retryable: false, url: this.#url, status: 200, reason }));
+    }
+    this.#books.set(libraryId, applied.books);
+    const count = this.#nextItemCount ?? applied.changed;
+    this.#nextItemCount = undefined;
+    return Promise.resolve(planned ? err(planned.error) : ok(count));
+  }
+
+  /** The ids of every Book an expression finds: named in the options, all, or a Category item's. */
+  #matched(libraryId: string, query: string): number[] {
+    const books = this.#books.get(libraryId) ?? [];
+    if (query === "") return books.map((book) => book.id);
+    // A Map, so an expression such as `valueOf` finds no Object.prototype member.
+    const named = new Map(Object.entries(this.#matches.get(libraryId) ?? {}));
+    return named.get(query) ?? itemSearch(books, query, (limit) => this.#matched(libraryId, limit));
   }
 
   /** Store a new Book with the next id, as Calibre's add does; its one Format is the file's. */

@@ -40,6 +40,8 @@ const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result
   setFields: (writes) => writes.setFields("test-library", 3, { tags: ["probe"] }),
   addBook: (writes) => writes.addBook("test-library", PROBE_FILE, false),
   deleteBooks: (writes) => writes.deleteBooks("test-library", [16]),
+  changeCategoryItem: (writes) =>
+    writes.changeCategoryItem("test-library", { action: "remove", field: "tags", item: "Textbook" }),
 };
 
 export function describeContentServerWritesContract(name: string, makeTarget: () => Promise<WritesTarget>): void {

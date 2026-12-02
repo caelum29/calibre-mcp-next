@@ -125,5 +125,8 @@ function writesOver(transport: Transport): ContentServerWrites {
       // Calibre answers 200 {} whether or not the ids were Books (#31 live probe): nothing more to read.
       return outcome.value.status === 200 ? ok(undefined) : unreadable(outcome.value.status);
     },
+    changeCategoryItem(libraryId, change) {
+      throw new Error(`not implemented: ${change.action} in ${libraryId} of ${transport.url}`);
+    },
   };
 }

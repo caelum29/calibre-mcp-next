@@ -49,6 +49,10 @@ export type ErrorCode =
   | "confirmation_invalid"
   /** The Library has no Book with the id or uuid the call gave. Look the id up with a search. */
   | "book_not_found"
+  /** No Book of the Library carries a Category item of that name in that Field. Look it up with a search. */
+  | "category_item_not_found"
+  /** The Calibre behind the Content Server lacks the command the call needs. Only the human can update it. */
+  | "calibre_too_old"
   /** The Book has no Format text can be extracted from (only spreadsheets, archives, images). */
   | "no_extractable_format"
   /** The Format converted to no text: a scanned PDF (Calibre has no OCR) or image-only pages. */
