@@ -1,0 +1,23 @@
+GLOSSARY.md
+  s_dafa6d521bbd28::t_9c595d3f2f88c6 57-58
+src/app/change-category-item.ts
+  s_dafa6d521bbd28::t_5dd886360d518b 24,290,294,298
+src/domain/write/category-item-report.ts
+  s_dafa6d521bbd28::t_707c7ca42d7fa2 128-134
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "eba352e75f5ade0578cd8b08968bb372da068f07",
+  "prompts": {},
+  "sessions": {
+    "s_dafa6d521bbd28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7e109cd-a359-4cd7-8918-c3f6ae4551e2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
