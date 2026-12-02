@@ -89,8 +89,8 @@ export function supportedField(
   return ok(field);
 }
 
-/** Whether the Library's custom columns decide if the call can name its Field. */
-export const namesNoBuiltIn = ({ field }: ItemChangePlan): boolean => !BUILT_IN_FIELDS.some((name) => name === field);
+/** Whether the call names a built-in Field these tools support; any other name is looked for among the custom columns. */
+export const namesBuiltIn = ({ field }: ItemChangePlan): boolean => BUILT_IN_FIELDS.some((name) => name === field);
 
 /** The change as one text, the same for the same call. */
 export function canonicalItemChange({ action, field, item, newName, query }: ItemChangePlan): string {

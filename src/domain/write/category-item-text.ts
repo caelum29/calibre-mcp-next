@@ -32,6 +32,8 @@ export const ITEM_CALLS: Record<ItemAction, RefusedCall> = {
   },
 };
 
+const VERBS: Record<ItemAction, string> = { rename: "Rename", remove: "Remove" };
+
 const PARAMETERS: Record<ItemAction, string> = {
   rename: "field, item, new_name and query",
   remove: "field, item and query",
@@ -92,9 +94,8 @@ function unlistedLine(preview: ItemChangePreview): string[] {
 /** The in-band Preview: what would change, and how to apply it once the user says yes. */
 export function formatItemPreview(preview: ItemChangePreview, wrap: WrapMetadata): string {
   const { change } = preview;
-  const verb = change.action === "rename" ? "Rename" : "Remove";
   return [
-    `This is a preview, nothing changed yet. ${verb} ${changeOf(change)} ${bookCount(preview.bookCount)} of Library ${change.libraryId}.`,
+    `This is a preview, nothing changed yet. ${VERBS[change.action]} ${changeOf(change)} ${bookCount(preview.bookCount)} of Library ${change.libraryId}.`,
     ...effectLines(preview),
     ...preview.books.map((book) => `- Book ${book.id}: ${book.link}`),
     ...unlistedLine(preview),
@@ -107,9 +108,8 @@ export function formatItemPreview(preview: ItemChangePreview, wrap: WrapMetadata
 /** The form message the human answers: the change, what it means, and the first Books by title. */
 export function formatItemQuestion(preview: ItemChangePreview): string {
   const { change } = preview;
-  const verb = change.action === "rename" ? "Rename" : "Remove";
   return [
-    `${verb} ${changeOf(change)} ${bookCount(preview.bookCount)} of Library ${change.libraryId}?`,
+    `${VERBS[change.action]} ${changeOf(change)} ${bookCount(preview.bookCount)} of Library ${change.libraryId}?`,
     ...effectLines(preview),
     ...preview.books.map((book) => `- ${named(book)} (${book.link})`),
     ...unlistedLine(preview),

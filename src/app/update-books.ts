@@ -1,9 +1,9 @@
 // Use-case: one change to many Books (calibre_update_books): a tag change (#243, #244, #245) or
 // Fields set to one value (#246), checked by calibre_update_book's Field rules, each Category value in
 // the Library's spelling (ADR-0039). A call without a Confirmation reads the Selection (by ids, or
-// every page of a query up to its cap) and makes the Preview and its signed Confirmation (ADR-0003); a call with an accepted one reads the Selection again,
-// writes each changed Book with its own set-fields in id order (ADR-0035), and stops at the first
-// failed or Unconfirmed write (ADR-0027). Domain + ports only.
+// every page of a query up to its cap) and makes the Preview and its signed Confirmation (ADR-0003); a
+// call with an accepted one reads the Selection again, writes each changed Book with its own set-fields
+// in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";

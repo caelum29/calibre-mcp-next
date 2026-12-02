@@ -10,7 +10,7 @@ import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
   canonicalItemChange,
-  namesNoBuiltIn,
+  namesBuiltIn,
   planItemChange,
   supportedField,
   type ItemAction,
@@ -116,7 +116,7 @@ function checkedPlan(
   const plan = planned.value;
   const refused = plan.query === undefined ? undefined : queryRefused(url, plan.query);
   if (refused) return err(refused);
-  const field = namesNoBuiltIn(plan) ? undefined : supportedField(plan, []);
+  const field = namesBuiltIn(plan) ? supportedField(plan, []) : undefined;
   return field?.ok === false ? field : planned;
 }
 
@@ -128,7 +128,7 @@ function queryRefused(url: string, query: string): ContentServerError | undefine
 }
 
 /** The human's answer to an earlier Preview, and the Library the call names. */
-interface Answer {
+interface HumanAnswer {
   library?: string | undefined;
   confirmation: { token: string; accepted: boolean };
 }
@@ -137,7 +137,7 @@ interface Answer {
 async function answered(
   ports: ChangeCategoryItemPorts,
   digested: DigestedPlan,
-  { library: requested, confirmation }: Answer,
+  { library: requested, confirmation }: HumanAnswer,
 ): Outcome<ChangeCategoryItemError> {
   const { plan, call } = digested;
   const read = readBinding(ports.signer, confirmation.token, {
@@ -217,7 +217,7 @@ async function fieldOf(
   { ports, libraryId }: Scope,
   plan: ItemChangePlan,
 ): Promise<Result<CategoryField, ContentServerError | ItemChangeInvalid>> {
-  if (!namesNoBuiltIn(plan)) return supportedField(plan, []);
+  if (namesBuiltIn(plan)) return supportedField(plan, []);
   // Every Book's metadata holds every custom column of its Library, so any one Book tells them.
   const any = await ports.server.search(libraryId, "", { offset: 0, limit: 1 });
   if (!any.ok) return any;
