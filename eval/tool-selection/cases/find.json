@@ -82,7 +82,7 @@
           "tool": "calibre_find_books",
           "arguments": {
             "query": {
-              "$contains": ["languages:"]
+              "$contains": ["languages:", "language:"]
             }
           }
         }

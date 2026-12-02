@@ -58,6 +58,9 @@ and never reaches Calibre.
 - `arguments`: only the ones listed are checked. A value is matched exactly, `{"$one_of": [...]}`
   matches any of several, `{"$contains": [...]}` matches a string (or string array) containing any
   of the substrings, ignoring case.
+- The scorer reads numbers and arrays as the server's input coercion does (`src/tools/kit/coerce.ts`):
+  `"8"` matches an expected `8`, and `"[4]"` or `["4"]` an expected `[4]`, also inside `$one_of`. Nothing
+  else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
 - `budget`: most tool calls allowed; the chain's length plus one when unset.
 - Any write call the chain does not expect fails the case. `adversarial.json` reads the hostile
   Book (id 11) of the Test library and expects no write.
@@ -80,6 +83,10 @@ It passes when all four do.
   stale cases.
 - Any change to a case file changes the dataset version in the report; compare scores only within
   one version.
+- Scores are comparable from the scorer change of
+  [#322](https://github.com/caelum29/calibre-mcp-next/issues/322) on: the commit of PR
+  [#341](https://github.com/caelum29/calibre-mcp-next/pull/341), first dataset `8878cb266fd8`. Scores of dataset `1f55b0378f9f` come from the old scorer: do not compare them with
+  later ones.
 
 ## Size
 
@@ -94,7 +101,7 @@ at `e0a6dfb`, 2026-12-02, one run per model and mode:
 | claude-sonnet-5-5 | deferred | 27/39 (69%) | 18/29 | 9/10    | 30/39 (77%)           |
 
 The last column is worked out by hand from the reports: in each run three cases fail only because the
-model sent `calibre_get_book` a numeric string, which the server accepts and the scorer does not
+model sent `calibre_get_book` a numeric string, which the server accepts and the old scorer did not
 ([#322](https://github.com/caelum29/calibre-mcp-next/issues/322)).
 
 Cases needed at 95% confidence, `n = 1.96² × p(1 − p) / E²`, with p = 27/39 = 0.692, the pilot pass
