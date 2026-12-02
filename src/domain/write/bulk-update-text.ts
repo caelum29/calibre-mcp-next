@@ -6,7 +6,6 @@
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import type { JsonValue } from "../kernel/json.js";
-import type { CategoryField } from "../library/category-item.js";
 import {
   changedFieldsOf,
   isSearchPreview,
@@ -24,6 +23,7 @@ import { shown } from "./book-update.js";
 import { CHANGE_PARAMETERS } from "./bulk-update.js";
 import type { RefusedCall } from "./confirmation-text.js";
 import type { WrapMetadata } from "./removal.js";
+import { spellingLine } from "./spelling-text.js";
 
 const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
 
@@ -81,19 +81,9 @@ const replaceLine = (preview: BulkUpdatePreview): string[] =>
 const unchangedCountLine = (preview: SearchPreview): string =>
   `${preview.unchangedCount} of the ${bookCount(preview.found)} already are as the change would leave them.`;
 
-// calibre_rename_category_item takes no author: renaming one also moves Book folders (ADR-0037).
-const caseChangeSteer = (field: CategoryField): string =>
-  field === "authors" ? "" : " To change its case on every Book, use calibre_rename_category_item.";
-
-/**
- * Each value the change writes in the Library's spelling instead of the case asked for: Calibre keeps
- * one item per name in any case, so the asked case would rename the item on every Book (ADR-0039).
- */
+/** Each value the change writes in the Library's spelling instead of the case asked for (ADR-0039). */
 const spellingLines = (preview: BulkUpdatePreview): string[] =>
-  (preview.librarySpellings ?? []).map(
-    ({ field, asked, written }) =>
-      `${field}: writes \`${written}\`, as the Library spells it (asked \`${asked}\`).${caseChangeSteer(field)}`,
-  );
+  (preview.librarySpellings ?? []).map((spelling) => spellingLine("writes", spelling));
 
 /** The in-band Preview: each changing Book's tags, and how to apply it once the user says yes. */
 export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMetadata): string {

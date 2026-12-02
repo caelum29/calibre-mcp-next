@@ -4,9 +4,9 @@
 // (a change of case alone never gets this far: #240 refuses it).
 import { describe, expect, it } from "vitest";
 import type { BookSnapshot, CustomField } from "../../../src/domain/book/book.js";
+import type { LibrarySpelling } from "../../../src/domain/library/category-item.js";
 import { planChange } from "../../../src/domain/write/bulk-selection.js";
 import type { BulkChange } from "../../../src/domain/write/bulk-update.js";
-import type { LibrarySpelling } from "../../../src/domain/write/bulk-update-report.js";
 import {
   differingSpellings,
   inLibrarySpelling,

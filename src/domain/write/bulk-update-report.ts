@@ -3,7 +3,7 @@
 // Unconfirmed write is its own outcome, neither applied nor failed (GLOSSARY), decided with Artem. A
 // search Selection's Preview counts what it does not list, so 500 Books stay readable (ADR-0035).
 import type { ContentServerError } from "../content-server/content-server-error.js";
-import type { CategoryField } from "../library/category-item.js";
+import type { LibrarySpelling } from "../library/category-item.js";
 import type { FieldDiff } from "./book-update.js";
 
 /** One Book of a report, with its page in Calibre's web UI for the human to check (ADR-0003 point 5). */
@@ -31,16 +31,6 @@ export interface ChangedBook extends BulkBook {
 export function changedFieldsOf({ tags, fields = [] }: ChangedBook): FieldDiff[] {
   const tagsChange = tags.before.length !== tags.after.length || tags.before.some((tag, at) => tag !== tags.after[at]);
   return [...(tagsChange ? [{ field: "tags", before: tags.before, after: tags.after }] : []), ...fields];
-}
-
-/** A Category value the change writes in the Library's spelling instead of the case asked for (ADR-0039). */
-export interface LibrarySpelling {
-  /** The Field by its Calibre name (`series`, `#shelf`). */
-  field: CategoryField;
-  /** The value as the call gave it. */
-  asked: string;
-  /** The value as the Library already spells it, which the change writes. */
-  written: string;
 }
 
 /** What every Preview holds: the Books it lists and the Confirmation that applies the change. */

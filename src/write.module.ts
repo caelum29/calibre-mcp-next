@@ -23,6 +23,7 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       server: CONTENT_SERVER,
       writes: CONTENT_SERVER_WRITES,
       libraries: LIBRARY_RESOLVER,
+      items: CATEGORY_ITEMS,
     }),
     provideOverPorts(ADD_BOOKS, createAddBooks, {
       server: CONTENT_SERVER,

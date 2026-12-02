@@ -84,10 +84,11 @@ export class UpdateBookTool {
       "Change the metadata of one book in my Calibre library: title, authors, tags, series, rating, publisher, " +
       "publication date, languages, identifiers such as ISBN, or custom columns, several in one call. Use it when " +
       "the user asks to fix or fill in a Book's Fields. A Field you pass replaces its whole value (send every tag " +
-      "to keep); identifiers merge by scheme instead. Fields you leave out stay as they are. The result lists each " +
-      "Field that changed, before and after. Find the Book's book_id with calibre_find_books first. Not for reading a " +
-      "Book's Fields: use calibre_get_book instead. A write Calibre refuses, or whose answer was lost and not " +
-      "confirmed by a read, comes back as an error that says what to check.",
+      "to keep); identifiers merge by scheme instead. A value the Library holds keeps its Library spelling. Fields " +
+      "you leave out stay as they are. The result lists each Field that changed, before and after. Find the Book's " +
+      "book_id with calibre_find_books first. Not for reading a Book's Fields: use calibre_get_book instead. A write " +
+      "Calibre refuses, or whose answer was lost and not confirmed by a read, comes back as an error that says what " +
+      "to check.",
     inputSchema: updateBookInput,
     outputSchema: updateBookOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },

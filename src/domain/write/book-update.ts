@@ -6,6 +6,7 @@ import type { Book, CustomField, SettableFields } from "../book/book.js";
 import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
+import type { LibrarySpelling } from "../library/category-item.js";
 import {
   matchesIntended,
   sameFieldValue,
@@ -15,6 +16,7 @@ import {
   type StoredFields,
 } from "./field-values.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
+import { spellingLine } from "./spelling-text.js";
 
 /** A custom column value as a call sets it; null clears it. */
 export type CustomValue = string | number | boolean | string[] | null;
@@ -69,6 +71,8 @@ export type BookUpdate = {
   changed: FieldDiff[];
   /** The write's answer was lost, and one read of the Book showed every Field it set (ADR-0027). */
   confirmedByReRead: boolean;
+  /** The values written in the Library's spelling, not the case asked for; absent when there are none. Text only (ADR-0039). */
+  librarySpellings?: LibrarySpelling[];
 };
 
 /** The built-in Fields a call may set, by Calibre's names (also their wire names), in the order a diff lists them. */
@@ -198,14 +202,21 @@ export function shown(value: JsonValue): string {
   return json.length > MAX_SHOWN_VALUE ? `${json.slice(0, MAX_SHOWN_VALUE - 1)}…` : json;
 }
 
-/** The update as text: what changed, each changed Field before → after, and how it was confirmed. */
+/**
+ * The update as text: what changed, each value written in the Library's spelling instead of the case
+ * asked for (ADR-0039), each changed Field before → after, and how it was confirmed.
+ */
 export function formatBookUpdate(update: BookUpdate): string {
   const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
   const changed =
     update.changed.length === 0
       ? " No Field changed: each already held the value asked for."
       : ` Changed: ${update.changed.map((diff) => diff.field).join(", ")}.`;
-  const lines = [head + changed, ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`)];
+  const lines = [
+    head + changed,
+    ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
+    ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`),
+  ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
     lines.push(
