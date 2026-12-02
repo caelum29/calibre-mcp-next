@@ -4,8 +4,9 @@ import { blankHeredocs, blankQuoted, expandWord, variablesAfter, wordsAt } from 
 
 const GH_PR_MERGE = /\bgh\s+pr\s+merge(?=$|[\s;&|)])/g;
 const GH_API = /\bgh\s+api(?=\s)/g;
-// > < >> &> n> and >& with their target: `2>&1` must not read as a PR number
-const REDIRECT = /(?:(?<=\s)\d+|&)?[<>]+\|?&?[^\S\n]*[^\s;&|()<>]*/g;
+// a redirection with its target, or a comment: `2>&1` must not read as a PR number
+const NOT_AN_ARGUMENT = /(?:(?<=\s)\d+|&)?[<>]+\|?&?[^\S\n]*[^\s;&|()<>]*|(?<=^|\s)#[^\n]*/g;
+const CHANGES_DIRECTORY = /(?<=^|[;&|(\n])\s*cd(?=[^\S\n])/g;
 // every other `gh pr merge` flag is a switch
 const VALUE_FLAGS = new Set(
   "-A --author-email -b --body -F --body-file --match-head-commit -R --repo -t --subject".split(" "),
@@ -16,24 +17,23 @@ const MERGE_PATH = /(?:^|\/)repos\/(.+)\/pulls\/([^/]+)\/merge$/;
 // `gh api` fills `{owner}/{repo}` and `:owner/:repo` with the current repo
 const CURRENT_REPO = /[{:]/;
 
-/** The command with line continuations, heredoc bodies and redirections turned into spaces, positions kept. */
+/** The command with line continuations, heredoc bodies, redirections and comments turned into spaces, positions kept. */
 function readable(command) {
   const text = blankHeredocs(command.replaceAll("\\\n", "  "));
   let result = text;
-  for (const { 0: redirect, index } of blankQuoted(text).matchAll(REDIRECT)) {
-    result = result.slice(0, index) + " ".repeat(redirect.length) + result.slice(index + redirect.length);
+  for (const { 0: ignored, index } of blankQuoted(text).matchAll(NOT_AN_ARGUMENT)) {
+    result = result.slice(0, index) + " ".repeat(ignored.length) + result.slice(index + ignored.length);
   }
   return result;
 }
 
-/** Each command `pattern` starts in `text`: its words up to a comment, and how to expand one of them. */
+/** Each command `pattern` starts in `text`: its index, its words, and how to expand one of them. */
 function commandsOf(text, pattern, env) {
   return [...blankQuoted(text).matchAll(pattern)].map((match) => {
-    const words = wordsAt(text, match.index + match[0].length);
-    const comment = words.findIndex((word) => word.startsWith("#"));
     const lookup = variablesAfter(text.slice(0, match.index), env);
     return {
-      words: words.slice(0, comment === -1 ? undefined : comment),
+      index: match.index,
+      words: wordsAt(text, match.index + match[0].length),
       expand: (word) => expandWord(word, lookup),
     };
   });
@@ -78,15 +78,23 @@ function apiCallTarget({ words, expand }) {
   });
 }
 
+/** The directories `cd` enters before `index`, in order; one the hook cannot expand is left out. */
+function directoriesBefore(text, index, env) {
+  return commandsOf(text.slice(0, index), CHANGES_DIRECTORY, env)
+    .map(({ words, expand }) => expand(words[0] ?? "").value)
+    .filter((dir) => dir !== undefined);
+}
+
 /**
- * The PRs `command` merges: `{ selector, repo }` as `gh pr view` takes them (an undefined selector is the
- * current branch's PR, an undefined repo the current one), or `{ unknown }` naming what the hook cannot
- * expand.
+ * The PRs `command` merges: `{ selector, repo, dirs }` as `gh pr view` takes them (an undefined selector is
+ * the current branch's PR, an undefined repo the current one) after a `cd` through `dirs`, or `{ unknown }`
+ * naming what the hook cannot expand.
  */
 export function mergedPrs(command, env) {
   const text = readable(command);
-  return [
-    ...commandsOf(text, GH_PR_MERGE, env).flatMap(mergeCommandTarget),
-    ...commandsOf(text, GH_API, env).flatMap(apiCallTarget),
-  ];
+  const targets = (pattern, read) =>
+    commandsOf(text, pattern, env).flatMap((found) =>
+      read(found).map((target) => ({ ...target, dirs: directoriesBefore(text, found.index, env) })),
+    );
+  return [...targets(GH_PR_MERGE, mergeCommandTarget), ...targets(GH_API, apiCallTarget)];
 }

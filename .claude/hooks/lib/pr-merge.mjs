@@ -2,14 +2,16 @@
 // files the branch changed after its code review through git. A failed `gh` lookup lets the merge
 // through with a note; a commit git cannot find blocks it, since the review cannot be checked.
 import { spawnSync } from "node:child_process";
+import { resolve } from "node:path";
 import { mergeProblems, reviewedCommit } from "../../../scripts/lib/pr-merge-check.mjs";
 import { gh, repoArgs } from "./gh-json.mjs";
 import { mergedPrs } from "./merge-target.mjs";
 
-const FETCH_TIMEOUT_MS = 20_000;
+// long enough for a fetch
+const GIT_TIMEOUT_MS = 20_000;
 
 function git(cwd, ...args) {
-  return spawnSync("git", args, { cwd, encoding: "utf8", timeout: FETCH_TIMEOUT_MS });
+  return spawnSync("git", args, { cwd, encoding: "utf8", timeout: GIT_TIMEOUT_MS });
 }
 
 /** Whether `sha` names a commit here, after a fetch of it when it did not. */
@@ -70,6 +72,6 @@ function verdictOn({ selector, repo, unknown }, cwd) {
  * `{ note }` when a failed lookup left one unchecked, else `{}`.
  */
 export function mergeVerdict(command, { cwd, env }) {
-  const verdicts = mergedPrs(command, env).map((target) => verdictOn(target, cwd));
+  const verdicts = mergedPrs(command, env).map((target) => verdictOn(target, resolve(cwd, ...target.dirs)));
   return verdicts.find(({ refusal }) => refusal !== undefined) ?? verdicts.find(({ note }) => note !== undefined) ?? {};
 }

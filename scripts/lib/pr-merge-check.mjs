@@ -4,8 +4,10 @@
 import { DEVIATIONS, listItems, NONE, proseOf, sectionLines } from "./pr-body-check.mjs";
 
 const TEST_PLAN = /^##[ \t]+test plan[ \t]*$/im;
-// a line of its own, maybe a bullet, with a bold label or the sha in backticks
-const CODE_REVIEW = /^[ \t]*(?:[-*+][ \t]+)?(?:\*\*)?code review:(?:\*\*)?[ \t]*`?([\da-f]{7,40})\b/im;
+// a line of its own, maybe a bullet or ticked checkbox, with a bold label or backticks; of a range
+// `a..b` the end counts, since the review covered everything up to it
+const CODE_REVIEW =
+  /^[ \t]*(?:[-*+][ \t]+)?(?:\[x\][ \t]+)?(?:\*\*|`)?code review:(?:\*\*)?[ \t]*`?(?:[\da-f]{7,40}\.{2,3})?([\da-f]{7,40})\b/im;
 // a date and a word after it: a bare "Decided by Artem" records no decision
 const DECISION = /\bDecided by Artem \d{4}-\d{2}-\d{2}:[ \t*]*[^\s*]/;
 
