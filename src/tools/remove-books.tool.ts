@@ -7,12 +7,11 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { REMOVE_BOOKS, type RemoveBooks, type RemoveBooksError } from "../app/remove-books.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
-import { confirmationPath } from "../domain/diagnosis/client-capabilities.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Result } from "../domain/kernel/result.js";
+import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
 import {
-  describeConfirmationRefused,
   describeNoBookFound,
   describeRemovalUnconfirmed,
   formatRemoval,
@@ -20,14 +19,15 @@ import {
   formatRemovalPreview,
   formatRemovalQuestion,
   isRemovalUnconfirmed,
+  REMOVAL_CALL,
   removalBookIds,
   type RemovalBook,
   type RemovalReport,
 } from "../domain/write/removal.js";
 import { CoercedInt, jsonArray } from "./kit/coerce.js";
-import { clientCapabilitiesOf, confirmationAnswer, elicitConfirmation } from "./kit/elicitation.js";
+import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
-import { failedLibraryId, inputRequiredWith, toolError } from "./kit/result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
 
 /** A Preview a human reads in one go. */
@@ -150,24 +150,12 @@ export class RemoveBooksTool {
   /** The Preview as a form for the human or as an in-band result, or the removal their yes applies. */
   async removeBooks(input: RemoveBooksInput, ctx: McpContext): Promise<ToolResult | InputRequiredResult> {
     const request = { ids: input.book_ids, library: input.library_id };
-    if (confirmationPath(clientCapabilitiesOf(ctx)) === "in_band") {
-      const token = input.confirmation;
-      return this.#result(
-        await this.run({ ...request, confirmation: token === undefined ? undefined : { token, accepted: true } }),
-        input,
-      );
-    }
-    // The human answers here, so a confirmation the model passes is never a yes (ADR-0003 point 1).
-    const report = await this.run({ ...request, confirmation: confirmationAnswer(ctx) });
-    if (!report.ok || report.value.outcome !== "preview") return this.#result(report, input);
-    const preview = report.value;
-    return inputRequiredWith(
-      elicitConfirmation({ message: formatRemovalQuestion(preview), token: preview.confirmation }),
-      {
-        libraryId: preview.libraryId,
-        bookIds: removalBookIds(preview),
-      },
-    );
+    return confirmedWrite(ctx, input.confirmation, {
+      run: (confirmation) => this.run({ ...request, confirmation }),
+      question: formatRemovalQuestion,
+      facts: (preview) => ({ libraryId: preview.libraryId, bookIds: removalBookIds(preview) }),
+      result: (report) => this.#result(report, input),
+    });
   }
 
   #result(report: Result<RemovalReport, RemoveBooksError>, input: RemoveBooksInput): ToolResult {
@@ -188,7 +176,7 @@ export class RemoveBooksTool {
 function describeRemoveError(error: RemoveBooksError): string {
   switch (error.code) {
     case "confirmation_invalid":
-      return describeConfirmationRefused(error);
+      return describeConfirmationRefused(error, REMOVAL_CALL);
     case "book_not_found":
       return describeNoBookFound(error);
     case "write_unconfirmed":
