@@ -84,8 +84,8 @@ It passes when all four do.
 - Any change to a case file changes the dataset version in the report; compare scores only within
   one version.
 - Scores are comparable from the scorer change of
-  [#322](https://github.com/caelum29/calibre-mcp-next/issues/322) on, the commit that made the dataset
-  `8878cb266fd8`. Scores of dataset `1f55b0378f9f` come from the old scorer: do not compare them with
+  [#322](https://github.com/caelum29/calibre-mcp-next/issues/322) on: the commit of PR
+  [#341](https://github.com/caelum29/calibre-mcp-next/pull/341), first dataset `8878cb266fd8`. Scores of dataset `1f55b0378f9f` come from the old scorer: do not compare them with
   later ones.
 
 ## Size
