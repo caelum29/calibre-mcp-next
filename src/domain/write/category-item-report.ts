@@ -125,6 +125,13 @@ export function itemsCommandOf({ action, field, item, newName, query }: ItemChan
   return { action, field, item, ...(newName !== undefined && { newName }), ...(query !== undefined && { query }) };
 }
 
+/** What the read after a lost answer found: the item's spelling after a change of case, else the Books that still carry it. */
+export type ItemReRead = { spelling: string | undefined } | { carriers: number };
+
+/** Whether that read shows the change as asked (ADR-0027). */
+export const isItemChanged = ({ newName }: ItemChange, read: ItemReRead): boolean =>
+  "carriers" in read ? read.carriers === 0 : read.spelling === newName;
+
 /** One listed Book, with its page in Calibre's web UI (ADR-0003 point 5). */
 export const listedBook = (serverUrl: string, libraryId: string, { id, title, authors }: BookVersion): BulkBook => ({
   id,

@@ -21,6 +21,7 @@ import {
 import {
   changesCase,
   itemChangeOf,
+  isItemChanged,
   itemsCommandOf,
   LISTED_BOOKS,
   listedBook,
@@ -286,15 +287,15 @@ async function apply(
 
 /** Whether one read finds the change applied; a failed read does not. */
 async function isApplied({ ports, libraryId }: Scope, change: ItemChange): Promise<boolean> {
-  const { field, item, newName, query } = change;
+  const { field, item, query } = change;
   if (changesCase(change)) {
     // Both names find the item, so its spelling is what tells them apart.
     const now = await ports.items.lookup(libraryId, { field, name: item });
-    return now.ok && now.value.spelling === newName;
+    return now.ok && isItemChanged(change, { spelling: now.value.spelling });
   }
   const search = carriersQuery({ field, name: item }, query);
   const left = await ports.server.search(libraryId, search, { offset: 0, limit: 1 });
-  return left.ok && left.value.total === 0;
+  return left.ok && isItemChanged(change, { carriers: left.value.total });
 }
 
 /** changeCategoryItem bound to its ports: what both tools inject (ADR-0021). */
