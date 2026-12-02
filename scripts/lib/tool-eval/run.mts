@@ -1,6 +1,7 @@
 // The tool-selection eval's runner (#25): plays each case against a model in two modes (all tools
-// loaded; deferred behind tool search), feeds read results back, never runs a write, and scores and prices each mode. A path filter skips the run when a change touches no
-// tool surface. The model and the tools are ports: a stub in tests, the Claude API and the server live.
+// loaded; deferred behind tool search), feeds read results back, never runs a write, and scores and
+// prices each mode. A path filter skips the run when a change touches no tool surface. The model and
+// the tools are ports: a stub in tests, the Claude API and the server live.
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import { costOf } from "./cost.mjs";
 import { touchesToolSurface } from "./path-filter.mjs";
@@ -31,7 +32,7 @@ export interface ToolSearch {
   tools: string[];
   /** Why the search gave no result. */
   error?: string;
-  /** How many client calls came before it. */
+  /** How many client calls came before it: in its turn as the model gives it, in the case once played. */
   callsBefore: number;
   /** Set while its result has not come: the id a later turn's `lateResults` names. */
   pending?: string;
