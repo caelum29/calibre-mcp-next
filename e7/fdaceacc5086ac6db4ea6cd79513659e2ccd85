@@ -1,0 +1,30 @@
+.github/pull_request_template.md
+  s_8b06830e22bcb3::t_504576f2612687 15
+.github/workflows/merge-ready.yml
+  s_8b06830e22bcb3::t_504576f2612687 1-38
+docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md
+  s_8b06830e22bcb3::t_504576f2612687 37
+  s_8b06830e22bcb3::t_2e63ba737585d5 38-39
+docs/agents/environment.md
+  s_8b06830e22bcb3::t_504576f2612687 32-36,38-45,69-71
+AGENTS.md
+  s_8b06830e22bcb3::t_504576f2612687 78
+.github/workflows/frozen-tests.yml
+  s_8b06830e22bcb3::t_504576f2612687 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e7fdaceacc5086ac6db4ea6cd79513659e2ccd85",
+  "prompts": {},
+  "sessions": {
+    "s_8b06830e22bcb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbde8d74-e456-424c-9794-916189d65a07",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
