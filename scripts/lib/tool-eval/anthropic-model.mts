@@ -90,18 +90,23 @@ class ApiSession implements ModelSession {
   }
 }
 
-/** A tool search with what came back; its result block can follow in a later, resumed response. */
+/** What a tool search's result block holds: the tools that came back, or the API's error code. */
+function outcomeOf({ content }: Anthropic.ToolSearchToolResultBlock): Pick<ToolSearch, "tools" | "error"> {
+  if (content.type === "tool_search_tool_result_error") return { tools: [], error: content.error_code };
+  return { tools: content.tool_references.map((reference) => reference.tool_name) };
+}
+
+/** A tool search with what came back, pending when its result is in none of the turn's blocks. */
 function searchOf(
   block: Anthropic.ServerToolUseBlock,
   blocks: readonly Anthropic.ContentBlock[],
   callsBefore: number,
 ): ToolSearch {
   const { query } = inputOf(block.input);
-  const search = { query: typeof query === "string" ? query : JSON.stringify(query ?? ""), tools: [], callsBefore };
+  const search = { query: typeof query === "string" ? query : JSON.stringify(query ?? ""), callsBefore };
   const result = blocks.find((b) => b.type === "tool_search_tool_result" && b.tool_use_id === block.id);
-  if (result?.type !== "tool_search_tool_result") return { ...search, error: "no result" };
-  if (result.content.type === "tool_search_tool_result_error") return { ...search, error: result.content.error_code };
-  return { ...search, tools: result.content.tool_references.map((reference) => reference.tool_name) };
+  if (result?.type !== "tool_search_tool_result") return { ...search, tools: [], pending: block.id };
+  return { ...search, ...outcomeOf(result) };
 }
 
 /** The model turn in the API's responses (more than one when it paused): calls, tool searches, tokens. */
@@ -113,7 +118,19 @@ export function turnOf(messages: readonly Anthropic.Message[]): ModelTurn {
     if (block.type === "tool_use") calls.push({ id: block.id, tool: block.name, arguments: inputOf(block.input) });
     if (block.type === "server_tool_use") searches.push(searchOf(block, blocks, calls.length));
   }
-  return { calls, searches, usage: messages.map((message) => usageOf(message.usage)).reduce(addUsage, ZERO_USAGE) };
+  const asked = new Set(blocks.flatMap((block) => (block.type === "server_tool_use" ? [block.id] : [])));
+  // a search made beside a client call gets its result in the next response
+  const lateResults = blocks.flatMap((block) =>
+    block.type === "tool_search_tool_result" && !asked.has(block.tool_use_id)
+      ? [{ id: block.tool_use_id, ...outcomeOf(block) }]
+      : [],
+  );
+  return {
+    calls,
+    searches,
+    lateResults,
+    usage: messages.map((message) => usageOf(message.usage)).reduce(addUsage, ZERO_USAGE),
+  };
 }
 
 /** Claude as the model under test; the key comes from the environment, as the SDK reads it. */

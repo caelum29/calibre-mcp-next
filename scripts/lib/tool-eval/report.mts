@@ -12,7 +12,8 @@ const rate = (r: Rate | undefined): string => (r === undefined ? "0/0" : `${r.pa
 const percent = (r: Rate): string => (r.total === 0 ? "" : ` (${Math.round((r.passed / r.total) * 100)}%)`);
 
 /** One search: its query, and the tools that came back or why none did. */
-function searchText({ query, tools, error }: ToolSearch): string {
+function searchText({ query, tools, error, pending }: ToolSearch): string {
+  if (pending !== undefined) return `search ${JSON.stringify(query)} (no result)`;
   const found = error === undefined ? `found ${tools.length === 0 ? "nothing" : tools.join(", ")}` : `failed: ${error}`;
   return `search ${JSON.stringify(query)} (${found})`;
 }

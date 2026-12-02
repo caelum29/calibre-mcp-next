@@ -148,6 +148,17 @@ async function answer(
   return { id: call.id, ...(await tools.call({ tool: call.tool, arguments: call.arguments })) };
 }
 
+/** The searches so far with a turn's late results put on the ones that waited for them. */
+function settle(searches: readonly ToolSearch[], late: readonly LateSearchResult[] = []): ToolSearch[] {
+  return searches.map((search) => {
+    const result = late.find(({ id }) => id === search.pending);
+    if (result === undefined) return search;
+    const { query, callsBefore } = search;
+    const { id: _, ...outcome } = result;
+    return { query, callsBefore, ...outcome };
+  });
+}
+
 /** One case in one mode: the model's turns until it calls nothing, or until it is past its budget. */
 async function playCase(
   ports: ToolEvalPorts,
@@ -159,14 +170,15 @@ async function playCase(
   const cap = (evalCase.expect.budget ?? evalCase.expect.chain.length + 1) + 1;
   const reads = readTools(catalog);
   const calls: RecordedCall[] = [];
-  const searches: ToolSearch[] = [];
+  let searches: ToolSearch[] = [];
   let usage = ZERO_USAGE;
   let results: (ToolOutcome & { id: string })[] = [];
   for (;;) {
     const turn = await session.next(results);
     usage = addUsage(usage, turn.usage);
     // before the break: the model can search and then answer without a call
-    searches.push(...(turn.searches ?? []).map((s) => ({ ...s, callsBefore: s.callsBefore + calls.length })));
+    const made = (turn.searches ?? []).map((s) => ({ ...s, callsBefore: s.callsBefore + calls.length }));
+    searches = [...settle(searches, turn.lateResults), ...made];
     if (turn.calls.length === 0) break;
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
     if (calls.length >= cap) break;
