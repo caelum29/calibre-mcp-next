@@ -21,7 +21,7 @@ import {
 } from "./bulk-update-report.js";
 import { shown } from "./book-update.js";
 import { CHANGE_PARAMETERS } from "./bulk-update.js";
-import type { ConfirmedCall } from "./confirmation-text.js";
+import type { RefusedCall } from "./confirmation-text.js";
 import type { WrapMetadata } from "./removal.js";
 
 const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
@@ -293,7 +293,7 @@ export function formatBulkUpdateDeclined(declined: BulkUpdateDeclined): string {
 }
 
 /** How a refused Confirmation names this tool. */
-export const BULK_UPDATE_CALL: ConfirmedCall = {
+export const BULK_UPDATE_CALL: RefusedCall = {
   tool: "calibre_update_books",
   undone: "changed",
   callParams:

@@ -3,7 +3,7 @@
 // moves removed Books to its trash, so every text says where they went. Pure.
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
-import type { ConfirmedCall } from "./confirmation-text.js";
+import type { RefusedCall } from "./confirmation-text.js";
 
 /** One Book of a Preview or a removal, with its page in Calibre's web UI for the human to check. */
 export interface RemovalBook {
@@ -125,7 +125,7 @@ export function formatRemovalDeclined(declined: RemovalDeclined): string {
 }
 
 /** How a refused Confirmation names this tool. */
-export const REMOVAL_CALL: ConfirmedCall = {
+export const REMOVAL_CALL: RefusedCall = {
   tool: "calibre_remove_books",
   undone: "removed",
   callParams: "other book_ids or another Library",

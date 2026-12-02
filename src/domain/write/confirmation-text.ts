@@ -2,8 +2,8 @@
 // a Confirmation (#289), so each refusal leads to the same next step, a new Preview. Pure.
 import type { ConfirmationRefused } from "./confirmation.js";
 
-/** What a refusal says of the tool that was called. */
-export interface ConfirmedCall {
+/** How a refused Confirmation names the call: its tool, what it did not do and its parameters. */
+export interface RefusedCall {
   /** The tool's name, for the new Preview. */
   tool: string;
   /** The verb of "Nothing was …": what the refused call did not do. */
@@ -12,14 +12,12 @@ export interface ConfirmedCall {
   callParams: string;
 }
 
-const idList = (ids: readonly number[]): string => ids.join(", ");
-
 /** Why a Confirmation did not apply, and the one next step: a new Preview. */
-export function describeConfirmationRefused(error: ConfirmationRefused, call: ConfirmedCall): string {
+export function describeConfirmationRefused(error: ConfirmationRefused, call: RefusedCall): string {
   return `${causeOf(error, call)} Nothing was ${call.undone}. Call ${call.tool} without confirmation for a new Preview, and show it to the user again.`;
 }
 
-function causeOf(error: ConfirmationRefused, call: ConfirmedCall): string {
+function causeOf(error: ConfirmationRefused, call: RefusedCall): string {
   switch (error.reason) {
     case "unreadable":
       return `The confirmation is not one this server issued for ${call.tool}, or it was altered.`;
@@ -35,8 +33,8 @@ function causeOf(error: ConfirmationRefused, call: ConfirmedCall): string {
 /** The Books a Preview listed that are no longer as it showed them. */
 function booksChanged({ changed, gone }: { changed: number[]; gone: number[] }): string {
   const parts = [
-    ...(changed.length > 0 ? [`Books changed since the Preview: ${idList(changed)}.`] : []),
-    ...(gone.length > 0 ? [`Books no longer in the Library: ${idList(gone)}.`] : []),
+    ...(changed.length > 0 ? [`Books changed since the Preview: ${changed.join(", ")}.`] : []),
+    ...(gone.length > 0 ? [`Books no longer in the Library: ${gone.join(", ")}.`] : []),
   ];
   return parts.join(" ");
 }
