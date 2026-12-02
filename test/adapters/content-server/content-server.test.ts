@@ -419,6 +419,9 @@ describe("bookSummaries", () => {
   });
 });
 
+/** Calibre's separators of a custom column that holds several values (json_codec.py). */
+const several = (separator: string) => ({ cache_to_list: "|", ui_to_list: separator, list_to_ui: ", " });
+
 const column = (name: string, datatype: string, value: unknown) => ({ name, datatype, "#value#": value });
 
 describe("book", () => {
@@ -467,6 +470,25 @@ describe("book", () => {
       { key: "#genre", name: "Genre", datatype: "text", value: ["Crime", "Classic"] },
       { key: "#pages", name: "Pages", datatype: "int", value: 236 },
       { key: "#read", name: "Read", datatype: "bool", value: false },
+    ]);
+  });
+
+  it("gives what separates the values of a custom column that holds several (#240)", async () => {
+    const userMetadata = {
+      "#genre": { ...column("Genre", "text", ["Crime"]), is_multiple2: several(",") },
+      "#editors": { ...column("Editors", "text", ["Ann"]), is_multiple2: several("&") },
+      "#shelf": { ...column("Shelf", "text", "desk"), is_multiple2: {} },
+      "#odd": { ...column("Odd", "text", "x"), is_multiple2: { ui_to_list: 1 } },
+    };
+    const server = await replay({
+      intercept: () => ({ body: JSON.stringify({ ...minimal, user_metadata: userMetadata }) }),
+    });
+    const result = await createContentServer(settings(server.url)).book("test-library", 7);
+    expect(result.ok && result.value?.customFields).toEqual([
+      { key: "#genre", name: "Genre", datatype: "text", value: ["Crime"], separator: "," },
+      { key: "#editors", name: "Editors", datatype: "text", value: ["Ann"], separator: "&" },
+      { key: "#shelf", name: "Shelf", datatype: "text", value: "desk" },
+      { key: "#odd", name: "Odd", datatype: "text", value: "x" },
     ]);
   });
 
