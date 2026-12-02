@@ -29,13 +29,13 @@ function negatedAt(body, index) {
 // both are; a one-line body is not held to a section it was never offered.
 const SECTION = /^## /m;
 const LEFT_UNDONE = /^##[ \t]+left undone[ \t]*$/im;
-const DEVIATIONS = /^##[ \t]+deviations[ \t]*$/im;
+export const DEVIATIONS = /^##[ \t]+deviations[ \t]*$/im;
 // a section ends at the next heading or at a CommonMark thematic break, which a footer follows
 const SECTION_END = /^(?:## | {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$)/m;
 const COMMENT = /<!--[\s\S]*?-->/g;
 // a fenced block may quote a heading, as a diff of the PR template does
 const FENCE = /^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm;
-const NONE = /^(?:[-*+][ \t]+)?none$/i;
+export const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
 const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
 const MISSING = "missing";
@@ -48,8 +48,11 @@ const HEADING = /^#{1,6}[ \t]/;
 const DEFERRED = /\bdeferred\b/i;
 const ISSUE = new RegExp(REFERENCE);
 
+/** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
+export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
+
 /** The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed. */
-function sectionLines(text, heading) {
+export function sectionLines(text, heading) {
   const found = heading.exec(text);
   if (found === null) return [];
   const rest = text.slice(found.index + found[0].length);
@@ -59,7 +62,7 @@ function sectionLines(text, heading) {
 }
 
 /** The section's top-level list items, each as its first line's text and the whole item with its indented lines. */
-function listItems(lines) {
+export function listItems(lines) {
   const items = [];
   for (const line of lines) {
     const item = ITEM.exec(line);
@@ -179,8 +182,7 @@ function closingReferences(text) {
 export function checkPrBody(body) {
   const text = body ?? "";
   const { offending, closed } = closingReferences(text);
-  // a body typed into GitHub's web form ends its lines with CRLF
-  const prose = text.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
+  const prose = proseOf(text);
   const problems = [
     ...offending.map(partialPrAdvice),
     ...sectionProblems(prose, closed),
