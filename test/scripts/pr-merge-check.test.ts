@@ -1,13 +1,15 @@
 // What guard-git holds against a merge, from the PR body and the files the branch changed after its
 // code review (#280). PR #277 merged a `src/` change made after its review, and PR #273 merged eight
 // Deviations with no decision recorded.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { mergeProblems, reviewedCommit } from "../../scripts/lib/pr-merge-check.mjs";
 
 const SHA = "917d650";
 const DECIDED = "Decided by Artem 2026-12-02: (a)";
 const NO_REVIEW = "no code review recorded: run the code-review skill and add `Code review: <sha>` to `## Test plan`";
-const SRC_CHANGED = `src/ changed after the code review at ${SHA}: run the code-review skill on ${SHA}..HEAD and update the \`Code review:\` line`;
+const SRC_CHANGED = `src/domain/write/tag-ops.ts changed after the code review at ${SHA}: run the code-review skill on ${SHA}..HEAD and update the \`Code review:\` line`;
 const ASK_ARTEM = "ask Artem for a word on each Deviation and write it into the body first";
 
 function body({ deviations = "none", testPlan = `- Code review: ${SHA}` } = {}): string {
@@ -59,16 +61,52 @@ describe("mergeProblems: the code review (#280)", () => {
     expect(mergeProblems("", [])).toEqual([NO_REVIEW]);
   });
 
-  it("names a src/ change after the review", () => {
-    expect(mergeProblems(body(), ["docs/x.md", "src/domain/write/tag-ops.ts"])).toEqual([SRC_CHANGED]);
+  it("names the first file that is not Markdown changed after the review", () => {
+    expect(mergeProblems(body(), ["docs/x.md", "src/domain/write/tag-ops.ts", "src/main.ts"])).toEqual([SRC_CHANGED]);
   });
 
   it.each([
     ["nothing", []],
-    ["only tests, docs, scripts and hooks", ["test/a.test.ts", "docs/a.md", "scripts/a.mjs", ".claude/hooks/a.mjs"]],
-    ["a src folder that is not the root's", ["test/fixtures/src/a.ts", "src-notes.md"]],
+    ["only Markdown", ["docs/a.md", "AGENTS.md", "eval/tool-selection/README.md"]],
   ])("holds nothing against a branch that changed %s after the review", (_label, files) => {
     expect(mergeProblems(body(), files)).toEqual([]);
+  });
+});
+
+// retro 18: after their reviews PR #341 changed a scorer rule, PR #340 the guard-git hook and PR #336 CI's
+// workflow, none of them under src/; the list is open so the next gate is not missed (#345)
+describe("mergeProblems: what counts as changed after the review (#345)", () => {
+  const PR_341 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodies", "341.txt"), "utf8");
+  const PR_341_FILES = [
+    "eval/tool-selection/README.md",
+    "scripts/lib/tool-eval/case.mts",
+    "scripts/lib/tool-eval/score.mts",
+    "test/scripts/tool-eval/score.test.ts",
+  ];
+
+  it("names PR #341's scorer change after addde96", () => {
+    expect(mergeProblems(PR_341, PR_341_FILES)).toEqual([
+      "scripts/lib/tool-eval/case.mts changed after the code review at addde96: run the code-review skill on addde96..HEAD and update the `Code review:` line",
+    ]);
+  });
+
+  it.each([
+    ".github/workflows/ci.yml",
+    ".claude/hooks/guard-git.mjs",
+    ".claude/settings.json",
+    ".githooks/pre-commit",
+    "test/a.test.ts",
+    "package.json",
+    "pnpm-lock.yaml",
+    "patches/@nestjs__mcp.patch",
+    "vitest.config.ts",
+    "docs/notes.md.txt",
+  ])("counts %s", (file) => {
+    expect(mergeProblems(body(), [file])).toEqual([expect.stringMatching(/ changed after the code review at /)]);
+  });
+
+  it("holds nothing against PR #341's README change alone", () => {
+    expect(mergeProblems(PR_341, ["eval/tool-selection/README.md"])).toEqual([]);
   });
 });
 

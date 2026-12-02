@@ -104,7 +104,7 @@ describe("guard-git hook: gh pr merge and the code review (#280)", () => {
     const headRefOid = commit(root, "docs/later.md");
     expect(guard(root, { body: prBody({ review: reviewed.slice(0, 8) }), headRefOid })).toMatchObject({
       status: 2,
-      stderr: expect.stringContaining(`src/ changed after the code review at ${reviewed.slice(0, 8)}`),
+      stderr: expect.stringContaining(`src/late.ts changed after the code review at ${reviewed.slice(0, 8)}`),
     });
   });
 
@@ -116,11 +116,13 @@ describe("guard-git hook: gh pr merge and the code review (#280)", () => {
     expect(guard(root, { body: prBody({ review: reviewed }), headRefOid })).toMatchObject({ status: 2 });
   });
 
-  it("passes when only test/ and docs changed after the review", () => {
+  it("refuses a test changed after the review (#345)", () => {
     const { root, reviewed } = repo();
-    commit(root, "test/late.test.ts");
-    const headRefOid = commit(root, "docs/late.md");
-    expect(guard(root, { body: prBody({ review: reviewed }), headRefOid })).toMatchObject(PASSES);
+    const headRefOid = commit(root, "test/late.test.ts");
+    expect(guard(root, { body: prBody({ review: reviewed }), headRefOid })).toMatchObject({
+      status: 2,
+      stderr: expect.stringContaining("test/late.test.ts changed after the code review"),
+    });
   });
 
   it("passes when the only src/ change came from merging origin/main", () => {
@@ -153,7 +155,7 @@ describe("guard-git hook: gh pr merge and the code review (#280)", () => {
     git(other, "push", "-q", "origin", BRANCH);
     expect(guard(root, { body: prBody({ review: reviewed }), headRefOid })).toMatchObject({
       status: 2,
-      stderr: expect.stringContaining("src/ changed after the code review"),
+      stderr: expect.stringContaining("src/late.ts changed after the code review"),
     });
   });
 
