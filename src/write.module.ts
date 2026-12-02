@@ -3,6 +3,7 @@
 // imports the Read module.
 import { Module } from "@nestjs/common";
 import { ADD_BOOKS, createAddBooks } from "./app/add-books.js";
+import { CHANGE_CATEGORY_ITEM, createChangeCategoryItem } from "./app/change-category-item.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
 import { METADATA_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
@@ -40,6 +41,15 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       settings: SETTINGS,
     }),
     provideOverPorts(UPDATE_BOOKS, createUpdateBooks, {
+      server: CONTENT_SERVER,
+      writes: CONTENT_SERVER_WRITES,
+      libraries: LIBRARY_RESOLVER,
+      items: CATEGORY_ITEMS,
+      signer: SIGNER,
+      clock: CLOCK,
+      settings: SETTINGS,
+    }),
+    provideOverPorts(CHANGE_CATEGORY_ITEM, createChangeCategoryItem, {
       server: CONTENT_SERVER,
       writes: CONTENT_SERVER_WRITES,
       libraries: LIBRARY_RESOLVER,

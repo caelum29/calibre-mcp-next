@@ -30,6 +30,8 @@ function smallLibrary(): FakeContentServer {
     info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
     books: {
       [testLibrary.id]: [
+        // Calibre gives every Book every custom column of its Library, so the first one tells them.
+        aBook({ id: 3, title: "A Study in Scarlet", tags: [], customFields: shelfColumn(null) }),
         aBook({ id: 7, title: "A Christmas Carol", authors: ["Charles Dickens"], tags: ["Fiction", "Christmas"] }),
         aBook({ id: 9, title: "The Time Machine", tags: ["Fiction"], publisher: "Heinemann" }),
         aBook({ id: 10, title: "The Memoirs", tags: ["Short stories"], customFields: shelfColumn("Detective shelf") }),

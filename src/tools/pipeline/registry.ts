@@ -17,6 +17,8 @@ import { UpdateBookTool } from "../update-book.tool.js";
 import { WidgetViews } from "../widget-views.tool.js";
 import { AddBooksTool } from "../add-books.tool.js";
 import { RemoveBooksTool } from "../remove-books.tool.js";
+import { RemoveCategoryItemTool } from "../remove-category-item.tool.js";
+import { RenameCategoryItemTool } from "../rename-category-item.tool.js";
 import { UpdateBooksTool } from "../update-books.tool.js";
 
 export const toolProviders = [
@@ -36,4 +38,11 @@ export const toolProviders = [
 ] as const;
 
 /** The Write tools, listed after the Read tools and only with the Write gate on. */
-export const writeToolProviders = [AddBooksTool, RemoveBooksTool, UpdateBooksTool, UpdateBookTool] as const;
+export const writeToolProviders = [
+  AddBooksTool,
+  RemoveBooksTool,
+  RenameCategoryItemTool,
+  RemoveCategoryItemTool,
+  UpdateBooksTool,
+  UpdateBookTool,
+] as const;
