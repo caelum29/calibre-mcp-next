@@ -21,7 +21,7 @@ import {
 } from "./bulk-update-report.js";
 import { shown } from "./book-update.js";
 import { CHANGE_PARAMETERS } from "./bulk-update.js";
-import type { ConfirmationRefused } from "./confirmation.js";
+import type { RefusedCall } from "./confirmation-text.js";
 import type { WrapMetadata } from "./removal.js";
 
 const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
@@ -292,33 +292,10 @@ export function formatBulkUpdateDeclined(declined: BulkUpdateDeclined): string {
   return `The user declined: nothing changed. ${books} stay as they were. Do not call again unless the user asks.`;
 }
 
-const NEW_PREVIEW =
-  "Nothing was changed. Call calibre_update_books without confirmation for a new Preview, and show it to the user again.";
-
-/** Why a Confirmation did not apply, and the one next step: a new Preview. */
-export function describeBulkConfirmationRefused(error: ConfirmationRefused): string {
-  switch (error.reason) {
-    case "unreadable":
-      return `The confirmation is not one this server issued for calibre_update_books, or it was altered. ${NEW_PREVIEW}`;
-    case "expired":
-      return `The confirmation has expired. ${NEW_PREVIEW}`;
-    case "other_call":
-      return `The confirmation is for other book_ids, other add_tags, remove_tags, rename_tags, tags or other Fields, another query, or another Library than this call names. ${NEW_PREVIEW}`;
-    case "books_changed": {
-      if (error.found) return `${searchChanged(error.found)} ${NEW_PREVIEW}`;
-      const parts = [
-        ...(error.changed.length > 0 ? [`Books changed since the Preview: ${idList(error.changed)}`] : []),
-        ...(error.gone.length > 0 ? [`Books no longer in the Library: ${idList(error.gone)}`] : []),
-      ];
-      return `${parts.join(". ")}. ${NEW_PREVIEW}`;
-    }
-  }
-}
-
-/** What a search's digest can name: how many Books it found then and now. */
-function searchChanged({ previewed, now }: { previewed: number; now: number }): string {
-  if (previewed === now) {
-    return `The query still finds ${bookCount(now)}, but since the Preview one of them changed, or another Book took one's place.`;
-  }
-  return `The query now finds ${bookCount(now)}; the Preview found ${previewed}.`;
-}
+/** How a refused Confirmation names this tool. */
+export const BULK_UPDATE_CALL: RefusedCall = {
+  tool: "calibre_update_books",
+  undone: "changed",
+  callParams:
+    "other book_ids, other add_tags, remove_tags, rename_tags, tags or other Fields, another query, or another Library",
+};

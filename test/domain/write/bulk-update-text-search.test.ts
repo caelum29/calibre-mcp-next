@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import { UNTRUSTED_FENCE_LEGEND } from "../../../src/domain/book-text/untrusted-fence.js";
 import type { BookOutcome, BulkUpdate, SearchPreview } from "../../../src/domain/write/bulk-update-report.js";
 import {
-  describeBulkConfirmationRefused,
   formatBulkUpdate,
   formatBulkUpdateDeclined,
   formatBulkUpdatePreview,
@@ -167,26 +166,6 @@ describe("the other texts of a search Selection", () => {
   it("says the Books the query finds stay as they were when the user declines", () => {
     expect(formatBulkUpdateDeclined({ outcome: "declined", libraryId: "L", bookIds: [], query: QUERY })).toBe(
       'The user declined: nothing changed. The Books the query "tags:Python" finds in Library L stay as they were. Do not call again unless the user asks.',
-    );
-  });
-
-  it.each([
-    [{ previewed: 3, now: 4 }, "The query now finds 4 Books; the Preview found 3."],
-    [
-      { previewed: 3, now: 3 },
-      "The query still finds 3 Books, but since the Preview one of them changed, or another Book took one's place.",
-    ],
-  ])("explains a search Confirmation that no longer holds, %o", (found, text) => {
-    expect(
-      describeBulkConfirmationRefused({
-        code: "confirmation_invalid",
-        reason: "books_changed",
-        changed: [],
-        gone: [],
-        found,
-      }),
-    ).toBe(
-      `${text} Nothing was changed. Call calibre_update_books without confirmation for a new Preview, and show it to the user again.`,
     );
   });
 

@@ -10,7 +10,6 @@ import {
   type BulkUpdatePreview,
 } from "../../../src/domain/write/bulk-update-report.js";
 import {
-  describeBulkConfirmationRefused,
   formatBulkUpdate,
   formatBulkUpdateDeclined,
   formatBulkUpdatePreview,
@@ -181,54 +180,5 @@ describe("the other outcomes", () => {
       bulkUpdateBookIds({ outcome: "nothing_to_change", libraryId: "L", unchanged: [6], notFound: [] }),
       bulkUpdateBookIds(preview({})),
     ]).toEqual([[5], [6], [1]]);
-  });
-});
-
-describe("describeBulkConfirmationRefused", () => {
-  const NEW =
-    "Nothing was changed. Call calibre_update_books without confirmation for a new Preview, and show it to the user again.";
-
-  it.each([
-    ["unreadable", "The confirmation is not one this server issued for calibre_update_books, or it was altered."],
-    ["expired", "The confirmation has expired."],
-    [
-      "other_call",
-      "The confirmation is for other book_ids, other add_tags, remove_tags, rename_tags, tags or other Fields, another query, or another Library than this call names.",
-    ],
-  ] as const)("explains %s and asks for a new Preview", (reason, cause) => {
-    expect(describeBulkConfirmationRefused({ code: "confirmation_invalid", reason })).toBe(`${cause} ${NEW}`);
-  });
-
-  it("names the Books changed and gone since the Preview", () => {
-    expect(
-      describeBulkConfirmationRefused({
-        code: "confirmation_invalid",
-        reason: "books_changed",
-        changed: [1, 2],
-        gone: [3],
-      }),
-    ).toBe(`Books changed since the Preview: 1, 2. Books no longer in the Library: 3. ${NEW}`);
-  });
-
-  it("names only the gone Books when none changed", () => {
-    expect(
-      describeBulkConfirmationRefused({
-        code: "confirmation_invalid",
-        reason: "books_changed",
-        changed: [],
-        gone: [3],
-      }),
-    ).toBe(`Books no longer in the Library: 3. ${NEW}`);
-  });
-
-  it("names only the changed Books when none is gone", () => {
-    expect(
-      describeBulkConfirmationRefused({
-        code: "confirmation_invalid",
-        reason: "books_changed",
-        changed: [4],
-        gone: [],
-      }),
-    ).toBe(`Books changed since the Preview: 4. ${NEW}`);
   });
 });

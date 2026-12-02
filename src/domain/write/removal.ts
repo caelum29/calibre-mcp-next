@@ -3,7 +3,7 @@
 // moves removed Books to its trash, so every text says where they went. Pure.
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
-import type { ConfirmationRefused } from "./confirmation.js";
+import type { RefusedCall } from "./confirmation-text.js";
 
 /** One Book of a Preview or a removal, with its page in Calibre's web UI for the human to check. */
 export interface RemovalBook {
@@ -124,27 +124,12 @@ export function formatRemovalDeclined(declined: RemovalDeclined): string {
   return `The user declined: nothing removed. Books ${idList(declined.bookIds)} stay in Library ${declined.libraryId}. Do not call again unless the user asks.`;
 }
 
-const NEW_PREVIEW =
-  "Nothing was removed. Call calibre_remove_books without confirmation for a new Preview, and show it to the user again.";
-
-/** Why a Confirmation did not apply, and the one next step: a new Preview. */
-export function describeConfirmationRefused(error: ConfirmationRefused): string {
-  switch (error.reason) {
-    case "unreadable":
-      return `The confirmation is not one this server issued, or it was altered. ${NEW_PREVIEW}`;
-    case "expired":
-      return `The confirmation has expired. ${NEW_PREVIEW}`;
-    case "other_call":
-      return `The confirmation is for other book_ids or another Library than this call names. ${NEW_PREVIEW}`;
-    case "books_changed": {
-      const parts = [
-        ...(error.changed.length > 0 ? [`Books changed since the Preview: ${idList(error.changed)}`] : []),
-        ...(error.gone.length > 0 ? [`Books no longer in the Library: ${idList(error.gone)}`] : []),
-      ];
-      return `${parts.join(". ")}. ${NEW_PREVIEW}`;
-    }
-  }
-}
+/** How a refused Confirmation names this tool. */
+export const REMOVAL_CALL: RefusedCall = {
+  tool: "calibre_remove_books",
+  undone: "removed",
+  callParams: "other book_ids or another Library",
+};
 
 /** None of the ids is a Book of the Library. */
 export function describeNoBookFound(error: NoBookFound & { libraryId: string }): string {

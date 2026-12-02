@@ -8,7 +8,6 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { UPDATE_BOOKS, type UpdateBooks, type UpdateBooksError, type UpdateBooksRequest } from "../app/update-books.js";
-import { confirmationPath } from "../domain/diagnosis/client-capabilities.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Result } from "../domain/kernel/result.js";
 import {
@@ -19,20 +18,21 @@ import {
 } from "../domain/write/bulk-update.js";
 import { bulkUpdateBookIds, type BulkUpdateReport } from "../domain/write/bulk-update-report.js";
 import {
-  describeBulkConfirmationRefused,
+  BULK_UPDATE_CALL,
   formatBulkUpdate,
   formatBulkUpdateDeclined,
   formatBulkUpdatePreview,
   formatBulkUpdateQuestion,
   formatNothingToChange,
 } from "../domain/write/bulk-update-text.js";
+import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
 import { describeNoBookFound } from "../domain/write/removal.js";
 import { CoercedInt, jsonArray } from "./kit/coerce.js";
 import { bulkUpdateWireOf, updateBooksOutput } from "./kit/bulk-update-wire.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
-import { clientCapabilitiesOf, confirmationAnswer, elicitConfirmation } from "./kit/elicitation.js";
+import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
-import { failedLibraryId, inputRequiredWith, toolError } from "./kit/result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
 
 /** What a Field one Book holds alone says: the call is refused, and the tool that sets it. */
@@ -151,21 +151,12 @@ export class UpdateBooksTool {
       renameTags: input.rename_tags,
       fields: fieldEditsOf(input),
     };
-    if (confirmationPath(clientCapabilitiesOf(ctx)) === "in_band") {
-      const token = input.confirmation;
-      return this.#result(
-        await this.run({ ...request, confirmation: token === undefined ? undefined : { token, accepted: true } }),
-        input,
-      );
-    }
-    // The human answers here, so a confirmation the model passes is never a yes (ADR-0003 point 1).
-    const report = await this.run({ ...request, confirmation: confirmationAnswer(ctx) });
-    if (!report.ok || report.value.outcome !== "preview") return this.#result(report, input);
-    const preview = report.value;
-    return inputRequiredWith(
-      elicitConfirmation({ message: formatBulkUpdateQuestion(preview), token: preview.confirmation }),
-      { libraryId: preview.libraryId, bookIds: bulkUpdateBookIds(preview) },
-    );
+    return confirmedWrite(ctx, input.confirmation, {
+      run: (confirmation) => this.run({ ...request, confirmation }),
+      question: formatBulkUpdateQuestion,
+      facts: (preview) => ({ libraryId: preview.libraryId, bookIds: bulkUpdateBookIds(preview) }),
+      result: (report) => this.#result(report, input),
+    });
   }
 
   #result(report: Result<BulkUpdateReport, UpdateBooksError>, input: UpdateBooksInput): ToolResult {
@@ -188,7 +179,7 @@ function describeUpdateError(error: UpdateBooksError): string {
     case "invalid_input":
       return describeBulkInvalid(error);
     case "confirmation_invalid":
-      return describeBulkConfirmationRefused(error);
+      return describeConfirmationRefused(error, BULK_UPDATE_CALL);
     case "book_not_found":
       return "query" in error ? describeNoBookMatches(error) : describeNoBookFound(error);
     default:
