@@ -25,7 +25,7 @@ updates:
       # A TypeScript major is a toolchain migration done by hand.
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
-      # Typings follow the supported Node runtimes (engines >=22), not the latest Node.
+      # Typings follow the supported Node runtimes (engines >=24), not the latest Node.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
     groups:

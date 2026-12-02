@@ -3,7 +3,7 @@
 From-scratch rewrite of [calibre-mcp](https://github.com/caelum29/calibre-mcp) (read-only reference:
 port ideas, not code wholesale). Target: MCP protocol **2026-07-28** on the TypeScript SDK v2,
 served through [NestJS MCP](https://docs.nestjs.com/mcp/overview) (`@nestjs/mcp`, built on
-`@modelcontextprotocol/server`), Node ≥ 22, stdio transport.
+`@modelcontextprotocol/server`), Node ≥ 24, stdio transport.
 
 ## Layers
 
