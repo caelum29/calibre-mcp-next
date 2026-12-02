@@ -8,11 +8,12 @@ import type { ContentServerError } from "../domain/content-server/content-server
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
-  changesSincePreview,
-  confirmsCall,
-  issueConfirmation,
-  readConfirmation,
-  type Confirmation,
+  callDigest,
+  heldSince,
+  issueBinding,
+  OTHER_CALL,
+  readBinding,
+  type BooksBinding,
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
 import type { NoBookFound, Removal, RemovalBook, RemovalReport, RemovalUnconfirmed } from "../domain/write/removal.js";
@@ -48,39 +49,38 @@ export type RemoveBooksError =
   | ConfirmationRefused
   | InLibrary<ContentServerError | NoBookFound | ConfirmationRefused | RemovalUnconfirmed>;
 
-const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
-
 /** Preview the removal `request` asks for, or apply the one its Confirmation accepted. */
 export async function removeBooks(
   ports: RemoveBooksPorts,
   request: RemoveBooksRequest,
 ): Promise<Result<RemovalReport, RemoveBooksError>> {
   const ids = [...new Set(request.ids)];
-  if (!request.confirmation) return preview(ports, ids, request.library);
-  const read = readConfirmation(ports.signer, request.confirmation.token, {
+  const call = callDigest(ports.signer, { ids });
+  if (!request.confirmation) return preview(ports, { ids, call }, request.library);
+  const read = readBinding(ports.signer, request.confirmation.token, {
     purpose: "remove_books",
+    call,
     now: ports.clock.now(),
   });
   if (!read.ok) return read;
-  const confirmation = read.value;
-  if (!confirmsCall(confirmation, ids)) return err(OTHER_CALL);
+  const binding = read.value;
   // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
   const library = await ports.libraries.resolve({
     requested: request.library,
-    boundLibraryId: confirmation.libraryId,
+    boundLibraryId: binding.libraryId,
     purpose: "write",
   });
   if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
   if (!request.confirmation.accepted) {
-    return ok({ outcome: "declined", libraryId: library.value, bookIds: confirmation.books.map((b) => b.id) });
+    return ok({ outcome: "declined", libraryId: library.value, bookIds: binding.books.map((b) => b.id) });
   }
-  return inLibrary(library.value, await apply(ports, library.value, confirmation));
+  return inLibrary(library.value, await apply(ports, library.value, { ids, binding }));
 }
 
 /** The Preview of removing `ids` from the Library the call names, with its signed Confirmation. */
 async function preview(
   ports: RemoveBooksPorts,
-  ids: number[],
+  { ids, call }: { ids: number[]; call: string },
   requested: string | undefined,
 ): Promise<Result<RemovalReport, RemoveBooksError>> {
   // A write may not fall back on the Default Library while more than one is served (ADR-0026).
@@ -91,13 +91,13 @@ async function preview(
   // Calibre's delete-books answers the same for a missing id, so existence is settled here (#31).
   if (!found.ok) return inLibrary(libraryId, found);
   if (found.value.length === 0) return err({ code: "book_not_found", ids, libraryId });
-  const books = found.value.map(({ id, lastModified }) => ({ id, lastModified }));
-  const issued = issueConfirmation(ports.signer, { purpose: "remove_books", libraryId, ids, books }, ports.clock.now());
+  const binding = { purpose: "remove_books", shape: "books", libraryId, call, books: found.value } as const;
+  const issued = issueBinding(ports.signer, binding, ports.clock.now());
   return ok({
     outcome: "preview",
     libraryId,
     books: found.value.map((book) => removalBook(ports.settings.serverUrl, libraryId, book)),
-    notFound: missingFrom(ids, books),
+    notFound: missingFrom(ids, found.value),
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
   });
@@ -107,22 +107,20 @@ async function preview(
 async function apply(
   ports: RemoveBooksPorts,
   libraryId: string,
-  confirmation: Confirmation,
+  { ids, binding }: { ids: readonly number[]; binding: BooksBinding },
 ): Promise<Result<Removal, ContentServerError | ConfirmationRefused | RemovalUnconfirmed>> {
-  const previewed = confirmation.books.map((book) => book.id);
+  const previewed = binding.books.map((book) => book.id);
   const current = await ports.server.bookSummaries(libraryId, previewed);
   if (!current.ok) return current;
-  const { changed, gone } = changesSincePreview(confirmation, current.value);
-  if (changed.length > 0 || gone.length > 0) {
-    return err({ code: "confirmation_invalid", reason: "books_changed", changed, gone });
-  }
+  const held = heldSince(ports.signer, binding, { found: current.value.length, books: current.value });
+  if (held !== "held") return err(held);
   const removed = await removedAfterWrite(ports, libraryId, previewed);
   if (!removed.ok) return removed;
   return ok({
     outcome: "removed",
     libraryId,
     books: current.value.map((book) => removalBook(ports.settings.serverUrl, libraryId, book)),
-    notFound: missingFrom(confirmation.ids, confirmation.books),
+    notFound: missingFrom(ids, binding.books),
     confirmedByReRead: removed.value.confirmedByReRead,
   });
 }

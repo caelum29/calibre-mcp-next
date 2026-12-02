@@ -179,3 +179,19 @@ describe("updateBooks over a query whose Book is gone before it is read", () => 
     expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 2 } });
   });
 });
+
+// Added after the #288 mutation run: Apply counts the Books read too, up to and at the cap.
+describe("updateBooks confirming a query whose last Book is gone before it is read", () => {
+  it.each([
+    ["under the cap", 3],
+    ["at the cap", 500],
+  ])("holds, since the Preview counted the same Books (%s)", async (_, matched) => {
+    const server = new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: range(matched - 1).map(book) },
+      matches: { [LIB]: { [QUERY]: range(matched) } },
+    });
+    const result = await run(server, confirmed(await tokenOver(server)));
+    expect(result).toMatchObject({ ok: true, value: { outcome: "updated" } });
+  });
+});
