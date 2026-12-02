@@ -38,19 +38,22 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: ["22", "24"] # 22 = engines minimum
+        # One Node version (#335), the one in .nvmrc. It stays a matrix only so the check keeps the
+        # name `test (24)`, which the main ruleset requires. Change both together.
+        node: ["24"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ matrix.node }}
+          node-version-file: .nvmrc
           cache: pnpm
       # pdftotext, so the PDF tests run with the real converter (ADR-0004); ebook-convert (Calibre) is not installed.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      # Restored from the Actions cache; only a cache miss runs apt. Bump `version` to rebuild the cache.
+      - uses: awalsh128/cache-apt-pkgs-action@009d70260b0f2e115cfa77447f8bd04c8e797064 # v2.0.0
+        with:
+          packages: poppler-utils
+          version: ubuntu-24.04-1
       - run: pnpm install --frozen-lockfile
-      - run: pnpm test
-        if: matrix.node != '24'
-      # Coverage (with the ratchet thresholds in vitest.config.ts) once, on the .nvmrc Node.
+      # Coverage, with the ratchet thresholds in vitest.config.ts.
       - run: pnpm test:coverage
-        if: matrix.node == '24'
