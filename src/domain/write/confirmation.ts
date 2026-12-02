@@ -273,25 +273,66 @@ export const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" }
 /** What one call asks for: its Books by id or by query, and its change in canonical form. */
 export type ConfirmedCall = { ids: readonly number[]; change?: string } | { query: string; change: string };
 
-/** One keyed digest of a call's arguments. */
-export function callDigest(_signer: ConfirmationSigner, _call: ConfirmedCall): string {
-  throw new Error("not implemented");
+/** One keyed digest of a call's arguments, the same for the same ids in any order, repeats ignored. */
+export function callDigest(signer: ConfirmationSigner, call: ConfirmedCall): string {
+  const canonical = "ids" in call ? { ...call, ids: [...new Set(call.ids)].toSorted((a, b) => a - b) } : call;
+  // ":" is no base64url character, so a digest is never the signature of a token's payload.
+  return signer.sign(`call:${JSON.stringify(canonical)}`);
 }
 
-/** The signed token of a Preview. */
+const BINDING_VERSION = 3;
+
+/** The signed token of a Preview, valid for CONFIRMATION_TTL_MS from `now`. */
 export function issueBinding(
-  _signer: ConfirmationSigner,
-  _preview: Omit<BooksBinding, "expiresAt">,
-  _now: number,
+  signer: ConfirmationSigner,
+  { purpose, shape, libraryId, call, books }: Omit<BooksBinding, "expiresAt">,
+  now: number,
 ): IssuedConfirmation {
-  throw new Error("not implemented");
+  const shown = { books: books.map((book) => [book.id, book.lastModified]) };
+  return signed(signer, now, (expiresAt) => ({
+    v: BINDING_VERSION,
+    purpose,
+    shape,
+    libraryId,
+    call,
+    ...shown,
+    expiresAt,
+  }));
 }
 
-/** The binding a token holds. */
+/** The binding a token holds, once its signature, shape, purpose, expiry and call check out. */
 export function readBinding(
-  _signer: ConfirmationSigner,
-  _token: string,
-  _expected: { purpose: ConfirmationPurpose; call: string; now: number },
+  signer: ConfirmationSigner,
+  token: string,
+  expected: { purpose: ConfirmationPurpose; call: string; now: number },
 ): Result<BooksBinding, ConfirmationRefused> {
-  throw new Error("not implemented");
+  const dot = token.indexOf(".");
+  const payload = token.slice(0, dot);
+  if (dot < 0 || !signer.verify(payload, token.slice(dot + 1))) return err(UNREADABLE);
+  const binding = bindingOf(payload, expected.purpose);
+  if (!binding) return err(UNREADABLE);
+  if (expected.now >= binding.expiresAt) return err({ code: "confirmation_invalid", reason: "expired" });
+  return binding.call === expected.call ? ok(binding) : err(OTHER_CALL);
+}
+
+function bindingOf(payload: string, expected: ConfirmationPurpose): BooksBinding | undefined {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(fromBase64Url(payload));
+  } catch {
+    return undefined;
+  }
+  if (!isClaims(parsed)) return undefined;
+  const { v, purpose, shape, libraryId, call, books, expiresAt } = parsed;
+  if (v !== BINDING_VERSION || purpose !== expected || shape !== "books") return undefined;
+  if (typeof libraryId !== "string" || typeof call !== "string" || !Number.isSafeInteger(expiresAt)) return undefined;
+  if (!Array.isArray(books) || !books.every(isBook)) return undefined;
+  return {
+    shape,
+    purpose: expected,
+    libraryId,
+    call,
+    books: books.map(([id, lastModified]) => ({ id, lastModified })),
+    expiresAt: Number(expiresAt),
+  };
 }
