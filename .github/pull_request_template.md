@@ -12,7 +12,7 @@
 
 ## Test plan
 
-<!-- Commands run and their result. `pnpm check` runs everything CI runs. List each `pnpm mutate` survivor on the changed lines as "killed by <test>" or "equivalent: <reason>". -->
+<!-- Commands run, each with pass or fail. No test counts: CI's run holds them, and a typed count goes stale with the next commit. `pnpm check` runs everything CI runs. List each `pnpm mutate` survivor on the changed lines as "killed by <test>" or "equivalent: <reason>". -->
 
 ## Left undone
 
