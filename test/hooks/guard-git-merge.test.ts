@@ -17,6 +17,7 @@ const { appendFileSync } = require("node:fs");
 const { join } = require("node:path");
 const args = process.argv.slice(2);
 appendFileSync(join(__dirname, "..", "gh-calls.log"), args.join(" ") + "\n");
+appendFileSync(join(__dirname, "..", "gh-dirs.log"), process.cwd() + "\n");
 if (process.env.FAKE_GH === "slow") setTimeout(() => {}, 8000);
 else if (process.env.FAKE_GH === "fail" || args[0] !== "pr" || args[1] !== "view") {
   process.stderr.write("error connecting to api.github.com\n");
@@ -264,5 +265,42 @@ describe("guard-git hook: a merge whose lookup fails (#280)", () => {
     expect(JSON.parse(result.stdout)).toEqual({
       hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: expect.stringContaining(reason) },
     });
+  });
+});
+
+/** A repo whose PR has no code review on record, so every merge the hook recognises is refused. */
+function unreviewed() {
+  const { base, root, reviewed } = repo();
+  return { base, root, pr: { body: prBody({ review: undefined }), headRefOid: reviewed } };
+}
+
+/** The directory of each call to the stand-in `gh`. */
+const ghDirs = (root: string) => readFileSync(join(root, "gh-dirs.log"), "utf8").trim().split("\n");
+
+describe("guard-git hook: what a merge command is (#280 review)", () => {
+  it.each([
+    ["a comment line", "# gh pr merge 7 comes later\ngit status"],
+    ["a comment after a command", "git status # then gh pr merge 7"],
+  ])("makes no gh call for %s", (_label, command) => {
+    const { root, pr } = unreviewed();
+    expect(guard(root, pr, { command })).toEqual({ ...PASSES, ghCalls: [] });
+  });
+
+  it.each([
+    ["an absolute path", (dir: string) => `cd ${dir} && gh pr merge --squash`],
+    ["a relative path in quotes", () => 'cd "../elsewhere"; gh pr merge --squash'],
+    ["the last of two", (dir: string) => `cd / && cd ${dir} && gh pr merge --squash`],
+  ])("looks the PR up in the directory the command changes to, by %s", (_label, command) => {
+    const { base, root, pr } = unreviewed();
+    const dir = join(base, "elsewhere");
+    git(base, "init", "-q", "elsewhere");
+    const result = guard(root, pr, { command: command(dir) });
+    expect([result.status, ghDirs(root)]).toEqual([2, [dir]]);
+  });
+
+  it("looks the PR up in its own directory after a cd it cannot expand", () => {
+    const { root, pr } = unreviewed();
+    const result = guard(root, pr, { command: 'cd "$(git rev-parse --show-toplevel)" && gh pr merge 7' });
+    expect([result.status, ghDirs(root)]).toEqual([2, [root]]);
   });
 });

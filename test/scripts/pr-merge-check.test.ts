@@ -135,3 +135,18 @@ describe("mergeProblems: edges (#280)", () => {
     expect(mergeProblems(body({ deviations: "- none  " }), [])).toEqual([]);
   });
 });
+
+describe("reviewedCommit: review findings (#280 review)", () => {
+  it.each([
+    ["the end of a two-dot range", `- Code review: 0a1b2c3..${SHA}`],
+    ["the end of a three-dot range", `- Code review: \`0a1b2c3...${SHA}\``],
+    ["a ticked checkbox", `- [x] Code review: ${SHA}`],
+    ["a line in backticks", `- \`Code review: ${SHA}\``],
+  ])("reads the sha from %s", (_label, testPlan) => {
+    expect(reviewedCommit(body({ testPlan }))).toBe(SHA);
+  });
+
+  it("finds none in an open checkbox", () => {
+    expect(reviewedCommit(body({ testPlan: `- [ ] Code review: ${SHA}` }))).toBeUndefined();
+  });
+});
