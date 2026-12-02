@@ -1,0 +1,24 @@
+scripts/lib/tool-eval/anthropic-model.mts
+  s_9a06d22ac93f4c::t_2f3164f88ed4be 3-4
+  s_9a06d22ac93f4c::t_43a416dbe194ac 5
+eval/tool-selection/README.md
+  s_9a06d22ac93f4c::t_2f3164f88ed4be 35-42
+scripts/lib/tool-eval/run.mts
+  s_9a06d22ac93f4c::t_2f3164f88ed4be 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b38be1925294733d290adcf80134e66bfc6af7c8",
+  "prompts": {},
+  "sessions": {
+    "s_9a06d22ac93f4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4994a6ac-4b31-4e22-8b3c-29d8e27ce3a3",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
