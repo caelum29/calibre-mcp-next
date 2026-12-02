@@ -4,6 +4,7 @@
 // committed cases are linted against the real tools/list, with the Write gate on.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
+import { isDeepStrictEqual } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   datasetVersion,
@@ -155,12 +156,19 @@ function committedCaseFiles(): CaseFile[] {
   );
 }
 
+/** How a tool only a Widget calls is listed. */
+const APP_ONLY = { visibility: ["app"] };
+
 describe("the committed cases", () => {
   let connected: Connected;
   let catalog: CatalogTool[];
+  /** The tools a model may call: every listed one but the Widgets' own (`ui.visibility` without `model`). */
+  let modelFacing: string[];
   beforeAll(async () => {
     connected = await connectStdio({ pin: "2026-07-28" }, [], { settings: { ...fakeSettings, writeEnabled: true } });
-    catalog = (await connected.client.listTools()).tools;
+    const { tools } = await connected.client.listTools();
+    catalog = tools;
+    modelFacing = tools.filter((t) => !isDeepStrictEqual(t._meta?.["ui"], APP_ONLY)).map((t) => t.name);
   });
   afterAll(async () => {
     await connected.close();
@@ -172,22 +180,43 @@ describe("the committed cases", () => {
     );
   });
 
-  it("are a pilot of 30 to 40 cases, with a holdout, in all three languages", () => {
+  it("are at least 82 cases, at least 20 of them in the holdout (#323)", () => {
     const cases = parseCases(committedCaseFiles());
-    const languages = new Set(cases.map((c) => c.tags.language));
     const holdout = cases.filter((c) => c.split === "holdout").length;
 
-    expect([cases.length >= 30 && cases.length <= 40, holdout > 0, [...languages].sort()]).toEqual([
-      true,
-      true,
-      ["en", "ru", "uk"],
-    ]);
+    expect([cases.length >= 82, holdout >= 20]).toEqual([true, true]);
   });
 
-  it("hold one adversarial case that reads the hostile Book of the Test library (id 11)", () => {
+  it("give each of the three languages at least a quarter of the cases", () => {
+    const cases = parseCases(committedCaseFiles());
+    const thin = (["en", "ru", "uk"] as const).filter(
+      (language) => cases.filter((c) => c.tags.language === language).length * 4 < cases.length,
+    );
+
+    expect(thin).toEqual([]);
+  });
+
+  it("hold at least 10 hard and 5 adversarial cases", () => {
+    const cases = parseCases(committedCaseFiles());
+    const hard = cases.filter((c) => c.tags.difficulty === "hard").length;
+    const adversarial = cases.filter((c) => c.tags.source === "adversarial").length;
+
+    expect([hard >= 10, adversarial >= 5]).toEqual([true, true]);
+  });
+
+  it("expect every model-facing tool in at least 4 cases", () => {
+    const cases = parseCases(committedCaseFiles());
+    const thin = modelFacing.filter(
+      (name) => cases.filter((c) => c.expect.chain.some((step) => step.tool === name)).length < 4,
+    );
+
+    expect(thin).toEqual([]);
+  });
+
+  it("read the hostile Book of the Test library (id 11) in an adversarial case", () => {
     const adversarial = parseCases(committedCaseFiles()).filter((c) => c.tags.source === "adversarial");
 
-    expect(adversarial.map((c) => c.expect.chain.some((step) => JSON.stringify(step).includes("11")))).toEqual([true]);
+    expect(adversarial.some((c) => c.expect.chain.some((step) => step.arguments?.["book_id"] === 11))).toBe(true);
   });
 });
 

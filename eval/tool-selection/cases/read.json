@@ -27,7 +27,7 @@
   },
   {
     "id": "uk-read-chapter",
-    "request": "Почнімо з 8-ї глави книги 14",
+    "request": "Почнімо з 3-ї глави книги 14",
     "tags": {
       "intent": "read",
       "difficulty": "medium",
@@ -134,6 +134,127 @@
         }
       ],
       "budget": 4
+    }
+  },
+  {
+    "id": "uk-read-section",
+    "request": "Далі: §3.5 книги 14",
+    "tags": {
+      "intent": "read",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 14
+          }
+        },
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-read-chapter",
+    "request": "Начни читать 12-ю главу книги 10",
+    "tags": {
+      "intent": "read",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 10
+          }
+        },
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 10
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-outline-compare",
+    "request": "Порівняй зміст книг 12 і 13: які теми є в обох?",
+    "tags": {
+      "intent": "outline",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 12
+          }
+        },
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 13
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "en-read-offset",
+    "request": "Read book 7 starting at character 72929",
+    "tags": {
+      "intent": "read",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 7,
+            "offset": 72929
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-outline-levels",
+    "request": "Покажи оглавление книги 14 до третьего уровня",
+    "tags": {
+      "intent": "outline",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 14,
+            "max_level": 3
+          }
+        }
+      ]
     }
   }
 ]

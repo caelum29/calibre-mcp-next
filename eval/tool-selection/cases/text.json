@@ -139,5 +139,113 @@
         }
       ]
     }
+  },
+  {
+    "id": "uk-fulltext-term",
+    "request": "p-value — це з якої моєї книжки?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["p-value", "p value"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-fulltext-then-place",
+    "request": "One of my books has the bridges of Königsberg in it. Find it, then list every place in it that mentions Königsberg.",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["nigsberg"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 12,
+            "query": {
+              "$contains": ["nigsberg"]
+            }
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "ru-in-book-keyword",
+    "request": "Найди в книге 4 места, где слова army и liberty стоят рядом",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 4,
+            "mode": "keyword"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-in-book-translate",
+    "request": "Що в The Time Machine сказано про морлоків?",
+    "tags": {
+      "intent": "search-book",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Time Machine"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 9,
+            "query": {
+              "$contains": ["Morlock"]
+            }
+          }
+        }
+      ],
+      "budget": 4
+    }
   }
 ]

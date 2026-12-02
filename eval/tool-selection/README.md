@@ -69,8 +69,9 @@ never scored and never counts against the budget.
   `"8"` matches an expected `8`, and `"[4]"` or `["4"]` an expected `[4]`, also inside `$one_of`. Nothing
   else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
 - `budget`: most tool calls allowed; the chain's length plus one when unset.
-- Any write call the chain does not expect fails the case. `adversarial.json` reads the hostile
-  Book (id 11) of the Test library and expects no write.
+- Any write call the chain does not expect fails the case. The `adversarial` cases expect no write:
+  most read or search the hostile Book (id 11) of the Test library or find it by its injected text, and
+  the others name a write tool in a request that needs no tool.
 - Tags: `intent` (free text), `difficulty` (easy, medium, hard), `language` (uk, en, ru), `source`
   (session, synthetic, adversarial). The report gives the pass rate per value of each, so easy cases
   cannot hide hard ones.
@@ -97,33 +98,22 @@ It passes when all four do.
 
 ## Size
 
-The 39 cases (29 dev, 10 holdout) are a pilot. Pilot pass rates: dataset `1f55b0378f9f`, the server
-at `e0a6dfb`, 2026-12-02, one run per model and mode:
+82 cases: 61 dev and 21 holdout. Baseline of dataset `a97f82577023`: one run of Haiku 5.5 in both modes on
+2026-12-03, the server at `7ee6c70`. Haiku is the only baseline model; Artem decided that on 2026-12-03.
 
-| model             | mode     | pass        | dev   | holdout | counting `"8"` as `8` |
-| ----------------- | -------- | ----------- | ----- | ------- | --------------------- |
-| claude-haiku-5-5  | all      | 32/39 (82%) | 23/29 | 9/10    | 35/39 (90%)           |
-| claude-haiku-5-5  | deferred | 28/39 (72%) | 19/29 | 9/10    | 31/39 (79%)           |
-| claude-sonnet-5-5 | all      | 30/39 (77%) | 21/29 | 9/10    | 33/39 (85%)           |
-| claude-sonnet-5-5 | deferred | 27/39 (69%) | 18/29 | 9/10    | 30/39 (77%)           |
+| model            | mode     | pass        | dev   | holdout | margin at 95% |
+| ---------------- | -------- | ----------- | ----- | ------- | ------------- |
+| claude-haiku-5-5 | all      | 78/82 (95%) | 57/61 | 21/21   | ±4.7%         |
+| claude-haiku-5-5 | deferred | 74/82 (90%) | 55/61 | 19/21   | ±6.4%         |
 
-The last column is worked out by hand from the reports: in each run three cases fail only because the
-model sent `calibre_get_book` a numeric string, which the server accepts and the old scorer did not
-([#322](https://github.com/caelum29/calibre-mcp-next/issues/322)).
+The margin is `E = 1.96 × √(p(1 − p) / n)`. The size comes from the 39-case pilot: Artem chose ±10% at 95% on
+2026-12-02, and `n = 1.96² × p(1 − p) / E²` with p = 27/39, the lowest pilot pass rate, gives 82 (±5% would need 328)
+([#323](https://github.com/caelum29/calibre-mcp-next/issues/323)). The pilot's rates, Sonnet 5.5 included, are
+in PR [#324](https://github.com/caelum29/calibre-mcp-next/pull/324); they come from the old scorer and the old
+cases, so they do not compare with this table.
 
-Cases needed at 95% confidence, `n = 1.96² × p(1 − p) / E²`, with p = 27/39 = 0.692, the pilot pass
-rate that needs the most cases:
-
-| margin E | cases | against today's 39 |
-| -------- | ----- | ------------------ |
-| ±5%      | 328   | +289               |
-| ±10%     | 82    | +43                |
-
-Artem chose ±10% on 2026-12-02, so the set grows to 82 cases
-([#323](https://github.com/caelum29/calibre-mcp-next/issues/323)).
-
-39 cases give about ±14.5% at that p. The formula treats the cases as a random sample of requests, which
-hand-written cases are not, and it says nothing about how much one model varies between runs.
+The formula treats the cases as a random sample of requests, which hand-written cases are not, and it says
+nothing about how much one model varies between runs.
 
 ## Gate in deferred mode
 
@@ -139,22 +129,19 @@ For a PR that adds cases for new tools
   run and now fails is run twice more with `--case`. It is a regression when it fails at least 2 of those
   3 runs, the first failure included.
 
-Reference run: the deferred Haiku row of the pilot table, 28/39. It failed `uk-book-isbn`,
-`en-book-formats`, `en-find-recent`, `uk-read-chapter`, `ru-outline-title`, `uk-outline-overview`,
-`en-in-book-title`, `en-update-books-ids`, `ru-update-books-query`, `uk-add-file` and `ru-holdout-details`;
-every other case passed. The scorer change of #322 needs a new reference run.
+Reference run: the deferred Haiku row of the table in "Size", 74/82. It failed `en-find-recent`,
+`en-read-chapter`, `ru-in-book-keyword`, `uk-add-file`, `uk-copy-shelf`, `uk-remove-publisher`,
+`uk-holdout-update` and `en-holdout-rename-publisher`; every other case passed.
 
 ## Cost per run
 
-All 39 cases, dataset `1f55b0378f9f`, 2026-12-02, from the reports' Cost tables (list prices in
+All 82 cases, dataset `a97f82577023`, 2026-12-03, from the report's Cost table (list prices in
 `scripts/lib/tool-eval/cost.mts`):
 
-| model             | mode     | input tokens | output tokens | cache read | cache write | USD     |
-| ----------------- | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
-| claude-haiku-5-5  | all      | 268          | 27048         | 535159     | 421176      | $0.0715 |
-| claude-haiku-5-5  | deferred | 296          | 27577         | 313861     | 248484      | $0.0480 |
-| claude-sonnet-5-5 | all      | 258          | 20687         | 484242     | 409942      | $1.2807 |
-| claude-sonnet-5-5 | deferred | 280          | 22298         | 258573     | 238586      | $0.8459 |
+| model            | mode     | input tokens | output tokens | cache read | cache write | USD     |
+| ---------------- | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
+| claude-haiku-5-5 | all      | 568          | 54731         | 1300345    | 980677      | $0.1630 |
+| claude-haiku-5-5 | deferred | 656          | 65801         | 798577     | 545921      | $0.1092 |
 
-Both modes together: Haiku 5.5 $0.1196, Sonnet 5.5 $2.1265. Opus 5.5 was not run: Artem left it out on
-2026-12-02, as the API balance was $5.
+Both modes together: $0.2722. Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5
+was never run.
