@@ -162,6 +162,17 @@ describe("calibre_rename_category_item", () => {
     expect(await tagsOf(server)).toMatchObject({ 7: ["Novel", "Christmas"], 9: ["Fiction"] });
   });
 
+  it("joins a listed Book's authors, in the text and in structuredContent", async () => {
+    const book = aBook({ id: 1, title: "Good Omens", authors: ["Terry Pratchett", "Neil Gaiman"], tags: ["Fiction"] });
+    const info = { libraries: [testLibrary], defaultLibraryId: testLibrary.id };
+    const { call } = await connect(new FakeContentServer({ url, info, books: { [testLibrary.id]: [book] } }));
+    const { text, data } = await call(RENAME, { field: "tags", item: "Fiction", new_name: "Novel" });
+    expect([text, JSON.stringify(data)]).toEqual([
+      expect.stringContaining("Terry Pratchett, Neil Gaiman"),
+      expect.stringContaining("Terry Pratchett, Neil Gaiman"),
+    ]);
+  });
+
   it("changes the case of an item on every Book, even with a query, and says so", async () => {
     const server = smallLibrary();
     const { call } = await connect(server);

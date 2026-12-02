@@ -1,5 +1,6 @@
 // Calibre's `items` command over HTTP (#240): what the adapter sends, and what it makes of each reply
 // Calibre 9.19 gives (cmd_items.py and srv/cdb.py). The replies here are hand-made from that source.
+// The contract suite replays the recorded ones.
 import { afterEach, describe, expect, it } from "vitest";
 import { createContentServerPorts } from "../../../src/adapters/content-server/content-server-writes.js";
 import { startReplayServer, type Canned, type ReplayServer } from "../../fakes/replay-server.js";
@@ -85,6 +86,11 @@ describe("items over HTTP", () => {
     ["JSON that is no object", json([true, 4])],
     ["a result of another shape", json({ result: [true, "4"] })],
     ["a refusal without a message", json({ result: [false, 4] })],
+    ["JSON null", json(null)],
+    ["a JSON string", json("err")],
+    ["an exception without a message", json({ err: 1 })],
+    ["a result that is no list", json({ result: 4 })],
+    ["a result that is neither done nor refused", json({ result: ["no", "reason"] })],
     ["a 201", { status: 201, body: '{"result": [true, 4]}' }],
   ])("is bad_response for %s", async (_title, answer) => {
     expect(await outcomeOf(answer)).toMatchObject({

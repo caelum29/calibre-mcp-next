@@ -192,3 +192,20 @@ Calibre checks write access before it reads the module version, so the probe nev
 `set_metadata` and changes nothing. One request, two answers: the two recordings are tagged by the
 server they were made on (`local-write--…`, `read-only--…`), and the replay server answers with the
 one its `writeServer` option names. `calibre_status` reports the verdict as Write access.
+
+### 6. Category item changes (`items`)
+
+2026-12-02, Calibre 9.19.0, for [#240](https://github.com/caelum29/calibre-mcp-next/issues/240),
+recorded the same way. `POST /cdb/cmd/items/0?library_id=test-library` with
+`[action, field, [item], new_name, search]` answers 200 `{"result": [true, <Books changed>]}`, or
+`{"result": [false, <message>]}` when it refuses (`No item named No such tag found in the field tags`).
+
+- Every changed Book gets a new `last_modified`; a Book the change did not reach keeps its own.
+- **A change of case ignores the search**: `Mathematics` to `mathematics` with the search `id:12`
+  counts 1 Book, and Book 13 has `mathematics` (and a new `last_modified`) too.
+- **A merge keeps the existing item's spelling**: `Romance` to `history` with no search gives Book 8
+  the tag `History`, as Book 4 has it.
+- Without local writes it is the anonymous 403 of every other write.
+
+Not recorded: the 404 of a Calibre below 9.18 (`No module named: items`) and an exception inside the
+command (`{"err", "tb"}`). Their tests use replies hand-made from `srv/cdb.py` (v9.19.0).
