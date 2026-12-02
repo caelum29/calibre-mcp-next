@@ -397,3 +397,18 @@ function booksDigest(signer: ConfirmationSigner, books: readonly PreviewedBook[]
   // Its own prefix, as callDigest's, so a digest is never the signature of another payload.
   return signer.sign(`selection:${JSON.stringify(pairs)}`);
 }
+
+/** What the use-case read again for an accepted Confirmation: how many Books it found, and the Books read. */
+export interface ReadAgain {
+  found: number;
+  books: readonly { id: number; lastModified?: string | undefined }[];
+}
+
+/** Whether the human's yes still holds for what was read again, or why it does not. */
+export function heldSince(
+  _signer: ConfirmationSigner,
+  _binding: ConfirmationBinding,
+  _now: ReadAgain,
+): "held" | ConfirmationRefused {
+  throw new Error("not implemented");
+}
