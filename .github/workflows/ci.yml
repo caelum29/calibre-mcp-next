@@ -36,9 +36,10 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
+      fail-fast: false
       matrix:
-        # One Node version, the one in .nvmrc. It stays a matrix only so the check keeps the name
-        # `test (24)`, which the main ruleset requires.
+        # One Node version (#335), the one in .nvmrc. It stays a matrix only so the check keeps the
+        # name `test (24)`, which the main ruleset requires. Change both together.
         node: ["24"]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
