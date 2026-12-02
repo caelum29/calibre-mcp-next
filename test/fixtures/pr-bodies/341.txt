@@ -1,0 +1,47 @@
+<!-- claude-projects-attribution: {"github_login":"caelum29"} -->
+_Requested by **Artem** · [project thread](https://claude.ai/code/project/chan_01EEe2xPB8WrxFJe9hKaVPih?thread=cmsg_01EEe2xPB8WrxFJe9hKaVPih5GtpyHr5hBrFZBwA8qSAF5)_
+
+## Summary
+
+The tool-selection eval failed correct calls because its scorer was stricter than the server. Closes #322.
+
+```diff
+ argumentMismatch(name, actual, expected)
+-  isDeepStrictEqual(expected, actual)          # book_id "8" fails against 8
++  matchesLiteral(actual, expected)             # also for each $one_of option
++    expected number → CoercedNumber() of the server, then equal
++    expected array  → jsonArray() of the server, then item by item with the number rule
++    anything else   → exact, as before
+```
+
+- The failure line still shows the raw recorded value.
+- `uk-find-language` takes `languages:` and `language:`, so the dataset version changes to `8878cb266fd8`.
+- The eval README states the scoring rule and from where scores are comparable.
+
+**Before:** `book_id: "8"` against `8` failed with `book_id is "8", expected 8`. **After:** it passes; `"8x"`, `""` and `"8"` against `9` still fail.
+
+**Door:** two-way. **Blast radius:** the eval report only; no `src/` change.
+
+## Decisions
+
+- No ADR added or touched.
+- The scorer imports the server's own schemas (`CoercedNumber`, `jsonArray` from `src/tools/kit/coerce.ts`) instead of copying `fromNumericString`, so the two cannot drift. `scripts/lib/isbn-eval.mts` already imports from `src/`.
+
+## Deviations
+
+none
+
+## Test plan
+
+- `pnpm check`: pass
+- `pnpm frozen:check`: pass
+- `pnpm mutate`: nothing to mutate by default, as it skips `scripts/lib/**/*.mts`. Run by hand on the scorer with `pnpm mutate --mutate scripts/lib/tool-eval/score.mts`:
+  - `every` → `some` in `matchesLiteral`: killed by "fails when only some items match"
+  - `[]` → `["Stryker was here"]` in `unexpectedWrites`, a line this PR does not change: equivalent, as no tool has that name
+- Code review: addde96 (Standards and Spec; the commits after it apply its findings: `"-0"` matches `0`, README and JSDoc wording, the PR number in the README)
+- Eval not rerun: out of scope in #322
+
+## Left undone
+
+- A fresh reference run under the new scorer: #323.
+

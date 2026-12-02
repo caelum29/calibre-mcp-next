@@ -9,7 +9,8 @@ import { git, tempDir, write } from "../hooks/temp-repo.js";
 
 const TEST = 'it("a", () => {\n  expect(a()).toBe(1);\n  expect(a()).toBe(2);\n});\n';
 const FIX =
-  'Restore it, or add a "## Frozen-test exception" section to the PR body that names each file and why (ADR-0014).';
+  'Restore it, or ask Artem and add a "## Frozen-test exception" section to the PR body that names each file, why, and his approval (ADR-0014).';
+const APPROVED = "Approved by Artem 2026-12-02: yes";
 
 /** A repository with one commit on `main` and a branch `feature` checked out on top of it. */
 function repo(): string {
@@ -180,7 +181,8 @@ describe("frozenCheck", () => {
   describe("with a Frozen-test exception in the PR body", () => {
     it("passes when the section names each changed file, and still lists the lines", () => {
       const { root, red } = changed();
-      const body = "## Summary\n\nx\n\n## Frozen-test exception\n\n- `a.test.ts`: the RED guessed the fixture wrong.\n";
+      const body =
+        "## Summary\n\nx\n\n## Frozen-test exception\n\n- `a.test.ts`: the RED guessed the fixture wrong.\n  Approved by Artem 2026-12-02: yes\n";
       expect(check(root, body)).toEqual({
         code: 0,
         report: [
@@ -222,6 +224,9 @@ function changedFiles(...paths: string[]) {
   commit(root, "feat(read): a", Object.fromEntries(paths.map((path) => [path, "expect(a).toBe(2);\n"])));
   return root;
 }
+
+/** An exception for wrong fixtures in `names`, approved by Artem. */
+const approvedFixtures = (names: string) => `## Frozen-test exception\n\n- ${names}: fixtures. ${APPROVED}\n`;
 
 /** `expect(x).toBe(n);` for each n from `from` to `to`, one per line. */
 const lines = (from: number, to: number) =>
@@ -279,19 +284,18 @@ describe("frozenCheck, edge cases", () => {
   });
 
   it("keeps a ### subheading and a # inside a line within the section", () => {
-    const body =
-      "## Frozen-test exception\n\n### Why\n\nBook # 1075 has other front matter, so a.test.ts expects it.\n";
+    const body = `## Frozen-test exception\n\n### Why\n\n- Book # 1075 has other front matter, so a.test.ts expects it. ${APPROVED}\n`;
     expect(check(changedFiles("test/a.test.ts"), body).code).toBe(0);
   });
 
   it("reads a section that ends the body without a newline", () => {
-    expect(check(changedFiles("test/a.test.ts"), "## Frozen-test exception\n\na.test.ts: the fixture").code).toBe(0);
+    const body = `## Frozen-test exception\n\n- a.test.ts: the fixture. ${APPROVED}`;
+    expect(check(changedFiles("test/a.test.ts"), body).code).toBe(0);
   });
 
   it("takes a heading with several spaces after ##", () => {
-    expect(check(changedFiles("test/a.test.ts"), "##   Frozen-test exception\n\na.test.ts: the fixture\n").code).toBe(
-      0,
-    );
+    const body = `##   Frozen-test exception\n\n- a.test.ts: the fixture. ${APPROVED}\n`;
+    expect(check(changedFiles("test/a.test.ts"), body).code).toBe(0);
   });
 
   it("treats a section of blank lines as no section", () => {
@@ -320,15 +324,14 @@ describe("frozenCheck, edge cases", () => {
 
   it("needs the path, not the bare name, of two changed files that share a name", () => {
     const root = changedFiles("test/read/a.test.ts", "test/write/a.test.ts");
-    expect(check(root, "## Frozen-test exception\n\na.test.ts: fixtures\n").code).toBe(1);
-    expect(check(root, "## Frozen-test exception\n\ntest/read/a.test.ts, test/write/a.test.ts: fixtures\n").code).toBe(
-      0,
-    );
+    expect(check(root, approvedFixtures("a.test.ts")).code).toBe(1);
+    expect(check(root, approvedFixtures("test/read/a.test.ts, test/write/a.test.ts")).code).toBe(0);
   });
 
   it("takes bare names when the changed files' names differ", () => {
     const root = changedFiles("test/read/a.test.ts", "test/write/b.test.ts");
-    expect(check(root, "## Frozen-test exception\n\na.test.ts and b.test.ts: fixtures\n").code).toBe(0);
+    const body = `## Frozen-test exception\n\n- a.test.ts and b.test.ts: fixtures. ${APPROVED}\n`;
+    expect(check(root, body).code).toBe(0);
   });
 
   it("recognises a RED commit for an issue number of several digits", () => {
@@ -362,6 +365,54 @@ describe("frozenCheck, edge cases", () => {
       code: 0,
       report: "frozen-check: all 1 RED test lines from 1 RED commit are at HEAD",
     });
+  });
+});
+
+/** A PR body with `items` under its Frozen-test exception section. */
+const exception = (items: string) => `## Frozen-test exception\n\n${items}\n\n## Test plan\n\nran\n`;
+const askFor = (files: string) =>
+  `frozen-check: the PR body's "## Frozen-test exception" section has no approval for ${files}: ask Artem and write \`Approved by Artem <YYYY-MM-DD>: …\` into the list item that names each file`;
+const lastLine = (root: string, body: string) => check(root, body).report.split("\n").at(-1);
+
+// PR #340 and PR #321 changed RED lines under an exception nobody approved (retro 18, #345)
+describe("frozenCheck: Artem approves each excepted file (#345)", () => {
+  it.each([
+    ["on the item's line", `- a.test.ts: the fixture. ${APPROVED}`],
+    ["on an indented line", `- a.test.ts: the fixture.\n  ${APPROVED}`],
+    ["in a nested bullet", `- a.test.ts: the fixture.\n  - ${APPROVED}`],
+    ["with a bold label", "- a.test.ts: the fixture.\n  **Approved by Artem 2026-12-02:** yes"],
+    ["in a body with CRLF line ends", `- a.test.ts: the fixture.\r\n  ${APPROVED}`],
+  ])("passes an approval %s", (_label, items) => {
+    expect(check(changedFiles("test/a.test.ts"), exception(items)).code).toBe(0);
+  });
+
+  it.each([
+    ["no approval", "- a.test.ts: the fixture."],
+    ["a bare approval", "- a.test.ts: the fixture. Approved by Artem"],
+    ["an approval without a date", "- a.test.ts: the fixture. Approved by Artem: yes"],
+    ["an approval without a word", "- a.test.ts: the fixture. Approved by Artem 2026-12-02:"],
+    ["someone else's approval", "- a.test.ts: the fixture. Approved by Claude 2026-12-02: yes"],
+    ["a decision on a Deviation", "- a.test.ts: the fixture. Decided by Artem 2026-12-02: (a)"],
+    ["an approval in a comment", `- a.test.ts: the fixture. <!-- ${APPROVED} -->`],
+    ["an approval of another item", `- a.test.ts: the fixture.\n- b.test.ts: the fixture. ${APPROVED}`],
+    ["no list item", `a.test.ts: the fixture. ${APPROVED}`],
+  ])("fails %s, and says to ask Artem", (_label, items) => {
+    const root = changedFiles("test/a.test.ts");
+    expect([check(root, exception(items)).code, lastLine(root, exception(items))]).toEqual([
+      1,
+      askFor("test/a.test.ts"),
+    ]);
+  });
+
+  it("names only the files not approved", () => {
+    const root = changedFiles("test/a.test.ts", "test/b.test.ts", "test/c.test.ts");
+    const items = `- a.test.ts: x.\n- b.test.ts: y. ${APPROVED}\n- c.test.ts: z.`;
+    expect(lastLine(root, exception(items))).toBe(askFor("test/a.test.ts, test/c.test.ts"));
+  });
+
+  it("fails a file approved in one item and not in another that names it", () => {
+    const items = `- a.test.ts: x. ${APPROVED}\n- a.test.ts: y.`;
+    expect(check(changedFiles("test/a.test.ts"), exception(items)).code).toBe(1);
   });
 });
 
