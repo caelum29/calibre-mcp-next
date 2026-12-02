@@ -1,0 +1,19 @@
+test/domain/write/confirmation.test.ts
+  s_e27f9604d23b4c::t_89ab821e81840d 81-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7cc3307b09441767b497a14edf174f59f6890bdc",
+  "prompts": {},
+  "sessions": {
+    "s_e27f9604d23b4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3add69ed-6e56-45c4-a772-a5660b13fdfb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
