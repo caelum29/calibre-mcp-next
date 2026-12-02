@@ -118,6 +118,16 @@ describe("scripts/merge-ready.mjs (#345)", () => {
     });
   });
 
+  it("prints the other reasons too when git failed", () => {
+    const { root, reviewed } = repo();
+    const text = body({ review: reviewed, deviations: "- The cap is 50." });
+    const result = mergeReady(root, { BODY: text, BASE: "nowhere" });
+    expect([result.status, result.stderr]).toEqual([
+      2,
+      expect.stringMatching(/^merge-ready: git [\s\S]*The cap is 50/),
+    ]);
+  });
+
   it("exits 2 when git cannot list the commits since the review", () => {
     const { root, reviewed } = repo();
     const result = mergeReady(root, { BODY: body({ review: reviewed }), BASE: "nowhere" });

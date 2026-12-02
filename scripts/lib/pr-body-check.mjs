@@ -51,6 +51,9 @@ const ISSUE = new RegExp(REFERENCE);
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
 export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
 
+/** Matches `<verb> by Artem <YYYY-MM-DD>: <word>`: a bare "Decided by Artem" records nothing. */
+export const signedByArtem = (verb) => new RegExp(String.raw`\b${verb} by Artem \d{4}-\d{2}-\d{2}:[ \t*]*[^\s*]`);
+
 /** The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed. */
 export function sectionLines(text, heading) {
   const found = heading.exec(text);

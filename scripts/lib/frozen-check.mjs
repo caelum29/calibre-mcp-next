@@ -5,8 +5,7 @@
 // lands (#247).
 import { spawnSync } from "node:child_process";
 import { basename } from "node:path";
-import { listItems, proseOf, sectionLines } from "./pr-body-check.mjs";
-import { artemsWord } from "./pr-merge-check.mjs";
+import { listItems, proseOf, sectionLines, signedByArtem } from "./pr-body-check.mjs";
 
 const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;
 /** The files whose lines a RED commit freezes. */
@@ -15,7 +14,7 @@ const HUNK = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/;
 /** The PR body section that explains a changed RED line, as the reports quote it. */
 export const HEADING = '"## Frozen-test exception"';
 const SECTION = /^##[ \t]+Frozen-test exception\b.*$/im;
-const APPROVAL = artemsWord("Approved");
+const APPROVAL = signedByArtem("Approved");
 const FIX = `Restore it, or ask Artem and add a ${HEADING} section to the PR body that names each file, why, and his approval (ADR-0014).`;
 // #34 added a name to a RED commit's import line; a second import line leaves the RED one intact
 const IMPORT_HINT =

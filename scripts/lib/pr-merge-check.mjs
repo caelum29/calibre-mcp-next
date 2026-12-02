@@ -1,16 +1,14 @@
 // What guard-git and the merge-ready CI job hold against a merge (#280, #345): no code review on record,
 // a file other than Markdown changed after it, or a Deviation Artem has not decided. PR #277 merged a
 // `src/` change made after its review, and PR #273 merged eight Deviations with no decision recorded.
-import { DEVIATIONS, listItems, NONE, proseOf, sectionLines } from "./pr-body-check.mjs";
+import { DEVIATIONS, listItems, NONE, proseOf, sectionLines, signedByArtem } from "./pr-body-check.mjs";
 
 const TEST_PLAN = /^##[ \t]+test plan[ \t]*$/im;
 // a line of its own, maybe a bullet or ticked checkbox, with a bold label or backticks; of a range
 // `a..b` the end counts, since the review covered everything up to it
 const CODE_REVIEW =
   /^[ \t]*(?:[-*+][ \t]+)?(?:\[x\][ \t]+)?(?:\*\*|`)?code review:(?:\*\*)?[ \t]*`?(?:[\da-f]{7,40}\.{2,3})?([\da-f]{7,40})\b/im;
-/** A line where Artem says `verb`, with a date and a word after it: a bare "Decided by Artem" records nothing. */
-export const artemsWord = (verb) => new RegExp(String.raw`\b${verb} by Artem \d{4}-\d{2}-\d{2}:[ \t*]*[^\s*]`);
-const DECISION = artemsWord("Decided");
+const DECISION = signedByArtem("Decided");
 
 /** The commit the `Code review: <sha>` line under `## Test plan` names, or undefined without one. */
 export function reviewedCommit(body) {
