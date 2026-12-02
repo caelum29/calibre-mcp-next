@@ -33,11 +33,13 @@ function reviewProblems(body, changedFiles) {
   ];
 }
 
+/** The Deviations the body lists; a `none` bullet is none. */
+const deviationsOf = (body) =>
+  listItems(sectionLines(proseOf(body), DEVIATIONS)).filter(({ text }) => !NONE.test(text.trim()));
+
 /** The Deviations with no decision from Artem, in one reason; a request to merge is not a decision. */
 function deviationProblems(body) {
-  const undecided = listItems(sectionLines(proseOf(body), DEVIATIONS)).filter(
-    ({ text }) => !NONE.test(text.trim()) && !DECISION.test(text),
-  );
+  const undecided = deviationsOf(body).filter(({ text }) => !DECISION.test(text));
   if (undecided.length === 0) return [];
   const names = undecided.map(({ bullet }) => `"${bullet}"`).join(", ");
   return [
@@ -51,4 +53,9 @@ function deviationProblems(body) {
  */
 export function mergeProblems(body, changedFiles) {
   return [...reviewProblems(body, changedFiles), ...deviationProblems(body)];
+}
+
+/** What a body that passed mergeProblems was checked on, for a log line: the review and the Deviations. */
+export function mergeRecord(body) {
+  return `review ${reviewedCommit(body)}, ${deviationsOf(body).length} Deviations decided`;
 }
