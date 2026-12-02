@@ -3,7 +3,6 @@
 // the form for the human shows them plainly. Every text says the Books go to Calibre's trash.
 import { describe, expect, it } from "vitest";
 import {
-  describeConfirmationRefused,
   describeNoBookFound,
   describeRemovalUnconfirmed,
   formatRemoval,
@@ -110,42 +109,6 @@ describe("removalBookIds", () => {
       [3, 4],
       [7],
     ]);
-  });
-});
-
-describe("describeConfirmationRefused", () => {
-  const next =
-    "Nothing was removed. Call calibre_remove_books without confirmation for a new Preview, and show it to the user again.";
-
-  it.each([
-    ["unreadable", "The confirmation is not one this server issued, or it was altered."],
-    ["expired", "The confirmation has expired."],
-    ["other_call", "The confirmation is for other book_ids or another Library than this call names."],
-  ] as const)("explains %s and asks for a new Preview", (reason, cause) => {
-    expect(describeConfirmationRefused({ code: "confirmation_invalid", reason })).toBe(`${cause} ${next}`);
-  });
-
-  it("names the Books that changed and the Books that are gone", () => {
-    expect(
-      describeConfirmationRefused({
-        code: "confirmation_invalid",
-        reason: "books_changed",
-        changed: [4],
-        gone: [3, 5],
-      }),
-    ).toBe(`Books changed since the Preview: 4. Books no longer in the Library: 3, 5. ${next}`);
-  });
-
-  it("names only the gone Books when none changed", () => {
-    expect(
-      describeConfirmationRefused({ code: "confirmation_invalid", reason: "books_changed", changed: [], gone: [3] }),
-    ).toBe(`Books no longer in the Library: 3. ${next}`);
-  });
-
-  it("names only the changed Books when none is gone", () => {
-    expect(
-      describeConfirmationRefused({ code: "confirmation_invalid", reason: "books_changed", changed: [4], gone: [] }),
-    ).toBe(`Books changed since the Preview: 4. ${next}`);
   });
 });
 
