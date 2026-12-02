@@ -84,8 +84,14 @@ function pubdateToWrite(value: string): string | undefined {
   return pinned === v ? undefined : pinned;
 }
 
-/** The Field edits in the form Calibre stores them, or why the call is refused, Fields in Calibre's order. */
+/**
+ * The Field edits in the form Calibre stores them, or why the call is refused: languages first, then
+ * the other Fields in Calibre's order.
+ */
 export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, FieldRefusal> {
+  // languages are checked first: Artem's decision on #321 (Deviation 5 b)
+  const languages = edits.languages === undefined ? ok(undefined) : languagesToWrite(edits.languages);
+  if (!languages.ok) return languages;
   // set-fields stores "Smith & Jones" as one author "Smith ; Jones", never as two authors.
   const ampersands = (edits.authors ?? []).filter((author) => author.includes("&"));
   if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
@@ -99,8 +105,6 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   if (pubdate !== undefined && written === undefined) {
     return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
   }
-  const languages = edits.languages === undefined ? ok(undefined) : languagesToWrite(edits.languages);
-  if (!languages.ok) return languages;
   return ok({
     ...edits,
     ...(tags.value && { tags: tags.value }),

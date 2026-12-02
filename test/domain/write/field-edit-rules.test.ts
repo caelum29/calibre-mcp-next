@@ -219,8 +219,13 @@ describe("normaliseFieldEdits: languages (#283)", () => {
     });
   });
 
-  it("refuses pubdate before languages", () => {
-    expect(refusalOf({ pubdate: "garbage", languages: ["Engish"] })?.reason).toBe("malformed_pubdate");
+  it.each<[string, FieldEdits]>([
+    ["authors", { authors: ["A & B"] }],
+    ["tags", { tags: ["a,b"] }],
+    ["rating", { rating: 3.3 }],
+    ["pubdate", { pubdate: "garbage" }],
+  ])("refuses languages before %s (Deviation 5 b on #321)", (_field, broken) => {
+    expect(refusalOf({ ...broken, languages: ["Engish"] })?.reason).toBe("unknown_language");
   });
 });
 
