@@ -1,7 +1,8 @@
 // The live model of the tool-selection eval (#25): Claude through the Messages API. In the deferred
 // mode the tools a client always loads (`anthropic/alwaysLoad`, ADR-0008) stay loaded and the rest
-// wait behind the API's BM25 tool search, which is how Claude Code meets them. Used only by the
-// manual `pnpm tool:eval`, never by `pnpm check`: every call costs money.
+// wait behind the API's BM25 tool search, unseen until a search returns them (Claude Code also lists
+// their names); the turn keeps each search for the report (#326). Used only by the manual
+// `pnpm tool:eval`, never by `pnpm check`: every call costs money.
 import Anthropic from "@anthropic-ai/sdk";
 import { asJson, type CatalogTool, type JsonObject } from "./case.mjs";
 import {

@@ -32,7 +32,14 @@ and never reaches Calibre.
 
 - **all**: every tool definition loaded up front.
 - **deferred**: the tools marked `anthropic/alwaysLoad` stay loaded; the rest sit behind the API's
-  BM25 tool search (`defer_loading`), which is how Claude Code meets them.
+  BM25 tool search (`defer_loading`). The model sees only the loaded tools and the search tool, so it
+  does not know a deferred tool's name until a search returns it or a loaded tool's description names
+  it. Claude Code is milder: it also lists the deferred tool names in the prompt.
+
+In deferred mode the report shows each tool search: its query and the tools that came back, in order
+with the client calls. A failed case shows them on its failure line (`no tool search` when it made
+none); a passed case is listed under "Tool searches in passed cases". A search is not a call: it is
+never scored and never counts against the budget.
 
 ## Cases
 
