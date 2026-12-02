@@ -84,10 +84,15 @@ export interface ToolEvalRequest {
   onProgress?: ((done: number, total: number) => void) | undefined;
 }
 
+/** A case's score with the tool searches behind its calls; `callsBefore` counts the whole case. */
+export interface PlayedCase extends CaseScore {
+  searches: ToolSearch[];
+}
+
 /** One mode's scores, pass rates, tokens and cost (undefined when the model has no price). */
 export interface ModeRun {
   mode: Mode;
-  scores: CaseScore[];
+  scores: PlayedCase[];
   summary: Summary;
   usage: Usage;
   costUsd: number | undefined;
@@ -146,28 +151,31 @@ async function playCase(
   const cap = (evalCase.expect.budget ?? evalCase.expect.chain.length + 1) + 1;
   const reads = readTools(catalog);
   const calls: RecordedCall[] = [];
+  const searches: ToolSearch[] = [];
   let usage = ZERO_USAGE;
   let results: (ToolOutcome & { id: string })[] = [];
   for (;;) {
     const turn = await session.next(results);
     usage = addUsage(usage, turn.usage);
+    // before the break: the model can search and then answer without a call
+    searches.push(...(turn.searches ?? []).map((s) => ({ ...s, callsBefore: s.callsBefore + calls.length })));
     if (turn.calls.length === 0) break;
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
     if (calls.length >= cap) break;
     results = [];
     for (const call of turn.calls) results.push(await answer(ports.tools, call, reads));
   }
-  return { calls, usage };
+  return { calls, searches, usage };
 }
 
 /** Every case in one mode, scored and priced. */
 async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mode): Promise<ModeRun> {
-  const scores: CaseScore[] = [];
+  const scores: PlayedCase[] = [];
   let usage = ZERO_USAGE;
   for (const evalCase of request.cases) {
     const played = await playCase(ports, { evalCase, mode, catalog: request.catalog });
     usage = addUsage(usage, played.usage);
-    scores.push(scoreCase(evalCase, played.calls, request.catalog));
+    scores.push({ ...scoreCase(evalCase, played.calls, request.catalog), searches: played.searches });
     request.onProgress?.(scores.length, request.cases.length);
   }
   return { mode, scores, summary: summarize(scores), usage, costUsd: costOf(ports.model.id, usage) };
