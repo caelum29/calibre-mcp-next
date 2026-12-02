@@ -304,3 +304,29 @@ describe("guard-git hook: what a merge command is (#280 review)", () => {
     expect([result.status, ghDirs(root)]).toEqual([2, [root]]);
   });
 });
+
+describe("guard-git hook: merges the first fixes let through (#280 second review)", () => {
+  it("checks a merge after a comment with an apostrophe", () => {
+    const { root, pr } = unreviewed();
+    const command = "# don't wait for it\ngh pr merge 7 --subject 'x'";
+    expect(guard(root, pr, { command })).toMatchObject({ status: 2, ghCalls: ["pr view 7"] });
+  });
+
+  it.each([
+    ["a directory that does not exist", "cd /nonexistent-280; gh pr merge 7"],
+    ["the previous directory", "cd -; gh pr merge 7"],
+    ["a subshell that is closed", "(cd bin && ls); gh pr merge 7"],
+  ])("looks the PR up in its own directory after a cd to %s", (_label, command) => {
+    const { root, pr } = unreviewed();
+    expect([guard(root, pr, { command }).status, ghDirs(root)]).toEqual([2, [root]]);
+  });
+
+  it.each([
+    ["after then", "if true; then cd bin && gh pr merge 7; fi"],
+    ["with an option", "cd -P bin && gh pr merge 7"],
+    ["with --", "cd -- bin && gh pr merge 7"],
+  ])("follows a cd %s", (_label, command) => {
+    const { root, pr } = unreviewed();
+    expect([guard(root, pr, { command }).status, ghDirs(root)]).toEqual([2, [join(root, "bin")]]);
+  });
+});
