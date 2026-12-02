@@ -87,6 +87,7 @@ describe("renderReport: tool searches in deferred mode", () => {
       "No failures.\n\nTool searches in passed cases:\n\n" +
         '- en-chapter (dev): search "chapters" (found calibre_get_book_outline) → calibre_get_book_outline → calibre_read_book\n',
     );
+    expect(renderReport(await play(OUTLINE_AFTER_SEARCH))).toContain("calibre_read_book\n\n## Cost");
   });
 
   it("puts a late result on the search that asked for it, where the search was made", async () => {

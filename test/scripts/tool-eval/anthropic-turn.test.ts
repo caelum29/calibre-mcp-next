@@ -88,6 +88,42 @@ describe("turnOf, from recorded API responses", () => {
     });
   });
 
+  it("pairs each of two searches with its own result, none left over as late", () => {
+    const other = { ...SEARCH, query: "other", tools: ["calibre_open_book"] };
+    const twice = recorded((blocks) => [
+      ...blocks.slice(0, 2),
+      ...blocks.slice(0, 2).map((block): Anthropic.ContentBlock => {
+        if (block.type === "server_tool_use") return { ...block, id: "s2", input: { query: "other" } };
+        if (block.type !== "tool_search_tool_result") return block;
+        const content = {
+          type: "tool_search_tool_search_result" as const,
+          tool_references: [{ type: "tool_reference" as const, tool_name: "calibre_open_book" }],
+        };
+        return { ...block, tool_use_id: "s2", content };
+      }),
+    ]);
+
+    expect(turnOf([twice])).toMatchObject({ searches: [SEARCH, other], lateResults: [] });
+  });
+
+  it("shows a query that is not text as JSON", () => {
+    const odd = recorded((blocks) =>
+      blocks.map((block) => (block.type === "server_tool_use" ? { ...block, input: { query: ["a"] } } : block)),
+    );
+    const none = recorded((blocks) =>
+      blocks.map((block) => (block.type === "server_tool_use" ? { ...block, input: {} } : block)),
+    );
+
+    expect([odd, none].map((message) => turnOf([message]).searches?.[0]?.query)).toEqual(['["a"]', '""']);
+  });
+
+  it("counts the cache tokens", () => {
+    const message = recorded();
+    const usage = { ...message.usage, cache_read_input_tokens: 7, cache_creation_input_tokens: 9 };
+
+    expect(turnOf([{ ...message, usage }]).usage).toMatchObject({ cacheReadTokens: 7, cacheWriteTokens: 9 });
+  });
+
   it("gives a failed search no tools and the API's error code", () => {
     const failed = recorded((blocks) =>
       blocks.map((block) =>
