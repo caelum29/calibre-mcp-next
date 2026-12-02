@@ -1,0 +1,51 @@
+### Slice
+Read
+
+### Old code
+`caelum29/calibre-mcp` at `dfe9a8e`: `src/ui/board/`, `src/ui/card/`, `src/ui/board-html.ts`, `src/ui/card-html.ts`, `src/tools/calibre_board_data.ts`, `src/tools/calibre_open_book.ts`, `src/tools/board-meta.ts`. Not `src/ui/board-cache.ts`.
+
+### Old issues to check
+- #497 board cache misses across processes: fixed by design.
+- #127 board shows the active filter and exclusions: re-file with Bundles, after the Slices.
+
+### Changes on the way in
+Per [ADR-0012](../blob/main/docs/adr/0012-widgets-resolve-handles-not-caches.md):
+- `calibre_find_books` results carry a handle with the Library and the ranked Book ids the model saw. The app-only widget tool (`visibility: ["app"]`) resolves it by fetching those Books' metadata; nothing is searched again, and there is no in-memory cache.
+- `calibre_search_full_text` gets no cover board (Artem, 2026-11-27): its value is the snippets, and a board resolved from a handle shows only metadata, since nothing is searched again; its at most 10 Books are already listed in the text, and the tool is usually a step towards `calibre_search_in_book` or `calibre_read_book`. Adding it later is one `_meta.ui` and one test, in its own ticket.
+- `calibre_get_book` also carries the book card: its result has a handle for the one Book (Library and id) in `structuredContent` and the card's `_meta.ui.resourceUri`; the text stays complete (requested by Artem, 2026-11-25; "Read 4" ships without it).
+- Covers are served through this server (it holds the login), not fetched by the iframe from the Content Server.
+- The text result stays complete without the widget. Needs an MCP Apps host hook in `@nestjs/mcp`; **first step: check whether one exists, and if none does, say so in this ticket before working around it.**
+- Depends on "Read 3", "Read 4", "Read 5".
+
+### Done when
+- [ ] Two server instances on one data directory: search in one, resolve the handle in the other, same Books in the same order
+- [ ] A remote Library with a login shows covers
+- [ ] Widget tools are absent from the model-facing catalog
+- [ ] `calibre_get_book` shows the book card in Claude Desktop (Artem checks; `hitl`)
+
+### Seams under test
+
+Per [ADR-0014](../blob/main/docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md): approving this ticket confirms these seams. Build test-first with the `tdd` skill, one failing test at a time. Old tests are at `caelum29/calibre-mcp` `dfe9a8e`.
+
+**Seams**
+- **Use-case** (main seam): resolve a handle to Book metadata in `src/app/` over `FakeContentServer`; the handle encode/decode is a pure function in `src/domain/`, and the handle is signed through the `Signer` port ([ADR-0019](../blob/main/docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md)). This ticket builds the `Signer` port, its HMAC adapter (key from `CALIBRE_MCP_SECRET`, else generated into the Data directory with mode `0600`) and an in-memory fake in `test/fakes/`; "Write 4" (#34) reuses them. Property tests: decode of encode returns the same Library and ids, in order; any changed byte fails verification.
+- **Tool**: MCP client tests: `calibre_find_books` returns a handle; the app-only widget tool resolves it; the catalog seen by the model has no `visibility: ["app"]` tool. The "two server instances" test starts two in-process servers on one data directory.
+- **Adapter contract**: the cover fetch carries the login (replay server demands basic auth for the cover route).
+- Widget HTML/CSS is not unit-tested here; keep the old snapshot test only for the data contract, not the markup.
+
+**Examples (given → expect)**
+1. Given instance A runs a search that ranks Books 7, 3, 9, and instance B shares the data directory → B resolves A's handle to Books 7, 3, 9 in that order, with no search call to the fake.
+2. Given a handle for a Library that no longer exists, a garbage handle, or a handle whose signature does not verify → a clear failed result, never another search's Books (old `test/ui/board-cache.test.ts` "should miss on unknown query instead of returning another search"; there, the cache is gone, this is the same promise by design, [#497](https://github.com/caelum29/calibre-mcp/issues/497)).
+3. Given a remote Library whose cover route needs a login → the widget tool returns the cover through this server; the replay server sees one authenticated request.
+4. Given `calibre_get_book` for Book 42 → the result carries a handle for Book 42 and the card's `_meta.ui.resourceUri`, and the text is still complete.
+
+**Learn from old tests**: `test/tools/board-data.handler.test.ts`, `test/tools/open-book.handler.test.ts`, `test/tools/board-meta.test.ts`, `test/ui/board-cache.test.ts`. Blocked first on the `@nestjs/mcp` MCP Apps hook (see the ticket); if none exists, say so there before writing tests.
+
+### Seams approved (Artem, 2026-11-25)
+
+Seams and examples above are approved, with `calibre_get_book` carrying the book card added here (example 4).
+
+
+
+---
+_Generated by [Claude Code](https://claude.ai/code)_
