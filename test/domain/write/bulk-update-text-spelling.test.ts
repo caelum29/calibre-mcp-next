@@ -7,8 +7,10 @@ import { formatBulkUpdatePreview, formatBulkUpdateQuestion } from "../../../src/
 
 const wrap = (text: string) => `<<${text}>>`;
 
-const SERIES = "series: writes `Sherlock Holmes`, as the Library spells it (asked `sherlock holmes`).";
-const SHELF = "#shelf: writes `Desk`, as the Library spells it (asked `desk`).";
+const SERIES =
+  "series: writes `Sherlock Holmes`, as the Library spells it (asked `sherlock holmes`). To change its case on every Book, use calibre_rename_category_item.";
+const SHELF =
+  "#shelf: writes `Desk`, as the Library spells it (asked `desk`). To change its case on every Book, use calibre_rename_category_item.";
 
 const preview: BulkUpdatePreview = {
   outcome: "preview",
@@ -53,6 +55,16 @@ describe("the Library spelling lines of a Preview", () => {
       unchangedCount: 0,
     };
     expect(lines(formatBulkUpdatePreview(search, wrap)).slice(1, 3)).toEqual([SERIES, SHELF]);
+  });
+
+  it("name no tool for an author, whose items calibre_rename_category_item does not take", () => {
+    const authors: BulkUpdatePreview = {
+      ...preview,
+      librarySpellings: [{ field: "authors", asked: "jane austen", written: "Jane Austen" }],
+    };
+    expect(lines(formatBulkUpdatePreview(authors, wrap))[1]).toBe(
+      "authors: writes `Jane Austen`, as the Library spells it (asked `jane austen`).",
+    );
   });
 
   it("are absent when every value is written as asked", () => {

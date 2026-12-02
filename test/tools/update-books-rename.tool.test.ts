@@ -1,7 +1,6 @@
 // Tool seam (#245): calibre_update_books takes rename_tags, a list of {from, to}, through the in-memory
-// MCP client over a FakeContentServer. A change of case reaches every Book that carries the tag, so
-// the Preview says so in its text, in the form the human answers and in structuredContent
-// (case_renames), and the writes rename the tag only on the confirmed Books.
+// MCP client over a FakeContentServer. A change of case alone is refused and steers to
+// calibre_rename_category_item (ADR-0039, #240).
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
@@ -30,21 +29,13 @@ function shelf(): FakeContentServer {
   });
 }
 
-async function connect(server: FakeContentServer, answer?: { action: "accept"; content: { confirm: boolean } }) {
+async function connect(server: FakeContentServer) {
   const connected = await connectStdio({ pin: "2026-07-28" }, [], {
     server,
     settings: { ...fakeSettings, writeEnabled: true },
-    ...(answer && { clientCapabilities: { elicitation: { form: {} } } }),
   });
   open.push(connected);
-  const asked: string[] = [];
-  if (answer) {
-    connected.client.setRequestHandler("elicitation/create", (request) => {
-      asked.push(request.params.message);
-      return answer;
-    });
-  }
-  return { client: connected.client, asked };
+  return { client: connected.client };
 }
 
 const textOf = (result: { content: { type: string; text?: string }[] }): string =>
@@ -57,8 +48,6 @@ const tagsOf = async (server: FakeContentServer, id: number) => {
   const found = await server.book(LIB, id);
   return found.ok ? found.value?.tags : found;
 };
-
-const caseOnly = { book_ids: [1, 2], rename_tags: [{ from: "python", to: "Python" }] };
 
 describe("calibre_update_books with rename_tags", () => {
   it("renames js to JavaScript on the confirmed Book, in-band", async () => {
@@ -77,26 +66,22 @@ describe("calibre_update_books with rename_tags", () => {
     expect(result.structuredContent).toMatchObject({ outcome: "preview", books: [{ book_id: 6 }] });
   });
 
-  it("gives a change of case's reach in structuredContent as case_renames (example 2)", async () => {
-    const { client } = await connect(shelf());
-    const result = await update(client, caseOnly);
-    expect(result.structuredContent).toMatchObject({
-      outcome: "preview",
-      case_renames: [{ from: "python", to: "Python", book_count: 5, outside_count: 3 }],
-    });
+  it("refuses a change of case alone with invalid_input, naming calibre_rename_category_item", async () => {
+    const server = shelf();
+    const { client } = await connect(server);
+    const text = textOf(await update(client, { book_ids: [1, 2], rename_tags: [{ from: "python", to: "Python" }] }));
+    expect([text.startsWith("[invalid_input]"), text.includes("calibre_rename_category_item"), server.writes]).toEqual([
+      true,
+      true,
+      [],
+    ]);
   });
 
-  it("says the reach in the in-band text", async () => {
+  it("has no case_renames in its outputSchema", async () => {
     const { client } = await connect(shelf());
-    expect(textOf(await update(client, caseOnly))).toContain(
-      "the tag changes on every Book that carries it, 5 Books of Library test-library, 3 of them outside the Selection.",
-    );
-  });
-
-  it("says the reach in the form the human answers", async () => {
-    const { client, asked } = await connect(shelf(), { action: "accept", content: { confirm: true } });
-    await update(client, caseOnly);
-    expect(asked[0]).toContain("3 of them outside the Selection");
+    const { tools } = await client.listTools();
+    const schema = JSON.stringify(tools.find((tool) => tool.name === "calibre_update_books")?.outputSchema);
+    expect(schema).not.toContain("case_renames");
   });
 
   it("refuses a tag in a rename and in add_tags with invalid_input (example 3)", async () => {

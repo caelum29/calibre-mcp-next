@@ -82,6 +82,8 @@ export type BulkUpdateInvalid =
   | { code: "invalid_input"; reason: BareReason }
   | { code: "invalid_input"; reason: "too_many_books" | "too_many_matches"; count: number; max: number }
   | { code: "invalid_input"; reason: "tag_in_two_operations"; tags: string[] }
+  /** Renames that change only the case of a tag: calibre_rename_category_item's work (ADR-0039). */
+  | { code: "invalid_input"; reason: "case_only_rename"; renames: TagRename[] }
   /** Fields one Book holds alone (title, identifiers, series_index), by their wire names. */
   | { code: "invalid_input"; reason: "single_book_fields"; fields: string[] }
   | FieldRefusal;
@@ -232,6 +234,8 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
       return "A rename in rename_tags has an empty from or to. Give each rename the tag to rename as its from and the new name as its to; to drop a tag, pass it in remove_tags.";
     case "tag_in_two_operations":
       return `These tags are named twice across ${TAG_OPERATIONS}: ${quoted(error.tags)}. Name each tag once.`;
+    case "case_only_rename":
+      return "not implemented";
     case "single_book_fields":
       return `These Fields belong to one Book, so one call does not set them on many: ${error.fields.join(", ")}. Set them Book by Book with calibre_update_book instead.`;
     case "tags_with_tag_operations":

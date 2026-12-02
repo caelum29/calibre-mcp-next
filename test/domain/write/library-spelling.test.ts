@@ -1,7 +1,7 @@
 // The pure parts of #284's Library spelling (ADR-0039), carried over from the #245 tests of
 // tagsToSpell and inLibrarySpelling: which Category values a change writes, the spelling the
-// Selection gives, and the change with each spelling in its place. A change of case in rename_tags
-// keeps the caller's `to` until #240.
+// Selection gives, and the change with each spelling in its place, the `to` of every rename included
+// (a change of case alone never gets this far: #240 refuses it).
 import { describe, expect, it } from "vitest";
 import type { BookSnapshot, CustomField } from "../../../src/domain/book/book.js";
 import { planChange } from "../../../src/domain/write/bulk-selection.js";
@@ -41,13 +41,14 @@ const change = (over: Partial<BulkChange> = {}): BulkChange => ({
 });
 
 describe("valuesToSpell", () => {
-  it("names each added tag and each to of another tag, not a change of case", () => {
-    const tags = change({ renameTags: [rename("a", "b"), rename("python", "Python")], addTags: ["x"] });
+  it("names each added tag and the to of every rename", () => {
+    const tags = change({ renameTags: [rename("a", "b"), rename("python", "python")], addTags: ["x"] });
     expect(valuesToSpell([book(1)], tags)).toEqual({
       ok: true,
       value: [
         { field: "tags", name: "x" },
         { field: "tags", name: "b" },
+        { field: "tags", name: "python" },
       ],
     });
   });
@@ -127,9 +128,9 @@ describe("inLibrarySpelling", () => {
     { field: "#genres", asked: "sf", written: "SF" },
   ];
 
-  it("puts each tag spelling in its place, keeps a change of case and a tag no spelling names", () => {
+  it("puts each tag spelling in its place and keeps a tag no spelling names", () => {
     const tags = change({
-      renameTags: [rename("a", "b"), rename("x", "X"), rename("c", "d")],
+      renameTags: [rename("a", "b"), rename("x", "x"), rename("c", "d")],
       addTags: ["x", "y"],
       removeTags: ["x"],
     });
