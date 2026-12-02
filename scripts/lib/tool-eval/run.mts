@@ -25,9 +25,21 @@ export interface ModelCall {
   arguments: JsonObject;
 }
 
-/** One model turn: the calls it made (none ends the case) and its tokens. */
+/** One tool search the API ran for the model (deferred mode): not a call, so never scored. */
+export interface ToolSearch {
+  query: string;
+  /** The tool names that came back. */
+  tools: string[];
+  /** Why the search gave no result. */
+  error?: string;
+  /** How many client calls came before it. */
+  callsBefore: number;
+}
+
+/** One model turn: the calls it made (none ends the case), the tool searches behind them, its tokens. */
 export interface ModelTurn {
   calls: ModelCall[];
+  searches?: ToolSearch[];
   usage: Usage;
 }
 

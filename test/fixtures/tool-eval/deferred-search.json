@@ -1,0 +1,81 @@
+{
+  "model": "claude-haiku-5-5",
+  "id": "msg_011ChdBBUaLg64zW1VHwz2Zt",
+  "type": "message",
+  "role": "assistant",
+  "content": [
+    {
+      "type": "server_tool_use",
+      "id": "srvtoolu_01KtTCZ5hY7g3cK8EhdD4dsP",
+      "name": "tool_search_tool_bm25",
+      "input": {
+        "query": "Calibre highlights annotations of a book"
+      }
+    },
+    {
+      "type": "tool_search_tool_result",
+      "tool_use_id": "srvtoolu_01KtTCZ5hY7g3cK8EhdD4dsP",
+      "content": {
+        "type": "tool_search_tool_search_result",
+        "tool_references": [
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_find_books"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_search_full_text"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_remove_category_item"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_open_book"
+          },
+          {
+            "type": "tool_reference",
+            "tool_name": "calibre_list_libraries"
+          }
+        ]
+      }
+    },
+    {
+      "type": "tool_use",
+      "id": "toolu_01QKpHF4pZgW6M1RzhZ7MwrZ",
+      "name": "calibre_get_book",
+      "input": {
+        "book_id": "12"
+      },
+      "caller": {
+        "type": "direct"
+      }
+    }
+  ],
+  "container": null,
+  "stop_reason": "tool_use",
+  "stop_sequence": null,
+  "stop_details": null,
+  "usage": {
+    "input_tokens": 8251,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
+    "cache_creation": {
+      "ephemeral_5m_input_tokens": 0,
+      "ephemeral_1h_input_tokens": 0
+    },
+    "output_tokens": 596,
+    "output_tokens_details": {
+      "thinking_tokens": 474
+    },
+    "service_tier": "standard",
+    "inference_geo": "global",
+    "speed": "standard",
+    "server_tool_use": {
+      "web_search_requests": 0,
+      "web_fetch_requests": 0
+    }
+  },
+  "diagnostics": null
+}

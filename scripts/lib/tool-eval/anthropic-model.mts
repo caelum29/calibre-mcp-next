@@ -96,6 +96,11 @@ function callsOf(response: Anthropic.Message): ModelCall[] {
   );
 }
 
+/** The model turn in the API's responses (more than one when it paused): calls, tool searches, tokens. */
+export function turnOf(messages: readonly Anthropic.Message[]): ModelTurn {
+  throw new Error(`not implemented: ${messages.length}`);
+}
+
 /** Claude as the model under test; the key comes from the environment, as the SDK reads it. */
 export function anthropicModel(model: string, alwaysLoaded: ReadonlySet<string>): SelectionModel {
   const client = new Anthropic();
