@@ -1,0 +1,19 @@
+.github/workflows/ci.yml
+  s_ef783f6d1650a0::t_3a875cc9d1cd6c 39,41-42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9097492eb5629cea9192d9a8a95676336a272415",
+  "prompts": {},
+  "sessions": {
+    "s_ef783f6d1650a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d912787c-64be-48f2-b687-413812aa9921",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
