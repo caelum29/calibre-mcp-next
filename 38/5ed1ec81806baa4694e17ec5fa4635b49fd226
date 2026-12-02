@@ -1,0 +1,19 @@
+scripts/lib/tool-eval/run.mts
+  s_9a06d22ac93f4c::t_6ff1846064ac4a 35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "385ed1ec81806baa4694e17ec5fa4635b49fd226",
+  "prompts": {},
+  "sessions": {
+    "s_9a06d22ac93f4c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4994a6ac-4b31-4e22-8b3c-29d8e27ce3a3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
