@@ -1,0 +1,25 @@
+.claude/hooks/lib/pr-merge.mjs
+  s_8b06830e22bcb3::t_2190858bf3884b 1-3,7-8,30-33,37-38,42-44
+scripts/lib/merge-readiness.mjs
+  s_8b06830e22bcb3::t_2190858bf3884b 1-57
+scripts/merge-ready.mjs
+  s_8b06830e22bcb3::t_2190858bf3884b 4-5,18-19
+.claude/hooks/guard-git.mjs
+  s_8b06830e22bcb3::t_2190858bf3884b 7-8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "362e3e91c53a9ddf3ac3af6b5d1055ad9b724aba",
+  "prompts": {},
+  "sessions": {
+    "s_8b06830e22bcb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbde8d74-e456-424c-9794-916189d65a07",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
