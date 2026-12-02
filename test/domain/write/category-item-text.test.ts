@@ -92,10 +92,15 @@ describe("formatItemPreview", () => {
   it("fences the titles and authors, and names the second call with its parameters", () => {
     const text = formatItemPreview(aPreview({ change: remove, bookCount: 2 }), (inner) => `<<${inner}>>`);
 
+    expect(text).toMatch(/^This is a preview, nothing changed yet\. Remove the tags item "Textbook" from 2 Books/);
+    expect(text).toContain("Titles and authors as Calibre stores them:\n<<");
     expect(text).toContain("- Book 7: http://calibre/7\n- and 1 more Book.");
     expect(text).toContain("<<Book 7: A Christmas Carol, by Charles Dickens>>");
     expect(text).toContain(
       'Only after the user says yes, call calibre_remove_category_item again with the same field, item and query and confirmation "token". It expires at 2026-12-02T10:00:00.000Z;',
+    );
+    expect(formatItemPreview(aPreview(), (inner) => inner)).toMatch(
+      /^This is a preview, nothing changed yet\. Rename the tags item "Fiction" to "Novel" on 1 Book of/,
     );
     expect(formatItemPreview(aPreview(), (inner) => inner)).toContain(
       "call calibre_rename_category_item again with the same field, item, new_name and query and",
@@ -129,6 +134,14 @@ describe("formatItemDeclined", () => {
   });
 });
 
+describe("formatItemDeclined without a new name or query", () => {
+  it("says only that the item stays", () => {
+    const plan = { action: "remove", field: "tags", item: "Textbook" } as const;
+
+    expect(formatItemDeclined({ outcome: "declined", libraryId: "lib", plan })).toContain("stays as it was. Do not");
+  });
+});
+
 describe("the failures", () => {
   it("says which names are empty, and the remove tool for an empty new_name", () => {
     expect(describeItemInvalid({ code: "invalid_input", reason: "empty_item" })).toContain("item is empty.");
@@ -137,9 +150,21 @@ describe("the failures", () => {
     );
   });
 
+  it("names the other way for an author, and no such way for another Field", () => {
+    const unsupported = { code: "invalid_input", reason: "unsupported_field", supported: ["tags", "series"] } as const;
+
+    expect(describeItemInvalid({ ...unsupported, field: "authors" })).toBe(
+      'The items of the field "authors" cannot be changed here. The Library\'s fields that can: tags, series. Change an author Book by Book with calibre_update_book.',
+    );
+    expect(describeItemInvalid({ ...unsupported, field: "rating" })).toMatch(/tags, series\.$/);
+  });
+
   it("counts the Books a query leaves out", () => {
     const missing = { code: "category_item_not_found", field: "tags", item: "Fiction", libraryId: "lib" } as const;
 
+    expect(describeItemNotFound({ ...missing, elsewhere: 0 })).toContain(
+      'No Book of Library lib carries the tags item "Fiction".',
+    );
     expect(describeItemNotFound({ ...missing, elsewhere: 1 })).toContain("1 Book carries the tags item");
     expect(describeItemNotFound({ ...missing, elsewhere: 2 })).toContain("2 Books carry the tags item");
   });
