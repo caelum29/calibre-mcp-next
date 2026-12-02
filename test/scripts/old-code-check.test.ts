@@ -173,3 +173,15 @@ describe("closedIssueNumbers (#314)", () => {
     expect(closedIssueNumbers(body, REPOSITORY)).toEqual(numbers);
   });
 });
+
+describe("the Old code check: mutants (#314)", () => {
+  it("reads this repository's qualified reference in any case", () => {
+    expect(closedIssueNumbers("Closes Caelum29/Calibre-MCP-next#24", REPOSITORY)).toEqual([24]);
+  });
+
+  it("reads no path in a comment, and a heading with a comment after it", () => {
+    const body = "### Old code <!-- dfe9a8e -->\n`src/a.ts`\n<!-- `src/b.ts` -->\n";
+    const result = checkOldCode(bodyWith("- `src/z.ts`: ported as is"), [{ number: 7, body }]);
+    expect(result).toEqual({ ok: false, problems: [missing("src/a.ts")] });
+  });
+});
