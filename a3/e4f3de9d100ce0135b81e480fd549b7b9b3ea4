@@ -1,0 +1,19 @@
+scripts/lib/pr-merge-check.mjs
+  s_8b06830e22bcb3::t_eed8e6f81ba28c 1-3,19-23,29-30,32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a3e4f3de9d100ce0135b81e480fd549b7b9b3ea4",
+  "prompts": {},
+  "sessions": {
+    "s_8b06830e22bcb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbde8d74-e456-424c-9794-916189d65a07",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
