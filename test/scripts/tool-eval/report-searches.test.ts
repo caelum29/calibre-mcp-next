@@ -89,6 +89,23 @@ describe("renderReport: tool searches in deferred mode", () => {
     );
   });
 
+  it("puts a late result on the search that asked for it, where the search was made", async () => {
+    const late: Turn[] = [
+      {
+        calls: calls("calibre_read_book"),
+        searches: [
+          { query: "chapters", tools: [], callsBefore: 0, pending: "s1" },
+          { query: "toc", tools: [], callsBefore: 0, pending: "s2" },
+        ],
+      },
+      { calls: [], lateResults: [{ id: "s2", tools: ["calibre_get_book_outline"] }] },
+    ];
+
+    expect(renderReport(await play(late))).toContain(
+      'steps: search "chapters" (no result) → search "toc" (found calibre_get_book_outline) → calibre_read_book\n',
+    );
+  });
+
   it("shows a search after the last call, one that found nothing, and one that failed", async () => {
     const searches = [
       { query: "outline", tools: [], callsBefore: 1 },

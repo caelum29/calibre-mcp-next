@@ -56,6 +56,38 @@ describe("turnOf, from recorded API responses", () => {
     expect(turnOf([callFirst]).searches).toEqual([{ ...SEARCH, callsBefore: 1 }]);
   });
 
+  it("marks a search with no result yet, and gives the result to the turn that brings it", () => {
+    const [first, second] = ["late-result-turn-1.json", "late-result-turn-2.json"].map((file) => {
+      const message: Anthropic.Message = JSON.parse(readFileSync(join(FIXTURES, file), "utf8"));
+      return message;
+    });
+    if (first === undefined || second === undefined) throw new Error("two fixtures expected");
+
+    expect(turnOf([first]).searches).toEqual([
+      {
+        query: "add tag to books calibre write",
+        tools: [],
+        callsBefore: 0,
+        pending: "srvtoolu_01UDmVDaUjHpCDYgJZpuTis7",
+      },
+    ]);
+    expect(turnOf([second])).toMatchObject({
+      searches: [],
+      lateResults: [
+        {
+          id: "srvtoolu_01UDmVDaUjHpCDYgJZpuTis7",
+          tools: [
+            "calibre_update_books",
+            "calibre_add_books",
+            "calibre_status",
+            "calibre_update_book",
+            "calibre_rename_category_item",
+          ],
+        },
+      ],
+    });
+  });
+
   it("gives a failed search no tools and the API's error code", () => {
     const failed = recorded((blocks) =>
       blocks.map((block) =>

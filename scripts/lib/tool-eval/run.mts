@@ -34,12 +34,20 @@ export interface ToolSearch {
   error?: string;
   /** How many client calls came before it. */
   callsBefore: number;
+  /** Set while its result has not come: the id a later turn's `lateResults` names. */
+  pending?: string;
+}
+
+/** The result of an earlier turn's search: the API sends it late when a client call ran beside the search. */
+export interface LateSearchResult extends Pick<ToolSearch, "tools" | "error"> {
+  id: string;
 }
 
 /** One model turn: the calls it made (none ends the case), the tool searches behind them, its tokens. */
 export interface ModelTurn {
   calls: ModelCall[];
   searches?: ToolSearch[];
+  lateResults?: LateSearchResult[];
   usage: Usage;
 }
 
