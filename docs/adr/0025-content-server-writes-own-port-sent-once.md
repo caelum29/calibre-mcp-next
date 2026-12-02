@@ -49,8 +49,10 @@ already have become a **Committed write**. Its outcome is one of three:
   again. A 5xx counts here because Calibre can fail after applying part of a write (`delete-books`
   answers 500 when moving a file to the trash fails).
 
-A write has one attempt with a fixed timeout: 10 seconds for `set-fields` and `delete-books`, 120
-seconds for `add-book`, which is Calibre's own idle-connection timeout. No `CALIBRE_MCP_*` variable is
+A write has one attempt with a fixed timeout: 10 seconds for `set-fields` and `delete-books`, 30
+seconds for `items`, where one call changes every Book that carries the item (decided with Artem on
+2026-12-02, [#240](https://github.com/caelum29/calibre-mcp-next/issues/240)), and 120 seconds for
+`add-book`, which is Calibre's own idle-connection timeout. No `CALIBRE_MCP_*` variable is
 added until a remote Library needs one
 ([#158](https://github.com/caelum29/calibre-mcp-next/issues/158)).
 

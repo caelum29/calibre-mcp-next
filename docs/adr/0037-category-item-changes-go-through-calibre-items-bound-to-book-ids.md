@@ -47,7 +47,8 @@ against a live Library:
   ([ADR-0034](0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md)). The Preview
   shows the Field, the item as the Library spells it, the new name, the number of Books and the first
   of them. A rename into an existing name says it merges the two, how many Books already carry that
-  name and that the old item's link is dropped. A remove says Calibre's trash cannot bring it back.
+  name and that the old item's link is dropped; when a query leaves Books with the old item, it says
+  that the item and its link stay (decided with Artem on 2026-12-02). A remove says Calibre's trash cannot bring it back.
 - **The Confirmation is bound to the Books' ids, not to their `last_modified`.** The signed token
   names the Library, Field, item, new name, query, the number of Books and one digest of their ids.
   On Confirmation the server runs the search for the item again (with the query, if any); a different
