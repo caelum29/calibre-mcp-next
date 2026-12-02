@@ -123,3 +123,15 @@ it("lists every problem at once (#280)", () => {
     expect.stringContaining(ASK_ARTEM),
   ]);
 });
+
+// mutants of #280: the separator of two names, and a `- none` with spaces after it
+describe("mergeProblems: edges (#280)", () => {
+  it("separates the names of two undecided Deviations", () => {
+    const [problem] = mergeProblems(body({ deviations: "- The cap is 50.\n- The limit is 9." }), []);
+    expect(problem).toContain('"The cap is 50.", "The limit is 9."');
+  });
+
+  it("passes a none bullet with spaces after it", () => {
+    expect(mergeProblems(body({ deviations: "- none  " }), [])).toEqual([]);
+  });
+});
