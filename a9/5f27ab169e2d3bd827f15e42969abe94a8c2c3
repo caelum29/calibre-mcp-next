@@ -1,0 +1,23 @@
+scripts/lib/pr-merge-check.mjs
+  s_8b06830e22bcb3::t_6f0467bb4d584f 11-13
+scripts/lib/pr-merge-check.d.mts
+  s_8b06830e22bcb3::t_6f0467bb4d584f 3-5
+scripts/lib/frozen-check.mjs
+  s_8b06830e22bcb3::t_6f0467bb4d584f 3-5,8-9,17-19,153,156-174,180-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "a95f27ab169e2d3bd827f15e42969abe94a8c2c3",
+  "prompts": {},
+  "sessions": {
+    "s_8b06830e22bcb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbde8d74-e456-424c-9794-916189d65a07",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
