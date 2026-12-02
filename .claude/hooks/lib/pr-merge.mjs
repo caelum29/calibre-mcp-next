@@ -2,12 +2,13 @@
 // files the branch changed after its code review through git. A failed `gh` lookup lets the merge
 // through with a note; a commit git cannot find blocks it, since the review cannot be checked.
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { mergeProblems, reviewedCommit } from "../../../scripts/lib/pr-merge-check.mjs";
 import { gh, repoArgs } from "./gh-json.mjs";
 import { mergedPrs } from "./merge-target.mjs";
 
-// long enough for a fetch
+// a fetch over a slow line needs more than the 5 s `gh` gets
 const GIT_TIMEOUT_MS = 20_000;
 
 function git(cwd, ...args) {
@@ -50,6 +51,13 @@ function problemsOf(pr, cwd) {
   return changed.problem === undefined ? problems : [changed.problem, ...problems];
 }
 
+/** Where the shell is after `cd` through `dirs`: one that does not exist leaves it where it was. */
+function directoryAfter(cwd, dirs) {
+  let at = cwd;
+  for (const dir of dirs) if (existsSync(resolve(at, dir))) at = resolve(at, dir);
+  return at;
+}
+
 /** The verdict on one PR of mergedPrs. */
 function verdictOn({ selector, repo, unknown }, cwd) {
   if (unknown !== undefined) {
@@ -72,6 +80,6 @@ function verdictOn({ selector, repo, unknown }, cwd) {
  * `{ note }` when a failed lookup left one unchecked, else `{}`.
  */
 export function mergeVerdict(command, { cwd, env }) {
-  const verdicts = mergedPrs(command, env).map((target) => verdictOn(target, resolve(cwd, ...target.dirs)));
+  const verdicts = mergedPrs(command, env).map((target) => verdictOn(target, directoryAfter(cwd, target.dirs)));
   return verdicts.find(({ refusal }) => refusal !== undefined) ?? verdicts.find(({ note }) => note !== undefined) ?? {};
 }

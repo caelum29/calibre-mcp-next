@@ -4,9 +4,13 @@ import { blankHeredocs, blankQuoted, expandWord, variablesAfter, wordsAt } from 
 
 const GH_PR_MERGE = /\bgh\s+pr\s+merge(?=$|[\s;&|)])/g;
 const GH_API = /\bgh\s+api(?=\s)/g;
-// a redirection with its target, or a comment: `2>&1` must not read as a PR number
-const NOT_AN_ARGUMENT = /(?:(?<=\s)\d+|&)?[<>]+\|?&?[^\S\n]*[^\s;&|()<>]*|(?<=^|\s)#[^\n]*/g;
-const CHANGES_DIRECTORY = /(?<=^|[;&|(\n])\s*cd(?=[^\S\n])/g;
+// a redirection with its target: `2>&1` must not read as a PR number
+const REDIRECT = /(?:(?<=\s)\d+|&)?[<>]+\|?&?[^\S\n]*[^\s;&|()<>]*/g;
+// quoted text is matched too, so a # inside quotes starts no comment and a comment's ' opens no quote
+const QUOTED_OR_COMMENT = /'[^']*'|"(?:[^"\\]|\\[\s\S])*"|(?<=^|\s)#[^\n]*/g;
+const CHANGES_DIRECTORY = /(?<=^|[;&|({\n]|\b(?:then|do|else)\s)\s*cd(?=$|[\s;&|)])/g;
+// a closed subshell's `cd` ends with it
+const CLOSED_SUBSHELL = /\([^()]*\)/g;
 // every other `gh pr merge` flag is a switch
 const VALUE_FLAGS = new Set(
   "-A --author-email -b --body -F --body-file --match-head-commit -R --repo -t --subject".split(" "),
@@ -17,12 +21,16 @@ const MERGE_PATH = /(?:^|\/)repos\/(.+)\/pulls\/([^/]+)\/merge$/;
 // `gh api` fills `{owner}/{repo}` and `:owner/:repo` with the current repo
 const CURRENT_REPO = /[{:]/;
 
+const blank = (text) => " ".repeat(text.length);
+
 /** The command with line continuations, heredoc bodies, redirections and comments turned into spaces, positions kept. */
 function readable(command) {
-  const text = blankHeredocs(command.replaceAll("\\\n", "  "));
+  const text = blankHeredocs(command.replaceAll("\\\n", "  ")).replaceAll(QUOTED_OR_COMMENT, (found) =>
+    found.startsWith("#") ? blank(found) : found,
+  );
   let result = text;
-  for (const { 0: ignored, index } of blankQuoted(text).matchAll(NOT_AN_ARGUMENT)) {
-    result = result.slice(0, index) + " ".repeat(ignored.length) + result.slice(index + ignored.length);
+  for (const { 0: redirect, index } of blankQuoted(text).matchAll(REDIRECT)) {
+    result = result.slice(0, index) + blank(redirect) + result.slice(index + redirect.length);
   }
   return result;
 }
@@ -80,8 +88,12 @@ function apiCallTarget({ words, expand }) {
 
 /** The directories `cd` enters before `index`, in order; one the hook cannot expand is left out. */
 function directoriesBefore(text, index, env) {
-  return commandsOf(text.slice(0, index), CHANGES_DIRECTORY, env)
-    .map(({ words, expand }) => expand(words[0] ?? "").value)
+  return commandsOf(text.slice(0, index).replaceAll(CLOSED_SUBSHELL, blank), CHANGES_DIRECTORY, env)
+    .map(({ words, expand }) => {
+      // `cd` alone goes home; `cd -` goes where the hook cannot know
+      const operand = words.length === 0 ? "~" : words.find((word) => !word.startsWith("-"));
+      return operand === undefined ? undefined : expand(operand).value;
+    })
     .filter((dir) => dir !== undefined);
 }
 
