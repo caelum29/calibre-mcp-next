@@ -1,8 +1,15 @@
 // The tool-selection eval's scorer (#25, ADR-0008 "Checks that replace the cap"): given the calls a
 // model made for one case and the tool or chain the case expects, pass or fail, layer by layer
 // (tool, arguments, call budget, writes), and the pass rate per tag. No model is called here.
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import type { CatalogTool, EvalCase, JsonValue } from "../../../scripts/lib/tool-eval/case.mjs";
+import {
+  parseCases,
+  type ArgumentExpectation,
+  type CatalogTool,
+  type EvalCase,
+  type JsonValue,
+} from "../../../scripts/lib/tool-eval/case.mjs";
 import { scoreCase, summarize } from "../../../scripts/lib/tool-eval/score.mjs";
 
 const read = (name: string, params: string[] = []): CatalogTool => ({
@@ -331,5 +338,75 @@ describe("scoreCase: null literals, numbers against $contains, a failed tool", (
       budget: true,
       writes: true,
     });
+  });
+});
+
+/** The failures of one call whose `name` is `actual`, against a case that expects `expected` there. */
+function failuresOf(name: string, actual: JsonValue, expected: ArgumentExpectation): string[] {
+  const chain = [{ tool: "calibre_remove_books", arguments: { [name]: expected } }];
+  return scoreCase(aCase({ expect: { chain } }), [call("calibre_remove_books", { [name]: actual })], CATALOG).failures;
+}
+
+describe("scoreCase: arguments as the server's input coercion reads them (#322)", () => {
+  it.each<[string, JsonValue, ArgumentExpectation]>([
+    ["a numeric string for a number", "8", 8],
+    ["a padded numeric string", " 8 ", 8],
+    ["a numeric string for a $one_of option", "8", { $one_of: [13, 8] }],
+    ["a JSON-string array", "[4]", [4]],
+    ["numeric-string items", ["4"], [4]],
+    [
+      "a JSON-string array of numeric strings",
+      '["3","10"]',
+      {
+        $one_of: [
+          [10, 3],
+          [3, 10],
+        ],
+      },
+    ],
+    ["a JSON-string array of strings", '["pdf","epub"]', ["pdf", "epub"]],
+  ])("passes %s", (_, actual, expected) => {
+    expect(failuresOf("value", actual, expected)).toEqual([]);
+  });
+
+  // a string that is no number, a blank one (never 0), a wrong number, null, and a string expectation
+  // that is met by no number and no other spelling; then arrays: wrong items, lengths, no array
+  it.each<[JsonValue, ArgumentExpectation, string]>([
+    ["8x", 8, 'value is "8x", expected 8'],
+    ["", 0, 'value is "", expected 0'],
+    [" ", 0, 'value is " ", expected 0'],
+    ["8", 9, 'value is "8", expected 9'],
+    [null, 0, "value is null, expected 0"],
+    [9_780_306_406_157, "9780306406157", 'value is 9780306406157, expected "9780306406157"'],
+    ["08", "8", 'value is "08", expected "8"'],
+    [[4], ["4"], 'value is [4], expected ["4"]'],
+    [
+      ["4"],
+      {
+        $one_of: [
+          [3, 10],
+          [10, 3],
+        ],
+      },
+      'value is ["4"], expected one of [3,10], [10,3]',
+    ],
+    ["[4,5]", [4], 'value is "[4,5]", expected [4]'],
+    [["3"], [3, 10], 'value is ["3"], expected [3,10]'],
+    ["[4", [4], 'value is "[4", expected [4]'],
+    ["4", [4], 'value is "4", expected [4]'],
+  ])("fails %j against %j, showing the raw value", (actual, expected, failure) => {
+    expect(failuresOf("value", actual, expected)).toEqual([`calibre_remove_books: ${failure}`]);
+  });
+});
+
+describe("the uk-find-language case (#322)", () => {
+  it.each(["languages:rus", "language:rus"])("takes %s, as Calibre lists both search terms", (query) => {
+    const path = "eval/tool-selection/cases/find.json";
+    const cases = parseCases([{ path, text: readFileSync(path, "utf8") }]);
+    const scores = cases
+      .filter(({ id }) => id === "uk-find-language")
+      .map((evalCase) => scoreCase(evalCase, [call("calibre_find_books", { query })], CATALOG).failures);
+
+    expect(scores).toEqual([[]]);
   });
 });
