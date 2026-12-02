@@ -27,10 +27,15 @@
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
   the command through with a note), and run `pnpm check` when a session stops with uncommitted code
   changes.
+- **Each session gets its own worktree.** A Remote Control session starts in the main checkout,
+  and Claude Code creates a worktree for it under `.claude/worktrees/<name>`: the session switches
+  that worktree to a fresh `origin/main` and works there, never in the main checkout, which holds
+  the build Claude Desktop runs (`dist/main.js`, #313). Parallel tickets are told apart by branch.
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
-  warns a session that starts where another live one works: ask Artem for a free worktree. While
-  another live session is listed, the Stop hook skips `pnpm check`, since the changes may be its own.
+  warns a session that starts where another live one works: leave that worktree's branch and files
+  alone and tell Artem; a new session gets a worktree of its own. While another live session is
+  listed, the Stop hook skips `pnpm check`, since the changes may be its own.
 - **Hooks resolve the checkout of the edited file**, not `CLAUDE_PROJECT_DIR` (the checkout the
   session started in, which holds every worktree under `.claude/worktrees/`). If a hook reports an
   oxlint config error, run `pnpm lint` yourself: it is the source of truth.
