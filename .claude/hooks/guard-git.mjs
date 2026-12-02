@@ -2,11 +2,12 @@
 // this repo does not use. main changes only through a pull request with green CI (AGENTS.md
 // "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative. It also
 // runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266) and
-// a body it cannot read blocks (#279), and refuses a push or `gh pr edit` on a PR that is already
-// merged or closed (#264), and a merge with no code review, with `src/` changed after it, or with an
-// undecided Deviation (#280).
+// a body it cannot read blocks (#279), as does one without a verdict for each old path of the issues it
+// closes (#314). It refuses a push or `gh pr edit` on a PR that is already merged or closed (#264), and
+// a merge with no code review, with `src/` changed after it, or with an undecided Deviation (#280).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { oldCodeVerdict } from "../../scripts/lib/old-code-lookup.mjs";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 import { prBodyArgument } from "./lib/pr-body-arg.mjs";
 import { mergeVerdict } from "./lib/pr-merge.mjs";
@@ -110,13 +111,21 @@ function blockUnchecked(reason) {
   process.exit(2);
 }
 
+/** The problems CI's PR title check finds in `body`; an issue `gh` cannot read skips the Old code check. */
+function bodyProblems(body) {
+  const result = checkPrBody(body);
+  const oldCode = oldCodeVerdict(body);
+  if ("failed" in oldCode) process.stderr.write(`guard-git: the Old code check was skipped: ${oldCode.failed}\n`);
+  return [...(result.ok ? [] : result.problems), ...(oldCode.problems ?? [])];
+}
+
 const cwd = input.cwd ?? process.cwd();
 const body = prBody(command, cwd);
-const result = body === undefined ? { ok: true } : checkPrBody(body);
-if (!result.ok) {
+const problems = body === undefined ? [] : bodyProblems(body);
+if (problems.length > 0) {
   // the lines scripts/pr-body-check.mjs prints in CI's PR title check
   process.stderr.write(
-    `Blocked by .claude/hooks/guard-git.mjs: PR body check failed:\n${result.problems.join("\n")}\nFix the body, then run the command again.\n`,
+    `Blocked by .claude/hooks/guard-git.mjs: PR body check failed:\n${problems.join("\n")}\nFix the body, then run the command again.\n`,
   );
   process.exit(2);
 }

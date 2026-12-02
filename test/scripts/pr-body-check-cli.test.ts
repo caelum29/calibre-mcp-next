@@ -100,7 +100,8 @@ describe("scripts/pr-body-check.mjs: the Old code verdicts (#314)", () => {
 
   it("reads only the closed issues of this repository, each once", () => {
     ghCalls();
-    const body = `${GOOD_BODY}\nRefs #6. Closes other/repo#7. Closes caelum29/calibre-mcp-next#5.`;
+    const refs = "Refs #6. Closes other/repo#7. Closes caelum29/calibre-mcp-next#5.";
+    const body = GOOD_BODY.replace("Closes #5.", `Closes #5. ${refs}`);
     expect(cli([], { body }).status).toBe(0);
     expect(ghCalls()).toEqual(["api repos/caelum29/calibre-mcp-next/issues/5"]);
   });

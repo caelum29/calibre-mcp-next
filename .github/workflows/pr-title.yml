@@ -1,8 +1,8 @@
 # The PR title becomes the squash-merge commit subject, which release-please will read to pick the
 # next version and write the changelog (docs/adr/0006-next-becomes-calibre-mcp-1-0.md), so it must
 # be a Conventional Commit. The same job checks the body: GitHub closes #N on any closing keyword in
-# it, negated or not (#213), and a closing body lists what it left undone (#228). The job is a
-# required check, so its name stays.
+# it, negated or not (#213), and a closing body lists what it left undone (#228) and what it did with
+# each old path its issue lists (#314). The job is a required check, so its name stays.
 name: PR title
 
 on:
@@ -11,6 +11,8 @@ on:
 
 permissions:
   contents: read
+  # the body check reads the issues the PR closes
+  issues: read
 
 jobs:
   conventional-title:
@@ -37,7 +39,8 @@ jobs:
         with:
           node-version-file: .nvmrc
       # the body reaches the script as an environment variable, never as an expression in it
-      - name: Check the PR body closes only what it says it closes, and lists what it left undone
+      - name: Check the PR body closes only what it says it closes, lists what it left undone, and what it did with each old path
         env:
+          GH_TOKEN: ${{ github.token }}
           BODY: ${{ github.event.pull_request.body }}
         run: node scripts/pr-body-check.mjs
