@@ -4,6 +4,7 @@
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { ConfirmationRefused } from "./confirmation.js";
+import type { ConfirmedCall } from "./confirmation-text.js";
 
 /** One Book of a Preview or a removal, with its page in Calibre's web UI for the human to check. */
 export interface RemovalBook {
@@ -123,6 +124,13 @@ export function formatRemoval(removal: Removal, wrap: WrapMetadata): string {
 export function formatRemovalDeclined(declined: RemovalDeclined): string {
   return `The user declined: nothing removed. Books ${idList(declined.bookIds)} stay in Library ${declined.libraryId}. Do not call again unless the user asks.`;
 }
+
+/** How a refused Confirmation names this tool. */
+export const REMOVAL_CALL: ConfirmedCall = {
+  tool: "calibre_remove_books",
+  undone: "removed",
+  callParams: "other book_ids or another Library",
+};
 
 const NEW_PREVIEW =
   "Nothing was removed. Call calibre_remove_books without confirmation for a new Preview, and show it to the user again.";

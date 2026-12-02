@@ -22,6 +22,7 @@ import {
 import { shown } from "./book-update.js";
 import { CHANGE_PARAMETERS } from "./bulk-update.js";
 import type { ConfirmationRefused } from "./confirmation.js";
+import type { ConfirmedCall } from "./confirmation-text.js";
 import type { WrapMetadata } from "./removal.js";
 
 const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
@@ -291,6 +292,13 @@ export function formatBulkUpdateDeclined(declined: BulkUpdateDeclined): string {
       : `The Books ${namedQuery(declined.query)} finds in Library ${declined.libraryId}`;
   return `The user declined: nothing changed. ${books} stay as they were. Do not call again unless the user asks.`;
 }
+
+/** How a refused Confirmation names this tool. */
+export const BULK_UPDATE_CALL: ConfirmedCall = {
+  tool: "calibre_update_books",
+  undone: "changed",
+  callParams: `other book_ids, other ${CHANGE_PARAMETERS}, another query, or another Library`,
+};
 
 const NEW_PREVIEW =
   "Nothing was changed. Call calibre_update_books without confirmation for a new Preview, and show it to the user again.";
