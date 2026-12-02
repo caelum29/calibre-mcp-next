@@ -8,11 +8,11 @@
 
 ## Deviations
 
-<!-- `none`, or one bullet per value, outcome, limit, error code or ADR the ticket did not ask for, including each 'not asked for' finding of the Spec review that you kept. Artem decides each before merge. -->
+<!-- `none`, or one bullet per value, outcome, limit, error code or ADR the ticket did not ask for, including each 'not asked for' finding of the Spec review that you kept. Artem decides each before merge: write his decision on a line of its own inside the bullet, as `Decided by Artem <YYYY-MM-DD>: …`; guard-git refuses `gh pr merge` without it. An implementation detail Artem cannot see in behaviour goes under `## Decisions`. -->
 
 ## Test plan
 
-<!-- Commands run, each with pass or fail. No test counts: CI's run holds them, and a typed count goes stale with the next commit. `pnpm check` runs everything CI runs. List each `pnpm mutate` survivor on the changed lines as "killed by <test>" or "equivalent: <reason>". -->
+<!-- Commands run, each with pass or fail. No test counts: CI's run holds them, and a typed count goes stale with the next commit. `pnpm check` runs everything CI runs. Add a `- Code review: <sha>` line with the commit the code-review skill last covered; guard-git refuses `gh pr merge` without it, or when the branch changed `src/` after that commit. List each `pnpm mutate` survivor on the changed lines as "killed by <test>" or "equivalent: <reason>". -->
 
 ## Left undone
 

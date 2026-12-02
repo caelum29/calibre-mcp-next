@@ -3,33 +3,17 @@
 // failed or slow lookup lets the command through with a note: the hook must not block offline work.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
+import { gh, repoArgs } from "./gh-json.mjs";
 import { CURRENT_BRANCH, editedPrs, pushedBranches } from "./pr-target.mjs";
 
 const FIELDS = "number,state,mergedAt,closedAt";
-const TIMEOUT_MS = 5000;
 const NEW_PR = "Start a new branch from origin/main and open a new PR.";
-
-/** The parsed JSON `gh` prints for `args` in `cwd`, or `{ failed }` with the reason. */
-function gh(args, cwd) {
-  const run = spawnSync("gh", args, { cwd, encoding: "utf8", timeout: TIMEOUT_MS });
-  if (run.error?.code === "ETIMEDOUT") return { failed: `gh did not answer in ${TIMEOUT_MS / 1000} s` };
-  if (run.error) return { failed: run.error.message };
-  if (run.status !== 0) return { failed: run.stderr.trim().split("\n")[0] || `gh exited with ${run.status}` };
-  try {
-    return { value: JSON.parse(run.stdout) };
-  } catch (error) {
-    return { failed: `gh printed no JSON: ${error.message}` };
-  }
-}
 
 /** The current branch in `cwd`, or undefined on a detached HEAD or outside git. */
 function currentBranch(cwd) {
   const head = spawnSync("git", ["symbolic-ref", "--short", "-q", "HEAD"], { cwd, encoding: "utf8" });
   return head.status === 0 ? head.stdout.trim() : undefined;
 }
-
-/** `gh` arguments that name `repo`, when a command names one. */
-const repoArgs = (repo) => (repo === undefined ? [] : ["--repo", repo]);
 
 /** The PR a branch's push or edit acts on: an open one first, else the newest; undefined with none. */
 function branchPr(branch, { cwd, repo }) {
