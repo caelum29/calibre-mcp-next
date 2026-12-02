@@ -1,0 +1,19 @@
+test/scripts/tool-eval/score.test.ts
+  s_543297f390ad5a::t_3b824b4b5bef7e 413-420
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "addde9672ad33893a9247e86c471f2f7eed84fd5",
+  "prompts": {},
+  "sessions": {
+    "s_543297f390ad5a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1fbb7bd5-ddcd-406c-a6b0-37e1ed64a7d5",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
