@@ -12,6 +12,10 @@ export type ContentServerError =
   | { code: Code<"timeout">; retryable: true; url: string; attempts: number }
   | { code: Code<"unreachable">; retryable: true; url: string }
   | { code: Code<"server_error">; retryable: true; url: string; status: number }
+  /** Calibre ran the command and refused or failed it (`/cdb/cmd`); `reason` is its own message, shortened. */
+  | { code: Code<"server_error">; retryable: false; url: string; status: number; reason: string }
+  /** Calibre has no such command: it came with version `needed`. */
+  | { code: Code<"calibre_too_old">; retryable: false; url: string; needed: string }
   | { code: Code<"bad_response">; retryable: false; url: string; status: number }
   /** A write sent with no answer back (no `status`) or answered 5xx: it may be a Committed write. */
   | { code: Code<"write_unconfirmed">; retryable: false; url: string; status?: number }
@@ -49,12 +53,12 @@ export function describeContentServerError(error: ContentServerError): string {
     case "login_required":
       return `The Content Server at ${error.url} asks for a login and none is set. Set CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
     case "login_refused":
-      if (error.banned) {
-        return `The Content Server at ${error.url} refuses this address after too many failed logins. Check CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD; Calibre lifts the ban after the minutes its ban_for option sets.`;
-      }
-      return `The Content Server at ${error.url} refused the login for user "${error.username}". Check CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
+      return describeLoginRefused(error);
     case "server_error":
+      if (!error.retryable) return `Calibre at ${error.url} refused the change: ${error.reason}`;
       return `The Content Server at ${error.url} answered HTTP ${error.status}. Try again in a moment.`;
+    case "calibre_too_old":
+      return `The Calibre at ${error.url} is too old for this call: it needs Calibre ${error.needed} or newer. Ask the user to update Calibre.`;
     case "bad_response":
       return `The Content Server at ${error.url} answered something unexpected (HTTP ${error.status}). Check that CALIBRE_MCP_SERVER_URL points at a Calibre Content Server.`;
     case "write_unconfirmed":
@@ -68,10 +72,21 @@ export function describeContentServerError(error: ContentServerError): string {
       // Only the human can turn it on, so the message names the steps and no retry.
       return `Calibre full-text search is off for Library "${error.libraryId}". Ask the user to enable it in Calibre: click the FT button left of the search bar, turn on full text indexing, and let it finish (on a large library that can take hours; Calibre stays usable meanwhile). To find Books by title, author or tag now, use calibre_find_books.`;
     case "invalid_query":
-      // A template search is refused on purpose (#172): quotes and parentheses are not the fix.
-      if (error.template) {
-        return `The search expression ${JSON.stringify(error.query)} holds a template search (template:), and template searches are not allowed: a template can run code inside Calibre. Search by field instead, as field:value: tags:"python", title:"dune", authors:"herbert", joined with and, or, not.`;
-      }
-      return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
+      return describeInvalidQuery(error);
   }
+}
+
+function describeInvalidQuery(error: Extract<ContentServerError, { code: "invalid_query" }>): string {
+  // A template search is refused on purpose (#172): quotes and parentheses are not the fix.
+  if (error.template) {
+    return `The search expression ${JSON.stringify(error.query)} holds a template search (template:), and template searches are not allowed: a template can run code inside Calibre. Search by field instead, as field:value: tags:"python", title:"dune", authors:"herbert", joined with and, or, not.`;
+  }
+  return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
+}
+
+function describeLoginRefused(error: Extract<ContentServerError, { code: "login_refused" }>): string {
+  if (error.banned) {
+    return `The Content Server at ${error.url} refuses this address after too many failed logins. Check CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD; Calibre lifts the ban after the minutes its ban_for option sets.`;
+  }
+  return `The Content Server at ${error.url} refused the login for user "${error.username}". Check CALIBRE_MCP_USERNAME and CALIBRE_MCP_PASSWORD.`;
 }

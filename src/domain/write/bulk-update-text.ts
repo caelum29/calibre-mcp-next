@@ -6,6 +6,7 @@
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import type { JsonValue } from "../kernel/json.js";
+import type { CategoryField } from "../library/category-item.js";
 import {
   changedFieldsOf,
   isSearchPreview,
@@ -80,15 +81,9 @@ const replaceLine = (preview: BulkUpdatePreview): string[] =>
 const unchangedCountLine = (preview: SearchPreview): string =>
   `${preview.unchangedCount} of the ${bookCount(preview.found)} already are as the change would leave them.`;
 
-/**
- * What a change of case reaches beyond the Selection: Calibre keeps one tag per name in any case, so
- * setting `to` on one Book renames the tag on every Book (#245 recording, old #332).
- */
-const reachLines = (preview: BulkUpdatePreview): string[] =>
-  (preview.caseRenames ?? []).map(
-    (rename) =>
-      `Renaming "${rename.from}" to "${rename.to}" changes only its case, and Calibre keeps one tag per name in any case: the tag changes on every Book that carries it, ${bookCount(rename.bookCount)} of Library ${preview.libraryId}, ${rename.outsideCount} of them outside the Selection.`,
-  );
+// calibre_rename_category_item takes no author: renaming one also moves Book folders (ADR-0037).
+const caseChangeSteer = (field: CategoryField): string =>
+  field === "authors" ? "" : " To change its case on every Book, use calibre_rename_category_item.";
 
 /**
  * Each value the change writes in the Library's spelling instead of the case asked for: Calibre keeps
@@ -96,7 +91,8 @@ const reachLines = (preview: BulkUpdatePreview): string[] =>
  */
 const spellingLines = (preview: BulkUpdatePreview): string[] =>
   (preview.librarySpellings ?? []).map(
-    ({ field, asked, written }) => `${field}: writes \`${written}\`, as the Library spells it (asked \`${asked}\`).`,
+    ({ field, asked, written }) =>
+      `${field}: writes \`${written}\`, as the Library spells it (asked \`${asked}\`).${caseChangeSteer(field)}`,
   );
 
 /** The in-band Preview: each changing Book's tags, and how to apply it once the user says yes. */
@@ -105,7 +101,6 @@ export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMe
   return [
     `This is a preview, nothing changed yet: the ${touched(preview.books)} of ${bookCount(preview.books.length)} of Library ${preview.libraryId} would change.`,
     ...replaceLine(preview),
-    ...reachLines(preview),
     ...spellingLines(preview),
     ...preview.books.map(previewLine),
     ...unchangedLine(preview.unchanged),
@@ -121,7 +116,6 @@ function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string
   return [
     `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the ${touched(preview.books)} of ${bookCount(changing)} would change.`,
     ...replaceLine(preview),
-    ...reachLines(preview),
     ...spellingLines(preview),
     ...preview.books.map(previewLine),
     ...unlistedLine(preview),
@@ -137,7 +131,6 @@ export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
     return [
       `Change the ${touched(preview.books)} of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
       ...replaceLine(preview),
-      ...reachLines(preview),
       ...spellingLines(preview),
       ...preview.books.map(questionLine),
       ...unlistedLine(preview),
@@ -154,7 +147,6 @@ function idsQuestion(preview: IdsPreview): string {
   return [
     `Change the ${touched(preview.books)} of ${bookCount(preview.books.length)} in Library ${preview.libraryId}?`,
     ...replaceLine(preview),
-    ...reachLines(preview),
     ...spellingLines(preview),
     ...preview.books.map(questionLine),
     ...unchangedLine(preview.unchanged),

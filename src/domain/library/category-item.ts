@@ -49,3 +49,9 @@ export function itemNamesOf(book: BookSnapshot, field: CategoryField): string[] 
       return columnItemNames(book.customFields.find((column) => column.key === field)?.value);
   }
 }
+
+/** Calibre's search for the Books that carry `item`, limited to the ones `query` finds when given (#240). */
+export function carriersQuery(item: CategoryItemRef, query?: string): string {
+  const carriers = categoryItemQuery(item.field, item.name);
+  return query === undefined ? carriers : `${carriers} and (${query})`;
+}

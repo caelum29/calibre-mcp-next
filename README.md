@@ -25,6 +25,8 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_open_book`: opens a Book in the local Calibre viewer, for the Widgets' Open button only (app-only, hidden from the model).
 - `calibre_add_books`: add local ebook files as new Books, each checked for a duplicate before it is uploaded; listed only with the Write gate on.
 - `calibre_remove_books`: move Books to Calibre's trash, only after the user confirms the Preview (through elicitation where the client supports it, else in-band); listed only with the Write gate on.
+- `calibre_rename_category_item`: rename one tag, series, publisher or custom column value on every Book that carries it, or merge it into another, only after the user confirms the Preview; needs Calibre 9.18; listed only with the Write gate on.
+- `calibre_remove_category_item`: take one tag, series, publisher or custom column value off every Book that carries it, only after the user confirms the Preview; needs Calibre 9.18; listed only with the Write gate on.
 - `calibre_update_books`: add and remove tags on up to 50 Books by id or up to 500 Books a Calibre query finds, only after the user confirms the Preview; each Book is written on its own and reported with its outcome; listed only with the Write gate on.
 - `calibre_update_book`: set Fields of one Book (title, tags, identifiers, custom columns, …); listed only with the Write gate on.
 

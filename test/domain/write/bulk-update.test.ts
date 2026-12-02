@@ -109,7 +109,7 @@ describe("planBulkUpdate and describeBulkUpdateInvalid, after the mutation run",
     ],
     [
       { code: "invalid_input", reason: "too_many_matches", count: 501, max: 500 },
-      "The query finds 501 Books, over the 500 one call may change. Narrow the query, or split it into calls of up to 50 book_ids from calibre_find_books pages.",
+      "The query finds 501 Books, over the 500 one call may change. Narrow the query, or split it into calls of up to 50 book_ids from calibre_find_books pages. To rename one tag, series, publisher or custom column value on every Book that carries it, use calibre_rename_category_item: it has no such limit.",
     ],
     [
       { code: "invalid_input", reason: "no_change" },

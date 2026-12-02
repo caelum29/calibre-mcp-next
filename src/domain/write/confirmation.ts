@@ -14,7 +14,12 @@ export interface ConfirmationSigner {
 }
 
 /** The shapes a Confirmation of each purpose may have; a new Write call that confirms adds its row here. */
-const SHAPES = { remove_books: ["books"], update_books: ["books", "search"] } as const;
+const SHAPES = {
+  remove_books: ["books"],
+  update_books: ["books", "search"],
+  rename_category_item: ["carriers"],
+  remove_category_item: ["carriers"],
+} as const;
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
 type ConfirmationPurpose = keyof typeof SHAPES;
@@ -50,22 +55,32 @@ export interface SearchBinding extends BindingBase {
   digest: string;
 }
 
+/** Binds the Books that carry a Category item by their count and one digest of their ids, no last_modified (ADR-0037). */
+export interface CarriersBinding extends BindingBase {
+  shape: "carriers";
+  found: number;
+  digest: string;
+}
+
 /** What a Confirmation binds, tagged by its shape. */
-export type ConfirmationBinding = BooksBinding | SearchBinding;
+export type ConfirmationBinding = BooksBinding | SearchBinding | CarriersBinding;
 
 /** The bindings a Confirmation of one purpose may hold. */
 export type BindingFor<P extends ConfirmationPurpose> = Extract<ConfirmationBinding, { shape: ShapeFor<P> }>;
 
+/** The Books a Preview found, as each shape binds them: with their versions, or by id alone. */
+type PreviewedBooks =
+  | { shape: "books"; books: readonly PreviewedBook[] }
+  | { shape: "search"; books: readonly PreviewedBook[] }
+  | { shape: "carriers"; bookIds: readonly number[] };
+
 /** What a Preview showed, for its Confirmation to bind in the shape named. */
-export interface PreviewToBind<P extends ConfirmationPurpose> {
+export type PreviewToBind<P extends ConfirmationPurpose> = {
   purpose: P;
-  shape: ShapeFor<P>;
   libraryId: string;
   /** {@link callDigest} of the call the Preview is for. */
   call: string;
-  /** The Books the Preview found, with their versions. */
-  books: readonly PreviewedBook[];
-}
+} & Extract<PreviewedBooks, { shape: ShapeFor<P> }>;
 
 /** How long a Preview can wait for its Confirmation: a human reads it, so minutes, not seconds. */
 export const CONFIRMATION_TTL_MS = 10 * 60_000;
@@ -92,12 +107,19 @@ export interface IssuedConfirmation {
 export const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const satisfies ConfirmationRefused;
 
 /** What one call asks for: its Books by id or by query, and its change in canonical form. */
-export type ConfirmedCall = { ids: readonly number[]; change?: string } | { query: string; change: string };
+export type ConfirmedCall =
+  | { ids: readonly number[]; change?: string }
+  | { query: string; change: string }
+  // A Category item call names no Selection: its change names the item (ADR-0037).
+  | { change: string };
+
+const byId = (a: number, b: number): number => a - b;
 
 /** One keyed digest of a call's arguments, the same for the same ids in any order, repeats ignored. */
 export function callDigest(signer: ConfirmationSigner, call: ConfirmedCall): string {
   // Named one by one, so no key order or extra key of a call's object reaches the digest.
-  const selection = "ids" in call ? { ids: [...new Set(call.ids)].toSorted((a, b) => a - b) } : { query: call.query };
+  const selection =
+    "ids" in call ? { ids: [...new Set(call.ids)].toSorted(byId) } : "query" in call ? { query: call.query } : {};
   // ":" is no base64url character, so a digest is never the signature of a token's payload.
   return signer.sign(`call:${JSON.stringify({ ...selection, change: call.change })}`);
 }
@@ -110,17 +132,27 @@ const UNREADABLE = { code: "confirmation_invalid", reason: "unreadable" } as con
 /** The signed token of a Preview, valid for CONFIRMATION_TTL_MS from `now`. */
 export function issueBinding<P extends ConfirmationPurpose>(
   signer: ConfirmationSigner,
-  { purpose, shape, libraryId, call, books }: PreviewToBind<P>,
+  preview: PreviewToBind<P>,
   now: number,
 ): IssuedConfirmation {
+  const { purpose, shape, libraryId, call } = preview;
   const expiresAt = now + CONFIRMATION_TTL_MS;
-  const shown =
-    shape === "books"
-      ? { books: books.map((book) => [book.id, book.lastModified]) }
-      : { found: books.length, digest: booksDigest(signer, books) };
+  const shown = shownBooks(signer, preview);
   const payload = toBase64Url(JSON.stringify({ v: VERSION, purpose, shape, libraryId, call, ...shown, expiresAt }));
   // The signature covers the encoded text, so no character of the token can change unnoticed.
   return { token: `${payload}.${signer.sign(payload)}`, expiresAt };
+}
+
+/** What a token holds of the Books a Preview showed, in their shape. */
+function shownBooks(signer: ConfirmationSigner, shown: PreviewedBooks): JsonObject {
+  switch (shown.shape) {
+    case "books":
+      return { books: shown.books.map((book) => [book.id, book.lastModified]) };
+    case "search":
+      return { found: shown.books.length, digest: booksDigest(signer, shown.books) };
+    case "carriers":
+      return { found: shown.bookIds.length, digest: idsDigest(signer, shown.bookIds) };
+  }
 }
 
 /** The binding a token holds, once its signature, shape, purpose, expiry and call check out. */
@@ -171,7 +203,8 @@ function bindingOf(payload: string, purpose: ConfirmationPurpose): ConfirmationB
     case "books":
       return booksBindingOf(parsed, base);
     case "search":
-      return searchBindingOf(parsed, base);
+    case "carriers":
+      return digestBindingOf(parsed, parsed["shape"], base);
     default:
       return undefined;
   }
@@ -182,9 +215,13 @@ function booksBindingOf({ books }: JsonObject, base: BindingBase): BooksBinding 
   return { ...base, shape: "books", books: books.map(([id, lastModified]) => ({ id, lastModified })) };
 }
 
-function searchBindingOf({ found, digest }: JsonObject, base: BindingBase): SearchBinding | undefined {
+function digestBindingOf(
+  { found, digest }: JsonObject,
+  shape: "search" | "carriers",
+  base: BindingBase,
+): SearchBinding | CarriersBinding | undefined {
   if (!Number.isSafeInteger(found) || typeof digest !== "string") return undefined;
-  return { ...base, shape: "search", found: Number(found), digest };
+  return { ...base, shape, found: Number(found), digest };
 }
 
 /** What the use-case read again for an accepted Confirmation: how many Books it found, and the Books read. */
@@ -196,7 +233,7 @@ interface ReadAgain {
 /** Whether the human's yes still holds for what was read again, or the refusal to answer with. */
 export function heldSince(
   signer: ConfirmationSigner,
-  binding: ConfirmationBinding,
+  binding: BooksBinding | SearchBinding,
   now: ReadAgain,
 ): "held" | ConfirmationRefused {
   return binding.shape === "books" ? booksHeld(binding, now) : searchHeld(signer, binding, now);
@@ -225,4 +262,14 @@ function booksDigest(signer: ConfirmationSigner, books: ReadAgain["books"]): str
   const pairs = books.toSorted((a, b) => a.id - b.id).map((book) => [book.id, book.lastModified]);
   // Its own prefix, as callDigest's, so a digest is never the signature of another payload.
   return signer.sign(`selection:${JSON.stringify(pairs)}`);
+}
+
+/** Whether the human's yes still holds: the same Books carry the item as at the Preview (ADR-0037). */
+export function carriersHeld(signer: ConfirmationSigner, binding: CarriersBinding, ids: readonly number[]): boolean {
+  return ids.length === binding.found && idsDigest(signer, ids) === binding.digest;
+}
+
+/** One keyed digest of Book ids in any order; last_modified is left out, as `items` overwrites no other value. */
+function idsDigest(signer: ConfirmationSigner, ids: readonly number[]): string {
+  return signer.sign(`carriers:${JSON.stringify(ids.toSorted(byId))}`);
 }

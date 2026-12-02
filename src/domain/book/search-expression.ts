@@ -41,3 +41,19 @@ export function isTemplateSearch(query: string): boolean {
     return colon !== -1 && text.slice(0, colon).toLowerCase() === "template";
   });
 }
+
+/**
+ * True when `query` can be put in parentheses beside another term and mean what it means alone: every
+ * parenthesis closed inside it and no quote left open (#240).
+ */
+export function isWholeExpression(query: string): boolean {
+  let open = 0;
+  for (const { text } of expressionTokens(query)) {
+    if (text === UNCLOSED_QUOTE) return false;
+    if (text === "(") open += 1;
+    if (text === ")") open -= 1;
+    // Closed before it was opened: it would close the parentheses put around it.
+    if (open < 0) return false;
+  }
+  return open === 0;
+}

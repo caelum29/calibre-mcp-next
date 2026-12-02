@@ -1,7 +1,7 @@
 // #172: a template search can run code inside Calibre before 9.2.1, so the server refuses any
 // expression that holds one. The table reads expressions the way Calibre's search parser does.
 import { describe, expect, it } from "vitest";
-import { isTemplateSearch } from "../../../src/domain/book/search-expression.js";
+import { isTemplateSearch, isWholeExpression } from "../../../src/domain/book/search-expression.js";
 
 describe("isTemplateSearch", () => {
   it.each([
@@ -38,5 +38,21 @@ describe("isTemplateSearch", () => {
     ["templateX", "a word one longer than template, with no colon"],
   ])("finds none in %s (%s)", (query) => {
     expect(isTemplateSearch(query)).toBe(false);
+  });
+});
+
+// #240: a query joined to another term in one expression must not reach outside its own parentheses.
+describe("isWholeExpression", () => {
+  it.each([
+    'tags:"=Christmas"',
+    "(tags:a or tags:b) and not id:7",
+    String.raw`title:"a \" (b"`,
+    String.raw`title:a\(b`,
+  ])("is true for %s", (query) => {
+    expect(isWholeExpression(query)).toBe(true);
+  });
+
+  it.each(["id:7) or (id:8", "(id:7", "id:7)", 'tags:"detective', ")("])("is false for %s", (query) => {
+    expect(isWholeExpression(query)).toBe(false);
   });
 });

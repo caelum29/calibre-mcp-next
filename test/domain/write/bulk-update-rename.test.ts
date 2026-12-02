@@ -1,13 +1,9 @@
 // Domain seam (#245): the checks rename_tags passes before anything is read or written. A tag in a
 // rename and in add_tags or remove_tags, or in two renames, is refused, as is a comma or an empty
-// tag in a rename; a change of case only is a rename like any other, and its Confirmation binds it.
+// tag in a rename; a change of case alone is refused and steers to calibre_rename_category_item
+// (ADR-0039, #240), since Calibre would rename the tag on every Book.
 import { describe, expect, it } from "vitest";
-import {
-  canonicalChange,
-  caseOnlyRenames,
-  describeBulkUpdateInvalid,
-  planBulkUpdate,
-} from "../../../src/domain/write/bulk-update.js";
+import { canonicalChange, describeBulkUpdateInvalid, planBulkUpdate } from "../../../src/domain/write/bulk-update.js";
 
 const rename = (from: string, to: string) => ({ from, to });
 
@@ -22,8 +18,8 @@ describe("planBulkUpdate with rename_tags", () => {
     });
   });
 
-  it("takes a rename that changes only the case", () => {
-    expect(planBulkUpdate({ ids: [1], renameTags: [rename("python", "Python")] }).ok).toBe(true);
+  it("takes a rename to the very same name, which changes nothing", () => {
+    expect(planBulkUpdate({ ids: [1], renameTags: [rename("python", "python")] }).ok).toBe(true);
   });
 
   it.each<[string, Parameters<typeof planBulkUpdate>[0], object]>([
@@ -57,21 +53,15 @@ describe("planBulkUpdate with rename_tags", () => {
       { ids: [1], renameTags: [rename("a", "b")], addTags: ["B"], removeTags: ["b"] },
       { reason: "tag_in_two_operations", tags: ["b"] },
     ],
+    [
+      "each rename that changes only the case",
+      { ids: [1], renameTags: [rename("python", "Python"), rename("js", "JavaScript"), rename("ddd", "DDD")] },
+      { reason: "case_only_rename", renames: [rename("python", "Python"), rename("ddd", "DDD")] },
+    ],
     ["an empty to", { ids: [1], renameTags: [rename("a", " ")] }, { reason: "empty_tag_in_rename" }],
     ["an empty from", { ids: [1], renameTags: [rename("", "b")] }, { reason: "empty_tag_in_rename" }],
   ])("refuses %s with invalid_input", (_, call, error) => {
     expect(planBulkUpdate(call)).toEqual({ ok: false, error: { code: "invalid_input", ...error } });
-  });
-});
-
-describe("caseOnlyRenames", () => {
-  it("names the renames that change only the case of a tag", () => {
-    const change = {
-      renameTags: [rename("python", "Python"), rename("js", "JavaScript"), rename("same", "same")],
-      addTags: [],
-      removeTags: [],
-    };
-    expect(caseOnlyRenames(change)).toEqual([rename("python", "Python")]);
   });
 });
 
@@ -96,6 +86,17 @@ describe("describeBulkUpdateInvalid for rename_tags", () => {
   it("names rename_tags among the lists a tag may be in once", () => {
     const text = describeBulkUpdateInvalid({ code: "invalid_input", reason: "tag_in_two_operations", tags: ["b"] });
     expect(text).toContain("rename_tags");
+  });
+
+  it("names each change of case and the tool that makes it, without naming Books", () => {
+    const text = describeBulkUpdateInvalid({
+      code: "invalid_input",
+      reason: "case_only_rename",
+      renames: [rename("python", "Python"), rename("ddd", "DDD")],
+    });
+    expect(text).toBe(
+      'These renames in rename_tags change only the case: "python" to "Python", "ddd" to "DDD". Calibre keeps one tag per name in any case, so that renames the tag on every Book. Use calibre_rename_category_item (field "tags") for it, and leave it out of rename_tags.',
+    );
   });
 
   it("names rename_tags as a change the call may pass", () => {

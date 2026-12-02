@@ -1,7 +1,7 @@
-// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields`, `/cdb/add-book` and `/cdb/delete-books`,
-// each sent once through the one transport the read port uses too, so both share one login. Calibre
-// stores a rating as twice its stars; this adapter converts both ways, so the port speaks the stars
-// of /ajax/book.
+// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields`, `/cdb/add-book`,
+// `/cdb/delete-books` and `/cdb/cmd/items`, each sent once through the one transport the read port uses
+// too, so both share one login. Calibre stores a rating as twice its stars; this adapter converts both
+// ways, so the port speaks the stars of /ajax/book.
 import type { ContentServer, ContentServerSettings, ContentServerWrites } from "../../app/ports/content-server.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
@@ -9,6 +9,7 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 import type { NamedBook, UploadAnswer } from "../../domain/write/upload.js";
 import { contentServerOver, NO_RETRY_LOG } from "./content-server.js";
+import { itemsRequest, parseItemsAnswer } from "./items-command.js";
 import { createTransport, type RetryLog, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
 import { parseStoredFields } from "./stored-fields-json.js";
@@ -17,6 +18,8 @@ import { parseStoredFields } from "./stored-fields-json.js";
 const SET_FIELDS_TIMEOUT_MS = 10_000;
 /** ADR-0025: one attempt, 10 seconds, for delete-books. */
 const DELETE_BOOKS_TIMEOUT_MS = 10_000;
+/** One attempt, 30 seconds, for items: one call changes every Book that carries the item (#240). */
+const ITEMS_TIMEOUT_MS = 30_000;
 /** ADR-0025: one attempt, 120 seconds (Calibre's own idle-connection timeout), for add-book. */
 const ADD_BOOK_TIMEOUT_MS = 120_000;
 
@@ -124,6 +127,10 @@ function writesOver(transport: Transport): ContentServerWrites {
       if (!outcome.ok) return outcome;
       // Calibre answers 200 {} whether or not the ids were Books (#31 live probe): nothing more to read.
       return outcome.value.status === 200 ? ok(undefined) : unreadable(outcome.value.status);
+    },
+    async changeCategoryItem(libraryId, change): Promise<Result<number, ContentServerError>> {
+      const outcome = await transport.write(itemsRequest(libraryId, change), ITEMS_TIMEOUT_MS);
+      return outcome.ok ? parseItemsAnswer(transport.url, outcome.value) : outcome;
     },
   };
 }

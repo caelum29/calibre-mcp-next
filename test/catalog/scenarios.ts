@@ -10,6 +10,7 @@ import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { encodePassageCursor } from "../../src/domain/passages/passage-cursor.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { canonicalChange } from "../../src/domain/write/bulk-update.js";
+import { canonicalItemChange, type ItemChangeCall } from "../../src/domain/write/category-item-change.js";
 import { callDigest, issueBinding } from "../../src/domain/write/confirmation.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -129,6 +130,20 @@ const tagConfirmation = issueBinding(
   },
   CLOCK_NOW,
 ).token;
+
+/** The Confirmation of a Preview of `change` on Book 42 of My_Books alone (#240). */
+const itemConfirmation = (change: ItemChangeCall) =>
+  issueBinding(
+    new FakeSigner(),
+    {
+      purpose: change.action === "rename" ? "rename_category_item" : "remove_category_item",
+      shape: "carriers",
+      libraryId: myBooks.id,
+      call: callDigest(new FakeSigner(), { change: canonicalItemChange(change) }),
+      bookIds: [42],
+    },
+    CLOCK_NOW,
+  ).token;
 
 /** The search that finds Book 42 of My_Books. */
 const BOOK_42_QUERY = `uuid:"=${detailedBook.uuid}"`;
@@ -681,6 +696,71 @@ export const SCENARIOS: Scenario[] = [
     logged: { ...MY, bookIds: [9999] },
   },
   {
+    title: "an in-band Preview of a renamed tag",
+    tool: "calibre_rename_category_item",
+    settings: WRITES_ON,
+    args: { field: "tags", item: "Python", new_name: "Python 3", library_id: "My_Books" },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "a merge confirmed in-band",
+    tool: "calibre_rename_category_item",
+    settings: WRITES_ON,
+    args: {
+      field: "tags",
+      item: "python",
+      new_name: "programming",
+      confirmation: itemConfirmation({ action: "rename", field: "tags", item: "python", newName: "programming" }),
+    },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "the name the item has already",
+    tool: "calibre_rename_category_item",
+    settings: WRITES_ON,
+    args: { field: "publisher", item: "o'reilly", new_name: "O'Reilly", library_id: "My_Books" },
+    server: oneBookShelf,
+    logged: MY,
+  },
+  {
+    title: "a Field it does not support",
+    tool: "calibre_rename_category_item",
+    settings: WRITES_ON,
+    args: { field: "authors", item: "Luciano Ramalho", new_name: "L. Ramalho", library_id: "My_Books" },
+    server: oneBookShelf,
+    logged: MY,
+  },
+  {
+    title: "an in-band Preview of a removed custom column value",
+    tool: "calibre_remove_category_item",
+    settings: WRITES_ON,
+    args: { field: "#shelf", item: "desk", library_id: "My_Books" },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "confirmed in-band",
+    tool: "calibre_remove_category_item",
+    settings: WRITES_ON,
+    args: {
+      field: "series",
+      item: "Python in depth",
+      confirmation: itemConfirmation({ action: "remove", field: "series", item: "Python in depth" }),
+    },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
+    title: "an item no Book carries",
+    tool: "calibre_remove_category_item",
+    settings: WRITES_ON,
+    args: { field: "tags", item: "nope", library_id: "My_Books" },
+    server: oneBookShelf,
+    logged: MY,
+  },
+  {
     title: "an in-band Preview of an added tag, one id not found",
     tool: "calibre_update_books",
     settings: WRITES_ON,
@@ -721,12 +801,12 @@ export const SCENARIOS: Scenario[] = [
     logged: BOOK_42,
   },
   {
-    title: "an in-band Preview of a change of case, with its reach (#245)",
+    title: "a change of case in rename_tags, refused (#240)",
     tool: "calibre_update_books",
     settings: WRITES_ON,
     args: { book_ids: [42], library_id: "My_Books", rename_tags: [{ from: "python", to: "Python" }] },
     server: oneBookShelf,
-    logged: BOOK_42,
+    logged: { bookIds: [42] },
   },
   {
     title: "an in-band Preview of the Books a query finds",

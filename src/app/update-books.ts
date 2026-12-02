@@ -1,10 +1,9 @@
 // Use-case: one change to many Books (calibre_update_books): a tag change (#243, #244, #245) or
 // Fields set to one value (#246), checked by calibre_update_book's Field rules, each Category value in
 // the Library's spelling (ADR-0039). A call without a Confirmation reads the Selection (by ids, or
-// every page of a query up to its cap) and makes the Preview, with the reach of a change of case,
-// and its signed Confirmation (ADR-0003); a call with an accepted one reads the Selection again,
-// writes each changed Book with its own set-fields in id order (ADR-0035), and stops at the first
-// failed or Unconfirmed write (ADR-0027). Domain + ports only.
+// every page of a query up to its cap) and makes the Preview and its signed Confirmation (ADR-0003); a
+// call with an accepted one reads the Selection again, writes each changed Book with its own set-fields
+// in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -27,7 +26,6 @@ import {
 } from "../domain/write/bulk-selection.js";
 import {
   canonicalChange,
-  caseOnlyRenames,
   MAX_QUERY_BOOKS,
   planBulkUpdate,
   type BulkChange,
@@ -35,13 +33,11 @@ import {
   type BulkUpdatePlan,
   type NoBookMatches,
   type SelectionPlan,
-  type TagOperations,
 } from "../domain/write/bulk-update.js";
 import type {
   BookOutcome,
   BulkBook,
   BulkUpdate,
-  CaseRename,
   ChangedBook,
   BulkUpdatePreview,
   BulkUpdateReport,
@@ -53,14 +49,13 @@ import {
   heldSince,
   OTHER_CALL,
   readBinding,
-  type ConfirmationBinding,
+  type BindingFor,
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
-import { caseRenameReach, changesCase } from "../domain/write/tag-rename.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
-import { categoryItemQuery, type CategoryItemRef } from "../domain/library/category-item.js";
+import type { CategoryItemRef } from "../domain/library/category-item.js";
 import { selectionSpelling, valuesToSpell } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
@@ -163,25 +158,10 @@ async function previewIn(
   if (!selected.ok) return selected;
   const planned = await plannedBooks(scope, selected.value.books, plan.change);
   if (!planned.ok) return planned;
-  const caseRenames = await caseRenamesOf(scope, selected.value.books, plan.change);
-  if (!caseRenames.ok) return caseRenames;
   const { books, spellings } = planned.value;
   const content = { libraryId, plan, selected: selected.value, call: plan.call, planned: books };
-  const report = { serverUrl: ports.settings.serverUrl, caseRenames: caseRenames.value, librarySpellings: spellings };
+  const report = { serverUrl: ports.settings.serverUrl, librarySpellings: spellings };
   return ok(previewOf(ports.signer, { ...content, ...report }, ports.clock.now()));
-}
-
-/** Each change of case that changes a Book of the Selection, with how many Books carry the tag (#245). */
-async function caseRenamesOf({ ports, libraryId }: Scope, books: readonly BookVersion[], change: TagOperations) {
-  const reach: CaseRename[] = [];
-  // One rename at a time: a call renames a few tags, and the first failed search ends the Preview.
-  for (const rename of caseOnlyRenames(change)) {
-    if (!changesCase(books, rename)) continue;
-    const found = await ports.server.search(libraryId, categoryItemQuery("tags", rename.from), { offset: 0, limit: 0 });
-    if (!found.ok) return found;
-    reach.push(caseRenameReach(books, rename, found.value.total));
-  }
-  return ok(reach);
 }
 
 /** Why a Selection gives no Books to preview. */
@@ -200,7 +180,7 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */
 async function reselect(
   scope: Scope,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: SelectionPlan,
 ): Promise<Result<SelectedBooks, ContentServerError | ConfirmationRefused>> {
   const read = await readAgain(scope, binding, plan);
@@ -214,7 +194,7 @@ async function reselect(
 /** The Books a binding is about as they are now, read the way its shape asks, and how many there are. */
 async function readAgain(
   scope: Scope,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: SelectionPlan,
 ): Promise<Result<{ found: number; books: BookSnapshot[] }, ContentServerError | ConfirmationRefused>> {
   if (binding.shape === "books") {
@@ -261,7 +241,7 @@ async function plannedBooks(
 /** The accepted change: read the Selection again, refuse when it changed since the Preview, else write each Book. */
 async function apply(
   scope: Scope,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: BulkUpdatePlan,
 ): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused | InvalidInput>> {
   const current = await reselect(scope, binding, plan);

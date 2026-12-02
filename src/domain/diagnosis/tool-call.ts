@@ -128,6 +128,8 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   write_unconfirmed: true,
   write_access_denied: true,
   upload_too_large: true,
+  // only the human can update Calibre
+  calibre_too_old: true,
   // Only the human can turn Calibre full-text search on, so it belongs in Recent errors.
   fts_disabled: true,
   invalid_query: false,
@@ -143,6 +145,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   invalid_pattern: false,
   pattern_timeout: false,
   book_not_found: false,
+  category_item_not_found: false,
   // a stale or forged Confirmation: the model makes a new Preview and asks the human again
   confirmation_invalid: false,
   invalid_input: false,

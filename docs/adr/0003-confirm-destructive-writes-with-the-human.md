@@ -27,7 +27,9 @@ repeats the call with the answer (MRTR). So:
 5. The Preview and the result of an applied write carry a link to each affected Book in Calibre's web
    UI, in the text and in `structuredContent`, so the human can check the Books in one click before
    confirming and after the write. Calibre moves removed and merged Books to its trash, so a write
-   checked this way can still be undone there.
+   checked this way can still be undone there. A Category item change
+   ([ADR-0037](0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md)) links only
+   the Books its Preview lists, and no Book in its result (decided with Artem on 2026-12-02).
 
 Legacy-era connections are covered by the SDK: `@modelcontextprotocol/server` 2.4.0 turns an
 `input_required` result into a real `elicitation/create` request on 2025-era connections (its

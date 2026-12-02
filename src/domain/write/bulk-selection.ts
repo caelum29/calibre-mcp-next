@@ -18,7 +18,6 @@ import type {
   BookOutcome,
   BulkBook,
   BulkUpdate,
-  CaseRename,
   BulkUpdateDeclined,
   BulkUpdatePreview,
   ChangedBook,
@@ -26,12 +25,7 @@ import type {
   NothingToChange,
   TagDiff,
 } from "./bulk-update-report.js";
-import {
-  issueBinding,
-  type ConfirmationBinding,
-  type ConfirmationSigner,
-  type IssuedConfirmation,
-} from "./confirmation.js";
+import { issueBinding, type BindingFor, type ConfirmationSigner, type IssuedConfirmation } from "./confirmation.js";
 import {
   changesHeld,
   fieldChangesOf,
@@ -145,7 +139,7 @@ export const updatedOf = (
 /** The human said no to the Preview this binding is of; a search's names no Book, so the query names them. */
 export const declinedOf = (
   libraryId: string,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: SelectionPlan,
 ): BulkUpdateDeclined => ({
   outcome: "declined",
@@ -158,8 +152,6 @@ export const declinedOf = (
 export interface PreviewContent extends PreviewBinding {
   planned: readonly PlannedBook[];
   serverUrl: string;
-  /** The renames that change only the case of a tag, with their reach (#245). */
-  caseRenames: readonly CaseRename[];
   /** Each Category value of the change with the spelling it is written in (ADR-0039). */
   librarySpellings: readonly LibrarySpelling[];
 }
@@ -189,7 +181,6 @@ export function previewOf(
     libraryId,
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
-    ...(content.caseRenames.length > 0 && { caseRenames: [...content.caseRenames] }),
     ...(spellings.length > 0 && { librarySpellings: spellings }),
     ...(plan.change?.replaceTags !== undefined && ({ replacesTags: true } as const)),
   } as const;

@@ -21,11 +21,10 @@ const refs = (field: CategoryField, names: readonly string[]): CategoryItemRef[]
 /** Whether a key names a custom column, as Calibre's lookup names start with `#`. */
 const isColumnKey = (key: string): key is `#${string}` => key.startsWith("#");
 
-/** Each tag the change writes: added, the `to` of a rename that is not a change of case, a replaced list's. */
+/** Each tag the change writes: added, the `to` of a rename, a replaced list's. */
 const tagsOf = (change: BulkChange): string[] => [
   ...change.addTags,
-  // A change of case keeps the caller's `to` until #240 moves it to calibre_rename_category_item.
-  ...change.renameTags.filter(({ from, to }) => !sameItemName(from, to)).map(({ to }) => to),
+  ...change.renameTags.map(({ to }) => to),
   ...(change.replaceTags ?? []),
 ];
 
@@ -109,7 +108,7 @@ export function inLibrarySpelling(change: BulkChange, spellings: readonly Librar
       spellings.find((s) => s.field === field && s.asked === name)?.written ?? name;
   const tag = spell("tags");
   return {
-    renameTags: change.renameTags.map(({ from, to }) => ({ from, to: sameItemName(from, to) ? to : tag(to) })),
+    renameTags: change.renameTags.map(({ from, to }) => ({ from, to: tag(to) })),
     addTags: change.addTags.map(tag),
     removeTags: change.removeTags,
     ...(change.replaceTags !== undefined && { replaceTags: change.replaceTags.map(tag) }),

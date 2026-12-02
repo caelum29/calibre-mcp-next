@@ -5,7 +5,12 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { BookSnapshot } from "../../../src/domain/book/book.js";
-import { categoryItemQuery, itemNamesOf, type CategoryField } from "../../../src/domain/library/category-item.js";
+import {
+  carriersQuery,
+  categoryItemQuery,
+  itemNamesOf,
+  type CategoryField,
+} from "../../../src/domain/library/category-item.js";
 
 describe("categoryItemQuery", () => {
   it.each<[CategoryField, string]>([
@@ -32,6 +37,18 @@ describe("categoryItemQuery", () => {
 
   it("keeps the exact form for a name with a dot inside it", () => {
     expect(categoryItemQuery("tags", "python.web")).toBe('tags:"=python.web"');
+  });
+});
+
+describe("carriersQuery", () => {
+  it("is the item's exact search without a query", () => {
+    expect(carriersQuery({ field: "tags", name: "Fiction" })).toBe('tags:"=Fiction"');
+  });
+
+  it("limits it to the Books a query finds, the query in parentheses of its own", () => {
+    expect(carriersQuery({ field: "#shelf", name: "Crime" }, "id:3 or id:10")).toBe(
+      '#shelf:"=Crime" and (id:3 or id:10)',
+    );
   });
 });
 

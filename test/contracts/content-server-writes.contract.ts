@@ -6,6 +6,8 @@
 // own way: the fake through failNext, the adapter through the 403 recording and the replay drop.
 import { describe, expect, it } from "vitest";
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
+import type { Book } from "../../src/domain/book/book.js";
+import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { Result } from "../../src/domain/kernel/result.js";
 import { CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js";
@@ -20,7 +22,12 @@ export const PROBE_FILE = { name: "write-probe.epub", bytes: PROBE_EPUB };
 export type WriteMethod = keyof ContentServerWrites;
 
 /** Every write method, so a new one cannot miss the failure cases. */
-export const WRITE_METHODS = ["setFields", "addBook", "deleteBooks"] as const satisfies readonly WriteMethod[];
+export const WRITE_METHODS = [
+  "setFields",
+  "addBook",
+  "deleteBooks",
+  "changeCategoryItem",
+] as const satisfies readonly WriteMethod[];
 
 /** One target of the suite: its write port, and how it enters each failure state. */
 export interface WritesTarget {
@@ -40,7 +47,86 @@ const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result
   setFields: (writes) => writes.setFields("test-library", 3, { tags: ["probe"] }),
   addBook: (writes) => writes.addBook("test-library", PROBE_FILE, false),
   deleteBooks: (writes) => writes.deleteBooks("test-library", [16]),
+  changeCategoryItem: (writes) =>
+    writes.changeCategoryItem("test-library", { action: "remove", field: "tags", item: "Textbook" }),
 };
+
+/** One recorded `items` change: how many Books Calibre counts, and what each Book read after it holds. */
+interface ItemCase {
+  title: string;
+  change: CategoryItemChange;
+  changed: number;
+  after: Record<number, { has: string; lacks?: string }>;
+}
+
+const renameTag = (item: string, newName: string) => ({ action: "rename", field: "tags", item, newName }) as const;
+
+const ITEM_CASES: ItemCase[] = [
+  {
+    title: "renames a tag on every Book that has it",
+    change: renameTag("Open license", "Open licence"),
+    changed: 4,
+    after: Object.fromEntries([12, 13, 14, 15].map((id) => [id, { has: "Open licence", lacks: "Open license" }])),
+  },
+  {
+    title: "merges a tag into one the Library has, counting only the Books that had the old one",
+    change: renameTag("Science fiction", "Fantasy"),
+    changed: 1,
+    after: { 9: { has: "Fantasy", lacks: "Science fiction" }, 11: { has: "Fantasy" } },
+  },
+  {
+    title: "keeps the Library's spelling of the tag it merges into",
+    change: renameTag("Romance", "history"),
+    changed: 1,
+    after: { 4: { has: "History", lacks: "history" }, 8: { has: "History", lacks: "Romance" } },
+  },
+  {
+    title: "removes a tag from every Book that has it",
+    change: { action: "remove", field: "tags", item: "Textbook" },
+    changed: 3,
+    after: {
+      12: { has: "Mathematics", lacks: "Textbook" },
+      13: { has: "Mathematics", lacks: "Textbook" },
+      14: { has: "Computer science", lacks: "Textbook" },
+    },
+  },
+  {
+    title: "renames a tag only on the Books a search finds",
+    change: { ...renameTag("Fiction", "Novel"), query: 'tags:"=Christmas"' },
+    changed: 1,
+    after: { 7: { has: "Novel", lacks: "Fiction" }, 8: { has: "Fiction", lacks: "Novel" } },
+  },
+  {
+    // why the use-case sends no query with a change of case (ADR-0039)
+    title: "changes the case of a tag on every Book though a search finds and counts one",
+    change: { ...renameTag("Mathematics", "mathematics"), query: "id:12" },
+    changed: 1,
+    after: { 12: { has: "mathematics", lacks: "Mathematics" }, 13: { has: "mathematics", lacks: "Mathematics" } },
+  },
+  {
+    title: "changes the case of a tag without a search",
+    change: renameTag("Politics", "politics"),
+    changed: 1,
+    after: { 4: { has: "politics", lacks: "Politics" } },
+  },
+  {
+    title: "renames a custom column's value",
+    change: { action: "rename", field: "#shelf", item: "Detective shelf", newName: "Crime shelf" },
+    changed: 2,
+    after: {
+      3: { has: "Crime shelf" },
+      10: { has: "Crime shelf", lacks: "Detective shelf" },
+      11: { has: "Quarantine" },
+    },
+  },
+];
+
+/** The items of one Field of a Book: its tags, or the one value of a custom column. */
+function itemsOf(book: Pick<Book, "tags" | "customFields">, field: string): string[] {
+  if (field === "tags") return book.tags;
+  const value = book.customFields.find(({ key }) => key === field)?.value;
+  return typeof value === "string" ? [value] : [];
+}
 
 export function describeContentServerWritesContract(name: string, makeTarget: () => Promise<WritesTarget>): void {
   describe(`ContentServerWrites contract: ${name}`, () => {
@@ -106,6 +192,33 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
       expect(await reads.bookSummaries("test-library", [5])).toMatchObject({
         ok: true,
         value: [{ id: 5, tags: ["Поэзия", "classic"] }],
+      });
+    });
+
+    // #240 recordings: each change of `items` on its own Books, then the Books it did and did not reach.
+    it.each(ITEM_CASES)("$title", async ({ change, changed, after }) => {
+      const { writes, reads } = await makeTarget();
+      expect(await writes.changeCategoryItem("test-library", change)).toEqual({ ok: true, value: changed });
+      const books = await reads.bookSummaries("test-library", Object.keys(after).map(Number));
+      const held = (books.ok ? books.value : []).map((book) => {
+        const items = itemsOf(book, change.field);
+        const { has, lacks } = after[book.id] ?? { has: "" };
+        return [book.id, items.includes(has), lacks !== undefined && items.includes(lacks)];
+      });
+      expect(held).toEqual(Object.keys(after).map((id) => [Number(id), true, false]));
+    });
+
+    it("is server_error with Calibre's own message for an item no Book has", async () => {
+      const { writes } = await makeTarget();
+      const change = { action: "remove", field: "tags", item: "No such tag" } as const;
+      expect(await writes.changeCategoryItem("test-library", change)).toMatchObject({
+        ok: false,
+        error: {
+          code: "server_error",
+          retryable: false,
+          status: 200,
+          reason: "No item named No such tag found in the field tags",
+        },
       });
     });
 

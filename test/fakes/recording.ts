@@ -102,7 +102,7 @@ export function isTextual(contentType: string | undefined): boolean {
  * Test library path is replaced by a neutral one.
  */
 export function scrubLocalPaths(text: string): string {
-  return text.replaceAll(/\/[^"\s\\]*?\/assets\/test-library/g, "/test-library");
+  return text.replaceAll(/\/[^"\s\\]*?\/(?:assets|calibre-mcp-record-[^/"\s\\]+)\/test-library/g, "/test-library");
 }
 
 /** Build a {@link Recording} from raw response parts. Throws if a JSON response does not parse. */

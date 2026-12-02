@@ -79,7 +79,7 @@ const jsonOf = async (write: WriteTarget): Promise<z.core.util.JSONType> =>
   z.json().parse(JSON.parse((await send(write)).text));
 
 describe("the write targets", () => {
-  it("send set-fields, add-book, delete-books, a trash listing and the Write access probe to the local-write server", () => {
+  it("send set-fields, add-book, delete-books, a trash listing, the Write access probe and items to the local-write server", () => {
     const routes = writesTo("/cdb/").map(({ target }) => target.split("/").slice(2, 4).join("/"));
     expect(new Set(routes)).toEqual(
       new Set([
@@ -91,6 +91,7 @@ describe("the write targets", () => {
         "cmd/trash",
         "set-fields/10",
         "cmd/set_metadata",
+        "cmd/items",
       ]),
     );
   });
@@ -183,6 +184,42 @@ describe("the Write access probe", () => {
   it("sends no body to either server", () => {
     const probes = [...writesTo(WRITE_ACCESS_PROBE), ...writesTo(WRITE_ACCESS_PROBE, "read-only")];
     expect(probes.map((probe) => probe.body)).toEqual([undefined, undefined]);
+  });
+});
+
+// #240: `items` gives a new last_modified to every Book it changes, so a Confirmation that bound it
+// would break on an unrelated edit (ADR-0037 binds the ids alone)
+describe("the Books read after a Category item change", () => {
+  const BooksRead = z.record(z.string(), z.looseObject({ last_modified: z.string() }));
+
+  /** When each Book of a recorded GET was last modified, by id. */
+  async function modifiedIn(ids: string): Promise<Record<string, string>> {
+    const read = WRITE_TARGETS.find(({ target }) => target === `/ajax/books/test-library?ids=${ids}`);
+    if (!read) throw new Error(`no write target reads the Books ${ids}`);
+    const books = BooksRead.parse(await jsonOf(read));
+    return Object.fromEntries(Object.entries(books).map(([id, book]) => [id, book.last_modified]));
+  }
+
+  // the Test library's own dates are in November, the recorded session ran on 2026-12-02
+  it.each([
+    ["a rename", "12,13,14,15"],
+    ["a remove", "12,13,14"],
+    ["a change of case whose search found only Book 12", "12,13"],
+    ["a change of case", "4"],
+  ])("are all modified by %s", async (_change, ids) => {
+    const modified = Object.values(await modifiedIn(ids));
+    expect(modified.map((at) => at.slice(0, 10))).toEqual(ids.split(",").map(() => "2026-12-02"));
+  });
+
+  it.each([
+    ["a merge", "9,11", ["9"]],
+    ["a rename with a search", "7,8", ["7"]],
+    ["a rename in #shelf", "3,10,11", ["3", "10"]],
+    ["a merge in another case", "4,8", ["8"]],
+  ])("are modified by %s only when it changed them", async (_change, ids, changed) => {
+    const modified = await modifiedIn(ids);
+    const newest = Object.values(modified).toSorted().at(-1);
+    expect(Object.keys(modified).filter((id) => modified[id] === newest)).toEqual(changed);
   });
 });
 

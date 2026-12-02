@@ -126,6 +126,49 @@ const addProbe = (jobId: number): WriteTarget => ({
   body: { bytes: PROBE_EPUB },
 });
 
+const ITEMS = `/cdb/cmd/items/0?library_id=${LIBRARY}`;
+const items = (...args: (string | string[] | null)[]): WriteTarget => ({
+  method: "POST",
+  target: ITEMS,
+  body: { json: args },
+});
+// each reads Books no other GET names together, as a recording is named by its target alone
+const booksAfter = (...ids: number[]): WriteTarget => ({
+  method: "GET",
+  target: `/ajax/books/${LIBRARY}?ids=${ids.join(",")}`,
+});
+
+/**
+ * Calibre's `items` command (#240, ADR-0037), each change followed by the Books it did and did not
+ * reach. They run on the Library the writes before them left, where Book 10 already has `classic`.
+ */
+export const ITEM_TARGETS: readonly WriteTarget[] = [
+  // a rename, a merge into an existing tag (Book 11 has Fantasy) and a remove, on every Book
+  items("rename", "tags", ["Open license"], "Open licence", null),
+  booksAfter(12, 13, 14, 15),
+  items("rename", "tags", ["Science fiction"], "Fantasy", null),
+  booksAfter(9, 11),
+  items("remove", "tags", ["Textbook"], "", null),
+  booksAfter(12, 13, 14),
+  // a rename on the Books a search finds: Book 7, not Book 8
+  items("rename", "tags", ["Fiction"], "Novel", 'tags:"=Christmas"'),
+  booksAfter(7, 8),
+  // a change of case, with a search (does Book 13 change too?) and without one
+  items("rename", "tags", ["Mathematics"], "mathematics", "id:12"),
+  booksAfter(12, 13),
+  items("rename", "tags", ["Politics"], "politics", null),
+  booksAfter(4),
+  // a text custom column of one value
+  items("rename", "#shelf", ["Detective shelf"], "Crime shelf", null),
+  booksAfter(3, 10, 11),
+  // a merge into an existing tag (History on Book 4) in another case
+  items("rename", "tags", ["Romance"], "history", null),
+  booksAfter(4, 8),
+  // refused: a tag no Book has, and the read-only server
+  items("remove", "tags", ["No such tag"], "", null),
+  { ...items("remove", "tags", ["Christmas"], "", null), server: "read-only" },
+];
+
 /**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
  * local-write server sees one story: a tag set on Book 3, the probe EPUB added as Book 16 and again
@@ -167,6 +210,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   // where local writes are allowed, 403 where they are refused
   { method: "POST", target: WRITE_ACCESS_PROBE, taggedByServer: true },
   { method: "POST", target: WRITE_ACCESS_PROBE, server: "read-only", taggedByServer: true },
+  ...ITEM_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */

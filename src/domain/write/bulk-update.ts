@@ -82,6 +82,8 @@ export type BulkUpdateInvalid =
   | { code: "invalid_input"; reason: BareReason }
   | { code: "invalid_input"; reason: "too_many_books" | "too_many_matches"; count: number; max: number }
   | { code: "invalid_input"; reason: "tag_in_two_operations"; tags: string[] }
+  /** Renames that change only the case of a tag: calibre_rename_category_item's work (ADR-0039). */
+  | { code: "invalid_input"; reason: "case_only_rename"; renames: TagRename[] }
   /** Fields one Book holds alone (title, identifiers, series_index), by their wire names. */
   | { code: "invalid_input"; reason: "single_book_fields"; fields: string[] }
   | FieldRefusal;
@@ -106,7 +108,7 @@ function selectionOf(call: BulkUpdateCall): Result<SelectionPlan, BulkUpdateInva
 const tidyRenames = (renames: readonly TagRename[] | undefined): TagRename[] =>
   (renames ?? []).map(({ from, to }) => ({ from: from.trim(), to: to.trim() }));
 
-/** Each tag the operations name, grouped by the one operation that names it: a rename of case names one. */
+/** Each tag the operations name, grouped by the one operation that names it: a rename to the same name names one. */
 const tagsByOperation = ({ renameTags, addTags, removeTags }: TagOperations): string[][] => [
   ...renameTags.map(({ from, to }) => (sameItemName(from, to) ? [from] : [from, to])),
   ...addTags.map((tag) => [tag]),
@@ -144,6 +146,9 @@ function tagChangeOf(call: BulkUpdateCall, replace: string[] | undefined): Resul
   if (commas) return err(commas);
   // A rename to nothing would drop the tag: that is remove_tags, named as such.
   if (change.renameTags.some(({ from, to }) => from === "" || to === "")) return invalid("empty_tag_in_rename");
+  // Calibre would rename the tag on every Book, outside the Selection too (ADR-0039).
+  const caseOnly = change.renameTags.filter(({ from, to }) => from !== to && sameItemName(from, to));
+  if (caseOnly.length > 0) return err({ code: "invalid_input", reason: "case_only_rename", renames: caseOnly });
   // Applied in one order, a tag named twice would depend on that order.
   const twice = tagsInTwoOperations(change);
   if (twice.length > 0) return err({ code: "invalid_input", reason: "tag_in_two_operations", tags: twice });
@@ -200,10 +205,6 @@ function changeOf(call: BulkUpdateCall): Result<BulkChange, BulkUpdateInvalid> {
   return changesAnything(change) ? ok(change) : invalid("no_change");
 }
 
-/** The renames that change only the case of a tag: Calibre applies them to every Book (#245). */
-export const caseOnlyRenames = (change: TagOperations): TagRename[] =>
-  change.renameTags.filter(({ from, to }) => from !== to && sameItemName(from, to));
-
 /** The plan of `call`, or why it is refused. */
 export function planBulkUpdate(call: BulkUpdateCall): Result<BulkUpdatePlan, BulkUpdateInvalid> {
   const selection = selectionOf(call);
@@ -225,13 +226,17 @@ export function describeBulkUpdateInvalid(error: BulkUpdateInvalid): string {
     case "too_many_books":
       return `The call names ${error.count} book_ids, over the ${error.max} one call may change. Split them into calls of up to ${error.max} book_ids.`;
     case "too_many_matches":
-      return `The query finds ${error.count} Books, over the ${error.max} one call may change. Narrow the query, or split it into calls of up to ${MAX_BOOK_IDS} book_ids from calibre_find_books pages.`;
+      return `The query finds ${error.count} Books, over the ${error.max} one call may change. Narrow the query, or split it into calls of up to ${MAX_BOOK_IDS} book_ids from calibre_find_books pages. To rename one tag, series, publisher or custom column value on every Book that carries it, use calibre_rename_category_item: it has no such limit.`;
     case "no_change":
       return "The call changes nothing. Pass the tags to add in add_tags, the tags to drop in remove_tags, the tags to rename in rename_tags, or a Field to set, such as publisher or series.";
     case "empty_tag_in_rename":
       return "A rename in rename_tags has an empty from or to. Give each rename the tag to rename as its from and the new name as its to; to drop a tag, pass it in remove_tags.";
     case "tag_in_two_operations":
       return `These tags are named twice across ${TAG_OPERATIONS}: ${quoted(error.tags)}. Name each tag once.`;
+    case "case_only_rename": {
+      const renames = error.renames.map(({ from, to }) => `"${from}" to "${to}"`).join(", ");
+      return `These renames in rename_tags change only the case: ${renames}. Calibre keeps one tag per name in any case, so that renames the tag on every Book. Use calibre_rename_category_item (field "tags") for it, and leave it out of rename_tags.`;
+    }
     case "single_book_fields":
       return `These Fields belong to one Book, so one call does not set them on many: ${error.fields.join(", ")}. Set them Book by Book with calibre_update_book instead.`;
     case "tags_with_tag_operations":
