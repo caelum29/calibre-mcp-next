@@ -320,7 +320,10 @@ export function issueBinding<P extends ConfirmationPurpose>(
   { purpose, shape, libraryId, call, books }: PreviewToBind<P>,
   now: number,
 ): IssuedConfirmation {
-  const shown = { books: books.map((book) => [book.id, book.lastModified]) };
+  const shown =
+    shape === "books"
+      ? { books: books.map((book) => [book.id, book.lastModified]) }
+      : { found: books.length, digest: booksDigest(signer, books) };
   return signed(signer, now, (expiresAt) => ({
     v: BINDING_VERSION,
     purpose,
@@ -356,24 +359,41 @@ function hasShapeFor<P extends ConfirmationPurpose>(
   return shapes.includes(binding.shape);
 }
 
-function bindingOf(payload: string, expected: ConfirmationPurpose): ConfirmationBinding | undefined {
+/** The binding a signed payload holds for `purpose`; undefined when it is not one this version wrote. */
+function bindingOf(payload: string, purpose: ConfirmationPurpose): ConfirmationBinding | undefined {
   let parsed: unknown;
   try {
     parsed = JSON.parse(fromBase64Url(payload));
   } catch {
     return undefined;
   }
-  if (!isClaims(parsed)) return undefined;
-  const { v, purpose, shape, libraryId, call, books, expiresAt } = parsed;
-  if (v !== BINDING_VERSION || purpose !== expected || shape !== "books") return undefined;
+  if (!isClaims(parsed) || parsed["v"] !== BINDING_VERSION || parsed["purpose"] !== purpose) return undefined;
+  const { libraryId, call, expiresAt } = parsed;
   if (typeof libraryId !== "string" || typeof call !== "string" || !Number.isSafeInteger(expiresAt)) return undefined;
+  const base = { purpose, libraryId, call, expiresAt: Number(expiresAt) };
+  switch (parsed["shape"]) {
+    case "books":
+      return booksBindingOf(parsed, base);
+    case "search":
+      return searchBindingOf(parsed, base);
+    default:
+      return undefined;
+  }
+}
+
+function booksBindingOf({ books }: JsonObject, base: BindingBase): BooksBinding | undefined {
   if (!Array.isArray(books) || !books.every(isBook)) return undefined;
-  return {
-    shape,
-    purpose: expected,
-    libraryId,
-    call,
-    books: books.map(([id, lastModified]) => ({ id, lastModified })),
-    expiresAt: Number(expiresAt),
-  };
+  return { ...base, shape: "books", books: books.map(([id, lastModified]) => ({ id, lastModified })) };
+}
+
+function searchBindingOf({ found, digest }: JsonObject, base: BindingBase): SearchBinding | undefined {
+  if (!Number.isSafeInteger(found) || typeof digest !== "string") return undefined;
+  return { ...base, shape: "search", found: Number(found), digest };
+}
+
+/** One keyed digest of every (Book id, last_modified) pair, in id order: any Book added, gone or changed alters it. */
+function booksDigest(signer: ConfirmationSigner, books: readonly PreviewedBook[]): string {
+  const pairs = books.toSorted((a, b) => a.id - b.id).map((book) => [book.id, book.lastModified]);
+  // Its own prefix, as callDigest's, so a digest is never the signature of another payload.
+  return signer.sign(`selection:${JSON.stringify(pairs)}`);
 }
