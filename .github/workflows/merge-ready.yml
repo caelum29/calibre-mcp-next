@@ -1,0 +1,38 @@
+# The merge check of the guard-git hook, on every PR (#345): the hook runs only on Artem's Mac, so a merge
+# with the GitHub button or from a cloud thread passed it. The job is a required check, so its name stays.
+# It runs the checker of the PR's head, as pr-title.yml does: a change to the checker after the review
+# needs a new review itself. It has no `if`: GitHub counts a skipped job as passed, and agents merge right
+# after `gh pr ready`, so a draft without its review or decisions is simply red.
+name: Merge ready
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: merge-ready-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  merge-ready:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      # the PR head, not the merge commit, with the history back to the reviewed commit and the base
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      # the body reaches the script as an environment variable, never as an expression in it
+      - name: Check the code review covers the head and Artem decided each Deviation
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: node scripts/merge-ready.mjs

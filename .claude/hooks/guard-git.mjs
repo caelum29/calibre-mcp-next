@@ -4,7 +4,8 @@
 // runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266) and
 // a body it cannot read blocks (#279), as does one without a verdict for each old path of the issues it
 // closes (#314). It refuses a push or `gh pr edit` on a PR that is already merged or closed (#264), and
-// a merge with no code review, with `src/` changed after it, or with an undecided Deviation (#280).
+// a merge with no code review, with a file other than Markdown changed after it, or with an undecided
+// Deviation (#280); a merge it checked and allows leaves a line in the transcript (#345).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkClosedOldCode } from "../../scripts/lib/old-code-lookup.mjs";

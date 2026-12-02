@@ -75,7 +75,7 @@ Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDA
 - **Test first** with the `tdd` skill, at the seams the ticket's **Seams under test** section names;
   approving the ticket is the seam confirmation the skill asks for. The failing test is committed
   first, as `test(<scope>): failing test for #<n>`. Changing its lines later needs a
-  `## Frozen-test exception` section in the PR body (`pnpm frozen:check`, and CI)
+  `## Frozen-test exception` section in the PR body with Artem's approval (`pnpm frozen:check`, and CI)
   ([ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md)).
 - **Mutation testing:** before a PR, run `pnpm mutate` and read the surviving mutants. A real
   survivor gets a test that kills it; an equivalent one goes in the PR with a one-line reason. Never

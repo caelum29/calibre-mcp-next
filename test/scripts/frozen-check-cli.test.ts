@@ -37,10 +37,14 @@ describe("pnpm frozen:check", () => {
     ]);
   });
 
-  it("exits 0 when the PR body file has a Frozen-test exception naming the file", () => {
+  it.each([
+    ["exits 0 when the PR body file approves the exception", " Approved by Artem 2026-12-02: yes", 0],
+    ["exits 1 when the exception in the PR body file has no approval (#345)", "", 1],
+  ])("%s", (_label, approval, status) => {
     const root = changedRed();
-    write(root, "body.md", "## Frozen-test exception\n\n- a.test.ts: the RED commit expected the wrong value.\n");
-    expect(frozenCheck(root, "--base", "main", "--pr-body", "body.md").status).toBe(0);
+    const item = `- a.test.ts: the RED commit expected the wrong value.${approval}`;
+    write(root, "body.md", `## Frozen-test exception\n\n${item}\n`);
+    expect(frozenCheck(root, "--base", "main", "--pr-body", "body.md").status).toBe(status);
   });
 
   it("compares with origin/main when no base is given", () => {

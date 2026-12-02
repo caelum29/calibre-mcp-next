@@ -8,3 +8,6 @@ export function reviewedCommit(body: string): string | undefined;
  * files the branch's own commits changed after the reviewed commit, relative to the repo root.
  */
 export function mergeProblems(body: string, changedFiles: readonly string[]): string[];
+
+/** What a body that passed mergeProblems was checked on, for a log line: the review and the Deviations. */
+export function mergeRecord(body: string): string;

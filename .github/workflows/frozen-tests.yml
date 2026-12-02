@@ -1,5 +1,6 @@
 # A RED commit (`test(<scope>): failing test for #<n>`) freezes the test lines it adds (ADR-0014): a
-# later PR commit that changes one fails, unless the PR body has a `## Frozen-test exception` section.
+# later PR commit that changes one fails, unless the PR body has a `## Frozen-test exception` section that
+# names each file with Artem's approval.
 # RED commits are squashed on merge, so this runs on the PR's commits, and again on a PR body edit.
 name: Frozen tests
 
