@@ -15,13 +15,10 @@ import {
   bulkBookOf,
   changedBookOf,
   declinedOf,
-  idsRefusal,
   idsSelection,
   missingFrom,
   planChange,
   previewOf,
-  searchFoundOther,
-  searchRefusal,
   searchSelection,
   updatedOf,
   writeHeld,
@@ -31,7 +28,6 @@ import {
 import {
   canonicalChange,
   caseOnlyRenames,
-  confirmsPlan,
   MAX_QUERY_BOOKS,
   planBulkUpdate,
   type BulkChange,
@@ -53,12 +49,12 @@ import type {
   NothingToChange,
 } from "../domain/write/bulk-update-report.js";
 import {
-  changeDigest,
-  isSearchConfirmation,
-  readSelectionConfirmation,
-  type Confirmation,
+  callDigest,
+  heldSince,
+  OTHER_CALL,
+  readBinding,
+  type ConfirmationBinding,
   type ConfirmationRefused,
-  type SearchConfirmation,
 } from "../domain/write/confirmation.js";
 import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
@@ -108,8 +104,6 @@ export type UpdateBooksError =
   | ConfirmationRefused
   | InLibrary<SelectionError | ConfirmationRefused>;
 
-const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
-
 /** Preview the change `request` asks for, or apply the one its Confirmation accepted. */
 export async function updateBooks(
   ports: UpdateBooksPorts,
@@ -118,25 +112,25 @@ export async function updateBooks(
   // Checked before any read, so a refused call never reaches the Content Server.
   const plan = planBulkUpdate(request);
   if (!plan.ok) return plan;
-  // The Confirmation binds the change, so it cannot apply another change to the same Books.
-  const digest = changeDigest(ports.signer, canonicalChange(plan.value.change));
-  if (!request.confirmation) return preview(ports, { ...plan.value, digest }, request.library);
-  const read = readSelectionConfirmation(ports.signer, request.confirmation.token, {
+  // The Confirmation binds the change too, so it cannot apply another change to the same Books.
+  const call = callDigest(ports.signer, { ...plan.value, change: canonicalChange(plan.value.change) });
+  if (!request.confirmation) return preview(ports, { ...plan.value, call }, request.library);
+  const read = readBinding(ports.signer, request.confirmation.token, {
     purpose: "update_books",
+    call,
     now: ports.clock.now(),
   });
   if (!read.ok) return read;
-  const confirmation = read.value;
-  if (!confirmsPlan(confirmation, plan.value, digest)) return err(OTHER_CALL);
+  const binding = read.value;
   // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
   const library = await ports.libraries.resolve({
     requested: request.library,
-    boundLibraryId: confirmation.libraryId,
+    boundLibraryId: binding.libraryId,
     purpose: "write",
   });
   if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
-  if (!request.confirmation.accepted) return ok(declinedOf(library.value, confirmation));
-  return inLibrary(library.value, await apply({ ports, libraryId: library.value }, confirmation, plan.value.change));
+  if (!request.confirmation.accepted) return ok(declinedOf(library.value, binding, plan.value));
+  return inLibrary(library.value, await apply({ ports, libraryId: library.value }, binding, plan.value));
 }
 
 /** The ports and the Library a call resolved: what every step after the resolution works in. */
@@ -145,8 +139,8 @@ interface Scope {
   libraryId: string;
 }
 
-/** A checked call with the digest of its change. */
-type DigestedPlan = BulkUpdatePlan & { digest: string };
+/** A checked call with its digest. */
+type DigestedPlan = BulkUpdatePlan & { call: string };
 
 /** The Preview of the change in the Library the call names, with its signed Confirmation. */
 async function preview(
@@ -172,7 +166,7 @@ async function previewIn(
   const caseRenames = await caseRenamesOf(scope, selected.value.books, plan.change);
   if (!caseRenames.ok) return caseRenames;
   const { books, spellings } = planned.value;
-  const content = { libraryId, plan, selected: selected.value, change: plan.digest, planned: books };
+  const content = { libraryId, plan, selected: selected.value, call: plan.call, planned: books };
   const report = { serverUrl: ports.settings.serverUrl, caseRenames: caseRenames.value, librarySpellings: spellings };
   return ok(previewOf(ports.signer, { ...content, ...report }, ports.clock.now()));
 }
@@ -206,27 +200,36 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */
 async function reselect(
   scope: Scope,
-  confirmation: Confirmation | SearchConfirmation,
+  binding: ConfirmationBinding,
+  plan: SelectionPlan,
 ): Promise<Result<SelectedBooks, ContentServerError | ConfirmationRefused>> {
-  if (!isSearchConfirmation(confirmation)) {
-    const current = await summariesOf(
-      scope,
-      confirmation.books.map((book) => book.id),
-    );
-    if (!current.ok) return current;
-    const refused = idsRefusal(confirmation, current.value);
-    if (refused) return err(refused);
-    return ok({ books: current.value, notFound: missingFrom(confirmation.ids, confirmation.books) });
+  const read = await readAgain(scope, binding, plan);
+  if (!read.ok) return read;
+  const held = heldSince(scope.ports.signer, binding, read.value);
+  if (held !== "held") return err(held);
+  const { books } = read.value;
+  return ok({ books, notFound: "ids" in plan ? missingFrom(plan.ids, books) : [] });
+}
+
+/** The Books a binding is about as they are now, read the way its shape asks, and how many there are. */
+async function readAgain(
+  scope: Scope,
+  binding: ConfirmationBinding,
+  plan: SelectionPlan,
+): Promise<Result<{ found: number; books: BookSnapshot[] }, ContentServerError | ConfirmationRefused>> {
+  if (binding.shape === "books") {
+    const previewed = binding.books.map((book) => book.id);
+    const current = await summariesOf(scope, previewed);
+    return current.ok ? ok({ found: current.value.length, books: current.value }) : current;
   }
+  // The call's digest binds the kind of Selection, so a search binding's call names a query.
+  if (!("query" in plan)) return err(OTHER_CALL);
   // The query runs again: a Book that started to match after the Preview is not covered by its yes.
-  const read = await readSearch(scope, confirmation.query);
+  const read = await readSearch(scope, plan.query);
   if (!read.ok) return read;
   const { total, books } = read.value;
-  // Past the cap the count already differs, and its Books were not read.
-  if (total > MAX_QUERY_BOOKS) return err(searchFoundOther(confirmation, total));
-  const selected = { books, notFound: [] };
-  const refused = searchRefusal(scope.ports.signer, confirmation, selected);
-  return refused ? err(refused) : ok(selected);
+  // Past the cap the Books were not read; the count alone differs from the Preview's.
+  return ok({ found: total > MAX_QUERY_BOOKS ? total : books.length, books });
 }
 
 /** Each Book's plan under the change, and the spelling each Category value of the change is written in. */
@@ -258,16 +261,16 @@ async function plannedBooks(
 /** The accepted change: read the Selection again, refuse when it changed since the Preview, else write each Book. */
 async function apply(
   scope: Scope,
-  confirmation: Confirmation | SearchConfirmation,
-  change: BulkChange,
+  binding: ConfirmationBinding,
+  plan: BulkUpdatePlan,
 ): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused | InvalidInput>> {
-  const current = await reselect(scope, confirmation);
+  const current = await reselect(scope, binding, plan);
   if (!current.ok) return current;
   // Computed from the Fields re-read now, equal to the Preview's since no Book changed.
-  const planned = await plannedBooks(scope, current.value.books, change);
+  const planned = await plannedBooks(scope, current.value.books, plan.change);
   if (!planned.ok) return planned;
   const books = await writeEach(scope, planned.value.books);
-  return ok(updatedOf(scope.libraryId, { books, notFound: current.value.notFound }, confirmation));
+  return ok(updatedOf(scope.libraryId, { books, notFound: current.value.notFound }, plan));
 }
 
 /**

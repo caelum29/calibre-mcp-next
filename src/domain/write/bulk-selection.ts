@@ -1,6 +1,6 @@
-// The Books of a calibre_update_books Selection (GLOSSARY) as the use-case read them, and what its
-// Confirmation binds: by ids, each Book's last_modified; by a query, the count and one digest of the
-// Books, so a Book that started to match, left or changed means nothing is written (ADR-0035, #244).
+// The Books of a calibre_update_books Selection (GLOSSARY) as the use-case read them, and the shape its
+// Confirmation binds them in: by ids, each Book's last_modified; by a query, the count and one digest of
+// the Books, so a Book that started to match, left or changed means nothing is written (ADR-0035, #244).
 // Also each Book's plan under the change, tags and Fields with no phantom diff (#246), and the
 // Preview built over them: a search's lists its first changing Books and counts the rest. Pure.
 import type { BookSnapshot, BookVersion } from "../book/book.js";
@@ -27,17 +27,10 @@ import type {
   TagDiff,
 } from "./bulk-update-report.js";
 import {
-  changesSincePreview,
-  isSearchConfirmation,
-  issueConfirmation,
-  issueSearchConfirmation,
-  searchChangedSincePreview,
-  selectionDigest,
-  type Confirmation,
-  type ConfirmationRefused,
+  issueBinding,
+  type ConfirmationBinding,
   type ConfirmationSigner,
   type IssuedConfirmation,
-  type SearchConfirmation,
 } from "./confirmation.js";
 import {
   changesHeld,
@@ -66,51 +59,18 @@ export interface PreviewBinding {
   /** The Selection, and the change when the Preview shows it: a whole tag list is warned about (#246). */
   plan: SelectionPlan & { change?: BulkChange };
   selected: SelectedBooks;
-  /** Digest of the call's change. */
-  change: string;
+  /** Digest of the call: its Selection and its change. */
+  call: string;
 }
 
 /** The signed Confirmation of a Preview, in its Selection's shape. */
-export function confirmationOf(
+function confirmationOf(
   signer: ConfirmationSigner,
-  { libraryId, plan, selected, change }: PreviewBinding,
+  { libraryId, plan, selected, call }: PreviewBinding,
   now: number,
 ): IssuedConfirmation {
-  const books = selected.books.map(({ id, lastModified }) => ({ id, lastModified }));
-  const common = { purpose: "update_books", libraryId, change } as const;
-  if ("ids" in plan) return issueConfirmation(signer, { ...common, ids: plan.ids, books }, now);
-  const digest = selectionDigest(signer, books);
-  return issueSearchConfirmation(signer, { ...common, query: plan.query, found: selected.books.length, digest }, now);
-}
-
-/** A search's Books read again: the same count and digest as its Preview, or why its yes no longer holds. */
-export function searchRefusal(
-  signer: ConfirmationSigner,
-  confirmation: SearchConfirmation,
-  current: SelectedBooks,
-): ConfirmationRefused | undefined {
-  const digest = selectionDigest(signer, current.books);
-  if (!searchChangedSincePreview(confirmation, current.books.length, digest)) return undefined;
-  return searchFoundOther(confirmation, current.books.length);
-}
-
-/** books_changed for a search: its digest names no Book, so the counts are what it can name. */
-export const searchFoundOther = (confirmation: SearchConfirmation, foundNow: number): ConfirmationRefused => ({
-  code: "confirmation_invalid",
-  reason: "books_changed",
-  changed: [],
-  gone: [],
-  found: { previewed: confirmation.found, now: foundNow },
-});
-
-/** A book_ids Selection read again: undefined while every Book is as its Preview showed it. */
-export function idsRefusal(
-  confirmation: Confirmation,
-  current: readonly BookVersion[],
-): ConfirmationRefused | undefined {
-  const { changed, gone } = changesSincePreview(confirmation, current);
-  if (changed.length === 0 && gone.length === 0) return undefined;
-  return { code: "confirmation_invalid", reason: "books_changed", changed, gone };
+  const shape = "ids" in plan ? "books" : "search";
+  return issueBinding(signer, { purpose: "update_books", shape, libraryId, call, books: selected.books }, now);
 }
 
 /** The ids no found Book has. */
@@ -118,10 +78,6 @@ export const missingFrom = (ids: readonly number[], found: readonly { id: number
   const seen = new Set(found.map((book) => book.id));
   return ids.filter((id) => !seen.has(id));
 };
-
-/** The ids the Books of a Confirmation's Preview had, as a declined call names them; none for a search. */
-export const previewedIds = (confirmation: Confirmation | SearchConfirmation): number[] =>
-  isSearchConfirmation(confirmation) ? [] : confirmation.books.map((book) => book.id);
 
 /** One Book with what the change does to it: the tags it leaves, the other Fields that change, the write. */
 export interface PlannedBook {
@@ -170,29 +126,32 @@ export const bulkBookOf = (serverUrl: string, libraryId: string, book: BookVersi
 });
 
 /** The query of a search Selection, for the reports that name it. */
-export const queryOf = (named: SelectionPlan | Confirmation | SearchConfirmation): { query?: string } =>
-  "query" in named ? { query: named.query } : {};
+const queryOf = (plan: SelectionPlan): { query?: string } => ("query" in plan ? { query: plan.query } : {});
 
 /** An applied change: each Book's outcome, and the failed and not attempted ones to retry. */
 export const updatedOf = (
   libraryId: string,
   { books, notFound }: { books: BookOutcome[]; notFound: number[] },
-  confirmation: Confirmation | SearchConfirmation,
+  plan: SelectionPlan,
 ): BulkUpdate => ({
   outcome: "updated",
   libraryId,
   books,
   notFound,
   retryIds: books.filter((b) => b.outcome === "failed" || b.outcome === "not_attempted").map((b) => b.id),
-  ...queryOf(confirmation),
+  ...queryOf(plan),
 });
 
-/** The human said no to the Preview this Confirmation was for. */
-export const declinedOf = (libraryId: string, confirmation: Confirmation | SearchConfirmation): BulkUpdateDeclined => ({
+/** The human said no to the Preview this binding is of; a search's names no Book, so the query names them. */
+export const declinedOf = (
+  libraryId: string,
+  binding: ConfirmationBinding,
+  plan: SelectionPlan,
+): BulkUpdateDeclined => ({
   outcome: "declined",
   libraryId,
-  bookIds: previewedIds(confirmation),
-  ...queryOf(confirmation),
+  bookIds: binding.shape === "books" ? binding.books.map((book) => book.id) : [],
+  ...queryOf(plan),
 });
 
 /** What a Preview is made of: the binding its Confirmation signs, each Book's plan, the web UI. */

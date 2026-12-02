@@ -3,7 +3,6 @@
 // operations, a whole tag list or Fields set to one value, never one Book's own title, identifiers
 // or series_index), and the canonical form of the change its Confirmation binds. Pure.
 import { err, ok, type Result } from "../kernel/result.js";
-import { confirmsCall, isSearchConfirmation, type Confirmation, type SearchConfirmation } from "./confirmation.js";
 import type { FieldEdits, InvalidInput } from "./book-update.js";
 import {
   commaInTags,
@@ -275,16 +274,6 @@ export function canonicalChange(change: BulkChange): string {
       fields: keysSorted({ ...fields, ...(fields.customFields && { customFields: keysSorted(fields.customFields) }) }),
     }),
   });
-}
-
-/** Whether a Confirmation was issued for this call's Selection (its shape, ids or query) and change. */
-export function confirmsPlan(
-  confirmation: Confirmation | SearchConfirmation,
-  plan: SelectionPlan,
-  change: string,
-): boolean {
-  if (!isSearchConfirmation(confirmation)) return "ids" in plan && confirmsCall(confirmation, plan.ids, change);
-  return "query" in plan && confirmation.query === plan.query && confirmation.change === change;
 }
 
 /** What the model reads for a search that found no Book. */

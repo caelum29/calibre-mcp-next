@@ -10,12 +10,7 @@ import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { encodePassageCursor } from "../../src/domain/passages/passage-cursor.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { canonicalChange } from "../../src/domain/write/bulk-update.js";
-import {
-  changeDigest,
-  issueConfirmation,
-  issueSearchConfirmation,
-  selectionDigest,
-} from "../../src/domain/write/confirmation.js";
+import { callDigest, issueBinding } from "../../src/domain/write/confirmation.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -107,26 +102,30 @@ const oneBookShelf = () =>
   });
 
 /** The Confirmation of a Preview of removing Book 42 from My_Books, as the connection's fake Signer signs it. */
-const removalConfirmation = issueConfirmation(
+const removalConfirmation = issueBinding(
   new FakeSigner(),
   {
     purpose: "remove_books",
+    shape: "books",
     libraryId: myBooks.id,
-    ids: [42],
+    call: callDigest(new FakeSigner(), { ids: [42] }),
     books: [{ id: 42, lastModified: detailedBook.lastModified }],
   },
   CLOCK_NOW,
 ).token;
 
+/** The change both update_books Confirmations below confirm. */
+const toCheck = canonicalChange({ renameTags: [], addTags: ["to-check"], removeTags: [] });
+
 /** The Confirmation of a Preview of adding to-check to Book 42 of My_Books (calibre_update_books, #243). */
-const tagConfirmation = issueConfirmation(
+const tagConfirmation = issueBinding(
   new FakeSigner(),
   {
     purpose: "update_books",
+    shape: "books",
     libraryId: myBooks.id,
-    ids: [42],
+    call: callDigest(new FakeSigner(), { ids: [42], change: toCheck }),
     books: [{ id: 42, lastModified: detailedBook.lastModified }],
-    change: changeDigest(new FakeSigner(), canonicalChange({ renameTags: [], addTags: ["to-check"], removeTags: [] })),
   },
   CLOCK_NOW,
 ).token;
@@ -135,15 +134,14 @@ const tagConfirmation = issueConfirmation(
 const BOOK_42_QUERY = `uuid:"=${detailedBook.uuid}"`;
 
 /** The Confirmation of a Preview of adding to-check to the Books BOOK_42_QUERY finds (calibre_update_books, #244). */
-const searchTagConfirmation = issueSearchConfirmation(
+const searchTagConfirmation = issueBinding(
   new FakeSigner(),
   {
     purpose: "update_books",
+    shape: "search",
     libraryId: myBooks.id,
-    query: BOOK_42_QUERY,
-    found: 1,
-    digest: selectionDigest(new FakeSigner(), [{ id: 42, lastModified: detailedBook.lastModified }]),
-    change: changeDigest(new FakeSigner(), canonicalChange({ renameTags: [], addTags: ["to-check"], removeTags: [] })),
+    call: callDigest(new FakeSigner(), { query: BOOK_42_QUERY, change: toCheck }),
+    books: [{ id: 42, lastModified: detailedBook.lastModified }],
   },
   CLOCK_NOW,
 ).token;
