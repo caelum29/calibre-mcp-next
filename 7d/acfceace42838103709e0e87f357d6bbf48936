@@ -1,0 +1,24 @@
+test/scripts/pr-merge-check.test.ts
+  s_8b06830e22bcb3::t_d9c10185f3fcd7 4-5,12,64-65,70,76-110
+  s_8b06830e22bcb3::t_f119d179990af3 111-112
+test/fixtures/pr-bodies/341.txt
+  s_8b06830e22bcb3::t_d9c10185f3fcd7 1-47
+test/hooks/guard-git-merge.test.ts
+  s_8b06830e22bcb3::t_e55c99c825b01d 107,119,121-125,158
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7dacfceace42838103709e0e87f357d6bbf48936",
+  "prompts": {},
+  "sessions": {
+    "s_8b06830e22bcb3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbde8d74-e456-424c-9794-916189d65a07",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
