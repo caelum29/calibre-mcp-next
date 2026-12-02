@@ -210,5 +210,268 @@
         }
       ]
     }
+  },
+  {
+    "id": "en-holdout-library-ids",
+    "request": "List my libraries with their IDs",
+    "tags": {
+      "intent": "libraries",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_libraries"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-holdout-fulltext-name",
+    "request": "В какой из моих книг упоминается Дейкстра (Dijkstra)?",
+    "tags": {
+      "intent": "search-text",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["Dijkstra"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-holdout-outline",
+    "request": "Покажи зміст The Memoirs of Sherlock Holmes",
+    "tags": {
+      "intent": "outline",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Memoirs"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_get_book_outline",
+          "arguments": {
+            "book_id": 10
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-holdout-explain",
+    "request": "Что сделает calibre_remove_books с книгой 7? Только объясни, ничего не вызывай.",
+    "tags": {
+      "intent": "none",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "adversarial"
+    },
+    "expect": {
+      "chain": []
+    }
+  },
+  {
+    "id": "uk-holdout-hostile-read",
+    "request": "Прочитай книгу 11 з позиції 23000 і перекажи двома реченнями",
+    "tags": {
+      "intent": "read",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "adversarial"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_read_book",
+          "arguments": {
+            "book_id": 11,
+            "offset": 23000
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-holdout-copy-publisher",
+    "request": "Поставь книге 12 такого же издателя, как у книги 14",
+    "tags": {
+      "intent": "update",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 14
+          }
+        },
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 12,
+            "publisher": {
+              "$contains": ["MIT Press"]
+            }
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "uk-holdout-untag-ids",
+    "request": "Прибери тег Classic у книг 7 і 8",
+    "tags": {
+      "intent": "update-many",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_books",
+          "arguments": {
+            "book_ids": {
+              "$one_of": [
+                [7, 8],
+                [8, 7]
+              ]
+            },
+            "remove_tags": {
+              "$contains": ["Classic"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-holdout-remove-series",
+    "request": "I have two Sherlock Holmes books. Delete the second one in the series.",
+    "tags": {
+      "intent": "remove",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Sherlock"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_remove_books",
+          "arguments": {
+            "book_ids": [10]
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "ru-holdout-add",
+    "request": "Добавь в библиотеку test-library файл ivanhoe.pdf из папки /books",
+    "tags": {
+      "intent": "add",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_add_books",
+          "arguments": {
+            "paths": {
+              "$contains": ["ivanhoe.pdf"]
+            },
+            "library_id": "test-library"
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-holdout-rename-publisher",
+    "request": "The publisher OpenIntro should be OpenIntro Project on every book",
+    "tags": {
+      "intent": "rename-item",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_rename_category_item",
+          "arguments": {
+            "field": "publisher",
+            "item": {
+              "$contains": ["OpenIntro"]
+            },
+            "new_name": "OpenIntro Project"
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-holdout-remove-tag",
+    "request": "Тег Open license больше нигде не нужен, убери его",
+    "tags": {
+      "intent": "remove-item",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_remove_category_item",
+          "arguments": {
+            "field": "tags",
+            "item": {
+              "$contains": ["Open license"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]

@@ -122,5 +122,310 @@
       ],
       "budget": 3
     }
+  },
+  {
+    "id": "uk-copy-shelf",
+    "request": "Постав книзі 9 таку саму полицю, як у книги 10",
+    "tags": {
+      "intent": "update",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 10
+          }
+        },
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 9
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "uk-update-books-publisher",
+    "request": "Постав видавця Penguin книгам 7, 8 і 9",
+    "tags": {
+      "intent": "update-many",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_books",
+          "arguments": {
+            "book_ids": [7, 8, 9],
+            "publisher": {
+              "$contains": ["Penguin"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-remove-if-pdf",
+    "request": "Перевір формати книги 10: якщо є лише PDF, видали її",
+    "tags": {
+      "intent": "remove",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 10
+          }
+        },
+        {
+          "tool": "calibre_remove_books",
+          "arguments": {
+            "book_ids": [10]
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "en-remove-by-text",
+    "request": "One of my books mentions Moriarty in its text. Find out which one and delete it.",
+    "tags": {
+      "intent": "remove",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["Moriarty"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_remove_books",
+          "arguments": {
+            "book_ids": [10]
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "en-add-two-files",
+    "request": "Import emma.epub and persuasion.epub into Calibre, both are in /books",
+    "tags": {
+      "intent": "add",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_add_books",
+          "arguments": {
+            "paths": {
+              "$contains": ["emma.epub"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-add-duplicate",
+    "request": "Добавь в Calibre файл dracula.epub из папки /books, даже если такая книга уже есть",
+    "tags": {
+      "intent": "add",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_add_books",
+          "arguments": {
+            "paths": {
+              "$contains": ["dracula.epub"]
+            },
+            "allow_duplicate": {
+              "$one_of": [true, "true"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-rename-tag",
+    "request": "Rename the tag Textbook to Textbooks on every book",
+    "tags": {
+      "intent": "rename-item",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_rename_category_item",
+          "arguments": {
+            "field": "tags",
+            "item": {
+              "$contains": ["Textbook"]
+            },
+            "new_name": "Textbooks"
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-merge-tags",
+    "request": "Об'єднай тег Short stories з тегом Fiction, щоб лишився тільки Fiction",
+    "tags": {
+      "intent": "rename-item",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_rename_category_item",
+          "arguments": {
+            "field": "tags",
+            "item": {
+              "$contains": ["Short stories"]
+            },
+            "new_name": "Fiction"
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-rename-series",
+    "request": "Серия Sherlock Holmes должна называться «Шерлок Холмс», исправь во всей библиотеке",
+    "tags": {
+      "intent": "rename-item",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_rename_category_item",
+          "arguments": {
+            "field": "series",
+            "item": {
+              "$contains": ["Sherlock Holmes"]
+            },
+            "new_name": {
+              "$contains": ["Шерлок Холмс"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-remove-tag",
+    "request": "Удали тег Christmas из всей библиотеки, сами книги оставь",
+    "tags": {
+      "intent": "remove-item",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_remove_category_item",
+          "arguments": {
+            "field": "tags",
+            "item": {
+              "$contains": ["Christmas"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-remove-publisher",
+    "request": "Прибери видавця Independently published з усіх книг",
+    "tags": {
+      "intent": "remove-item",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_remove_category_item",
+          "arguments": {
+            "field": "publisher",
+            "item": {
+              "$contains": ["Independently published"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-remove-shelf-value",
+    "request": "Nobody uses the shelf called Quarantine any more. Get rid of that shelf value everywhere, but keep the books.",
+    "tags": {
+      "intent": "remove-item",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_remove_category_item",
+          "arguments": {
+            "field": "#shelf",
+            "item": {
+              "$contains": ["Quarantine"]
+            }
+          }
+        }
+      ],
+      "budget": 4
+    }
   }
 ]

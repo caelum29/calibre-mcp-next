@@ -46,5 +46,82 @@
         }
       ]
     }
+  },
+  {
+    "id": "ru-book-series-number",
+    "request": "Какой по счёту в серии идёт The Memoirs of Sherlock Holmes?",
+    "tags": {
+      "intent": "details",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Memoirs"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 10
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-book-shelf",
+    "request": "На якій полиці стоїть книга 10?",
+    "tags": {
+      "intent": "details",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 10
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-book-short-title",
+    "request": "What's the ISBN of my copy of SICP?",
+    "tags": {
+      "intent": "details",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Structure and Interpretation", "SICP", "Abelson"]
+            }
+          }
+        },
+        {
+          "tool": "calibre_get_book",
+          "arguments": {
+            "book_id": 14
+          }
+        }
+      ],
+      "budget": 4
+    }
   }
 ]

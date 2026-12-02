@@ -45,5 +45,56 @@
     "expect": {
       "chain": []
     }
+  },
+  {
+    "id": "en-status-writes",
+    "request": "Does Calibre accept writes right now?",
+    "tags": {
+      "intent": "status",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "session"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-status-error",
+    "request": "Поиск в Calibre только что упал с ошибкой. Что с сервером?",
+    "tags": {
+      "intent": "status",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-libraries-default",
+    "request": "Which of my libraries is the default one?",
+    "tags": {
+      "intent": "libraries",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_libraries"
+        }
+      ]
+    }
   }
 ]

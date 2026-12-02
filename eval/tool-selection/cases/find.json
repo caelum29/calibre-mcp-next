@@ -150,5 +150,51 @@
         }
       ]
     }
+  },
+  {
+    "id": "en-find-rated",
+    "request": "How many of my five-star books are not by Conan Doyle?",
+    "tags": {
+      "intent": "count",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["rating:"]
+            },
+            "limit": 0
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-find-isbn",
+    "request": "Есть ли у меня книга с ISBN 9780262510875?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["9780262510875"]
+            }
+          }
+        }
+      ]
+    }
   }
 ]
