@@ -78,7 +78,11 @@ describe("Confirmation token", () => {
   });
 
   it("refuses rather than throws on any other string", () => {
-    fc.assert(fc.property(fc.string(), (token) => expect(read(token)).toEqual(UNREADABLE)));
+    fc.assert(
+      fc.property(fc.string(), (token) => {
+        expect(read(token)).toEqual(UNREADABLE);
+      }),
+    );
   });
 
   it("is unreadable for another purpose", () => {
