@@ -35,8 +35,8 @@ export interface CaseTags {
 }
 
 /**
- * What one argument must be: a literal (equal, arrays and objects compared whole), any of
- * several literals, or a string (or string array) containing one of the substrings, in any case.
+ * What one argument must be: a literal (equal as the server's input coercion reads it, arrays and
+ * objects compared whole), any of several literals, or a string (or string array) containing one of the substrings, in any case.
  */
 export type ArgumentExpectation = JsonValue | { $one_of: JsonValue[] } | { $contains: string[] };
 

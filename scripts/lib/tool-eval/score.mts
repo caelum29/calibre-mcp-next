@@ -2,6 +2,8 @@
 // chain, layer by layer (tool, arguments, call budget, writes), and pass rates per tag, so easy cases
 // cannot hide hard ones. Pure: no model, no server.
 import { isDeepStrictEqual } from "node:util";
+import { z } from "zod";
+import { CoercedNumber, jsonArray } from "../../../src/tools/kit/coerce.js";
 import type { ArgumentExpectation, CaseTags, CatalogTool, EvalCase, ExpectedCall, JsonValue, Split } from "./case.mjs";
 
 /** A tool call the model made. */
@@ -62,6 +64,21 @@ function textsOf(actual: JsonValue | undefined): string[] {
   return Array.isArray(actual) ? actual.filter((item) => typeof item === "string") : [];
 }
 
+// the server's own argument schemas, so the scorer cannot drift from what a tool accepts
+const SERVER_NUMBER = CoercedNumber();
+const SERVER_ARRAY = jsonArray(z.unknown());
+
+/** Whether the server would read `actual` as the number `expected`; anything but a number must be equal. */
+const readsAs = (actual: unknown, expected: JsonValue): boolean =>
+  isDeepStrictEqual(typeof expected === "number" ? SERVER_NUMBER.safeParse(actual).data : actual, expected);
+
+/** Whether the server would read `actual` as the literal `expected`, a JSON-string array included (#322). */
+function matchesLiteral(actual: JsonValue | undefined, expected: JsonValue): boolean {
+  if (!Array.isArray(expected)) return readsAs(actual, expected);
+  const items = SERVER_ARRAY.safeParse(actual).data;
+  return items?.length === expected.length && expected.every((item, index) => readsAs(items[index], item));
+}
+
 /** Why one argument does not match its expectation, or undefined when it does. */
 function argumentMismatch(
   name: string,
@@ -70,7 +87,7 @@ function argumentMismatch(
 ): string | undefined {
   const is = actual === undefined ? `${name} is missing` : `${name} is ${show(actual)}`;
   if (isOneOf(expected)) {
-    const matches = expected.$one_of.some((option) => isDeepStrictEqual(option, actual));
+    const matches = expected.$one_of.some((option) => matchesLiteral(actual, option));
     return matches ? undefined : `${is}, expected one of ${expected.$one_of.map(show).join(", ")}`;
   }
   if (isContains(expected)) {
@@ -78,7 +95,7 @@ function argumentMismatch(
     const matches = expected.$contains.some((part) => texts.some((t) => t.includes(part.toLowerCase())));
     return matches ? undefined : `${is}, expected it to contain one of ${expected.$contains.map(show).join(", ")}`;
   }
-  return isDeepStrictEqual(expected, actual) ? undefined : `${is}, expected ${show(expected)}`;
+  return matchesLiteral(actual, expected) ? undefined : `${is}, expected ${show(expected)}`;
 }
 
 /** Every argument mismatch of one call against one expected call. */
