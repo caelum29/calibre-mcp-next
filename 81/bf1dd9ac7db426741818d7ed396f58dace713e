@@ -1,0 +1,16 @@
+.claude/hooks/lib/merge-target.mjs
+  h_e22d73abc85ef9 7-13,24-25,28-30,32-33,91-96
+.claude/hooks/lib/pr-merge.mjs
+  h_e22d73abc85ef9 5,11,54-60,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "81bf1dd9ac7db426741818d7ed396f58dace713e",
+  "prompts": {},
+  "humans": {
+    "h_e22d73abc85ef9": {
+      "author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
