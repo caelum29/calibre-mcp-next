@@ -1,0 +1,39 @@
+.claude/hooks/lib/pr-state.mjs
+  s_ae87bfc02e1c4d::t_0c659f9532df7f 6
+.github/pull_request_template.md
+  s_ae87bfc02e1c4d::t_50c168ecd0e92b 11,15
+AGENTS.md
+  s_ae87bfc02e1c4d::t_50c168ecd0e92b 36-38
+  s_ae87bfc02e1c4d::t_cc30ba325920ef 39-40
+CODING_STANDARDS.md
+  s_ae87bfc02e1c4d::t_50c168ecd0e92b 23-28
+.claude/hooks/guard-git.mjs
+  s_ae87bfc02e1c4d::t_0c659f9532df7f 6-7,12,124,130-141
+docs/agents/environment.md
+  s_ae87bfc02e1c4d::t_50c168ecd0e92b 28-32
+.claude/hooks/lib/merge-target.mjs
+  s_ae87bfc02e1c4d::t_0c659f9532df7f 1-9,13-92
+  s_ae87bfc02e1c4d::t_50c168ecd0e92b 10-12
+.claude/hooks/lib/gh-json.mjs
+  s_ae87bfc02e1c4d::t_0c659f9532df7f 1-21
+.claude/hooks/lib/shell-words.mjs
+  s_ae87bfc02e1c4d::t_0c659f9532df7f 10-14,17
+.claude/hooks/lib/pr-merge.mjs
+  s_ae87bfc02e1c4d::t_0c659f9532df7f 1-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "369d0148f00d7e005d37e3c7f913424a8d7c2f32",
+  "prompts": {},
+  "sessions": {
+    "s_ae87bfc02e1c4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74853804-68ed-4bf0-8200-ee8727bde39e",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
