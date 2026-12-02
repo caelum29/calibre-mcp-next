@@ -1,5 +1,8 @@
 // Types for pr-merge-check.mjs, so the TypeScript tests can import it without allowJs.
 
+/** A line where Artem says `verb`, with a date and a word after it: a bare "Decided by Artem" records nothing. */
+export function artemsWord(verb: string): RegExp;
+
 /** The commit the `Code review: <sha>` line under `## Test plan` names, or undefined without one. */
 export function reviewedCommit(body: string): string | undefined;
 
