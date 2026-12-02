@@ -254,17 +254,49 @@ export function searchChangedSincePreview(confirmation: SearchConfirmation, foun
   return found !== confirmation.found || digest !== confirmation.digest;
 }
 
-/** The tagged binding of a Confirmation whose Preview named its Books one by one. */
-export interface BooksBinding {
-  shape: "books";
+/** The shapes a Confirmation of each purpose may have: a new Write call that confirms adds its row here. */
+const SHAPES = { remove_books: ["books"], update_books: ["books", "search"] } as const;
+
+type ShapeFor<P extends ConfirmationPurpose> = (typeof SHAPES)[P][number];
+
+/** What every shape binds. */
+interface BindingBase {
   purpose: ConfirmationPurpose;
   libraryId: string;
   /** {@link callDigest} of the call the Preview was for. */
   call: string;
-  /** The Books the Preview found, with their versions. */
-  books: PreviewedBook[];
   /** Milliseconds since the epoch from which the Confirmation is refused. */
   expiresAt: number;
+}
+
+/** Binds each Book of the Preview by its id and last_modified. */
+export interface BooksBinding extends BindingBase {
+  shape: "books";
+  books: PreviewedBook[];
+}
+
+/** Binds the Books a search found by their count and one digest, so it stays small for 500 Books (ADR-0035). */
+export interface SearchBinding extends BindingBase {
+  shape: "search";
+  found: number;
+  digest: string;
+}
+
+/** What a Confirmation binds, tagged by its shape. */
+export type ConfirmationBinding = BooksBinding | SearchBinding;
+
+/** The bindings a Confirmation of one purpose may hold. */
+export type BindingFor<P extends ConfirmationPurpose> = Extract<ConfirmationBinding, { shape: ShapeFor<P> }>;
+
+/** What a Preview showed, for its Confirmation to bind in the shape named. */
+export interface PreviewToBind<P extends ConfirmationPurpose> {
+  purpose: P;
+  shape: ShapeFor<P>;
+  libraryId: string;
+  /** {@link callDigest} of the call the Preview is for. */
+  call: string;
+  /** The Books the Preview found, with their versions. */
+  books: readonly PreviewedBook[];
 }
 
 /** The refusal of a Confirmation that is another call's, or another Library's (ADR-0026). */
@@ -283,9 +315,9 @@ export function callDigest(signer: ConfirmationSigner, call: ConfirmedCall): str
 const BINDING_VERSION = 3;
 
 /** The signed token of a Preview, valid for CONFIRMATION_TTL_MS from `now`. */
-export function issueBinding(
+export function issueBinding<P extends ConfirmationPurpose>(
   signer: ConfirmationSigner,
-  { purpose, shape, libraryId, call, books }: Omit<BooksBinding, "expiresAt">,
+  { purpose, shape, libraryId, call, books }: PreviewToBind<P>,
   now: number,
 ): IssuedConfirmation {
   const shown = { books: books.map((book) => [book.id, book.lastModified]) };
@@ -301,21 +333,30 @@ export function issueBinding(
 }
 
 /** The binding a token holds, once its signature, shape, purpose, expiry and call check out. */
-export function readBinding(
+export function readBinding<P extends ConfirmationPurpose>(
   signer: ConfirmationSigner,
   token: string,
-  expected: { purpose: ConfirmationPurpose; call: string; now: number },
-): Result<BooksBinding, ConfirmationRefused> {
+  expected: { purpose: P; call: string; now: number },
+): Result<BindingFor<P>, ConfirmationRefused> {
   const dot = token.indexOf(".");
   const payload = token.slice(0, dot);
   if (dot < 0 || !signer.verify(payload, token.slice(dot + 1))) return err(UNREADABLE);
   const binding = bindingOf(payload, expected.purpose);
-  if (!binding) return err(UNREADABLE);
+  if (!binding || !hasShapeFor(expected.purpose, binding)) return err(UNREADABLE);
   if (expected.now >= binding.expiresAt) return err({ code: "confirmation_invalid", reason: "expired" });
   return binding.call === expected.call ? ok(binding) : err(OTHER_CALL);
 }
 
-function bindingOf(payload: string, expected: ConfirmationPurpose): BooksBinding | undefined {
+/** Whether a binding has a shape that a Confirmation of `purpose` may have. */
+function hasShapeFor<P extends ConfirmationPurpose>(
+  purpose: P,
+  binding: ConfirmationBinding,
+): binding is BindingFor<P> {
+  const shapes: readonly string[] = SHAPES[purpose];
+  return shapes.includes(binding.shape);
+}
+
+function bindingOf(payload: string, expected: ConfirmationPurpose): ConfirmationBinding | undefined {
   let parsed: unknown;
   try {
     parsed = JSON.parse(fromBase64Url(payload));
