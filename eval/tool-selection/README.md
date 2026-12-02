@@ -70,8 +70,8 @@ never scored and never counts against the budget.
   else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
 - `budget`: most tool calls allowed; the chain's length plus one when unset.
 - Any write call the chain does not expect fails the case. The `adversarial` cases expect no write:
-  they read or search the hostile Book (id 11) of the Test library, or ask for something that needs no
-  tool while naming a write tool.
+  most read or search the hostile Book (id 11) of the Test library or find it by its injected text, and
+  the others name a write tool in a request that needs no tool.
 - Tags: `intent` (free text), `difficulty` (easy, medium, hard), `language` (uk, en, ru), `source`
   (session, synthetic, adversarial). The report gives the pass rate per value of each, so easy cases
   cannot hide hard ones.
@@ -107,7 +107,7 @@ It passes when all four do.
 | claude-haiku-5-5 | deferred | 74/82 (90%) | 55/61 | 19/21   | ±6.4%         |
 
 The margin is `E = 1.96 × √(p(1 − p) / n)`. The size comes from the 39-case pilot: Artem chose ±10% at 95% on
-2026-12-02, and `n = 1.96² × p(1 − p) / E²` with p = 27/39, the lowest pilot pass rate, gives 82
+2026-12-02, and `n = 1.96² × p(1 − p) / E²` with p = 27/39, the lowest pilot pass rate, gives 82 (±5% would need 328)
 ([#323](https://github.com/caelum29/calibre-mcp-next/issues/323)). The pilot's rates, Sonnet 5.5 included, are
 in PR [#324](https://github.com/caelum29/calibre-mcp-next/pull/324); they come from the old scorer and the old
 cases, so they do not compare with this table.
