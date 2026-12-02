@@ -253,3 +253,45 @@ export function selectionDigest(signer: ConfirmationSigner, books: readonly Prev
 export function searchChangedSincePreview(confirmation: SearchConfirmation, found: number, digest: string): boolean {
   return found !== confirmation.found || digest !== confirmation.digest;
 }
+
+/** The tagged binding of a Confirmation whose Preview named its Books one by one. */
+export interface BooksBinding {
+  shape: "books";
+  purpose: ConfirmationPurpose;
+  libraryId: string;
+  /** {@link callDigest} of the call the Preview was for. */
+  call: string;
+  /** The Books the Preview found, with their versions. */
+  books: PreviewedBook[];
+  /** Milliseconds since the epoch from which the Confirmation is refused. */
+  expiresAt: number;
+}
+
+/** The refusal of a Confirmation that is another call's, or another Library's (ADR-0026). */
+export const OTHER_CALL = { code: "confirmation_invalid", reason: "other_call" } as const;
+
+/** What one call asks for: its Books by id or by query, and its change in canonical form. */
+export type ConfirmedCall = { ids: readonly number[]; change?: string } | { query: string; change: string };
+
+/** One keyed digest of a call's arguments. */
+export function callDigest(_signer: ConfirmationSigner, _call: ConfirmedCall): string {
+  throw new Error("not implemented");
+}
+
+/** The signed token of a Preview. */
+export function issueBinding(
+  _signer: ConfirmationSigner,
+  _preview: Omit<BooksBinding, "expiresAt">,
+  _now: number,
+): IssuedConfirmation {
+  throw new Error("not implemented");
+}
+
+/** The binding a token holds. */
+export function readBinding(
+  _signer: ConfirmationSigner,
+  _token: string,
+  _expected: { purpose: ConfirmationPurpose; call: string; now: number },
+): Result<BooksBinding, ConfirmationRefused> {
+  throw new Error("not implemented");
+}
