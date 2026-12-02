@@ -17,6 +17,7 @@ import {
 } from "../domain/write/book-update.js";
 import { normaliseFieldEdits, type FieldRefusal } from "../domain/write/field-edit-rules.js";
 import type { FieldChanges, StoredFields } from "../domain/write/field-values.js";
+import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
@@ -25,6 +26,8 @@ export interface UpdateBookPorts {
   server: ContentServer;
   writes: Pick<ContentServerWrites, "setFields">;
   libraries: LibraryResolver;
+  /** The Library spelling of a Category item the Book does not carry (ADR-0039). */
+  items: CategoryItems;
 }
 
 /** One call: the Book, its Library, and the Fields to set. */

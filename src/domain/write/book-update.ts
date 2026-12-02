@@ -6,6 +6,7 @@ import type { Book, CustomField, SettableFields } from "../book/book.js";
 import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
+import type { LibrarySpelling } from "../library/category-item.js";
 import {
   matchesIntended,
   sameFieldValue,
@@ -69,6 +70,8 @@ export type BookUpdate = {
   changed: FieldDiff[];
   /** The write's answer was lost, and one read of the Book showed every Field it set (ADR-0027). */
   confirmedByReRead: boolean;
+  /** The values written in the Library's spelling, not the case asked for; absent when there are none. Text only (ADR-0039). */
+  librarySpellings?: LibrarySpelling[];
 };
 
 /** The built-in Fields a call may set, by Calibre's names (also their wire names), in the order a diff lists them. */

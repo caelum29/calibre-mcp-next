@@ -18,6 +18,16 @@ export interface CategoryItemRef {
   name: string;
 }
 
+/** A Category value a write sends in the Library's spelling instead of the case asked for (ADR-0039). */
+export interface LibrarySpelling {
+  /** The Field by its Calibre name (`series`, `#shelf`). */
+  field: CategoryField;
+  /** The value as the call gave it. */
+  asked: string;
+  /** The value as the Library already spells it, which is written. */
+  written: string;
+}
+
 /**
  * Calibre's exact, case-insensitive search for the Books that carry `name` in `field`:
  * `<field>:"=<name>"`, or for a name that starts with `.`, which Calibre reads after `=` as a

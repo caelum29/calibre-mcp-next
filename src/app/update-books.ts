@@ -41,7 +41,6 @@ import type {
   ChangedBook,
   BulkUpdatePreview,
   BulkUpdateReport,
-  LibrarySpelling,
   NothingToChange,
 } from "../domain/write/bulk-update-report.js";
 import {
@@ -55,7 +54,7 @@ import {
 import type { NoBookFound } from "../domain/write/removal.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
-import type { CategoryItemRef } from "../domain/library/category-item.js";
+import type { CategoryItemRef, LibrarySpelling } from "../domain/library/category-item.js";
 import { selectionSpelling, valuesToSpell } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";

@@ -2,6 +2,7 @@
 // Fields that changed, the re-read after a write with no answer (ADR-0027), and the Library a
 // write must name (ADR-0026). Examples from the ticket and the Old server's #342, #413, #423, #563.
 import { describe, expect, it } from "vitest";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { updateBook, type UpdateBookRequest } from "../../src/app/update-book.js";
 import type { Book } from "../../src/domain/book/book.js";
@@ -57,8 +58,13 @@ class ReadOnceThenGone extends FakeContentServer {
   }
 }
 
-/** The use-case's ports over one fake, which is the write port too, with the real LibraryResolver. */
-const over = (server: FakeContentServer) => ({ server, writes: server, libraries: createLibraryResolver({ server }) });
+/** The use-case's ports over one fake, which is the write port too, with the real LibraryResolver and CategoryItems. */
+const over = (server: FakeContentServer) => ({
+  server,
+  writes: server,
+  libraries: createLibraryResolver({ server }),
+  items: createCategoryItems({ server }),
+});
 
 const update = (server: FakeContentServer, request: Partial<UpdateBookRequest>) =>
   updateBook(over(server), { id: 7, library: testLibrary.id, fields: {}, ...request });

@@ -4,10 +4,15 @@
 // the spelling the Selection's own Books give, and the change with each spelling in place. Pure.
 import type { BookSnapshot, CustomField } from "../book/book.js";
 import { ok, type Result } from "../kernel/result.js";
-import { columnItemNames, itemNamesOf, type CategoryField, type CategoryItemRef } from "../library/category-item.js";
-import { fieldChangesOf, type CustomValue, type InvalidInput } from "./book-update.js";
+import {
+  columnItemNames,
+  itemNamesOf,
+  type CategoryField,
+  type CategoryItemRef,
+  type LibrarySpelling,
+} from "../library/category-item.js";
+import { fieldChangesOf, type CustomValue, type FieldEdits, type InvalidInput } from "./book-update.js";
 import type { BulkChange, BulkFieldEdits } from "./bulk-update.js";
-import type { LibrarySpelling } from "./bulk-update-report.js";
 import { sameItemName } from "./field-values.js";
 
 /** Custom column datatypes Calibre keeps one item per name in any case; an enumeration keeps its case. */
@@ -60,6 +65,19 @@ export function valuesToSpell(
     ...customRefs(fields.customFields, columns),
   ];
   return ok(all.filter((ref, at) => all.findIndex((other) => sameRef(ref, other)) === at));
+}
+
+/** Each Category value one Book's Field edits write, or why a custom column cannot be written. */
+export function editValuesToSpell(
+  _columns: readonly CustomField[],
+  _edits: FieldEdits,
+): Result<CategoryItemRef[], InvalidInput> {
+  throw new Error("not implemented");
+}
+
+/** One Book's Field edits with each Category value in the Library's spelling, as `spellings` give it. */
+export function editsInLibrarySpelling(_edits: FieldEdits, _spellings: readonly LibrarySpelling[]): FieldEdits {
+  throw new Error("not implemented");
 }
 
 /** The spelling a Book of the Selection gives the value, or undefined when none carries it. */

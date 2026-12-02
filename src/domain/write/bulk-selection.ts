@@ -6,6 +6,7 @@
 import type { BookSnapshot, BookVersion } from "../book/book.js";
 import { webUiLink } from "../book/book-details.js";
 import { err, ok, type Result } from "../kernel/result.js";
+import type { LibrarySpelling } from "../library/category-item.js";
 import {
   MAX_QUERY_BOOKS,
   PREVIEW_BOOKS,
@@ -21,7 +22,6 @@ import type {
   BulkUpdateDeclined,
   BulkUpdatePreview,
   ChangedBook,
-  LibrarySpelling,
   NothingToChange,
   TagDiff,
 } from "./bulk-update-report.js";
