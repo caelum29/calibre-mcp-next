@@ -13,6 +13,7 @@ import {
   type ModelTurn,
   type SelectionModel,
   type ToolOutcome,
+  type ToolSearch,
   type Usage,
 } from "./run.mjs";
 
@@ -78,27 +79,41 @@ class ApiSession implements ModelSession {
       }));
       this.messages.push({ role: "user", content });
     }
-    let usage = ZERO_USAGE;
-    for (let pause = 0; ; pause += 1) {
+    const responses: Anthropic.Message[] = [];
+    for (;;) {
       const response = await this.client.messages.create({ ...this.request, messages: this.messages });
-      usage = addUsage(usage, usageOf(response.usage));
+      responses.push(response);
       this.messages.push({ role: "assistant", content: response.content });
       // a refusal or an answer ends the case with the calls made so far
-      if (response.stop_reason !== "pause_turn" || pause >= MAX_PAUSES) return { calls: callsOf(response), usage };
+      if (response.stop_reason !== "pause_turn" || responses.length > MAX_PAUSES) return turnOf(responses);
     }
   }
 }
 
-/** The client tool calls of a response; tool search runs on the server and is not one. */
-function callsOf(response: Anthropic.Message): ModelCall[] {
-  return response.content.flatMap((block) =>
-    block.type === "tool_use" ? [{ id: block.id, tool: block.name, arguments: inputOf(block.input) }] : [],
-  );
+/** A tool search with what came back; its result block can follow in a later, resumed response. */
+function searchOf(
+  block: Anthropic.ServerToolUseBlock,
+  blocks: readonly Anthropic.ContentBlock[],
+  callsBefore: number,
+): ToolSearch {
+  const { query } = inputOf(block.input);
+  const search = { query: typeof query === "string" ? query : JSON.stringify(query ?? ""), tools: [], callsBefore };
+  const result = blocks.find((b) => b.type === "tool_search_tool_result" && b.tool_use_id === block.id);
+  if (result?.type !== "tool_search_tool_result") return { ...search, error: "no result" };
+  if (result.content.type === "tool_search_tool_result_error") return { ...search, error: result.content.error_code };
+  return { ...search, tools: result.content.tool_references.map((reference) => reference.tool_name) };
 }
 
 /** The model turn in the API's responses (more than one when it paused): calls, tool searches, tokens. */
 export function turnOf(messages: readonly Anthropic.Message[]): ModelTurn {
-  throw new Error(`not implemented: ${messages.length}`);
+  const blocks = messages.flatMap((message) => message.content);
+  const calls: ModelCall[] = [];
+  const searches: ToolSearch[] = [];
+  for (const block of blocks) {
+    if (block.type === "tool_use") calls.push({ id: block.id, tool: block.name, arguments: inputOf(block.input) });
+    if (block.type === "server_tool_use") searches.push(searchOf(block, blocks, calls.length));
+  }
+  return { calls, searches, usage: messages.map((message) => usageOf(message.usage)).reduce(addUsage, ZERO_USAGE) };
 }
 
 /** Claude as the model under test; the key comes from the environment, as the SDK reads it. */
