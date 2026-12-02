@@ -109,6 +109,14 @@ describe("calibre_read_book", () => {
     expect(windows.join("")).toBe(TEN_K);
   });
 
+  it("points at calibre_get_book_outline for chapters and the table of contents, which waits behind tool search", async () => {
+    const client = await connect(shelf());
+    const { tools } = await client.listTools();
+    const description = tools.find((t) => t.name === "calibre_read_book")?.description ?? "";
+    expect(description).toMatch(/^Read the text of one book in my Calibre library, a window at a time\. /);
+    expect(description).toMatch(/chapter[^.]*table of contents[^.]*calibre_get_book_outline/);
+  });
+
   it("refuses a Cursor from another Book with a next step, never restarting at 0", async () => {
     const client = await connect(shelf());
     const first = textOf(
