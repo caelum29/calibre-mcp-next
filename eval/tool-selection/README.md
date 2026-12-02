@@ -58,7 +58,7 @@ and never reaches Calibre.
 - `arguments`: only the ones listed are checked. A value is matched exactly, `{"$one_of": [...]}`
   matches any of several, `{"$contains": [...]}` matches a string (or string array) containing any
   of the substrings, ignoring case.
-- The scorer reads a recorded argument as the server's input coercion does (`src/tools/kit/coerce.ts`):
+- The scorer reads numbers and arrays as the server's input coercion does (`src/tools/kit/coerce.ts`):
   `"8"` matches an expected `8`, and `"[4]"` or `["4"]` an expected `[4]`, also inside `$one_of`. Nothing
   else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
 - `budget`: most tool calls allowed; the chain's length plus one when unset.

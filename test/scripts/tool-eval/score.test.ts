@@ -411,6 +411,12 @@ describe("the uk-find-language case (#322)", () => {
   });
 });
 
+describe("scoreCase: negative zero (#322)", () => {
+  it('passes "-0" for 0, as Number() reads it equal', () => {
+    expect(failuresOf("value", "-0", 0)).toEqual([]);
+  });
+});
+
 describe("scoreCase: arrays of equal length (#322)", () => {
   it("fails when only some items match", () => {
     expect(failuresOf("value", ["3", "11"], [3, 10])).toEqual([

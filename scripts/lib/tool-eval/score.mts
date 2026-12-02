@@ -70,7 +70,9 @@ const SERVER_ARRAY = jsonArray(z.unknown());
 
 /** Whether the server would read `actual` as the number `expected`; anything but a number must be equal. */
 const readsAs = (actual: unknown, expected: JsonValue): boolean =>
-  isDeepStrictEqual(typeof expected === "number" ? SERVER_NUMBER.safeParse(actual).data : actual, expected);
+  typeof expected === "number"
+    ? SERVER_NUMBER.safeParse(actual).data === expected
+    : isDeepStrictEqual(actual, expected);
 
 /** Whether the server would read `actual` as the literal `expected`, a JSON-string array included (#322). */
 function matchesLiteral(actual: JsonValue | undefined, expected: JsonValue): boolean {
