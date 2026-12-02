@@ -1,0 +1,30 @@
+src/domain/write/bulk-update-text.ts
+  s_d1169283aa957e::t_b5a0fc26cee0ec 25,296-302
+src/domain/write/confirmation-text.ts
+  s_d1169283aa957e::t_e76e672e29a05d 1-18
+src/domain/write/removal.ts
+  s_d1169283aa957e::t_6e86e306835b1f 7,128-134
+test/domain/write/confirmation-text.test.ts
+  s_d1169283aa957e::t_bf29d8bfcac7a7 1-91
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "88e9da8ec753e5e70d2db0b249fcad188bcc3650",
+  "prompts": {},
+  "humans": {
+    "h_e22d73abc85ef9": {
+      "author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  },
+  "sessions": {
+    "s_d1169283aa957e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dcda950c-1b66-44f7-a2ce-8a4eb9eb3187",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
