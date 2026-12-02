@@ -13,6 +13,8 @@ export interface CustomField {
   /** Calibre's datatype (`text`, `int`, `bool`, `comments`, …). */
   datatype: string;
   value: FieldValue;
+  /** What separates the values of a column that holds several (`,`, or `&` for names); absent for one. */
+  separator?: string;
 }
 
 export interface Book {

@@ -49,7 +49,7 @@ import {
   heldSince,
   OTHER_CALL,
   readBinding,
-  type ConfirmationBinding,
+  type BindingFor,
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
 import type { NoBookFound } from "../domain/write/removal.js";
@@ -180,7 +180,7 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */
 async function reselect(
   scope: Scope,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: SelectionPlan,
 ): Promise<Result<SelectedBooks, ContentServerError | ConfirmationRefused>> {
   const read = await readAgain(scope, binding, plan);
@@ -194,7 +194,7 @@ async function reselect(
 /** The Books a binding is about as they are now, read the way its shape asks, and how many there are. */
 async function readAgain(
   scope: Scope,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: SelectionPlan,
 ): Promise<Result<{ found: number; books: BookSnapshot[] }, ContentServerError | ConfirmationRefused>> {
   if (binding.shape === "books") {
@@ -241,7 +241,7 @@ async function plannedBooks(
 /** The accepted change: read the Selection again, refuse when it changed since the Preview, else write each Book. */
 async function apply(
   scope: Scope,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: BulkUpdatePlan,
 ): Promise<Result<BulkUpdate, ContentServerError | ConfirmationRefused | InvalidInput>> {
   const current = await reselect(scope, binding, plan);

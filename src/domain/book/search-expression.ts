@@ -41,3 +41,11 @@ export function isTemplateSearch(query: string): boolean {
     return colon !== -1 && text.slice(0, colon).toLowerCase() === "template";
   });
 }
+
+/**
+ * True when `query` can be put in parentheses beside another term and mean what it means alone: every
+ * parenthesis closed inside it and no quote left open (#240).
+ */
+export function isWholeExpression(query: string): boolean {
+  throw new Error(`not implemented: ${query}`);
+}

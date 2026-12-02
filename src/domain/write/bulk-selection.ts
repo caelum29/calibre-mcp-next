@@ -25,12 +25,7 @@ import type {
   NothingToChange,
   TagDiff,
 } from "./bulk-update-report.js";
-import {
-  issueBinding,
-  type ConfirmationBinding,
-  type ConfirmationSigner,
-  type IssuedConfirmation,
-} from "./confirmation.js";
+import { issueBinding, type BindingFor, type ConfirmationSigner, type IssuedConfirmation } from "./confirmation.js";
 import {
   changesHeld,
   fieldChangesOf,
@@ -144,7 +139,7 @@ export const updatedOf = (
 /** The human said no to the Preview this binding is of; a search's names no Book, so the query names them. */
 export const declinedOf = (
   libraryId: string,
-  binding: ConfirmationBinding,
+  binding: BindingFor<"update_books">,
   plan: SelectionPlan,
 ): BulkUpdateDeclined => ({
   outcome: "declined",
