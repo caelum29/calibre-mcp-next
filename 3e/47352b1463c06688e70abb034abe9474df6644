@@ -1,0 +1,21 @@
+test/domain/write/category-item-text.test.ts
+  s_dafa6d521bbd28::t_d481a0080eed42 1-153
+  s_dafa6d521bbd28::t_484af4af97b1ee 154-156
+  s_dafa6d521bbd28::t_123d3b8bd76031 157-161
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "3e47352b1463c06688e70abb034abe9474df6644",
+  "prompts": {},
+  "sessions": {
+    "s_dafa6d521bbd28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7e109cd-a359-4cd7-8918-c3f6ae4551e2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
