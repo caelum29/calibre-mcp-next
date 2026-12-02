@@ -34,8 +34,9 @@ case) is always allowed.
 
 When the RED commit was wrong (it guessed a fixture, it asserted the wrong value), a later commit may
 change it, and says so: the PR body gets a `## Frozen-test exception` section that names each changed
-test file and why. This applies to renamed setup and tightened assertions too: the check does not
-judge whether a change weakens the test, the reviewer does, from the reason given.
+test file and why, in a bullet that also holds `Approved by Artem <YYYY-MM-DD>: …` (#345). This applies
+to renamed setup and tightened assertions too: the check does not judge whether a change weakens the
+test, the reviewer does, from the reason given.
 
 `pnpm frozen:check` checks this locally against `origin/main`; the `Frozen tests` workflow runs it on
 every PR, again when the PR body is edited (#100). RED commits are squashed on merge, so only the PR's

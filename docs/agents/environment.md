@@ -29,10 +29,20 @@
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
   the command through with a note), refuse a merge (`gh pr merge`, or a `gh api` PUT to
   `…/pulls/<N>/merge`) whose PR body has no `Code review: <sha>` line under `## Test plan`, whose
-  branch's own commits changed `src/` after that commit (a merge of `origin/main` does not count), or
-  whose body holds a Deviation without a `Decided by Artem <YYYY-MM-DD>: …` line (a failed lookup lets
-  the merge through with a note to the agent), and run `pnpm check` when a session stops with uncommitted code
+  branch's own commits changed a file other than Markdown (`*.md`) after that commit (a merge of
+  `origin/main` does not count), or whose body holds a Deviation without a
+  `Decided by Artem <YYYY-MM-DD>: …` line (a failed lookup lets the merge through with a note to the
+  agent; a merge it checked and allows leaves the agent the line
+  `guard-git: PR #N checked: review <sha>, <n> Deviations decided`), and run `pnpm check` when a session stops with uncommitted code
   changes.
+- **The `merge-ready` CI job** (`.github/workflows/merge-ready.yml`) runs the same check as guard-git's
+  merge rule on every PR, drafts too, so a merge with the GitHub button or from a cloud thread is held.
+  It runs `scripts/merge-ready.mjs` from the PR head and stays red until the body has its
+  `Code review:` line, no file other than Markdown changed after that commit, and each Deviation is
+  decided; editing the body re-runs it. A PR by `dependabot[bot]` passes with a one-line note. The
+  check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds
+  `merge-ready` and `frozen-red-tests` to the required checks of the `protect main` ruleset (the agent's
+  token gets 403 there).
 - **Each session gets its own worktree.** A Remote Control session starts in the main checkout,
   and Claude Code creates a worktree for it under `.claude/worktrees/<name>`: the session switches
   that worktree to a fresh `origin/main` and works there, never in the main checkout, which holds
@@ -56,7 +66,9 @@
   `origin/main` (without `origin/main` it prints a notice and checks nothing; CI still does), and
   amending the RED commit is checked too. For a real exception, commit with
   `CALIBRE_MCP_FROZEN_EXCEPTION=<file>[,<file>…]` (`--no-verify` is refused) and add a
-  `## Frozen-test exception` section to the PR body that names each file and why.
+  `## Frozen-test exception` section to the PR body: one bullet per file, with why and
+  `Approved by Artem <YYYY-MM-DD>: …`. Ask Artem first; `pnpm frozen:check --pr-body <file>` and the
+  `frozen-red-tests` job fail a bullet without it.
 - **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
   it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
   predates it) on that worktree's staged files with its `node_modules`.
