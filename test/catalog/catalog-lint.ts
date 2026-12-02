@@ -40,8 +40,11 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
       "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244, 1814 with the case_renames of #245, 1812 once #246 put each Book's changed Fields in place of tags_before and tags_after",
   },
 } satisfies Record<string, { max: number; reason: string }>;
-/** The whole `tools/list` result, as JSON. About 25 tools at the per-tool budgets above. */
-export const MAX_CATALOG_CHARS = 40_000;
+/**
+ * The model-facing `tools/list` result, as JSON. About 25 tools at the ~2,500 characters per tool
+ * measured on 2026-12-02 (15 tools, 37,687 characters). Raising it needs Artem's decision (ADR-0008).
+ */
+export const MAX_CATALOG_CHARS = 65_000;
 
 const HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const;
 
