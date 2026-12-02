@@ -75,9 +75,14 @@ export function changeItem(
   if (all.length === 0) return undefined;
   const limited = limit === undefined ? all : all.filter((id) => limit.includes(id));
   const reached = new Set(newName !== undefined && sameItemName(item, newName) ? all : limited);
+  // A merge keeps the other item's spelling: Romance to history gives History (#240 recording).
+  const merged = books
+    .flatMap((book) => namesOf(book, field))
+    .find((name) => newName !== undefined && sameItemName(name, newName) && !sameItemName(name, item));
+  const written = merged ?? newName;
   const renamed = (names: string[]): string[] => {
     const next = names.flatMap((name) =>
-      sameItemName(name, item) ? (newName === undefined ? [] : [newName]) : [name],
+      sameItemName(name, item) ? (written === undefined ? [] : [written]) : [name],
     );
     return next.filter((name, at) => next.findIndex((other) => sameItemName(other, name)) === at);
   };

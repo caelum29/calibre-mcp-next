@@ -30,12 +30,24 @@ const TEST_LIBRARY_BOOKS = [
     lastModified: "2026-11-26T07:50:17+00:00",
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
   }),
-  aBook({ id: 11, title: "Alice's Adventures in Wonderland", authors: ["Lewis Carroll"] }),
-  aBook({ id: 7, title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas", authors: ["Charles Dickens"] }),
+  aBook({
+    id: 11,
+    title: "Alice's Adventures in Wonderland",
+    authors: ["Lewis Carroll"],
+    tags: ["Fiction", "Fantasy", "Classic"],
+    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Quarantine" }],
+  }),
+  aBook({
+    id: 7,
+    title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
+    authors: ["Charles Dickens"],
+    tags: ["Fiction", "Christmas", "Classic"],
+  }),
   aBook({
     id: 12,
     title: "Discrete Mathematics: An Open Introduction",
     authors: ["Oscar Levin"],
+    tags: ["Mathematics", "Textbook", "Open license"],
     formats: ["PDF"],
     publisher: "Independently published",
     published: "2018-12-30T22:00:00+00:00",
@@ -52,11 +64,13 @@ const TEST_LIBRARY_BOOKS = [
     id: 15,
     title: "Free as in Freedom: Richard Stallman's Crusade for Free Software",
     authors: ["Sam Williams"],
+    tags: ["Biography", "Free software", "Open license"],
   }),
   aBook({
     id: 13,
     title: "Introduction to Modern Statistics (2e)",
     authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
+    tags: ["Mathematics", "Statistics", "Textbook", "Open license"],
     formats: ["PDF"],
   }),
   aBook({
@@ -65,11 +79,13 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Arthur Conan Doyle"],
     tags: ["Fiction", "Detective", "Short stories", "Classic"],
     lastModified: "2026-11-26T07:50:17+00:00",
+    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
   }),
   aBook({
     id: 8,
     title: "Pride and Prejudice",
     authors: ["Jane Austen"],
+    tags: ["Fiction", "Romance", "Classic"],
     formats: ["EPUB", "PDF"],
     identifiers: { isbn: "9780141439518", gutenberg: "1342" },
   }),
@@ -77,12 +93,14 @@ const TEST_LIBRARY_BOOKS = [
     id: 14,
     title: "Structure and Interpretation of Computer Programs - 2nd Edition",
     authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
+    tags: ["Computer science", "Textbook", "Open license"],
     formats: ["PDF"],
   }),
   aBook({
     id: 9,
     title: "The Time Machine",
     authors: ["H. G. Wells"],
+    tags: ["Fiction", "Science fiction", "Classic"],
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }],
   }),
   aBook({
@@ -117,6 +135,7 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
         "tags:detective": [3, 10],
         'series:"=Sherlock Holmes"': [3, 10],
         "title:nosuchbook": [],
+        "id:12": [12],
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
       },
     },
@@ -237,7 +256,9 @@ function fakeTarget(): WritesTarget {
         ? fake.uploads.length
         : method === "deleteBooks"
           ? fake.deletions.length
-          : fake.writes.length,
+          : method === "changeCategoryItem"
+            ? fake.itemChanges.length
+            : fake.writes.length,
   };
 }
 

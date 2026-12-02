@@ -99,6 +99,17 @@ describe("recording format", () => {
     expect(scrubLocalPaths(raw)).toBe('{"path": "/test-library/Jane Austen/Pride (8)/Pride.epub"}');
     expect(scrubLocalPaths("no paths here")).toBe("no paths here");
   });
+
+  it("replaces the temp path of the copy a write session serves too", () => {
+    const raw = '{"path": "/var/folders/ab/xyz/T/calibre-mcp-record-Ab12/test-library/A (8)/A.epub"}';
+    expect(scrubLocalPaths(raw)).toBe('{"path": "/test-library/A (8)/A.epub"}');
+  });
+
+  it("leaves no local path in a committed recording", () => {
+    const files = readdirSync(FIXTURES).filter((file) => file.endsWith(".json"));
+    const local = files.filter((file) => /calibre-mcp-record-/.test(readFileSync(join(FIXTURES, file), "utf8")));
+    expect(local).toEqual([]);
+  });
 });
 
 describe("recording line length", () => {
