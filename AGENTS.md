@@ -36,6 +36,8 @@ A **Deviation** is a value, outcome, limit, error code or ADR the ticket did not
 (or `none`), and Artem decides each before merge; a request to merge is not a decision on the
 Deviations. An implementation detail Artem cannot see in behaviour (a file name, which folder holds a
 function, an extra argument form a parser accepts) goes under `## Decisions`, not `## Deviations`.
+A PR that closes a ticket with `### Old code` gives each old path a verdict under `## Old code`
+(the PR template lists the four), and the Spec review compares each verdict with the diff.
 An ADR an agent writes on its own stays `status: proposed` until Artem accepts it; from ADR-0036 on,
 an accepted ADR says "Decided with Artem on <date>, …" or "Asked for in #N" (`test/adr-index.test.ts`).
 Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDARDS.md](CODING_STANDARDS.md).

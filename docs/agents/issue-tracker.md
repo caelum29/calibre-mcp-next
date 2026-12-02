@@ -14,6 +14,7 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 - **Apply / remove labels**: `gh issue edit <number> --add-label "..."` / `--remove-label "..."`
 - **Close**: post the explanation with `gh issue comment <number> --body "..."`, then `gh issue close <number>`. On an already-closed issue, `gh issue close --comment` drops the comment and still exits 0.
 - **Characterization criterion**: an acceptance criterion such as "no assertion changed" or "every existing test passes unchanged" names, as exceptions, every assertion the ticket's own requirements change. Check it against the requirements before publishing a ticket or an Agent Brief (#214).
+- **Old code**: a porting ticket lists the Old server's paths under a `### Old code` heading, each path in backticks, a directory with its closing `/`. The PR that closes the ticket gives each one a verdict under `## Old code`, and CI checks it (#314).
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone.
 

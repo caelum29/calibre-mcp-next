@@ -20,9 +20,11 @@
   of its plain words outside code are Cyrillic; status checklists and short acks pass), refuse a
   `gh pr create` or `gh pr edit` whose body (`--body-file`/`-F`, its `$VAR`s expanded from the same
   command or the hook's environment, or a heredoc or quoted `--body`) fails CI's PR body check
-  (`node scripts/pr-body-check.mjs <file>` runs it yourself), or that the hook cannot read before
-  the command runs (the command writes the file first, an unknown variable, `--body "$B"`, stdin, a
-  missing file: write the body to a file, then run gh on its absolute path as a command of its own),
+  (`node scripts/pr-body-check.mjs <file>` runs it yourself; both read the closed issues through `gh`
+  for the Old code verdicts, and when `gh` cannot, they print one line and skip that part, while CI
+  fails), or that the hook cannot read before the command runs (the command writes the file first, an
+  unknown variable, `--body "$B"`, stdin, a missing file: write the body to a file, then run gh on its
+  absolute path as a command of its own),
   refuse a `git push` or `gh pr edit` whose PR is
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
   the command through with a note), refuse a merge (`gh pr merge`, or a `gh api` PUT to

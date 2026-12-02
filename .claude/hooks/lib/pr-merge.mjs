@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { mergeProblems, reviewedCommit } from "../../../scripts/lib/pr-merge-check.mjs";
-import { gh, repoArgs } from "./gh-json.mjs";
+import { gh, repoArgs } from "../../../scripts/lib/gh-json.mjs";
 import { mergedPrs } from "./merge-target.mjs";
 
 // a fetch over a slow line needs more than the 5 s `gh` gets

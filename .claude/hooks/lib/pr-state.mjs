@@ -3,7 +3,7 @@
 // failed or slow lookup lets the command through with a note: the hook must not block offline work.
 import { spawnSync } from "node:child_process";
 import { resolve } from "node:path";
-import { gh, repoArgs } from "./gh-json.mjs";
+import { gh, repoArgs } from "../../../scripts/lib/gh-json.mjs";
 import { CURRENT_BRANCH, editedPrs, pushedBranches } from "./pr-target.mjs";
 
 const FIELDS = "number,state,mergedAt,closedAt";

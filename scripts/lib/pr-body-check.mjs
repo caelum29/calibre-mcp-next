@@ -157,7 +157,7 @@ function deferredProblems(text, closed) {
 }
 
 /** The closing references of `text`, split into those that close against what the body says and the rest. */
-function closingReferences(text) {
+export function closingReferences(text) {
   const partOf = references(text, PART_OF);
   // keyed in lower case, as GitHub reads `Owner/Repo#4` and `owner/repo#4` as one issue
   const offending = new Map();

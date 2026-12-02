@@ -6,6 +6,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
+import { ghEnv, type IssueAnswers } from "../scripts/issue-gh.js";
 
 const HOOK = join(import.meta.dirname, "../../.claude/hooks/guard-git.mjs");
 
@@ -98,13 +99,18 @@ const WRITE_FIRST =
   "Write the body to a file first, then run `gh pr create --body-file <absolute path>` as a command of its own.";
 const NONE_STANDS_ALONE = "`## Deviations` says `none` and then more text: `none` stands alone on its line.";
 
-function guardIn(cwd: string, command: string) {
-  return spawnSync("node", [HOOK], { input: JSON.stringify({ tool_input: { command }, cwd }), encoding: "utf8" });
+// the bodies close #5, which the stand-in `gh` answers with no Old code unless a test says so (#314)
+function guardIn(cwd: string, command: string, issues: IssueAnswers = { 5: "" }) {
+  return spawnSync("node", [HOOK], {
+    input: JSON.stringify({ tool_input: { command }, cwd }),
+    env: ghEnv(issues),
+    encoding: "utf8",
+  });
 }
 
 /** What CI's PR title check prints to stderr for `body`. */
 function ciStderr(body: string): string {
-  return spawnSync("node", [CI_CHECK], { env: { ...process.env, BODY: body }, encoding: "utf8" }).stderr;
+  return spawnSync("node", [CI_CHECK], { env: { ...ghEnv({ 5: "" }), BODY: body }, encoding: "utf8" }).stderr;
 }
 
 describe("guard-git hook: the PR body check before gh pr create and edit (#266)", () => {
@@ -208,7 +214,7 @@ describe("guard-git hook: a body file named through a variable or read first (#2
   const guardWithHome = (command: string) =>
     spawnSync("node", [HOOK], {
       input: JSON.stringify({ tool_input: { command }, cwd: dir }),
-      env: { ...process.env, HOME: dir },
+      env: { ...ghEnv({ 5: "" }), HOME: dir },
       encoding: "utf8",
     });
 
@@ -247,5 +253,38 @@ describe("guard-git hook: a body file named through a variable or read first (#2
     expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(`The PR body was not checked: `)]);
     expect(result.stderr).toContain(reason);
     expect(result.stderr).toContain(WRITE_FIRST);
+  });
+});
+
+// #314: the hook holds `## Old code` against the closed issue's `### Old code`, as CI does
+describe("guard-git hook: the Old code verdicts (#314)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-git-old-code-"));
+  writeFileSync(join(dir, "good.md"), GOOD_BODY);
+  writeFileSync(join(dir, "bad.md"), BAD_BODY);
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+  const SKIPPED = "guard-git: the Old code check was skipped: cannot read #5: ";
+
+  it.each(["gh pr create --body-file good.md", "gh pr edit 3 --body-file good.md"])(
+    "blocks %j when the body closes a porting issue without its verdicts",
+    (command) => {
+      const result = guardIn(dir, command, { 5: "### Old code\n`src/a.ts`\n" });
+      expect([result.status, result.stderr]).toEqual([2, expect.stringContaining("`## Old code` is missing")]);
+      expect(result.stderr).toContain("`src/a.ts`");
+    },
+  );
+
+  it("lets the command through when gh fails, with one line that says why", () => {
+    const result = guardIn(dir, "gh pr create --body-file good.md", "fail");
+    expect([result.status, result.stderr]).toEqual([0, `${SKIPPED}error connecting to api.github.com\n`]);
+  });
+
+  it("lets the command through when gh does not answer in 5 s", { timeout: 20_000 }, () => {
+    const result = guardIn(dir, "gh pr create --body-file good.md", "slow");
+    expect([result.status, result.stderr]).toEqual([0, `${SKIPPED}gh did not answer in 5 s\n`]);
+  });
+
+  it("still blocks on the body's other problems when gh fails", () => {
+    const result = guardIn(dir, "gh pr create --body-file bad.md", "fail");
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(NONE_STANDS_ALONE)]);
   });
 });
