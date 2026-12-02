@@ -1,0 +1,19 @@
+docs/content-server-coverage.md
+  s_dafa6d521bbd28::t_08a041d03d0e11 69,94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6c780445bf6a3997476d935822afdc040aa5ae46",
+  "prompts": {},
+  "sessions": {
+    "s_dafa6d521bbd28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e7e109cd-a359-4cd7-8918-c3f6ae4551e2",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
