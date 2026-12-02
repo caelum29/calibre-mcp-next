@@ -40,9 +40,16 @@ function customFields(json: Field): CustomField[] | undefined {
     const { name, datatype } = column;
     const value = customValue(column["#value#"]);
     if (typeof name !== "string" || typeof datatype !== "string" || value === undefined) return undefined;
-    fields.push({ key, name, datatype, value });
+    const separator = separatorOf(column["is_multiple2"]);
+    fields.push({ key, name, datatype, value, ...(separator !== undefined && { separator }) });
   }
   return fields;
+}
+
+/** What separates the values of a column that holds several: Calibre gives `{}` for a column of one value. */
+function separatorOf(isMultiple: Field): string | undefined {
+  const separator = isObject(isMultiple) ? isMultiple["ui_to_list"] : undefined;
+  return typeof separator === "string" ? separator : undefined;
 }
 
 function identifiersOf(json: Field): Record<string, string> | undefined {
