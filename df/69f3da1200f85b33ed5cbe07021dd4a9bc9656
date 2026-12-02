@@ -1,0 +1,27 @@
+.github/pull_request_template.md
+  s_2c7e40ccf0b25d::t_52bf78bd6df30e 17-20
+AGENTS.md
+  s_2c7e40ccf0b25d::t_c739acf9aa5ecf 39-40
+docs/agents/skills.md
+  s_2c7e40ccf0b25d::t_c739acf9aa5ecf 20
+docs/agents/issue-tracker.md
+  s_2c7e40ccf0b25d::t_c739acf9aa5ecf 17
+docs/agents/environment.md
+  s_2c7e40ccf0b25d::t_132fd2141363ea 23-25
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "df69f3da1200f85b33ed5cbe07021dd4a9bc9656",
+  "prompts": {},
+  "sessions": {
+    "s_2c7e40ccf0b25d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0cdd6469-fb04-4fa2-93c3-62a6296b8c99",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
