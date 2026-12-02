@@ -24,6 +24,8 @@
     "lint": "oxlint",
     "widgets": "node scripts/gen-widgets.mjs",
     "widgets:check": "node scripts/gen-widgets.mjs --check",
+    "languages": "node scripts/gen-languages.mjs",
+    "languages:check": "node scripts/gen-languages.mjs --check",
     "lint:fix": "oxlint --fix",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
@@ -40,7 +42,7 @@
     "port:check": "node scripts/port-check.mjs",
     "frozen:check": "node scripts/frozen-check.mjs",
     "red": "node scripts/red.mjs",
-    "check": "pnpm format:check && pnpm lint && pnpm widgets:check && pnpm typecheck && pnpm knip && pnpm test"
+    "check": "pnpm format:check && pnpm lint && pnpm widgets:check && pnpm languages:check && pnpm typecheck && pnpm knip && pnpm test"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",
@@ -64,6 +66,7 @@
     "@types/node": "24.19.2",
     "@vitest/coverage-v8": "5.1.0",
     "fast-check": "4.11.0",
+    "iso-639-3": "3.0.1",
     "knip": "6.44.2",
     "oxfmt": "0.75.0",
     "oxlint": "1.94.0",

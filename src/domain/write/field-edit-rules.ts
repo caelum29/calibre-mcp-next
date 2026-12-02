@@ -4,6 +4,7 @@
 import { err, ok, type Result } from "../kernel/result.js";
 import type { FieldEdits } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
+import { languageCode, type UnreadLanguage } from "./language-codes.js";
 import { isFullDate, normalisePubdate } from "./pubdate.js";
 
 /** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
@@ -12,7 +13,8 @@ export type FieldRefusal =
   | { code: "invalid_input"; reason: "empty_tags" }
   | { code: "invalid_input"; reason: "ampersand_in_author"; authors: string[] }
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
-  | { code: "invalid_input"; reason: "rating_off_half_step"; value: number };
+  | { code: "invalid_input"; reason: "rating_off_half_step"; value: number }
+  | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] };
 
 const FIELD_REFUSAL_REASONS: readonly string[] = [
   "comma_in_tag",
@@ -20,6 +22,7 @@ const FIELD_REFUSAL_REASONS: readonly string[] = [
   "ampersand_in_author",
   "malformed_pubdate",
   "rating_off_half_step",
+  "unknown_language",
 ] satisfies FieldRefusal["reason"][];
 
 /** Whether an invalid_input is a Field refusal, which {@link describeFieldRefusal} words. */
@@ -55,6 +58,19 @@ function tagsToWrite(given: readonly string[]): Result<string[], FieldRefusal> {
   return commas ? err(commas) : ok(tags);
 }
 
+/** Languages as the codes Calibre stores, one each in the order first given, or every entry it would drop. */
+function languagesToWrite(given: readonly string[]): Result<string[], FieldRefusal> {
+  const codes: string[] = [];
+  const unread: UnreadLanguage[] = [];
+  for (const entry of given) {
+    const code = languageCode(entry);
+    if (!code.ok) unread.push(code.error);
+    else if (!codes.includes(code.value)) codes.push(code.value);
+  }
+  // Calibre drops an entry it cannot read, so a typo would shorten the list with no error (#283).
+  return unread.length > 0 ? err({ code: "invalid_input", reason: "unknown_language", languages: unread }) : ok(codes);
+}
+
 /**
  * The pubdate to write for a call's value, or undefined when it is none of the forms taken: "" (clears),
  * a year, a year-month, a real day or an ISO date-time on one. Calibre reads any other string by a
@@ -68,8 +84,14 @@ function pubdateToWrite(value: string): string | undefined {
   return pinned === v ? undefined : pinned;
 }
 
-/** The Field edits in the form Calibre stores them, or why the call is refused, Fields in Calibre's order. */
+/**
+ * The Field edits in the form Calibre stores them, or why the call is refused: languages first, then
+ * the other Fields in Calibre's order.
+ */
 export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, FieldRefusal> {
+  // languages are checked first: Artem's decision on #321 (Deviation 5 b)
+  const languages = edits.languages === undefined ? ok(undefined) : languagesToWrite(edits.languages);
+  if (!languages.ok) return languages;
   // set-fields stores "Smith & Jones" as one author "Smith ; Jones", never as two authors.
   const ampersands = (edits.authors ?? []).filter((author) => author.includes("&"));
   if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
@@ -83,7 +105,12 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   if (pubdate !== undefined && written === undefined) {
     return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
   }
-  return ok({ ...edits, ...(tags.value && { tags: tags.value }), ...(written !== undefined && { pubdate: written }) });
+  return ok({
+    ...edits,
+    ...(tags.value && { tags: tags.value }),
+    ...(written !== undefined && { pubdate: written }),
+    ...(languages.value && { languages: languages.value }),
+  });
 }
 
 /** Values in double quotes, comma-separated, as the refusal texts name them. */
@@ -95,6 +122,18 @@ const splitAuthor = (author: string): string[] =>
     .split("&")
     .map((name) => name.trim())
     .filter(Boolean);
+
+/** One languages entry Calibre would drop, quoted, with why. */
+function unreadText(unread: UnreadLanguage): string {
+  switch (unread.why) {
+    case "no_code":
+      return `"${unread.entry}" (no language by that English name or ISO 639 code)`;
+    case "bibliographic_code":
+      return `"${unread.entry}" (a 639-2/B code Calibre does not read: use "${unread.use}")`;
+    case "placeholder":
+      return `"${unread.entry}" (the code ${unread.code}, which names no language)`;
+  }
+}
 
 /** What the model reads for a refused Field edit, and what to pass instead. */
 export function describeFieldRefusal(refusal: FieldRefusal): string {
@@ -113,5 +152,7 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
       return `pubdate "${refusal.value}" is not a date this tool takes. Pass a year (2020), a year-month (2020-05), a day (2020-05-17), an ISO date-time (2020-05-17T10:00:00Z), or "" to clear it.`;
     case "rating_off_half_step":
       return `rating ${refusal.value} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
+    case "unknown_language":
+      return `These languages entries are not languages Calibre stores, and it would drop them: ${refusal.languages.map(unreadText).join(", ")}. Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.`;
   }
 }

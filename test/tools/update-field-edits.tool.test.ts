@@ -193,3 +193,34 @@ describe("Field edit rules, review follow-ups (#278)", () => {
     expect(server.writes.map((w) => w.changes)).toEqual([{ tags: [] }]);
   });
 });
+
+describe.each(TOOLS)("%s with languages (#283)", (_name, tool) => {
+  it.each(["Engish", "ger", "und"])(
+    "refuses %j with invalid_input naming languages, no Content Server call",
+    async (entry) => {
+      const refused = await refusedOffline(tool, { languages: [entry] });
+      expect([refused.isError, refusalHead(refused.text), refused.writes]).toEqual([true, "[invalid_input]", 0]);
+      expect(refused.text).toContain(
+        `languages entries are not languages Calibre stores, and it would drop them: "${entry}"`,
+      );
+    },
+  );
+
+  it("names deu for ger", async () => {
+    const refused = await refusedOffline(tool, { languages: ["ger"] });
+    expect(refused.text).toContain('use "deu"');
+  });
+});
+
+describe("calibre_update_books with languages by name (#283)", () => {
+  it("previews Ukrainian as ukr and takes the token for ukr, one digest for both", async () => {
+    const client = await connect(shelf());
+    const preview = await updateBooks(client, { languages: ["Ukrainian"] });
+    expect(preview.structuredContent).toMatchObject({
+      books: [{ book_id: 1, changed: [{ field: "languages", after: ["ukr"] }] }, { book_id: 2 }],
+    });
+    const { confirmation } = z.object({ confirmation: z.string() }).parse(preview.structuredContent);
+    const applied = await updateBooks(client, { languages: ["ukr"], confirmation });
+    expect(applied.structuredContent).toMatchObject({ outcome: "updated", applied: [1, 2] });
+  });
+});
