@@ -20,3 +20,9 @@ declared schemas; the reviewer checks the rest:
   (`z.looseObject`) are wire names too; lint cannot see them.
 - **Text says the wire name.** A tool or parameter description, a hint, an error message or the
   text content that names a parameter or field uses its wire name (`max_chars`, `next_cursor`).
+
+## Spec review
+
+- **A Deviation shows in behaviour.** An implementation detail Artem cannot see in behaviour (a file
+  name, which folder holds a function, an extra argument form a parser accepts) goes under
+  `## Decisions` of the PR body, not `## Deviations` ([AGENTS.md](AGENTS.md), _Decisions_).

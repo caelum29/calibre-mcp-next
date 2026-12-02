@@ -7,11 +7,14 @@ const blank = (text) => " ".repeat(text.length);
 const HEREDOC_BODY = /(<<-?\s*(['"]?)(\w+)\2[^\n]*\n)[\s\S]*?\n\s*\3(?=\n|$)/g;
 const QUOTED = /'[^']*'|"(?:[^"\\]|\\[\s\S])*"/g;
 
+/** `command` with every heredoc body turned into spaces, so positions still match. */
+export function blankHeredocs(command) {
+  return command.replaceAll(HEREDOC_BODY, (heredoc, head) => head + blank(heredoc.slice(head.length)));
+}
+
 /** `command` with every quoted character and heredoc body turned into a space, so positions still match. */
 export function blankQuoted(command) {
-  return command
-    .replaceAll(HEREDOC_BODY, (heredoc, head) => head + blank(heredoc.slice(head.length)))
-    .replaceAll(QUOTED, blank);
+  return blankHeredocs(command).replaceAll(QUOTED, blank);
 }
 
 // a word's pieces: quoted text, a substitution without nested parentheses, an escape, a bare character

@@ -25,7 +25,11 @@
   missing file: write the body to a file, then run gh on its absolute path as a command of its own),
   refuse a `git push` or `gh pr edit` whose PR is
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
-  the command through with a note), and run `pnpm check` when a session stops with uncommitted code
+  the command through with a note), refuse a merge (`gh pr merge`, or a `gh api` PUT to
+  `…/pulls/<N>/merge`) whose PR body has no `Code review: <sha>` line under `## Test plan`, whose
+  branch's own commits changed `src/` after that commit (a merge of `origin/main` does not count), or
+  whose body holds a Deviation without a `Decided by Artem <YYYY-MM-DD>: …` line (a failed lookup lets
+  the merge through with a note to the agent), and run `pnpm check` when a session stops with uncommitted code
   changes.
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and

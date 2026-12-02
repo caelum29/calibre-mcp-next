@@ -33,9 +33,11 @@ Read `GLOSSARY.md` and the ADRs for the area before changing it (index with one 
 Write, Semantic search), use-cases before tools. A change that contradicts an ADR says so in its PR.
 A **Deviation** is a value, outcome, limit, error code or ADR the ticket did not ask for, including a
 "not asked for" finding of the Spec review that you kept: the PR lists each under `## Deviations`
-(or `none`), and Artem decides each before merge. An ADR an agent writes on its own stays
-`status: proposed` until Artem accepts it; from ADR-0036 on, an accepted ADR says "Decided with
-Artem on <date>, …" or "Asked for in #N" (`test/adr-index.test.ts`).
+(or `none`), and Artem decides each before merge; a request to merge is not a decision on the
+Deviations. An implementation detail Artem cannot see in behaviour (a file name, which folder holds a
+function, an extra argument form a parser accepts) goes under `## Decisions`, not `## Deviations`.
+An ADR an agent writes on its own stays `status: proposed` until Artem accepts it; from ADR-0036 on,
+an accepted ADR says "Decided with Artem on <date>, …" or "Asked for in #N" (`test/adr-index.test.ts`).
 Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDARDS.md](CODING_STANDARDS.md).
 
 ## Invariants

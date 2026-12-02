@@ -3,11 +3,13 @@
 // "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative. It also
 // runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266) and
 // a body it cannot read blocks (#279), and refuses a push or `gh pr edit` on a PR that is already
-// merged or closed (#264).
+// merged or closed (#264), and a merge with no code review, with `src/` changed after it, or with an
+// undecided Deviation (#280).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 import { prBodyArgument } from "./lib/pr-body-arg.mjs";
+import { mergeVerdict } from "./lib/pr-merge.mjs";
 import { finishedPrRefusal } from "./lib/pr-state.mjs";
 
 const WHOLE_TREE =
@@ -119,9 +121,21 @@ if (!result.ok) {
   process.exit(2);
 }
 
-// last: it is the one rule that may call the network
+// last: these two rules may call the network
 const finishedPr = finishedPrRefusal(code, cwd);
 if (finishedPr !== undefined) {
   process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${finishedPr}\n`);
   process.exit(2);
+}
+
+const merge = mergeVerdict(command, { cwd, env: process.env });
+if (merge.refusal !== undefined) {
+  process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${merge.refusal}\n`);
+  process.exit(2);
+}
+if (merge.note !== undefined) {
+  // the agent never sees the stderr of a hook that exits 0; with no permissionDecision the call still
+  // goes through the normal permission flow (https://code.claude.com/docs/en/hooks#pretooluse)
+  const hookSpecificOutput = { hookEventName: "PreToolUse", additionalContext: `guard-git: ${merge.note}` };
+  process.stdout.write(JSON.stringify({ hookSpecificOutput }));
 }
