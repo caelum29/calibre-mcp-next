@@ -1,0 +1,21 @@
+scripts/lib/pr-body-check.mjs
+  s_ae87bfc02e1c4d::t_8358917a474a65 32,38,51-53,55,65,185
+scripts/lib/pr-merge-check.mjs
+  s_ae87bfc02e1c4d::t_8358917a474a65 1-10,13-38,41-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "128292406fe762e8542ad60ae6b7b2e0e5cf5881",
+  "prompts": {},
+  "sessions": {
+    "s_ae87bfc02e1c4d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74853804-68ed-4bf0-8200-ee8727bde39e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
