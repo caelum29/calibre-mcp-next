@@ -34,7 +34,7 @@ function oldPaths(issueBody) {
 }
 
 /** A list item up to its first unindented line after the bullet, which is a paragraph below the list. */
-function itemAlone({ bullet, text }) {
+function withoutParagraphBelow({ bullet, text }) {
   const rest = text.split("\n").slice(1);
   const end = rest.findIndex((line) => !/^\s/.test(line));
   return [bullet, ...rest.slice(0, end === -1 ? undefined : end)].join("\n");
@@ -44,7 +44,7 @@ function itemAlone({ bullet, text }) {
 function verdictsByPath(text) {
   const verdicts = new Map();
   for (const item of listItems(sectionLines(text, PR_SECTION))) {
-    const bullet = BULLET.exec(itemAlone(item));
+    const bullet = BULLET.exec(withoutParagraphBelow(item));
     if (bullet !== null) verdicts.set(bullet[1], [...(verdicts.get(bullet[1]) ?? []), bullet[2]]);
   }
   return verdicts;

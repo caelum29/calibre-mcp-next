@@ -7,7 +7,7 @@
 // a merge with no code review, with `src/` changed after it, or with an undecided Deviation (#280).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { oldCodeVerdict } from "../../scripts/lib/old-code-lookup.mjs";
+import { checkClosedOldCode } from "../../scripts/lib/old-code-lookup.mjs";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 import { prBodyArgument } from "./lib/pr-body-arg.mjs";
 import { mergeVerdict } from "./lib/pr-merge.mjs";
@@ -114,7 +114,7 @@ function blockUnchecked(reason) {
 /** The problems CI's PR title check finds in `body`; an issue `gh` cannot read skips the Old code check. */
 function bodyProblems(body) {
   const result = checkPrBody(body);
-  const oldCode = oldCodeVerdict(body);
+  const oldCode = checkClosedOldCode(body);
   if ("failed" in oldCode) process.stderr.write(`guard-git: the Old code check was skipped: ${oldCode.failed}\n`);
   return [...(result.ok ? [] : result.problems), ...(oldCode.problems ?? [])];
 }

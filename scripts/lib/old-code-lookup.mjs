@@ -13,7 +13,7 @@ function repositoryName() {
 }
 
 /** `{ problems }` of the Old code check of `body`, or `{ failed }` when `gh` could not read an issue. */
-export function oldCodeVerdict(body) {
+export function checkClosedOldCode(body) {
   const repository = repositoryName();
   const issues = [];
   for (const number of closedIssueNumbers(body, repository)) {

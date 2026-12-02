@@ -3,7 +3,7 @@
 // did with each old path the issue lists (#314). It checks BODY or one file, never nothing: `ok` for an
 // absent body let a bad one through (#279).
 import { readFileSync } from "node:fs";
-import { oldCodeVerdict } from "./lib/old-code-lookup.mjs";
+import { checkClosedOldCode } from "./lib/old-code-lookup.mjs";
 import { checkPrBody } from "./lib/pr-body-check.mjs";
 
 const USAGE = "pass the body as BODY=… or as a file path";
@@ -28,7 +28,7 @@ function body() {
  * locally it is a note on stderr, since offline work must not block.
  */
 function oldCodeProblems(text) {
-  const verdict = oldCodeVerdict(text);
+  const verdict = checkClosedOldCode(text);
   if (!("failed" in verdict)) return verdict.problems;
   if (process.env.GITHUB_ACTIONS === "true") {
     return [`the Old code check ${verdict.failed}. Re-run the job if GitHub was unreachable.`];
