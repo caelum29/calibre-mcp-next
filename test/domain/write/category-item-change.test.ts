@@ -80,6 +80,7 @@ describe("supportedField", () => {
     ["series", "Holmes, Sherlock"],
     ["#shelf", "Crime, old"],
     ["#genre", "Arts & Crafts"],
+    ["publisher", "undefined"],
   ])("takes a new name in %s with a comma or & that does not separate its values", (field, newName) => {
     expect(supportedField({ action: "rename", field, item: "x", newName }, columns)).toEqual({
       ok: true,

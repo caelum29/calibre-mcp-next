@@ -75,6 +75,22 @@ describe("formatItemQuestion", () => {
     ).toBe("- and 20 more Books.");
   });
 
+  it("says a change of case reaches every Book, and names the query it ignores", () => {
+    const change = { ...rename, newName: "fiction" };
+    const reach = "Only the case changes, which Calibre does on every Book that carries the item";
+
+    expect(formatItemQuestion(aPreview({ change }))).toContain(`${reach}.\n`);
+    expect(formatItemQuestion(aPreview({ change, ignoredQuery: "id:7" }))).toContain(
+      `${reach}: the query does not limit it ("id:7").\n`,
+    );
+  });
+
+  it("joins a Book's authors", () => {
+    const books = [{ id: 10, title: "Dune", authors: ["Ann", "Bob"], link: "http://calibre/10" }];
+
+    expect(formatItemQuestion(aPreview({ books }))).toContain("- Book 10: Dune, by Ann, Bob (http://calibre/10)");
+  });
+
   it("names a Book without authors by its title alone", () => {
     const books = [{ id: 7, title: "A Christmas Carol", authors: [], link: "http://calibre/7" }];
 
@@ -109,6 +125,12 @@ describe("formatItemPreview", () => {
 });
 
 describe("formatItemApplied", () => {
+  it("says only the change when it merged nothing and no query limited it", () => {
+    expect(
+      formatItemApplied({ outcome: "applied", change: rename, bookCount: 1, bookIds: [7], confirmedByReRead: false }),
+    ).toBe('Renamed the tags item "Fiction" to "Novel" on 1 Book of Library lib.\nOutcome: renamed.');
+  });
+
   it("names the query that limited the change and what the merge met", () => {
     const change = { ...rename, query: "id:7", mergesInto: 1 };
 
@@ -142,6 +164,10 @@ describe("formatItemDeclined without a new name or query", () => {
   });
 });
 
+/** The refusal of a Field whose items cannot be changed. */
+const unsupported = (field: string) =>
+  describeItemInvalid({ code: "invalid_input", reason: "unsupported_field", field, supported: ["tags", "series"] });
+
 describe("the failures", () => {
   it("says which names are empty, and the remove tool for an empty new_name", () => {
     expect(describeItemInvalid({ code: "invalid_input", reason: "empty_item" })).toContain("item is empty.");
@@ -151,12 +177,10 @@ describe("the failures", () => {
   });
 
   it("names the other way for an author, and no such way for another Field", () => {
-    const unsupported = { code: "invalid_input", reason: "unsupported_field", supported: ["tags", "series"] } as const;
-
-    expect(describeItemInvalid({ ...unsupported, field: "authors" })).toBe(
+    expect(unsupported("authors")).toBe(
       'The items of the field "authors" cannot be changed here. The Library\'s fields that can: tags, series. Change an author Book by Book with calibre_update_book.',
     );
-    expect(describeItemInvalid({ ...unsupported, field: "rating" })).toMatch(/tags, series\.$/);
+    expect(unsupported("rating")).toMatch(/tags, series\.$/);
   });
 
   it("counts the Books a query leaves out", () => {

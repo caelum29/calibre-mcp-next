@@ -284,6 +284,14 @@ describe("a Confirmation whose Books changed", () => {
 });
 
 describe("calls the Category item tools refuse", () => {
+  it("is confirmation_invalid for another new_name, in the rename tool's own words", async () => {
+    const { call } = await connect(smallLibrary());
+    const rename = { field: "tags", item: "Fiction", new_name: "Novel" };
+    const { data } = await call(RENAME, rename);
+    const other = await call(RENAME, { ...rename, new_name: "Story", confirmation: confirmationOf(data) });
+    expect(other.text).toMatch(/^\[confirmation_invalid\] .*another field, item, new_name, query or Library/);
+  });
+
   it("is category_item_not_found, steering to calibre_find_books, when no Book carries the item", async () => {
     const { call } = await connect(smallLibrary());
     const result = await call(RENAME, { field: "tags", item: "Nope", new_name: "Novel" });

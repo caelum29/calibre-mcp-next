@@ -167,6 +167,32 @@ describe("changeCategoryItem", () => {
     expect(server.searches).toEqual([]);
   });
 
+  it("refuses a separator in a tag's new name even while the Content Server is down", async () => {
+    const server = shelf(fiction(1));
+    server.failWith(down);
+
+    expect(await run(server, { ...rename, newName: "a, b" })).toMatchObject({
+      error: { reason: "separator_in_new_name" },
+    });
+  });
+
+  it("reads no Book to learn the custom columns when the Field is a built-in one", async () => {
+    const server = shelf(fiction(1));
+
+    await previewOf(server, rename);
+
+    expect(server.searches.map(({ query }) => query)).not.toContain("");
+  });
+
+  it("passes on Calibre's refusal as it is, with no read after it", async () => {
+    const server = shelf(fiction(1));
+    const call = await accept(server, rename);
+    const refused = { code: "server_error", retryable: false, url, status: 200, reason: "no such item" } as const;
+    server.failNext("changeCategoryItem", refused);
+
+    expect(await run(server, call)).toEqual(err({ ...refused, libraryId: LIB }));
+  });
+
   it("has nothing to change when the item got its new case between the Preview and the yes", async () => {
     const server = shelf(fiction(1));
     const call = await accept(server, { ...rename, newName: "fiction" });
