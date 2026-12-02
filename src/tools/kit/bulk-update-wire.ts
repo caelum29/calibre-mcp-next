@@ -51,10 +51,6 @@ export const updateBooksOutput = z.object({
   found: z.number().optional(),
   unlisted_count: z.number().optional(),
   unchanged_count: z.number().optional(),
-  // A Preview's renames that change only the case of a tag: Calibre renames it on every Book (#245).
-  case_renames: z
-    .array(z.object({ from: z.string(), to: z.string(), book_count: z.number(), outside_count: z.number() }))
-    .optional(),
   // An applied change's: its applied Books, and whether only the failed ones are listed (ADR-0010).
   applied: z.array(z.number()).optional(),
   summarised: z.boolean().optional(),
@@ -85,19 +81,6 @@ const NO_CONFIRMATION = { confirmation: null, expires_at: null };
 /** The lists of a report that names no Book by outcome. */
 const NOTHING = { books: [], unchanged: [], not_found: [], retry_ids: [] };
 
-/** The reach of each change of case under its wire names; absent when there is none (#245). */
-const caseRenamesWire = ({ caseRenames }: BulkUpdatePreview): JsonObject =>
-  caseRenames === undefined
-    ? {}
-    : {
-        case_renames: caseRenames.map(({ from, to, bookCount, outsideCount }) => ({
-          from,
-          to,
-          book_count: bookCount,
-          outside_count: outsideCount,
-        })),
-      };
-
 /** A Preview under its wire names: a search's counts what it does not list (ADR-0035). */
 function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject {
   const base = {
@@ -105,7 +88,6 @@ function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject 
     retry_ids: [],
     confirmation: report.confirmation,
     expires_at: report.expiresAt,
-    ...caseRenamesWire(report),
   };
   if (!isSearchPreview(report)) return { ...base, unchanged: report.unchanged, not_found: report.notFound };
   const { query, found, unlistedCount, unchangedCount } = report;

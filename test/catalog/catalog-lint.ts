@@ -35,9 +35,9 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
       "1476 chars before #223 declared write_access ({access, reason}) in full, so a client that reads only the schema sees Write access's shape (1683); decided with Artem on 2026-12-01",
   },
   calibre_update_books: {
-    max: 1850,
+    max: 1550,
     reason:
-      "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244, 1814 with the case_renames of #245, 1812 once #246 put each Book's changed Fields in place of tags_before and tags_after",
+      "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244, and 1543 once #246 put each Book's changed Fields in place of tags_before and tags_after and #240 took out the case_renames of #245",
   },
 } satisfies Record<string, { max: number; reason: string }>;
 /**

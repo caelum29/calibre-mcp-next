@@ -33,16 +33,6 @@ export function changedFieldsOf({ tags, fields = [] }: ChangedBook): FieldDiff[]
   return [...(tagsChange ? [{ field: "tags", before: tags.before, after: tags.after }] : []), ...fields];
 }
 
-/** A rename that changes only the case of a tag, and the Books it reaches beyond the Selection (#245). */
-export interface CaseRename {
-  from: string;
-  to: string;
-  /** How many Books of the Library carry the tag: Calibre renames it on each. */
-  bookCount: number;
-  /** How many of them the Selection does not name. */
-  outsideCount: number;
-}
-
 /** A Category value the change writes in the Library's spelling instead of the case asked for (ADR-0039). */
 export interface LibrarySpelling {
   /** The Field by its Calibre name (`series`, `#shelf`). */
@@ -63,8 +53,6 @@ interface PreviewBase {
   confirmation: string;
   /** ISO time from which the Confirmation is refused. */
   expiresAt: string;
-  /** The renames that change only the case of a tag; absent when there are none. */
-  caseRenames?: CaseRename[];
   /** The values written in the Library's spelling, not the case asked for; absent when there are none. */
   librarySpellings?: LibrarySpelling[];
   /** The call replaces each Book's whole tag list (`tags`), dropping every tag not in it (#246). */

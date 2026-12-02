@@ -18,7 +18,6 @@ import type {
   BookOutcome,
   BulkBook,
   BulkUpdate,
-  CaseRename,
   BulkUpdateDeclined,
   BulkUpdatePreview,
   ChangedBook,
@@ -158,8 +157,6 @@ export const declinedOf = (
 export interface PreviewContent extends PreviewBinding {
   planned: readonly PlannedBook[];
   serverUrl: string;
-  /** The renames that change only the case of a tag, with their reach (#245). */
-  caseRenames: readonly CaseRename[];
   /** Each Category value of the change with the spelling it is written in (ADR-0039). */
   librarySpellings: readonly LibrarySpelling[];
 }
@@ -189,7 +186,6 @@ export function previewOf(
     libraryId,
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
-    ...(content.caseRenames.length > 0 && { caseRenames: [...content.caseRenames] }),
     ...(spellings.length > 0 && { librarySpellings: spellings }),
     ...(plan.change?.replaceTags !== undefined && ({ replacesTags: true } as const)),
   } as const;
