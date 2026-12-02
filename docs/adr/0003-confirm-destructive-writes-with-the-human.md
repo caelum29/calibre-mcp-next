@@ -48,3 +48,29 @@ Legacy-era connections are covered by the SDK: `@modelcontextprotocol/server` 2.
 
 Whether Claude Desktop, Claude Code and Cowork declare `elicitation` was not verified on 2026-11-25
 (Artem expects Claude Desktop does). The status report answers it on first use.
+
+Checked on 2026-12-02 in Anthropic's docs and issues, not yet against this server on a 2026-07-28
+connection:
+
+- **Claude Code in a terminal** declares `"elicitation": {}` (form mode) and shows the form; URL mode
+  is refused ([anthropics/claude-code#48164](https://github.com/anthropics/claude-code/issues/48164)).
+  In VS Code, `claude -p` and the Agent SDK the request is cancelled
+  ([Claude Code MCP docs](https://code.claude.com/docs/en/mcp)).
+- **Claude Desktop's chat** does not declare it
+  ([anthropics/claude-code#88901](https://github.com/anthropics/claude-code/issues/88901): `elicit_form=false`;
+  feature request [#41347](https://github.com/anthropics/claude-code/issues/41347)).
+- **Cowork and the Code tab of Claude Desktop** declare it but never show the form: the request comes
+  back cancelled or declined, or hangs for 60 seconds
+  ([#56243](https://github.com/anthropics/claude-code/issues/56243),
+  [#94450](https://github.com/anthropics/claude-code/issues/94450), #88901). The docs say "You can't
+  answer in the Cowork option".
+- No Claude client documents protocol 2026-07-28 or `input_required` results (Claude Code changelog
+  up to 2.1.334, 2026-12-01).
+
+Today every one of them connects in the Legacy era, where this server sees no client capabilities, so
+all take the in-band path of point 3: the model passes the token back after the human said yes in
+the conversation (`calibre_status` from Claude Desktop on 2026-12-02: `protocol_era: "legacy"`,
+`client_capabilities: "unknown"`, `confirmation_path: "in_band"`). Once a client opens 2026-07-28
+connections, point 3 trusts what it declares: Cowork as it behaves today would decline every
+destructive or bulk write without asking anyone. Check `calibre_status` in each client before
+dropping `stdio: { legacy: "serve" }`.
