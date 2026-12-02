@@ -52,5 +52,6 @@ export function itemNamesOf(book: BookSnapshot, field: CategoryField): string[] 
 
 /** Calibre's search for the Books that carry `item`, limited to the ones `query` finds when given (#240). */
 export function carriersQuery(item: CategoryItemRef, query?: string): string {
-  throw new Error(`not implemented: ${item.name} ${query}`);
+  const carriers = categoryItemQuery(item.field, item.name);
+  return query === undefined ? carriers : `${carriers} and (${query})`;
 }

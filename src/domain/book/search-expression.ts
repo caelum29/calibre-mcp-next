@@ -47,5 +47,13 @@ export function isTemplateSearch(query: string): boolean {
  * parenthesis closed inside it and no quote left open (#240).
  */
 export function isWholeExpression(query: string): boolean {
-  throw new Error(`not implemented: ${query}`);
+  let open = 0;
+  for (const { text } of expressionTokens(query)) {
+    if (text === UNCLOSED_QUOTE) return false;
+    if (text === "(") open += 1;
+    if (text === ")") open -= 1;
+    // Closed before it was opened: it would close the parentheses put around it.
+    if (open < 0) return false;
+  }
+  return open === 0;
 }

@@ -271,5 +271,5 @@ export function carriersHeld(signer: ConfirmationSigner, binding: CarriersBindin
 
 /** One keyed digest of Book ids in any order; last_modified is left out, as `items` overwrites no other value. */
 function idsDigest(signer: ConfirmationSigner, ids: readonly number[]): string {
-  throw new Error(`not implemented: ${ids.length} ${signer.sign("")}`);
+  return signer.sign(`carriers:${JSON.stringify(ids.toSorted(byId))}`);
 }
