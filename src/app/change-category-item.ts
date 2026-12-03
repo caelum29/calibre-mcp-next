@@ -10,7 +10,7 @@ import { carriersQuery, type CategoryField } from "../domain/library/category-it
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { authorRenameOf } from "../domain/write/author-rename.js";
+import { authorRenameOf, isAuthorRename } from "../domain/write/author-rename.js";
 import {
   canonicalItemChange,
   namesBuiltIn,
@@ -288,12 +288,12 @@ async function carriersRead(
   change: ItemChange,
   bookIds: number[],
 ): Promise<Result<CarriersRead, ContentServerError>> {
-  const { field, item, newName, mergesInto } = change;
   const listed = bookIds.slice(0, LISTED_BOOKS);
-  if (field !== "authors" || newName === undefined) {
+  if (!isAuthorRename(change)) {
     const first = await ports.server.bookSummaries(libraryId, listed);
     return first.ok ? ok({ first: first.value }) : first;
   }
+  const { item, newName, mergesInto } = change;
   const carriers = await summariesInBatches({ ports, libraryId }, bookIds);
   if (!carriers.ok) return carriers;
   // In Calibre's order, as the search found them: the first moved Book is the first one listed.

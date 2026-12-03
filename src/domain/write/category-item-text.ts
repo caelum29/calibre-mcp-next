@@ -165,15 +165,13 @@ export function describeItemInvalid(error: ItemChangeInvalid): string {
       return "new_name is empty. Pass the new name; to take the item off its Books, use calibre_remove_category_item.";
     case "separator_in_new_name":
       return `new_name "${error.newName}" holds "${error.separator}", which separates the values of ${error.field}, so Calibre would split it into several items. Pass one name without it; to give Books several, use calibre_update_books.`;
-    case "unsupported_field": {
-      const supported = error.supported.join(", ");
-      // Only the remove tool refuses authors, as Calibre does ("Authors cannot be removed, rename them instead").
-      // Refused before the Library's custom columns are read, so no list of Fields would be whole.
+    case "unsupported_field":
+      // Only the remove tool refuses authors, as Calibre does ("Authors cannot be removed, rename them
+      // instead"), before the Library's custom columns are read, so no list of Fields would be whole.
       if (error.field === "authors") {
         return "Calibre cannot remove an author: rename it, or merge it into another, with calibre_rename_category_item.";
       }
-      return `The items of the field "${error.field}" cannot be changed here. The Library's fields that can: ${supported}.`;
-    }
+      return `The items of the field "${error.field}" cannot be changed here. The Library's fields that can: ${error.supported.join(", ")}.`;
   }
 }
 

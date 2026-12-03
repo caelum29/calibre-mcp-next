@@ -37,6 +37,11 @@ export interface AuthorRenameChange {
   mergesInto?: number | undefined;
 }
 
+/** Whether `change` renames an author, so its Preview reads every Book's authors (#276). */
+export const isAuthorRename = <C extends { field: string; newName?: string | undefined }>(
+  change: C,
+): change is C & { field: "authors"; newName: string } => change.field === "authors" && change.newName !== undefined;
+
 /** A Book's authors after the rename: the new name takes the old one's place, and its own place is dropped. */
 export function authorsAfter(
   authors: readonly string[],

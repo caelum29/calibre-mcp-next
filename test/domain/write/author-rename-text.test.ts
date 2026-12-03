@@ -39,7 +39,8 @@ const fence = (text: string) => `<<${text}>>`;
 
 describe("authorLines", () => {
   it("says nothing for a Field other than authors", () => {
-    expect(authorLines(aPreview({ authorRename: undefined }), fence)).toEqual([]);
+    const { authorRename: _none, ...tagRename } = aPreview();
+    expect(authorLines(tagRename, fence)).toEqual([]);
   });
 
   it("says, for a plain rename, which Books move, that author_sort is computed again, and that the own sort is reset", () => {
@@ -51,7 +52,8 @@ describe("authorLines", () => {
   });
 
   it("counts several moved Books, naming the first without a link when it has none", () => {
-    const rename = { ...moved, movedBookCount: 2, firstMovedLink: undefined };
+    const { firstMovedLink: _link, ...unlinked } = moved;
+    const rename = { ...unlinked, movedBookCount: 2 };
     expect(authorLines(aPreview({ authorRename: rename }), fence)[0]).toBe(
       "Calibre moves the folder and renames the Format files of 2 Books, whose first author changes; the first is Book 3.",
     );
