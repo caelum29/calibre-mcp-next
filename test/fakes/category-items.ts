@@ -2,6 +2,7 @@
 // builds for an item (its exact search, alone or with a query), a rename or remove as Calibre's `items`
 // command applies it (cmd_items.py and Cache.rename_items, v9.19.0), and the change of case a set-fields
 // value makes (#245, #290): one item per name in any case, for every Category Field.
+import { isDeepStrictEqual } from "node:util";
 import type { Book } from "../../src/domain/book/book.js";
 import { categoryItemQuery, type CategoryField } from "../../src/domain/library/category-item.js";
 import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
@@ -49,8 +50,10 @@ export function itemSearch(books: readonly Book[], query: string, search: (query
   return carriers(books, item).filter((id) => found.has(id));
 }
 
-/** `book` with `names` as its value in `field`. */
+/** `book` with `names` as its value in `field`: the same object when it holds them already (#363). */
 function withNames(book: Book, field: CategoryField, names: string[]): Book {
+  // a rename to its own name reaches every carrier, so a clone of each made bulk writes quadratic
+  if (isDeepStrictEqual(namesOf(book, field), names)) return book;
   const next = structuredClone(book);
   const [name] = names;
   if (field === "tags" || field === "authors") next[field] = names;
@@ -98,6 +101,12 @@ export function changeItem(
   };
 }
 
+/** Whether `names` has `item` at most once and in this very spelling, so a rename to itself changes nothing. */
+function holdsAsSpelled(names: readonly string[], item: string): boolean {
+  const held = names.filter((name) => sameItemName(name, item));
+  return held.length === 0 || (held.length === 1 && held[0] === item);
+}
+
 /**
  * The Books after set-fields stored `written`: each item it names in one of `fields` is respelled on every
  * Book that carries it in another case, as a rename to its own name does (#245 and #290 recordings).
@@ -105,10 +114,10 @@ export function changeItem(
 export function respellItems(books: readonly Book[], written: Book, fields: readonly string[]): readonly Book[] {
   const named = fieldsOf(written).filter((field) => fields.includes(field));
   const items = named.flatMap((field) => namesOf(written, field).map((item) => ({ field, item })));
-  // a rename to its own name finds every carrier in any case and leaves the new spelling on each
-  return items.reduce<readonly Book[]>(
-    (all, { field, item }) =>
-      changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all,
-    books,
-  );
+  return items.reduce<readonly Book[]>((all, { field, item }) => {
+    // most writes respell nothing, and looking for carriers is the costly part on a large Library (#363)
+    if (all.every((book) => holdsAsSpelled(namesOf(book, field), item))) return all;
+    // a rename to its own name finds every carrier in any case and leaves the new spelling on each
+    return changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all;
+  }, books);
 }
