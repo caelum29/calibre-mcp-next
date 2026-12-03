@@ -1,20 +1,20 @@
 // The Preview lines of an author rename (#276, docs/research/write-path.md §7): which Book folders move,
 // that author_sort is computed again, what happens to the author's own sort and link, the new author
 // order of a Book that carried both names, and a split. Author names of a Book are fenced (#117). Pure.
-import type { ItemChangePreview } from "./category-item-report.js";
+import type { AuthorRenamePreview, ItemChangePreview } from "./category-item-report.js";
 import { bookCount, type WrapMetadata } from "./report-lines.js";
 
 /** Which Books move on disk: Calibre names a Book's folder and Format files after its first author. */
-function movedLine({ movedBookCount, firstMovedId, firstMovedLink }: NonNullable<ItemChangePreview["authorRename"]>) {
+function movedLine({ movedBookCount, firstMovedId, firstMovedLink }: AuthorRenamePreview): string {
   if (movedBookCount === 0) return "No Book's folder or Format files move: no Book's first author changes.";
   const link = firstMovedLink === undefined ? "" : ` (${firstMovedLink})`;
   return `Calibre moves the folder and renames the Format files of ${bookCount(movedBookCount)}, whose first author changes; the first is Book ${firstMovedId}${link}.`;
 }
 
 /** What happens to the author's own sort and link (Manage authors), as the #360 recordings found it. */
-function ownSortLine({ change, authorRename, otherBookCount }: ItemChangePreview): string {
+function ownSortLine({ change, otherBookCount }: ItemChangePreview, { ownSort }: AuthorRenamePreview): string {
   const { item, newName } = change;
-  if (authorRename?.ownSort === "kept") {
+  if (ownSort === "kept") {
     return `The own sort and link of "${newName}" in Calibre (Manage authors) are kept.`;
   }
   // Calibre writes a split through set_field: the new author is made, and the old one stays as it was.
@@ -25,14 +25,17 @@ function ownSortLine({ change, authorRename, otherBookCount }: ItemChangePreview
 }
 
 /** The new author order of each Book that carried both names. */
-function reorderedLines({ change, authorRename }: ItemChangePreview, wrap: WrapMetadata): string[] {
-  if (authorRename === undefined || authorRename.reorderedCount === 0) return [];
-  const { reordered, reorderedCount: count } = authorRename;
+function reorderedLines(
+  { item, newName }: ItemChangePreview["change"],
+  { reordered, reorderedCount: count }: AuthorRenamePreview,
+  wrap: WrapMetadata,
+): string[] {
+  if (count === 0) return [];
   const unlisted = count - reordered.length;
   return [
-    `${bookCount(count)} ${count === 1 ? "carries" : "carry"} both names, so "${change.newName}" takes the place of "${change.item}" and the authors become:`,
+    `${bookCount(count)} ${count === 1 ? "carries" : "carry"} both names, so "${newName}" takes the place of "${item}" and the authors become:`,
     wrap(reordered.map(({ id, authors }) => `Book ${id}: ${authors.join(", ")}`).join("\n")),
-    ...(unlisted > 0 ? [`- and ${bookCount(unlisted)} more.`] : []),
+    ...(unlisted > 0 ? [`- and ${unlisted} more Book${unlisted === 1 ? "" : "s"}.`] : []),
   ];
 }
 
@@ -54,7 +57,7 @@ export function authorLines(preview: ItemChangePreview, wrap: WrapMetadata): str
     ...splitLines(preview),
     movedLine(authorRename),
     "Calibre computes author_sort again for each Book it changes, so a hand-set author_sort is lost.",
-    ownSortLine(preview),
-    ...reorderedLines(preview, wrap),
+    ownSortLine(preview, authorRename),
+    ...reorderedLines(preview.change, authorRename, wrap),
   ];
 }
