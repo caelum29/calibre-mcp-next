@@ -1,0 +1,23 @@
+src/adapters/content-server/items-command.ts
+  s_52011d0cec06de::t_1981c4c8a31505 1-2,6-7,9,11,14,19-23,25-26
+src/adapters/content-server/cdb-command.ts
+  s_52011d0cec06de::t_1981c4c8a31505 6-7,16,19-22,24-25,29-61
+src/adapters/content-server/content-server.ts
+  s_52011d0cec06de::t_1981c4c8a31505 11,188
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa0b4096be3ca7be113093e780f8befc326f8d66",
+  "prompts": {},
+  "sessions": {
+    "s_52011d0cec06de": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8039d3ac-903e-4523-b3ae-cf9fc4779cdc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
