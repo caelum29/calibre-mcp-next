@@ -1,0 +1,27 @@
+docs/research/write-path.md
+  s_38c061ad45d625::t_6573def997427b 231-241,243
+docs/test-library.md
+  s_38c061ad45d625::t_49e06c079636d2 81-82
+test/fakes/write-recordings.test.ts
+  s_38c061ad45d625::t_49e06c079636d2 204-209
+  s_38c061ad45d625::t_6573def997427b 192-203,283-293
+  s_38c061ad45d625::t_296961285dfa53 294
+test/fakes/record-targets.ts
+  s_38c061ad45d625::t_6573def997427b 202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d36d9c7ac9f4a17fc5f61769b8e5d0c53542c542",
+  "prompts": {},
+  "sessions": {
+    "s_38c061ad45d625": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d8034ec-4bce-4827-a8ea-02b2ac5ba65e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
