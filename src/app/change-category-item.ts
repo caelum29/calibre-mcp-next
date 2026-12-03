@@ -2,12 +2,15 @@
 // calibre_rename_category_item and calibre_remove_category_item. A call without a Confirmation finds the
 // Books and makes the Preview; a call with an accepted one finds them again: the same Books get one
 // `items` write, other Books a new Preview. One read checks a lost answer (ADR-0027). Domain + ports only.
+import type { BookSnapshot } from "../domain/book/book.js";
+import { webUiLink } from "../domain/book/book-details.js";
 import { isTemplateSearch, isWholeExpression } from "../domain/book/search-expression.js";
 import { templateSearchRefused, type ContentServerError } from "../domain/content-server/content-server-error.js";
 import { carriersQuery, type CategoryField } from "../domain/library/category-item.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
+import { authorRenameOf } from "../domain/write/author-rename.js";
 import {
   canonicalItemChange,
   namesBuiltIn,
@@ -25,6 +28,7 @@ import {
   itemsCommandOf,
   LISTED_BOOKS,
   listedBook,
+  type AuthorRenamePreview,
   type CategoryItemNotFound,
   type ItemChange,
   type ItemChangeReport,
@@ -42,6 +46,7 @@ import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
+import { summariesInBatches } from "./summaries-in-batches.js";
 
 /** The ports changeCategoryItem reads, writes and signs through. */
 export interface ChangeCategoryItemPorts {
@@ -253,21 +258,52 @@ async function reportFound(
   { plan, call, changedSincePreview }: DigestedPlan & { changedSincePreview: boolean },
 ): Outcome<ContentServerError> {
   if (change.newName === change.item) return ok({ outcome: "nothing_to_change", change });
-  const first = await ports.server.bookSummaries(libraryId, bookIds.slice(0, LISTED_BOOKS));
-  if (!first.ok) return first;
+  const read = await carriersRead({ ports, libraryId }, change, bookIds);
+  if (!read.ok) return read;
+  const { first, authorRename } = read.value;
   const binding = { purpose: PURPOSES[plan.action], shape: "carriers", libraryId, call, bookIds } as const;
   const issued = issueBinding(ports.signer, binding, ports.clock.now());
   return ok({
     outcome: "preview",
     change,
     bookCount: bookIds.length,
-    books: first.value.map((book) => listedBook(ports.settings.serverUrl, libraryId, book)),
+    books: first.map((book) => listedBook(ports.settings.serverUrl, libraryId, book)),
     otherBookCount,
     ...(plan.query !== undefined && change.query === undefined && { ignoredQuery: plan.query }),
+    ...(authorRename && { authorRename }),
     changedSincePreview,
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
   });
+}
+
+/** The listed Books of a Preview, and for an author rename what it does to every Book it reaches. */
+interface CarriersRead {
+  first: BookSnapshot[];
+  authorRename?: AuthorRenamePreview;
+}
+
+/** The first Books to list; for an author, every Book's authors, read in batches: there is no cap (ADR-0037). */
+async function carriersRead(
+  { ports, libraryId }: Scope,
+  change: ItemChange,
+  bookIds: number[],
+): Promise<Result<CarriersRead, ContentServerError>> {
+  const { field, item, newName, mergesInto } = change;
+  const listed = bookIds.slice(0, LISTED_BOOKS);
+  if (field !== "authors" || newName === undefined) {
+    const first = await ports.server.bookSummaries(libraryId, listed);
+    return first.ok ? ok({ first: first.value }) : first;
+  }
+  const carriers = await summariesInBatches(ports.server, libraryId, bookIds);
+  if (!carriers.ok) return carriers;
+  // In Calibre's order, as the search found them: the first moved Book is the first one listed.
+  const byId = new Map(carriers.value.map((book) => [book.id, book]));
+  const ordered = bookIds.flatMap((id) => byId.get(id) ?? []);
+  const rename = authorRenameOf({ item, newName, mergesInto }, ordered);
+  const moved = rename.firstMovedId;
+  const link = moved === undefined ? {} : { firstMovedLink: webUiLink(ports.settings.serverUrl, libraryId, moved) };
+  return ok({ first: ordered.filter((book) => listed.includes(book.id)), authorRename: { ...rename, ...link } });
 }
 
 /** The accepted change: one `items` write, and when no answer came, one read of the item (ADR-0027). */

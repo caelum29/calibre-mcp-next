@@ -5,6 +5,7 @@ import type { BookVersion } from "../book/book.js";
 import { webUiLink } from "../book/book-details.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { CategoryField } from "../library/category-item.js";
+import type { AuthorRename } from "./author-rename.js";
 import type { BulkBook } from "./bulk-update-report.js";
 import type { CategoryItemChange, ItemChangePlan } from "./category-item-change.js";
 import { sameItemName } from "./field-values.js";
@@ -31,12 +32,19 @@ export interface ItemChangePreview {
   otherBookCount: number;
   /** The query a change of case ignores: Calibre keeps one item per name in any case. */
   ignoredQuery?: string;
+  /** What renaming an author does beyond a tag rename (#276); absent for any other Field. */
+  authorRename?: AuthorRenamePreview;
   /** A Confirmation came for another set of Books, so this is a new Preview. */
   changedSincePreview: boolean;
   /** The signed Confirmation token of this Preview. */
   confirmation: string;
   /** ISO time from which the Confirmation is refused. */
   expiresAt: string;
+}
+
+/** An author rename's effects, with the web UI link of the first Book that moves. */
+export interface AuthorRenamePreview extends AuthorRename {
+  firstMovedLink?: string;
 }
 
 /** A change Calibre applied. */

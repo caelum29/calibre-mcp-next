@@ -316,7 +316,7 @@ describe("calls the Category item tools refuse", () => {
     expect(result.text).toMatch(/^\[category_item_not_found\] .*2 Books.*query/);
   });
 
-  it.each(["authors", "rating", "#none"])("is invalid_input for %s, naming the supported Fields", async (field) => {
+  it.each(["rating", "#none"])("is invalid_input for %s, naming the supported Fields", async (field) => {
     const { call } = await connect(smallLibrary());
     const result = await call(REMOVE, { field, item: "x" });
     expect(result.text).toMatch(/^\[invalid_input\] /);

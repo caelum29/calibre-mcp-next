@@ -7,6 +7,7 @@ import type { NonceSource } from "../../app/ports/runtime.js";
 import { describeSharedError } from "../../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { Result } from "../../domain/kernel/result.js";
+import type { AuthorRename } from "../../domain/write/author-rename.js";
 import type { ItemAction } from "../../domain/write/category-item-change.js";
 import type { ItemChangePreview, ItemChangeReport } from "../../domain/write/category-item-report.js";
 import {
@@ -30,7 +31,7 @@ export const itemParams = {
   field: z
     .string()
     .describe(
-      "Calibre's lookup name of the field: tags, series, publisher, or a text or series custom column such as #genre.",
+      "Calibre's lookup name of the field: tags, series, publisher, authors (rename only), or a text or series custom column such as #genre.",
     ),
   item: z.string().describe("The item's current name, in any case (Science fiction)."),
   query: z
@@ -84,8 +85,23 @@ const actionWire = (
   fields: { newName?: string | undefined; mergesInto?: number | undefined; bookIds?: number[] },
 ): JsonObject =>
   action === "rename"
-    ? { new_name: fields.newName ?? "", merges_into_book_count: fields.mergesInto ?? null }
+    ? { new_name: fields.newName ?? "", merges_into_book_count: fields.mergesInto ?? null, author_rename: null }
     : { book_ids: fields.bookIds ?? [] };
+
+/** What an author rename does beyond a tag rename (#276), under its wire names; null for any other Field. */
+const authorWire = (rename: AuthorRename | undefined, wrap: WrapBookText): JsonObject | null =>
+  rename === undefined
+    ? null
+    : {
+        moved_book_count: rename.movedBookCount,
+        first_moved_book_id: rename.firstMovedId ?? null,
+        own_sort: rename.ownSort,
+        reordered_books: rename.reordered.map(({ id, authors }) => ({
+          book_id: id,
+          authors: wrap(authors.join(", ")),
+        })),
+        reordered_book_count: rename.reorderedCount,
+      };
 
 /** The report under its wire names. */
 function wireOf(report: ItemChangeReport, wrap: WrapBookText): JsonObject {
@@ -107,7 +123,12 @@ function wireOf(report: ItemChangeReport, wrap: WrapBookText): JsonObject {
     case "nothing_to_change":
       return { ...base, ...actionWire(action, report.change) };
     case "preview":
-      return { ...base, ...actionWire(action, report.change), ...previewWire(report, wrap) };
+      return {
+        ...base,
+        ...actionWire(action, report.change),
+        ...previewWire(report, wrap),
+        ...(action === "rename" && { author_rename: authorWire(report.authorRename, wrap) }),
+      };
     case "applied":
       return {
         ...base,

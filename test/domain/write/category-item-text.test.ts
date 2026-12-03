@@ -176,9 +176,9 @@ describe("the failures", () => {
     );
   });
 
-  it("names the other way for an author, and no such way for another Field", () => {
+  it("steers a remove of an author to the rename tool, and names the supported Fields for another Field", () => {
     expect(unsupported("authors")).toBe(
-      'The items of the field "authors" cannot be changed here. The Library\'s fields that can: tags, series. Change an author Book by Book with calibre_update_book.',
+      "Calibre cannot remove an author: rename it, or merge it into another, with calibre_rename_category_item.",
     );
     expect(unsupported("rating")).toMatch(/tags, series\.$/);
   });

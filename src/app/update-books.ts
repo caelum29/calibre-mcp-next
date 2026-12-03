@@ -60,6 +60,7 @@ import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
+import { summariesInBatches } from "./summaries-in-batches.js";
 
 /** The ports updateBooks reads, writes and signs through. */
 export interface UpdateBooksPorts {
@@ -322,22 +323,13 @@ async function searchAll(
   return ok({ total, ids });
 }
 
-/** Ids per Book summaries read: keeps each request's URL short. */
-const SUMMARY_BATCH = 100;
-
-/** The Books of `ids` that exist, in id order, read in batches. */
+/** The Books of `ids` that exist, in id order. */
 async function summariesOf(
   { ports, libraryId }: Scope,
   ids: readonly number[],
 ): Promise<Result<BookSnapshot[], ContentServerError>> {
-  const books: BookSnapshot[] = [];
-  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
-    // Sequential on purpose: one request at a time on the Content Server.
-    const batch = await ports.server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
-    if (!batch.ok) return batch;
-    books.push(...batch.value);
-  }
-  return ok(books.toSorted((a, b) => a.id - b.id));
+  const books = await summariesInBatches(ports.server, libraryId, ids);
+  return books.ok ? ok(books.value.toSorted((a, b) => a.id - b.id)) : books;
 }
 
 /**
