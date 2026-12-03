@@ -21,6 +21,7 @@ import type { NamedBook, UploadAnswer, UploadFile } from "../../src/domain/write
 import { aBook, aLibraryInfo } from "./builders.js";
 import { applyChanges, renameTagCases } from "./apply-changes.js";
 import { changeItem, itemSearch } from "./category-items.js";
+import { stampChanged, steppingNow } from "./last-modified.js";
 
 export interface FakeContentServerOptions {
   info?: Partial<LibraryInfo>;
@@ -147,6 +148,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   #nextItemCount: number | undefined;
   readonly #uploadMetadata: Map<string, UploadedMetadata>;
   readonly #writeAccess: WriteAccess;
+  readonly #now: () => number;
   /** The Library ID of every Write access probe, in order. */
   readonly writeAccessProbes: string[] = [];
 
@@ -163,6 +165,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
     this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
     this.#writeAccess = options.writeAccess ?? { access: "allowed" };
+    this.#now = options.now ?? steppingNow();
   }
 
   /** Make every call fail with this error until `recover()`. */
@@ -356,8 +359,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (this.#failure) return Promise.resolve(err(this.#failure));
     if (planned && !planned.afterApplying) return Promise.resolve(err(planned.error));
     const books = this.#books.get(libraryId);
-    const index = books?.findIndex((book) => book.id === bookId) ?? -1;
-    const book = books?.[index];
+    const book = books?.find(({ id }) => id === bookId);
     if (!this.#serves(libraryId) || !books || !book) return Promise.resolve(this.#notFound());
     const applied = applyChanges(book, changes);
     // Calibre answers 500 to a Field name it does not have: a KeyError inside set-fields.
@@ -366,8 +368,9 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
         err<ContentServerError>({ code: "write_unconfirmed", retryable: false, url: this.#url, status: 500 }),
       );
     }
-    books[index] = applied;
-    if ("tags" in changes) renameTagCases(books, applied);
+    const written = books.map((other) => (other === book ? applied : other));
+    if ("tags" in changes) renameTagCases(written, applied);
+    this.#store(libraryId, written);
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }
@@ -426,10 +429,15 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
       const reason = `No item named ${change.item} found in the field ${change.field}`;
       return Promise.resolve(err({ code: "server_error", retryable: false, url: this.#url, status: 200, reason }));
     }
-    this.#books.set(libraryId, applied.books);
+    this.#store(libraryId, applied.books);
     const count = this.#nextItemCount ?? applied.changed;
     this.#nextItemCount = undefined;
     return Promise.resolve(planned ? err(planned.error) : ok(count));
+  }
+
+  /** Store the Books a write left, each one it changed last modified now (#290). */
+  #store(libraryId: string, books: readonly Book[]): void {
+    this.#books.set(libraryId, stampChanged(this.#books.get(libraryId) ?? [], books, this.#now()));
   }
 
   /** The ids of every Book an expression finds: named in the options, all, or a Category item's. */
