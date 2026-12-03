@@ -17,6 +17,7 @@ import {
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
 import type { NoBookFound, Removal, RemovalBook, RemovalReport, RemovalUnconfirmed } from "../domain/write/removal.js";
+import { missingFrom } from "../domain/write/report-lines.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
@@ -151,12 +152,6 @@ const removalBook = (serverUrl: string, libraryId: string, book: BookVersion): R
   authors: book.authors,
   link: webUiLink(serverUrl, libraryId, book.id),
 });
-
-/** The ids no found Book has. */
-const missingFrom = (ids: readonly number[], found: readonly { id: number }[]): number[] => {
-  const seen = new Set(found.map((book) => book.id));
-  return ids.filter((id) => !seen.has(id));
-};
 
 /** removeBooks bound to its ports: what the tool injects (ADR-0021). */
 export type RemoveBooks = (request: RemoveBooksRequest) => Promise<Result<RemovalReport, RemoveBooksError>>;

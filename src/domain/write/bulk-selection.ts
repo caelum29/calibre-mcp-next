@@ -36,6 +36,7 @@ import {
 } from "./book-update.js";
 import type { FieldChanges } from "./field-values.js";
 import type { NoBookFound } from "./removal.js";
+import { missingFrom } from "./report-lines.js";
 import { changeTags, type TagChange } from "./tag-ops.js";
 import { differingSpellings, inLibrarySpelling } from "./library-spelling.js";
 
@@ -66,12 +67,6 @@ function confirmationOf(
   const shape = "ids" in plan ? "books" : "search";
   return issueBinding(signer, { purpose: "update_books", shape, libraryId, call, books: selected.books }, now);
 }
-
-/** The ids no found Book has. */
-export const missingFrom = (ids: readonly number[], found: readonly { id: number }[]): number[] => {
-  const seen = new Set(found.map((book) => book.id));
-  return ids.filter((id) => !seen.has(id));
-};
 
 /** One Book with what the change does to it: the tags it leaves, the other Fields that change, the write. */
 export interface PlannedBook {

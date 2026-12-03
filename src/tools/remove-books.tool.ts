@@ -10,6 +10,7 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Result } from "../domain/kernel/result.js";
+import { MAX_BOOK_IDS } from "../domain/write/bulk-update.js";
 import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
 import {
   describeNoBookFound,
@@ -30,12 +31,9 @@ import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
 
-/** A Preview a human reads in one go. */
-const MAX_BOOKS = 50;
-
 const removeBooksInput = z.object({
-  book_ids: jsonArray(CoercedInt(), { min: 1, max: MAX_BOOKS }).describe(
-    `The book_ids to remove, as calibre_find_books or calibre_get_book gives them, up to ${MAX_BOOKS} ([3, 4]).`,
+  book_ids: jsonArray(CoercedInt(), { min: 1, max: MAX_BOOK_IDS }).describe(
+    `The book_ids to remove, as calibre_find_books or calibre_get_book gives them, up to ${MAX_BOOK_IDS} ([3, 4]).`,
   ),
   library_id: z
     .string()
@@ -135,7 +133,7 @@ export class RemoveBooksTool {
     name: "calibre_remove_books",
     title: "Remove books from Calibre",
     description:
-      `Remove books from my Calibre library, up to ${MAX_BOOKS} per call. They go to Calibre's trash, where the user ` +
+      `Remove books from my Calibre library, up to ${MAX_BOOK_IDS} per call. They go to Calibre's trash, where the user ` +
       "can restore them. Use it when the user asks to delete or remove Books. Nothing is removed without the user's " +
       "yes: clients that can ask the user show them the list and remove on their answer; in other clients the first " +
       "call returns a Preview (each Book with its title, authors and a link to open it in Calibre) and a " +

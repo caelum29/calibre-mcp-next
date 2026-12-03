@@ -1,9 +1,7 @@
 // The text of a calibre_rename_category_item or calibre_remove_category_item result (#240): the in-band
 // Preview, the form the human answers, the applied change and each failure with its next call. Every
 // fact of structuredContent is in it too (ADR-0010); titles and authors are fenced. Pure.
-import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
-import type { BulkBook } from "./bulk-update-report.js";
 import type { ItemAction, ItemChangeInvalid } from "./category-item-change.js";
 import {
   changesCase,
@@ -16,7 +14,7 @@ import {
   type ItemNothingToChange,
 } from "./category-item-report.js";
 import type { RefusedCall } from "./confirmation-text.js";
-import type { WrapMetadata } from "./removal.js";
+import { bookCount, fencedNames, idList, named, type WrapMetadata } from "./report-lines.js";
 
 /** How a refused Confirmation names the call, per action. */
 export const ITEM_CALLS: Record<ItemAction, RefusedCall> = {
@@ -38,8 +36,6 @@ const PARAMETERS: Record<ItemAction, string> = {
   rename: "field, item, new_name and query",
   remove: "field, item and query",
 };
-
-const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
 
 const itemOf = ({ field, item }: Pick<ItemChange, "field" | "item">): string => `the ${field} item "${item}"`;
 
@@ -83,9 +79,6 @@ function effectLines(preview: ItemChangePreview): string[] {
   return ["Other Books carry the item now than in the last Preview, so nothing was written yet.", ...lines];
 }
 
-const named = ({ id, title, authors }: BulkBook): string =>
-  `Book ${id}: ${title}${authors.length > 0 ? `, by ${authors.join(", ")}` : ""}`;
-
 function unlistedLine(preview: ItemChangePreview): string[] {
   const unlisted = preview.bookCount - preview.books.length;
   return unlisted > 0 ? [`- and ${unlisted} more Book${unlisted === 1 ? "" : "s"}.`] : [];
@@ -99,8 +92,7 @@ export function formatItemPreview(preview: ItemChangePreview, wrap: WrapMetadata
     ...effectLines(preview),
     ...preview.books.map((book) => `- Book ${book.id}: ${book.link}`),
     ...unlistedLine(preview),
-    `${UNTRUSTED_FENCE_LEGEND} Titles and authors as Calibre stores them:`,
-    wrap(preview.books.map(named).join("\n")),
+    ...fencedNames(preview.books, wrap),
     `Show this to the user. Only after the user says yes, call ${ITEM_CALLS[change.action].tool} again with the same ${PARAMETERS[change.action]} and confirmation "${preview.confirmation}". It expires at ${preview.expiresAt}; if other Books carry the item by then, nothing is written and you get a new Preview.`,
   ].join("\n");
 }
@@ -127,7 +119,7 @@ export function formatItemApplied(applied: ItemChangeApplied): string {
   }
   if (change.action === "remove") {
     lines.push(
-      `Books that lost it: ${bookIds.join(", ")}. To give it back, set it on these book_ids with calibre_update_books.`,
+      `Books that lost it: ${idList(bookIds)}. To give it back, set it on these book_ids with calibre_update_books.`,
     );
   }
   // The window between the search and the write is accepted (ADR-0037), so it is said, not refused.

@@ -1,9 +1,9 @@
 // Removing Books (calibre_remove_books, #34): the Preview a first call shows, the report of a
 // removal the human confirmed or declined, the failures only a removal has, and their text. Calibre
 // moves removed Books to its trash, so every text says where they went. Pure.
-import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { RefusedCall } from "./confirmation-text.js";
+import { bookCount, fencedNames, idList, named, notFoundLine, type WrapMetadata } from "./report-lines.js";
 
 /** One Book of a Preview or a removal, with its page in Calibre's web UI for the human to check. */
 export interface RemovalBook {
@@ -65,28 +65,9 @@ export type RemovalUnconfirmed = Extract<ContentServerError, { code: "write_unco
   remaining: number[];
 };
 
-/** Puts Calibre metadata (titles, authors) inside the result's Untrusted fence (#117). */
-export type WrapMetadata = (text: string) => string;
-
-const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
-
-const idList = (ids: readonly number[]): string => ids.join(", ");
-
-/** One Book's title and authors, as the human and the fence show them. */
-const named = (book: RemovalBook): string =>
-  `Book ${book.id}: ${book.title}${book.authors.length > 0 ? `, by ${book.authors.join(", ")}` : ""}`;
-
 /** The id and web UI link of each Book, then their titles and authors inside the fence. */
 function bookLines(list: readonly RemovalBook[], wrap: WrapMetadata): string[] {
-  return [
-    ...list.map((book) => `- Book ${book.id}: ${book.link}`),
-    `${UNTRUSTED_FENCE_LEGEND} Titles and authors as Calibre stores them:`,
-    wrap(list.map(named).join("\n")),
-  ];
-}
-
-function notFoundLine(libraryId: string, notFound: readonly number[]): string[] {
-  return notFound.length > 0 ? [`Not found in Library ${libraryId}, so left out: ${idList(notFound)}.`] : [];
+  return [...list.map((book) => `- Book ${book.id}: ${book.link}`), ...fencedNames(list, wrap)];
 }
 
 /** The in-band Preview: what would go to the trash, and how to apply it once the user says yes. */
