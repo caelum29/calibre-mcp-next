@@ -35,6 +35,7 @@
     "isbn:eval": "tsx --env-file-if-exists=.env scripts/isbn-eval.mts",
     "tool:eval": "tsx scripts/tool-eval.mts",
     "worktree:setup": "node scripts/worktree-setup.mjs",
+    "worktree:clean": "node scripts/worktree-clean.mjs",
     "test": "node scripts/test.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
