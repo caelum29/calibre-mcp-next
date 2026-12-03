@@ -1,12 +1,23 @@
 // How FakeContentServer stores a set-fields write on its in-memory Book: each named Field replaced
-// whole, as Calibre's set-fields does (#31 live probe), and a date-only pubdate kept as UTC midnight.
+// whole, as Calibre's set-fields does (#31 live probe), a date-only pubdate kept as UTC midnight,
+// and a languages entry that is no ISO 639-3 code dropped (#290 recording).
 import type { Book } from "../../src/domain/book/book.js";
 import type { ChangeValue, FieldChanges } from "../../src/domain/write/field-values.js";
+import { languageCode } from "../../src/domain/write/language-codes.js";
 
 const text = (value: ChangeValue): string | undefined =>
   typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
 
 const strings = (value: ChangeValue): string[] => (Array.isArray(value) ? [...value] : []);
+
+/**
+ * Whether Calibre stores a languages entry as it is (#290 recording). It drops a placeholder or a 639-2/B code
+ * silently; a name or a 639-1 code, which Calibre would map, is dropped too, as the domain sends neither.
+ */
+function isStoredLanguage(entry: string): boolean {
+  const code = languageCode(entry);
+  return code.ok && code.value === entry;
+}
 
 const number = (value: ChangeValue): number => (typeof value === "number" ? value : Number(value));
 
@@ -25,8 +36,10 @@ function setBuiltIn(book: Book, field: string, value: ChangeValue): boolean {
       return true;
     case "authors":
     case "tags":
-    case "languages":
       book[field] = strings(value);
+      return true;
+    case "languages":
+      book.languages = strings(value).filter((entry) => isStoredLanguage(entry));
       return true;
     case "identifiers":
       book.identifiers = identifiers(value);

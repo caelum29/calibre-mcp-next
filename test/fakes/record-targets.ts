@@ -201,7 +201,8 @@ export const STORAGE_RULE_TARGETS: readonly WriteTarget[] = [
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
  * local-write server sees one story: a tag set on Book 3, the probe EPUB added as Book 16 and again
  * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
- * existed, and a change of case on Book 10 read back on Book 5 (#245).
+ * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
+ * Calibre stores of a respelled series and of a mixed languages value (#290).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: PROBE_TAG_BODY } },
