@@ -1,0 +1,20 @@
+src/domain/write/author-rename.ts
+  s_414ec78229e9b2::t_1972879cea3abc 4-5,40,42-43,45-49,52-55,57-59,63-71
+  s_414ec78229e9b2::t_a889ef88f2d327 60-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8582f2c7eebb00ec5d2c79839c9ba9a6b45bec9a",
+  "prompts": {},
+  "sessions": {
+    "s_414ec78229e9b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4842fd6b-e405-4f31-b866-c122437bbb2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
