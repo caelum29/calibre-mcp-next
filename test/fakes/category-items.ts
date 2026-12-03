@@ -101,6 +101,12 @@ export function changeItem(
   };
 }
 
+/** Whether `names` has `item` at most once and in this very spelling, so a rename to itself changes nothing. */
+function holdsAsSpelled(names: readonly string[], item: string): boolean {
+  const held = names.filter((name) => sameItemName(name, item));
+  return held.length === 0 || (held.length === 1 && held[0] === item);
+}
+
 /**
  * The Books after set-fields stored `written`: each item it names in one of `fields` is respelled on every
  * Book that carries it in another case, as a rename to its own name does (#245 and #290 recordings).
@@ -110,8 +116,7 @@ export function respellItems(books: readonly Book[], written: Book, fields: read
   const items = named.flatMap((field) => namesOf(written, field).map((item) => ({ field, item })));
   return items.reduce<readonly Book[]>((all, { field, item }) => {
     // most writes respell nothing, and looking for carriers is the costly part on a large Library (#363)
-    const otherCase = (name: string): boolean => name !== item && sameItemName(name, item);
-    if (!all.some((book) => namesOf(book, field).some(otherCase))) return all;
+    if (all.every((book) => holdsAsSpelled(namesOf(book, field), item))) return all;
     // a rename to its own name finds every carrier in any case and leaves the new spelling on each
     return changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all;
   }, books);
