@@ -1,6 +1,8 @@
 // What renaming an author with Calibre's `items` does beyond a tag rename (#276, docs/research/
 // write-path.md §7): a Book's folder and Format files move when its first author changes, a merge on a
 // Book that carries both names reorders its authors, and the author's own sort is computed or kept. Pure.
+import { LISTED_BOOKS } from "./category-item-report.js";
+import { sameItemName } from "./field-values.js";
 
 /** A Book that carries the author, as the Book summaries give it. */
 export interface AuthorCarrier {
@@ -35,15 +37,36 @@ export interface AuthorRenameChange {
   mergesInto?: number | undefined;
 }
 
-/** A Book's authors after the rename. */
+/** A Book's authors after the rename: the new name takes the old one's place, and its own place is dropped. */
 export function authorsAfter(
-  _authors: readonly string[],
-  _change: Pick<AuthorRenameChange, "item" | "newName">,
+  authors: readonly string[],
+  { item, newName }: Pick<AuthorRenameChange, "item" | "newName">,
 ): string[] {
-  throw new Error("not implemented");
+  // ManyToManyTable.rename_item: [Abelson, Sussman G., Sussman J.] with Sussman J. into Abelson is [Sussman G., Abelson].
+  return authors.flatMap((name) => {
+    if (sameItemName(name, item)) return [newName];
+    return sameItemName(name, newName) ? [] : [name];
+  });
 }
 
+/** Whether a Book carries the merge target beside the author: its author order changes. */
+const carriesBoth = ({ authors }: AuthorCarrier, { item, newName }: AuthorRenameChange): boolean =>
+  !sameItemName(item, newName) && authors.some((name) => sameItemName(name, newName));
+
 /** The author-only effects of `change` on the Books that carry the author, in Calibre's order. */
-export function authorRenameOf(_change: AuthorRenameChange, _carriers: readonly AuthorCarrier[]): AuthorRename {
-  throw new Error("not implemented");
+export function authorRenameOf(change: AuthorRenameChange, carriers: readonly AuthorCarrier[]): AuthorRename {
+  // A Book's folder is named after its first author, so only a new first author moves it.
+  const moved = carriers.filter(({ authors }) => authorsAfter(authors, change)[0] !== authors[0]);
+  const reordered = carriers.flatMap((book) =>
+    carriesBoth(book, change) ? [{ id: book.id, authors: authorsAfter(book.authors, change) }] : [],
+  );
+  const [first] = moved;
+  return {
+    movedBookCount: moved.length,
+    ...(first && { firstMovedId: first.id }),
+    // A merge keeps the target's sort and link; a new name, or a new case, gets the sort Calibre computes.
+    ownSort: change.mergesInto === undefined ? "computed" : "kept",
+    reordered: reordered.slice(0, LISTED_BOOKS),
+    reorderedCount: reordered.length,
+  };
 }
