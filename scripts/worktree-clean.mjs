@@ -81,7 +81,7 @@ function lockText(path) {
 }
 
 /** What is in the worktree's folder: uncommitted files and live sessions, or why that cannot be read. */
-function contents(path) {
+function inspect(path) {
   try {
     // a user's status.showUntrackedFiles=no must not hide files that the removal would delete
     const dirty = git(path, ["status", "--porcelain", "--untracked-files=normal"]) !== "";
@@ -105,7 +105,7 @@ function judged(main) {
     const onMain = runGit(main, ["merge-base", "--is-ancestor", worktree.head, "origin/main"]).ok;
     const copy = {
       ...worktree,
-      ...contents(worktree.path),
+      ...inspect(worktree.path),
       current: worktree.path === here,
       onMain,
       ...(onMain ? { mergedPr: undefined } : mergedPr(main, worktree.head)),
@@ -161,8 +161,9 @@ function removeAll(main, copies) {
     print(ok ? `removed: ${name}` : `not removed: ${name}: ${reason}`);
     return !ok;
   });
-  git(main, ["worktree", "prune"]);
-  return refused.length === 0 ? 0 : 1;
+  const pruned = runGit(main, ["worktree", "prune"]);
+  if (!pruned.ok) print(`git worktree prune failed: ${pruned.reason}`);
+  return refused.length === 0 && pruned.ok ? 0 : 1;
 }
 
 function dryRunFlag(argv) {
@@ -173,7 +174,7 @@ function dryRunFlag(argv) {
   }
 }
 
-async function main(argv) {
+async function run(argv) {
   const dryRun = dryRunFlag(argv);
   const root = mainCheckout();
   const fetched = runGit(root, ["fetch", "--quiet", "origin", "main"]);
@@ -188,7 +189,9 @@ async function main(argv) {
     return 0;
   }
   if (!process.stdin.isTTY) {
-    print("stdin is not a terminal, so this was a dry run: nothing removed. Artem removes worktrees in a terminal.");
+    print(
+      "stdin is not a terminal, so this was a dry run: nothing removed. Run it in your own terminal to remove them.",
+    );
     return 0;
   }
   if (removable.length === 0) {
@@ -204,7 +207,7 @@ async function main(argv) {
 }
 
 try {
-  process.exitCode = await main(process.argv.slice(2));
+  process.exitCode = await run(process.argv.slice(2));
 } catch (error) {
   if (!(error instanceof UsageError)) throw error;
   process.stderr.write(`${error.message}\n`);
