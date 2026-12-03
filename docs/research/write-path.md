@@ -261,3 +261,9 @@ Format files before → after, and the author's own sort on the hand-set copy:
   into `Jane Austen`). Neither is recorded.
 - **`&` in the new name splits it** (not recorded): `John Jay` → `John Jay & Someone` gives Book 4
   `[Alexander Hamilton, John Jay, James Madison, Someone]`, the new author last.
+- **A Book open in the Calibre viewer does not stop the rename** (macOS, not recorded; Book 8 on a
+  disposable copy, `Jane Austen` → `J. Austen`, opened with `ebook-viewer <path>`): `items` answered
+  `[true, 1]` and the folder moved. The viewer process held no file of the Library open and kept running.
+  A highlight made in the open window 43 s after the rename was saved to the Library, on Book 8. Opening
+  the old path again fails with `Book does not exist: Cannot open … as it no longer exists`. Turning pages
+  after the move was not reported. A Book opened from the Calibre GUI was not tried.
