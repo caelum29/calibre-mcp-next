@@ -80,15 +80,16 @@ interface RunRules {
   labeled: boolean;
 }
 
-/** Every sequence of whole adjacent digit groups of the run at `start`, in order of appearance. */
-function groupSequences(run: string, start: number): Found[] {
+/** Every sequence of whole adjacent digit groups of the run at `start` with that many digits. */
+function groupSequences(run: string, start: number, digits: number): Found[] {
   const groups = [...run.matchAll(DIGIT_GROUP)];
-  return groups.flatMap((first, i) =>
-    groups.slice(i).map((last) => {
-      const end = last.index + last[0].length;
-      return { isbn: normalizeIsbn(run.slice(first.index, end)), start: start + first.index, end: start + end };
-    }),
-  );
+  return groups.flatMap((first, i) => {
+    let count = 0;
+    const last = groups.slice(i).find((g) => (count += g[0].length) >= digits);
+    if (last === undefined || count !== digits) return [];
+    const end = last.index + last[0].length;
+    return [{ isbn: normalizeIsbn(run.slice(first.index, end)), start: start + first.index, end: start + end }];
+  });
 }
 
 /**
@@ -101,12 +102,11 @@ function groupSequences(run: string, start: number): Found[] {
 function cutRun(text: string, start: number, { prefixes, labeled }: RunRules): Found[] {
   WHOLE_RUN.lastIndex = start;
   const run = WHOLE_RUN.exec(text)?.[0] ?? "";
-  const sequences = groupSequences(run, start).filter((s) => plausibleIsbn(s.isbn, prefixes, labeled));
   const found: Found[] = [];
-  for (const length of labeled && normalizeIsbn(run).length !== 13 ? [13, 10] : [13]) {
-    for (const s of sequences) {
+  for (const digits of labeled && normalizeIsbn(run).length !== 13 ? [13, 10] : [13]) {
+    for (const s of groupSequences(run, start, digits)) {
       const free = found.every((f) => s.end <= f.start || s.start >= f.end);
-      if (free && s.isbn.length === length) found.push(s);
+      if (free && plausibleIsbn(s.isbn, prefixes, labeled)) found.push(s);
     }
   }
   return found;
@@ -145,15 +145,20 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
       ];
   const matches: (Found & { labeled: boolean })[] = [];
   for (const [re, labeled] of sources) {
-    for (const m of text.matchAll(re)) {
+    re.lastIndex = 0;
+    for (let m = re.exec(text); m !== null; m = re.exec(text)) {
       const digits = m[1] ?? "";
       const norm = normalizeIsbn(digits);
       // Measure from the ISBN digits themselves, so a "ISBN:" label sits inside the lookbehind.
       const start = m.index + m[0].lastIndexOf(digits);
       if (plausibleIsbn(norm, prefixes, labeled)) {
         matches.push({ isbn: norm, labeled, start, end: start + digits.length });
-      } else {
-        matches.push(...cutRun(text, start, { prefixes, labeled }).map((f) => ({ ...f, labeled })));
+        continue;
+      }
+      for (const f of cutRun(text, start, { prefixes, labeled })) {
+        matches.push({ ...f, labeled });
+        // A cut ISBN may end after the match: scan on behind it, or its tail reads as an ISBN-10.
+        re.lastIndex = Math.max(re.lastIndex, f.end);
       }
     }
   }
