@@ -21,13 +21,15 @@ const TEE = new RegExp(String.raw`${COMMAND_START}tee(?=[^\S\n])`, "g");
 const COPY = new RegExp(String.raw`${COMMAND_START}(?:cp|(?:git\s+)?mv)(?=[^\S\n])`, "g");
 // `cat … <<'X' …` up to its closing line; a quoted X expands nothing. The rest of the line must be one `> FILE`
 const QUOTED_HEREDOC = /cat([^\n<]*)<<[ \t]*(['"])(\w+)\2([^\n]*)\n([\s\S]*?)\n\3(?=\n|$)/g;
-// the write runs for certain only when it starts its own line or follows `;`, outside a comment, block or parentheses
+// the write runs for certain only when it starts its own line or follows `;`, outside a comment, block or
+// parentheses; after another heredoc on its line its text starts later than the line below
 const OWN_COMMAND = /(?:^|[;\n])\s*$/;
-const CONTINUED_OR_COMMENT = /[&|\\]\s*$|#[^\n]*$/;
+const NOT_ALONE = /[&|\\]\s*$|(?:#|<<)[^\n]*$/;
 const CLOSED_SUBSTITUTION = /\$\([^()]*\)/g;
 const BLOCK = new RegExp(String.raw`\(|${COMMAND_START}(?:\{|(?:if|for|while|until|case|select|function)\b)`);
 // what may run between the heredoc and gh, so that nothing edits the file unseen: git commands
 const GIT_OR_NOTHING = /^\s*(?:git\s.*)?$/;
+const SUBSTITUTION = /\$\(|[<>]\(|`/;
 const NO_VARIABLES = () => undefined;
 
 /** The first `gh pr create` or `gh pr edit` in `command`, cut at its end, with what runs before it. */
@@ -98,19 +100,20 @@ function countWrites(path, { before, cwd, lookup }) {
 /** Whether the command surely runs what follows `head`: no `&&`, `||`, pipe, comment, block or subshell decides it. */
 function surelyRuns(head) {
   const code = blankQuoted(head).replaceAll(CLOSED_SUBSTITUTION, "");
-  return OWN_COMMAND.test(head) && !CONTINUED_OR_COMMENT.test(head) && !BLOCK.test(code);
+  return OWN_COMMAND.test(head) && !NOT_ALONE.test(head) && !BLOCK.test(code);
 }
 
 /** `text` without quotes and braces, so `"${F}"` and `$F` compare equal. */
 const bare = (text) => text.replaceAll(/["'{}]/g, "");
 
-/** Whether `between`, what runs from the heredoc to gh, may edit the file: a command other than git, or its name. */
+/** Whether `between`, what runs from the heredoc to gh, may edit the file: a command other than git, a substitution, or its name. */
 function mayEdit(between, names) {
   // `2>&1` is no separator
   const commands = blankQuoted(between)
     .replaceAll(/>&\d/g, "")
     .split(/[;&|\n]/);
   return (
+    SUBSTITUTION.test(between) ||
     !commands.every((command) => GIT_OR_NOTHING.test(command)) ||
     names.some((name) => bare(between).includes(bare(name)))
   );

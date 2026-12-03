@@ -36,10 +36,11 @@
   agent; a merge it checked and allows leaves the agent the line
   `guard-git: PR #N checked: review <sha>, <n> Deviations decided`), and run `pnpm check` when a session stops with uncommitted code
   changes.
-- **A PR body written in the gh command** passes guard-git only as `cat > <f> <<'EOF'` on a line of its
-  own (quoted delimiter, the one write to `<f>`, no `&&` or `if` before it), then only `git` commands
-  that do not name `<f>`, then `gh pr create --body-file <f>` on a line after `EOF`. Any other write
-  is refused unread (#346).
+- **A PR body written in the gh command** passes guard-git in one form (#346): `cat > <f> <<'EOF'` on a
+  line of its own, outside any block or parentheses, with a quoted delimiter, as the one write to `<f>`;
+  then at most `git` commands without `$(…)` that do not name `<f>`; then
+  `gh pr create --body-file <f>` on a line after `EOF`. For anything else write the file in a command
+  of its own.
 - **The `merge-ready` CI job** (`.github/workflows/merge-ready.yml`) runs the same check as guard-git's
   merge rule on every PR, drafts too, so a merge with the GitHub button or from a cloud thread is held.
   It runs `scripts/merge-ready.mjs` from the PR head and stays red until the body has its
