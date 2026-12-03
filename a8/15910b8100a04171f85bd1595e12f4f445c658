@@ -1,0 +1,36 @@
+test/fixtures/content-server/post-cdb-set-fields-5-test-library-886ff96e.json
+  s_39fc65af10cba1::t_edbb929fa33fdb 1-71
+test/fakes/record-targets.ts
+  s_39fc65af10cba1::t_dd9ff901bb3b27 118-123,155-156,180-199,208-209,244
+test/fixtures/content-server/ajax-books-test-library-ids-3-4-aa641759.json
+  s_39fc65af10cba1::t_edbb929fa33fdb 1-202
+test/fixtures/content-server/ajax-books-test-library-ids-4-12-13-14-15-ad0d9c58.json
+  s_39fc65af10cba1::t_edbb929fa33fdb 1-492
+test/fixtures/content-server/ajax-books-test-library-ids-3-44c08001.json
+  s_39fc65af10cba1::t_edbb929fa33fdb 1-105
+test/fixtures/content-server/post-cdb-set-fields-10-test-library-ccaeec29.json
+  s_39fc65af10cba1::t_edbb929fa33fdb 1-70
+test/fakes/fake-content-server.ts
+  s_39fc65af10cba1::t_f23c2f4e2e7bed 64-68
+test/contracts/content-server-writes.contract.ts
+  s_39fc65af10cba1::t_f23c2f4e2e7bed 13,131-140,208-231
+  s_39fc65af10cba1::t_0a4675847c4aff 232
+test/fakes/fake-content-server.test.ts
+  s_39fc65af10cba1::t_012f103aada8c6 2,273-340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a815910b8100a04171f85bd1595e12f4f445c658",
+  "prompts": {},
+  "sessions": {
+    "s_39fc65af10cba1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df8098d0-4f37-4af6-a95e-f8fe20d1f0e6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
