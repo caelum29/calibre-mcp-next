@@ -1,0 +1,21 @@
+test/hooks/pr-body-arg.test.ts
+  s_085ab7b137a78a::t_5f724c21281b9d 376
+docs/agents/environment.md
+  s_085ab7b137a78a::t_5f724c21281b9d 41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6331a0c1cb3f03abf11ac5f58d22a55782d45f60",
+  "prompts": {},
+  "sessions": {
+    "s_085ab7b137a78a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e3a3222-8ba7-46bd-882e-5ec287571b79",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
