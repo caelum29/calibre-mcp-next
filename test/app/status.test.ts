@@ -4,6 +4,7 @@ import type { Settings } from "../../src/app/ports/runtime.js";
 import { formatStatus } from "../../src/domain/diagnosis/status.js";
 import { aCalibreVersion, aLibrary, aLibraryInfo } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeConverterLookup } from "../fakes/fake-converter-lookup.js";
 import { FakeServerLog } from "../fakes/fake-server-log.js";
 import { fakeRuntime } from "../helpers.js";
 
@@ -30,7 +31,13 @@ describe("status use-case", () => {
       ftsLibraryIds: [main.id],
     });
     const report = await getStatus(
-      { server, settings: settings({ writeEnabled: true }), runtime: fakeRuntime, log: new FakeServerLog() },
+      {
+        server,
+        settings: settings({ writeEnabled: true }),
+        runtime: fakeRuntime,
+        log: new FakeServerLog(),
+        converters: new FakeConverterLookup(),
+      },
       { era: "modern", clientCapabilities: "unknown" },
     );
     expect(report).toMatchObject({
@@ -51,7 +58,13 @@ describe("status use-case", () => {
     const server = new FakeContentServer({ url: "http://localhost:8080" });
     server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
     const report = await getStatus(
-      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      {
+        server,
+        settings: settings(),
+        runtime: fakeRuntime,
+        log: new FakeServerLog(),
+        converters: new FakeConverterLookup(),
+      },
       { era: "legacy", clientCapabilities: "unknown" },
     );
     expect(report.contentServer).toMatchObject({ reachable: false, problem: { code: "unreachable", retryable: true } });
@@ -67,7 +80,13 @@ describe("status use-case", () => {
     const server = new FakeContentServer();
     server.failWith({ code: "login_required", retryable: false, url: "http://localhost:8080" });
     const report = await getStatus(
-      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      {
+        server,
+        settings: settings(),
+        runtime: fakeRuntime,
+        log: new FakeServerLog(),
+        converters: new FakeConverterLookup(),
+      },
       { era: "modern", clientCapabilities: "unknown" },
     );
     const text = formatStatus(report);
@@ -85,6 +104,7 @@ describe("status use-case", () => {
           settings: settings({ username: "reader", password: "hunter2" }),
           runtime: fakeRuntime,
           log: new FakeServerLog(),
+          converters: new FakeConverterLookup(),
         },
         { era: "modern", clientCapabilities: "unknown" },
       ),
@@ -104,7 +124,13 @@ describe("status use-case", () => {
     async (url, scheme, warns) => {
       const server = new FakeContentServer({ info: aLibraryInfo({ authScheme: scheme }) });
       const report = await getStatus(
-        { server, settings: settings({ serverUrl: url }), runtime: fakeRuntime, log: new FakeServerLog() },
+        {
+          server,
+          settings: settings({ serverUrl: url }),
+          runtime: fakeRuntime,
+          log: new FakeServerLog(),
+          converters: new FakeConverterLookup(),
+        },
         { era: "modern", clientCapabilities: "unknown" },
       );
       expect(report.warnings.length > 0).toBe(warns);
@@ -116,7 +142,13 @@ describe("status use-case", () => {
   it("warns that Calibre 9.2.0 runs template searches and names 9.2.1", async () => {
     const server = new FakeContentServer({ info: aLibraryInfo({ calibreVersion: aCalibreVersion("9.2.0") }) });
     const report = await getStatus(
-      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      {
+        server,
+        settings: settings(),
+        runtime: fakeRuntime,
+        log: new FakeServerLog(),
+        converters: new FakeConverterLookup(),
+      },
       { era: "modern", clientCapabilities: "unknown" },
     );
     expect(report.warnings).toEqual([expect.stringMatching(/9\.2\.0.*template.*9\.2\.1/i)]);
@@ -127,7 +159,13 @@ describe("status use-case", () => {
     async (calibreVersion) => {
       const server = new FakeContentServer({ info: aLibraryInfo({ calibreVersion }) });
       const report = await getStatus(
-        { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+        {
+          server,
+          settings: settings(),
+          runtime: fakeRuntime,
+          log: new FakeServerLog(),
+          converters: new FakeConverterLookup(),
+        },
         { era: "modern", clientCapabilities: "unknown" },
       );
       expect(report.warnings).toEqual([]);
@@ -138,7 +176,13 @@ describe("status use-case", () => {
     const server = new FakeContentServer({ info: { libraries: [main], defaultLibraryId: main.id } });
     server.failFtsWith({ code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 1 });
     const report = await getStatus(
-      { server, settings: settings(), runtime: fakeRuntime, log: new FakeServerLog() },
+      {
+        server,
+        settings: settings(),
+        runtime: fakeRuntime,
+        log: new FakeServerLog(),
+        converters: new FakeConverterLookup(),
+      },
       { era: "modern", clientCapabilities: "unknown" },
     );
     expect(report.libraries).toMatchObject([{ id: "Main_Books", fullTextSearch: "unknown" }]);
@@ -160,7 +204,7 @@ describe("status use-case, Server log", () => {
     log.contentServerRetry({ attempt: 1, retryable: true, path: "/ajax/library-info" });
     const server = new FakeContentServer({ info: { libraries: [main], defaultLibraryId: main.id } });
     const report = await getStatus(
-      { server, settings: settings(), runtime: fakeRuntime, log },
+      { server, settings: settings(), runtime: fakeRuntime, log, converters: new FakeConverterLookup() },
       { era: "modern", clientCapabilities: "unknown" },
     );
     expect(report.serverLog).toEqual({
@@ -185,7 +229,13 @@ describe("status use-case, Server log", () => {
 // #223: Write access, from a probe that changes nothing, beside the Write gate
 const statusOf = (server: FakeContentServer, writeEnabled: boolean) =>
   getStatus(
-    { server, settings: settings({ writeEnabled }), runtime: fakeRuntime, log: new FakeServerLog() },
+    {
+      server,
+      settings: settings({ writeEnabled }),
+      runtime: fakeRuntime,
+      log: new FakeServerLog(),
+      converters: new FakeConverterLookup(),
+    },
     { era: "modern", clientCapabilities: "unknown" },
   );
 

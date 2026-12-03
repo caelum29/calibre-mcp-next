@@ -5,6 +5,7 @@ import type { WriteAccess } from "../content-server/write-access.js";
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { AuthScheme } from "../library/library.js";
 import type { ConfirmationPath } from "./client-capabilities.js";
+import { renderConverters, type ConverterStatus } from "./converters.js";
 import type { ProtocolEra } from "./protocol-era.js";
 import type { RecentErrorGroup, ServerSnapshot } from "./recent-errors.js";
 
@@ -36,6 +37,8 @@ export type StatusReport = {
   clientCapabilities: string[] | "unknown";
   /** How a destructive write gets its Confirmation on this connection. */
   confirmationPath: ConfirmationPath;
+  /** The local converters this server runs, found or missing (#111). */
+  converters: ConverterStatus[];
   /** Things the user should fix, each a full sentence. */
   warnings: string[];
   /** This process as the Server log sees it: Recent errors, retries, log file, pid, uptime (ADR-0020). */
@@ -62,6 +65,7 @@ export function formatStatus(report: StatusReport): string {
   if (report.libraries !== "unknown") {
     lines.push(`Libraries (${report.libraries.length}):`, ...report.libraries.map(renderLibrary));
   }
+  lines.push(...renderConverters(report.converters));
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
   lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");

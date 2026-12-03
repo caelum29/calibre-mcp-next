@@ -16,10 +16,14 @@ import { createSystemClock } from "./adapters/runtime/system-clock.js";
 import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
-import { createLocalTextExtractor, findConverters } from "./adapters/converters/local-text-extractor.js";
+import {
+  createLocalTextExtractor,
+  findConverters,
+  type ConverterPaths,
+} from "./adapters/converters/local-text-extractor.js";
 import { createLocalMetadataReader } from "./adapters/converters/local-metadata-reader.js";
+import { createConverterLookup } from "./adapters/converters/converter-lookup.js";
 import { createLocalFiles } from "./adapters/local-files/local-files.js";
-import { findBinary } from "./adapters/converters/find-binary.js";
 import { processLog } from "./adapters/log/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/matching/snowball-stemmer.js";
@@ -32,7 +36,7 @@ import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
 import { CATEGORY_ITEMS } from "./app/ports/category-items.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
-import { METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
+import { CONVERTER_LOOKUP, METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
@@ -65,6 +69,9 @@ class ConverterShutdown implements BeforeApplicationShutdown {
 /** Both Content Server adapters over one transport; private to this module, not a port. */
 const CONTENT_SERVER_HTTP = Symbol("ContentServerHttp");
 
+/** Where the local converters are, looked up once per process (#111); private to this module, not a port. */
+const CONVERTER_PATHS = Symbol("ConverterPaths");
+
 /**
  * The write port and the ports only Write use-cases read (the add roots, a file's own metadata),
  * bound only with the Write gate on: with it off no write code is built (ADR-0019).
@@ -80,7 +87,8 @@ const writeProviders = (settings: Settings): Provider[] =>
         { provide: LOCAL_FILES, useFactory: () => createLocalFiles(settings.addRoots) },
         {
           provide: METADATA_READER,
-          useFactory: () => createLocalMetadataReader({ pdfinfo: findBinary(process.env, "pdfinfo") }),
+          useFactory: ({ pdfinfo }: ConverterPaths) => createLocalMetadataReader({ pdfinfo }),
+          inject: [CONVERTER_PATHS],
         },
       ]
     : [];
@@ -98,10 +106,13 @@ const coreProviders = (settings: Settings): Provider[] => [
   ConverterShutdown,
   {
     provide: TEXT_EXTRACTOR,
-    useFactory: ({ signal }: ConverterShutdown) =>
-      createLocalTextExtractor({ converters: findConverters(process.env), signal }),
-    inject: [ConverterShutdown],
+    useFactory: (converters: ConverterPaths, { signal }: ConverterShutdown) =>
+      createLocalTextExtractor({ converters, signal }),
+    inject: [CONVERTER_PATHS, ConverterShutdown],
   },
+  // calibre_status names the very paths the extractor and the Outline source reader run (ADR-0004, #111).
+  { provide: CONVERTER_PATHS, useFactory: () => findConverters(process.env) },
+  { provide: CONVERTER_LOOKUP, useFactory: createConverterLookup, inject: [CONVERTER_PATHS] },
   // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
   provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
     server: CONTENT_SERVER,
@@ -137,9 +148,9 @@ const coreProviders = (settings: Settings): Provider[] => [
   // pdftohtml ships with poppler, beside pdftotext
   {
     provide: OUTLINE_SOURCE_READER,
-    useFactory: ({ signal }: ConverterShutdown) =>
-      createLocalOutlineSourceReader({ pdftohtml: findBinary(process.env, "pdftohtml"), signal }),
-    inject: [ConverterShutdown],
+    useFactory: ({ pdftohtml }: ConverterPaths, { signal }: ConverterShutdown) =>
+      createLocalOutlineSourceReader({ pdftohtml, signal }),
+    inject: [CONVERTER_PATHS, ConverterShutdown],
   },
   ...writeProviders(settings),
 ];
@@ -173,6 +184,7 @@ export class CalibreCoreModule {
         CATEGORY_ITEMS,
         REGEX_SCANNER,
         TEXT_EXTRACTOR,
+        CONVERTER_LOOKUP,
         ...(settings.writeEnabled ? WRITE_TOKENS : []),
       ],
     };

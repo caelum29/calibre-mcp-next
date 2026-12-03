@@ -3,6 +3,7 @@
 import type { ConverterLabel } from "../../domain/book-text/converter-label.js";
 import type { PageBound } from "../../domain/book-text/page-bound.js";
 import type { ConversionAborted, ExtractionError } from "../../domain/book-text/extraction-error.js";
+import type { ConverterStatus } from "../../domain/diagnosis/converters.js";
 import type { EmbeddedMetadata } from "../../domain/book/file-probe.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { OutlineSources } from "../../domain/outline/outline-sources.js";
@@ -56,6 +57,18 @@ export interface OutlineSourceReader {
 
 /** DI token for {@link OutlineSourceReader}. */
 export const OUTLINE_SOURCE_READER = Symbol("OutlineSourceReader");
+
+/**
+ * Where the local converters are (#111): the same lookup the {@link TextExtractor} and the
+ * {@link OutlineSourceReader} run on, so the status and the extraction never disagree.
+ */
+export interface ConverterLookup {
+  /** One entry per converter, found or missing; starts no process. */
+  converters(): ConverterStatus[];
+}
+
+/** DI token for {@link ConverterLookup}. */
+export const CONVERTER_LOOKUP = Symbol("ConverterLookup");
 
 /**
  * Reads the title and authors a file carries itself (a PDF's document info, an EPUB's OPF), before

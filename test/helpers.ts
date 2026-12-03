@@ -12,6 +12,7 @@ import {
   type ContentServer,
   type ContentServerWrites,
 } from "../src/app/ports/content-server.js";
+import { CONVERTER_LOOKUP } from "../src/app/ports/converters.js";
 import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
 import {
   BOOK_VIEWER,
@@ -25,6 +26,7 @@ import {
 import { MCP_EXTENSIONS } from "../src/tools/extensions/registry.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
 import { FakeBookViewer } from "./fakes/fake-book-viewer.js";
+import { FakeConverterLookup } from "./fakes/fake-converter-lookup.js";
 import { FakeSigner } from "./fakes/fake-signer.js";
 
 export const fakeRuntime: RuntimeInfo = {
@@ -131,7 +133,10 @@ export async function connectStdio(
     .useValue({ now: () => CLOCK_NOW })
     // Never the real launcher: it would open the Calibre viewer on the machine running the tests.
     .overrideProvider(BOOK_VIEWER)
-    .useValue(new FakeBookViewer());
+    .useValue(new FakeBookViewer())
+    // Never the real lookup: which converters are installed differs per machine.
+    .overrideProvider(CONVERTER_LOOKUP)
+    .useValue(new FakeConverterLookup());
   const withExtensions =
     ports.extensions === undefined ? defaults : defaults.overrideProvider(MCP_EXTENSIONS).useValue(ports.extensions);
   // After the defaults, so a test's own value wins: the read-only check swaps the write ports.

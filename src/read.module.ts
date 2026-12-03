@@ -10,6 +10,7 @@ import { createListLibraries, LIST_LIBRARIES } from "./app/list-libraries.js";
 import { createOpenInViewer, OPEN_IN_VIEWER } from "./app/open-in-viewer.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
+import { CONVERTER_LOOKUP } from "./app/ports/converters.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
@@ -33,6 +34,7 @@ import { toolProviders } from "./tools/pipeline/registry.js";
       settings: SETTINGS,
       runtime: RUNTIME_INFO,
       log: SERVER_LOG,
+      converters: CONVERTER_LOOKUP,
     }),
     provideOverPorts(LIST_LIBRARIES, createListLibraries, { server: CONTENT_SERVER }),
     provideOverPorts(FIND_BOOKS, createFindBooks, { server: CONTENT_SERVER, libraries: LIBRARY_RESOLVER }),

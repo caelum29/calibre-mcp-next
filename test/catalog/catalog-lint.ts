@@ -30,9 +30,9 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
       "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent, null when the Signer cannot sign (1550)",
   },
   calibre_status: {
-    max: 1700,
+    max: 1910,
     reason:
-      "1476 chars before #223 declared write_access ({access, reason}) in full, so a client that reads only the schema sees Write access's shape (1683); decided with Artem on 2026-12-01",
+      "1476 chars before #223 declared write_access ({access, reason}) in full, so a client that reads only the schema sees Write access's shape (1683; decided with Artem on 2026-12-01); #111 asks for converters in the schema too (1901)",
   },
   calibre_update_books: {
     max: 1550,
