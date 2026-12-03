@@ -1,0 +1,23 @@
+scripts/worktree-clean.mjs
+  s_0bee8c8bcc1e89::t_3280e26cf42e61 141,143,145
+  s_0bee8c8bcc1e89::t_7c63ab3170f351 144,146-154
+  s_0bee8c8bcc1e89::t_d9c0b0cd393bdc 1-140,142,155-212
+docs/agents/environment.md
+  s_0bee8c8bcc1e89::t_41d7c7a4ed1078 56-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03da0b98801d4f9004b5d76b3e4a5e915256212c",
+  "prompts": {},
+  "sessions": {
+    "s_0bee8c8bcc1e89": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e88ef692-1a9a-4763-afe4-0abaaa85926a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
