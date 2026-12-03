@@ -199,9 +199,9 @@ export const STORAGE_RULE_TARGETS: readonly WriteTarget[] = [
 
 /**
  * Calibre's `items` command on authors (#360, for #276), each change followed by the Books it did and
- * did not reach. They come after every other target, whose reads expect the Test library's own authors. The Test library needs no
- * change for them: the author_sort of Books 4 and 5 is not the one Calibre computes, so it stands for
- * a hand-set one.
+ * did not reach. They come after every other target, whose reads expect the Test library's own authors.
+ * The Test library needs no change for them: the author_sort of Books 4 and 5 is not the one Calibre
+ * computes, so it stands for a hand-set one.
  */
 export const AUTHOR_TARGETS: readonly WriteTarget[] = [
   // the first author of Book 5, under a new name: a simple rename

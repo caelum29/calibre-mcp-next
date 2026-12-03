@@ -280,15 +280,18 @@ describe("an author renamed with items", () => {
     expect((await booksRead(ids))[id]).toMatchObject({ authors, author_sort: sort });
   });
 
-  // the order before the merge, read after the rename on Book 4
-  it("merges Book 14 from Abelson, Sussman, Sussman", async () => {
+  // the read after Book 4's rename comes before the merge
+  it("reads Book 14 as Abelson, Sussman, Sussman before the merge", async () => {
     const before = ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"];
     expect((await booksRead("4,14"))["14"]).toMatchObject({ authors: before });
   });
 
   it("keeps last_modified of a Book a later rename did not reach", async () => {
     const [first, respelled, split] = await Promise.all(["5,8", "3,8,10", "3,7,10"].map(booksRead));
+    // a missing Book must fail here, not compare undefined with undefined
+    expect(first?.["8"]?.last_modified).toEqual(expect.any(String));
     expect(respelled?.["8"]?.last_modified).toBe(first?.["8"]?.last_modified);
+    expect(respelled?.["3"]?.last_modified).toEqual(expect.any(String));
     expect(split?.["3"]?.last_modified).toBe(respelled?.["3"]?.last_modified);
   });
 
