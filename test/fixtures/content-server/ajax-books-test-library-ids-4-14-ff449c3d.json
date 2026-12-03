@@ -1,0 +1,209 @@
+{
+  "target": "/ajax/books/test-library?ids=4,14",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "4811",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 03 Dec 2026 14:08:27 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "4": {
+      "authors": [
+        "Alexander Hamilton",
+        "John Jay",
+        "J. Madison"
+      ],
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": null,
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "user_categories": {},
+      "pubdate": "1998-06-30T21:00:00+00:00",
+      "author_sort_map": {
+        "Alexander Hamilton": "Hamilton, Alexander",
+        "John Jay": "Jay, John",
+        "J. Madison": "Madison, J."
+      },
+      "identifiers": {
+        "gutenberg": "1404"
+      },
+      "series": null,
+      "pages": 438,
+      "link_maps": {},
+      "languages": [
+        "eng"
+      ],
+      "cover": "/get/cover/4/test-library",
+      "title": "The Federalist Papers",
+      "series_index": null,
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "publisher": null,
+      "rating": 0,
+      "application_id": 4,
+      "tags": [
+        "politics",
+        "History",
+        "Nonfiction"
+      ],
+      "title_sort": "Federalist Papers, The",
+      "comments": "Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.",
+      "last_modified": "2026-12-03T14:08:27.063377+00:00",
+      "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
+      "thumbnail": "/get/thumb/4/test-library",
+      "author_sort": "Hamilton, Alexander & Jay, John & Madison, J.",
+      "format_metadata": {
+        "epub": {
+          "path": "/test-library/Alexander Hamilton/The Federalist Papers (4)/The Federalist Papers - Alexander Hamilton.epub",
+          "size": 521100,
+          "mtime": "2026-12-03T14:08:24.669867+00:00"
+        }
+      },
+      "formats": [
+        "epub"
+      ],
+      "main_format": {
+        "epub": "/get/epub/4/test-library"
+      },
+      "other_formats": {},
+      "category_urls": {
+        "authors": {
+          "Alexander Hamilton": "/ajax/books_in/617574686f7273/33/test-library",
+          "John Jay": "/ajax/books_in/617574686f7273/34/test-library",
+          "J. Madison": "/ajax/books_in/617574686f7273/35/test-library"
+        },
+        "series": {},
+        "languages": {},
+        "publisher": {},
+        "#shelf": {},
+        "tags": {
+          "politics": "/ajax/books_in/74616773/3331/test-library",
+          "History": "/ajax/books_in/74616773/3332/test-library",
+          "Nonfiction": "/ajax/books_in/74616773/3333/test-library"
+        }
+      }
+    },
+    "14": {
+      "authors": [
+        "Harold Abelson",
+        "Gerald Jay Sussman",
+        "Julie Sussman"
+      ],
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": null,
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "user_categories": {},
+      "pubdate": "1996-09-01T21:00:00+00:00",
+      "author_sort_map": {
+        "Harold Abelson": "Abelson, Harold",
+        "Gerald Jay Sussman": "Sussman, Gerald Jay",
+        "Julie Sussman": "Sussman, Julie"
+      },
+      "identifiers": {
+        "amazon": "0262510871",
+        "isbn": "9780262510875"
+      },
+      "series": null,
+      "pages": 883,
+      "link_maps": {},
+      "languages": [
+        "eng"
+      ],
+      "cover": "/get/cover/14/test-library",
+      "title": "Structure and Interpretation of Computer Programs - 2nd Edition",
+      "series_index": null,
+      "timestamp": "2026-11-26T08:19:49+00:00",
+      "publisher": "The MIT Press",
+      "rating": 0,
+      "application_id": 14,
+      "tags": [
+        "Computer science",
+        "Open licence"
+      ],
+      "title_sort": "Structure and Interpretation of Computer Programs - 2nd Edition",
+      "comments": "Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.",
+      "last_modified": "2026-12-03T14:08:27.013548+00:00",
+      "uuid": "cec7d7bc-e84d-4079-a469-e3fdc22819a9",
+      "thumbnail": "/get/thumb/14/test-library",
+      "author_sort": "Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie",
+      "format_metadata": {
+        "pdf": {
+          "path": "/test-library/Harold Abelson/Structure and Interpretation of Computer Programs - 2nd Edition (14)/Structure and Interpretation of Computer P - Harold Abelson.pdf",
+          "size": 9783715,
+          "mtime": "2026-12-03T14:08:24.685270+00:00"
+        }
+      },
+      "formats": [
+        "pdf"
+      ],
+      "main_format": {
+        "pdf": "/get/pdf/14/test-library"
+      },
+      "other_formats": {},
+      "category_urls": {
+        "authors": {
+          "Harold Abelson": "/ajax/books_in/617574686f7273/3135/test-library",
+          "Gerald Jay Sussman": "/ajax/books_in/617574686f7273/3136/test-library",
+          "Julie Sussman": "/ajax/books_in/617574686f7273/3137/test-library"
+        },
+        "series": {},
+        "languages": {},
+        "publisher": {
+          "The MIT Press": "/ajax/books_in/7075626c6973686572/34/test-library"
+        },
+        "#shelf": {},
+        "tags": {
+          "Computer science": "/ajax/books_in/74616773/3437/test-library",
+          "Open licence": "/ajax/books_in/74616773/3432/test-library"
+        }
+      }
+    }
+  }
+}
