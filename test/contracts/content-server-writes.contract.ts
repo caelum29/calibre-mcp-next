@@ -10,7 +10,9 @@ import type { Book } from "../../src/domain/book/book.js";
 import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { Result } from "../../src/domain/kernel/result.js";
-import { CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js";
+import { BOOK_IDS, CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js";
+import { CASE_ONLY_SERIES } from "../fakes/record-targets.js";
+import { MIXED_LANGUAGES } from "../fakes/record-targets.js";
 
 /** Calibre's reason in the 403 the read-only server sent (#31 recording). */
 export const REFUSAL_REASON = "Anonymous users are not allowed to make changes";
@@ -128,6 +130,16 @@ function itemsOf(book: Pick<Book, "tags" | "customFields">, field: string): stri
   return typeof value === "string" ? [value] : [];
 }
 
+/** When each of these Books was last modified, by id. */
+async function modifiedTimes(reads: WritesTarget["reads"], ids: number[]): Promise<Map<number, number>> {
+  const books = await reads.bookSummaries("test-library", ids);
+  return new Map((books.ok ? books.value : []).map((book) => [book.id, Date.parse(book.lastModified)]));
+}
+
+/** Per Book of `after`: 1 when its lastModified moved later than `before`, 0 when it is the same. */
+const moves = (before: Map<number, number>, after: Map<number, number>): [number, number][] =>
+  [...after].map(([id, time]) => [id, Math.sign(time - (before.get(id) ?? Number.NaN))]);
+
 export function describeContentServerWritesContract(name: string, makeTarget: () => Promise<WritesTarget>): void {
   describe(`ContentServerWrites contract: ${name}`, () => {
     it("sets a Field and answers with the Book's Fields as stored, the Field replaced whole", async () => {
@@ -193,6 +205,45 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
         ok: true,
         value: [{ id: 5, tags: ["Поэзия", "classic"] }],
       });
+    });
+
+    // #290 recordings. The replay server keeps no state, so the read after a write names other ids
+    // than the read before it, which is the Library as it was.
+    it("moves the lastModified of the Book set-fields changed, and of no other", async () => {
+      const { writes, reads } = await makeTarget();
+      const before = await modifiedTimes(reads, BOOK_IDS);
+      await writes.setFields("test-library", 3, { tags: ["probe"] });
+      expect(moves(before, await modifiedTimes(reads, [3, 4]))).toEqual([
+        [3, 1],
+        [4, 0],
+      ]);
+    });
+
+    it("moves the lastModified of every Book an item rename changed, and of no other", async () => {
+      const { writes, reads } = await makeTarget();
+      const before = await modifiedTimes(reads, BOOK_IDS);
+      await writes.changeCategoryItem("test-library", renameTag("Open license", "Open licence"));
+      expect(moves(before, await modifiedTimes(reads, [4, 12, 13, 14, 15]))).toEqual([
+        [4, 0],
+        [12, 1],
+        [13, 1],
+        [14, 1],
+        [15, 1],
+      ]);
+    });
+
+    it("respells a series on every Book when one Book's set-fields changes only its case", async () => {
+      const { writes, reads } = await makeTarget();
+      const before = await modifiedTimes(reads, BOOK_IDS);
+      await writes.setFields("test-library", 10, { series: CASE_ONLY_SERIES });
+      const read = await reads.bookSummaries("test-library", [3]);
+      expect(read).toMatchObject({ ok: true, value: [{ id: 3, series: { name: "sherlock holmes", index: 1 } }] });
+      expect(moves(before, await modifiedTimes(reads, [3]))).toEqual([[3, 1]]);
+    });
+
+    it("drops a 639-2/B code and a placeholder from a languages value, saying nothing", async () => {
+      const result = await (await makeTarget()).writes.setFields("test-library", 5, { languages: MIXED_LANGUAGES });
+      expect(result).toMatchObject({ ok: true, value: { languages: ["eng"] } });
     });
 
     // #240 recordings: each change of `items` on its own Books, then the Books it did and did not reach.

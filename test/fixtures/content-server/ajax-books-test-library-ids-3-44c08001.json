@@ -1,0 +1,105 @@
+{
+  "target": "/ajax/books/test-library?ids=3",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "2074",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 03 Dec 2026 10:00:10 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "3": {
+      "rating": 5,
+      "series_index": 1,
+      "application_id": 3,
+      "publisher": null,
+      "user_categories": {},
+      "author_sort_map": {
+        "Arthur Conan Doyle": "Doyle, Arthur Conan"
+      },
+      "identifiers": {
+        "gutenberg": "1661"
+      },
+      "author_sort": "Doyle, Arthur Conan",
+      "comments": "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
+      "link_maps": {},
+      "cover": "/get/cover/3/test-library",
+      "pages": 236,
+      "title": "The Adventures of Sherlock Holmes",
+      "pubdate": "1892-10-14T00:00:00+00:00",
+      "tags": [
+        "probe"
+      ],
+      "authors": [
+        "Arthur Conan Doyle"
+      ],
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "title_sort": "Adventures of Sherlock Holmes, The",
+      "thumbnail": "/get/thumb/3/test-library",
+      "series": "sherlock holmes",
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": "Crime shelf",
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "last_modified": "2026-12-03T10:00:10.733379+00:00",
+      "languages": [
+        "eng"
+      ],
+      "uuid": "7daa1264-a587-4de8-9f94-0939b63d9890",
+      "format_metadata": {
+        "epub": {
+          "path": "/test-library/Arthur Conan Doyle/The Adventures of Sherlock Holmes (3)/The Adventures of Sherlock Holmes - Arthur Conan Doyle.epub",
+          "size": 378479,
+          "mtime": "2026-12-03T10:00:07.816540+00:00"
+        }
+      },
+      "formats": [
+        "epub"
+      ],
+      "main_format": {
+        "epub": "/get/epub/3/test-library"
+      },
+      "other_formats": {},
+      "category_urls": {
+        "publisher": {},
+        "tags": {
+          "probe": "/ajax/books_in/74616773/3530/test-library"
+        },
+        "authors": {
+          "Arthur Conan Doyle": "/ajax/books_in/617574686f7273/32/test-library"
+        },
+        "series": {
+          "sherlock holmes": "/ajax/books_in/736572696573/31/test-library"
+        },
+        "#shelf": {
+          "Crime shelf": "/ajax/books_in/237368656c66/31/test-library"
+        },
+        "languages": {}
+      }
+    }
+  }
+}

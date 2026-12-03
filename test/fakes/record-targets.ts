@@ -115,6 +115,12 @@ export interface WriteTarget {
 /** Book 10's tags with only the case of Classic changed (#245). */
 export const CASE_ONLY_TAGS = ["Fiction", "Detective", "Short stories", "classic"];
 
+/** Book 10's series with only its case changed (#290). */
+export const CASE_ONLY_SERIES = "sherlock holmes";
+
+/** A language Calibre stores (eng), a 639-2/B code (ger) and a placeholder (und) (#290). */
+export const MIXED_LANGUAGES = ["eng", "ger", "und"];
+
 /** The write-access probe (#223): Calibre checks write access before it reads the module version. */
 export const WRITE_ACCESS_PROBE = `/cdb/cmd/set_metadata/999?library_id=${LIBRARY}`;
 
@@ -146,6 +152,8 @@ export const ITEM_TARGETS: readonly WriteTarget[] = [
   // a rename, a merge into an existing tag (Book 11 has Fantasy) and a remove, on every Book
   items("rename", "tags", ["Open license"], "Open licence", null),
   booksAfter(12, 13, 14, 15),
+  // #290: lastModified of the four renamed Books moved; Book 4, not yet written, kept its own
+  booksAfter(4, 12, 13, 14, 15),
   items("rename", "tags", ["Science fiction"], "Fantasy", null),
   booksAfter(9, 11),
   items("remove", "tags", ["Textbook"], "", null),
@@ -170,13 +178,36 @@ export const ITEM_TARGETS: readonly WriteTarget[] = [
 ];
 
 /**
+ * What Calibre stores of a set-fields value (#290). They come last, so that no recording before them
+ * reads a Book with a respelled series or another language.
+ */
+export const STORAGE_RULE_TARGETS: readonly WriteTarget[] = [
+  // Book 3 carries the series too and is not written: does a change of case on Book 10 reach it?
+  {
+    method: "POST",
+    target: `/cdb/set-fields/10/${LIBRARY}`,
+    body: { json: { changes: { series: CASE_ONLY_SERIES }, loaded_book_ids: [10] } },
+  },
+  booksAfter(3),
+  // Book 5 is Russian: one 639-3 code, a 639-2/B code and a placeholder
+  {
+    method: "POST",
+    target: `/cdb/set-fields/5/${LIBRARY}`,
+    body: { json: { changes: { languages: MIXED_LANGUAGES }, loaded_book_ids: [5] } },
+  },
+];
+
+/**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
  * local-write server sees one story: a tag set on Book 3, the probe EPUB added as Book 16 and again
  * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
- * existed, and a change of case on Book 10 read back on Book 5 (#245).
+ * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
+ * Calibre stores of a respelled series and of a mixed languages value (#290).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: PROBE_TAG_BODY } },
+  // #290: lastModified of Book 3 moved; Book 4's did not
+  booksAfter(3, 4),
   addProbe(1),
   addProbe(2),
   { method: "POST", target: `/cdb/delete-books/16/${LIBRARY}` },
@@ -211,6 +242,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   { method: "POST", target: WRITE_ACCESS_PROBE, taggedByServer: true },
   { method: "POST", target: WRITE_ACCESS_PROBE, server: "read-only", taggedByServer: true },
   ...ITEM_TARGETS,
+  ...STORAGE_RULE_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */

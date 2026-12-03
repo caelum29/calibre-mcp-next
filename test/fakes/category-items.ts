@@ -1,6 +1,7 @@
 // How FakeContentServer finds and changes Category items (#240): the two search shapes this server
-// builds for an item (its exact search, alone or with a query), and a rename or remove as Calibre's
-// `items` command applies it (cmd_items.py and Cache.rename_items, v9.19.0).
+// builds for an item (its exact search, alone or with a query), a rename or remove as Calibre's `items`
+// command applies it (cmd_items.py and Cache.rename_items, v9.19.0), and the change of case a set-fields
+// value makes (#245, #290): one item per name in any case, for every Category Field.
 import type { Book } from "../../src/domain/book/book.js";
 import { categoryItemQuery, type CategoryField } from "../../src/domain/library/category-item.js";
 import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
@@ -17,9 +18,14 @@ function namesOf(book: Book, field: CategoryField): string[] {
   return typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
 }
 
+/** The custom columns whose values are Category items, as the domain's `itemColumns` has them. */
+const ITEM_DATATYPES = new Set(["text", "series"]);
+
 const fieldsOf = (book: Book): CategoryField[] => [
   ...BUILT_IN,
-  ...book.customFields.flatMap(({ key }) => (key.startsWith("#") ? [`#${key.slice(1)}` as const] : [])),
+  ...book.customFields.flatMap(({ key, datatype }) =>
+    key.startsWith("#") && ITEM_DATATYPES.has(datatype) ? [`#${key.slice(1)}` as const] : [],
+  ),
 ];
 
 /** The ids of the Books whose own item an exact item search names, in any case. */
@@ -90,4 +96,19 @@ export function changeItem(
     books: books.map((book) => (reached.has(book.id) ? withNames(book, field, renamed(namesOf(book, field))) : book)),
     changed: limited.length,
   };
+}
+
+/**
+ * The Books after set-fields stored `written`: each item it names in one of `fields` is respelled on every
+ * Book that carries it in another case, as a rename to its own name does (#245 and #290 recordings).
+ */
+export function respellItems(books: readonly Book[], written: Book, fields: readonly string[]): readonly Book[] {
+  const named = fieldsOf(written).filter((field) => fields.includes(field));
+  const items = named.flatMap((field) => namesOf(written, field).map((item) => ({ field, item })));
+  // a rename to its own name finds every carrier in any case and leaves the new spelling on each
+  return items.reduce<readonly Book[]>(
+    (all, { field, item }) =>
+      changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all,
+    books,
+  );
 }

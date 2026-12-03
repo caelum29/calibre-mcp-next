@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import type { Book } from "../../src/domain/book/book.js";
 import { ok } from "../../src/domain/kernel/result.js";
+import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
 import type { CalibreWrites } from "../contracts/content-server.contract.js";
 import {
@@ -77,6 +79,7 @@ const TEST_LIBRARY_BOOKS = [
     id: 10,
     title: "The Memoirs of Sherlock Holmes",
     authors: ["Arthur Conan Doyle"],
+    series: { name: "Sherlock Holmes", index: 2 },
     tags: ["Fiction", "Detective", "Short stories", "Classic"],
     lastModified: "2026-11-26T07:50:17+00:00",
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
@@ -267,5 +270,126 @@ describeContentServerWritesContract("FakeContentServer", () => Promise.resolve(f
 describe("FakeContentServer cover thumbnails (#24)", () => {
   it("has none for a Book it was given no cover for", async () => {
     expect(await testLibraryFake().coverThumbnail("test-library", 3)).toEqual({ ok: true, value: undefined });
+  });
+});
+
+async function storedBook(fake: FakeContentServer, id: number): Promise<Book | undefined> {
+  const read = await fake.book("test-library", id);
+  return read.ok ? read.value : undefined;
+}
+
+describe("FakeContentServer lastModified (#290)", () => {
+  it("is the time the test gives, in Calibre's form", async () => {
+    const library = aLibrary({ id: "lib" });
+    const fake = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: "lib" },
+      books: { lib: [aBook({ id: 1 })] },
+      now: () => Date.UTC(2030, 0, 2, 3, 4, 5),
+    });
+    await fake.setFields("lib", 1, { title: "Dune" });
+    expect(await fake.book("lib", 1)).toMatchObject({ value: { lastModified: "2030-01-02T03:04:05.000+00:00" } });
+  });
+
+  it("moves again with each write", async () => {
+    const fake = testLibraryFake();
+    await fake.setFields("test-library", 4, { title: "One" });
+    const first = await storedBook(fake, 4);
+    await fake.setFields("test-library", 4, { title: "Two" });
+    const second = await storedBook(fake, 4);
+    expect(Date.parse(second?.lastModified ?? "")).toBeGreaterThan(Date.parse(first?.lastModified ?? ""));
+  });
+
+  it("moves though the answer of an applied write was lost", async () => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 7);
+    const lost = { code: "write_unconfirmed", retryable: false, url: "http://x" } as const;
+    fake.failNext("setFields", lost, { afterApplying: true });
+    await fake.setFields("test-library", 7, { title: "A Carol" });
+    expect((await storedBook(fake, 7))?.lastModified).not.toBe(before?.lastModified);
+  });
+
+  it.each([
+    ["set-fields", (fake: FakeContentServer) => fake.setFields("test-library", 8, { title: "Other" })],
+    [
+      "items",
+      (fake: FakeContentServer) =>
+        fake.changeCategoryItem("test-library", { action: "remove", field: "tags", item: "Romance" }),
+    ],
+  ])("stays when %s fails before it is applied", async (_, write) => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 8);
+    const refused = { code: "write_access_denied", retryable: false, url: "http://x", reason: "no" } as const;
+    fake.failNext("setFields", refused);
+    fake.failNext("changeCategoryItem", refused);
+    await write(fake);
+    expect(await storedBook(fake, 8)).toEqual(before);
+  });
+
+  it.each([
+    { title: "a merge", change: { action: "rename", field: "tags", item: "Romance", newName: "History" } as const },
+    { title: "a remove", change: { action: "remove", field: "tags", item: "Romance" } as const },
+  ])("moves on the Book $title of a Category item changed, and not on a Book without it", async ({ change }) => {
+    const fake = testLibraryFake();
+    const before = [await storedBook(fake, 8), await storedBook(fake, 4)];
+    await fake.changeCategoryItem("test-library", change);
+    const after = [await storedBook(fake, 8), await storedBook(fake, 4)];
+    const moved = after.map((book, at) => book?.lastModified !== before[at]?.lastModified);
+    expect(moved).toEqual([true, false]);
+  });
+
+  it("stays, and nothing else changes, when a Field name is unknown", async () => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 8);
+    const result = await fake.setFields("test-library", 8, { title: "Other", nosuchfield: "x" });
+    expect([result.ok, await storedBook(fake, 8)]).toEqual([false, before]);
+  });
+
+  // Calibre marks a Book dirty only when a stored value changes (Cache.set_field, v9.19.0)
+  it("stays when set-fields writes the value the Book already holds", async () => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 8);
+    await fake.setFields("test-library", 8, { authors: ["Jane Austen"] });
+    expect(await storedBook(fake, 8)).toEqual(before);
+  });
+});
+
+describe("FakeContentServer set-fields in another case (#290)", () => {
+  // the series and tags recordings: one item per name, whatever the case, in every Category Field
+  it.each([
+    { field: "tags", value: ["classic"], held: ["classic", "Epic"] },
+    { field: "series", value: "dune", held: "dune" },
+    { field: "publisher", value: "ace", held: "ace" },
+    { field: "authors", value: ["frank herbert"], held: ["frank herbert", "Brian Herbert"] },
+    { field: "#shelf", value: "desert", held: "desert" },
+    { field: "#genre", value: ["sf"], held: ["sf", "Epic"] },
+  ])("respells $field on a Book that was not written", async ({ field, value, held }) => {
+    const library = aLibrary({ id: "lib" });
+    const twins = [1, 2].map((id) =>
+      aBook({
+        id,
+        tags: ["Classic", "Epic"],
+        series: { name: "Dune", index: 4 },
+        publisher: "Ace",
+        authors: ["Frank Herbert", "Brian Herbert"],
+        customFields: [
+          { key: "#shelf", name: "Shelf", datatype: "text", value: "Desert" },
+          { key: "#genre", name: "Genre", datatype: "text", value: ["SF", "Epic"] },
+        ],
+      }),
+    );
+    const info = { libraries: [library], defaultLibraryId: "lib" };
+    const fake = new FakeContentServer({ info, books: { lib: twins } });
+    await fake.setFields("lib", 1, { [field]: value });
+    const other = await fake.book("lib", 2);
+    expect(other.ok && other.value && storedFieldsOf(other.value)[field]).toEqual(held);
+  });
+});
+
+describe("FakeContentServer languages (#290)", () => {
+  // the domain writes 639-3 codes only, so a name or a 639-1 code that reaches the fake shows as dropped
+  it("keeps 639-3 codes alone, mapping no name and no 639-1 code", async () => {
+    const fake = testLibraryFake();
+    await fake.setFields("test-library", 5, { languages: ["ukr", "English", "en", "mul", "xyzzy", "deu"] });
+    expect((await storedBook(fake, 5))?.languages).toEqual(["ukr", "deu"]);
   });
 });

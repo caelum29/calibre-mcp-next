@@ -90,6 +90,7 @@ describe("the write targets", () => {
         "delete-books/99",
         "cmd/trash",
         "set-fields/10",
+        "set-fields/5",
         "cmd/set_metadata",
         "cmd/items",
       ]),
