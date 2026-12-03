@@ -317,3 +317,31 @@ describe("prBodyArgument: a quoted heredoc the command writes to the body file (
     expect(parse(command)).toEqual(unchecked("changes directory", "pr.md"));
   });
 });
+
+/** A quoted heredoc command that writes `file`. */
+const heredocTo = (file: string) => `cat > ${file} <<'EOF'\n## Summary\nEOF\n`;
+
+// each names the one check that refuses it: the heredoc is not the write of the body file (#346 mutants)
+describe("prBodyArgument: a quoted heredoc that is not the body file's write (#346 mutants)", () => {
+  it.each([
+    [
+      "a heredoc to another file after the write",
+      `echo x > /tmp/x/pr.md\n${heredocTo("/tmp/x/a.md")}gh pr create --body-file /tmp/x/pr.md`,
+    ],
+    [
+      "a variable reassigned from another one after the heredoc",
+      `G=/tmp/x/pr.md\nF=/tmp/y/a.md\n${heredocTo('"$F"')}F=$G\ngh pr create --body-file "$F"`,
+    ],
+    [
+      "a relative heredoc after a cd, and the body at the old directory",
+      `cd /tmp/x\n${heredocTo("pr.md")}gh pr create --body-file /repo/pr.md`,
+    ],
+    ["a path the hook cannot expand", `${heredocTo('"$NOPE/pr.md"')}gh pr create --body-file /tmp/x/pr.md`],
+    [
+      "a heredoc inside the text tee writes",
+      `echo x > /tmp/x/pr.md\ntee /tmp/x/notes.md <<'END'\n${heredocTo("/tmp/x/pr.md")}END\ngh pr create --body-file /tmp/x/pr.md`,
+    ],
+  ])("keeps refusing %s", (_label, command) => {
+    expect(parse(command)).toEqual(unchecked("writes", "before gh runs"));
+  });
+});
