@@ -8,6 +8,7 @@
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookSnapshot } from "../../domain/book/book.js";
 import { parseBookJson, parseSettableFields } from "./book-json.js";
+import { cdbTarget } from "./cdb-command.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import { classifyWriteProbe, probeFailed } from "../../domain/content-server/write-access.js";
@@ -184,7 +185,7 @@ export function contentServerOver(transport: Transport): ContentServer {
     async writeAccess(libraryId) {
       // A version no module has: Calibre refuses a login without write access before it reads the
       // version, and answers 404 for the version otherwise, so set_metadata never runs.
-      const target = `/cdb/cmd/set_metadata/999?library_id=${encodeURIComponent(libraryId)}`;
+      const target = cdbTarget(libraryId, "set_metadata", 999);
       // A 5xx proves nothing either way: handed back to be classified unknown, not retried.
       const outcome = await transport.read({ method: "POST", target }, false);
       if (!outcome.ok) return probeFailed(outcome.error);
