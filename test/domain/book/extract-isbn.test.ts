@@ -123,3 +123,22 @@ describe("extractIsbns — ad/catalog edge cases (#198)", () => {
     expect(extractIsbns(text)).toEqual(["9780306406157", "9781680506358"]);
   });
 });
+
+// #308: typeset books print an ISBN with Unicode hyphens or dashes instead of the ASCII "-".
+describe("extractIsbns — Unicode hyphens (#308)", () => {
+  it.each([
+    ["U+2010 HYPHEN", "\u2010"],
+    ["U+2011 NON-BREAKING HYPHEN", "\u2011"],
+    ["U+2012 FIGURE DASH", "\u2012"],
+    ["U+2013 EN DASH", "\u2013"],
+    ["U+2212 MINUS SIGN", "\u2212"],
+  ])("finds a labelled and a bare ISBN-13 printed with %s", (_name, dash) => {
+    const printed = ["978", "0", "306", "40615", "7"].join(dash);
+    expect(extractIsbns(`ISBN: ${printed}`, 5, { labeledOnly: true })).toEqual(["9780306406157"]);
+    expect(extractIsbns(`published ${printed} by someone`)).toEqual(["9780306406157"]);
+  });
+
+  it("takes a Unicode hyphen inside the label too", () => {
+    expect(extractIsbns("ISBN\u201113: 978-0-306-40615-7", 5, { labeledOnly: true })).toEqual(["9780306406157"]);
+  });
+});
