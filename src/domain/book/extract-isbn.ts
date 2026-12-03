@@ -8,6 +8,7 @@
 // 13-digit runs, and reject all-same-digit runs (e.g. "1111111111" — which DOES pass the
 // ISBN-10 checksum). Labeled-first stays the primary key; the 13-over-10 preference is secondary.
 // ISBNs in publisher ad/catalog listings (other books' entries) are dropped (#198).
+// A run that takes in a number next to the ISBN is cut at its separators (calibre-mcp-next #308).
 
 import { ISBN_SEPARATORS, isValidIsbn, normalizeIsbn } from "./isbn.js";
 
@@ -73,6 +74,12 @@ interface Found {
   end: number;
 }
 
+/** How a run is judged: the allowed ISBN-13 prefixes, and whether an "ISBN" label precedes it. */
+interface RunRules {
+  prefixes: ReadonlySet<string>;
+  labeled: boolean;
+}
+
 /** Every sequence of whole adjacent digit groups of the run at `start`, in order of appearance. */
 function groupSequences(run: string, start: number): Found[] {
   const groups = [...run.matchAll(DIGIT_GROUP)];
@@ -87,15 +94,16 @@ function groupSequences(run: string, start: number): Found[] {
 /**
  * The ISBNs inside the run at `start`, for a match that is no ISBN itself (#308): sequences of whole
  * digit groups with 13 digits, then with 10. A group is read once, so the tail of an ISBN-13 and a
- * page number never make an ISBN-10. A run of exactly 13 digits is one number with a wrong check
- * digit, not an ISBN with a neighbour: no ISBN-10 is cut from it.
+ * page number never make an ISBN-10. No ISBN-10 is cut from a bare run (a number table gives a
+ * checksum-valid one about one time in eleven), nor from a run of exactly 13 digits, which is one
+ * number with a wrong check digit and not an ISBN with a neighbour.
  */
-function cutRun(text: string, start: number, prefixes: ReadonlySet<string>): Found[] {
+function cutRun(text: string, start: number, { prefixes, labeled }: RunRules): Found[] {
   WHOLE_RUN.lastIndex = start;
   const run = WHOLE_RUN.exec(text)?.[0] ?? "";
-  const sequences = groupSequences(run, start).filter((s) => plausibleIsbn(s.isbn, prefixes, true));
+  const sequences = groupSequences(run, start).filter((s) => plausibleIsbn(s.isbn, prefixes, labeled));
   const found: Found[] = [];
-  for (const length of normalizeIsbn(run).length === 13 ? [13] : [13, 10]) {
+  for (const length of labeled && normalizeIsbn(run).length !== 13 ? [13, 10] : [13]) {
     for (const s of sequences) {
       const free = found.every((f) => s.end <= f.start || s.start >= f.end);
       if (free && s.isbn.length === length) found.push(s);
@@ -144,8 +152,8 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
       const start = m.index + m[0].lastIndexOf(digits);
       if (plausibleIsbn(norm, prefixes, labeled)) {
         matches.push({ isbn: norm, labeled, start, end: start + digits.length });
-      } else if (labeled) {
-        matches.push(...cutRun(text, start, prefixes).map((f) => ({ ...f, labeled })));
+      } else {
+        matches.push(...cutRun(text, start, { prefixes, labeled }).map((f) => ({ ...f, labeled })));
       }
     }
   }
