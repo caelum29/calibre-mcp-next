@@ -1,0 +1,21 @@
+scripts/lib/slow-tests.mjs
+  s_6113f95fca57c7::t_78b6aa432e5f60 16
+test/scripts/slow-tests.test.ts
+  s_6113f95fca57c7::t_aaa5da65f43d4a 109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "76f370a43f75d3baf216d3225d28531c06d5d14b",
+  "prompts": {},
+  "sessions": {
+    "s_6113f95fca57c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57c89373-91c0-40cd-85f3-05894960ec46",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
