@@ -46,7 +46,6 @@ import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
-import { summariesInBatches } from "./summaries-in-batches.js";
 
 /** The ports changeCategoryItem reads, writes and signs through. */
 export interface ChangeCategoryItemPorts {
@@ -295,7 +294,7 @@ async function carriersRead(
     const first = await ports.server.bookSummaries(libraryId, listed);
     return first.ok ? ok({ first: first.value }) : first;
   }
-  const carriers = await summariesInBatches(ports.server, libraryId, bookIds);
+  const carriers = await summariesInBatches({ ports, libraryId }, bookIds);
   if (!carriers.ok) return carriers;
   // In Calibre's order, as the search found them: the first moved Book is the first one listed.
   const byId = new Map(carriers.value.map((book) => [book.id, book]));
@@ -304,6 +303,24 @@ async function carriersRead(
   const moved = rename.firstMovedId;
   const link = moved === undefined ? {} : { firstMovedLink: webUiLink(ports.settings.serverUrl, libraryId, moved) };
   return ok({ first: ordered.filter((book) => listed.includes(book.id)), authorRename: { ...rename, ...link } });
+}
+
+/** Ids per Book summaries read: keeps each request's URL short. */
+const SUMMARY_BATCH = 100;
+
+/** The Books of `ids` that exist, a batch at a time, never one request per Book. */
+async function summariesInBatches(
+  { ports, libraryId }: Scope,
+  ids: readonly number[],
+): Promise<Result<BookSnapshot[], ContentServerError>> {
+  const books: BookSnapshot[] = [];
+  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
+    // Sequential on purpose: one request at a time on the Content Server.
+    const batch = await ports.server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
+    if (!batch.ok) return batch;
+    books.push(...batch.value);
+  }
+  return ok(books);
 }
 
 /** The accepted change: one `items` write, and when no answer came, one read of the item (ADR-0027). */
