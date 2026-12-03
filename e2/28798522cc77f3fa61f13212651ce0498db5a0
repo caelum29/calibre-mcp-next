@@ -1,0 +1,19 @@
+test/tools/remove-books-cap.tool.test.ts
+  s_8b7a954d6eab93::t_84ed2c6daa549e 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e228798522cc77f3fa61f13212651ce0498db5a0",
+  "prompts": {},
+  "sessions": {
+    "s_8b7a954d6eab93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e728a020-f1d2-4a55-9080-fb1eedf90920",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
