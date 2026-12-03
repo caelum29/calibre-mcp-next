@@ -38,7 +38,7 @@
   changes.
 - **A PR body written in the gh command** passes guard-git in one form (#346): `cat > <f> <<'EOF'` on a
   line of its own, outside any block or parentheses, with a quoted delimiter, as the one write to `<f>`;
-  then at most `git` commands without `$(…)` that do not name `<f>`; then
+  then at most `git` commands without a command or process substitution that do not name `<f>`; then
   `gh pr create --body-file <f>` on a line after `EOF`. For anything else write the file in a command
   of its own.
 - **The `merge-ready` CI job** (`.github/workflows/merge-ready.yml`) runs the same check as guard-git's

@@ -373,6 +373,7 @@ describe("prBodyArgument: what may change a heredoc body, or keep it from being 
     ["a heredoc inside quoted text", `echo x > /tmp/x/pr.md\necho "\n${HEREDOC}" && git commit -m "git add"\n${GH}`],
     ["a $( ) inside a git command", `${HEREDOC}git log "$(sed -i '' s/a/b/ /tmp/x/*.md)"\n${GH}`],
     ["a backtick inside a git command", `${HEREDOC}git log \`sed -i '' s/a/b/ /tmp/x/*.md\`\n${GH}`],
+    ["a process substitution inside a git command", `${HEREDOC}git diff <(sed -i '' s/a/b/ /tmp/x/*.md)\n${GH}`],
     ["a second heredoc on its line", `git commit -F - <<'A'; cat > /tmp/x/pr.md <<'EOF'\nmsg\nA\nbody\nEOF\n${GH}`],
     ["a heredoc inside a comment", `# note; ${HEREDOC}${GH}`],
     ["a heredoc inside a process substitution", `diff <(\n${HEREDOC}) /dev/null\n${GH}`],
