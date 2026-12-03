@@ -209,3 +209,44 @@ recorded the same way. `POST /cdb/cmd/items/0?library_id=test-library` with
 
 Not recorded: the 404 of a Calibre below 9.18 (`No module named: items`) and an exception inside the
 command (`{"err", "tb"}`). Their tests use replies hand-made from `srv/cdb.py` (v9.19.0).
+
+### 7. Authors renamed with `items`
+
+2026-12-03, Calibre 9.19.0, macOS (case-insensitive APFS), for
+[#360](https://github.com/caelum29/calibre-mcp-next/issues/360), which
+[#276](https://github.com/caelum29/calibre-mcp-next/issues/276) builds on. The recordings are
+`AUTHOR_TARGETS` in `test/fakes/record-targets.ts`, checked by `test/fakes/write-recordings.test.ts`.
+Folders, files and each author's own sort (Manage authors) are not in an HTTP answer: they were read
+from disk and from `metadata.db`, before and after, while the same requests ran on another disposable
+copy. A second copy had a hand-set own sort and link on some authors ("hand-set" below).
+
+| Request (`rename authors`)                                        | Book      | Authors after                                      | `author_sort` before → after                                                                       | Folder                                                         |
+| ----------------------------------------------------------------- | --------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `Александр Пушкин` → `Alexander Pushkin` (first author)           | 5         | Alexander Pushkin                                  | `Pushkin, Aleksandr Sergeevich` → `Pushkin, Alexander`                                             | `Alieksandr Pushkin/…` → `Alexander Pushkin/…`                 |
+| `James Madison` → `J. Madison` (third author)                     | 4         | Alexander Hamilton, John Jay, J. Madison           | `Hamilton, Alexander` → `Hamilton, Alexander & Jay, John & Madison, J.`                            | unchanged (`Alexander Hamilton/…`)                             |
+| `Julie Sussman` → `Harold Abelson` (merge, Book 14 carries both)  | 14        | Gerald Jay Sussman, Harold Abelson                 | `Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie` → `Sussman, Gerald Jay & Abelson, Harold` | `Harold Abelson/…` → `Gerald Jay Sussman/…`                    |
+| `Arthur Conan Doyle` → `arthur conan doyle`, search `id:3` (case) | 3 and 10  | arthur conan doyle                                 | `Doyle, Arthur Conan` → `doyle, arthur conan`                                                      | `Arthur Conan Doyle/…` → `arthur conan doyle/…` for both Books |
+| `arthur conan doyle` → `A. C. Doyle`, search `id:10` (split)      | 10, not 3 | 10: A. C. Doyle; 3 keeps the old author and folder | `doyle, arthur conan` → `Doyle, A. C.`                                                             | 10: `arthur conan doyle/…` → `A. C. Doyle/…`; 3 does not move  |
+
+- **The count can be too low.** Each of the five answers `[true, 1]`, the change of case too, though it
+  changed Books 3 and 10. Without a search the same change of case answers `[true, 2]`.
+- **Every changed Book gets a new `last_modified`**; the Books read beside it keep theirs.
+- **A hand-set `author_sort` is lost** on each Book whose authors change, also when the renamed author is
+  not the first (Book 4). Books 4 and 5 hold an `author_sort` Calibre does not compute from their
+  authors, so they stand for hand-set ones. The new value uses each other author's own sort (after the
+  merge of the hand-set copy, Book 14 is `Sussman, Gerald Jay & ABELSON own sort`).
+- **Folder and files**: a Book moves only when its first author changes. The whole folder moves, cover and
+  `metadata.opf` with it, the Format files take the new author's name, and the emptied author folder is
+  gone. A merge can move a Book that keeps its other authors, as Book 14 shows.
+- **Author order in a merge**: the target author takes the place of the merged one, and its old place is
+  dropped: `[Abelson, Sussman G., Sussman J.]` with `Sussman J.` into `Abelson` is `[Sussman G., Abelson]`.
+- **The author's own sort and link** (hand-set copy): a rename to a new name resets the own sort to the
+  computed one (`PUSHKIN own sort` → `Pushkin, Alexander`) and **keeps the link**. A merge keeps the
+  target's sort and link and drops the merged author's link. A change of case without a search resets the
+  own sort (`DOYLE own sort` → `doyle, arthur conan`), but **with a search it keeps it**, while the Books'
+  `author_sort` is computed from the new name (`doyle, arthur conan`), so the two then differ.
+- **A search that finds every carrier is a plain rename** (Books 3 and 10, `id:3 or id:10`: `[true, 2]`,
+  own sort reset), and one that finds some carriers merges only those into an existing author (Book 10
+  into `Jane Austen`). Neither is recorded.
+- **`&` in the new name splits it** (not recorded): `John Jay` → `John Jay & Someone` gives Book 4
+  `[Alexander Hamilton, John Jay, James Madison, Someone]`, the new author last.

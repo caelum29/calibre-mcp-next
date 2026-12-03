@@ -47,6 +47,10 @@ The template target is listed in `test/fakes/record-targets.ts` but not yet reco
 target with no recording that is not pending, on a pending entry that has been recorded or matches no
 target, and on a recording no target produces.
 
+The `author_sort` of Books 4 (`Hamilton, Alexander`) and 5 (`Pushkin, Aleksandr Sergeevich`) is not the one
+Calibre computes from their authors: keep it, as the author renames of #360 use them as Books with a
+hand-set `author_sort` ([findings](research/write-path.md#7-authors-renamed-with-items)).
+
 Ids 1, 2 and 6 were removed while building the library and are not reused. Full-text search is on
 and indexed (13 of 13 Format files).
 
