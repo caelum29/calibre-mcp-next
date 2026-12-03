@@ -67,8 +67,8 @@ describe("prBodyArgument: a body file the command writes or reads before gh (#27
 
   it.each([
     [
-      "a heredoc into a variable path",
-      'F=/tmp/x/pr.md\ncat > "$F" <<\'EOF\'\n## Summary\nEOF\ngh pr create --body-file "$F"',
+      "an unquoted heredoc into a variable path",
+      'F=/tmp/x/pr.md\ncat > "$F" <<EOF\n## Summary\nEOF\ngh pr create --body-file "$F"',
     ],
     ["an appending redirect", "echo more >> /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
     ["a redirect without a space", "echo x >/tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md"],
@@ -245,5 +245,71 @@ describe("prBodyArgument: review findings (#279 review)", () => {
     expect(parse("git mv draft.md /tmp/x/pr.md && gh pr create --body-file /tmp/x/pr.md")).toEqual(
       unchecked("writes", "before gh runs"),
     );
+  });
+});
+
+// Retro 18: five of eight PR sessions wrote the body in the gh command and typed it again through Write.
+// A quoted heredoc is the body's exact text, so the hook checks it instead of refusing (#346).
+describe("prBodyArgument: a quoted heredoc the command writes to the body file (#346)", () => {
+  const BODY = "## Summary\n\nCosts $5, `x > y` and it's fine";
+  const HEREDOC = `cat > /tmp/x/pr.md <<'EOF'\n${BODY}\nEOF\n`;
+  const GH = "gh pr create --title 'fix: x' --body-file /tmp/x/pr.md";
+
+  it.each([
+    ["a single-quoted delimiter", `${HEREDOC}${GH}`],
+    ["a double-quoted delimiter", `cat > /tmp/x/pr.md <<"BODY"\n${BODY}\nBODY\n${GH}`],
+    ["the redirect after the delimiter", `cat <<'EOF' > /tmp/x/pr.md\n${BODY}\nEOF\n${GH}`],
+    ["no space after >", `cat >/tmp/x/pr.md <<'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["gh pr edit -F", `${HEREDOC}gh pr edit 3 -F /tmp/x/pr.md`],
+    ["a quoted path", `cat > "/tmp/x/pr.md" <<'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["the same variable", `F=/tmp/x/pr.md\ncat > "$F" <<'EOF'\n${BODY}\nEOF\ngh pr create --body-file "$F"`],
+    ["a relative path to the same file", `cat > pr.md <<'EOF'\n${BODY}\nEOF\ngh pr create --body-file /repo/pr.md`],
+    ["another command before it", `mkdir -p /tmp/x; ${HEREDOC}${GH}`],
+    ["an absolute path after a cd", `cd /repo\n${HEREDOC}${GH}`],
+    ["another command after it", `${HEREDOC}git push -u origin fix/x && ${GH}`],
+    ["another heredoc to another file", `cat > /tmp/x/log.txt <<'EOF'\nhi\nEOF\n${HEREDOC}${GH}`],
+  ])("reads the heredoc as the body: %s", (_label, command) => {
+    expect(parse(command)).toEqual({ text: BODY });
+  });
+
+  it.each([
+    ["an unquoted heredoc", `cat > /tmp/x/pr.md <<EOF\n${BODY}\nEOF\n${GH}`],
+    ["a tab-stripping heredoc", `cat > /tmp/x/pr.md <<-'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["printf", `printf '## Summary' > /tmp/x/pr.md; ${GH}`],
+    ["tee", `tee /tmp/x/pr.md <<'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["an append", `cat >> /tmp/x/pr.md <<'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["a pipe", `cat <<'EOF' | sed s/a/b/ > /tmp/x/pr.md\n${BODY}\nEOF\n${GH}`],
+    ["another file joined to it", `cat > /tmp/x/pr.md head.md - <<'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["a command other than cat", `sort > /tmp/x/pr.md <<'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["a write before it", `echo x > /tmp/x/pr.md\n${HEREDOC}${GH}`],
+    ["an append after it", `${HEREDOC}echo more >> /tmp/x/pr.md\n${GH}`],
+    ["a second heredoc", `${HEREDOC}${HEREDOC}${GH}`],
+    ["an edit in place after it", `${HEREDOC}sed -i '' s/a/b/ /tmp/x/pr.md\n${GH}`],
+    [
+      "an edit in place through the variable",
+      `F=/tmp/x/pr.md\ncat > "$F" <<'EOF'\n${BODY}\nEOF\nsed -i '' s/a/b/ "\${F}"\ngh pr create --body-file "$F"`,
+    ],
+    ["a cd in between", `${HEREDOC}cd /repo && ${GH}`],
+    ["a relative write after a cd", `cd /tmp/x\ncat > pr.md <<'EOF'\n${BODY}\nEOF\n${GH}`],
+    ["a write that may not run: ||", `test -f /tmp/x/a || ${HEREDOC}${GH}`],
+    ["a write that may not run: && and a newline", `test -f /tmp/x/a &&\n${HEREDOC}${GH}`],
+    ["a write that may not run: if", `if test -f /tmp/x/a; then\n${HEREDOC}fi\n${GH}`],
+    ["a write inside a function", `save() {\n${HEREDOC}}\n${GH}`],
+    ["gh on the delimiter line", `cat > /tmp/x/pr.md <<'EOF' && ${GH}\n${BODY}\nEOF`],
+    [
+      "a variable that named another file at the write",
+      `F=/tmp/y/a.md\ncat > "$F" <<'EOF'\n${BODY}\nEOF\nF=/tmp/x/pr.md\ngh pr create --body-file "$F"`,
+    ],
+    [
+      "a heredoc that is only text of another one",
+      `cat > /tmp/x/notes.md <<'END'\n${HEREDOC}END\necho x > /tmp/x/pr.md\n${GH}`,
+    ],
+  ])("keeps refusing %s", (_label, command) => {
+    expect(parse(command)).toEqual(unchecked("writes", "before gh runs"));
+  });
+
+  it("keeps refusing a relative body file when the command changes directory in between", () => {
+    const command = "cat > pr.md <<'EOF'\nx\nEOF\ncd sub\ngh pr create --body-file pr.md";
+    expect(parse(command)).toEqual(unchecked("changes directory", "pr.md"));
   });
 });
