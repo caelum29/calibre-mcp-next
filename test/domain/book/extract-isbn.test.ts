@@ -192,3 +192,36 @@ describe("extractIsbns — a number next to a labelled ISBN (#308)", () => {
     expect(labelled(catalog)).toEqual([]);
   });
 });
+
+// #308: without a label only a Bookland ISBN-13 is cut out of a longer run; number tables would give
+// checksum-valid ISBN-10s about one time in eleven.
+describe("extractIsbns — a number next to a bare ISBN (#308)", () => {
+  it.each([
+    ["before it", "12 978-0-306-40615-7"],
+    ["after it", "978-0-306-40615-7 2 Chapter"],
+    ["on the next line", "978-0-306-40615-7\n2\nChapter"],
+    ["before it, where the first 13 digits end inside the ISBN", "12 3456 789 978-0-306-40615-7"],
+  ])("finds the ISBN-13 with a number %s", (_case, text) => {
+    expect(extractIsbns(text)).toEqual(["9780306406157"]);
+  });
+
+  it("never cuts an ISBN-10 out of a longer bare run", () => {
+    expect(extractIsbns("12 0-306-40615-2 7")).toEqual([]);
+    expect(extractIsbns("0-306-40615-2 2019")).toEqual([]);
+  });
+
+  it("cuts only an ISBN-13 with an allowed prefix", () => {
+    // 1234567890128 has a valid EAN-13 check digit; prefix 123 is not Bookland.
+    expect(extractIsbns("12 1234567890128 7")).toEqual([]);
+    expect(extractIsbns("12 978-0-306-40615-7", 5, { prefixes: ["979"] })).toEqual([]);
+  });
+
+  it("does not take the end of a word as the end of the ISBN", () => {
+    expect(extractIsbns("12 978-0-306-40615-7th")).toEqual([]);
+  });
+
+  it("ranks a labelled ISBN before an ISBN-13 cut from a bare run", () => {
+    const text = "12 978-1-68050-635-8\nISBN 978-0-306-40615-7 2 Chapter";
+    expect(extractIsbns(text)).toEqual(["9780306406157", "9781680506358"]);
+  });
+});
