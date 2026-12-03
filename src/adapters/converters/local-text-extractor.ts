@@ -24,6 +24,8 @@ export interface ConverterPaths {
   ebookConvert?: string | undefined;
   /** poppler's page counter; without it a bounded PDF is converted whole. */
   pdfinfo?: string | undefined;
+  /** poppler's outline source (the Outline source reader runs it, not the extractor). */
+  pdftohtml?: string | undefined;
 }
 
 /** The converters to run and how long one conversion may take. */
@@ -40,7 +42,12 @@ export interface LocalTextExtractorOptions {
 /** The converters on PATH or in the usual install directories. */
 export function findConverters(env: NodeJS.ProcessEnv, options: { extraDirs?: string[] } = {}): ConverterPaths {
   const find = (name: string) => findBinary(env, name, options.extraDirs);
-  return { pdftotext: find("pdftotext"), ebookConvert: find("ebook-convert"), pdfinfo: find("pdfinfo") };
+  return {
+    pdftotext: find("pdftotext"),
+    ebookConvert: find("ebook-convert"),
+    pdfinfo: find("pdfinfo"),
+    pdftohtml: find("pdftohtml"),
+  };
 }
 
 type Extracted = Result<RawText, ExtractionError>;

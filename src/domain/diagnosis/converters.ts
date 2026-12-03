@@ -8,3 +8,24 @@ export type LocalConverter = "pdftotext" | "pdftohtml" | "ebook-convert";
 export type ConverterStatus =
   | { name: LocalConverter; found: true; path: string }
   | { name: LocalConverter; found: false };
+
+const POPPLER = "Install poppler (brew install poppler, or the platform's poppler-utils), then restart this server.";
+
+/** What a missing converter costs the user and the fix; the server looks for converters only at startup. */
+const MISSING: Record<LocalConverter, string> = {
+  pdftotext: `pdftotext is missing: PDFs are converted by ebook-convert instead, when that is installed, without page breaks. ${POPPLER}`,
+  pdftohtml: `pdftohtml is missing: PDF bookmarks are not used for the Outline. ${POPPLER}`,
+  // TXT is read as it is, so it needs no converter
+  "ebook-convert":
+    "ebook-convert is missing: Books in formats other than PDF and TXT cannot be read, and a PDF too when poppler is missing. Install Calibre or add its folder to PATH, then restart this server.",
+};
+
+/** One warning per missing converter, in the report's order. */
+export const converterWarnings = (converters: ConverterStatus[]): string[] =>
+  converters.flatMap((c) => (c.found ? [] : [MISSING[c.name]]));
+
+/** The Converters block of the status text. */
+export const renderConverters = (converters: ConverterStatus[]): string[] => [
+  "Converters:",
+  ...converters.map((c) => `- ${c.name}: ${c.found ? c.path : "missing"}`),
+];

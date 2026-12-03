@@ -5,7 +5,7 @@ import type { WriteAccess } from "../content-server/write-access.js";
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { AuthScheme } from "../library/library.js";
 import type { ConfirmationPath } from "./client-capabilities.js";
-import type { ConverterStatus } from "./converters.js";
+import { renderConverters, type ConverterStatus } from "./converters.js";
 import type { ProtocolEra } from "./protocol-era.js";
 import type { RecentErrorGroup, ServerSnapshot } from "./recent-errors.js";
 
@@ -65,6 +65,7 @@ export function formatStatus(report: StatusReport): string {
   if (report.libraries !== "unknown") {
     lines.push(`Libraries (${report.libraries.length}):`, ...report.libraries.map(renderLibrary));
   }
+  lines.push(...renderConverters(report.converters));
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
   lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");

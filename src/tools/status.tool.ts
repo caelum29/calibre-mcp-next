@@ -6,6 +6,7 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_STATUS, type GetStatus } from "../app/status.js";
 import type { WriteAccess } from "../domain/content-server/write-access.js";
+import type { ConverterStatus } from "../domain/diagnosis/converters.js";
 import type { ServerSnapshot } from "../domain/diagnosis/recent-errors.js";
 import { formatStatus, type StatusReport } from "../domain/diagnosis/status.js";
 import { clientCapabilitiesOf } from "./kit/elicitation.js";
@@ -38,6 +39,8 @@ const declaredStatus = z.object({
   // Declared in full: it puts the schema past the ADR-0010 budget, through the catalog lint's exception
   // table (decided with Artem on 2026-12-01, #223). `reason` is absent only for `allowed`.
   write_access: z.object({ access: z.enum(["allowed", "refused", "unknown"]), reason: z.string().optional() }),
+  // `path` is absent for a missing converter (#111)
+  converters: z.array(z.object({ name: z.string(), found: z.boolean(), path: z.string().optional() })),
   warnings: z.array(z.string()),
   // Its shape is ServerLogWire below; declared open to stay inside the ADR-0010 schema budget. The text
   // carries every fact of it, as of the rest of the report.
@@ -62,7 +65,8 @@ type ServerLogWire = {
   }[];
 };
 
-type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log" | "write_access"> & {
+type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log" | "write_access" | "converters"> & {
+  converters: ConverterStatus[];
   write_access: WriteAccess;
   server_log: ServerLogWire;
   client_capabilities: string[] | "unknown";
@@ -114,6 +118,7 @@ function wireOf(report: StatusReport): StatusWire {
     write_access: report.writeAccess,
     client_capabilities: report.clientCapabilities,
     confirmation_path: report.confirmationPath,
+    converters: report.converters,
     warnings: report.warnings,
     server_log: serverLogWire(report.serverLog),
   };
@@ -131,7 +136,7 @@ export class StatusTool {
     description:
       "Check the connection to Calibre. Reports whether the Content Server is reachable, the Calibre " +
       "version, each Library with its Library ID and whether full-text search is enabled, the login " +
-      "in use, whether write tools are enabled and whether Calibre accepts writes from this login, the MCP protocol era of this connection, the capabilities " +
+      "in use, the local text converters, whether write tools are enabled and whether Calibre accepts writes from this login, the MCP protocol era of this connection, the capabilities " +
       "its client declared and so whether destructive writes ask the user through elicitation, and this " +
       "server's Recent errors: the Server faults it has seen since it started, grouped by tool, error " +
       "code and Library with a count and first and last time, plus its Content Server retries and " +

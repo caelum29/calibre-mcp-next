@@ -12,7 +12,7 @@ Semantic search.
 
 In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src/tools/pipeline/registry.ts`):
 
-- `calibre_status`: whether the Content Server is reachable, which Libraries it serves, whether Calibre accepts writes from this login (Write access), and Recent errors.
+- `calibre_status`: whether the Content Server is reachable, which Libraries it serves, whether Calibre accepts writes from this login (Write access), which local text converters are missing, and Recent errors.
 - `calibre_list_libraries`: the Libraries, with their Library ID and how many Books each has.
 - `calibre_find_books`: Books by title, author, tag, series or any Calibre search expression.
 - `calibre_get_book`: every Field and Format of one Book, with a link to it in Calibre's web UI.

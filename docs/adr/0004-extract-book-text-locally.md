@@ -11,7 +11,7 @@ other formats. The result is normalised and cached in the server's persistent da
 Cursor walking a book does not reconvert it and the cache survives restarts. Extraction sits behind a
 `TextExtractor` port, so another source can be added without touching use-cases. The old server's
 PyMuPDF bridge is dropped: it added Python to the runtime for a fallback, and the status tool names a
-missing converter instead (not built yet: [#111](https://github.com/caelum29/calibre-mcp-next/issues/111)).
+missing converter instead.
 
 ## Considered options
 

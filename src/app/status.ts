@@ -7,6 +7,7 @@ import { isAtLeast } from "../domain/content-server/calibre-version.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import type { WriteAccess } from "../domain/content-server/write-access.js";
 import type { LibraryInfo } from "../domain/library/library.js";
+import { converterWarnings } from "../domain/diagnosis/converters.js";
 import { confirmationPath, type ClientCapabilities } from "../domain/diagnosis/client-capabilities.js";
 import type { ProtocolEra } from "../domain/diagnosis/protocol-era.js";
 import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/diagnosis/status.js";
@@ -79,6 +80,7 @@ async function describeLibraries(server: ContentServer, info: LibraryInfo): Prom
 
 export async function getStatus(ports: StatusPorts, request: StatusRequest): Promise<StatusReport> {
   const { server, settings, runtime } = ports;
+  const converters = ports.converters.converters();
   const base = {
     server: { name: runtime.serverName(), version: runtime.serverVersion() },
     protocolEra: request.era,
@@ -86,7 +88,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     clientCapabilities:
       request.clientCapabilities === "unknown" ? ("unknown" as const) : request.clientCapabilities.names,
     confirmationPath: confirmationPath(request.clientCapabilities),
-    converters: [],
+    converters,
   };
   const info = await server.libraryInfo();
   if (!info.ok) {
@@ -102,7 +104,8 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
       libraries: "unknown",
       login: "unknown",
       writeAccess: NOT_PROBED,
-      warnings: [],
+      // the converters are local, so they are known without the Content Server
+      warnings: converterWarnings(converters),
       serverLog: ports.log.snapshot(),
     };
   }
@@ -122,6 +125,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
       ...basicOverPlainHttp(settings.serverUrl, value),
       ...templatesRunInCalibre(value),
       ...writesWillFail(base.writeGate, writeAccess),
+      ...converterWarnings(converters),
     ],
     // After asking Calibre, so the retries of this very check are counted too.
     serverLog: ports.log.snapshot(),
