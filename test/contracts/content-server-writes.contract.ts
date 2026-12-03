@@ -12,6 +12,7 @@ import type { ContentServerError } from "../../src/domain/content-server/content
 import type { Result } from "../../src/domain/kernel/result.js";
 import { BOOK_IDS, CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js";
 import { CASE_ONLY_SERIES } from "../fakes/record-targets.js";
+import { MIXED_LANGUAGES } from "../fakes/record-targets.js";
 
 /** Calibre's reason in the 403 the read-only server sent (#31 recording). */
 export const REFUSAL_REASON = "Anonymous users are not allowed to make changes";
@@ -238,6 +239,11 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
       const read = await reads.bookSummaries("test-library", [3]);
       expect(read).toMatchObject({ ok: true, value: [{ id: 3, series: { name: "sherlock holmes", index: 1 } }] });
       expect(moves(before, await modifiedTimes(reads, [3]))).toEqual([[3, 1]]);
+    });
+
+    it("drops a 639-2/B code and a placeholder from a languages value, saying nothing", async () => {
+      const result = await (await makeTarget()).writes.setFields("test-library", 5, { languages: MIXED_LANGUAGES });
+      expect(result).toMatchObject({ ok: true, value: { languages: ["eng"] } });
     });
 
     // #240 recordings: each change of `items` on its own Books, then the Books it did and did not reach.

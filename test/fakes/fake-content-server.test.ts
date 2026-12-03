@@ -372,3 +372,12 @@ describe("FakeContentServer set-fields in another case (#290)", () => {
     expect(other.ok && other.value && storedFieldsOf(other.value)[field]).toEqual(held);
   });
 });
+
+describe("FakeContentServer languages (#290)", () => {
+  // the domain writes 639-3 codes only, so a name or a 639-1 code that reaches the fake shows as dropped
+  it("keeps 639-3 codes alone, mapping no name and no 639-1 code", async () => {
+    const fake = testLibraryFake();
+    await fake.setFields("test-library", 5, { languages: ["ukr", "English", "en", "mul", "xyzzy", "deu"] });
+    expect((await storedBook(fake, 5))?.languages).toEqual(["ukr", "deu"]);
+  });
+});
