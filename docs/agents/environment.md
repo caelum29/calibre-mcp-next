@@ -19,14 +19,12 @@
   refuse running prettier (this repo formats with `pnpm exec oxfmt <files>`), refuse a Remote Control `send_message` report to Artem that is not written in Ukrainian (fewer than half
   of its plain words outside code are Cyrillic; status checklists and short acks pass), refuse a
   `gh pr create` or `gh pr edit` whose body (`--body-file`/`-F`, its `$VAR`s expanded from the same
-  command or the hook's environment, or a heredoc or quoted `--body`, or the body file itself when the
-  same command writes it once from a quoted heredoc: `cat > <f> <<'X'` on its own line, `<f>` the path
-  `--body-file` reads, gh after the closing line) fails CI's PR body check
+  command or the hook's environment, or a heredoc or quoted `--body`, or a body file the same
+  command writes from a quoted heredoc, as below) fails CI's PR body check
   (`node scripts/pr-body-check.mjs <file>` runs it yourself; both read the closed issues through `gh`
   for the Old code verdicts, and when `gh` cannot, they print one line and skip that part, while CI
   fails), or that the hook cannot read before the command runs (the command writes the file first in any
-  other way: an unquoted heredoc, `printf`, `tee`, `>>`, a second write or any other mention of the file,
-  a `cd` between; an unknown variable, `--body "$B"`, stdin, a missing file: write the body to a file,
+  other way, an unknown variable, `--body "$B"`, stdin, a missing file: write the body to a file,
   then run gh on its absolute path as a command of its own),
   refuse a `git push` or `gh pr edit` whose PR is
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
@@ -38,6 +36,10 @@
   agent; a merge it checked and allows leaves the agent the line
   `guard-git: PR #N checked: review <sha>, <n> Deviations decided`), and run `pnpm check` when a session stops with uncommitted code
   changes.
+- **A PR body written in the gh command** passes guard-git only as `cat > <f> <<'EOF'` on a line of its
+  own (quoted delimiter, the one write to `<f>`, no `&&` or `if` before it), then only `git` commands
+  that do not name `<f>`, then `gh pr create --body-file <f>` on a line after `EOF`. Any other write
+  is refused unread (#346).
 - **The `merge-ready` CI job** (`.github/workflows/merge-ready.yml`) runs the same check as guard-git's
   merge rule on every PR, drafts too, so a merge with the GitHub button or from a cloud thread is held.
   It runs `scripts/merge-ready.mjs` from the PR head and stays red until the body has its

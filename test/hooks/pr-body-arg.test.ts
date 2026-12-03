@@ -345,3 +345,35 @@ describe("prBodyArgument: a quoted heredoc that is not the body file's write (#3
     expect(parse(command)).toEqual(unchecked("writes", "before gh runs"));
   });
 });
+
+// the review found writes the hook took for certain, and edits that do not name the file (#346 review)
+describe("prBodyArgument: what may change a heredoc body, or keep it from being written (#346 review)", () => {
+  const HEREDOC = heredocTo("/tmp/x/pr.md");
+  const GH = "gh pr create --body-file /tmp/x/pr.md";
+
+  it.each([
+    ["a space before the delimiter", `cat > /tmp/x/pr.md << 'EOF'\n## Summary\nEOF\n${GH}`],
+    ["a git commit and a push with its output joined", `${HEREDOC}git commit -qm "fix: x; y" && git push 2>&1\n${GH}`],
+    ["a command substitution before it", `B=$(git branch --show-current)\n${HEREDOC}${GH}`],
+    ["a comment line before it", `# the body\n${HEREDOC}${GH}`],
+  ])("reads the heredoc as the body with %s", (_label, command) => {
+    expect(parse(command)).toEqual({ text: "## Summary" });
+  });
+
+  it.each([
+    ["an edit through another variable", `F=/tmp/x/pr.md\n${HEREDOC}sed -i '' s/a/b/ "$F"\n${GH}`],
+    ["an edit through a glob", `${HEREDOC}sed -i '' s/a/b/ /tmp/x/*.md\n${GH}`],
+    ["an edit through xargs", `${HEREDOC}git ls-files | xargs sed -i '' s/a/b/\n${GH}`],
+    ["a command other than git after it", `${HEREDOC}pnpm check && ${GH}`],
+    ["a git command that names the file", `${HEREDOC}git checkout -- /tmp/x/pr.md\n${GH}`],
+    [
+      "a git command that names the file through the variable",
+      `F=/tmp/x/pr.md\n${heredocTo('"$F"')}git checkout -- "$F"\ngh pr create --body-file "$F"`,
+    ],
+    ["a heredoc inside quoted text", `echo x > /tmp/x/pr.md\necho "\n${HEREDOC}" && git commit -m "git add"\n${GH}`],
+    ["a heredoc inside a comment", `# note; ${HEREDOC}${GH}`],
+    ["a heredoc inside a process substitution", `diff <(\n${HEREDOC}) /dev/null\n${GH}`],
+  ])("keeps refusing %s", (_label, command) => {
+    expect(parse(command)).toEqual(unchecked("writes", "before gh runs"));
+  });
+});

@@ -20,13 +20,14 @@ const REDIRECT = /(?<![<>])\d*>>?\|?(?!&)/g;
 const TEE = new RegExp(String.raw`${COMMAND_START}tee(?=[^\S\n])`, "g");
 const COPY = new RegExp(String.raw`${COMMAND_START}(?:cp|(?:git\s+)?mv)(?=[^\S\n])`, "g");
 // `cat … <<'X' …` up to its closing line; a quoted X expands nothing. The rest of the line must be one `> FILE`
-const QUOTED_HEREDOC = /cat([^\n<]*)<<(['"])(\w+)\2([^\n]*)\n([\s\S]*?)\n\3(?=\n|$)/g;
-// the write runs for certain only when it starts its own line or follows `;`, outside any block, function or subshell
+const QUOTED_HEREDOC = /cat([^\n<]*)<<[ \t]*(['"])(\w+)\2([^\n]*)\n([\s\S]*?)\n\3(?=\n|$)/g;
+// the write runs for certain only when it starts its own line or follows `;`, outside a comment, block or parentheses
 const OWN_COMMAND = /(?:^|[;\n])\s*$/;
-const CONTINUED = /[&|\\]\s*$/;
-const BLOCK = new RegExp(
-  String.raw`${COMMAND_START}(?:[({]|(?:if|for|while|until|case|select|function)\b|[\w-]+\s*\(\))`,
-);
+const CONTINUED_OR_COMMENT = /[&|\\]\s*$|#[^\n]*$/;
+const CLOSED_SUBSTITUTION = /\$\([^()]*\)/g;
+const BLOCK = new RegExp(String.raw`\(|${COMMAND_START}(?:\{|(?:if|for|while|until|case|select|function)\b)`);
+// what may run between the heredoc and gh, so that nothing edits the file unseen: git commands
+const GIT_OR_NOTHING = /^\s*(?:git\s.*)?$/;
 const NO_VARIABLES = () => undefined;
 
 /** The first `gh pr create` or `gh pr edit` in `command`, cut at its end, with what runs before it. */
@@ -47,6 +48,9 @@ function ghPrCall(command) {
 
 /** Where a match ends. */
 const after = (match) => match.index + match[0].length;
+
+/** Whether `commands` change directory, so a relative path after them is unknown. */
+const changesDirectory = (commands) => CHANGES_DIRECTORY.test(blankQuoted(commands));
 
 /** The operands of a command: its words that are not options. */
 const operands = (words) => words.filter((word) => !word.startsWith("-"));
@@ -79,9 +83,9 @@ function writtenTargets(before, expand) {
 }
 
 /** How many times a command before gh writes the body file at `path`. */
-function writesBefore(path, { before, cwd, lookup }) {
+function countWrites(path, { before, cwd, lookup }) {
   const expand = (word) => expandWord(word, lookup).value;
-  const moves = CHANGES_DIRECTORY.test(blankQuoted(before));
+  const moves = changesDirectory(before);
   return writtenTargets(before, expand).filter(({ word, value }) => {
     // a target the hook cannot place counts when its file name is the body's
     const placed = value !== undefined && !(moves && !isAbsolute(value));
@@ -91,17 +95,25 @@ function writesBefore(path, { before, cwd, lookup }) {
   }).length;
 }
 
-/** Whether the command surely runs what follows `head`: no `&&`, `||`, pipe, block or subshell decides it. */
+/** Whether the command surely runs what follows `head`: no `&&`, `||`, pipe, comment, block or subshell decides it. */
 function surelyRuns(head) {
-  return OWN_COMMAND.test(head) && !CONTINUED.test(head) && !BLOCK.test(blankQuoted(head));
+  const code = blankQuoted(head).replaceAll(CLOSED_SUBSTITUTION, "");
+  return OWN_COMMAND.test(head) && !CONTINUED_OR_COMMENT.test(head) && !BLOCK.test(code);
 }
 
 /** `text` without quotes and braces, so `"${F}"` and `$F` compare equal. */
 const bare = (text) => text.replaceAll(/["'{}]/g, "");
 
-/** Whether `between`, what runs from the heredoc to gh, changes directory or names the file, so may edit it. */
+/** Whether `between`, what runs from the heredoc to gh, may edit the file: a command other than git, or its name. */
 function mayEdit(between, names) {
-  return CHANGES_DIRECTORY.test(blankQuoted(between)) || names.some((name) => bare(between).includes(bare(name)));
+  // `2>&1` is no separator
+  const commands = blankQuoted(between)
+    .replaceAll(/>&\d/g, "")
+    .split(/[;&|\n]/);
+  return (
+    !commands.every((command) => GIT_OR_NOTHING.test(command)) ||
+    names.some((name) => bare(between).includes(bare(name)))
+  );
 }
 
 /** The word of the one `> FILE` that `rest`, a heredoc line without `cat` and its delimiter, holds, else undefined. */
@@ -112,18 +124,18 @@ function onlyRedirect(rest) {
 }
 
 /** The text of the quoted heredoc that surely writes the body file (`word`, at `path`) before gh, else undefined. */
-function heredocWritten({ path, word }, { before, cwd, env }) {
+function heredocWritten({ path, word }, { before, cwd, lookup }) {
   const code = blankQuoted(before);
   for (const match of before.matchAll(QUOTED_HEREDOC)) {
     const head = before.slice(0, match.index);
     const written = onlyRedirect(`${match[1]} ${match[4]}`.trim());
     // a blank in `code` is text of a quote or of another heredoc
     if (written === undefined || code[match.index] !== "c" || !surelyRuns(head)) continue;
-    // the variables as they stand at the write, not at gh
-    const { value } = expandWord(written, variablesAfter(head, env));
-    const placed = value !== undefined && (isAbsolute(value) || !CHANGES_DIRECTORY.test(blankQuoted(head)));
-    const same = placed && resolve(cwd, value) === resolve(cwd, path);
-    if (same && !mayEdit(before.slice(after(match)), [basename(path), written, word])) return match[5];
+    if (mayEdit(before.slice(after(match)), [basename(path), written, word])) continue;
+    // no assignment runs after the heredoc, so the variables at gh are the ones at the write
+    const { value } = expandWord(written, lookup);
+    const placed = value !== undefined && (isAbsolute(value) || !changesDirectory(head));
+    if (placed && resolve(cwd, value) === resolve(cwd, path)) return match[5];
   }
   return undefined;
 }
@@ -143,12 +155,13 @@ function bodyFile(call, at, context) {
     return { unchecked: `${reason}: name the body file by its literal path` };
   }
   const path = expanded.value;
-  if (!isAbsolute(path) && CHANGES_DIRECTORY.test(blankQuoted(call.before))) {
+  if (!isAbsolute(path) && changesDirectory(call.before)) {
     return { unchecked: `the command changes directory before gh reads ${path}` };
   }
-  const writes = writesBefore(path, { before: call.before, cwd: context.cwd, lookup });
+  const run = { before: call.before, cwd: context.cwd, lookup };
+  const writes = countWrites(path, run);
   if (writes === 0) return { file: path };
-  const text = writes === 1 ? heredocWritten({ path, word }, { before: call.before, ...context }) : undefined;
+  const text = writes === 1 ? heredocWritten({ path, word }, run) : undefined;
   return text === undefined ? { unchecked: `the command writes ${path} before gh runs` } : { text };
 }
 
