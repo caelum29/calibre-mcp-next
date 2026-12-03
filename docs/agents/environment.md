@@ -53,6 +53,8 @@
   and Claude Code creates a worktree for it under `.claude/worktrees/<name>`: the session switches
   that worktree to a fresh `origin/main` and works there, never in the main checkout, which holds
   the build Claude Desktop runs (`dist/main.js`, #313). Parallel tickets are told apart by branch.
+  `pnpm worktree:clean` removes the merged, clean ones no live session holds; Artem runs it in his own
+  terminal, and without one (an agent, a pipe) it is a dry run (#347).
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
   warns a session that starts where another live one works: leave that worktree's branch and files

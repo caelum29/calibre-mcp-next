@@ -20,3 +20,6 @@ export interface LockVerdict {
 
 /** The lock with dead and malformed entries dropped and `me` added or refreshed, and who else holds it. */
 export function lockVerdict(text: string | undefined, me: LockEntry, isAlive: (pid: number) => boolean): LockVerdict;
+
+/** The sessions in the lock file's text whose process is alive, without malformed entries. */
+export function liveSessions(text: string | undefined, isAlive: (pid: number) => boolean): LockEntry[];
