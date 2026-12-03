@@ -237,3 +237,10 @@ describe("extractIsbns — the run is scanned on after a cut ISBN (#308)", () =>
     expect(extractIsbns("ISBN 97803064061572abc")).toEqual([]);
   });
 });
+
+describe("extractIsbns — overlapping ISBN-10s in a labelled run (#308)", () => {
+  it("keeps the printed ISBN-10 when the number before it makes another valid one", () => {
+    // 6 0-306-40615 is a checksum-valid ISBN-10 by chance.
+    expect(labelled("ISBN 6 0-306-40615-2")).toEqual(["6030640615", "0306406152"]);
+  });
+});
