@@ -1,0 +1,28 @@
+scripts/slow-tests.mjs
+  s_6113f95fca57c7::t_232aa6b06ada78 1-26
+.github/workflows/ci.yml
+  s_6113f95fca57c7::t_72f0d5994c35aa 58-63
+scripts/lib/slow-tests.d.mts
+  s_6113f95fca57c7::t_232aa6b06ada78 3-5
+scripts/test-durations-reporter.mjs
+  s_6113f95fca57c7::t_232aa6b06ada78 1-14
+scripts/lib/slow-tests.mjs
+  s_6113f95fca57c7::t_e757586b1cd5a7 13-24
+  s_6113f95fca57c7::t_232aa6b06ada78 4-9,12,25,28-32,35-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c13e0ed61da603e2d274b774072d3c7d1bf8f0f3",
+  "prompts": {},
+  "sessions": {
+    "s_6113f95fca57c7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "57c89373-91c0-40cd-85f3-05894960ec46",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
