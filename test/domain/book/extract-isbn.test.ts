@@ -244,3 +244,31 @@ describe("extractIsbns — overlapping ISBN-10s in a labelled run (#308)", () =>
     expect(labelled("ISBN 6 0-306-40615-2")).toEqual(["6030640615", "0306406152"]);
   });
 });
+
+// #308, decided by Artem: the Unicode dashes join a labelled run and a bare ISBN-13, never a bare
+// ISBN-10, since year and page ranges would give checksum-valid ones.
+describe("extractIsbns — Unicode dashes and a bare ISBN-10 (#308)", () => {
+  it.each([
+    ["a year range and a number", "1998\u20132004 18"],
+    ["two page ranges", "12\u201314 117\u2013104"],
+    ["a bare ISBN-10 printed with dashes", "0\u2013306\u201340615\u20132"],
+  ])("finds nothing in %s", (_case, text) => {
+    expect(extractIsbns(text)).toEqual([]);
+  });
+
+  it("still finds a labelled ISBN-10 printed with dashes", () => {
+    expect(extractIsbns("ISBN 0\u2013306\u201340615\u20132")).toEqual(["0306406152"]);
+  });
+
+  it("still finds a bare ISBN-10 printed with hyphens next to a dash and a number", () => {
+    expect(extractIsbns("0-306-40615-2 \u2013 12")).toEqual(["0306406152"]);
+  });
+
+  it("finds a bare ISBN-13 printed with dashes next to a number", () => {
+    expect(extractIsbns("12 978\u20130\u2013306\u201340615\u20137")).toEqual(["9780306406157"]);
+  });
+
+  it("does not read the tail of an ISBN-13 as an ISBN-10 when only its first separator is a dash", () => {
+    expect(extractIsbns("978\u20131 68050 635 8")).toEqual(["9781680506358"]);
+  });
+});
