@@ -65,8 +65,11 @@ type ServerLogWire = {
   }[];
 };
 
+/** One converter on the wire; `path` only when it was found (#111). */
+type ConverterWire = { name: string; found: true; path: string } | { name: string; found: false };
+
 type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log" | "write_access" | "converters"> & {
-  converters: ConverterStatus[];
+  converters: ConverterWire[];
   write_access: WriteAccess;
   server_log: ServerLogWire;
   client_capabilities: string[] | "unknown";
@@ -91,6 +94,9 @@ function serverLogWire(log: ServerSnapshot): ServerLogWire {
     })),
   };
 }
+
+const converterWire = (c: ConverterStatus): ConverterWire =>
+  c.found ? { name: c.name, found: true, path: c.path } : { name: c.name, found: false };
 
 /** The report under its wire names (ADR-0008, *Wire names*). */
 function wireOf(report: StatusReport): StatusWire {
@@ -118,7 +124,7 @@ function wireOf(report: StatusReport): StatusWire {
     write_access: report.writeAccess,
     client_capabilities: report.clientCapabilities,
     confirmation_path: report.confirmationPath,
-    converters: report.converters,
+    converters: report.converters.map(converterWire),
     warnings: report.warnings,
     server_log: serverLogWire(report.serverLog),
   };
@@ -136,7 +142,8 @@ export class StatusTool {
     description:
       "Check the connection to Calibre. Reports whether the Content Server is reachable, the Calibre " +
       "version, each Library with its Library ID and whether full-text search is enabled, the login " +
-      "in use, the local text converters, whether write tools are enabled and whether Calibre accepts writes from this login, the MCP protocol era of this connection, the capabilities " +
+      "in use, the local text converters, whether write tools are enabled and whether Calibre accepts " +
+      "writes from this login, the MCP protocol era of this connection, the capabilities " +
       "its client declared and so whether destructive writes ask the user through elicitation, and this " +
       "server's Recent errors: the Server faults it has seen since it started, grouped by tool, error " +
       "code and Library with a count and first and last time, plus its Content Server retries and " +
