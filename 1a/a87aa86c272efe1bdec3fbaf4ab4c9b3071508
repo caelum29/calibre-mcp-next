@@ -1,0 +1,19 @@
+docs/research/write-path.md
+  s_38c061ad45d625::t_2be8a13028a3b3 264-269
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1aa87aa86c272efe1bdec3fbaf4ab4c9b3071508",
+  "prompts": {},
+  "sessions": {
+    "s_38c061ad45d625": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d8034ec-4bce-4827-a8ea-02b2ac5ba65e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
