@@ -50,4 +50,9 @@ describe("respellItems (#363)", () => {
       summaries.ok && summaries.value.map((book) => book.lastModified === "2030-01-02T00:00:00.000+00:00");
     expect(stamped).toEqual([true, true, false, true]);
   });
+
+  it("keeps an item a value names twice once", () => {
+    const written = twin(1, ["Python", "Python", "Epic"]);
+    expect(respellItems([written], written, ["tags"]).map((book) => book.tags)).toEqual([["Python", "Epic"]]);
+  });
 });
