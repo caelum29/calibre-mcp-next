@@ -225,3 +225,15 @@ describe("extractIsbns — a number next to a bare ISBN (#308)", () => {
     expect(extractIsbns(text)).toEqual(["9780306406157", "9781680506358"]);
   });
 });
+
+describe("extractIsbns — the run is scanned on after a cut ISBN (#308)", () => {
+  it("does not read the tail of a cut ISBN-13 as an ISBN-10", () => {
+    // 1-68050-635-8 alone is a checksum-valid ISBN-10; two priced ISBNs side by side would be a catalog.
+    expect(extractIsbns("2 2019   1234 978 1 68050 635 8")).toEqual(["9781680506358"]);
+    expect(extractIsbns("2 2019   1234 978 1 68050 635 8 $39.95")).toEqual(["9781680506358"]);
+  });
+
+  it("finds nothing in a labelled number glued to a word", () => {
+    expect(extractIsbns("ISBN 97803064061572abc")).toEqual([]);
+  });
+});
