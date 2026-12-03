@@ -2,7 +2,7 @@
 // worktree where another one was waiting, switched its branch and left RED files, and the first
 // session's Stop hook then asked it to fix them. The lock lists every live session in a worktree.
 import { describe, expect, it } from "vitest";
-import { lockVerdict } from "../../scripts/lib/worktree-lock.mjs";
+import { liveSessions, lockVerdict } from "../../scripts/lib/worktree-lock.mjs";
 
 const ME = { id: "me", pid: 100, since: "2026-11-30T16:35:00.000Z" };
 const OTHER = { id: "other", pid: 200, since: "2026-11-30T16:00:00.000Z" };
@@ -72,5 +72,20 @@ describe("lockVerdict", () => {
   it("drops an entry of an earlier session id in this session's process", () => {
     const earlier = { id: "before-clear", pid: ME.pid, since: "2026-11-30T15:00:00.000Z" };
     expect(lockVerdict(lockText(earlier), ME, alive(ME.pid))).toEqual({ lock: { sessions: [ME] }, others: [] });
+  });
+});
+
+// #347: `pnpm worktree:clean` keeps a worktree that a live session holds
+describe("liveSessions", () => {
+  it("keeps a live session and drops a dead one and a malformed entry", () => {
+    const dead = { id: "dead", pid: 300, since: OTHER.since };
+    expect(liveSessions(lockText(dead, { pid: 200 }, OTHER), alive(200))).toEqual([OTHER]);
+  });
+
+  it.each([
+    ["a missing lock file", undefined],
+    ["text that is not JSON", "{not json"],
+  ])("finds no session in %s", (_label, text) => {
+    expect(liveSessions(text, alive(200))).toEqual([]);
   });
 });

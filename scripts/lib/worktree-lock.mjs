@@ -34,3 +34,8 @@ export function lockVerdict(text, me, isAlive) {
     others: others.map(({ id, since }) => ({ id, since })),
   };
 }
+
+/** The sessions in the lock file's text whose process is alive, without malformed entries. */
+export function liveSessions() {
+  throw new Error("not implemented");
+}
