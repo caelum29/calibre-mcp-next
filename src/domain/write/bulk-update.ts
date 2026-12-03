@@ -16,7 +16,7 @@ import {
 import { sameItemName } from "./field-values.js";
 import type { TagChange, TagRename } from "./tag-ops.js";
 
-/** A Preview a human reads in one go, as calibre_remove_books (ADR-0035). */
+/** The cap of every Selection named by Book ids, calibre_remove_books too: a human reads it in one go (ADR-0035). */
 export const MAX_BOOK_IDS = 50;
 
 /** A search Selection's cap: its Confirmation is a digest, so it stays small (ADR-0035). */

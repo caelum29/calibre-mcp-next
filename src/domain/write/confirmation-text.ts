@@ -1,6 +1,7 @@
 // Why a Confirmation did not apply, as the model reads it: one text for every Write tool that asks for
 // a Confirmation (#289), so each refusal leads to the same next step, a new Preview. Pure.
 import type { ConfirmationRefused } from "./confirmation.js";
+import { bookCount } from "./report-lines.js";
 
 /** How a refused Confirmation names the call: its tool, what it did not do and its parameters. */
 export interface RefusedCall {
@@ -41,7 +42,7 @@ function booksChanged({ changed, gone }: { changed: number[]; gone: number[] }):
 
 /** What a search's digest can name: how many Books it found then and now. */
 function searchChanged({ previewed, now }: { previewed: number; now: number }): string {
-  const books = `${now} Book${now === 1 ? "" : "s"}`;
+  const books = bookCount(now);
   if (previewed === now) {
     return `The query still finds ${books}, but since the Preview one of them changed, or another Book took one's place.`;
   }

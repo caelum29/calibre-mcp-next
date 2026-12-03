@@ -15,7 +15,6 @@ import {
   changedBookOf,
   declinedOf,
   idsSelection,
-  missingFrom,
   planChange,
   previewOf,
   searchSelection,
@@ -52,6 +51,7 @@ import {
   type ConfirmationRefused,
 } from "../domain/write/confirmation.js";
 import type { NoBookFound } from "../domain/write/removal.js";
+import { missingFrom } from "../domain/write/report-lines.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
 import type { CategoryItemRef, LibrarySpelling } from "../domain/library/category-item.js";

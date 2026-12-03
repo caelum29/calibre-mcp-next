@@ -3,7 +3,6 @@
 // human answers, the per-Book outcomes of an applied change with the ids to retry, and the call that
 // had nothing to change. Every fact of structuredContent is in it too (ADR-0010); titles and authors
 // are fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
-import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import type { JsonValue } from "../kernel/json.js";
 import {
@@ -22,12 +21,8 @@ import {
 import { shown } from "./book-update.js";
 import { CHANGE_PARAMETERS } from "./bulk-update.js";
 import type { RefusedCall } from "./confirmation-text.js";
-import type { WrapMetadata } from "./removal.js";
+import { bookCount, fencedNames, idList, named, notFoundLine, type WrapMetadata } from "./report-lines.js";
 import { spellingLine } from "./spelling-text.js";
-
-const bookCount = (n: number): string => `${n} Book${n === 1 ? "" : "s"}`;
-
-const idList = (ids: readonly number[]): string => ids.join(", ");
 
 // A tag list is shown whole: the human confirms every tag a Book keeps; another Field may be cut.
 const valueOf = (field: string, value: JsonValue): string => (field === "tags" ? JSON.stringify(value) : shown(value));
@@ -42,22 +37,8 @@ const diff = (book: ChangedBook): string =>
 const touched = (books: readonly BulkBook[]): string =>
   books.some((book) => "fields" in book && book.fields !== undefined) ? "metadata" : "tags";
 
-/** One Book's title and authors, as the human and the fence show them. */
-const named = (book: BulkBook): string =>
-  `Book ${book.id}: ${book.title}${book.authors.length > 0 ? `, by ${book.authors.join(", ")}` : ""}`;
-
-/** The titles and authors of `books` inside the fence. */
-const fencedNames = (books: readonly BulkBook[], wrap: WrapMetadata): string[] => [
-  `${UNTRUSTED_FENCE_LEGEND} Titles and authors as Calibre stores them:`,
-  wrap(books.map(named).join("\n")),
-];
-
 const unchangedLine = (unchanged: readonly number[]): string[] =>
   unchanged.length > 0 ? [`Unchanged, as the change would leave them: Books ${idList(unchanged)}.`] : [];
-
-function notFoundLine(libraryId: string, notFound: readonly number[]): string[] {
-  return notFound.length > 0 ? [`Not found in Library ${libraryId}, so left out: ${idList(notFound)}.`] : [];
-}
 
 /** The query as the text names it; the model wrote it, so it is not Book text to fence. */
 const namedQuery = (query: string): string => `the query "${query}"`;
