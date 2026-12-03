@@ -9,12 +9,13 @@
 // ISBN-10 checksum). Labeled-first stays the primary key; the 13-over-10 preference is secondary.
 // ISBNs in publisher ad/catalog listings (other books' entries) are dropped (#198).
 
-import { isValidIsbn, normalizeIsbn } from "./isbn.js";
+import { ISBN_SEPARATORS, isValidIsbn, normalizeIsbn } from "./isbn.js";
 
-// Labeled: "ISBN", optional "-13"/"13", optional colon, then a digit/space/hyphen run.
-const LABELED = /ISBN(?:[-\s]?1[03])?\s*:?\s*([0-9][0-9\s-]{8,18}[0-9Xx])/gi;
-// Bare: an optional 978/979 prefix + a hyphen/space-tolerant 10/13-ish run at a word boundary.
-const BARE = /\b((?:97[89][\s-]?)?[0-9][0-9\s-]{8,16}[0-9Xx])\b/g;
+const SEP = ISBN_SEPARATORS;
+// Labeled: "ISBN", optional "-13"/"13", optional colon, then a digit/separator run.
+const LABELED = new RegExp(String.raw`ISBN(?:[${SEP}]?1[03])?\s*:?\s*([0-9][0-9${SEP}]{8,18}[0-9Xx])`, "gi");
+// Bare: an optional 978/979 prefix + a separator-tolerant 10/13-ish run at a word boundary.
+const BARE = new RegExp(String.raw`\b((?:97[89][${SEP}]?)?[0-9][0-9${SEP}]{8,16}[0-9Xx])\b`, "g");
 // Bookland / ISSN prefixes that a legitimate ISBN-13 begins with (kiwidude default set). This
 // default covers every ISBN in circulation; the `prefixes` option on extractIsbns is an internal
 // test/future seam (a new GS1 prefix is a decades-away, one-line change), not a user-facing knob.
