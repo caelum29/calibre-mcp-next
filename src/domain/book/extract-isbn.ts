@@ -138,19 +138,12 @@ function adIsbns(matches: Found[], text: string): Set<string> {
 
 /** What `read` finds in each match of `re`, in order of appearance. */
 function scan(text: string, re: RegExp, read: (match: Found) => Found[]): Found[] {
-  const all: Found[] = [];
-  // `re` is a shared /g regex: exec, unlike matchAll, moves its lastIndex, which the cut below needs.
-  re.lastIndex = 0;
-  for (let m = re.exec(text); m !== null; m = re.exec(text)) {
+  return [...text.matchAll(re)].flatMap((m) => {
     const digits = m[1] ?? "";
     // Measure from the ISBN digits themselves, so a "ISBN:" label sits inside the lookbehind.
     const start = m.index + m[0].lastIndexOf(digits);
-    const found = read({ isbn: normalizeIsbn(digits), start, end: start + digits.length });
-    all.push(...found);
-    // A cut ISBN may end after the match: scan on behind it, or its tail reads as an ISBN-10.
-    re.lastIndex = Math.max(re.lastIndex, ...found.map((f) => f.end));
-  }
-  return all;
+    return read({ isbn: normalizeIsbn(digits), start, end: start + digits.length });
+  });
 }
 
 /**

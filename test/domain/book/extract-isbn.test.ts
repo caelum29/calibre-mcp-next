@@ -272,3 +272,14 @@ describe("extractIsbns — Unicode dashes and a bare ISBN-10 (#308)", () => {
     expect(extractIsbns("978\u20131 68050 635 8")).toEqual(["9781680506358"]);
   });
 });
+
+describe("extractIsbns — a bare ISBN-10 apart from an ISBN-13 (#308)", () => {
+  it("keeps both when they share no digit", () => {
+    expect(extractIsbns("0306406152 in print, 9781680506358 as an ebook")).toEqual(["9781680506358", "0306406152"]);
+  });
+
+  it("ranks a labelled ISBN-13 cut from its run before a bare one printed earlier", () => {
+    const text = "9781617294549 and ISBN 978-0-306-40615-7 2";
+    expect(extractIsbns(text)).toEqual(["9780306406157", "9781617294549"]);
+  });
+});
