@@ -1,0 +1,21 @@
+docs/content-server-coverage.md
+  s_414ec78229e9b2::t_757004d71ef92c 75-94,97-98
+docs/adr/0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md
+  s_414ec78229e9b2::t_757004d71ef92c 44-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "91d97a9aef6ba6e17113bada006d318327336043",
+  "prompts": {},
+  "sessions": {
+    "s_414ec78229e9b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4842fd6b-e405-4f31-b866-c122437bbb2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
