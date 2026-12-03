@@ -93,6 +93,9 @@ Update a row in the PR that changes its verdict or the tool that uses it.
 | `restore_database`, `clone`, `backup_metadata`, `catalog` | mixed      | never   | database administration; Calibre's GUI does it                                                                                                                                                                             |
 | `items` (9.18+)                                           | no         | used    | `calibre_rename_category_item`, `calibre_remove_category_item` ([ADR-0037](adr/0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md), [#240](https://github.com/caelum29/calibre-mcp-next/issues/240)) |
 
+What `items` does on authors (Book folders, `author_sort`, author order) was recorded live on Calibre
+9.19.0: [findings](research/write-path.md#7-authors-renamed-with-items).
+
 ## Browser UI, OPDS and the rest (`srv/code.py`, `srv/opds.py`, `srv/legacy.py`, `srv/content.py`, `srv/users_api.py`)
 
 | Endpoint                                                                                                        | Purpose                              | Verdict  | Tool or note                   |

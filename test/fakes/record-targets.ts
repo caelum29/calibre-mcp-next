@@ -198,11 +198,36 @@ export const STORAGE_RULE_TARGETS: readonly WriteTarget[] = [
 ];
 
 /**
+ * Calibre's `items` command on authors (#360, for #276), each change followed by the Books it did and
+ * did not reach. They come after every other target, whose reads expect the Test library's own authors.
+ * The Test library needs no change for them: the author_sort of Books 4 and 5 is not the one Calibre
+ * computes, so it stands for a hand-set one.
+ */
+export const AUTHOR_TARGETS: readonly WriteTarget[] = [
+  // the first author of Book 5, under a new name: a simple rename
+  items("rename", "authors", ["Александр Пушкин"], "Alexander Pushkin", null),
+  booksAfter(5, 8),
+  // the third author of Book 4
+  items("rename", "authors", ["James Madison"], "J. Madison", null),
+  booksAfter(4, 14),
+  // a merge on a Book that carries both: the third author of Book 14 into its first
+  items("rename", "authors", ["Julie Sussman"], "Harold Abelson", null),
+  booksAfter(13, 14),
+  // a change of case with a search that finds Book 3 alone; Book 10 has the author too
+  items("rename", "authors", ["Arthur Conan Doyle"], "arthur conan doyle", "id:3"),
+  booksAfter(3, 8, 10),
+  // the split: Book 10 gets the new name, Book 3 keeps the old one
+  items("rename", "authors", ["arthur conan doyle"], "A. C. Doyle", "id:10"),
+  booksAfter(3, 7, 10),
+];
+
+/**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
  * local-write server sees one story: a tag set on Book 3, the probe EPUB added as Book 16 and again
  * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
- * Calibre stores of a respelled series and of a mixed languages value (#290).
+ * Calibre stores of a respelled series and of a mixed languages value (#290), and the authors renamed
+ * with `items` (#360).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: PROBE_TAG_BODY } },
@@ -243,6 +268,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   { method: "POST", target: WRITE_ACCESS_PROBE, server: "read-only", taggedByServer: true },
   ...ITEM_TARGETS,
   ...STORAGE_RULE_TARGETS,
+  ...AUTHOR_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */

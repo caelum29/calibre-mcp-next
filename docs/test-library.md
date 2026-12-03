@@ -47,6 +47,10 @@ The template target is listed in `test/fakes/record-targets.ts` but not yet reco
 target with no recording that is not pending, on a pending entry that has been recorded or matches no
 target, and on a recording no target produces.
 
+The `author_sort` of Books 4 (`Hamilton, Alexander`) and 5 (`Pushkin, Aleksandr Sergeevich`) is not the one
+Calibre computes from their authors: keep it, as the author renames of #360 use them as Books with a
+hand-set `author_sort` ([findings](research/write-path.md#7-authors-renamed-with-items)).
+
 Ids 1, 2 and 6 were removed while building the library and are not reused. Full-text search is on
 and indexed (13 of 13 Format files).
 
@@ -74,7 +78,8 @@ with that guard stubbed for this throwaway library only. Never point them at a p
 3. `calibredb --with-library http://127.0.0.1:8099/#test-library add …` the EPUBs and PDFs, then
    `set_metadata` for series, tags, ratings, comments and identifiers. The `#shelf` custom column,
    the removed cover of id 9 and the Cyrillic author are set through the Python API with the server
-   stopped (the remote `calibredb` cannot add custom columns).
+   stopped (the remote `calibredb` cannot add custom columns). After the authors, give Books 4 and 5 the
+   `author_sort` named above: Calibre recomputes it whenever a Book's authors change.
 4. `calibredb … fts_index enable`, wait until `fts_index status` says every file is indexed.
 5. Record: `CALIBRE_MCP_SERVER_URL=http://127.0.0.1:8099 pnpm record:fixtures`. With
    `RECORD_DIGEST_URL` (a second server started with `--enable-auth`) and `RECORD_BASIC_URL`

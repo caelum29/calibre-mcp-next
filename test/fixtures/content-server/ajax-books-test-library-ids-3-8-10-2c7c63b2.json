@@ -1,0 +1,302 @@
+{
+  "target": "/ajax/books/test-library?ids=3,8,10",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "6528",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 03 Dec 2026 14:08:27 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "3": {
+      "authors": [
+        "arthur conan doyle"
+      ],
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": "Crime shelf",
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "user_categories": {},
+      "pubdate": "1892-10-14T00:00:00+00:00",
+      "author_sort_map": {
+        "arthur conan doyle": "doyle, arthur conan"
+      },
+      "identifiers": {
+        "gutenberg": "1661"
+      },
+      "series": "sherlock holmes",
+      "pages": 236,
+      "link_maps": {},
+      "languages": [
+        "eng"
+      ],
+      "cover": "/get/cover/3/test-library",
+      "title": "The Adventures of Sherlock Holmes",
+      "series_index": 1,
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "publisher": null,
+      "rating": 5,
+      "application_id": 3,
+      "tags": [
+        "probe"
+      ],
+      "title_sort": "Adventures of Sherlock Holmes, The",
+      "comments": "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
+      "last_modified": "2026-12-03T14:08:27.080910+00:00",
+      "uuid": "7daa1264-a587-4de8-9f94-0939b63d9890",
+      "thumbnail": "/get/thumb/3/test-library",
+      "author_sort": "doyle, arthur conan",
+      "format_metadata": {
+        "epub": {
+          "path": "/test-library/arthur conan doyle/The Adventures of Sherlock Holmes (3)/The Adventures of Sherlock Holmes - arthur conan doyle.epub",
+          "size": 378479,
+          "mtime": "2026-12-03T14:08:24.629276+00:00"
+        }
+      },
+      "formats": [
+        "epub"
+      ],
+      "main_format": {
+        "epub": "/get/epub/3/test-library"
+      },
+      "other_formats": {},
+      "category_urls": {
+        "authors": {
+          "arthur conan doyle": "/ajax/books_in/617574686f7273/32/test-library"
+        },
+        "series": {
+          "sherlock holmes": "/ajax/books_in/736572696573/31/test-library"
+        },
+        "languages": {},
+        "publisher": {},
+        "#shelf": {
+          "Crime shelf": "/ajax/books_in/237368656c66/31/test-library"
+        },
+        "tags": {
+          "probe": "/ajax/books_in/74616773/3530/test-library"
+        }
+      }
+    },
+    "8": {
+      "authors": [
+        "Jane Austen"
+      ],
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": null,
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "user_categories": {},
+      "pubdate": "1998-05-31T21:00:00+00:00",
+      "author_sort_map": {
+        "Jane Austen": "Austen, Jane"
+      },
+      "identifiers": {
+        "isbn": "9780141439518",
+        "gutenberg": "1342"
+      },
+      "series": null,
+      "pages": 372,
+      "link_maps": {},
+      "languages": [
+        "eng"
+      ],
+      "cover": "/get/cover/8/test-library",
+      "title": "Pride and Prejudice",
+      "series_index": null,
+      "timestamp": "2026-11-26T07:49:51+00:00",
+      "publisher": null,
+      "rating": 5,
+      "application_id": 8,
+      "tags": [
+        "Fiction",
+        "History",
+        "classic"
+      ],
+      "title_sort": "Pride and Prejudice",
+      "comments": "The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.",
+      "last_modified": "2026-12-03T14:08:27.037544+00:00",
+      "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
+      "thumbnail": "/get/thumb/8/test-library",
+      "author_sort": "Austen, Jane",
+      "format_metadata": {
+        "epub": {
+          "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.epub",
+          "size": 609131,
+          "mtime": "2026-12-03T14:08:24.675976+00:00"
+        },
+        "pdf": {
+          "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.pdf",
+          "size": 2087572,
+          "mtime": "2026-12-03T14:08:24.675348+00:00"
+        }
+      },
+      "formats": [
+        "epub",
+        "pdf"
+      ],
+      "main_format": {
+        "epub": "/get/epub/8/test-library"
+      },
+      "other_formats": {
+        "pdf": "/get/pdf/8/test-library"
+      },
+      "category_urls": {
+        "authors": {
+          "Jane Austen": "/ajax/books_in/617574686f7273/39/test-library"
+        },
+        "series": {},
+        "languages": {},
+        "publisher": {},
+        "#shelf": {},
+        "tags": {
+          "Fiction": "/ajax/books_in/74616773/3237/test-library",
+          "History": "/ajax/books_in/74616773/3332/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
+        }
+      }
+    },
+    "10": {
+      "authors": [
+        "arthur conan doyle"
+      ],
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": "Crime shelf",
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "user_categories": {},
+      "pubdate": "1997-02-28T22:00:00+00:00",
+      "author_sort_map": {
+        "arthur conan doyle": "doyle, arthur conan"
+      },
+      "identifiers": {
+        "gutenberg": "834"
+      },
+      "series": "sherlock holmes",
+      "pages": 255,
+      "link_maps": {},
+      "languages": [
+        "eng"
+      ],
+      "cover": "/get/cover/10/test-library",
+      "title": "The Memoirs of Sherlock Holmes",
+      "series_index": 2,
+      "timestamp": "2026-11-26T07:49:51+00:00",
+      "publisher": null,
+      "rating": 5,
+      "application_id": 10,
+      "tags": [
+        "Fiction",
+        "Detective",
+        "Short stories",
+        "classic"
+      ],
+      "title_sort": "Memoirs of Sherlock Holmes, The",
+      "comments": "Eleven stories, including The Final Problem. PDF-only Book in this Library.",
+      "last_modified": "2026-12-03T14:08:27.080910+00:00",
+      "uuid": "7e33670e-9e9f-45a1-bfdd-a73cb071843d",
+      "thumbnail": "/get/thumb/10/test-library",
+      "author_sort": "doyle, arthur conan",
+      "format_metadata": {
+        "pdf": {
+          "path": "/test-library/arthur conan doyle/The Memoirs of Sherlock Holmes (10)/The Memoirs of Sherlock Holmes - arthur conan doyle.pdf",
+          "size": 1972769,
+          "mtime": "2026-12-03T14:08:24.627871+00:00"
+        }
+      },
+      "formats": [
+        "pdf"
+      ],
+      "main_format": {
+        "pdf": "/get/pdf/10/test-library"
+      },
+      "other_formats": {},
+      "category_urls": {
+        "authors": {
+          "arthur conan doyle": "/ajax/books_in/617574686f7273/32/test-library"
+        },
+        "series": {
+          "sherlock holmes": "/ajax/books_in/736572696573/31/test-library"
+        },
+        "languages": {},
+        "publisher": {},
+        "#shelf": {
+          "Crime shelf": "/ajax/books_in/237368656c66/31/test-library"
+        },
+        "tags": {
+          "Fiction": "/ajax/books_in/74616773/3237/test-library",
+          "Detective": "/ajax/books_in/74616773/3238/test-library",
+          "Short stories": "/ajax/books_in/74616773/3239/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,205 @@
+{
+  "target": "/ajax/books/test-library?ids=5,8",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "4355",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Thu, 03 Dec 2026 14:08:27 GMT",
+    "server": "calibre 9.19.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "5": {
+      "authors": [
+        "Alexander Pushkin"
+      ],
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": "Полка поэзии",
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "user_categories": {},
+      "pubdate": "2004-02-29T22:00:00+00:00",
+      "author_sort_map": {
+        "Alexander Pushkin": "Pushkin, Alexander"
+      },
+      "identifiers": {
+        "gutenberg": "5316"
+      },
+      "series": null,
+      "pages": 9,
+      "link_maps": {},
+      "languages": [
+        "eng"
+      ],
+      "cover": "/get/cover/5/test-library",
+      "title": "Красавице, которая нюхала табак",
+      "series_index": null,
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "publisher": null,
+      "rating": 5,
+      "application_id": 5,
+      "tags": [
+        "Поэзия",
+        "classic"
+      ],
+      "title_sort": "Красавице, которая нюхала табак",
+      "comments": "Стихотворение Пушкина. Кириллица в названии, авторе и тегах.",
+      "last_modified": "2026-12-03T14:08:27.058587+00:00",
+      "uuid": "f46565da-9306-47bf-89ff-99f075db14ea",
+      "thumbnail": "/get/thumb/5/test-library",
+      "author_sort": "Pushkin, Alexander",
+      "format_metadata": {
+        "epub": {
+          "path": "/test-library/Alexander Pushkin/Krasavitsie, kotoraia niukhala tabak (5)/Krasavitsie, kotoraia niukhala tabak - Alexander Pushkin.epub",
+          "size": 73101,
+          "mtime": "2026-12-03T14:08:24.673358+00:00"
+        }
+      },
+      "formats": [
+        "epub"
+      ],
+      "main_format": {
+        "epub": "/get/epub/5/test-library"
+      },
+      "other_formats": {},
+      "category_urls": {
+        "authors": {
+          "Alexander Pushkin": "/ajax/books_in/617574686f7273/3132/test-library"
+        },
+        "series": {},
+        "languages": {},
+        "publisher": {},
+        "#shelf": {
+          "Полка поэзии": "/ajax/books_in/237368656c66/32/test-library"
+        },
+        "tags": {
+          "Поэзия": "/ajax/books_in/74616773/3334/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
+        }
+      }
+    },
+    "8": {
+      "authors": [
+        "Jane Austen"
+      ],
+      "user_metadata": {
+        "#shelf": {
+          "table": "custom_column_1",
+          "column": "value",
+          "datatype": "text",
+          "is_multiple": null,
+          "kind": "field",
+          "name": "Shelf",
+          "search_terms": [
+            "#shelf"
+          ],
+          "label": "shelf",
+          "colnum": 1,
+          "display": {},
+          "is_custom": true,
+          "is_category": true,
+          "link_column": "value",
+          "category_sort": "value",
+          "is_csp": false,
+          "is_editable": true,
+          "rec_index": 23,
+          "#value#": null,
+          "#extra#": null,
+          "is_multiple2": {}
+        }
+      },
+      "user_categories": {},
+      "pubdate": "1998-05-31T21:00:00+00:00",
+      "author_sort_map": {
+        "Jane Austen": "Austen, Jane"
+      },
+      "identifiers": {
+        "isbn": "9780141439518",
+        "gutenberg": "1342"
+      },
+      "series": null,
+      "pages": 372,
+      "link_maps": {},
+      "languages": [
+        "eng"
+      ],
+      "cover": "/get/cover/8/test-library",
+      "title": "Pride and Prejudice",
+      "series_index": null,
+      "timestamp": "2026-11-26T07:49:51+00:00",
+      "publisher": null,
+      "rating": 5,
+      "application_id": 8,
+      "tags": [
+        "Fiction",
+        "History",
+        "classic"
+      ],
+      "title_sort": "Pride and Prejudice",
+      "comments": "The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.",
+      "last_modified": "2026-12-03T14:08:27.037544+00:00",
+      "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
+      "thumbnail": "/get/thumb/8/test-library",
+      "author_sort": "Austen, Jane",
+      "format_metadata": {
+        "epub": {
+          "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.epub",
+          "size": 609131,
+          "mtime": "2026-12-03T14:08:24.675976+00:00"
+        },
+        "pdf": {
+          "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.pdf",
+          "size": 2087572,
+          "mtime": "2026-12-03T14:08:24.675348+00:00"
+        }
+      },
+      "formats": [
+        "epub",
+        "pdf"
+      ],
+      "main_format": {
+        "epub": "/get/epub/8/test-library"
+      },
+      "other_formats": {
+        "pdf": "/get/pdf/8/test-library"
+      },
+      "category_urls": {
+        "authors": {
+          "Jane Austen": "/ajax/books_in/617574686f7273/39/test-library"
+        },
+        "series": {},
+        "languages": {},
+        "publisher": {},
+        "#shelf": {},
+        "tags": {
+          "Fiction": "/ajax/books_in/74616773/3237/test-library",
+          "History": "/ajax/books_in/74616773/3332/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
+        }
+      }
+    }
+  }
+}
