@@ -8,11 +8,10 @@
 // 13-digit runs, and reject all-same-digit runs (e.g. "1111111111" — which DOES pass the
 // ISBN-10 checksum). Labeled-first stays the primary key; the 13-over-10 preference is secondary.
 // ISBNs in publisher ad/catalog listings (other books' entries) are dropped (#198).
-// A run that takes in a number next to the ISBN is cut at its separators (calibre-mcp-next #308).
+// A run that takes in a number next to the ISBN is cut at its separators (#308).
 
-import { ISBN_SEPARATORS, isValidIsbn, normalizeIsbn } from "./isbn.js";
+import { ISBN_SEPARATORS as SEP, isValidIsbn, normalizeIsbn } from "./isbn.js";
 
-const SEP = ISBN_SEPARATORS;
 // Labeled: "ISBN", optional "-13"/"13", optional colon, then a digit/separator run.
 const LABELED = new RegExp(String.raw`ISBN(?:[${SEP}]?1[03])?\s*:?\s*([0-9][0-9${SEP}]{8,18}[0-9Xx])`, "gi");
 // Bare: an optional 978/979 prefix + a separator-tolerant 10/13-ish run at a word boundary.
@@ -85,31 +84,33 @@ function groupSequences(run: string, start: number, digits: number): Found[] {
   const groups = [...run.matchAll(DIGIT_GROUP)];
   return groups.flatMap((first, i) => {
     let count = 0;
-    const last = groups.slice(i).find((g) => (count += g[0].length) >= digits);
-    if (last === undefined || count !== digits) return [];
-    const end = last.index + last[0].length;
-    return [{ isbn: normalizeIsbn(run.slice(first.index, end)), start: start + first.index, end: start + end }];
+    for (const group of groups.slice(i)) {
+      count += group[0].length;
+      if (count < digits) continue;
+      const end = group.index + group[0].length;
+      const isbn = normalizeIsbn(run.slice(first.index, end));
+      return count === digits ? [{ isbn, start: start + first.index, end: start + end }] : [];
+    }
+    return [];
   });
 }
 
 /**
  * The ISBNs inside the run at `start`, for a match that is no ISBN itself (#308): sequences of whole
- * digit groups with 13 digits, then with 10. A group is read once, so the tail of an ISBN-13 and a
- * page number never make an ISBN-10. No ISBN-10 is cut from a bare run (a number table gives a
+ * digit groups with 13 digits, then with 10. The digits of an ISBN-13 are not read again, so its tail
+ * and a page number never make an ISBN-10. No ISBN-10 is cut from a bare run (a number table gives a
  * checksum-valid one about one time in eleven), nor from a run of exactly 13 digits, which is one
  * number with a wrong check digit and not an ISBN with a neighbour.
  */
 function cutRun(text: string, start: number, { prefixes, labeled }: RunRules): Found[] {
   WHOLE_RUN.lastIndex = start;
   const run = WHOLE_RUN.exec(text)?.[0] ?? "";
-  const found: Found[] = [];
-  for (const digits of labeled && normalizeIsbn(run).length !== 13 ? [13, 10] : [13]) {
-    for (const s of groupSequences(run, start, digits)) {
-      const free = found.every((f) => s.end <= f.start || s.start >= f.end);
-      if (free && plausibleIsbn(s.isbn, prefixes, labeled)) found.push(s);
-    }
-  }
-  return found;
+  const ofLength = (digits: number): Found[] =>
+    groupSequences(run, start, digits).filter((s) => plausibleIsbn(s.isbn, prefixes, labeled));
+  const isbn13s = ofLength(13);
+  if (!labeled || normalizeIsbn(run).length === 13) return isbn13s;
+  const isbn10s = ofLength(10).filter((ten) => isbn13s.every((f) => ten.end <= f.start || ten.start >= f.end));
+  return [...isbn13s, ...isbn10s];
 }
 
 /**
@@ -145,6 +146,7 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
       ];
   const matches: (Found & { labeled: boolean })[] = [];
   for (const [re, labeled] of sources) {
+    // `re` is a shared /g regex: exec, unlike matchAll, moves its lastIndex, which the cut below needs.
     re.lastIndex = 0;
     for (let m = re.exec(text); m !== null; m = re.exec(text)) {
       const digits = m[1] ?? "";
