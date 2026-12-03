@@ -104,4 +104,9 @@ describe("durationRecords (#366)", () => {
     ];
     expect(durationRecords(modules).map((test) => test.name)).toEqual(["ran"]);
   });
+
+  it("leaves out a failed test Vitest has no time for, rather than crash the run's report", () => {
+    const modules = [testModule("test/a.test.ts", testCase("failed in a hook", "failed", [5000]))];
+    expect(durationRecords(modules)).toEqual([]);
+  });
 });
