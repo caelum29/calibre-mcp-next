@@ -1,5 +1,8 @@
 // Types for slow-tests.mjs, so the TypeScript tests can import it without allowJs.
 
+/** Where the reporter writes the records and the check reads them, from the directory Vitest runs in. */
+export const DURATIONS_FILE: "reports/test-durations.json";
+
 /** One finished test as the reporter writes it: its file, full name, time and effective timeout. */
 export interface DurationRecord {
   file: string;

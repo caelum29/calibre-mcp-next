@@ -55,5 +55,9 @@ jobs:
           packages: poppler-utils
           version: ubuntu-24.04-1
       - run: pnpm install --frozen-lockfile
-      # Coverage, with the ratchet thresholds in vitest.config.ts.
-      - run: pnpm test:coverage
+      # Coverage, with the ratchet thresholds in vitest.config.ts. The second reporter writes each test's
+      # time and timeout to reports/test-durations.json for the next step.
+      - run: pnpm test:coverage --reporter=default --reporter=./scripts/test-durations-reporter.mjs
+      # A test that took more than half of its timeout fails here, before a slower runner times it out
+      # on main (#366). CI only: on a loaded Mac a fixed share of the timeout would fail at random.
+      - run: node scripts/slow-tests.mjs
