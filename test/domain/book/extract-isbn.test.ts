@@ -283,3 +283,10 @@ describe("extractIsbns — a bare ISBN-10 apart from an ISBN-13 (#308)", () => {
     expect(extractIsbns(text)).toEqual(["9780306406157", "9781617294549"]);
   });
 });
+
+describe("extractIsbns — a bare ISBN-10 next to a labelled number (#308)", () => {
+  it("keeps the printed ISBN-10 when the label's match ends inside it", () => {
+    // The match holds 10 digits: 6, then 030640615; 6030640615 is checksum-valid by chance.
+    expect(extractIsbns("ISBN  6        \n 0306406152")).toEqual(["6030640615", "0306406152"]);
+  });
+});

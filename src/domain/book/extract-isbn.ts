@@ -14,11 +14,13 @@ import { ISBN_SEPARATORS as SEP, isValidIsbn, normalizeIsbn } from "./isbn.js";
 
 // Labeled: "ISBN", optional "-13"/"13", optional colon, then a digit/separator run.
 const LABELED = new RegExp(String.raw`ISBN(?:[${SEP}]?1[03])?\s*:?\s*([0-9][0-9${SEP}]{8,18}[0-9Xx])`, "gi");
-// Bare: an optional 978/979 prefix + a hyphen/space-tolerant 10/13-ish run at a word boundary. Only
-// the ASCII hyphen: a dash would join a year or page range into a checksum-valid ISBN-10.
-const BARE = /\b((?:97[89][\s-]?)?[0-9][0-9\s-]{8,16}[0-9Xx])\b/g;
-// The same with every separator, for a bare ISBN-13 only (#308).
-const BARE_ISBN13 = new RegExp(String.raw`\b((?:97[89][${SEP}]?)?[0-9][0-9${SEP}]{8,16}[0-9Xx])\b`, "g");
+// Bare: an optional 978/979 prefix + a separator-tolerant 10/13-ish run at a word boundary.
+const bareRun = (sep: string): RegExp =>
+  new RegExp(String.raw`\b((?:97[89][${sep}]?)?[0-9][0-9${sep}]{8,16}[0-9Xx])\b`, "g");
+// A bare match is taken as it is only with ASCII hyphens and spaces: a Unicode dash would join a year
+// or page range into a checksum-valid ISBN-10. An ISBN-13 is cut from a run with any separator (#308).
+const BARE = bareRun(String.raw`\s-`);
+const BARE_ANY_DASH = bareRun(SEP);
 // The whole run around a match (#308), ending with a whole digit group. It is longer than one ISBN:
 // a match is cut at a fixed length, which may be the middle of an ISBN printed after a number, and a
 // copyright page may print both forms on one line. Bounded, so a number table adds few candidates.
@@ -148,12 +150,12 @@ function scan(text: string, re: RegExp, read: (match: Found) => Found[]): Found[
 
 /**
  * The ISBNs without a label: an ISBN-13 wherever its digits are whole groups of a run, and an exact
- * match of `BARE` that shares no digit with an ISBN-13 already found, here or in `labeled`.
+ * match of `BARE` that shares no digit with an ISBN-13 already found, here or in `labeledIsbns`.
  */
-function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeled: Found[]): Found[] {
-  const isbn13s = scan(text, BARE_ISBN13, (m) => cutRun(text, m.start, { prefixes, labeled: false }));
+function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeledIsbns: Found[]): Found[] {
+  const isbn13s = scan(text, BARE_ANY_DASH, (m) => cutRun(text, m.start, { prefixes, labeled: false }));
   const exact = scan(text, BARE, (m) => (plausibleIsbn(m.isbn, prefixes, false) ? [m] : []));
-  const taken = [...labeled, ...isbn13s].filter((f) => f.isbn.length === 13);
+  const taken = [...labeledIsbns, ...isbn13s].filter((f) => f.isbn.length === 13);
   return [...isbn13s, ...exact.filter((e) => taken.every((f) => apart(e, f)))];
 }
 
@@ -165,11 +167,14 @@ function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeled: Found[]
  */
 export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions = {}): string[] {
   const prefixes = opts.prefixes ? new Set(opts.prefixes) : DEFAULT_ISBN13_PREFIXES;
-  const labeled = scan(text, LABELED, (m) =>
+  const labeledIsbns = scan(text, LABELED, (m) =>
     plausibleIsbn(m.isbn, prefixes, true) ? [m] : cutRun(text, m.start, { prefixes, labeled: true }),
   );
-  const bare = opts.labeledOnly ? [] : bareIsbns(text, prefixes, labeled);
-  const matches = [...labeled.map((f) => ({ ...f, labeled: true })), ...bare.map((f) => ({ ...f, labeled: false }))];
+  const bare = opts.labeledOnly ? [] : bareIsbns(text, prefixes, labeledIsbns);
+  const matches = [
+    ...labeledIsbns.map((f) => ({ ...f, labeled: true })),
+    ...bare.map((f) => ({ ...f, labeled: false })),
+  ];
   const ads = adIsbns(matches, text);
   const candidates: Candidate[] = [];
   const seen = new Set<string>();
