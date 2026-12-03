@@ -1,0 +1,21 @@
+test/contracts/content-server-writes.contract.ts
+  s_39fc65af10cba1::t_1086516574a151 15,244-248
+test/fakes/fake-content-server.test.ts
+  s_39fc65af10cba1::t_88b85b42f55996 375-383
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "899b407295b19b67a7596ba2b0a236a7ecf7536f",
+  "prompts": {},
+  "sessions": {
+    "s_39fc65af10cba1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "df8098d0-4f37-4af6-a95e-f8fe20d1f0e6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
