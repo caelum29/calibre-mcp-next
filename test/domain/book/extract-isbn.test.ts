@@ -142,3 +142,53 @@ describe("extractIsbns — Unicode hyphens (#308)", () => {
     expect(extractIsbns("ISBN\u201113: 978-0-306-40615-7", 5, { labeledOnly: true })).toEqual(["9780306406157"]);
   });
 });
+
+const labelled = (text: string): string[] => extractIsbns(text, 5, { labeledOnly: true });
+
+// #308: the digit run takes in a page number or a second ISBN printed next to a labelled ISBN.
+describe("extractIsbns — a number next to a labelled ISBN (#308)", () => {
+  it.each([
+    ["a page number and a chapter title", "ISBN: 978-0-306-40615-7 2 Chapter", "9780306406157"],
+    ["a two-digit number after an ISBN-10", "ISBN 0-306-40615-2 12", "0306406152"],
+    ["a year", "ISBN 978-0-306-40615-7 2019", "9780306406157"],
+    ["a page number on the next line", "ISBN 978-0-306-40615-7\n2\nChapter", "9780306406157"],
+    ["a number before it", "ISBN 2 978-0-306-40615-7", "9780306406157"],
+    ["a long number after it", "ISBN 0-306-40615-2 12345678901234567890123456789", "0306406152"],
+  ])("finds the ISBN next to %s", (_case, text, isbn) => {
+    expect(labelled(text)).toEqual([isbn]);
+  });
+
+  it("finds both forms printed on one line, ISBN-13 first", () => {
+    expect(labelled("ISBN 978-0-306-40615-7 0-306-40615-2")).toEqual(["9780306406157", "0306406152"]);
+    expect(labelled("ISBN 0-306-40615-2 978-0-306-40615-7")).toEqual(["9780306406157", "0306406152"]);
+  });
+
+  it("finds two ISBN-13s printed on one line, in order of appearance", () => {
+    expect(labelled("ISBN 978-1-68050-635-8 978-0-306-40615-7")).toEqual(["9781680506358", "9780306406157"]);
+  });
+
+  it("reads each digit group once: no ISBN-10 from the tail of an ISBN-13 and the page number", () => {
+    // 306-40615-7 7 is a checksum-valid ISBN-10 made of the ISBN-13's tail and page 7.
+    expect(labelled("ISBN 978-0-306-40615-7 7")).toEqual(["9780306406157"]);
+  });
+
+  it("does not cut a digit group in two", () => {
+    expect(labelled("ISBN 97803064061572")).toEqual([]);
+    expect(labelled("ISBN 12 03064061527")).toEqual([]);
+  });
+
+  it("finds nothing when the check digit is wrong and a page number follows", () => {
+    expect(extractIsbns("ISBN 978-0-306-40615-8 2")).toEqual([]);
+  });
+
+  it("never cuts a run of exactly 13 digits, which is a wrong number and not an ISBN with a neighbour", () => {
+    // 0-306-40615-2 is valid, but 978-0-306-40615-2 is one printed number with a wrong check digit.
+    expect(extractIsbns("ISBN 978-0-306-40615-2")).toEqual([]);
+  });
+
+  it("measures an ad entry on the ISBN, not on the run around it", () => {
+    expect(labelled("(218 pages) ISBN: 978-1-68050-244-2 3 Title")).toEqual([]);
+    const catalog = "ISBN: 12 978-1-68050-635-8 $39.95\nAnother Book\nISBN: 12 978-1-61729-454-9 $49.99";
+    expect(labelled(catalog)).toEqual([]);
+  });
+});
