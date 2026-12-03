@@ -11,6 +11,7 @@ import { confirmationPath, type ClientCapabilities } from "../domain/diagnosis/c
 import type { ProtocolEra } from "../domain/diagnosis/protocol-era.js";
 import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/diagnosis/status.js";
 import type { ContentServer } from "./ports/content-server.js";
+import type { ConverterLookup } from "./ports/converters.js";
 import type { ServerLog } from "./ports/log.js";
 import type { RuntimeInfo, Settings } from "./ports/runtime.js";
 
@@ -18,6 +19,7 @@ export interface StatusPorts {
   server: ContentServer;
   settings: Settings;
   runtime: RuntimeInfo;
+  converters: ConverterLookup;
   /** Read only: use-cases never write to the Server log (ADR-0020). */
   log: Pick<ServerLog, "snapshot">;
 }
@@ -84,6 +86,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     clientCapabilities:
       request.clientCapabilities === "unknown" ? ("unknown" as const) : request.clientCapabilities.names,
     confirmationPath: confirmationPath(request.clientCapabilities),
+    converters: [],
   };
   const info = await server.libraryInfo();
   if (!info.ok) {

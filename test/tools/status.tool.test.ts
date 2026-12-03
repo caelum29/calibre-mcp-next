@@ -1,6 +1,12 @@
 // Tool seam: calibre_status through the in-memory MCP client, over a FakeContentServer.
-import { afterEach, describe, expect, it } from "vitest";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { createConverterLookup } from "../../src/adapters/converters/converter-lookup.js";
+import { findConverters } from "../../src/adapters/converters/local-text-extractor.js";
+import { CONVERTER_LOOKUP } from "../../src/app/ports/converters.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
@@ -100,5 +106,51 @@ describe("calibre_status, Write access", () => {
     const status = tools.find((t) => t.name === "calibre_status");
     expect(Object.keys(status?.outputSchema?.properties ?? {})).toContain("write_access");
     expect(status?.description).toMatch(/whether Calibre accepts writes from this login/);
+  });
+});
+
+// #111: the converters in both channels, through the real lookup over a directory that has only pdftotext
+describe("calibre_status, converters", () => {
+  const bin = mkdtempSync(join(tmpdir(), "status-converters-"));
+  const exe = process.platform === "win32" ? ".exe" : "";
+  const pdftotext = join(bin, `pdftotext${exe}`);
+  beforeAll(() => {
+    writeFileSync(pdftotext, "");
+  });
+  afterAll(() => {
+    rmSync(bin, { recursive: true, force: true });
+  });
+
+  async function connect(): Promise<Connected["client"]> {
+    const lookup = createConverterLookup(findConverters({ PATH: bin }, { extraDirs: [] }));
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: new FakeContentServer(),
+      providerOverrides: [{ token: CONVERTER_LOOKUP, value: lookup }],
+    });
+    open.push(connected);
+    return connected.client;
+  }
+
+  it("carries each converter's path or that it is missing in the text and in structuredContent alike", async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: "calibre_status", arguments: {} });
+    const { converters, warnings } = z
+      .object({ converters: z.array(z.unknown()), warnings: z.array(z.string()) })
+      .parse(result.structuredContent);
+    expect(converters).toEqual([
+      { name: "pdftotext", found: true, path: pdftotext },
+      { name: "pdftohtml", found: false },
+      { name: "ebook-convert", found: false },
+    ]);
+    const text = textOf(result);
+    expect(text).toContain(`- pdftotext: ${pdftotext}\n- pdftohtml: missing\n- ebook-convert: missing`);
+    expect(warnings.map((w) => text.includes(`Warning: ${w}`))).toEqual([true, true]);
+  });
+
+  it("names converters in its output schema and text converters in its description", async () => {
+    const client = await connect();
+    const status = (await client.listTools()).tools.find((t) => t.name === "calibre_status");
+    expect(Object.keys(status?.outputSchema?.properties ?? {})).toContain("converters");
+    expect(status?.description).toMatch(/text converters/);
   });
 });

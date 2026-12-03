@@ -18,6 +18,7 @@ import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
 import { createLocalTextExtractor, findConverters } from "./adapters/converters/local-text-extractor.js";
 import { createLocalMetadataReader } from "./adapters/converters/local-metadata-reader.js";
+import { createConverterLookup } from "./adapters/converters/converter-lookup.js";
 import { createLocalFiles } from "./adapters/local-files/local-files.js";
 import { findBinary } from "./adapters/converters/find-binary.js";
 import { processLog } from "./adapters/log/jsonl-log.js";
@@ -32,7 +33,7 @@ import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
 import { CATEGORY_ITEMS } from "./app/ports/category-items.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
-import { METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
+import { CONVERTER_LOOKUP, METADATA_READER, OUTLINE_SOURCE_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { LOCAL_FILES } from "./app/ports/local-files.js";
 import { SERVER_LOG, type ServerLog } from "./app/ports/log.js";
 import { STEMMER, REGEX_SCANNER } from "./app/ports/matching.js";
@@ -102,6 +103,7 @@ const coreProviders = (settings: Settings): Provider[] => [
       createLocalTextExtractor({ converters: findConverters(process.env), signal }),
     inject: [ConverterShutdown],
   },
+  { provide: CONVERTER_LOOKUP, useFactory: () => createConverterLookup(findConverters(process.env)) },
   // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
   provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
     server: CONTENT_SERVER,
@@ -173,6 +175,7 @@ export class CalibreCoreModule {
         CATEGORY_ITEMS,
         REGEX_SCANNER,
         TEXT_EXTRACTOR,
+        CONVERTER_LOOKUP,
         ...(settings.writeEnabled ? WRITE_TOKENS : []),
       ],
     };
