@@ -325,6 +325,18 @@ describe("FakeContentServer lastModified (#290)", () => {
     expect(await storedBook(fake, 8)).toEqual(before);
   });
 
+  it.each([
+    { title: "a merge", change: { action: "rename", field: "tags", item: "Romance", newName: "History" } as const },
+    { title: "a remove", change: { action: "remove", field: "tags", item: "Romance" } as const },
+  ])("moves on the Book $title of a Category item changed, and not on a Book without it", async ({ change }) => {
+    const fake = testLibraryFake();
+    const before = [await storedBook(fake, 8), await storedBook(fake, 4)];
+    await fake.changeCategoryItem("test-library", change);
+    const after = [await storedBook(fake, 8), await storedBook(fake, 4)];
+    const moved = after.map((book, at) => book?.lastModified !== before[at]?.lastModified);
+    expect(moved).toEqual([true, false]);
+  });
+
   it("stays, and nothing else changes, when a Field name is unknown", async () => {
     const fake = testLibraryFake();
     const before = await storedBook(fake, 8);

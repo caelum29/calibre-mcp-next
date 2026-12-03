@@ -18,9 +18,14 @@ function namesOf(book: Book, field: CategoryField): string[] {
   return typeof value === "string" ? [value] : Array.isArray(value) ? value : [];
 }
 
+/** The custom columns whose values are Category items, as the domain's `itemColumns` has them. */
+const ITEM_DATATYPES = new Set(["text", "series"]);
+
 const fieldsOf = (book: Book): CategoryField[] => [
   ...BUILT_IN,
-  ...book.customFields.flatMap(({ key }) => (key.startsWith("#") ? [`#${key.slice(1)}` as const] : [])),
+  ...book.customFields.flatMap(({ key, datatype }) =>
+    key.startsWith("#") && ITEM_DATATYPES.has(datatype) ? [`#${key.slice(1)}` as const] : [],
+  ),
 ];
 
 /** The ids of the Books whose own item an exact item search names, in any case. */
@@ -93,21 +98,14 @@ export function changeItem(
   };
 }
 
-/** The Category Fields of `book` among the Fields a write named; other custom columns hold no items. */
-const writtenFields = (book: Book, fields: readonly string[]): CategoryField[] =>
-  fieldsOf(book).filter((field) => {
-    const column = book.customFields.find(({ key }) => key === field);
-    return fields.includes(field) && (column === undefined || ["text", "series"].includes(column.datatype));
-  });
-
 /**
  * The Books after set-fields stored `written`: each item it names in one of `fields` is respelled on every
  * Book that carries it in another case, as a rename to its own name does (#245 and #290 recordings).
  */
 export function respellItems(books: readonly Book[], written: Book, fields: readonly string[]): readonly Book[] {
-  const items = writtenFields(written, fields).flatMap((field) =>
-    namesOf(written, field).map((item) => ({ field, item })),
-  );
+  const named = fieldsOf(written).filter((field) => fields.includes(field));
+  const items = named.flatMap((field) => namesOf(written, field).map((item) => ({ field, item })));
+  // a rename to its own name finds every carrier in any case and leaves the new spelling on each
   return items.reduce<readonly Book[]>(
     (all, { field, item }) =>
       changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all,
