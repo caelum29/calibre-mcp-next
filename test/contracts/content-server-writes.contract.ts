@@ -11,6 +11,7 @@ import type { CategoryItemChange } from "../../src/domain/write/category-item-ch
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { Result } from "../../src/domain/kernel/result.js";
 import { BOOK_IDS, CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js";
+import { CASE_ONLY_SERIES } from "../fakes/record-targets.js";
 
 /** Calibre's reason in the 403 the read-only server sent (#31 recording). */
 export const REFUSAL_REASON = "Anonymous users are not allowed to make changes";
@@ -228,6 +229,15 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
         [14, 1],
         [15, 1],
       ]);
+    });
+
+    it("respells a series on every Book when one Book's set-fields changes only its case", async () => {
+      const { writes, reads } = await makeTarget();
+      const before = await modifiedTimes(reads, BOOK_IDS);
+      await writes.setFields("test-library", 10, { series: CASE_ONLY_SERIES });
+      const read = await reads.bookSummaries("test-library", [3]);
+      expect(read).toMatchObject({ ok: true, value: [{ id: 3, series: { name: "sherlock holmes", index: 1 } }] });
+      expect(moves(before, await modifiedTimes(reads, [3]))).toEqual([[3, 1]]);
     });
 
     // #240 recordings: each change of `items` on its own Books, then the Books it did and did not reach.

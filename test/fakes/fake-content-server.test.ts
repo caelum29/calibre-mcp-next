@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Book } from "../../src/domain/book/book.js";
 import { ok } from "../../src/domain/kernel/result.js";
+import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
 import type { CalibreWrites } from "../contracts/content-server.contract.js";
 import {
@@ -78,6 +79,7 @@ const TEST_LIBRARY_BOOKS = [
     id: 10,
     title: "The Memoirs of Sherlock Holmes",
     authors: ["Arthur Conan Doyle"],
+    series: { name: "Sherlock Holmes", index: 2 },
     tags: ["Fiction", "Detective", "Short stories", "Classic"],
     lastModified: "2026-11-26T07:50:17+00:00",
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
@@ -336,5 +338,37 @@ describe("FakeContentServer lastModified (#290)", () => {
     const before = await storedBook(fake, 8);
     await fake.setFields("test-library", 8, { authors: ["Jane Austen"] });
     expect(await storedBook(fake, 8)).toEqual(before);
+  });
+});
+
+describe("FakeContentServer set-fields in another case (#290)", () => {
+  // the series and tags recordings: one item per name, whatever the case, in every Category Field
+  it.each([
+    { field: "tags", value: ["classic"], held: ["classic", "Epic"] },
+    { field: "series", value: "dune", held: "dune" },
+    { field: "publisher", value: "ace", held: "ace" },
+    { field: "authors", value: ["frank herbert"], held: ["frank herbert", "Brian Herbert"] },
+    { field: "#shelf", value: "desert", held: "desert" },
+    { field: "#genre", value: ["sf"], held: ["sf", "Epic"] },
+  ])("respells $field on a Book that was not written", async ({ field, value, held }) => {
+    const library = aLibrary({ id: "lib" });
+    const twins = [1, 2].map((id) =>
+      aBook({
+        id,
+        tags: ["Classic", "Epic"],
+        series: { name: "Dune", index: 4 },
+        publisher: "Ace",
+        authors: ["Frank Herbert", "Brian Herbert"],
+        customFields: [
+          { key: "#shelf", name: "Shelf", datatype: "text", value: "Desert" },
+          { key: "#genre", name: "Genre", datatype: "text", value: ["SF", "Epic"] },
+        ],
+      }),
+    );
+    const info = { libraries: [library], defaultLibraryId: "lib" };
+    const fake = new FakeContentServer({ info, books: { lib: twins } });
+    await fake.setFields("lib", 1, { [field]: value });
+    const other = await fake.book("lib", 2);
+    expect(other.ok && other.value && storedFieldsOf(other.value)[field]).toEqual(held);
   });
 });
