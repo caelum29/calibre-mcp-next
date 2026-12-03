@@ -1,7 +1,8 @@
 // The write recordings #31 made on copies of the Test library (ADR-0025): the replay server answers
 // every write target with its own recording, and each recording holds what the live probe found:
 // the stored Book, a duplicate, the trash after a delete, a refused write and a 413. #223 adds the
-// Write access probe, one request recorded on two servers, each answered by its own server's replay.
+// Write access probe, one request recorded on two servers, each answered by its own server's replay;
+// #360 adds the authors renamed with `items`.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -221,6 +222,90 @@ describe("the Books read after a Category item change", () => {
     const modified = await modifiedIn(ids);
     const newest = Object.values(modified).toSorted().at(-1);
     expect(Object.keys(modified).filter((id) => modified[id] === newest)).toEqual(changed);
+  });
+});
+
+/** The `items` write target that renames `author`, on the Books `query` finds. */
+function renameOf(author: string, query: string | null): WriteTarget {
+  const args = JSON.stringify([author]);
+  const found = writesTo("/cdb/cmd/items/").find(({ body }) => {
+    const json = body && "json" in body ? JSON.stringify(body.json) : "";
+    return json.startsWith(`["rename","authors",${args}`) && json.endsWith(`,${JSON.stringify(query)}]`);
+  });
+  if (!found) throw new Error(`no items target renames the author ${author} with the search ${query}`);
+  return found;
+}
+
+// #360: what #276 builds on. Calibre recomputes author_sort, and a hand-set one is lost: Book 5 had
+// "Pushkin, Aleksandr Sergeevich" and Book 4 had "Hamilton, Alexander" (docs/research/write-path.md).
+describe("an author renamed with items", () => {
+  const BooksRead = z.record(
+    z.string(),
+    z.looseObject({ authors: z.array(z.string()), author_sort: z.string(), last_modified: z.string() }),
+  );
+
+  async function booksRead(ids: string): Promise<z.infer<typeof BooksRead>> {
+    const read = WRITE_TARGETS.find(({ target }) => target === `/ajax/books/test-library?ids=${ids}`);
+    if (!read) throw new Error(`no write target reads the Books ${ids}`);
+    return BooksRead.parse(await jsonOf(read));
+  }
+
+  // Calibre counts the Books its search found, so a change of case that reaches two counts one
+  it.each([
+    ["the first author", "Александр Пушкин", null],
+    ["a later author", "James Madison", null],
+    ["an author into one its Book also has", "Julie Sussman", null],
+    ["a change of case, with a search", "Arthur Conan Doyle", "id:3"],
+    ["an author on some of the Books that carry it", "arthur conan doyle", "id:10"],
+  ])("answers one changed Book for %s", async (_change, author, query) => {
+    expect(await jsonOf(renameOf(author, query))).toEqual({ result: [true, 1] });
+  });
+
+  // a merge into an author the Book already has drops one entry, and the first author changes
+  it.each([
+    { change: "the first author", ids: "5,8", id: "5", authors: ["Alexander Pushkin"], sort: "Pushkin, Alexander" },
+    {
+      change: "a later author",
+      ids: "4,14",
+      id: "4",
+      authors: ["Alexander Hamilton", "John Jay", "J. Madison"],
+      sort: "Hamilton, Alexander & Jay, John & Madison, J.",
+    },
+    {
+      change: "an author into one its Book also has",
+      ids: "13,14",
+      id: "14",
+      authors: ["Gerald Jay Sussman", "Harold Abelson"],
+      sort: "Sussman, Gerald Jay & Abelson, Harold",
+    },
+    { change: "an author on some Books", ids: "3,7,10", id: "10", authors: ["A. C. Doyle"], sort: "Doyle, A. C." },
+  ])("recomputes author_sort after renaming $change", async ({ ids, id, authors, sort }) => {
+    expect((await booksRead(ids))[id]).toMatchObject({ authors, author_sort: sort });
+  });
+
+  it("leaves the Books a split did not find with the old author", async () => {
+    expect((await booksRead("3,7,10"))["3"]).toMatchObject({ authors: ["arthur conan doyle"] });
+  });
+
+  it("reaches every Book with a change of case, though its search found only Book 3", async () => {
+    const books = await booksRead("3,8,10");
+    const respelled = { authors: ["arthur conan doyle"], author_sort: "doyle, arthur conan" };
+    expect(books).toMatchObject({ "3": respelled, "10": respelled, "8": { authors: ["Jane Austen"] } });
+  });
+
+  it.each([
+    ["the first author", "5,8", ["5"]],
+    ["a later author", "4,14", ["4"]],
+    ["a merge", "13,14", ["14"]],
+    ["a change of case", "3,8,10", ["3", "10"]],
+    ["a split", "3,7,10", ["10"]],
+  ])("moves last_modified only of the Books that %s changed", async (_change, ids, changed) => {
+    const books = await booksRead(ids);
+    const newest = Object.values(books)
+      .map((book) => book.last_modified)
+      .toSorted()
+      .at(-1);
+    expect(Object.keys(books).filter((id) => books[id]?.last_modified === newest)).toEqual(changed);
   });
 });
 
