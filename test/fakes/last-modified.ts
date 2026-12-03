@@ -16,5 +16,10 @@ export function steppingNow(): () => number {
 export function stampChanged(before: readonly Book[], after: readonly Book[], time: number): Book[] {
   const held = new Map(before.map((book) => [book.id, book]));
   const lastModified = new Date(time).toISOString().replace("Z", "+00:00");
-  return after.map((book) => (isDeepStrictEqual(held.get(book.id), book) ? book : { ...book, lastModified }));
+  const unchanged = (book: Book): boolean => {
+    const old = held.get(book.id);
+    // the same object needs no deep comparison (#363)
+    return old === book || isDeepStrictEqual(old, book);
+  };
+  return after.map((book) => (unchanged(book) ? book : { ...book, lastModified }));
 }
