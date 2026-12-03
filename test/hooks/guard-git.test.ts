@@ -174,8 +174,8 @@ describe("guard-git hook: what is not the PR body (#266 review)", () => {
   // #279: a body the hook cannot read before the command runs blocks; it passed before
   it.each([
     [
-      "a body file the same command writes first",
-      `cat > bad.md <<'EOF'\n${GOOD_BODY}EOF\ngh pr create --body-file bad.md`,
+      "a body file the same command writes first from an unquoted heredoc",
+      `cat > bad.md <<EOF\n${GOOD_BODY}EOF\ngh pr create --body-file bad.md`,
     ],
     ["a relative body file after a cd", "cd sub && gh pr create --body-file bad.md"],
   ])("blocks %s, which it cannot check", (_label, command) => {
@@ -241,8 +241,8 @@ describe("guard-git hook: a body file named through a variable or read first (#2
 
   it.each([
     [
-      "a body file the command writes first",
-      `F=${join(dir, "new.md")}\ncat > "$F" <<'EOF'\n${GOOD_BODY}EOF\ngh pr create --body-file "$F"`,
+      "a body file the command writes first from an unquoted heredoc",
+      `F=${join(dir, "new.md")}\ncat > "$F" <<EOF\n${GOOD_BODY}EOF\ngh pr create --body-file "$F"`,
       "writes",
     ],
     ["a variable set nowhere", 'gh pr create --body-file "$NO_SUCH_VARIABLE_279/pr.md"', "$NO_SUCH_VARIABLE_279"],
@@ -253,6 +253,31 @@ describe("guard-git hook: a body file named through a variable or read first (#2
     expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(`The PR body was not checked: `)]);
     expect(result.stderr).toContain(reason);
     expect(result.stderr).toContain(WRITE_FIRST);
+  });
+});
+
+// #346: the body a quoted heredoc writes in the same command is checked, not refused unread
+describe("guard-git hook: a body file the same command writes from a quoted heredoc (#346)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-git-pr-body-heredoc-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const writeThenCreate = (body: string) =>
+    `cat > ${dir}/body.md <<'BODY'\n${body}BODY\ngh pr create --title "fix: x" --body-file ${dir}/body.md`;
+
+  it("allows a good body", () => {
+    expect(guardIn(dir, writeThenCreate(GOOD_BODY)).status).toBe(0);
+  });
+
+  it("blocks a body with no Deviations section, with the line CI prints", () => {
+    const body = GOOD_BODY.replace("## Deviations\n\nnone\n\n", "");
+    const result = guardIn(dir, writeThenCreate(body));
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(ciStderr(body))]);
+    expect(result.stderr).toContain("## Deviations");
+  });
+
+  it("still blocks a body printf writes", () => {
+    const result = guardIn(dir, "printf '## Summary' > b.md; gh pr create --body-file b.md");
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(WRITE_FIRST)]);
   });
 });
 

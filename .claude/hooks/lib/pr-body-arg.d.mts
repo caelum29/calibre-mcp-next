@@ -12,7 +12,8 @@ export type PrBodyContext = { readonly cwd?: string; readonly env?: Readonly<Rec
 
 /**
  * The body of the first `gh pr create` or `gh pr edit` in `command`: `{ file }` for a body file it can
- * read before the command runs (its variables expanded), `{ text }` for a literal body, `{ unchecked }`
- * with the reason it cannot read the body, and undefined only when the command has no body flag.
+ * read before the command runs (its variables expanded), `{ text }` for a literal body
+ * or the quoted heredoc the command writes to the body file, `{ unchecked }` with the reason it cannot
+ * read the body, and undefined only when the command has no body flag.
  */
 export function prBodyArgument(command: string, context?: PrBodyContext): PrBodyArgument;
