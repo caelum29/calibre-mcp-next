@@ -1,0 +1,20 @@
+docs/adr/0010-results-readable-in-both-channels.md
+  s_f29419ce95e850::t_a7b68fb28ab2ab 26
+  s_f29419ce95e850::t_b680ae117bdeee 27
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "48d6fb3f35dc93aa8b50a3d680048f67e167ea4d",
+  "prompts": {},
+  "sessions": {
+    "s_f29419ce95e850": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be40c223-1436-4d99-a761-b85e9a2aa858",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
