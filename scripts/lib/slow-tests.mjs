@@ -13,7 +13,7 @@ const LIMIT_SHARE = 0.5;
 export function durationRecords(testModules) {
   return [...testModules].flatMap((testModule) =>
     [...testModule.children.allTests()].flatMap((test) =>
-      // a test that failed before it started (in a hook) has no diagnostic, so no time to check
+      // a failed test that never started has no diagnostic, so no time to check
       FINISHED.has(test.result().state) && test.diagnostic() !== undefined
         ? [
             {
