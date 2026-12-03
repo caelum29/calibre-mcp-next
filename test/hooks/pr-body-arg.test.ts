@@ -289,6 +289,10 @@ describe("prBodyArgument: a quoted heredoc the command writes to the body file (
       "an edit in place through the variable",
       `F=/tmp/x/pr.md\ncat > "$F" <<'EOF'\n${BODY}\nEOF\nsed -i '' s/a/b/ "\${F}"\ngh pr create --body-file "$F"`,
     ],
+    [
+      "an edit in place through the variable gh reads",
+      `F=/tmp/x/pr.md\n${HEREDOC}sed -i '' s/a/b/ "$F"\ngh pr create --body-file "$F"`,
+    ],
     ["a cd in between", `${HEREDOC}cd /repo && ${GH}`],
     ["a relative write after a cd", `cd /tmp/x\ncat > pr.md <<'EOF'\n${BODY}\nEOF\n${GH}`],
     ["a write that may not run: ||", `test -f /tmp/x/a || ${HEREDOC}${GH}`],

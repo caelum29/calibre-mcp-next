@@ -1,6 +1,7 @@
 // Reads the PR body out of a `gh pr create` or `gh pr edit` command, so guard-git can run CI's body
 // check before the body reaches GitHub (#266). A body file's variables are expanded from the command
 // and the hook's environment; every body flag it cannot read before the command runs is `unchecked` (#279).
+// A quoted heredoc the command writes to the body file is the body's exact text, so it is read as one (#346).
 import { basename, isAbsolute, join, resolve } from "node:path";
 import { blankQuoted, expandWord, variablesAfter, wordAt, wordsAt } from "./shell-words.mjs";
 
@@ -18,6 +19,14 @@ const HEREDOC = /"\$\(cat\s+<<\s*(['"]?)(\w+)\1[ \t]*\n([\s\S]*?)\n\2[ \t]*\n\s*
 const REDIRECT = /(?<![<>])\d*>>?\|?(?!&)/g;
 const TEE = new RegExp(String.raw`${COMMAND_START}tee(?=[^\S\n])`, "g");
 const COPY = new RegExp(String.raw`${COMMAND_START}(?:cp|(?:git\s+)?mv)(?=[^\S\n])`, "g");
+// `cat … <<'X' …` up to its closing line; a quoted X expands nothing. The rest of the line must be one `> FILE`
+const QUOTED_HEREDOC = /cat([^\n<]*)<<(['"])(\w+)\2([^\n]*)\n([\s\S]*?)\n\3(?=\n|$)/g;
+// the write runs for certain only when it starts its own line or follows `;`, outside any block, function or subshell
+const OWN_COMMAND = /(?:^|[;\n])\s*$/;
+const CONTINUED = /[&|\\]\s*$/;
+const BLOCK = new RegExp(
+  String.raw`${COMMAND_START}(?:[({]|(?:if|for|while|until|case|select|function)\b|[\w-]+\s*\(\))`,
+);
 const NO_VARIABLES = () => undefined;
 
 /** The first `gh pr create` or `gh pr edit` in `command`, cut at its end, with what runs before it. */
@@ -31,7 +40,8 @@ function ghPrCall(command) {
   return {
     args: command.slice(found.index, end),
     code: blanked.slice(found.index, end),
-    before: command.slice(0, found.index),
+    // up to `gh` itself: the match can start before a heredoc, whose blanked body reads as spaces
+    before: command.slice(0, found.index + found[0].indexOf("gh")),
   };
 }
 
@@ -68,20 +78,60 @@ function writtenTargets(before, expand) {
   return [...[...redirects, ...tees].map((word) => target(word, expand)), ...copies];
 }
 
-/** Whether a command before gh writes the body file at `path`. */
+/** How many times a command before gh writes the body file at `path`. */
 function writesBefore(path, { before, cwd, lookup }) {
   const expand = (word) => expandWord(word, lookup).value;
   const moves = CHANGES_DIRECTORY.test(blankQuoted(before));
-  return writtenTargets(before, expand).some(({ word, value }) => {
+  return writtenTargets(before, expand).filter(({ word, value }) => {
     // a target the hook cannot place counts when its file name is the body's
     const placed = value !== undefined && !(moves && !isAbsolute(value));
     return placed
       ? resolve(cwd, value) === resolve(cwd, path)
       : basename(word.replaceAll(/["']/g, "")) === basename(path);
-  });
+  }).length;
 }
 
-/** The body file at `at` in the gh call: `{ file }`, or `{ unchecked }` with why it cannot be read now. */
+/** Whether the command surely runs what follows `head`: no `&&`, `||`, pipe, block or subshell decides it. */
+function surelyRuns(head) {
+  return OWN_COMMAND.test(head) && !CONTINUED.test(head) && !BLOCK.test(blankQuoted(head));
+}
+
+/** `text` without quotes and braces, so `"${F}"` and `$F` compare equal. */
+const bare = (text) => text.replaceAll(/["'{}]/g, "");
+
+/** Whether `between`, what runs from the heredoc to gh, changes directory or names the file, so may edit it. */
+function mayEdit(between, names) {
+  return CHANGES_DIRECTORY.test(blankQuoted(between)) || names.some((name) => bare(between).includes(bare(name)));
+}
+
+/** The word of the one `> FILE` that `rest`, a heredoc line without `cat` and its delimiter, holds, else undefined. */
+function onlyRedirect(rest) {
+  const at = /^>[ \t]*/.exec(rest)?.[0].length;
+  const word = at === undefined ? "" : wordAt(rest, at);
+  return word !== "" && at + word.length === rest.length ? word : undefined;
+}
+
+/** The text of the quoted heredoc that surely writes the body file (`word`, at `path`) before gh, else undefined. */
+function heredocWritten({ path, word }, { before, cwd, env }) {
+  const code = blankQuoted(before);
+  for (const match of before.matchAll(QUOTED_HEREDOC)) {
+    const head = before.slice(0, match.index);
+    const written = onlyRedirect(`${match[1]} ${match[4]}`.trim());
+    // a blank in `code` is text of a quote or of another heredoc
+    if (written === undefined || code[match.index] !== "c" || !surelyRuns(head)) continue;
+    // the variables as they stand at the write, not at gh
+    const { value } = expandWord(written, variablesAfter(head, env));
+    const placed = value !== undefined && (isAbsolute(value) || !CHANGES_DIRECTORY.test(blankQuoted(head)));
+    const same = placed && resolve(cwd, value) === resolve(cwd, path);
+    if (same && !mayEdit(before.slice(after(match)), [basename(path), written, word])) return match[5];
+  }
+  return undefined;
+}
+
+/**
+ * The body file at `at` in the gh call: `{ file }`, `{ text }` when a quoted heredoc writes it first, or
+ * `{ unchecked }` with why it cannot be read now.
+ */
 function bodyFile(call, at, context) {
   const word = wordAt(call.args, at);
   if (word === "-") return { unchecked: "the body comes from stdin" };
@@ -97,7 +147,9 @@ function bodyFile(call, at, context) {
     return { unchecked: `the command changes directory before gh reads ${path}` };
   }
   const writes = writesBefore(path, { before: call.before, cwd: context.cwd, lookup });
-  return writes ? { unchecked: `the command writes ${path} before gh runs` } : { file: path };
+  if (writes === 0) return { file: path };
+  const text = writes === 1 ? heredocWritten({ path, word }, { before: call.before, ...context }) : undefined;
+  return text === undefined ? { unchecked: `the command writes ${path} before gh runs` } : { text };
 }
 
 /** The literal body at `at` in the gh call: a heredoc or a word with no expansion, else `{ unchecked }`. */
@@ -114,8 +166,8 @@ function bodyText(call, at, flag) {
 /**
  * The body of the first `gh pr create` or `gh pr edit` in `command`: `{ file }` for a body file the hook
  * can read before the command runs (variables expanded from the command, then `env`), `{ text }` for a
- * literal body, `{ unchecked }` with the reason it cannot read the body, undefined only when the
- * command has no body flag.
+ * literal body or the quoted heredoc the command writes to the body file, `{ unchecked }` with the reason
+ * it cannot read the body, undefined only when the command has no body flag.
  */
 export function prBodyArgument(command, { cwd = process.cwd(), env = process.env } = {}) {
   const call = ghPrCall(command);
