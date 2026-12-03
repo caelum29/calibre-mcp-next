@@ -1,0 +1,23 @@
+docs/test-library.md
+  s_38c061ad45d625::t_5ce0f8a9d3d74d 50-53
+docs/research/write-path.md
+  s_38c061ad45d625::t_5ce0f8a9d3d74d 212-252
+docs/content-server-coverage.md
+  s_38c061ad45d625::t_8a63a38201cdd0 96-98
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "508322c9f6b9254e9f05ed8b4cca37c175a5fd8d",
+  "prompts": {},
+  "sessions": {
+    "s_38c061ad45d625": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8d8034ec-4bce-4827-a8ea-02b2ac5ba65e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
