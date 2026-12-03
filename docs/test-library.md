@@ -78,7 +78,8 @@ with that guard stubbed for this throwaway library only. Never point them at a p
 3. `calibredb --with-library http://127.0.0.1:8099/#test-library add …` the EPUBs and PDFs, then
    `set_metadata` for series, tags, ratings, comments and identifiers. The `#shelf` custom column,
    the removed cover of id 9 and the Cyrillic author are set through the Python API with the server
-   stopped (the remote `calibredb` cannot add custom columns).
+   stopped (the remote `calibredb` cannot add custom columns). After the authors, give Books 4 and 5 the
+   `author_sort` named above: Calibre recomputes it whenever a Book's authors change.
 4. `calibredb … fts_index enable`, wait until `fts_index status` says every file is indexed.
 5. Record: `CALIBRE_MCP_SERVER_URL=http://127.0.0.1:8099 pnpm record:fixtures`. With
    `RECORD_DIGEST_URL` (a second server started with `--enable-auth`) and `RECORD_BASIC_URL`

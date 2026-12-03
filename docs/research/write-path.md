@@ -228,8 +228,19 @@ copy. A second copy had a hand-set own sort and link on some authors ("hand-set"
 | `Arthur Conan Doyle` → `arthur conan doyle`, search `id:3` (case) | 3 and 10  | arthur conan doyle                                 | `Doyle, Arthur Conan` → `doyle, arthur conan`                                                      | `Arthur Conan Doyle/…` → `arthur conan doyle/…` for both Books |
 | `arthur conan doyle` → `A. C. Doyle`, search `id:10` (split)      | 10, not 3 | 10: A. C. Doyle; 3 keeps the old author and folder | `doyle, arthur conan` → `Doyle, A. C.`                                                             | 10: `arthur conan doyle/…` → `A. C. Doyle/…`; 3 does not move  |
 
+Format files before → after, and the author's own sort on the hand-set copy:
+
+| Book         | Format file                                                                     | Own sort                                                               |
+| ------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 5            | `… - Alieksandr Pushkin.epub` → `… - Alexander Pushkin.epub`                    | `PUSHKIN own sort` → `Pushkin, Alexander`                              |
+| 4            | unchanged (`… - Alexander Hamilton.epub`)                                       | `MADISON own sort` → `Madison, J.`                                     |
+| 14           | `… - Harold Abelson.pdf` → `… - Gerald Jay Sussman.pdf`                         | Abelson keeps `ABELSON own sort`; Julie Sussman is gone                |
+| 3, 10 (case) | `… - Arthur Conan Doyle.epub` / `.pdf` → `… - arthur conan doyle.epub` / `.pdf` | `DOYLE own sort` kept                                                  |
+| 10 (split)   | `… - arthur conan doyle.pdf` → `… - A. C. Doyle.pdf`; Book 3's file stays       | the old author keeps `DOYLE own sort`; the new one gets `Doyle, A. C.` |
+
+- **Split counts**: two Books carried the author, the search found one: 1 Book changed, 1 other Book kept it.
 - **The count can be too low.** Each of the five answers `[true, 1]`, the change of case too, though it
-  changed Books 3 and 10. Without a search the same change of case answers `[true, 2]`.
+  changed Books 3 and 10. Without a search the same change of case answers `[true, 2]` (not recorded).
 - **Every changed Book gets a new `last_modified`**; the Books read beside it keep theirs.
 - **A hand-set `author_sort` is lost** on each Book whose authors change, also when the renamed author is
   not the first (Book 4). Books 4 and 5 hold an `author_sort` Calibre does not compute from their

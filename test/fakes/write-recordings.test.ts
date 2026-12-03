@@ -189,19 +189,27 @@ describe("the Write access probe", () => {
   });
 });
 
+const BooksRead = z.record(
+  z.string(),
+  z.looseObject({ authors: z.array(z.string()), author_sort: z.string(), last_modified: z.string() }),
+);
+
+/** The Books a recorded GET of `ids` answered with, by id. */
+async function booksRead(ids: string): Promise<z.infer<typeof BooksRead>> {
+  const read = WRITE_TARGETS.find(({ target }) => target === `/ajax/books/test-library?ids=${ids}`);
+  if (!read) throw new Error(`no write target reads the Books ${ids}`);
+  return BooksRead.parse(await jsonOf(read));
+}
+
+/** When each Book of a recorded GET was last modified, by id. */
+async function modifiedIn(ids: string): Promise<Record<string, string>> {
+  const books = await booksRead(ids);
+  return Object.fromEntries(Object.entries(books).map(([id, book]) => [id, book.last_modified]));
+}
+
 // #240: `items` gives a new last_modified to every Book it changes, so a Confirmation that bound it
 // would break on an unrelated edit (ADR-0037 binds the ids alone)
 describe("the Books read after a Category item change", () => {
-  const BooksRead = z.record(z.string(), z.looseObject({ last_modified: z.string() }));
-
-  /** When each Book of a recorded GET was last modified, by id. */
-  async function modifiedIn(ids: string): Promise<Record<string, string>> {
-    const read = WRITE_TARGETS.find(({ target }) => target === `/ajax/books/test-library?ids=${ids}`);
-    if (!read) throw new Error(`no write target reads the Books ${ids}`);
-    const books = BooksRead.parse(await jsonOf(read));
-    return Object.fromEntries(Object.entries(books).map(([id, book]) => [id, book.last_modified]));
-  }
-
   // the Test library's own dates are in November, the recorded session ran on 2026-12-02
   it.each([
     ["a rename", "12,13,14,15"],
@@ -239,17 +247,6 @@ function renameOf(author: string, query: string | null): WriteTarget {
 // #360: what #276 builds on. Calibre recomputes author_sort, and a hand-set one is lost: Book 5 had
 // "Pushkin, Aleksandr Sergeevich" and Book 4 had "Hamilton, Alexander" (docs/research/write-path.md).
 describe("an author renamed with items", () => {
-  const BooksRead = z.record(
-    z.string(),
-    z.looseObject({ authors: z.array(z.string()), author_sort: z.string(), last_modified: z.string() }),
-  );
-
-  async function booksRead(ids: string): Promise<z.infer<typeof BooksRead>> {
-    const read = WRITE_TARGETS.find(({ target }) => target === `/ajax/books/test-library?ids=${ids}`);
-    if (!read) throw new Error(`no write target reads the Books ${ids}`);
-    return BooksRead.parse(await jsonOf(read));
-  }
-
   // Calibre counts the Books its search found, so a change of case that reaches two counts one
   it.each([
     ["the first author", "Александр Пушкин", null],
@@ -281,6 +278,18 @@ describe("an author renamed with items", () => {
     { change: "an author on some Books", ids: "3,7,10", id: "10", authors: ["A. C. Doyle"], sort: "Doyle, A. C." },
   ])("recomputes author_sort after renaming $change", async ({ ids, id, authors, sort }) => {
     expect((await booksRead(ids))[id]).toMatchObject({ authors, author_sort: sort });
+  });
+
+  // the order before the merge, read after the rename on Book 4
+  it("merges Book 14 from Abelson, Sussman, Sussman", async () => {
+    const before = ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"];
+    expect((await booksRead("4,14"))["14"]).toMatchObject({ authors: before });
+  });
+
+  it("keeps last_modified of a Book a later rename did not reach", async () => {
+    const [first, respelled, split] = await Promise.all(["5,8", "3,8,10", "3,7,10"].map(booksRead));
+    expect(respelled?.["8"]?.last_modified).toBe(first?.["8"]?.last_modified);
+    expect(split?.["3"]?.last_modified).toBe(respelled?.["3"]?.last_modified);
   });
 
   it("leaves the Books a split did not find with the old author", async () => {
