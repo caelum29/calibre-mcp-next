@@ -1,0 +1,71 @@
+{
+  "method": "POST",
+  "target": "/cdb/set-fields/5/test-library",
+  "request": {
+    "json": {
+      "changes": {
+        "languages": [
+          "eng",
+          "ger",
+          "und"
+        ]
+      },
+      "loaded_book_ids": [
+        5
+      ]
+    }
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "958",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.19.0"
+  },
+  "json": {
+    "5": {
+      "formats": [
+        "EPUB"
+      ],
+      "format_sizes": {
+        "EPUB": 73101
+      },
+      "format_mtimes": {
+        "EPUB": "2026-12-03T10:00:07.890621+00:00"
+      },
+      "authors": [
+        "Александр Пушкин"
+      ],
+      "languages": [
+        "eng"
+      ],
+      "rating": 10,
+      "tags": [
+        "Поэзия",
+        "classic"
+      ],
+      "identifiers": {
+        "gutenberg": "5316"
+      },
+      "author_sort": "Pushkin, Aleksandr Sergeevich",
+      "comments": "<p class=\"description\">Стихотворение Пушкина. Кириллица в названии, авторе и тегах.</p>",
+      "pages": 9,
+      "last_modified": "2026-12-03T10:00:10.740161+00:00",
+      "pubdate": "2004-02-29T22:00:00+00:00",
+      "series_index": 1,
+      "sort": "Красавице, которая нюхала табак",
+      "size": 73101,
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "title": "Красавице, которая нюхала табак",
+      "uuid": "f46565da-9306-47bf-89ff-99f075db14ea",
+      "#shelf": "Полка поэзии",
+      "urls_from_identifiers": [],
+      "lang_names": {
+        "eng": "English"
+      }
+    }
+  }
+}

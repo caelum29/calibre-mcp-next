@@ -61,6 +61,11 @@ export interface FakeContentServerOptions {
   uploads?: Record<string, UploadedMetadata>;
   /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
   writeAccess?: WriteAccess;
+  /**
+   * The time of each write, in ms since 1970: the `lastModified` of the Books it changes (#290). A test
+   * that sets it keeps it later than its Books'. By default each write is one second after the last.
+   */
+  now?: () => number;
 }
 
 /** What Calibre reads from an uploaded file: its answer's title and authors, plus stored identifiers. */

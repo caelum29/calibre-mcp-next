@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { Book } from "../../src/domain/book/book.js";
 import { ok } from "../../src/domain/kernel/result.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
 import type { CalibreWrites } from "../contracts/content-server.contract.js";
@@ -267,5 +268,73 @@ describeContentServerWritesContract("FakeContentServer", () => Promise.resolve(f
 describe("FakeContentServer cover thumbnails (#24)", () => {
   it("has none for a Book it was given no cover for", async () => {
     expect(await testLibraryFake().coverThumbnail("test-library", 3)).toEqual({ ok: true, value: undefined });
+  });
+});
+
+async function storedBook(fake: FakeContentServer, id: number): Promise<Book | undefined> {
+  const read = await fake.book("test-library", id);
+  return read.ok ? read.value : undefined;
+}
+
+describe("FakeContentServer lastModified (#290)", () => {
+  it("is the time the test gives, in Calibre's form", async () => {
+    const library = aLibrary({ id: "lib" });
+    const fake = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: "lib" },
+      books: { lib: [aBook({ id: 1 })] },
+      now: () => Date.UTC(2030, 0, 2, 3, 4, 5),
+    });
+    await fake.setFields("lib", 1, { title: "Dune" });
+    expect(await fake.book("lib", 1)).toMatchObject({ value: { lastModified: "2030-01-02T03:04:05.000+00:00" } });
+  });
+
+  it("moves again with each write", async () => {
+    const fake = testLibraryFake();
+    await fake.setFields("test-library", 4, { title: "One" });
+    const first = await storedBook(fake, 4);
+    await fake.setFields("test-library", 4, { title: "Two" });
+    const second = await storedBook(fake, 4);
+    expect(Date.parse(second?.lastModified ?? "")).toBeGreaterThan(Date.parse(first?.lastModified ?? ""));
+  });
+
+  it("moves though the answer of an applied write was lost", async () => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 7);
+    const lost = { code: "write_unconfirmed", retryable: false, url: "http://x" } as const;
+    fake.failNext("setFields", lost, { afterApplying: true });
+    await fake.setFields("test-library", 7, { title: "A Carol" });
+    expect((await storedBook(fake, 7))?.lastModified).not.toBe(before?.lastModified);
+  });
+
+  it.each([
+    ["set-fields", (fake: FakeContentServer) => fake.setFields("test-library", 8, { title: "Other" })],
+    [
+      "items",
+      (fake: FakeContentServer) =>
+        fake.changeCategoryItem("test-library", { action: "remove", field: "tags", item: "Romance" }),
+    ],
+  ])("stays when %s fails before it is applied", async (_, write) => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 8);
+    const refused = { code: "write_access_denied", retryable: false, url: "http://x", reason: "no" } as const;
+    fake.failNext("setFields", refused);
+    fake.failNext("changeCategoryItem", refused);
+    await write(fake);
+    expect(await storedBook(fake, 8)).toEqual(before);
+  });
+
+  it("stays, and nothing else changes, when a Field name is unknown", async () => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 8);
+    const result = await fake.setFields("test-library", 8, { title: "Other", nosuchfield: "x" });
+    expect([result.ok, await storedBook(fake, 8)]).toEqual([false, before]);
+  });
+
+  // Calibre marks a Book dirty only when a stored value changes (Cache.set_field, v9.19.0)
+  it("stays when set-fields writes the value the Book already holds", async () => {
+    const fake = testLibraryFake();
+    const before = await storedBook(fake, 8);
+    await fake.setFields("test-library", 8, { authors: ["Jane Austen"] });
+    expect(await storedBook(fake, 8)).toEqual(before);
   });
 });
