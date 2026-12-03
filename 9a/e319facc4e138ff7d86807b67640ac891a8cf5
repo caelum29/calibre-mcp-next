@@ -1,0 +1,23 @@
+.claude/hooks/lib/pr-body-arg.mjs
+  s_085ab7b137a78a::t_062c8179cb6920 24-25,27,32,103,109,116
+docs/agents/environment.md
+  s_085ab7b137a78a::t_2e28cdff2b5f43 39-43
+test/hooks/pr-body-arg.test.ts
+  s_085ab7b137a78a::t_ce9f08b8255d09 374-376
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "9ae319facc4e138ff7d86807b67640ac891a8cf5",
+  "prompts": {},
+  "sessions": {
+    "s_085ab7b137a78a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2e3a3222-8ba7-46bd-882e-5ec287571b79",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
