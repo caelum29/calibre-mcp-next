@@ -89,6 +89,15 @@ describe("changeCategoryItem renaming an author", () => {
     });
   });
 
+  it("sends no empty read when the carriers fill the last batch", async () => {
+    const server = shelf(sussman(200));
+    const { read, reads } = recordingSummaries(server);
+
+    await previewOf(server, read);
+
+    expect(reads.filter((ids) => ids.length !== 1).map((ids) => ids.length)).toEqual([100, 100]);
+  });
+
   it("gives no link and moves no Book when the author is first on none", async () => {
     expect((await previewOf(shelf(sussman(2)))).authorRename).toEqual({
       movedBookCount: 0,

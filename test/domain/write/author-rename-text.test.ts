@@ -95,6 +95,13 @@ describe("authorLines", () => {
     ]);
   });
 
+  it("counts one Book not listed in the singular", () => {
+    const reordered = [{ id: 14, authors: ["Gerald Jay Sussman", "Harold Abelson"] }];
+    const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 2 };
+    const rename = { ...moved, ownSort: "kept", reordered, reorderedCount: 2 } as const;
+    expect(authorLines(aPreview({ change, authorRename: rename }), fence).at(-1)).toBe("- and 1 more Book.");
+  });
+
   it("lists every reordered Book when all are listed", () => {
     const reordered = [{ id: 14, authors: ["Gerald Jay Sussman", "Harold Abelson"] }];
     const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1 };
