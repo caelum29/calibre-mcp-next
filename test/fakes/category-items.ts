@@ -108,10 +108,11 @@ export function changeItem(
 export function respellItems(books: readonly Book[], written: Book, fields: readonly string[]): readonly Book[] {
   const named = fieldsOf(written).filter((field) => fields.includes(field));
   const items = named.flatMap((field) => namesOf(written, field).map((item) => ({ field, item })));
-  // a rename to its own name finds every carrier in any case and leaves the new spelling on each
-  return items.reduce<readonly Book[]>(
-    (all, { field, item }) =>
-      changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all,
-    books,
-  );
+  return items.reduce<readonly Book[]>((all, { field, item }) => {
+    // most writes respell nothing, and looking for carriers is the costly part on a large Library (#363)
+    const otherCase = (name: string): boolean => name !== item && sameItemName(name, item);
+    if (!all.some((book) => namesOf(book, field).some(otherCase))) return all;
+    // a rename to its own name finds every carrier in any case and leaves the new spelling on each
+    return changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all;
+  }, books);
 }
