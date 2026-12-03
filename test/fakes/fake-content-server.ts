@@ -19,8 +19,8 @@ import type { FieldChanges } from "../../src/domain/write/field-values.js";
 import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import type { NamedBook, UploadAnswer, UploadFile } from "../../src/domain/write/upload.js";
 import { aBook, aLibraryInfo } from "./builders.js";
-import { applyChanges, renameTagCases } from "./apply-changes.js";
-import { changeItem, itemSearch } from "./category-items.js";
+import { applyChanges } from "./apply-changes.js";
+import { changeItem, itemSearch, respellItems } from "./category-items.js";
 import { stampChanged, steppingNow } from "./last-modified.js";
 
 export interface FakeContentServerOptions {
@@ -369,8 +369,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
       );
     }
     const written = books.map((other) => (other === book ? applied : other));
-    if ("tags" in changes) renameTagCases(written, applied);
-    this.#store(libraryId, written);
+    this.#store(libraryId, respellItems(written, applied, Object.keys(changes)));
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }

@@ -1,6 +1,7 @@
 // How FakeContentServer finds and changes Category items (#240): the two search shapes this server
-// builds for an item (its exact search, alone or with a query), and a rename or remove as Calibre's
-// `items` command applies it (cmd_items.py and Cache.rename_items, v9.19.0).
+// builds for an item (its exact search, alone or with a query), a rename or remove as Calibre's `items`
+// command applies it (cmd_items.py and Cache.rename_items, v9.19.0), and the change of case a set-fields
+// value makes (#245, #290): one item per name in any case, for every Category Field.
 import type { Book } from "../../src/domain/book/book.js";
 import { categoryItemQuery, type CategoryField } from "../../src/domain/library/category-item.js";
 import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
@@ -90,4 +91,26 @@ export function changeItem(
     books: books.map((book) => (reached.has(book.id) ? withNames(book, field, renamed(namesOf(book, field))) : book)),
     changed: limited.length,
   };
+}
+
+/** The Category Fields of `book` among the Fields a write named; other custom columns hold no items. */
+const writtenFields = (book: Book, fields: readonly string[]): CategoryField[] =>
+  fieldsOf(book).filter((field) => {
+    const column = book.customFields.find(({ key }) => key === field);
+    return fields.includes(field) && (column === undefined || ["text", "series"].includes(column.datatype));
+  });
+
+/**
+ * The Books after set-fields stored `written`: each item it names in one of `fields` is respelled on every
+ * Book that carries it in another case, as a rename to its own name does (#245 and #290 recordings).
+ */
+export function respellItems(books: readonly Book[], written: Book, fields: readonly string[]): readonly Book[] {
+  const items = writtenFields(written, fields).flatMap((field) =>
+    namesOf(written, field).map((item) => ({ field, item })),
+  );
+  return items.reduce<readonly Book[]>(
+    (all, { field, item }) =>
+      changeItem(all, { action: "rename", field, item, newName: item }, undefined)?.books ?? all,
+    books,
+  );
 }
