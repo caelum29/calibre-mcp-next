@@ -1,0 +1,20 @@
+test/calibre-core-converters.test.ts
+  s_f29419ce95e850::t_9bea30b2e5aab8 1-48,53-54
+  s_f29419ce95e850::t_123c112c93e81a 49-52,55-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c66922e42b04a5d362c3333a277cf74a25ab9173",
+  "prompts": {},
+  "sessions": {
+    "s_f29419ce95e850": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be40c223-1436-4d99-a761-b85e9a2aa858",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
