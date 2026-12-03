@@ -1,0 +1,19 @@
+test/fakes/category-items.ts
+  s_5351a3bae033f6::t_9f07554bd0f5bf 104-109,119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e079f7fa7a61073ee5f2075717899f6007a6167a",
+  "prompts": {},
+  "sessions": {
+    "s_5351a3bae033f6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b9bb7a0b-1fac-4ed2-9dd6-ec7b6f69feac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
