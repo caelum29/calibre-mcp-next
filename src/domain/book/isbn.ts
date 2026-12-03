@@ -2,9 +2,16 @@
 // (independent reimplementation, NOT ported from Calibre's GPL check_isbn). Reused by the
 // quality report now and metadata recovery / isbn_tools later.
 
-/** Strip hyphens, spaces, and surrounding junk; upper-case the ISBN-10 check char 'X'. */
+/**
+ * What a book prints between the digits of an ISBN, as the inside of a regex character class: white
+ * space, the ASCII hyphen, and the dashes typesetting uses for it (#308): U+2010 to U+2013, U+2212.
+ */
+export const ISBN_SEPARATORS = String.raw`\s\u2010-\u2013\u2212\-`;
+const SEPARATOR = new RegExp(`[${ISBN_SEPARATORS}]`, "g");
+
+/** Strip hyphens, dashes and spaces; upper-case the ISBN-10 check char 'X'. */
 export function normalizeIsbn(raw: string): string {
-  return raw.replaceAll(/[\s-]/g, "").toUpperCase();
+  return raw.replaceAll(SEPARATOR, "").toUpperCase();
 }
 
 /** ISBN-10: Σ (i × digitᵢ) for i=1..10 ≡ 0 (mod 11); the last char may be 'X' = 10. */

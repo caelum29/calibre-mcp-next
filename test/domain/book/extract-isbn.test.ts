@@ -123,3 +123,170 @@ describe("extractIsbns — ad/catalog edge cases (#198)", () => {
     expect(extractIsbns(text)).toEqual(["9780306406157", "9781680506358"]);
   });
 });
+
+// #308: typeset books print an ISBN with Unicode hyphens or dashes instead of the ASCII "-".
+describe("extractIsbns — Unicode hyphens (#308)", () => {
+  it.each([
+    ["U+2010 HYPHEN", "\u2010"],
+    ["U+2011 NON-BREAKING HYPHEN", "\u2011"],
+    ["U+2012 FIGURE DASH", "\u2012"],
+    ["U+2013 EN DASH", "\u2013"],
+    ["U+2212 MINUS SIGN", "\u2212"],
+  ])("finds a labelled and a bare ISBN-13 printed with %s", (_name, dash) => {
+    const printed = ["978", "0", "306", "40615", "7"].join(dash);
+    expect(extractIsbns(`ISBN: ${printed}`, 5, { labeledOnly: true })).toEqual(["9780306406157"]);
+    expect(extractIsbns(`published ${printed} by someone`)).toEqual(["9780306406157"]);
+  });
+
+  it("takes a Unicode hyphen inside the label too", () => {
+    expect(extractIsbns("ISBN\u201113: 978-0-306-40615-7", 5, { labeledOnly: true })).toEqual(["9780306406157"]);
+  });
+});
+
+const labelled = (text: string): string[] => extractIsbns(text, 5, { labeledOnly: true });
+
+// #308: the digit run takes in a page number or a second ISBN printed next to a labelled ISBN.
+describe("extractIsbns — a number next to a labelled ISBN (#308)", () => {
+  it.each([
+    ["a page number and a chapter title", "ISBN: 978-0-306-40615-7 2 Chapter", "9780306406157"],
+    ["a two-digit number after an ISBN-10", "ISBN 0-306-40615-2 12", "0306406152"],
+    ["a year", "ISBN 978-0-306-40615-7 2019", "9780306406157"],
+    ["a page number on the next line", "ISBN 978-0-306-40615-7\n2\nChapter", "9780306406157"],
+    ["a number before it", "ISBN 2 978-0-306-40615-7", "9780306406157"],
+    ["a long number after it", "ISBN 0-306-40615-2 12345678901234567890123456789", "0306406152"],
+  ])("finds the ISBN next to %s", (_case, text, isbn) => {
+    expect(labelled(text)).toEqual([isbn]);
+  });
+
+  it("finds both forms printed on one line, ISBN-13 first", () => {
+    expect(labelled("ISBN 978-0-306-40615-7 0-306-40615-2")).toEqual(["9780306406157", "0306406152"]);
+    expect(labelled("ISBN 0-306-40615-2 978-0-306-40615-7")).toEqual(["9780306406157", "0306406152"]);
+  });
+
+  it("finds two ISBN-13s printed on one line, in order of appearance", () => {
+    expect(labelled("ISBN 978-1-68050-635-8 978-0-306-40615-7")).toEqual(["9781680506358", "9780306406157"]);
+  });
+
+  it("reads each digit group once: no ISBN-10 from the tail of an ISBN-13 and the page number", () => {
+    // 306-40615-7 7 is a checksum-valid ISBN-10 made of the ISBN-13's tail and page 7.
+    expect(labelled("ISBN 978-0-306-40615-7 7")).toEqual(["9780306406157"]);
+  });
+
+  it("does not cut a digit group in two", () => {
+    expect(labelled("ISBN 97803064061572")).toEqual([]);
+    expect(labelled("ISBN 12 03064061527")).toEqual([]);
+  });
+
+  it("finds nothing when the check digit is wrong and a page number follows", () => {
+    expect(extractIsbns("ISBN 978-0-306-40615-8 2")).toEqual([]);
+  });
+
+  it("never cuts a run of exactly 13 digits, which is a wrong number and not an ISBN with a neighbour", () => {
+    // 0-306-40615-2 is valid, but 978-0-306-40615-2 is one printed number with a wrong check digit.
+    expect(extractIsbns("ISBN 978-0-306-40615-2")).toEqual([]);
+  });
+
+  it("measures an ad entry on the ISBN, not on the run around it", () => {
+    expect(labelled("(218 pages) ISBN: 978-1-68050-244-2 3 Title")).toEqual([]);
+    const catalog = "ISBN: 12 978-1-68050-635-8 $39.95\nAnother Book\nISBN: 12 978-1-61729-454-9 $49.99";
+    expect(labelled(catalog)).toEqual([]);
+  });
+});
+
+// #308: without a label only a Bookland ISBN-13 is cut out of a longer run; number tables would give
+// checksum-valid ISBN-10s about one time in eleven.
+describe("extractIsbns — a number next to a bare ISBN (#308)", () => {
+  it.each([
+    ["before it", "12 978-0-306-40615-7"],
+    ["after it", "978-0-306-40615-7 2 Chapter"],
+    ["on the next line", "978-0-306-40615-7\n2\nChapter"],
+    ["before it, where the first 13 digits end inside the ISBN", "12 3456 789 978-0-306-40615-7"],
+  ])("finds the ISBN-13 with a number %s", (_case, text) => {
+    expect(extractIsbns(text)).toEqual(["9780306406157"]);
+  });
+
+  it("never cuts an ISBN-10 out of a longer bare run", () => {
+    expect(extractIsbns("12 0-306-40615-2 7")).toEqual([]);
+    expect(extractIsbns("0-306-40615-2 2019")).toEqual([]);
+  });
+
+  it("cuts only an ISBN-13 with an allowed prefix", () => {
+    // 1234567890128 has a valid EAN-13 check digit; prefix 123 is not Bookland.
+    expect(extractIsbns("12 1234567890128 7")).toEqual([]);
+    expect(extractIsbns("12 978-0-306-40615-7", 5, { prefixes: ["979"] })).toEqual([]);
+  });
+
+  it("does not take the end of a word as the end of the ISBN", () => {
+    expect(extractIsbns("12 978-0-306-40615-7th")).toEqual([]);
+  });
+
+  it("ranks a labelled ISBN before an ISBN-13 cut from a bare run", () => {
+    const text = "12 978-1-68050-635-8\nISBN 978-0-306-40615-7 2 Chapter";
+    expect(extractIsbns(text)).toEqual(["9780306406157", "9781680506358"]);
+  });
+});
+
+describe("extractIsbns — the run is scanned on after a cut ISBN (#308)", () => {
+  it("does not read the tail of a cut ISBN-13 as an ISBN-10", () => {
+    // 1-68050-635-8 alone is a checksum-valid ISBN-10; two priced ISBNs side by side would be a catalog.
+    expect(extractIsbns("2 2019   1234 978 1 68050 635 8")).toEqual(["9781680506358"]);
+    expect(extractIsbns("2 2019   1234 978 1 68050 635 8 $39.95")).toEqual(["9781680506358"]);
+  });
+
+  it("finds nothing in a labelled number glued to a word", () => {
+    expect(extractIsbns("ISBN 97803064061572abc")).toEqual([]);
+  });
+});
+
+describe("extractIsbns — overlapping ISBN-10s in a labelled run (#308)", () => {
+  it("keeps the printed ISBN-10 when the number before it makes another valid one", () => {
+    // 6 0-306-40615 is a checksum-valid ISBN-10 by chance.
+    expect(labelled("ISBN 6 0-306-40615-2")).toEqual(["6030640615", "0306406152"]);
+  });
+});
+
+// #308, decided by Artem: the Unicode dashes join a labelled run and a bare ISBN-13, never a bare
+// ISBN-10, since year and page ranges would give checksum-valid ones.
+describe("extractIsbns — Unicode dashes and a bare ISBN-10 (#308)", () => {
+  it.each([
+    ["a year range and a number", "1998\u20132004 18"],
+    ["two page ranges", "12\u201314 117\u2013104"],
+    ["a bare ISBN-10 printed with dashes", "0\u2013306\u201340615\u20132"],
+  ])("finds nothing in %s", (_case, text) => {
+    expect(extractIsbns(text)).toEqual([]);
+  });
+
+  it("still finds a labelled ISBN-10 printed with dashes", () => {
+    expect(extractIsbns("ISBN 0\u2013306\u201340615\u20132")).toEqual(["0306406152"]);
+  });
+
+  it("still finds a bare ISBN-10 printed with hyphens next to a dash and a number", () => {
+    expect(extractIsbns("0-306-40615-2 \u2013 12")).toEqual(["0306406152"]);
+  });
+
+  it("finds a bare ISBN-13 printed with dashes next to a number", () => {
+    expect(extractIsbns("12 978\u20130\u2013306\u201340615\u20137")).toEqual(["9780306406157"]);
+  });
+
+  it("does not read the tail of an ISBN-13 as an ISBN-10 when only its first separator is a dash", () => {
+    expect(extractIsbns("978\u20131 68050 635 8")).toEqual(["9781680506358"]);
+  });
+});
+
+describe("extractIsbns — a bare ISBN-10 apart from an ISBN-13 (#308)", () => {
+  it("keeps both when they share no digit", () => {
+    expect(extractIsbns("0306406152 in print, 9781680506358 as an ebook")).toEqual(["9781680506358", "0306406152"]);
+  });
+
+  it("ranks a labelled ISBN-13 cut from its run before a bare one printed earlier", () => {
+    const text = "9781617294549 and ISBN 978-0-306-40615-7 2";
+    expect(extractIsbns(text)).toEqual(["9780306406157", "9781617294549"]);
+  });
+});
+
+describe("extractIsbns — a bare ISBN-10 next to a labelled number (#308)", () => {
+  it("keeps the printed ISBN-10 when the label's match ends inside it", () => {
+    // The match holds 10 digits: 6, then 030640615; 6030640615 is checksum-valid by chance.
+    expect(extractIsbns("ISBN  6        \n 0306406152")).toEqual(["6030640615", "0306406152"]);
+  });
+});

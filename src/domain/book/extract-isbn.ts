@@ -8,13 +8,24 @@
 // 13-digit runs, and reject all-same-digit runs (e.g. "1111111111" — which DOES pass the
 // ISBN-10 checksum). Labeled-first stays the primary key; the 13-over-10 preference is secondary.
 // ISBNs in publisher ad/catalog listings (other books' entries) are dropped (#198).
+// A run that takes in a number next to the ISBN is cut at its separators (#308).
 
-import { isValidIsbn, normalizeIsbn } from "./isbn.js";
+import { ISBN_SEPARATORS as SEP, isValidIsbn, normalizeIsbn } from "./isbn.js";
 
-// Labeled: "ISBN", optional "-13"/"13", optional colon, then a digit/space/hyphen run.
-const LABELED = /ISBN(?:[-\s]?1[03])?\s*:?\s*([0-9][0-9\s-]{8,18}[0-9Xx])/gi;
-// Bare: an optional 978/979 prefix + a hyphen/space-tolerant 10/13-ish run at a word boundary.
-const BARE = /\b((?:97[89][\s-]?)?[0-9][0-9\s-]{8,16}[0-9Xx])\b/g;
+// Labeled: "ISBN", optional "-13"/"13", optional colon, then a digit/separator run.
+const LABELED = new RegExp(String.raw`ISBN(?:[${SEP}]?1[03])?\s*:?\s*([0-9][0-9${SEP}]{8,18}[0-9Xx])`, "gi");
+// Bare: an optional 978/979 prefix + a separator-tolerant 10/13-ish run at a word boundary.
+const bareRun = (sep: string): RegExp =>
+  new RegExp(String.raw`\b((?:97[89][${sep}]?)?[0-9][0-9${sep}]{8,16}[0-9Xx])\b`, "g");
+// A bare match is taken as it is only with ASCII hyphens and spaces: a Unicode dash would join a year
+// or page range into a checksum-valid ISBN-10. An ISBN-13 is cut from a run with any separator (#308).
+const BARE = bareRun(String.raw`\s-`);
+const BARE_ANY_DASH = bareRun(SEP);
+// The whole run around a match (#308), ending with a whole digit group. It is longer than one ISBN:
+// a match is cut at a fixed length, which may be the middle of an ISBN printed after a number, and a
+// copyright page may print both forms on one line. Bounded, so a number table adds few candidates.
+const WHOLE_RUN = new RegExp(String.raw`[0-9][0-9${SEP}]{8,38}[0-9Xx]\b`, "y");
+const DIGIT_GROUP = /[0-9Xx]+/g;
 // Bookland / ISSN prefixes that a legitimate ISBN-13 begins with (kiwidude default set). This
 // default covers every ISBN in circulation; the `prefixes` option on extractIsbns is an internal
 // test/future seam (a new GS1 prefix is a decades-away, one-line change), not a user-facing knob.
@@ -60,11 +71,61 @@ function plausibleIsbn(norm: string, prefixes: ReadonlySet<string>, labeled: boo
   return isValidIsbn(norm);
 }
 
+/** A plausible ISBN and where it is printed in the text. */
+interface Found {
+  isbn: string;
+  start: number;
+  end: number;
+}
+
+/** Whether two ISBNs share no digit of the text. */
+const apart = (a: Found, b: Found): boolean => a.end <= b.start || a.start >= b.end;
+
+/** How a run is judged: the allowed ISBN-13 prefixes, and whether an "ISBN" label precedes it. */
+interface RunRules {
+  prefixes: ReadonlySet<string>;
+  labeled: boolean;
+}
+
+/** Every sequence of whole adjacent digit groups of the run at `start` with that many digits. */
+function groupSequences(run: string, start: number, digits: number): Found[] {
+  const groups = [...run.matchAll(DIGIT_GROUP)];
+  return groups.flatMap((first, i) => {
+    let count = 0;
+    for (const group of groups.slice(i)) {
+      count += group[0].length;
+      if (count < digits) continue;
+      const end = group.index + group[0].length;
+      const isbn = normalizeIsbn(run.slice(first.index, end));
+      return count === digits ? [{ isbn, start: start + first.index, end: start + end }] : [];
+    }
+    return [];
+  });
+}
+
+/**
+ * The ISBNs inside the run at `start`, for a match that is no ISBN itself (#308): sequences of whole
+ * digit groups with 13 digits, then with 10. The digits of an ISBN-13 are not read again, so its tail
+ * and a page number never make an ISBN-10. No ISBN-10 is cut from a bare run (a number table gives a
+ * checksum-valid one about one time in eleven), nor from a run of exactly 13 digits, which is one
+ * number with a wrong check digit and not an ISBN with a neighbour.
+ */
+function cutRun(text: string, start: number, { prefixes, labeled }: RunRules): Found[] {
+  WHOLE_RUN.lastIndex = start;
+  const run = WHOLE_RUN.exec(text)?.[0] ?? "";
+  const ofLength = (digits: number): Found[] =>
+    groupSequences(run, start, digits).filter((s) => plausibleIsbn(s.isbn, prefixes, labeled));
+  const isbn13s = ofLength(13);
+  if (!labeled || normalizeIsbn(run).length === 13) return isbn13s;
+  const isbn10s = ofLength(10).filter((ten) => isbn13s.every((f) => apart(ten, f)));
+  return [...isbn13s, ...isbn10s];
+}
+
 /**
  * ISBNs that sit in another title's ad/catalog entry: preceded by a "(NNN pages)" count, or
  * price-tagged next to another distinct price-tagged ISBN within CATALOG_WINDOW chars.
  */
-function adIsbns(matches: { isbn: string; start: number; end: number }[], text: string): Set<string> {
+function adIsbns(matches: Found[], text: string): Set<string> {
   const ads = new Set<string>();
   const priced: { isbn: string; start: number }[] = [];
   for (const m of matches) {
@@ -77,6 +138,27 @@ function adIsbns(matches: { isbn: string; start: number; end: number }[], text: 
   return ads;
 }
 
+/** What `read` finds in each match of `re`, in order of appearance. */
+function scan(text: string, re: RegExp, read: (match: Found) => Found[]): Found[] {
+  return [...text.matchAll(re)].flatMap((m) => {
+    const digits = m[1] ?? "";
+    // Measure from the ISBN digits themselves, so a "ISBN:" label sits inside the lookbehind.
+    const start = m.index + m[0].lastIndexOf(digits);
+    return read({ isbn: normalizeIsbn(digits), start, end: start + digits.length });
+  });
+}
+
+/**
+ * The ISBNs without a label: an ISBN-13 wherever its digits are whole groups of a run, and an exact
+ * match of `BARE` that shares no digit with an ISBN-13 already found, here or in `labeledIsbns`.
+ */
+function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeledIsbns: Found[]): Found[] {
+  const isbn13s = scan(text, BARE_ANY_DASH, (m) => cutRun(text, m.start, { prefixes, labeled: false }));
+  const exact = scan(text, BARE, (m) => (plausibleIsbn(m.isbn, prefixes, false) ? [m] : []));
+  const taken = [...labeledIsbns, ...isbn13s].filter((f) => f.isbn.length === 13);
+  return [...isbn13s, ...exact.filter((e) => taken.every((f) => apart(e, f)))];
+}
+
 /**
  * Extract unique, plausible ISBNs from `text`. Ranked labeled-first, then ISBN-13 before
  * ISBN-10, then by appearance. Returns normalized (hyphen/space-stripped, upper-case X)
@@ -85,23 +167,14 @@ function adIsbns(matches: { isbn: string; start: number; end: number }[], text: 
  */
 export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions = {}): string[] {
   const prefixes = opts.prefixes ? new Set(opts.prefixes) : DEFAULT_ISBN13_PREFIXES;
-  const sources: [RegExp, boolean][] = opts.labeledOnly
-    ? [[LABELED, true]]
-    : [
-        [LABELED, true],
-        [BARE, false],
-      ];
-  const matches: { isbn: string; labeled: boolean; start: number; end: number }[] = [];
-  for (const [re, labeled] of sources) {
-    for (const m of text.matchAll(re)) {
-      const digits = m[1] ?? "";
-      const norm = normalizeIsbn(digits);
-      if (!plausibleIsbn(norm, prefixes, labeled)) continue;
-      // Measure from the ISBN digits themselves, so a "ISBN:" label sits inside the lookbehind.
-      const start = m.index + m[0].lastIndexOf(digits);
-      matches.push({ isbn: norm, labeled, start, end: start + digits.length });
-    }
-  }
+  const labeledIsbns = scan(text, LABELED, (m) =>
+    plausibleIsbn(m.isbn, prefixes, true) ? [m] : cutRun(text, m.start, { prefixes, labeled: true }),
+  );
+  const bare = opts.labeledOnly ? [] : bareIsbns(text, prefixes, labeledIsbns);
+  const matches = [
+    ...labeledIsbns.map((f) => ({ ...f, labeled: true })),
+    ...bare.map((f) => ({ ...f, labeled: false })),
+  ];
   const ads = adIsbns(matches, text);
   const candidates: Candidate[] = [];
   const seen = new Set<string>();

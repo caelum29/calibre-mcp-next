@@ -14,6 +14,11 @@ describe("isbn validation", () => {
     expect(normalizeIsbn("0-306-40615-x")).toBe("030640615X");
   });
 
+  it("strips the Unicode hyphens and dashes a book prints (#308)", () => {
+    expect(normalizeIsbn("978\u20100\u2011306\u201240615\u20137")).toBe("9780306406157");
+    expect(normalizeIsbn("0\u2212306\u221240615\u22122")).toBe("0306406152");
+  });
+
   it("accepts a valid ISBN-10 (incl. X check digit)", () => {
     expect(isValidIsbn10("0-306-40615-2")).toBe(true);
     expect(isValidIsbn10("155860832X")).toBe(true);
