@@ -1,0 +1,37 @@
+src/tools/remove-books.tool.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 13,35-36,136
+src/domain/write/confirmation-text.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 4,45
+src/domain/write/report-lines.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 4,17,20,23-24,27-30,33-36,39-40
+src/app/remove-books.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 20
+src/domain/write/bulk-update-text.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 24
+src/domain/write/removal.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 6,70
+src/app/update-books.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 54
+src/domain/write/bulk-selection.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 39
+src/domain/write/category-item-text.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 17,95,122
+src/domain/write/bulk-update.ts
+  s_8b7a954d6eab93::t_57da9c86504aa7 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "564dd296166f6afa15437bc25bb87ddce2c7c08f",
+  "prompts": {},
+  "sessions": {
+    "s_8b7a954d6eab93": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e728a020-f1d2-4a55-9080-fb1eedf90920",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
