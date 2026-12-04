@@ -159,3 +159,21 @@ describe("extractIsbns — a marker names the ISBNs listed after it, up to a sen
     ).toEqual([RUSSIAN_NORM]);
   });
 });
+
+describe("extractIsbns — where a marker's reach starts and ends (#305)", () => {
+  it("measures the window the same deep inside a text", () => {
+    const deep = `${"Preface text. ".repeat(40)}\n`;
+    expect(extractIsbns(deep + markedAt(200))).toEqual([]);
+    expect(extractIsbns(deep + markedAt(201))).toEqual([ORIGINAL_NORM]);
+  });
+
+  it("does not count an ISBN printed before the marker as listed with it", () => {
+    const text = `ISBN ${RUSSIAN}\nAuthorized translation of Foo, ISBN ${ORIGINAL}`;
+    expect(extractIsbns(text)).toEqual([RUSSIAN_NORM]);
+  });
+
+  it("keeps the ISBN on the line after the original's in labeledOnly scans", () => {
+    const text = `translation of Foo, ISBN ${ORIGINAL}.\nISBN ${RUSSIAN}`;
+    expect(extractIsbns(text, 5, { labeledOnly: true })).toEqual([RUSSIAN_NORM]);
+  });
+});
