@@ -99,12 +99,18 @@ It passes when all four do.
 ## Size
 
 82 cases: 61 dev and 21 holdout. Baseline of dataset `a97f82577023`: one run of Haiku 5.5 in both modes on
-2026-12-03, the server at `7ee6c70`. Haiku is the only baseline model; Artem decided that on 2026-12-03.
+2026-12-04, the server at `30c2e43` (the branch of
+[#350](https://github.com/caelum29/calibre-mcp-next/issues/350)). Haiku is the only baseline model; Artem
+decided that on 2026-12-03.
 
 | model            | mode     | pass        | dev   | holdout | margin at 95% |
 | ---------------- | -------- | ----------- | ----- | ------- | ------------- |
 | claude-haiku-5-5 | all      | 78/82 (95%) | 57/61 | 21/21   | ±4.7%         |
-| claude-haiku-5-5 | deferred | 74/82 (90%) | 55/61 | 19/21   | ±6.4%         |
+| claude-haiku-5-5 | deferred | 74/82 (90%) | 54/61 | 20/21   | ±6.4%         |
+
+#350 gave Books 10 and 15 of the Test library a publisher, so the dataset version stayed but the Library
+under it changed: do not compare these scores with runs before it (the first baseline, 2026-12-03 at
+`7ee6c70`, had the same totals with other failures).
 
 The margin is `E = 1.96 × √(p(1 − p) / n)`. The size comes from the 39-case pilot: Artem chose ±10% at 95% on
 2026-12-02, and `n = 1.96² × p(1 − p) / E²` with p = 27/39, the lowest pilot pass rate, gives 82 (±5% would need 328)
@@ -130,18 +136,18 @@ For a PR that adds cases for new tools
   3 runs, the first failure included.
 
 Reference run: the deferred Haiku row of the table in "Size", 74/82. It failed `en-find-recent`,
-`en-read-chapter`, `ru-in-book-keyword`, `uk-add-file`, `uk-copy-shelf`, `uk-remove-publisher`,
-`uk-holdout-update` and `en-holdout-rename-publisher`; every other case passed.
+`ru-in-book-keyword`, `uk-in-book-translate`, `ru-update-books-query`, `uk-add-file`, `uk-copy-shelf`,
+`en-remove-shelf-value` and `ru-holdout-read`; every other case passed.
 
 ## Cost per run
 
-All 82 cases, dataset `a97f82577023`, 2026-12-03, from the report's Cost table (list prices in
+All 82 cases, dataset `a97f82577023`, 2026-12-04, from the report's Cost table (list prices in
 `scripts/lib/tool-eval/cost.mts`):
 
 | model            | mode     | input tokens | output tokens | cache read | cache write | USD     |
 | ---------------- | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
-| claude-haiku-5-5 | all      | 568          | 54731         | 1300345    | 980677      | $0.1630 |
-| claude-haiku-5-5 | deferred | 656          | 65801         | 798577     | 545921      | $0.1092 |
+| claude-haiku-5-5 | all      | 578          | 51937         | 1478313    | 880399      | $0.1509 |
+| claude-haiku-5-5 | deferred | 664          | 61057         | 823739     | 545752      | $0.1071 |
 
-Both modes together: $0.2722. Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5
+Both modes together: $0.2579. Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5
 was never run.
