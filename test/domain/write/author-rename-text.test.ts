@@ -113,6 +113,16 @@ describe("authorLines", () => {
     );
   });
 
+  it("counts the moved Books besides the ones that carry both names, when their order was not recorded", () => {
+    const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1, query: "id:14" };
+    const { firstMovedId: _id, firstMovedLink: _link, ...none } = moved;
+    const rename: AuthorRenamePreview = { ...none, movedBookCount: 0, ownSort: "kept", reorderedCount: 1 };
+    const preview = aPreview({ change, otherBookCount: 1, authorRename: rename });
+    expect(authorLines(preview, fence)).toContain(
+      "Besides the Books that carry both names, no Book's folder or Format files move: no Book's first author changes.",
+    );
+  });
+
   it("lists every reordered Book when all are listed", () => {
     const reordered = [{ id: 14, authors: ["Gerald Jay Sussman", "Harold Abelson"] }];
     const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1 };
