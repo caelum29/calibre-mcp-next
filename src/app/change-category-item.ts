@@ -257,7 +257,7 @@ async function reportFound(
   { plan, call, changedSincePreview }: DigestedPlan & { changedSincePreview: boolean },
 ): Outcome<ContentServerError> {
   if (change.newName === change.item) return ok({ outcome: "nothing_to_change", change });
-  const read = await carriersRead({ ports, libraryId }, change, bookIds);
+  const read = await carriersRead({ ports, libraryId }, change, { bookIds, otherBookCount });
   if (!read.ok) return read;
   const { first, authorRename } = read.value;
   const binding = { purpose: PURPOSES[plan.action], shape: "carriers", libraryId, call, bookIds } as const;
@@ -286,20 +286,22 @@ interface CarriersRead {
 async function carriersRead(
   { ports, libraryId }: Scope,
   change: ItemChange,
-  bookIds: number[],
+  { bookIds, otherBookCount }: Pick<FoundChange, "bookIds" | "otherBookCount">,
 ): Promise<Result<CarriersRead, ContentServerError>> {
   const listed = bookIds.slice(0, LISTED_BOOKS);
   if (!isAuthorRename(change)) {
     const first = await ports.server.bookSummaries(libraryId, listed);
     return first.ok ? ok({ first: first.value }) : first;
   }
-  const { item, newName, mergesInto } = change;
+  const { item, newName, mergesInto, query } = change;
+  // A query that leaves other Books makes Calibre write the found ones through set_field (#276, Deviation 6).
+  const orderUnrecorded = query !== undefined && otherBookCount > 0;
   const carriers = await summariesInBatches({ ports, libraryId }, bookIds);
   if (!carriers.ok) return carriers;
   // In Calibre's order, as the search found them: the first moved Book is the first one listed.
   const byId = new Map(carriers.value.map((book) => [book.id, book]));
   const ordered = bookIds.flatMap((id) => byId.get(id) ?? []);
-  const rename = authorRenameOf({ item, newName, mergesInto }, ordered);
+  const rename = authorRenameOf({ item, newName, mergesInto, orderUnrecorded }, ordered);
   const moved = rename.firstMovedId;
   const link = moved === undefined ? {} : { firstMovedLink: webUiLink(ports.settings.serverUrl, libraryId, moved) };
   return ok({ first: ordered.filter((book) => listed.includes(book.id)), authorRename: { ...rename, ...link } });

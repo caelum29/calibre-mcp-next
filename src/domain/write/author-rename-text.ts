@@ -34,14 +34,22 @@ function ownSortLine(preview: ItemChangePreview, { ownSort }: AuthorRenamePrevie
 
 /** The new author order of each Book that carried both names. */
 function reorderedLines(
-  { item, newName }: ItemChangePreview["change"],
+  preview: ItemChangePreview,
   { reordered, reorderedCount: count }: AuthorRenamePreview,
   wrap: WrapMetadata,
 ): string[] {
   if (count === 0) return [];
+  const { item, newName } = preview.change;
+  const carry = booksThat(count, "", { one: "carries", many: "carry" });
+  // A query that leaves other Books makes Calibre write the found ones through set_field, not recorded (#276).
+  if (isSplit(preview)) {
+    return [
+      `${carry} both names. The query leaves "${item}" on other Books, so Calibre writes these another way, whose author order was not recorded: their author order, and with it their folder, may change.`,
+    ];
+  }
   const unlisted = count - reordered.length;
   return [
-    `${booksThat(count, "", { one: "carries", many: "carry" })} both names, so "${newName}" takes the place of "${item}" and the authors become:`,
+    `${carry} both names, so "${newName}" takes the place of "${item}" and the authors become:`,
     wrap(reordered.map(({ id, authors }) => `Book ${id}: ${authors.join(", ")}`).join("\n")),
     ...(unlisted > 0 ? [`- and ${unlisted} more Book${unlisted === 1 ? "" : "s"}.`] : []),
   ];
@@ -64,6 +72,6 @@ export function authorLines(preview: ItemChangePreview, wrap: WrapMetadata): str
     movedLine(authorRename),
     "Calibre computes author_sort again for each Book it changes, so a hand-set author_sort is lost.",
     ownSortLine(preview, authorRename),
-    ...reorderedLines(preview.change, authorRename, wrap),
+    ...reorderedLines(preview, authorRename, wrap),
   ];
 }

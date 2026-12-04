@@ -62,11 +62,14 @@ const carriesBoth = ({ authors }: AuthorCarrier, { item, newName }: AuthorRename
 
 /** The author-only effects of `change` on the Books that carry the author, in Calibre's order. */
 export function authorRenameOf(change: AuthorRenameChange, carriers: readonly AuthorCarrier[]): AuthorRename {
+  const both = carriers.filter((book) => carriesBoth(book, change));
+  // Without a recorded order, a Book that carries both names may or may not move: only certain moves count.
+  const settled = change.orderUnrecorded ? carriers.filter((book) => !both.includes(book)) : carriers;
   // A Book's folder is named after its first author, so only a new first author moves it.
-  const moved = carriers.filter(({ authors }) => authorsAfter(authors, change)[0] !== authors[0]);
-  const reordered = carriers.flatMap((book) =>
-    carriesBoth(book, change) ? [{ id: book.id, authors: authorsAfter(book.authors, change) }] : [],
-  );
+  const moved = settled.filter(({ authors }) => authorsAfter(authors, change)[0] !== authors[0]);
+  const reordered = change.orderUnrecorded
+    ? []
+    : both.map(({ id, authors }) => ({ id, authors: authorsAfter(authors, change) }));
   const [first] = moved;
   return {
     movedBookCount: moved.length,
@@ -74,6 +77,6 @@ export function authorRenameOf(change: AuthorRenameChange, carriers: readonly Au
     // A merge keeps the target's sort and link; a new name, or a new case, gets the sort Calibre computes.
     ownSort: change.mergesInto === undefined ? "computed" : "kept",
     reordered: reordered.slice(0, LISTED_BOOKS),
-    reorderedCount: reordered.length,
+    reorderedCount: both.length,
   };
 }
