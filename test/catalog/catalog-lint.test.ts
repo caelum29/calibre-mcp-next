@@ -2,7 +2,9 @@
 // tool makes exactly its rule fail, naming the tool and the field (issue #16, example 3).
 import { describe, expect, it } from "vitest";
 import {
+  DESCRIPTION_EXCEPTIONS,
   MAX_CATALOG_CHARS,
+  MAX_DESCRIPTION_CHARS,
   MAX_OUTPUT_SCHEMA_CHARS,
   OUTPUT_SCHEMA_EXCEPTIONS,
   lintCatalog,
@@ -47,6 +49,14 @@ const sizeRule = (name: string, size: number) =>
   lintCatalog([aTool({ name, outputSchema: schemaOf(size) })])
     .filter((v) => v.rule === "output-schema-size")
     .map((v) => `${v.rule} ${v.tools.join("+")} ${v.field ?? ""}`.trim());
+
+/** The description-length violations of one tool named `name` with a description of `size` characters. */
+const lengthRule = (name: string, size: number) => {
+  const base = aTool().description ?? "";
+  return lintCatalog([aTool({ name, description: base + "x".repeat(size - base.length) }), reader()])
+    .filter((v) => v.rule === "description-length")
+    .map((v) => `${v.rule} ${v.tools.join("+")}`);
+};
 
 const rules = (tools: ListedTool[]) =>
   lintCatalog(tools).map((v) => `${v.rule} ${v.tools.join("+")} ${v.field ?? ""}`.trim());
@@ -228,6 +238,16 @@ describe("catalog lint", () => {
     const long = `${aTool().description ?? ""} ${"More words. ".repeat(90)}`;
     expect(rules([aTool({ description: "" }), reader()])).toEqual(["description fx_find_books"]);
     expect(rules([aTool({ description: long }), reader()])).toEqual(["description-length fx_find_books"]);
+  });
+
+  // ADR-0008, decided with Artem on 2026-12-04 (#350): only the exception table lets a description past the limit.
+  it("lets a tool of the description exception table past the limit up to its own limit, and no other tool", () => {
+    const { max } = DESCRIPTION_EXCEPTIONS.calibre_update_books;
+    expect([
+      lengthRule("calibre_update_books", max),
+      lengthRule("calibre_update_books", max + 1),
+      lengthRule("fx_find_books", MAX_DESCRIPTION_CHARS + 1),
+    ]).toEqual([[], ["description-length calibre_update_books"], ["description-length fx_find_books"]]);
   });
 
   it("fails an outputSchema over the size limit", () => {

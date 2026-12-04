@@ -20,6 +20,18 @@ export const MAX_FIRST_SENTENCE_CHARS = 200;
 export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
 
 /**
+ * The only tools allowed past MAX_DESCRIPTION_CHARS, each with its own limit and why (ADR-0008,
+ * decided with Artem on 2026-12-04 in #350). A tool not named here stays within the limit.
+ */
+export const DESCRIPTION_EXCEPTIONS = {
+  calibre_update_books: {
+    max: 1150,
+    reason:
+      '992 chars before #350 added a "Not for" line that sends a rename or removal on every Book that has it to the Category item tools, which the eval\'s publisher cases needed (1148)',
+  },
+} satisfies Record<string, { max: number; reason: string }>;
+
+/**
  * The only tools allowed past MAX_OUTPUT_SCHEMA_CHARS, each with its own limit and why (ADR-0010,
  * decided with Artem on 2026-11-30). A tool not named here stays within the budget.
  */
@@ -112,12 +124,19 @@ function violation({ rule, tool, message, field }: Found): Violation {
   return found;
 }
 
+/** A tool's own limit from an exception table, or the budget every other tool keeps. */
+function limitOf(exceptions: Record<string, { max: number }>, name: string, budget: number): number {
+  // A Map, so a tool named like an Object.prototype member finds no exception.
+  return new Map(Object.entries(exceptions)).get(name)?.max ?? budget;
+}
+
 function lintDescription(tool: ListedTool): Violation[] {
   const description = tool.description ?? "";
   if (description.trim() === "") return [violation({ rule: "description", tool, message: "has no description" })];
   const out: Violation[] = [];
-  if (description.length > MAX_DESCRIPTION_CHARS) {
-    const message = `description is ${description.length} chars, over ${MAX_DESCRIPTION_CHARS}`;
+  const max = limitOf(DESCRIPTION_EXCEPTIONS, tool.name, MAX_DESCRIPTION_CHARS);
+  if (description.length > max) {
+    const message = `description is ${description.length} chars, over ${max}`;
     out.push(violation({ rule: "description-length", tool, message }));
   }
   out.push(...lintFirstSentence(tool, firstSentence(description)), ...lintSections(tool, description));
@@ -198,8 +217,7 @@ function lintAnnotations(tool: ListedTool): Violation[] {
 
 function lintOutputSchema(tool: ListedTool): Violation[] {
   const size = tool.outputSchema === undefined ? 0 : JSON.stringify(tool.outputSchema).length;
-  // A Map, so a tool named like an Object.prototype member finds no exception.
-  const max = new Map(Object.entries(OUTPUT_SCHEMA_EXCEPTIONS)).get(tool.name)?.max ?? MAX_OUTPUT_SCHEMA_CHARS;
+  const max = limitOf(OUTPUT_SCHEMA_EXCEPTIONS, tool.name, MAX_OUTPUT_SCHEMA_CHARS);
   if (size <= max) return [];
   const message = `outputSchema is ${size} chars, over ${max}`;
   return [violation({ rule: "output-schema-size", tool, message, field: "outputSchema" })];
