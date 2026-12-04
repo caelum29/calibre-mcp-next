@@ -69,7 +69,8 @@ because every Read Book tool already did. Applied to the existing tools by
 - Then, briefly: when to use it, when not, and which other tool to use instead, by its real name.
 - About 1,000 characters per tool description. A tool may go past it only through the catalog lint's
   exception table (`DESCRIPTION_EXCEPTIONS` in `test/catalog/catalog-lint.ts`), each entry with its own
-  limit and reason. Decided with Artem on 2026-12-04, for `calibre_update_books` (#350).
+  limit and reason. Decided with Artem on 2026-12-04, for `calibre_update_books` (#350): up to 1,150, for
+  the line that sends a rename or removal on every Book to the Category item tools.
 - **Every parameter has a description**, and a parameter is documented only there, not in server
   instructions or a skill ([ADR-0013](0013-operating-guidance-has-one-owner-per-fact.md)). Names are
   unambiguous (`book_id`, not `id`), closed sets are enums, defaults are stated, and a parameter whose
