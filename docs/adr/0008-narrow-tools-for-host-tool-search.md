@@ -67,7 +67,9 @@ because every Read Book tool already did. Applied to the existing tools by
   Calibre library by title, author, tag…"). It is what tool search reads, and a host that cuts long
   descriptions keeps it (G6, G7).
 - Then, briefly: when to use it, when not, and which other tool to use instead, by its real name.
-- About 1,000 characters per tool description.
+- About 1,000 characters per tool description. A tool may go past it only through the catalog lint's
+  exception table (`DESCRIPTION_EXCEPTIONS` in `test/catalog/catalog-lint.ts`), each entry with its own
+  limit and reason. Decided with Artem on 2026-12-04, for `calibre_update_books` (#350).
 - **Every parameter has a description**, and a parameter is documented only there, not in server
   instructions or a skill ([ADR-0013](0013-operating-guidance-has-one-owner-per-fact.md)). Names are
   unambiguous (`book_id`, not `id`), closed sets are enums, defaults are stated, and a parameter whose
