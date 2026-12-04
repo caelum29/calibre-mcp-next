@@ -1,0 +1,24 @@
+src/tools/update-books.tool.ts
+  s_77867e6f8ec291::t_8a44122705184e 132-134,139
+src/tools/remove-category-item.tool.ts
+  s_77867e6f8ec291::t_4688698a85eeed 37
+  s_77867e6f8ec291::t_8a44122705184e 38
+src/tools/rename-category-item.tool.ts
+  s_77867e6f8ec291::t_4688698a85eeed 56-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "30c2e438b7fe8d7ccd687eefab3e6a24a4c32268",
+  "prompts": {},
+  "sessions": {
+    "s_77867e6f8ec291": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "804f7b83-99fd-45cb-82de-8bfaaf08839e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
