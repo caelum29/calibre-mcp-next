@@ -35,6 +35,8 @@ export interface AuthorRenameChange {
   item: string;
   newName: string;
   mergesInto?: number | undefined;
+  /** A merge with a query that leaves other Books: Calibre writes through set_field, whose author order was not recorded. */
+  orderUnrecorded?: boolean | undefined;
 }
 
 /** Whether `change` renames an author, so its Preview reads every Book's authors (#276). */

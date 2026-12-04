@@ -213,6 +213,26 @@ describe("calibre_rename_category_item with field authors", () => {
   });
 });
 
+describe("calibre_rename_category_item merging an author with a query that leaves other Books", () => {
+  it("names no author order for the Books that carry both names, saying it may change", async () => {
+    const server = authorsLibrary();
+    await server.setFields(testLibrary.id, 13, { authors: ["Julie Sussman"] });
+    const { call } = await connect(server);
+    const { data, text } = await call(authors("Julie Sussman", "Harold Abelson", 'authors:"=Gerald Jay Sussman"'));
+    expect(data).toMatchObject({
+      book_count: 1,
+      other_book_count: 1,
+      merges_into_book_count: 1,
+      author_rename: { moved_book_count: 0, own_sort: "kept", reordered_books: [], reordered_book_count: 1 },
+    });
+    expect(text).toContain(
+      "whose author order was not recorded: their author order, and with it their folder, may change.",
+    );
+    expect(text).not.toContain("Gerald Jay Sussman, Harold Abelson");
+    expect(parityGaps(data, text)).toEqual([]);
+  });
+});
+
 describe("calibre_remove_category_item with field authors", () => {
   it("is invalid_input steering to the rename tool, before any search", async () => {
     const server = authorsLibrary();

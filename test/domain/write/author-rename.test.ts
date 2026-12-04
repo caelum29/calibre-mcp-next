@@ -93,6 +93,21 @@ describe("authorRenameOf", () => {
     );
   });
 
+  it("names no author order, and moves no Book that carries both names, when the order was not recorded (merge with a query)", () => {
+    const carriers = [
+      { id: 14, authors: SICP },
+      { id: 13, authors: ["Julie Sussman", "Johanna Hardin"] },
+    ];
+    const change = { item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1, orderUnrecorded: true };
+    expect(authorRenameOf(change, carriers)).toEqual({
+      movedBookCount: 1,
+      firstMovedId: 13,
+      ownSort: "kept",
+      reordered: [],
+      reorderedCount: 1,
+    });
+  });
+
   it("lists the first 20 reordered Books and counts them all", () => {
     const carriers = Array.from({ length: 25 }, (_, at) => ({ id: at + 1, authors: ["Ann", "Bob"] }));
     const rename = authorRenameOf({ item: "Bob", newName: "Ann", mergesInto: 25 }, carriers);

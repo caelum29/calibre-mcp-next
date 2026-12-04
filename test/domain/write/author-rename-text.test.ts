@@ -104,6 +104,15 @@ describe("authorLines", () => {
     expect(authorLines(aPreview({ change, authorRename: rename }), fence).at(-1)).toBe("- and 1 more Book.");
   });
 
+  it("says only that the author order may change when it was not recorded, for a merge with a query", () => {
+    const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1, query: "id:14" };
+    const rename: AuthorRenamePreview = { ...moved, ownSort: "kept", reordered: [], reorderedCount: 2 };
+    const preview = aPreview({ change, bookCount: 2, otherBookCount: 1, authorRename: rename });
+    expect(authorLines(preview, fence).at(-1)).toBe(
+      '2 Books carry both names. The query leaves "Julie Sussman" on other Books, so Calibre writes these another way, whose author order was not recorded: their author order, and with it their folder, may change.',
+    );
+  });
+
   it("lists every reordered Book when all are listed", () => {
     const reordered = [{ id: 14, authors: ["Gerald Jay Sussman", "Harold Abelson"] }];
     const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1 };
