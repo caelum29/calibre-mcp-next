@@ -128,8 +128,10 @@ function lintDescription(tool: ListedTool): Violation[] {
   const description = tool.description ?? "";
   if (description.trim() === "") return [violation({ rule: "description", tool, message: "has no description" })];
   const out: Violation[] = [];
-  if (description.length > MAX_DESCRIPTION_CHARS) {
-    const message = `description is ${description.length} chars, over ${MAX_DESCRIPTION_CHARS}`;
+  // A Map, so a tool named like an Object.prototype member finds no exception.
+  const max = new Map(Object.entries(DESCRIPTION_EXCEPTIONS)).get(tool.name)?.max ?? MAX_DESCRIPTION_CHARS;
+  if (description.length > max) {
+    const message = `description is ${description.length} chars, over ${max}`;
     out.push(violation({ rule: "description-length", tool, message }));
   }
   out.push(...lintFirstSentence(tool, firstSentence(description)), ...lintSections(tool, description));
