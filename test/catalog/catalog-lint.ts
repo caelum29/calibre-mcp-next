@@ -20,6 +20,18 @@ export const MAX_FIRST_SENTENCE_CHARS = 200;
 export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
 
 /**
+ * The only tools allowed past MAX_DESCRIPTION_CHARS, each with its own limit and why (ADR-0008,
+ * decided with Artem on 2026-12-04 in #350). A tool not named here stays within the limit.
+ */
+export const DESCRIPTION_EXCEPTIONS = {
+  calibre_update_books: {
+    max: 1150,
+    reason:
+      '992 chars before #350 sent a rename or removal on every Book that has it to the Category item tools, a second "Not for" line the eval\'s publisher cases needed',
+  },
+} satisfies Record<string, { max: number; reason: string }>;
+
+/**
  * The only tools allowed past MAX_OUTPUT_SCHEMA_CHARS, each with its own limit and why (ADR-0010,
  * decided with Artem on 2026-11-30). A tool not named here stays within the budget.
  */
