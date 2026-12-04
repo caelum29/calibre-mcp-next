@@ -1,0 +1,20 @@
+test/domain/book/extract-isbn-translation.test.ts
+  s_b6cd3ea6dc1c3b::t_adb144dadbfa1f 1-12,19-46,49-105,108-125
+  s_b6cd3ea6dc1c3b::t_84330d8dd880bb 13-18,47-48,106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3edebafc534401decf7fe0b46c5cd83a631abafe",
+  "prompts": {},
+  "sessions": {
+    "s_b6cd3ea6dc1c3b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "84872d5f-c380-4635-8f04-f3a505797f6d",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
