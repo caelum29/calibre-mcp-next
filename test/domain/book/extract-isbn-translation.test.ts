@@ -137,3 +137,25 @@ describe("extractIsbns — a marker does not drop an ISBN of the text's own scri
     expect(extractIsbns(text)).toEqual([ORIGINAL_NORM]);
   });
 });
+
+describe("extractIsbns — a marker names the ISBNs listed after it, up to a sentence end or a line break (#305)", () => {
+  it("drops both forms of the original's ISBN listed after the marker", () => {
+    const text = `translation of the English edition of Foo, ISBN 0-306-40615-2, ISBN ${ORIGINAL}.\nISBN ${RUSSIAN}`;
+    expect(extractIsbns(text)).toEqual([RUSSIAN_NORM]);
+  });
+
+  it("drops the original's print and EPUB ISBNs and keeps the translation's own on the next line", () => {
+    const text = `Translated from the English; ISBN 978-1-4919-5269-6 (print), ISBN 978-0-596-00712-6 (EPUB)\nISBN 978-3-16-148410-0`;
+    expect(extractIsbns(text)).toEqual(["9783161484100"]);
+  });
+
+  it("keeps an ISBN after a sentence end", () => {
+    expect(extractIsbns(`Original title Foo, ISBN ${ORIGINAL}. ISBN ${RUSSIAN}`)).toEqual([RUSSIAN_NORM]);
+  });
+
+  it("drops the first ISBN after the marker even when a line break comes before it", () => {
+    expect(
+      extractIsbns(`translation of Foo,\n\n2nd edition ISBN ${ORIGINAL} © 2023 Someone.\nISBN ${RUSSIAN}`),
+    ).toEqual([RUSSIAN_NORM]);
+  });
+});

@@ -26,11 +26,17 @@ const TRANSLATION_MARKERS = [
 ];
 // A line break may fall between the words of a marker.
 const MARKER = new RegExp(TRANSLATION_MARKERS.map((m) => m.split(" ").join(String.raw`\s+`)).join("|"), "giu");
-const LONGEST_MARKER = Math.max(...TRANSLATION_MARKERS.map((m) => m.length));
+// Twice the longest marker, so one printed with a line break and an indent still fits the lookback.
+const MARKER_LOOKBACK = 2 * Math.max(...TRANSLATION_MARKERS.map((m) => m.length));
 /** Most characters from a marker's end to the ISBN's first digit. */
 const MARKER_WINDOW = 200;
+// A sentence end or a line break after an ISBN ends the list a marker names.
+const LIST_END = /[\n\r]|\.\s/;
+/** Most characters from an ISBN's end to the "англ" that marks it. */
+const ENGLISH_MARK_REACH = 10;
+const ENGLISH = "англ";
 // "ISBN 978-1-… англ." or "(англ.)": the Russian copyright page's mark of the original's ISBN.
-const ENGLISH_AFTER = /^[^\p{L}\p{N}]{0,10}англ/iu;
+const ENGLISH_AFTER = new RegExp(String.raw`^[^\p{L}\p{N}]{0,${ENGLISH_MARK_REACH}}${ENGLISH}`, "iu");
 const NOT_LETTERS = /\P{L}+/gu;
 const NOT_CYRILLIC = /\P{Script=Cyrillic}+/gu;
 
@@ -48,7 +54,7 @@ export function inCyrillicScriptGroup(isbn: string): boolean {
 
 /** Whether "англ" follows the ISBN ending at `end` within 10 characters, with no letter or digit between. */
 export function followedByEnglishMark(text: string, end: number): boolean {
-  return ENGLISH_AFTER.test(text.slice(end, end + 10 + "англ".length));
+  return ENGLISH_AFTER.test(text.slice(end, end + ENGLISH_MARK_REACH + ENGLISH.length));
 }
 
 /**
@@ -56,8 +62,13 @@ export function followedByEnglishMark(text: string, end: number): boolean {
  * ends, or undefined when there is none.
  */
 export function translationMarkerEnd(text: string, start: number): number | undefined {
-  const from = Math.max(0, start - MARKER_WINDOW - LONGEST_MARKER);
+  const from = Math.max(0, start - MARKER_WINDOW - MARKER_LOOKBACK);
   const ends = [...text.slice(from, start).matchAll(MARKER)].map((m) => from + m.index + m[0].length);
   const last = ends.at(-1);
   return last !== undefined && start - last <= MARKER_WINDOW ? last : undefined;
+}
+
+/** Whether the text between two ISBNs ends the list a translation marker names: a sentence end or a line break. */
+export function endsMarkedList(between: string): boolean {
+  return LIST_END.test(between);
 }
