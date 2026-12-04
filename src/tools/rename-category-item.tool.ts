@@ -53,7 +53,8 @@ export class RenameCategoryItemTool {
     title: "Rename a tag, author, series or publisher in Calibre",
     description:
       "Rename a tag, author, series, publisher or custom column value on every book that has it, or merge it into " +
-      "another. Use it to fix a name or its case, or to join two spellings, in the whole Library; query limits it to " +
+      "another. Use it to edit that metadata value everywhere: fix a name or its case, or join two spellings, in the " +
+      "whole Library; query limits it to " +
       "the Books a search finds. Any number of Books, in one step. An author rename also moves the folder of each Book " +
       "whose first author changes, and the Preview says so. Nothing changes without the user's yes: clients that can " +
       "ask the user show them the change; in others the first call returns a Preview and a confirmation, passed back " +

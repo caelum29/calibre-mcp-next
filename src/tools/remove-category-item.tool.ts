@@ -34,7 +34,8 @@ export class RemoveCategoryItemTool {
     title: "Remove a tag, series or publisher from Calibre",
     description:
       "Remove a tag, series, publisher or custom column value from every book that has it; the books stay. Use it to " +
-      "delete an item nobody needs from the whole Library; query limits it to the Books a search finds. Calibre's " +
+      "clear that metadata value from the whole Library, or delete an item nobody needs; query limits it to the " +
+      "Books a search finds. Any number of Books, in one step: no need to find them first. Calibre's " +
       "trash cannot bring it back, so the result lists the Books that lost it. Nothing changes without the user's " +
       "yes: clients that can ask the user show them the change; in others the first call returns a Preview and a " +
       "confirmation, passed back after the user agrees. When other Books carry the item by then, nothing is written " +
