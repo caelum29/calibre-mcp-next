@@ -107,6 +107,30 @@ describe("changeCategoryItem renaming an author", () => {
     });
   });
 
+  it.each([
+    ["without a query", undefined, [{ id: 1, authors: ["Gerald Jay Sussman", "Harold Abelson"] }]],
+    [
+      "with a query that finds every Book of the author",
+      'authors:"=Gerald Jay Sussman"',
+      [{ id: 1, authors: ["Gerald Jay Sussman", "Harold Abelson"] }],
+    ],
+    ["with a query that leaves other Books", "id:1", []],
+  ])("names the author order of a merge %s only where it was recorded", async (_, query, reordered) => {
+    const sicp = aBook({ id: 1, authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"] });
+    const other = aBook({ id: 2, authors: query === "id:1" ? ["Julie Sussman"] : ["Jane Austen"] });
+    const server = new FakeContentServer({
+      url,
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: [sicp, other] },
+      matches: { [LIB]: { "id:1": [1] } },
+    });
+    const merge = { ...rename, newName: "Harold Abelson", ...(query !== undefined && { query }) };
+
+    const report = await run(server, merge);
+
+    expect(report).toMatchObject({ ok: true, value: { authorRename: { reordered, reorderedCount: 1 } } });
+  });
+
   it("fails with the read of the carriers that failed, and writes nothing", async () => {
     const server = shelf(sussman(3));
     const down = { code: "unreachable", retryable: true, url } as const;
