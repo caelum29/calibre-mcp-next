@@ -98,7 +98,9 @@ describe("extractIsbns — a Cyrillic-script registration group in Cyrillic text
   });
 
   it("still ranks a labelled ISBN before a bare one of the script's group", () => {
-    expect(extractIsbns(`${CYRILLIC_FILLER}\nISBN ${ORIGINAL}\n${RUSSIAN}`)).toEqual([ORIGINAL_NORM, RUSSIAN_NORM]);
+    // A word between them: an ISBN on the line after a labelled one is in the labelled run (#308).
+    const text = `${CYRILLIC_FILLER}\nISBN ${ORIGINAL}\nштрихкод ${RUSSIAN}`;
+    expect(extractIsbns(text)).toEqual([ORIGINAL_NORM, RUSSIAN_NORM]);
   });
 
   it("keeps the order when Cyrillic letters are only half the text's letters", () => {

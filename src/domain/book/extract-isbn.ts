@@ -9,8 +9,16 @@
 // ISBN-10 checksum). Labeled-first stays the primary key; the 13-over-10 preference is secondary.
 // ISBNs in publisher ad/catalog listings (other books' entries) are dropped (#198).
 // A run that takes in a number next to the ISBN is cut at its separators (#308).
+// A translation's copyright page prints the original edition's ISBN: it is dropped after a
+// translation marker, and Cyrillic text ranks ISBNs of a Cyrillic-script group first (#305).
 
 import { ISBN_SEPARATORS as SEP, isValidIsbn, normalizeIsbn } from "./isbn.js";
+import {
+  followedByEnglishMark,
+  inCyrillicScriptGroup,
+  isCyrillicText,
+  translationMarkerEnd,
+} from "./isbn-translation.js";
 
 // Labeled: "ISBN", optional "-13"/"13", optional colon, then a digit/separator run.
 const LABELED = new RegExp(String.raw`ISBN(?:[${SEP}]?1[03])?\s*:?\s*([0-9][0-9${SEP}]{8,18}[0-9Xx])`, "gi");
@@ -53,6 +61,8 @@ export interface ExtractIsbnOptions {
 interface Candidate {
   isbn: string;
   labeled: boolean;
+  /** In a registration group of the text's script (#305). */
+  scriptGroup: boolean;
   isbn13: boolean;
 }
 
@@ -138,6 +148,20 @@ function adIsbns(matches: Found[], text: string): Set<string> {
   return ads;
 }
 
+/**
+ * ISBNs a translation prints for its original edition (#305), dropped wherever they appear: a
+ * wrong ISBN written to a Book is worse than none. A marker names one edition, so it marks only the
+ * first ISBN after it; the translation's own ISBN often follows on the next line.
+ */
+function originalIsbns(matches: Found[], text: string): Set<string> {
+  const marked = (m: Found): boolean => {
+    if (followedByEnglishMark(text, m.end)) return true;
+    const markerEnd = translationMarkerEnd(text, m.start);
+    return markerEnd !== undefined && !matches.some((o) => o.start >= markerEnd && o.end <= m.start);
+  };
+  return new Set(matches.flatMap((m) => (marked(m) ? [m.isbn] : [])));
+}
+
 /** What `read` finds in each match of `re`, in order of appearance. */
 function scan(text: string, re: RegExp, read: (match: Found) => Found[]): Found[] {
   return [...text.matchAll(re)].flatMap((m) => {
@@ -160,10 +184,12 @@ function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeledIsbns: Fo
 }
 
 /**
- * Extract unique, plausible ISBNs from `text`. Ranked labeled-first, then ISBN-13 before
- * ISBN-10, then by appearance. Returns normalized (hyphen/space-stripped, upper-case X)
+ * Extract unique, plausible ISBNs from `text`. Ranked labeled-first, then, when most of the text's
+ * letters are Cyrillic, an ISBN of a Cyrillic-script group (#305), then ISBN-13 before ISBN-10, then
+ * by appearance. Returns normalized (hyphen/space-stripped, upper-case X)
  * ISBN-10/13 strings, up to `limit`. `opts` tunes the allowed prefixes and labeled-only scanning.
- * ISBNs from ad/catalog listings (another book's entry) are dropped wherever they appear.
+ * ISBNs from ad/catalog listings (another book's entry), and a translation's original edition, are
+ * dropped wherever they appear.
  */
 export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions = {}): string[] {
   const prefixes = opts.prefixes ? new Set(opts.prefixes) : DEFAULT_ISBN13_PREFIXES;
@@ -175,15 +201,21 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
     ...labeledIsbns.map((f) => ({ ...f, labeled: true })),
     ...bare.map((f) => ({ ...f, labeled: false })),
   ];
-  const ads = adIsbns(matches, text);
+  const seen = new Set([...adIsbns(matches, text), ...originalIsbns(matches, text)]);
+  const cyrillic = matches.length > 1 && isCyrillicText(text);
   const candidates: Candidate[] = [];
-  const seen = new Set<string>();
   for (const m of matches) {
-    if (ads.has(m.isbn) || seen.has(m.isbn)) continue;
+    if (seen.has(m.isbn)) continue;
     seen.add(m.isbn);
-    candidates.push({ isbn: m.isbn, labeled: m.labeled, isbn13: m.isbn.length === 13 });
+    const scriptGroup = cyrillic && inCyrillicScriptGroup(m.isbn);
+    candidates.push({ isbn: m.isbn, labeled: m.labeled, scriptGroup, isbn13: m.isbn.length === 13 });
   }
-  // Stable sort (V8): labeled beats bare, then 13 beats 10, appearance order kept within ties.
-  candidates.sort((a, b) => Number(b.labeled) - Number(a.labeled) || Number(b.isbn13) - Number(a.isbn13));
+  // Stable sort (V8): labeled, then the script's group, then 13 beats 10; appearance kept within ties.
+  candidates.sort(
+    (a, b) =>
+      Number(b.labeled) - Number(a.labeled) ||
+      Number(b.scriptGroup) - Number(a.scriptGroup) ||
+      Number(b.isbn13) - Number(a.isbn13),
+  );
   return candidates.slice(0, limit).map((c) => c.isbn);
 }
