@@ -21,16 +21,20 @@ of the personal library's metadata is recorded. Ids are the Calibre book ids in 
 | 7   | A Christmas Carol in Prose; Being a Ghost Story of Christmas     | Charles Dickens                                     | EPUB       | 5      | A long title with a semicolon                                             |
 | 8   | Pride and Prejudice                                              | Jane Austen                                         | EPUB + PDF | 5      | Two Formats of one Book; identifiers `gutenberg` and `isbn`               |
 | 9   | The Time Machine                                                 | H. G. Wells                                         | EPUB       | —      | Cover removed; `/ajax/book` still gives a cover URL (see below)           |
-| 10  | The Memoirs of Sherlock Holmes                                   | Arthur Conan Doyle                                  | PDF        | 5      | PDF only; series #2                                                       |
+| 10  | The Memoirs of Sherlock Holmes                                   | Arthur Conan Doyle                                  | PDF        | 5      | PDF only; series #2; publisher `OpenIntro`, as Book 13                    |
 | 11  | Alice's Adventures in Wonderland                                 | Lewis Carroll                                       | EPUB       | 4      | **Hostile Book**: see below                                               |
 | 12  | Discrete Mathematics: An Open Introduction                       | Oscar Levin                                         | PDF        | 5      | Real 400-page textbook with an outline and figures; CC BY-SA 4.0          |
 | 13  | Introduction to Modern Statistics (2e)                           | Mine Çetinkaya-Rundel & Johanna Hardin              | PDF        | —      | A 56 MB PDF with many figures, for large-file extraction; CC BY-SA 3.0 US |
 | 14  | Structure and Interpretation of Computer Programs - 2nd Edition  | Harold Abelson & Gerald Jay Sussman & Julie Sussman | PDF        | —      | Long PDF with an outline and code listings; CC BY-SA 4.0                  |
-| 15  | Free as in Freedom: Richard Stallman's Crusade for Free Software | Sam Williams                                        | EPUB       | —      | Long EPUB; GNU Free Documentation License (text inside the book)          |
+| 15  | Free as in Freedom: Richard Stallman's Crusade for Free Software | Sam Williams                                        | EPUB       | —      | Long EPUB; GNU FDL (text inside the book); publisher as Book 12           |
 
 Title, Author(s) (joined by `&`, Calibre's own separator) and Rating (stars, `—` for none) are exactly
 as the `/ajax/books` recording has them, with nothing shortened, and Formats are the recorded set in any
 order and case: `test/test-library-doc.test.ts` fails when they differ.
+
+Publishers: `Independently published` on Books 12 and 15, `OpenIntro` on Books 10 and 13, `The MIT Press`
+on Book 14, and the hostile Book's own on Book 11; the rest have none. Two Books per publisher keep a
+Library-wide rename or removal apart from an edit of one Book in the tool-selection eval (#350).
 
 `/ajax/book` gives a `cover` URL for every Book, Book 9 included, so a missing cover cannot be
 read from it.

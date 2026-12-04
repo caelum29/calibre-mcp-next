@@ -2,7 +2,7 @@
   "target": "/ajax/book/10/test-library",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "2253",
+    "calibre-uncompressed-length": "2284",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "last-modified": "Thu, 26 Nov 2026 07:50:17 GMT",
@@ -10,19 +10,9 @@
     "transfer-encoding": "chunked"
   },
   "json": {
-    "timestamp": "2026-11-26T07:49:51+00:00",
-    "identifiers": {
-      "gutenberg": "834"
-    },
-    "thumbnail": "/get/thumb/10/test-library",
+    "user_categories": {},
+    "series_index": 2,
     "application_id": 10,
-    "last_modified": "2026-11-26T07:50:17+00:00",
-    "series": "Sherlock Holmes",
-    "author_sort": "Doyle, Arthur Conan",
-    "comments": "Eleven stories, including The Final Problem. PDF-only Book in this Library.",
-    "authors": [
-      "Arthur Conan Doyle"
-    ],
     "user_metadata": {
       "#shelf": {
         "table": "custom_column_1",
@@ -49,29 +39,39 @@
         "is_multiple2": {}
       }
     },
-    "link_maps": {},
-    "uuid": "7e33670e-9e9f-45a1-bfdd-a73cb071843d",
-    "author_sort_map": {
-      "Arthur Conan Doyle": "Doyle, Arthur Conan"
-    },
-    "user_categories": {},
-    "pubdate": "1997-02-28T22:00:00+00:00",
-    "series_index": 2,
-    "pages": 255,
     "cover": "/get/cover/10/test-library",
+    "pages": 255,
+    "link_maps": {},
+    "author_sort": "Doyle, Arthur Conan",
     "title_sort": "Memoirs of Sherlock Holmes, The",
-    "rating": 5,
-    "languages": [
-      "eng"
-    ],
     "tags": [
       "Fiction",
       "Detective",
       "Short stories",
       "Classic"
     ],
+    "pubdate": "1997-02-28T22:00:00+00:00",
+    "publisher": "OpenIntro",
+    "comments": "Eleven stories, including The Final Problem. PDF-only Book in this Library.",
+    "authors": [
+      "Arthur Conan Doyle"
+    ],
+    "uuid": "7e33670e-9e9f-45a1-bfdd-a73cb071843d",
+    "thumbnail": "/get/thumb/10/test-library",
+    "identifiers": {
+      "gutenberg": "834"
+    },
+    "series": "Sherlock Holmes",
+    "languages": [
+      "eng"
+    ],
+    "timestamp": "2026-11-26T07:49:51+00:00",
+    "last_modified": "2026-11-26T07:50:17+00:00",
+    "author_sort_map": {
+      "Arthur Conan Doyle": "Doyle, Arthur Conan"
+    },
     "title": "The Memoirs of Sherlock Holmes",
-    "publisher": null,
+    "rating": 5,
     "format_metadata": {
       "pdf": {
         "path": "/test-library/Arthur Conan Doyle/The Memoirs of Sherlock Holmes (10)/The Memoirs of Sherlock Holmes - Arthur Conan Doyle.pdf",
@@ -87,23 +87,25 @@
     },
     "other_formats": {},
     "category_urls": {
-      "#shelf": {
-        "Detective shelf": "/ajax/books_in/237368656c66/31/test-library"
-      },
-      "series": {
-        "Sherlock Holmes": "/ajax/books_in/736572696573/31/test-library"
-      },
-      "authors": {
-        "Arthur Conan Doyle": "/ajax/books_in/617574686f7273/32/test-library"
-      },
-      "languages": {},
       "tags": {
         "Fiction": "/ajax/books_in/74616773/3237/test-library",
         "Detective": "/ajax/books_in/74616773/3238/test-library",
         "Short stories": "/ajax/books_in/74616773/3239/test-library",
         "Classic": "/ajax/books_in/74616773/3330/test-library"
       },
-      "publisher": {}
+      "publisher": {
+        "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
+      },
+      "authors": {
+        "Arthur Conan Doyle": "/ajax/books_in/617574686f7273/32/test-library"
+      },
+      "series": {
+        "Sherlock Holmes": "/ajax/books_in/736572696573/31/test-library"
+      },
+      "languages": {},
+      "#shelf": {
+        "Detective shelf": "/ajax/books_in/237368656c66/31/test-library"
+      }
     }
   }
 }
