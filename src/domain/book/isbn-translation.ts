@@ -31,14 +31,13 @@ const LONGEST_MARKER = Math.max(...TRANSLATION_MARKERS.map((m) => m.length));
 const MARKER_WINDOW = 200;
 // "ISBN 978-1-… англ." or "(англ.)": the Russian copyright page's mark of the original's ISBN.
 const ENGLISH_AFTER = /^[^\p{L}\p{N}]{0,10}англ/iu;
-const LETTER = /\p{L}/gu;
-const CYRILLIC_LETTER = /(?=\p{L})\p{Script=Cyrillic}/gu;
+const NOT_LETTERS = /\P{L}+/gu;
+const NOT_CYRILLIC = /\P{Script=Cyrillic}+/gu;
 
-/** Whether most letters of `text` are Cyrillic. */
+/** Whether most letters of `text` are Cyrillic. Counted without an array: the text may be a whole book. */
 export function isCyrillicText(text: string): boolean {
-  const letters = text.match(LETTER)?.length ?? 0;
-  const cyrillic = text.match(CYRILLIC_LETTER)?.length ?? 0;
-  return cyrillic * 2 > letters;
+  const letters = text.replaceAll(NOT_LETTERS, "");
+  return letters.replaceAll(NOT_CYRILLIC, "").length * 2 > letters.length;
 }
 
 /** Whether a checksum-valid ISBN, ISBN-10 or ISBN-13, belongs to a Cyrillic-script registration group. */
