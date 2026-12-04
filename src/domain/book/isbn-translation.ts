@@ -10,15 +10,14 @@ import { toIsbn13 } from "./isbn.js";
  */
 export const CYRILLIC_SCRIPT_GROUPS: readonly string[] = ["9785", "978601", "978617", "978966", "978985"];
 
-// Phrases a copyright page puts before the original edition's ISBN.
+// Phrases a copyright page puts before the original edition's ISBN. Not "Original title": it names a
+// title, and the ISBN after it is often the translation's own (decided with Artem, #305).
 const TRANSLATION_MARKERS = [
   "translation of",
   "translated from",
   "English edition of",
   "original edition",
   "Original English language edition",
-  "Original title",
-  "Titre original",
   "перевод с",
   "переклад з",
   "оригинальное издание",

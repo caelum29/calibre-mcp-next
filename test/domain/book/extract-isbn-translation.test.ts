@@ -11,7 +11,7 @@ const RUSSIAN_NORM = "9785446105120";
 const CYRILLIC_FILLER = "Все права защищены. Никакая часть данной книги не может быть воспроизведена.";
 
 /** The original's ISBN `gap` characters after the end of a marker, counted to its first digit. */
-const markedAt = (gap: number): string => `Original title${".".repeat(gap - "ISBN ".length)}ISBN ${ORIGINAL}`;
+const markedAt = (gap: number): string => `translated from${".".repeat(gap - "ISBN ".length)}ISBN ${ORIGINAL}`;
 
 /** Two ISBNs, English group first, before some Cyrillic letters. */
 const pairBefore = (cyrillic: string): string => `ISBN ${ORIGINAL}\nISBN ${RUSSIAN}\n${cyrillic}`;
@@ -29,8 +29,6 @@ describe("extractIsbns — the original's ISBN after a translation marker (#305)
     "English edition of",
     "original edition",
     "Original English language edition",
-    "Original title",
-    "Titre original",
     "перевод с",
     "переклад з",
     "оригинальное издание",
@@ -150,7 +148,7 @@ describe("extractIsbns — a marker names the ISBNs listed after it, up to a sen
   });
 
   it("keeps an ISBN after a sentence end", () => {
-    expect(extractIsbns(`Original title Foo, ISBN ${ORIGINAL}. ISBN ${RUSSIAN}`)).toEqual([RUSSIAN_NORM]);
+    expect(extractIsbns(`translated from Foo, ISBN ${ORIGINAL}. ISBN ${RUSSIAN}`)).toEqual([RUSSIAN_NORM]);
   });
 
   it("drops the first ISBN after the marker even when a line break comes before it", () => {
@@ -183,4 +181,15 @@ describe("extractIsbns — a marker is whole words (#305)", () => {
     const text = `${CYRILLIC_FILLER}\nПеревод сделан издательством. ISBN ${ORIGINAL}`;
     expect(extractIsbns(text)).toEqual([ORIGINAL_NORM]);
   });
+});
+
+describe("extractIsbns — an original title is no translation marker (#305)", () => {
+  it.each(["Original title", "French original title :", "Titre original :"])(
+    "keeps the translation's own ISBN after '%s'",
+    (phrase) => {
+      expect(extractIsbns(`${phrase} Foo\nEDITIONS Bar, Paris\nISBN EPUB : 978-3-16-148410-0`)).toEqual([
+        "9783161484100",
+      ]);
+    },
+  );
 });
