@@ -141,7 +141,7 @@ describe("changeCategoryItem", () => {
 
   it("supports only the built-in Fields in a Library without Books", async () => {
     expect(await run(shelf([]), { ...rename, field: "#shelf" })).toMatchObject({
-      error: { reason: "unsupported_field", supported: ["tags", "series", "publisher"] },
+      error: { reason: "unsupported_field", supported: ["tags", "series", "publisher", "authors"] },
     });
   });
 

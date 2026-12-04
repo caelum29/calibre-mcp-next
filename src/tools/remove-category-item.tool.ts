@@ -38,9 +38,9 @@ export class RemoveCategoryItemTool {
       "trash cannot bring it back, so the result lists the Books that lost it. Nothing changes without the user's " +
       "yes: clients that can ask the user show them the change; in others the first call returns a Preview and a " +
       "confirmation, passed back after the user agrees. When other Books carry the item by then, nothing is written " +
-      "and a new Preview comes back. Fails when no Book has the item, for authors and other unsupported fields, and " +
-      "on Calibre below 9.18. Not for joining two items: use calibre_rename_category_item instead. Not for chosen " +
-      "Books: use calibre_update_books instead.",
+      "and a new Preview comes back. Fails when no Book has the item, for authors (rename them instead) and other " +
+      "unsupported fields, and on Calibre below 9.18. Not for joining two items: use calibre_rename_category_item " +
+      "instead. Not for chosen Books: use calibre_update_books instead.",
     inputSchema: removeItemInput,
     outputSchema: removeItemOutput,
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },

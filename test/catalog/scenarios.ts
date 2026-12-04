@@ -728,7 +728,7 @@ export const SCENARIOS: Scenario[] = [
     title: "a Field it does not support",
     tool: "calibre_rename_category_item",
     settings: WRITES_ON,
-    args: { field: "authors", item: "Luciano Ramalho", new_name: "L. Ramalho", library_id: "My_Books" },
+    args: { field: "rating", item: "5", new_name: "4", library_id: "My_Books" },
     server: oneBookShelf,
     logged: MY,
   },

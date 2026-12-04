@@ -139,6 +139,8 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
         'series:"=Sherlock Holmes"': [3, 10],
         "title:nosuchbook": [],
         "id:12": [12],
+        "id:3": [3],
+        "id:10": [10],
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
       },
     },

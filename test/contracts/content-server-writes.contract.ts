@@ -123,6 +123,66 @@ const ITEM_CASES: ItemCase[] = [
   },
 ];
 
+/** One recorded rename of an author (#360): how many Books Calibre counts, and each read Book's authors after it. */
+interface AuthorCase {
+  title: string;
+  change: CategoryItemChange;
+  changed: number;
+  /** The Books read after it, as the recording names them. */
+  read: number[];
+  after: Record<number, string[]>;
+}
+
+const renameAuthor = (item: string, newName: string, query?: string): CategoryItemChange => ({
+  action: "rename",
+  field: "authors",
+  item,
+  newName,
+  ...(query !== undefined && { query }),
+});
+
+const AUTHOR_CASES: AuthorCase[] = [
+  {
+    title: "renames the first author of a Book",
+    change: renameAuthor("Александр Пушкин", "Alexander Pushkin"),
+    changed: 1,
+    read: [5, 8],
+    after: { 5: ["Alexander Pushkin"], 8: ["Jane Austen"] },
+  },
+  {
+    title: "renames a later author in its place",
+    change: renameAuthor("James Madison", "J. Madison"),
+    changed: 1,
+    read: [4, 14],
+    after: {
+      4: ["Alexander Hamilton", "John Jay", "J. Madison"],
+      14: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
+    },
+  },
+  {
+    title: "merges an author into one its Book has, which takes the merged author's place",
+    change: renameAuthor("Julie Sussman", "Harold Abelson"),
+    changed: 1,
+    read: [13, 14],
+    after: { 13: ["Mine Çetinkaya-Rundel", "Johanna Hardin"], 14: ["Gerald Jay Sussman", "Harold Abelson"] },
+  },
+  {
+    title: "changes the case of an author on every Book though a search finds and counts one",
+    change: renameAuthor("Arthur Conan Doyle", "arthur conan doyle", "id:3"),
+    changed: 1,
+    read: [3, 8, 10],
+    after: { 3: ["arthur conan doyle"], 8: ["Jane Austen"], 10: ["arthur conan doyle"] },
+  },
+  {
+    title: "renames an author only on the Books a search finds",
+    change: renameAuthor("arthur conan doyle", "A. C. Doyle", "id:10"),
+    changed: 1,
+    // Book 3 keeps the old author, in the case the story gave it before
+    read: [3, 7, 10],
+    after: { 7: ["Charles Dickens"], 10: ["A. C. Doyle"] },
+  },
+];
+
 /** The items of one Field of a Book: its tags, or the one value of a custom column. */
 function itemsOf(book: Pick<Book, "tags" | "customFields">, field: string): string[] {
   if (field === "tags") return book.tags;
@@ -257,6 +317,15 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
         return [book.id, items.includes(has), lacks !== undefined && items.includes(lacks)];
       });
       expect(held).toEqual(Object.keys(after).map((id) => [Number(id), true, false]));
+    });
+
+    // #360 recordings: the replay reads each case's Books as Calibre left them after the whole story.
+    it.each(AUTHOR_CASES)("$title", async ({ change, changed, read, after }) => {
+      const { writes, reads } = await makeTarget();
+      expect(await writes.changeCategoryItem("test-library", change)).toEqual({ ok: true, value: changed });
+      const books = await reads.bookSummaries("test-library", read);
+      const authors = Object.fromEntries((books.ok ? books.value : []).map((book) => [book.id, book.authors]));
+      expect(authors).toMatchObject(after);
     });
 
     it("is server_error with Calibre's own message for an item no Book has", async () => {

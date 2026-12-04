@@ -89,10 +89,13 @@ export function changeItem(
     .flatMap((book) => namesOf(book, field))
     .find((name) => newName !== undefined && sameItemName(name, newName) && !sameItemName(name, item));
   const written = merged ?? newName;
+  // ManyToManyTable.rename_item: the new name takes the old one's place, and its own place is dropped (#360).
   const renamed = (names: string[]): string[] => {
-    const next = names.flatMap((name) =>
-      sameItemName(name, item) ? (written === undefined ? [] : [written]) : [name],
-    );
+    const next = names.flatMap((name) => {
+      if (sameItemName(name, item)) return written === undefined ? [] : [written];
+      return written !== undefined && sameItemName(name, written) ? [] : [name];
+    });
+    // a value that names the item twice keeps it once
     return next.filter((name, at) => next.findIndex((other) => sameItemName(other, name)) === at);
   };
   return {

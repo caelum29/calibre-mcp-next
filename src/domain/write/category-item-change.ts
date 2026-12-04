@@ -39,8 +39,20 @@ export type ItemChangeInvalid =
   /** `supported` names the Fields of the Library that take the call. */
   | { code: "invalid_input"; reason: "unsupported_field"; field: string; supported: string[] };
 
-/** The built-in Fields an item can be changed in; authors are left out, as a rename moves Book folders (ADR-0037). */
-const BUILT_IN_FIELDS = ["tags", "series", "publisher"] as const;
+/** The built-in Fields an item can be changed in (ADR-0037); authors only by a rename (#276). */
+const BUILT_IN_FIELDS = ["tags", "series", "publisher", "authors"] as const;
+
+type BuiltInField = (typeof BUILT_IN_FIELDS)[number];
+
+/** The built-in Fields `action` takes: Calibre refuses to remove an author ("rename them instead"). */
+const builtInFields = (action: ItemAction): readonly BuiltInField[] =>
+  action === "remove" ? BUILT_IN_FIELDS.filter((name) => name !== "authors") : BUILT_IN_FIELDS;
+
+/** What separates the values of a built-in Field, which Calibre would split a new name on. */
+const separatorOf = (field: BuiltInField): string | undefined => {
+  if (field === "tags") return ",";
+  return field === "authors" ? "&" : undefined;
+};
 
 /** The plan of `call`, or why it is refused. */
 export function planItemChange(call: ItemChangeCall): Result<ItemChangePlan, ItemChangeInvalid> {
@@ -73,15 +85,16 @@ export function supportedField(
   plan: ItemChangePlan,
   columns: readonly CustomField[],
 ): Result<CategoryField, ItemChangeInvalid> {
-  const builtIn = BUILT_IN_FIELDS.find((name) => name === plan.field);
+  const builtIns = builtInFields(plan.action);
+  const builtIn = builtIns.find((name) => name === plan.field);
   const own = itemColumns(columns);
   const column = own.find(({ key }) => key === plan.field);
   const field = builtIn ?? column?.key;
   if (field === undefined) {
-    const supported = [...BUILT_IN_FIELDS, ...own.map(({ key }) => key)];
+    const supported = [...builtIns, ...own.map(({ key }) => key)];
     return err({ code: "invalid_input", reason: "unsupported_field", field: plan.field, supported });
   }
-  const separator = builtIn === "tags" ? "," : column?.separator;
+  const separator = builtIn === undefined ? column?.separator : separatorOf(builtIn);
   // Calibre would split the new name into several items, which is not offered (ADR-0037).
   if (separator !== undefined && plan.newName?.includes(separator)) {
     return err({ code: "invalid_input", reason: "separator_in_new_name", field, newName: plan.newName, separator });

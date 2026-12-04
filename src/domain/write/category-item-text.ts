@@ -14,6 +14,7 @@ import {
   type ItemNothingToChange,
 } from "./category-item-report.js";
 import type { RefusedCall } from "./confirmation-text.js";
+import { authorLines } from "./author-rename-text.js";
 import { bookCount, fencedNames, idList, named, type WrapMetadata } from "./report-lines.js";
 
 /** How a refused Confirmation names the call, per action. */
@@ -65,13 +66,14 @@ const caseLine = (ignoredQuery: string | undefined): string =>
     : `Only the case changes, which Calibre does on every Book that carries the item: the query does not limit it ("${ignoredQuery}").`;
 
 /** What the human should know besides the count: who keeps the item, a merge, a change of case, a remove. */
-function effectLines(preview: ItemChangePreview): string[] {
+function effectLines(preview: ItemChangePreview, wrap: WrapMetadata): string[] {
   const { change, otherBookCount: others } = preview;
   const lines = [
     `It reaches ${reachOf(change)}; ${others} other Book${others === 1 ? " keeps" : "s keep"} it.`,
     ...mergeLines(change, others),
   ];
   if (changesCase(change)) lines.push(caseLine(preview.ignoredQuery));
+  lines.push(...authorLines(preview, wrap));
   if (change.action === "remove") {
     lines.push("The Books stay, but the item goes: Calibre's trash cannot bring it back.");
   }
@@ -89,7 +91,7 @@ export function formatItemPreview(preview: ItemChangePreview, wrap: WrapMetadata
   const { change } = preview;
   return [
     `This is a preview, nothing changed yet. ${VERBS[change.action]} ${changeOf(change)} ${bookCount(preview.bookCount)} of Library ${change.libraryId}.`,
-    ...effectLines(preview),
+    ...effectLines(preview, wrap),
     ...preview.books.map((book) => `- Book ${book.id}: ${book.link}`),
     ...unlistedLine(preview),
     ...fencedNames(preview.books, wrap),
@@ -102,7 +104,8 @@ export function formatItemQuestion(preview: ItemChangePreview): string {
   const { change } = preview;
   return [
     `${VERBS[change.action]} ${changeOf(change)} ${bookCount(preview.bookCount)} of Library ${change.libraryId}?`,
-    ...effectLines(preview),
+    // the human reads the form unfenced, as the Books below
+    ...effectLines(preview, (text) => text),
     ...preview.books.map((book) => `- ${named(book)} (${book.link})`),
     ...unlistedLine(preview),
   ].join("\n");
@@ -162,10 +165,13 @@ export function describeItemInvalid(error: ItemChangeInvalid): string {
       return "new_name is empty. Pass the new name; to take the item off its Books, use calibre_remove_category_item.";
     case "separator_in_new_name":
       return `new_name "${error.newName}" holds "${error.separator}", which separates the values of ${error.field}, so Calibre would split it into several items. Pass one name without it; to give Books several, use calibre_update_books.`;
-    case "unsupported_field": {
-      const author = error.field === "authors" ? " Change an author Book by Book with calibre_update_book." : "";
-      return `The items of the field "${error.field}" cannot be changed here. The Library's fields that can: ${error.supported.join(", ")}.${author}`;
-    }
+    case "unsupported_field":
+      // Only the remove tool refuses authors, as Calibre does ("Authors cannot be removed, rename them
+      // instead"), before the Library's custom columns are read, so no list of Fields would be whole.
+      if (error.field === "authors") {
+        return "Calibre cannot remove an author: rename it, or merge it into another, with calibre_rename_category_item.";
+      }
+      return `The items of the field "${error.field}" cannot be changed here. The Library's fields that can: ${error.supported.join(", ")}.`;
   }
 }
 

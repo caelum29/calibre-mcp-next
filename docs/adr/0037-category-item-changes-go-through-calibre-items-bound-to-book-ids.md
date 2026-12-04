@@ -41,7 +41,22 @@ against a live Library:
   the current name in any case, `new_name` (rename only), an optional `query` that limits the change
   to the Books it finds, `library_id` and `confirmation`. Supported Fields: tags, series, publisher
   and text or series custom columns. Any other Field is `invalid_input` with the Library's supported
-  Fields. Authors are left to a follow-up, because renaming an author also moves Book folders on disk.
+  Fields. Authors: decided with Artem on 2026-11-30, /triage
+  [#276](https://github.com/caelum29/calibre-mcp-next/issues/276), and built there:
+  1. `calibre_rename_category_item` takes `field: authors` (no `calibre_rename_author`), with `&`, which
+     separates authors, refused in `new_name`; `calibre_remove_category_item` refuses `authors` as
+     `invalid_input` before any request, steering to the rename tool, as Calibre refuses it too.
+  2. A `query` is allowed for authors, as for every other Field. When it finds only some of the
+     author's Books, the author is split, and the Preview says so with both counts.
+  3. The Preview names what an author rename does beyond a tag rename, as the #360 recordings found it
+     ([research](../research/write-path.md#7-authors-renamed-with-items)): how many Books move on disk
+     (their first author changes) and the first of them; that `author_sort` is computed again, so a
+     hand-set one is lost; that a rename resets the author's own sort and keeps its link, a merge keeps
+     the target's, and a split leaves the old author's; and the new author order of each Book that
+     carried both names of a merge. A merge with a query that leaves other Books names no order:
+     Calibre writes those Books through `set_field`, whose order was not recorded, so the Preview says
+     it may change (decided with Artem on 2026-12-04, #276). These are computed from every carrier's
+     authors, read in batches.
 - **Both always ask for a Confirmation** ([ADR-0003](0003-confirm-destructive-writes-with-the-human.md)),
   through the same elicitation and in-band paths as `calibre_remove_books`
   ([ADR-0034](0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md)). The Preview
