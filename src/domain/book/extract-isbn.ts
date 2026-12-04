@@ -157,10 +157,10 @@ function adIsbns(matches: Found[], text: string): Set<string> {
 function namedByMarker(m: Found, ordered: readonly Found[], text: string): boolean {
   const markerEnd = translationMarkerEnd(text, m.start);
   if (markerEnd === undefined) return false;
-  const listed = [...ordered.filter((o) => o.start >= markerEnd && o.end <= m.start), m];
-  let previous = listed[0] ?? m;
-  for (const next of listed.slice(1)) {
-    if (endsMarkedList(text.slice(previous.end, next.start))) return false;
+  const [first, ...rest] = ordered.filter((o) => o.start >= markerEnd && o.end <= m.start);
+  let previous = first;
+  for (const next of [...rest, m]) {
+    if (previous && endsMarkedList(text.slice(previous.end, next.start))) return false;
     previous = next;
   }
   return true;
@@ -174,9 +174,9 @@ function namedByMarker(m: Found, ordered: readonly Found[], text: string): boole
  */
 function originalIsbns(matches: Found[], text: string, ownScript: (isbn: string) => boolean): Set<string> {
   const ordered = matches.toSorted((a, b) => a.start - b.start);
-  const original = (m: Found): boolean =>
+  const isOriginalEdition = (m: Found): boolean =>
     !ownScript(m.isbn) && (followedByEnglishMark(text, m.end) || namedByMarker(m, ordered, text));
-  return new Set(matches.flatMap((m) => (original(m) ? [m.isbn] : [])));
+  return new Set(matches.flatMap((m) => (isOriginalEdition(m) ? [m.isbn] : [])));
 }
 
 /** What `read` finds in each match of `re`, in order of appearance. */
@@ -220,11 +220,11 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
   ];
   const cyrillic = matches.length > 0 && isCyrillicText(text);
   const ownScript = (isbn: string): boolean => cyrillic && inCyrillicScriptGroup(isbn);
-  const dropped = [...adIsbns(matches, text), ...originalIsbns(matches, text, ownScript)];
-  const seen = new Set(dropped);
+  const dropped = new Set([...adIsbns(matches, text), ...originalIsbns(matches, text, ownScript)]);
+  const seen = new Set<string>();
   const candidates: Candidate[] = [];
   for (const m of matches) {
-    if (seen.has(m.isbn)) continue;
+    if (dropped.has(m.isbn) || seen.has(m.isbn)) continue;
     seen.add(m.isbn);
     candidates.push({ isbn: m.isbn, labeled: m.labeled, scriptGroup: ownScript(m.isbn), isbn13: m.isbn.length === 13 });
   }

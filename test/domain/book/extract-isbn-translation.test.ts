@@ -177,3 +177,10 @@ describe("extractIsbns — where a marker's reach starts and ends (#305)", () =>
     expect(extractIsbns(text, 5, { labeledOnly: true })).toEqual([RUSSIAN_NORM]);
   });
 });
+
+describe("extractIsbns — a marker is whole words (#305)", () => {
+  it("keeps an ISBN after a word that only starts like a marker", () => {
+    const text = `${CYRILLIC_FILLER}\nПеревод сделан издательством. ISBN ${ORIGINAL}`;
+    expect(extractIsbns(text)).toEqual([ORIGINAL_NORM]);
+  });
+});

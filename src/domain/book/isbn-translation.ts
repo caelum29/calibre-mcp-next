@@ -24,9 +24,13 @@ const TRANSLATION_MARKERS = [
   "оригинальное издание",
   "оригінальне видання",
 ];
-// A line break may fall between the words of a marker.
-const MARKER = new RegExp(TRANSLATION_MARKERS.map((m) => m.split(" ").join(String.raw`\s+`)).join("|"), "giu");
-// Twice the longest marker, so one printed with a line break and an indent still fits the lookback.
+// A line break may fall between the words of a marker; a letter may not follow it ("Перевод сделан").
+const MARKER = new RegExp(
+  `(?:${TRANSLATION_MARKERS.map((m) => m.split(" ").join(String.raw`\s+`)).join("|")})(?!\\p{L})`,
+  "giu",
+);
+// Twice the longest marker, so one printed with a line break and an indent still fits the lookback;
+// a marker spread wider is missed, which keeps an ISBN rather than dropping one.
 const MARKER_LOOKBACK = 2 * Math.max(...TRANSLATION_MARKERS.map((m) => m.length));
 /** Most characters from a marker's end to the ISBN's first digit. */
 const MARKER_WINDOW = 200;
