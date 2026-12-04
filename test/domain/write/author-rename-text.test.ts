@@ -123,6 +123,25 @@ describe("authorLines", () => {
     );
   });
 
+  it.each([
+    { title: "a split that reorders no Book", over: { query: "id:10" }, otherBookCount: 1, reorderedCount: 0 },
+    {
+      title: "a merge without a query that reorders a Book",
+      over: { newName: "Jane Austen", mergesInto: 1 },
+      otherBookCount: 0,
+      reorderedCount: 1,
+    },
+  ])("counts every moved Book for $title", ({ over, otherBookCount, reorderedCount }) => {
+    const preview = aPreview({
+      change: { ...doyle, ...over },
+      otherBookCount,
+      authorRename: { ...moved, reorderedCount },
+    });
+    expect(authorLines(preview, fence)).toContain(
+      "Calibre moves the folder and renames the Format files of 1 Book, whose first author changes; the first is Book 3 (http://calibre/3).",
+    );
+  });
+
   it("lists every reordered Book when all are listed", () => {
     const reordered = [{ id: 14, authors: ["Gerald Jay Sussman", "Harold Abelson"] }];
     const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1 };
