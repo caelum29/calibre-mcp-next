@@ -35,9 +35,16 @@ export interface AuthorRenameChange {
   item: string;
   newName: string;
   mergesInto?: number | undefined;
-  /** A merge with a query that leaves other Books: Calibre writes through set_field, whose author order was not recorded. */
+  /** A query leaves other Books ({@link leavesOtherBooks}): a merge's author order there was not recorded; a plain rename reorders nothing. */
   orderUnrecorded?: boolean | undefined;
 }
+
+/**
+ * Whether a query leaves Books with the author: Calibre then writes the found ones through set_field, not
+ * rename_items, so the author is split, and a merge's author order there was not recorded (#276).
+ */
+export const leavesOtherBooks = (query: string | undefined, otherBookCount: number): boolean =>
+  query !== undefined && otherBookCount > 0;
 
 /** Whether `change` renames an author, so its Preview reads every Book's authors (#276). */
 export const isAuthorRename = <C extends { field: string; newName?: string | undefined }>(
@@ -63,8 +70,9 @@ const carriesBoth = ({ authors }: AuthorCarrier, { item, newName }: AuthorRename
 /** The author-only effects of `change` on the Books that carry the author, in Calibre's order. */
 export function authorRenameOf(change: AuthorRenameChange, carriers: readonly AuthorCarrier[]): AuthorRename {
   const both = carriers.filter((book) => carriesBoth(book, change));
+  const bothIds = new Set(both.map(({ id }) => id));
   // Without a recorded order, a Book that carries both names may or may not move: only certain moves count.
-  const settled = change.orderUnrecorded ? carriers.filter((book) => !both.includes(book)) : carriers;
+  const settled = change.orderUnrecorded ? carriers.filter(({ id }) => !bothIds.has(id)) : carriers;
   // A Book's folder is named after its first author, so only a new first author moves it.
   const moved = settled.filter(({ authors }) => authorsAfter(authors, change)[0] !== authors[0]);
   const reordered = change.orderUnrecorded

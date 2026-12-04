@@ -10,7 +10,7 @@ import { carriersQuery, type CategoryField } from "../domain/library/category-it
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { authorRenameOf, isAuthorRename } from "../domain/write/author-rename.js";
+import { authorRenameOf, isAuthorRename, leavesOtherBooks } from "../domain/write/author-rename.js";
 import {
   canonicalItemChange,
   namesBuiltIn,
@@ -293,15 +293,13 @@ async function carriersRead(
     const first = await ports.server.bookSummaries(libraryId, listed);
     return first.ok ? ok({ first: first.value }) : first;
   }
-  const { item, newName, mergesInto, query } = change;
-  // A query that leaves other Books makes Calibre write the found ones through set_field (#276, Deviation 6).
-  const orderUnrecorded = query !== undefined && otherBookCount > 0;
+  const orderUnrecorded = leavesOtherBooks(change.query, otherBookCount);
   const carriers = await summariesInBatches({ ports, libraryId }, bookIds);
   if (!carriers.ok) return carriers;
   // In Calibre's order, as the search found them: the first moved Book is the first one listed.
   const byId = new Map(carriers.value.map((book) => [book.id, book]));
   const ordered = bookIds.flatMap((id) => byId.get(id) ?? []);
-  const rename = authorRenameOf({ item, newName, mergesInto, orderUnrecorded }, ordered);
+  const rename = authorRenameOf({ ...change, orderUnrecorded }, ordered);
   const moved = rename.firstMovedId;
   const link = moved === undefined ? {} : { firstMovedLink: webUiLink(ports.settings.serverUrl, libraryId, moved) };
   return ok({ first: ordered.filter((book) => listed.includes(book.id)), authorRename: { ...rename, ...link } });
