@@ -1,0 +1,25 @@
+src/app/change-category-item.ts
+  s_414ec78229e9b2::t_69ab027f406197 260,289,296-298,304
+src/domain/write/author-rename.ts
+  s_414ec78229e9b2::t_69ab027f406197 65-67,69-72,80
+src/domain/write/author-rename-text.ts
+  s_414ec78229e9b2::t_69ab027f406197 37,42-49,52,75
+docs/adr/0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md
+  s_414ec78229e9b2::t_24fe1e69358a7d 56-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "50e92db22230d2afc3c96e3953927a0168e1d143",
+  "prompts": {},
+  "sessions": {
+    "s_414ec78229e9b2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4842fd6b-e405-4f31-b866-c122437bbb2b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
