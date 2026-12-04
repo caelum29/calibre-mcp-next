@@ -125,3 +125,15 @@ describe("extractIsbns — English books keep their order (#305)", () => {
     expect(extractIsbns(`Copyright page\nISBN ${ORIGINAL}\nISBN ${RUSSIAN}`)).toEqual([ORIGINAL_NORM, RUSSIAN_NORM]);
   });
 });
+
+describe("extractIsbns — a marker does not drop an ISBN of the text's own script group (#305)", () => {
+  it("keeps the translation's own ISBN after a translator credit in a Cyrillic bibliographic block", () => {
+    const text = `Иванов И. Книга / [перевод с английского П. П. Петрова]. — Москва : Издательство, 2024. — 208 с.\nISBN ${RUSSIAN}`;
+    expect(isbnInText(text)).toBe(RUSSIAN_NORM);
+  });
+
+  it("still drops a 978-5 ISBN after a marker in Latin text", () => {
+    const text = `Translated from the Russian edition, ISBN ${RUSSIAN}.\nISBN ${ORIGINAL}`;
+    expect(extractIsbns(text)).toEqual([ORIGINAL_NORM]);
+  });
+});

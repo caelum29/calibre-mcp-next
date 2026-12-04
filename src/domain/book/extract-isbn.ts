@@ -151,10 +151,13 @@ function adIsbns(matches: Found[], text: string): Set<string> {
 /**
  * ISBNs a translation prints for its original edition (#305), dropped wherever they appear: a
  * wrong ISBN written to a Book is worse than none. A marker names one edition, so it marks only the
- * first ISBN after it; the translation's own ISBN often follows on the next line.
+ * first ISBN after it; the translation's own ISBN often follows on the next line. Nor does it mark an
+ * ISBN of the text's own script group: Russian bibliographic blocks credit the translator
+ * ("перевод с английского …") just before the book's own ISBN.
  */
-function originalIsbns(matches: Found[], text: string): Set<string> {
+function originalIsbns(matches: Found[], text: string, cyrillic: boolean): Set<string> {
   const marked = (m: Found): boolean => {
+    if (cyrillic && inCyrillicScriptGroup(m.isbn)) return false;
     if (followedByEnglishMark(text, m.end)) return true;
     const markerEnd = translationMarkerEnd(text, m.start);
     return markerEnd !== undefined && !matches.some((o) => o.start >= markerEnd && o.end <= m.start);
@@ -201,8 +204,8 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
     ...labeledIsbns.map((f) => ({ ...f, labeled: true })),
     ...bare.map((f) => ({ ...f, labeled: false })),
   ];
-  const seen = new Set([...adIsbns(matches, text), ...originalIsbns(matches, text)]);
-  const cyrillic = matches.length > 1 && isCyrillicText(text);
+  const cyrillic = matches.length > 0 && isCyrillicText(text);
+  const seen = new Set([...adIsbns(matches, text), ...originalIsbns(matches, text, cyrillic)]);
   const candidates: Candidate[] = [];
   for (const m of matches) {
     if (seen.has(m.isbn)) continue;
