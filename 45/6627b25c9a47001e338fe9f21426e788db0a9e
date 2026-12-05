@@ -1,0 +1,27 @@
+src/adapters/content-server/content-server.ts
+  s_6fdacbb90200b5::t_e5d51526afc037 11,195-197
+test/fakes/fake-content-server.ts
+  s_6fdacbb90200b5::t_941d98a770ba90 161-165,214-218,272,379-406,552-555
+  s_6fdacbb90200b5::t_390386b31ebc86 183-184,550-551
+  s_6fdacbb90200b5::t_fa98ac825dc4ea 556
+src/adapters/content-server/annotations-command.ts
+  s_6fdacbb90200b5::t_85538cff2293d7 1-3,5,7-47,49-53,56-88,90-103
+  s_6fdacbb90200b5::t_390386b31ebc86 6,48
+  s_6fdacbb90200b5::t_e5d51526afc037 4,54-55,89
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "456627b25c9a47001e338fe9f21426e788db0a9e",
+  "prompts": {},
+  "sessions": {
+    "s_6fdacbb90200b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb6d0153-6f82-4912-b4e7-d0dea585a88c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
