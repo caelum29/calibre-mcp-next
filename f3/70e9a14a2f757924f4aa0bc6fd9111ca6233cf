@@ -1,0 +1,53 @@
+src/domain/book/search.ts
+  s_9dceb9f66f639f::t_9e63f9dc0dc13d 17
+docs/content-server-coverage.md
+  s_9dceb9f66f639f::t_b70d814fa9c627 28
+src/domain/book/search-cursor.ts
+  s_9dceb9f66f639f::t_09c26b0c054a4e 2,7,14,21-22,33-36,39-41
+src/app/find-books.ts
+  s_9dceb9f66f639f::t_18dbbc002c056a 4-5,27,37,42-45,65-70,95,97,107
+src/adapters/content-server/content-server.ts
+  s_9dceb9f66f639f::t_2206d31ceedc43 22,243,247-248,252,257-262,264-266,273
+test/domain/library/category-item.test.ts
+  s_9dceb9f66f639f::t_89a88c23946077 107
+src/tools/find-books.tool.ts
+  s_9dceb9f66f639f::t_25b8b885b90800 9-11,71-77,79,85
+  s_9dceb9f66f639f::t_4bd870fde43d85 34-40,55-62,120-121,134
+test/fakes/fake-content-server.ts
+  s_9dceb9f66f639f::t_2206d31ceedc43 35-38,354-355,373,613-619
+README.md
+  s_9dceb9f66f639f::t_b70d814fa9c627 17
+test/domain/write/bulk-fields.survivors.test.ts
+  s_9dceb9f66f639f::t_89a88c23946077 47
+src/domain/book/found-books.ts
+  s_9dceb9f66f639f::t_18dbbc002c056a 3,8-10,15-16,21,53,67-68,70-71,113-117
+src/app/ports/content-server.ts
+  s_9dceb9f66f639f::t_2206d31ceedc43 46-50,54-55
+src/adapters/content-server/book-json.ts
+  s_9dceb9f66f639f::t_2206d31ceedc43 93,98-101
+test/adapters/content-server/content-server.test.ts
+  s_9dceb9f66f639f::t_692e8da6904ef7 332,343,355-356,368,377,385-386,393,395-396
+  s_9dceb9f66f639f::t_89e17c388d6757 397-399,440,460,515-516
+test/domain/book/found-books.test.ts
+  s_9dceb9f66f639f::t_19d90bd9042931 149,151
+src/domain/book/book.ts
+  s_9dceb9f66f639f::t_9e63f9dc0dc13d 41-42,61-65
+test/domain/write/library-spelling.test.ts
+  s_9dceb9f66f639f::t_89a88c23946077 29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f370e9a14a2f757924f4aa0bc6fd9111ca6233cf",
+  "prompts": {},
+  "sessions": {
+    "s_9dceb9f66f639f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3462090a-fb62-43e1-90fd-0af6a6a34159",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
