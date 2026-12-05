@@ -1,0 +1,35 @@
+test/fakes/category-annotation-note-recordings.test.ts
+  s_39be5439757217::t_6f0ed85a00fef7 67-68,97-99,197-200,283-292,294,318-321
+  s_39be5439757217::t_60ed1d511efa67 1-66,69-96,100-196,201-282,293,295-317,322-323
+test/test-library-doc.test.ts
+  s_39be5439757217::t_daaf6855f0588f 8-15,214-219,290
+  s_39be5439757217::t_0d94dbb6fc1a31 198-213,220-221,225-260,262-273,275-287,289,291-301,303-311
+  s_39be5439757217::t_87c187712a2d82 118-121,124-125,222-224,261,274,288,302
+  s_39be5439757217::t_e24a19a9f28de0 126
+test/fakes/record-targets.ts
+  s_39be5439757217::t_740a29595534e5 339
+  s_39be5439757217::t_43ab7a10df8322 96
+  s_39be5439757217::t_4ab51420bdfa2e 32,39
+  s_39be5439757217::t_7a69c1bf0541a0 289-314,317-319,321-329
+  s_39be5439757217::t_06bb3e9dfd2ecd 332
+  s_39be5439757217::t_ef56ea258ab7d6 15-31,33-38,40-60
+  s_39be5439757217::t_938d99ac1c7340 315-316,320
+test/fakes/write-recordings.test.ts
+  s_39be5439757217::t_06bb3e9dfd2ecd 83,99-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0b45e6dccae4e0b285480c0db181843c7ea7d3ab",
+  "prompts": {},
+  "sessions": {
+    "s_39be5439757217": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f65a86e0-1a23-4f17-946e-a5f5f337378f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
