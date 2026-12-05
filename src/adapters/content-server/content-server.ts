@@ -196,6 +196,12 @@ export function contentServerOver(transport: Transport): ContentServer {
       const outcome = await transport.read(annotationsRequest(libraryId, search));
       return outcome.ok ? parseAnnotationsAnswer(base, search, outcome.value) : outcome;
     },
+    notes() {
+      throw new Error(`notes: not implemented for ${base}`);
+    },
+    note() {
+      throw new Error(`note: not implemented for ${base}`);
+    },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.
       const res = await ftsGet(libraryId, query, `/fts/snippets/${bookId}`);

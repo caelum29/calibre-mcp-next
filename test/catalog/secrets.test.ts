@@ -58,6 +58,8 @@ function salted(server: ContentServer): ContentServer {
     coverThumbnail: (l, id) => server.coverThumbnail(l, id),
     ftsSearch: (l, q) => server.ftsSearch(l, q),
     writeAccess: (l) => server.writeAccess(l),
+    notes: (l, q) => server.notes(l, q),
+    note: (l, ref) => server.note(l, ref),
     annotations: async (l, search) => {
       const r = await server.annotations(l, search);
       return r.ok ? { ...r, value: r.value.map(saltAnnotation) } : r;

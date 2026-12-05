@@ -8,6 +8,7 @@ import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { WriteAccess } from "../../domain/content-server/write-access.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
+import type { ItemNote, Note, NoteRef } from "../../domain/notes/note.js";
 import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 import type { UploadAnswer, UploadFile } from "../../domain/write/upload.js";
@@ -88,6 +89,20 @@ export interface ContentServer {
    * may hold empty text.
    */
   annotations(libraryId: string, search: AnnotationSearch): Promise<Result<StoredAnnotation[], ContentServerError>>;
+  /**
+   * The Notes whose text matches a query, best first, each an excerpt (`POST /cdb/cmd/notes/0`, `search`,
+   * Calibre 9.18 and newer; an older one is `calibre_too_old`). A read sent as POST, on this port
+   * (ADR-0025). As #177 recorded on Calibre 9.20: the module is not `readonly`, so a login without
+   * write access gets 403 `write_access_denied` even to search; a query Calibre cannot parse is
+   * `invalid_query` with its reason. Calibre's excerpt is up to 32 words of the Note's plain text.
+   */
+  notes(libraryId: string, query: string): Promise<Result<Note[], ContentServerError>>;
+  /**
+   * One Category item's whole Note as plain text (`GET /get-note-from-item-val`, Calibre 7.0 and newer,
+   * no write access needed). An item without a Note, an item the Category does not have and a Category
+   * that takes no Notes are answers, not failures.
+   */
+  note(libraryId: string, ref: NoteRef): Promise<Result<ItemNote, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */

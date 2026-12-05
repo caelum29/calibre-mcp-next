@@ -1,0 +1,26 @@
+// A Note (GLOSSARY): the text Calibre keeps for a Category item such as an author, a series or a tag,
+// not attached to a Book (#181). One shape for a search hit, whose text is Calibre's excerpt, and for
+// one item's whole Note. Pure.
+
+/** One Category item by its Category's lookup name and its name, in any case. */
+export interface NoteRef {
+  /** The Category by its Calibre lookup name: `authors`, `series`, `tags`, `#shelf`. */
+  category: string;
+  /** The Category item's name (`Jane Austen`); Calibre matches it in any case. */
+  item: string;
+}
+
+/** One Note, or Calibre's excerpt of one, with the Category item it belongs to. */
+export interface Note extends NoteRef {
+  /** Plain text: Calibre's excerpt for a search hit, the whole Note for one item. */
+  text: string;
+  /** True for a search hit's excerpt, false for an item's whole Note. */
+  excerpt: boolean;
+}
+
+/** What Calibre holds for one Category item: its Note, no Note, no such item, or a Category without Notes. */
+export type ItemNote =
+  | { found: "note"; note: Note }
+  | { found: "no_note" }
+  | { found: "no_item" }
+  | { found: "no_notes_in_category" };

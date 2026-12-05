@@ -4,6 +4,7 @@
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
 import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
+import type { ItemNote, Note, NoteRef } from "../../src/domain/notes/note.js";
 import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
@@ -404,6 +405,14 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
       return err<ContentServerError>({ code: "invalid_query", retryable: false, url: this.#url, query, reason });
     }
     return undefined;
+  }
+
+  notes(libraryId: string, query: string): Promise<Result<Note[], ContentServerError>> {
+    throw new Error(`notes: not implemented for ${this.#url} ${libraryId} ${query}`);
+  }
+
+  note(libraryId: string, ref: NoteRef): Promise<Result<ItemNote, ContentServerError>> {
+    throw new Error(`note: not implemented for ${this.#url} ${libraryId} ${ref.item}`);
   }
 
   setFields(libraryId: string, bookId: number, changes: FieldChanges) {

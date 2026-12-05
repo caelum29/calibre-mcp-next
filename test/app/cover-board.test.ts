@@ -126,6 +126,8 @@ describe("coverBoard failures (#24 survivors)", () => {
       ftsSnippets: (l, id, q) => fake.ftsSnippets(l, id, q),
       writeAccess: (l) => fake.writeAccess(l),
       annotations: (l, search) => fake.annotations(l, search),
+      notes: (l, q) => fake.notes(l, q),
+      note: (l, ref) => fake.note(l, ref),
       bookSummaries: () => Promise.resolve(err({ code: "server_error", retryable: true, url: serverUrl, status: 503 })),
     };
     const board = createCoverBoard({
