@@ -1,0 +1,22 @@
+src/domain/book-text/text-layer.ts
+  s_7cb249847c62f7::t_6a3e4ea77b6044 8,16
+src/domain/book-text/extract-format.ts
+  s_7cb249847c62f7::t_6a3e4ea77b6044 1,38
+  s_7cb249847c62f7::t_f6ac6a0614ca54 39-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9e4738bec7a8b9ac20d05bd150bd47f5c2ca354c",
+  "prompts": {},
+  "sessions": {
+    "s_7cb249847c62f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9c151dd5-327a-4081-a30d-afe92398fcb7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
