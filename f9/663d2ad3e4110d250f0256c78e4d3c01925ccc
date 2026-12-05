@@ -1,0 +1,41 @@
+src/domain/annotations/annotation.ts
+  s_6fdacbb90200b5::t_4cb92aa71b83ba 5-6,8-9
+src/tools/search-annotations.tool.ts
+  s_6fdacbb90200b5::t_4cb92aa71b83ba 8-9,24-26,63,71
+  s_6fdacbb90200b5::t_523f02d57fb6b7 1-7,10-23,27-42,44-62,64-70,75-77,79-147,150-173
+  s_6fdacbb90200b5::t_a9c1df1fdbf800 72-74,78
+  s_6fdacbb90200b5::t_74aeaec620bf5f 43
+  s_6fdacbb90200b5::t_e4ce30d2b7b6fc 148-149
+test/app-module.test.ts
+  s_6fdacbb90200b5::t_7c340f131456da 50
+README.md
+  s_6fdacbb90200b5::t_7c340f131456da 23
+docs/content-server-coverage.md
+  s_6fdacbb90200b5::t_0bfb465ccd69ce 80
+src/domain/AGENTS.md
+  s_6fdacbb90200b5::t_0bfb465ccd69ce 4
+src/tools/pipeline/registry.ts
+  s_6fdacbb90200b5::t_1682b42c11254d 13,34
+src/domain/annotations/annotation-text.ts
+  s_6fdacbb90200b5::t_a9c1df1fdbf800 49,60
+  s_6fdacbb90200b5::t_ad7137c59a13a1 1-48,50-59,61-92
+src/read.module.ts
+  s_6fdacbb90200b5::t_1682b42c11254d 20,59-61
+  s_6fdacbb90200b5::t_cc563b6bbdec40 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9663d2ad3e4110d250f0256c78e4d3c01925ccc",
+  "prompts": {},
+  "sessions": {
+    "s_6fdacbb90200b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb6d0153-6f82-4912-b4e7-d0dea585a88c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
