@@ -45,6 +45,12 @@ describe("formatFoundAnnotations", () => {
     expect(text).toContain(`: ${"T".repeat(149)}… (EPUB) — highlight in Part One › Chapter I., by the desktop viewer`);
   });
 
+  it("keeps a title of exactly 150 characters whole", () => {
+    const a = anAnnotation({ bookTitle: "T".repeat(150) });
+    const text = formatFoundAnnotations(page({ annotations: [a] }), fence);
+    expect(text).toContain(`: ${"T".repeat(150)} (EPUB)`);
+  });
+
   it("gives a highlight without a note no Note line", () => {
     const a = anAnnotation({ text: "IT is a truth", note: null });
     const text = formatFoundAnnotations(page({ annotations: [a] }), fence);

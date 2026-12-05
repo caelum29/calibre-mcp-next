@@ -147,6 +147,7 @@ describe("searchAnnotations pages", () => {
       ok: true,
       value: { query: "truth", total: 2, offset: 1, annotations: [IRONY], nextCursor: null },
     });
+    expect(idsOf(await search(server, { query: "truth", cursor }))).toEqual([6]);
   });
 
   it("continues with the same query, Book, type and Library repeated", async () => {

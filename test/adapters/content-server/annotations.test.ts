@@ -114,6 +114,8 @@ describe("the annotations answer", () => {
     ["a value that is not a list", { result: [true, { rows: [] }] }],
     ["rows that are not a list", { result: [true, [{}, {}]] }],
     ["titles that are not an object", { result: [true, [[], []]] }],
+    ["titles that are null", { result: [true, [[], null]] }],
+    ["titles that are a string", { result: [true, [[], "Pride and Prejudice"]] }],
     ["a row that is not an object", answer("row")],
     ["an annotation that is not an object", answer(row("highlight"))],
     ["an id that is not an integer", answer(row(HIGHLIGHT, { id: 7.5 }))],
@@ -129,6 +131,6 @@ describe("the annotations answer", () => {
     ["a chapter path holding a number", answer(row({ ...HIGHLIGHT, toc_family_titles: ["Chapter I.", 2] }))],
   ])("is a bad_response for %s", async (_title, reply) => {
     const { result } = await ask({ bookId: 8 }, reply);
-    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 200 } });
   });
 });
