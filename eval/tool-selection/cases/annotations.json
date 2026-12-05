@@ -1,0 +1,87 @@
+[
+  {
+    "id": "uk-annotations-topic",
+    "request": "Що я підкреслював про іронію, коли читав свої книги?",
+    "tags": {
+      "intent": "search-annotations",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_annotations",
+          "arguments": {
+            "query": {
+              "$contains": ["iron", "іроні"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-annotations-one-book",
+    "request": "Summarise the notes I made on my highlights in book 8.",
+    "tags": {
+      "intent": "search-annotations",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_annotations",
+          "arguments": {
+            "book_id": 8
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-annotations-bookmarks",
+    "request": "Покажи мои закладки в книге 8.",
+    "tags": {
+      "intent": "search-annotations",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_annotations",
+          "arguments": {
+            "book_id": 8,
+            "type": "bookmark"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-annotations-not-fulltext",
+    "request": "Did I highlight anything about a man in want of a wife?",
+    "tags": {
+      "intent": "search-annotations",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_annotations",
+          "arguments": {
+            "query": {
+              "$contains": ["wife"]
+            }
+          }
+        }
+      ]
+    }
+  }
+]
