@@ -1,0 +1,35 @@
+test/contracts/content-server-writes.contract.ts
+  s_c080361dadda69::t_d372651b7e69e1 129-130,186-216,356,358-359
+test/fakes/write-recordings.test.ts
+  s_c080361dadda69::t_268d08cab0a829 339-342,346-352
+  s_c080361dadda69::t_734017edc917cb 362-363
+  s_c080361dadda69::t_57c94c986a3cea 5,95-96,326-338,343-345,353-361
+test/domain/write/author-rename-text.test.ts
+  s_c080361dadda69::t_f187e31ae17d3a 107-109,111-116,119,125
+src/domain/write/author-rename.ts
+  s_c080361dadda69::t_ad22d86bff4113 40-41,59
+test/domain/write/author-rename.test.ts
+  s_c080361dadda69::t_4a522f605d471a 4,33-44,108-120,122,125,127-128,130
+test/tools/rename-author.tool.test.ts
+  s_c080361dadda69::t_268d08cab0a829 241-243
+  s_c080361dadda69::t_8eb9f6ad986e7d 233
+  s_c080361dadda69::t_ecadee5e80c223 217-218,221,223-225,229-232,234-240
+test/app/change-category-item-authors.test.ts
+  s_c080361dadda69::t_f36552ecdc87fc 117-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4c28160dc39c06c8c2a1f2a05b5d25ec31e393c1",
+  "prompts": {},
+  "sessions": {
+    "s_c080361dadda69": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6603aef0-ff37-4b8b-b5c5-203a0e43f09a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
