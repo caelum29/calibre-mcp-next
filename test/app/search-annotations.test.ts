@@ -134,6 +134,21 @@ describe("searchAnnotations pages", () => {
     });
   });
 
+  it("continues a text search from the cursor alone", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      annotations: { [myBooks.id]: [FIRST, IRONY] },
+      annotationSearches: { [myBooks.id]: { truth: [10, 6] } },
+    });
+    const first = await search(server, { query: "truth", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    expect(cursor).not.toBe("");
+    expect(await search(server, { cursor })).toMatchObject({
+      ok: true,
+      value: { query: "truth", total: 2, offset: 1, annotations: [IRONY], nextCursor: null },
+    });
+  });
+
   it("continues with the same query, Book, type and Library repeated", async () => {
     const server = annotatedShelf();
     const first = await search(server, { bookId: 8, type: "highlight", limit: 1, library: "My Books" });

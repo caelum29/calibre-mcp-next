@@ -225,6 +225,7 @@ describe("calibre_search_annotations", () => {
     expect(text).toMatch(/^\[invalid_input\] /);
     expect(text).toContain("query");
     expect(text).toContain("book_id");
+    expect(text).toContain("Name what to search");
   });
 
   it("says which Calibre the tool needs when Calibre has no annotations command", async () => {
@@ -259,6 +260,7 @@ describe("calibre_search_annotations", () => {
     const text = textOf(await call(server, { query: '"irony' }));
     expect(text).toMatch(/^\[invalid_query\] /);
     expect(text).toContain("unterminated string");
+    expect(text).toContain("Calibre could not parse the Annotation query");
   });
 
   it("refuses a cursor of another search as invalid_cursor", async () => {
