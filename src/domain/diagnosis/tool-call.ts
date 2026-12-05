@@ -146,6 +146,7 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   pattern_timeout: false,
   book_not_found: false,
   category_item_not_found: false,
+  category_not_found: false,
   // a stale or forged Confirmation: the model makes a new Preview and asks the human again
   confirmation_invalid: false,
   invalid_input: false,

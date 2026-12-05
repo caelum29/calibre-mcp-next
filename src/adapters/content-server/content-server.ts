@@ -206,6 +206,12 @@ export function contentServerOver(transport: Transport): ContentServer {
       const outcome = await get(noteTarget(libraryId, ref));
       return outcome.ok ? parseNoteAnswer(base, ref, outcome.value) : outcome;
     },
+    categories(libraryId) {
+      return Promise.reject(new Error(`not implemented: categories of ${libraryId} at ${base}`));
+    },
+    categoryItems(libraryId, category) {
+      return Promise.reject(new Error(`not implemented: categoryItems ${category} of ${libraryId} at ${base}`));
+    },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.
       const res = await ftsGet(libraryId, query, `/fts/snippets/${bookId}`);

@@ -65,3 +65,12 @@ export function carriersQuery(item: CategoryItemRef, query?: string): string {
   const carriers = categoryItemQuery(item.field, item.name);
   return query === undefined ? carriers : `${carriers} and (${query})`;
 }
+
+/**
+ * The calibre_find_books query that finds exactly the Books of one item of a Category as Category
+ * browsing lists it (#182), by the Category's lookup name; null for a Category Calibre has no exact
+ * search for by item name.
+ */
+export function browsedItemQuery(category: string, name: string): string | null {
+  throw new Error(`not implemented: browsedItemQuery ${category} ${name}`);
+}

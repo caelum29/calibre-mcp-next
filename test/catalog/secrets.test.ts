@@ -75,6 +75,14 @@ function salted(server: ContentServer): ContentServer {
     writeAccess: (l) => server.writeAccess(l),
     notes: (l, q) => server.notes(l, q),
     note: (l, ref) => server.note(l, ref),
+    categories: (l) => server.categories(l),
+    // a Category item's name is Book metadata (#182)
+    categoryItems: async (l, c, p) => {
+      const r = await server.categoryItems(l, c, p);
+      return r.ok
+        ? { ...r, value: { ...r.value, items: r.value.items.map((i) => ({ ...i, name: salt(i.name) })) } }
+        : r;
+    },
     annotations: async (l, search) => {
       const r = await server.annotations(l, search);
       return r.ok ? { ...r, value: r.value.map(saltAnnotation) } : r;

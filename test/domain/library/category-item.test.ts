@@ -6,6 +6,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { BookSnapshot } from "../../../src/domain/book/book.js";
 import {
+  browsedItemQuery,
   carriersQuery,
   categoryItemQuery,
   itemNamesOf,
@@ -136,5 +137,66 @@ describe("itemNamesOf", () => {
       [],
       [],
     ]);
+  });
+});
+
+describe("browsedItemQuery (#182)", () => {
+  it.each<[string, string, string]>([
+    ["tags", "Detective", 'tags:"=Detective"'],
+    ["authors", "Arthur Conan Doyle", 'authors:"=Arthur Conan Doyle"'],
+    ["series", "Sherlock Holmes", 'series:"=Sherlock Holmes"'],
+    ["publisher", "OpenIntro", 'publisher:"=OpenIntro"'],
+    ["languages", "Russian", 'languages:"=Russian"'],
+    ["formats", "PDF", 'formats:"=PDF"'],
+    ["#shelf", "Detective shelf", '#shelf:"=Detective shelf"'],
+    ["tags", `Editor's "pick"`, String.raw`tags:"=Editor's \"pick\""`],
+    ["tags", ".NET", String.raw`tags:"~^\\.NET$"`],
+  ])("finds a %s item by its exact name: %s", (category, name, query) => {
+    expect(browsedItemQuery(category, name)).toBe(query);
+  });
+
+  it.each<[string, string, string]>([
+    ["rating", "★★★★", 'rating:"=4"'],
+    ["rating", "★★★★★", 'rating:"=5"'],
+    ["rating", "★", 'rating:"=1"'],
+    ["rating", "★★★⯨", 'rating:"=3.5"'],
+    ["rating", "⯨", 'rating:"=0.5"'],
+    ["#stars", "★★", '#stars:"=2"'],
+  ])("finds a %s item named in stars by its number of stars: %s", (category, name, query) => {
+    expect(browsedItemQuery(category, name)).toBe(query);
+  });
+
+  it.each<[string, string]>([
+    ["rating", "4"],
+    ["rating", ""],
+    ["rating", "★⯨★"],
+    ["identifiers", "isbn"],
+    ["@Reading", "Fiction"],
+    ["search", "Unread"],
+    ["news", "The Guardian"],
+    ["title", "Emma"],
+  ])("gives no query for %s item %j, which Calibre cannot search exactly by name", (category, name) => {
+    expect(browsedItemQuery(category, name)).toBeNull();
+  });
+
+  it("is categoryItemQuery for every name of a Field both know", () => {
+    fc.assert(
+      fc.property(
+        fc.constantFrom<CategoryField>("tags", "authors", "series", "publisher", "#shelf"),
+        name,
+        (field, given) => {
+          expect(browsedItemQuery(field, given)).toBe(categoryItemQuery(field, given));
+        },
+      ),
+    );
+  });
+
+  it("round-trips any name of languages and formats through Calibre's quotes", () => {
+    fc.assert(
+      fc.property(fc.constantFrom("languages", "formats"), name, (category, given) => {
+        fc.pre(!given.startsWith("."));
+        expect(calibreValue(browsedItemQuery(category, given) ?? "", category)).toBe(`=${given}`);
+      }),
+    );
   });
 });

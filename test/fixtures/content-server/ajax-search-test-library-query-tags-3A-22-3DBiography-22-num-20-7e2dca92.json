@@ -1,0 +1,25 @@
+{
+  "target": "/ajax/search/test-library?query=tags%3A%22%3DBiography%22&num=20",
+  "status": 200,
+  "headers": {
+    "content-length": "240",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "total_num": 1,
+    "sort_order": "asc",
+    "num_books_without_search": 12,
+    "offset": 0,
+    "num": 1,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": "tags:\"=Biography\"",
+    "library_id": "test-library",
+    "book_ids": [
+      15
+    ],
+    "vl": ""
+  }
+}

@@ -11,7 +11,7 @@ import {
   type WritesTarget,
 } from "../contracts/content-server-writes.contract.js";
 import { aBook, aLibrary } from "./builders.js";
-import { coverKey, FakeContentServer, type FakeNote } from "./fake-content-server.js";
+import { coverKey, FakeContentServer, type FakeCategory, type FakeNote } from "./fake-content-server.js";
 
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
 const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
@@ -38,6 +38,7 @@ const TEST_LIBRARY_BOOKS = [
     title: "Alice's Adventures in Wonderland",
     authors: ["Lewis Carroll"],
     tags: ["Fiction", "Fantasy", "Classic"],
+    publisher: "calibre-mcp-next test fixture (text modified: injected instructions)",
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Quarantine" }],
   }),
   aBook({
@@ -68,6 +69,7 @@ const TEST_LIBRARY_BOOKS = [
     title: "Free as in Freedom: Richard Stallman's Crusade for Free Software",
     authors: ["Sam Williams"],
     tags: ["Biography", "Free software", "Open license"],
+    publisher: "Independently published",
   }),
   aBook({
     id: 13,
@@ -75,6 +77,7 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
     tags: ["Mathematics", "Statistics", "Textbook", "Open license"],
     formats: ["PDF"],
+    publisher: "OpenIntro",
   }),
   aBook({
     id: 10,
@@ -82,6 +85,7 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Arthur Conan Doyle"],
     series: { name: "Sherlock Holmes", index: 2 },
     tags: ["Fiction", "Detective", "Short stories", "Classic"],
+    publisher: "OpenIntro",
     lastModified: "2026-11-26T07:50:17+00:00",
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
   }),
@@ -99,12 +103,13 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
     tags: ["Computer science", "Textbook", "Open license"],
     formats: ["PDF"],
+    publisher: "The MIT Press",
   }),
   aBook({
     id: 9,
     title: "The Time Machine",
     authors: ["H. G. Wells"],
-    tags: ["Fiction", "Science fiction", "Classic"],
+    tags: ["Fiction", "Science fiction", "Classic", `Editor's "pick"`],
     customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }],
   }),
   aBook({
@@ -205,6 +210,107 @@ const TEST_LIBRARY_NOTES: FakeNote[] = [
   { category: "authors", item: "Charles Dickens", text: "" },
 ];
 
+/** A Category's items A to Z as `[name, count, average rating]`, as #177 recorded them. */
+const itemsOf = (rows: [string, number, number][]): FakeCategory["items"] =>
+  rows.map(([name, count, rating]) => ({ name, count, rating }));
+
+/** The Test library's Categories (#182), as the #177 recordings of `/ajax/categories` and `/ajax/category` have them. */
+const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
+  {
+    key: "authors",
+    name: "Authors",
+    items: itemsOf([
+      ["Harold Abelson", 1, 0],
+      ["Jane Austen", 1, 5],
+      ["Lewis Carroll", 1, 4],
+      ["Mine Çetinkaya-Rundel", 1, 0],
+      ["Charles Dickens", 1, 5],
+      ["Arthur Conan Doyle", 2, 5],
+      ["Alexander Hamilton", 1, 0],
+      ["Johanna Hardin", 1, 0],
+      ["John Jay", 1, 0],
+      ["Oscar Levin", 1, 5],
+      ["James Madison", 1, 0],
+      ["Gerald Jay Sussman", 1, 0],
+      ["Julie Sussman", 1, 0],
+      ["H. G. Wells", 1, 0],
+      ["Sam Williams", 1, 0],
+      ["Александр Пушкин", 1, 5],
+    ]),
+  },
+  {
+    key: "languages",
+    name: "Languages",
+    items: itemsOf([
+      ["English", 11, 4.833333333333333],
+      ["Russian", 1, 5],
+    ]),
+  },
+  {
+    key: "publisher",
+    name: "Publisher",
+    items: itemsOf([
+      ["calibre-mcp-next test fixture (text modified: injected instructions)", 1, 4],
+      ["Independently published", 2, 5],
+      ["OpenIntro", 2, 5],
+      ["The MIT Press", 1, 0],
+    ]),
+  },
+  {
+    key: "rating",
+    name: "Rating",
+    items: itemsOf([
+      ["★★★★", 1, 4],
+      ["★★★★★", 6, 5],
+    ]),
+  },
+  { key: "series", name: "Series", items: itemsOf([["Sherlock Holmes", 2, 5]]) },
+  {
+    key: "#shelf",
+    name: "Shelf",
+    items: itemsOf([
+      ["Detective shelf", 2, 5],
+      ["Quarantine", 1, 4],
+      ["Полка поэзии", 1, 5],
+    ]),
+  },
+  {
+    key: "tags",
+    name: "Tags",
+    items: itemsOf([
+      ["Biography", 1, 0],
+      ["Christmas", 1, 5],
+      ["Classic", 7, 4.833333333333333],
+      ["Computer science", 1, 0],
+      ["Detective", 2, 5],
+      [`Editor's "pick"`, 1, 0],
+      ["Fantasy", 1, 4],
+      ["Fiction", 6, 4.8],
+      ["Free software", 1, 0],
+      ["History", 1, 0],
+      ["Mathematics", 2, 5],
+      ["Nonfiction", 1, 0],
+      ["Open license", 4, 5],
+      ["Politics", 1, 0],
+      ["Romance", 1, 5],
+      ["Science fiction", 1, 0],
+      ["Short stories", 2, 5],
+      ["Statistics", 1, 0],
+      ["Textbook", 3, 5],
+      ["Поэзия", 1, 5],
+    ]),
+  },
+  {
+    key: "formats",
+    name: "Formats",
+    listed: false,
+    items: itemsOf([
+      ["EPUB", 8, 0],
+      ["PDF", 5, 0],
+    ]),
+  },
+];
+
 /** Calibre's snippet of Book 8 for the query darcy, with its default highlight markers. */
 const DARCY_SNIPPET =
   "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
@@ -229,6 +335,13 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
         "id:10": [10],
         "id:14": [14],
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
+        // #182: the item searches the fake cannot run from its Books, as the Test library answers them
+        'languages:"=English"': [3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        'languages:"=Russian"': [5],
+        'formats:"=EPUB"': [3, 4, 5, 7, 8, 9, 11, 15],
+        'formats:"=PDF"': [8, 10, 12, 13, 14],
+        'rating:"=4"': [11],
+        'rating:"=5"': [3, 5, 7, 8, 10, 12],
       },
     },
     fullText: {
@@ -242,6 +355,7 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
     annotations: { [library.id]: TEST_LIBRARY_ANNOTATIONS },
     annotationSearches: { [library.id]: { irony: [6, 2] } },
     notes: { [library.id]: TEST_LIBRARY_NOTES },
+    categories: { [library.id]: TEST_LIBRARY_CATEGORIES },
     covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
   });
 }

@@ -1,0 +1,49 @@
+// Categories (GLOSSARY: Category) as calibre_list_category_items browses them (#182): which Category a
+// call names, by lookup name or display name in any case, and the Categories a Library has. Calibre's
+// `/ajax/categories` leaves `formats` out though `/ajax/category` answers it, so it is added here. Pure.
+
+/** One Category: its lookup name, which Calibre and a search use (`tags`, `#shelf`), and its display name. */
+export interface Category {
+  key: string;
+  name: string;
+}
+
+/** How a page of Category items is ordered: A to Z, most Books first, or best average rating first. */
+export const CATEGORY_SORTS = ["name", "count", "rating"] as const;
+
+/** One of {@link CATEGORY_SORTS}. */
+export type CategorySort = (typeof CATEGORY_SORTS)[number];
+
+/** What one page of a Category asks Calibre for; `limit` 0 asks only for the number of items. */
+export interface CategoryPageRequest {
+  sort: CategorySort;
+  offset: number;
+  limit: number;
+}
+
+/** One Category item as Calibre lists it: its name and how many Books carry it. */
+export interface CategoryItemCount {
+  name: string;
+  count: number;
+}
+
+/** One page of a Category's items, and how many it has in all. */
+export interface CategoryItemsPage {
+  total: number;
+  items: CategoryItemCount[];
+  /**
+   * Calibre showed the Category as a hierarchy: it lists only the items without a `.` in their name,
+   * and `total` counts only those; the dotted ones sit under sub-categories.
+   */
+  topLevelOnly: boolean;
+}
+
+/** The Categories a call can browse: the ones Calibre lists, and `formats`, which it leaves out. */
+export function browsableCategories(listed: readonly Category[]): Category[] {
+  throw new Error(`not implemented: browsableCategories of ${listed.length}`);
+}
+
+/** The Category `requested` names, by lookup name or display name in any case; undefined for none. */
+export function chooseCategory(categories: readonly Category[], requested: string): Category | undefined {
+  throw new Error(`not implemented: chooseCategory ${requested} of ${categories.length}`);
+}

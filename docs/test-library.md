@@ -139,7 +139,8 @@ the item's Books for tags (`tags:"=Editor's \"pick\""` finds Book 9), authors, s
 `#shelf`, languages (by name, `languages:"=Russian"`, or code) and formats (`formats:"=PDF"`).
 **Rating** is the exception: its items are named in stars (`★★★★`), and `rating:"=★★★★"` is a 500
 with an empty body; `rating:"=4"`, the number of stars, finds Book 11. A client sends `'` in a query
-as `%27`.
+as `%27`. The exact search of every Category item of the Test library is recorded too (#182, Calibre
+9.20.0): each finds as many Books as the item's `count`.
 
 **Annotations** (`annotations` module, version 1, Calibre 9.18+): `POST /cdb/cmd/annotations/1?library_id=`
 with a JSON array of arguments.
