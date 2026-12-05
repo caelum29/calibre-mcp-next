@@ -90,14 +90,15 @@ function optionalFields(json: JsonObject): OptionalFields | false {
 
 /** The Fields every Book has; undefined when one is missing or of the wrong type. */
 function requiredFields(json: JsonObject) {
-  const { title, uuid, authors, formats, last_modified: lastModified } = json;
+  const { title, uuid, authors, formats, last_modified: lastModified, timestamp: added } = json;
   const tags = json["tags"] ?? [];
   const languages = json["languages"] ?? [];
   const rating = json["rating"] ?? 0;
   if (typeof title !== "string" || typeof uuid !== "string" || typeof lastModified !== "string") return undefined;
-  if (typeof rating !== "number" || !isStrings(authors) || !isStrings(formats)) return undefined;
-  if (!isStrings(tags) || !isStrings(languages)) return undefined;
-  return { title, uuid, lastModified, rating, authors, formats: formats.map((f) => f.toUpperCase()), tags, languages };
+  if (typeof added !== "string" || typeof rating !== "number") return undefined;
+  if (!isStrings(authors) || !isStrings(formats) || !isStrings(tags) || !isStrings(languages)) return undefined;
+  const upper = formats.map((f) => f.toUpperCase());
+  return { title, uuid, lastModified, added, rating, authors, formats: upper, tags, languages };
 }
 
 export function parseBookJson(json: unknown, id: number): Book | undefined {

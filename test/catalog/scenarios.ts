@@ -318,7 +318,7 @@ const BOOK_42 = { ...MY, bookIds: [42] };
 const NOTHING = {};
 
 // Server-issued cursors into My_Books: a call that carries one names its Library even when it fails.
-const findCursor = encodeSearchCursor({ libraryId: myBooks.id, query: 'tags:"python"', offset: 10 });
+const findCursor = encodeSearchCursor({ libraryId: myBooks.id, query: 'tags:"python"', offset: 10, sort: "title" });
 const readCursor = encodeReadCursor({
   libraryId: myBooks.id,
   bookId: 42,
@@ -421,6 +421,20 @@ export const SCENARIOS: Scenario[] = [
     args: { cursor: findCursor },
     server: unreachable,
     logged: MY,
+  },
+  {
+    title: "newest added first",
+    tool: "calibre_find_books",
+    args: { sort: "newest", limit: 5 },
+    server: pythonShelf,
+    logged: { ...MY, bookIds: shelfIds(5) },
+  },
+  {
+    title: "cursor of the list by title, reused with sort newest",
+    tool: "calibre_find_books",
+    args: { cursor: findCursor, sort: "newest" },
+    server: pythonShelf,
+    logged: NOTHING,
   },
   { title: "every Field set", tool: "calibre_get_book", args: { book_id: 42 }, server: oneBookShelf, logged: BOOK_42 },
   {

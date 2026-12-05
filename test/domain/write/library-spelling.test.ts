@@ -26,6 +26,7 @@ const book = (id: number, over: Partial<BookSnapshot> = {}): BookSnapshot => ({
   title: `T${id}`,
   authors: [],
   lastModified: "2026-11-26T07:50:17+00:00",
+  added: "2026-11-26T07:39:59+00:00",
   tags: [],
   rating: 0,
   languages: [],

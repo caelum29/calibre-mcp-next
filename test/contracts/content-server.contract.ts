@@ -92,6 +92,13 @@ export function describeContentServerContract(
       expect(result).toEqual({ ok: true, value: { total: 12, bookIds: [3, 11, 7, 12, 4, 15, 13, 10, 8, 14, 9, 5] } });
     });
 
+    // #179, from the #177 recording: by date added, newest first; Books added in the same second
+    // keep Calibre's order of ids (14 before 15, 8 to 11).
+    it("lists every Book newest added first for the sort newest", async () => {
+      const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 20, sort: "newest" });
+      expect(result).toEqual({ ok: true, value: { total: 12, bookIds: [14, 15, 12, 8, 9, 10, 11, 3, 4, 5, 7, 13] } });
+    });
+
     it("answers a search that matches nothing with a zero total, not a failure", async () => {
       const result = await (await makeServer()).search("test-library", "title:nosuchbook", { offset: 0, limit: 100 });
       expect(result).toEqual({ ok: true, value: { total: 0, bookIds: [] } });
@@ -142,6 +149,18 @@ export function describeContentServerContract(
             lastModified: "2026-11-26T07:50:17+00:00",
             tags: ["Fiction", "Detective", "Short stories", "Classic"],
           },
+        ],
+      });
+    });
+
+    // #179: a newest-first list shows when each Book was added, Calibre's `timestamp`.
+    it("gives the date each Book was added in its summary", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);
+      expect(result).toMatchObject({
+        ok: true,
+        value: [
+          { id: 3, added: "2026-11-26T07:39:59+00:00" },
+          { id: 10, added: "2026-11-26T07:49:51+00:00" },
         ],
       });
     });
@@ -240,6 +259,7 @@ export function describeContentServerContract(
           languages: ["eng"],
           published: "1892-10-14T00:00:00+00:00",
           lastModified: "2026-11-26T07:50:17+00:00",
+          added: "2026-11-26T07:39:59+00:00",
           customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
         },
       });

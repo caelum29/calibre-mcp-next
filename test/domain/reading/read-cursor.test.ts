@@ -34,7 +34,9 @@ describe("Read cursor", () => {
   });
 
   it("refuses a search Cursor: it names no Book", () => {
-    expect(decodeReadCursor(encodeSearchCursor({ libraryId: "My Books", query: "", offset: 20 }))).toBeUndefined();
+    expect(
+      decodeReadCursor(encodeSearchCursor({ libraryId: "My Books", query: "", offset: 20, sort: "title" })),
+    ).toBeUndefined();
   });
 
   it("refuses the Old server's content cursor, whose offsets count into other text", () => {

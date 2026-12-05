@@ -104,6 +104,7 @@ const snapshot = (over: Partial<BookSnapshot>): BookSnapshot => ({
   title: "T",
   authors: ["A One", "B Two"],
   lastModified: "2026-11-26T07:50:17+00:00",
+  added: "2026-11-26T07:39:59+00:00",
   tags: ["x", "y"],
   rating: 0,
   languages: [],

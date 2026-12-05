@@ -16,10 +16,11 @@ import { coverKey, FakeContentServer, type FakeCategory, type FakeNote } from ".
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
 const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
-/** The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. */
+/** The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. Each `added` is its recorded `timestamp`. */
 const TEST_LIBRARY_BOOKS = [
   aBook({
     id: 3,
+    added: "2026-11-26T07:39:59+00:00",
     uuid: "7daa1264-a587-4de8-9f94-0939b63d9890",
     title: "The Adventures of Sherlock Holmes",
     authors: ["Arthur Conan Doyle"],
@@ -35,6 +36,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 11,
+    added: "2026-11-26T07:49:51+00:00",
     title: "Alice's Adventures in Wonderland",
     authors: ["Lewis Carroll"],
     tags: ["Fiction", "Fantasy", "Classic"],
@@ -43,12 +45,14 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 7,
+    added: "2026-11-26T07:39:59+00:00",
     title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
     authors: ["Charles Dickens"],
     tags: ["Fiction", "Christmas", "Classic"],
   }),
   aBook({
     id: 12,
+    added: "2026-11-26T08:17:17+00:00",
     title: "Discrete Mathematics: An Open Introduction",
     authors: ["Oscar Levin"],
     tags: ["Mathematics", "Textbook", "Open license"],
@@ -59,6 +63,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 4,
+    added: "2026-11-26T07:39:59+00:00",
     title: "The Federalist Papers",
     authors: ["Alexander Hamilton", "John Jay", "James Madison"],
     tags: ["Politics", "History", "Nonfiction"],
@@ -66,6 +71,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 15,
+    added: "2026-11-26T08:19:49+00:00",
     title: "Free as in Freedom: Richard Stallman's Crusade for Free Software",
     authors: ["Sam Williams"],
     tags: ["Biography", "Free software", "Open license"],
@@ -73,6 +79,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 13,
+    added: "2024-02-11T22:43:18+00:00",
     title: "Introduction to Modern Statistics (2e)",
     authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin"],
     tags: ["Mathematics", "Statistics", "Textbook", "Open license"],
@@ -81,6 +88,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 10,
+    added: "2026-11-26T07:49:51+00:00",
     title: "The Memoirs of Sherlock Holmes",
     authors: ["Arthur Conan Doyle"],
     series: { name: "Sherlock Holmes", index: 2 },
@@ -91,6 +99,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 8,
+    added: "2026-11-26T07:49:51+00:00",
     title: "Pride and Prejudice",
     authors: ["Jane Austen"],
     tags: ["Fiction", "Romance", "Classic"],
@@ -99,6 +108,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 14,
+    added: "2026-11-26T08:19:49+00:00",
     title: "Structure and Interpretation of Computer Programs - 2nd Edition",
     authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
     tags: ["Computer science", "Textbook", "Open license"],
@@ -107,6 +117,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 9,
+    added: "2026-11-26T07:49:51+00:00",
     title: "The Time Machine",
     authors: ["H. G. Wells"],
     tags: ["Fiction", "Science fiction", "Classic", `Editor's "pick"`],
@@ -114,6 +125,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 5,
+    added: "2026-11-26T07:39:59+00:00",
     title: "Красавице, которая нюхала табак",
     authors: ["Александр Пушкин"],
     tags: ["Поэзия", "Classic"],

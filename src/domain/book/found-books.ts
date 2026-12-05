@@ -1,18 +1,24 @@
 // One page of a Book search, as `calibre_find_books` reports it. Pure: the use-case in
 // app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
-import type { BookSummary } from "./book.js";
+import type { Book, BookSummary } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 import { sendsBothForms } from "./isbn-search.js";
+import type { BookSort } from "./search.js";
+
+/** A Book of the page: its summary and when it was added, which a newest-first page shows (#179). */
+export interface FoundBook extends BookSummary, Pick<Book, "added"> {}
 
 export type FoundBooks = {
   libraryId: string;
   /** The Calibre search expression as given; empty matches every Book. */
   query: string;
+  /** The order of the Books: Calibre's by title, or newest added first. */
+  sort: BookSort;
   /** How many Books match in all, across every page. */
   total: number;
   /** Position of this page's first Book among all matches, from 0. */
   offset: number;
-  books: BookSummary[];
+  books: FoundBook[];
   /** Continues the search at the next page; null on the last page and for a count (limit 0). */
   nextCursor: string | null;
   /** What may be wrong with an expression that matched nothing; null when nothing looks wrong. */
@@ -44,7 +50,7 @@ export interface InvalidCursor {
 export function describeInvalidCursor(error: InvalidCursor): string {
   return error.reason === "unreadable"
     ? "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one."
-    : "This cursor continues a different search (another query or library_id). Pass only the cursor, or the same query and library_id it came from, or search again without one.";
+    : "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.";
 }
 
 /**
@@ -58,9 +64,11 @@ const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
 const cut = (value: string, max: number): string => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
 
-function bookLine(book: BookSummary): string {
+/** One Book's line; a newest-first page ends it with when the Book was added, to check "last week" by. */
+function bookLine(book: FoundBook, sort: BookSort): string {
   const authors = book.authors.length > 0 ? ` — ${cut(oneLine(book.authors.join(", ")), MAX_AUTHORS_CHARS)}` : "";
-  return `- Book ${book.id}: ${cut(oneLine(book.title), MAX_TITLE_CHARS)}${authors}`;
+  const added = sort === "newest" ? ` — added ${oneLine(book.added)}` : "";
+  return `- Book ${book.id}: ${cut(oneLine(book.title), MAX_TITLE_CHARS)}${authors}${added}`;
 }
 
 /** ` matching <query> in Library <id>`, or ` in Library <id>` for the empty expression. */
@@ -102,7 +110,11 @@ function pageLines(found: FoundBooks, limit: number): string[] {
     return [`No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`];
   }
   const where = `offset ${offset}, Books ${offset + 1}–${offset + books.length}`;
-  const lines = [`Showing ${books.length} of ${plural(total)}${search} (${where}):`, ...books.map(bookLine)];
+  const order = found.sort === "newest" ? ", newest added first" : "";
+  const lines = [
+    `Showing ${books.length} of ${plural(total)}${search}${order} (${where}):`,
+    ...books.map((book) => bookLine(book, found.sort)),
+  ];
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);
   return lines;
 }

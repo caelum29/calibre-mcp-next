@@ -19,7 +19,7 @@ import { templateSearchRefused, type ContentServerError } from "../../domain/con
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../../domain/library/library.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
-import type { PageRequest, SearchPage } from "../../domain/book/search.js";
+import { DEFAULT_BOOK_SORT, type BookSort, type PageRequest, type SearchPage } from "../../domain/book/search.js";
 import { isTemplateSearch } from "../../domain/book/search-expression.js";
 import {
   createTransport,
@@ -240,28 +240,37 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookSnapshot
     const entry = json[String(id)];
     if (entry === undefined || entry === null) continue;
     if (!isRecord(entry)) return undefined;
-    const { title, authors, last_modified: lastModified, tags } = entry;
+    const { title, authors, last_modified: lastModified, tags, timestamp: added } = entry;
     if (typeof title !== "string" || !isStringList(authors) || !isStringList(tags)) return undefined;
     // A Preview binds its Confirmation to last_modified (#34): a summary without one is unreadable.
     // So is one without tags: a bulk tag change would otherwise write the added tags over them (#243).
-    if (typeof lastModified !== "string") return undefined;
+    // Calibre gives every Book a timestamp, the date it was added (#179).
+    if (typeof lastModified !== "string" || typeof added !== "string") return undefined;
     // The Fields a bulk update sets: its Preview diffs against them, so an unreadable one is unreadable (#246).
     const fields = parseSettableFields(entry);
     if (!fields) return undefined;
-    summaries.push({ id, title, authors, lastModified, tags, ...fields });
+    summaries.push({ id, title, authors, lastModified, added, tags, ...fields });
   }
   return summaries;
 }
 
+/** Calibre's `sort` and `sort_order` for each order; none for its default, by title. */
+const CALIBRE_SORT: Readonly<Record<BookSort, string[]>> = {
+  title: [],
+  newest: ["sort=timestamp", "sort_order=desc"],
+};
+
 /**
- * `/ajax/search/<library>?query=…&num=…&offset=…`. The expression is percent-encoded as it is,
- * never rewritten; an empty one and a zero offset are left out, as Calibre's own client does.
+ * `/ajax/search/<library>?query=…&num=…&offset=…&sort=…`. The expression is percent-encoded as it
+ * is, never rewritten; an empty one, a zero offset and the default order are left out, as Calibre's
+ * own client does.
  */
 function searchTarget(libraryId: string, query: string, page: PageRequest): string {
   const params = [
     ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),
     `num=${page.limit}`,
     ...(page.offset > 0 ? [`offset=${page.offset}`] : []),
+    ...CALIBRE_SORT[page.sort ?? DEFAULT_BOOK_SORT],
   ];
   return `/ajax/search/${encodeURIComponent(libraryId)}?${params.join("&")}`;
 }
