@@ -11,7 +11,7 @@ import type { Note, NoteRef } from "./note.js";
 const itemOf = (ref: NoteRef): string => `${oneLine(ref.category)}: ${oneLine(ref.item)}`;
 
 /** The line naming the Note's item and whether it is all of it, then its text inside the fence. */
-function noteText(note: Note, fence: UntrustedFence): string {
+function noteBlock(note: Note, fence: UntrustedFence): string {
   return `- ${itemOf(note)}, ${note.excerpt ? "excerpt" : "whole Note"}\n${fence.wrap(note.text)}`;
 }
 
@@ -32,7 +32,7 @@ function formatItemNote(found: FoundNotes, ref: NoteRef, fence: UntrustedFence):
   return [
     `The Note on ${itemOf(ref)} in Library ${found.libraryId} (${found.total} found, offset ${found.offset}):`,
     UNTRUSTED_FENCE_LEGEND,
-    noteText(note, fence),
+    noteBlock(note, fence),
     NEXT_CALLS,
   ].join("\n");
 }
@@ -47,7 +47,7 @@ function formatNotePage(found: FoundNotes, query: string, fence: UntrustedFence)
   return [
     `${summary}, offset ${offset}, showing ${offset + 1}–${offset + notes.length}:`,
     UNTRUSTED_FENCE_LEGEND,
-    ...notes.map((note) => noteText(note, fence)),
+    ...notes.map((note) => noteBlock(note, fence)),
     found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`,
     NEXT_CALLS,
   ].join("\n");

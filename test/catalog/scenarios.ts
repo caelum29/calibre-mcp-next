@@ -548,6 +548,13 @@ export const SCENARIOS: Scenario[] = [
     logged: MY,
   },
   {
+    title: "neither form",
+    tool: "calibre_search_notes",
+    args: {},
+    server: notedShelf,
+    logged: NOTHING,
+  },
+  {
     title: "both forms",
     tool: "calibre_search_notes",
     args: { query: "intro", category: "authors", item: "Jane Austen" },
