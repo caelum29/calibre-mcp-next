@@ -11,7 +11,7 @@
 // A run that takes in a number next to the ISBN is cut at its separators (#308).
 // A translation's copyright page prints the original edition's ISBN: it is dropped after a
 // translation marker, and Cyrillic text ranks ISBNs of a Cyrillic-script group first (#305).
-// An ISBN that is a path segment of a catalogue URL names another book and is dropped (#306).
+// An ISBN that is a path segment of a catalog URL names another book and is dropped (#306).
 
 import { ISBN_SEPARATORS as SEP, isValidIsbn, normalizeIsbn } from "./isbn.js";
 import {
@@ -47,13 +47,14 @@ const AD_LOOKBEHIND = 40;
 // A price right after the ISBN. One alone is a back cover; two in a short window is a catalog.
 const PRICE_AFTER = /^\s{0,3}[$€£]\s?\d/;
 const CATALOG_WINDOW = 1500;
-// A catalogue URL ("oreilly.com/library/view/<slug>/<ISBN>/") names a book by its ISBN as a whole
+// A catalog URL ("oreilly.com/library/view/<slug>/<ISBN>/") names a book by its ISBN as a whole
 // path segment (#306): a scheme, "www." or a domain, then a path up to the ISBN, with no white space.
 // An ISBN in a query string ("errata.csp?isbn=…") follows "=" and is kept: it is usually the Book's own.
-const URL_PATH_BEFORE = /(?::\/\/|www\.|[a-z0-9-]\.[a-z]{2,}\/)\S*\/$/i;
+const URL_PATH_BEFORE = /(?::\/\/|www\.|[a-z0-9-]\.[a-z]{2,}(?=\/))\S*\/$/i;
 const URL_LOOKBEHIND = 300;
-// The segment ends at the ISBN: a slash, white space or the end of the text follows.
-const URL_SEGMENT_END = /\/|\s|$/y;
+// The segment ends at the ISBN: the path, query or fragment goes on, or the URL ends, maybe with a
+// sentence's punctuation before the white space ("… see oreilly.com/catalog/<ISBN>.").
+const URL_SEGMENT_END = /[/?#]|[.,;:!)\]]*(?:\s|$)/y;
 
 /** Tuning knobs for {@link extractIsbns}. */
 export interface ExtractIsbnOptions {
@@ -163,7 +164,7 @@ function inUrlPath(m: Found, text: string): boolean {
   return URL_SEGMENT_END.test(text) && URL_PATH_BEFORE.test(text.slice(Math.max(0, m.start - URL_LOOKBEHIND), m.start));
 }
 
-/** ISBNs that a catalogue URL names, dropped wherever they appear like an ad ISBN (#306). */
+/** ISBNs that a catalog URL names, dropped wherever they appear like an ad ISBN (#306). */
 const urlPathIsbns = (matches: Found[], text: string): Set<string> =>
   new Set(matches.flatMap((m) => (inUrlPath(m, text) ? [m.isbn] : [])));
 
@@ -223,7 +224,7 @@ function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeledIsbns: Fo
  * letters are Cyrillic, an ISBN of a Cyrillic-script group (#305), then ISBN-13 before ISBN-10, then
  * by appearance. Returns normalized (hyphen/space-stripped, upper-case X)
  * ISBN-10/13 strings, up to `limit`. `opts` tunes the allowed prefixes and labeled-only scanning.
- * ISBNs from ad/catalog listings (another book's entry), catalogue URLs, and a translation's
+ * ISBNs from ad/catalog listings (another book's entry), catalog URLs, and a translation's
  * original edition, are dropped wherever they appear.
  */
 export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions = {}): string[] {

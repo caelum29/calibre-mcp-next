@@ -301,6 +301,16 @@ describe("extractIsbns — an ISBN in a URL path (#306)", () => {
     expect(extractIsbns(text)).toEqual([]);
   });
 
+  it.each([
+    ["right after the domain", "see example.com/9780306406157 for more"],
+    ["before a sentence's full stop", "see https://example.com/book/9780306406157."],
+    ["in brackets", "(see https://example.com/book/0-306-40615-2)"],
+    ["before a query string", "see https://example.com/book/9780306406157?ref=toc"],
+    ["before a fragment", "see https://example.com/book/9780306406157#toc"],
+  ])("drops it %s", (_case, text) => {
+    expect(extractIsbns(text)).toEqual([]);
+  });
+
   it("drops it in a URL near the start of a long text", () => {
     const text = `see example.com/library/view/other-book/9780306406157/ for more\n${"Chapter text. ".repeat(40)}`;
     expect(extractIsbns(text)).toEqual([]);
