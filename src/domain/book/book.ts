@@ -38,6 +38,7 @@ export interface Book {
   published?: string;
   /** ISO timestamp of the last change; the text cache is keyed by it (ADR-0019). */
   lastModified: string;
+  added?: string;
   /** Custom-column Fields, in Calibre's column order. */
   customFields: CustomField[];
 }

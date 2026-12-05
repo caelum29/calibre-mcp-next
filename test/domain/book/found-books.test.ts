@@ -10,9 +10,10 @@ import {
 const page = (over: Partial<FoundBooks> = {}): FoundBooks => ({
   libraryId: "My_Books",
   query: "tags:python",
+  sort: "title",
   total: 1,
   offset: 0,
-  books: [{ id: 1, title: "Fluent Python", authors: ["Luciano Ramalho"] }],
+  books: [{ id: 1, title: "Fluent Python", authors: ["Luciano Ramalho"], added: "2026-11-26T07:39:59+00:00" }],
   nextCursor: null,
   hint: null,
   sentQuery: null,
@@ -29,7 +30,10 @@ describe("formatFoundBooks", () => {
   });
 
   it("numbers a later page from its offset", () => {
-    const text = formatFoundBooks(page({ total: 45, offset: 40, books: [{ id: 9, title: "T", authors: ["A"] }] }), 20);
+    const text = formatFoundBooks(
+      page({ total: 45, offset: 40, books: [{ id: 9, title: "T", authors: ["A"], added: "" }] }),
+      20,
+    );
     expect(text.split("\n")[0]).toBe(
       "Showing 1 of 45 Books matching tags:python in Library My_Books (offset 40, Books 41–41):",
     );
@@ -42,16 +46,38 @@ describe("formatFoundBooks", () => {
   });
 
   it("leaves out the author part of a Book with no authors", () => {
-    expect(formatFoundBooks(page({ books: [{ id: 2, title: "Anonymous", authors: [] }] }), 20)).toContain(
+    expect(formatFoundBooks(page({ books: [{ id: 2, title: "Anonymous", authors: [], added: "" }] }), 20)).toContain(
       "- Book 2: Anonymous\n",
     );
   });
 
   it("cuts a very long title, so one Book cannot fill the result budget", () => {
-    const line = formatFoundBooks(page({ books: [{ id: 3, title: "x".repeat(5000), authors: ["A"] }] }), 20)
+    const line = formatFoundBooks(page({ books: [{ id: 3, title: "x".repeat(5000), authors: ["A"], added: "" }] }), 20)
       .split("\n")
       .find((l) => l.startsWith("- Book 3"));
     expect(line).toBe(`- Book 3: ${"x".repeat(149)}… — A`);
+  });
+});
+
+// #179: the newest-first list says its order and shows when each Book was added.
+describe("formatFoundBooks newest first", () => {
+  const sicp = {
+    id: 14,
+    title: "Structure and Interpretation of Computer Programs - 2nd Edition",
+    authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
+    added: "2026-11-26T08:19:49+00:00",
+  };
+
+  it("says the Books are newest added first and ends each line with the date it was added", () => {
+    expect(formatFoundBooks(page({ query: "", sort: "newest", books: [sicp] }), 20)).toBe(
+      "Showing 1 of 1 Book in Library My_Books, newest added first (offset 0, Books 1–1):\n" +
+        "- Book 14: Structure and Interpretation of Computer Programs - 2nd Edition — Harold Abelson, Gerald Jay Sussman, Julie Sussman — added 2026-11-26T08:19:49+00:00\n" +
+        "This is the last page.",
+    );
+  });
+
+  it("shows no added date in the list by title", () => {
+    expect(formatFoundBooks(page({ books: [sicp] }), 20)).not.toContain("added");
   });
 });
 

@@ -5,6 +5,7 @@
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
 import { expandIsbns } from "../domain/book/isbn-search.js";
+import type { BookSort } from "../domain/book/search.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -22,6 +23,7 @@ export interface FindBooksRequest {
   library?: string | undefined;
   /** Calibre search expression; omitted = the cursor's, else every Book. */
   query?: string | undefined;
+  sort?: BookSort | undefined;
   /** Books per page; 0 = only the total. */
   limit: number;
   cursor?: string | undefined;

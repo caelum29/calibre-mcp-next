@@ -4,12 +4,14 @@
 // search, which the caller could ask for anyway. Pure: base64url over JSON, no node: imports.
 
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
+import type { BookSort } from "./search.js";
 
 /** Where a page of a search starts. */
 export interface SearchPosition {
   libraryId: string;
   query: string;
   offset: number;
+  sort?: BookSort;
 }
 
 /** Bump when the token's shape changes: older tokens are then refused, never misread. */

@@ -237,7 +237,12 @@ describe("calibre_find_books with a template search", () => {
 
   it("refuses a hand-made cursor that carries one the same way, and searches nothing", async () => {
     const { client, replay } = await connectReplay();
-    const cursor = encodeSearchCursor({ libraryId: "test-library", query: 'template:"program: 1"', offset: 20 });
+    const cursor = encodeSearchCursor({
+      libraryId: "test-library",
+      query: 'template:"program: 1"',
+      offset: 20,
+      sort: "title",
+    });
     const result = await client.callTool({ name: "calibre_find_books", arguments: { cursor } });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[invalid_query\] .*template searches are not allowed/i);
@@ -257,5 +262,48 @@ describe("calibre_find_books with a template search", () => {
     const result = await client.callTool({ name: "calibre_find_books", arguments: { query } });
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({ total: 1, books: [{ book_id: book.id }] });
+  });
+});
+
+/** A Book by Ann Author added at `when`. */
+const added = (when: string, title: string) => aBook({ title, authors: ["Ann Author"], added: when });
+
+// #179: "what did I add last week?"
+describe("calibre_find_books newest first", () => {
+  it("lists the Book added last first, with its added date in the text and in structuredContent", async () => {
+    const older = added("2024-02-11T22:43:18+00:00", "An Older Book");
+    const newest = added("2026-11-26T08:19:49+00:00", "The Newest Book");
+    const client = await connect(
+      new FakeContentServer({
+        info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+        books: { [myBooks.id]: [older, newest] },
+      }),
+    );
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { sort: "newest" } });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text.split("\n").slice(0, 3)).toEqual([
+      "Showing 2 of 2 Books in Library My_Books, newest added first (offset 0, Books 1–2):",
+      `- Book ${newest.id}: The Newest Book — Ann Author — added 2026-11-26T08:19:49+00:00`,
+      `- Book ${older.id}: An Older Book — Ann Author — added 2024-02-11T22:43:18+00:00`,
+    ]);
+    expect(result.structuredContent).toMatchObject({
+      books: [
+        { book_id: newest.id, added: "2026-11-26T08:19:49+00:00" },
+        { book_id: older.id, added: "2024-02-11T22:43:18+00:00" },
+      ],
+    });
+    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+  });
+
+  it("gives no added date in the list by title, as before the sort", async () => {
+    const client = await connect(pythonShelf());
+    const result = await client.callTool({
+      name: "calibre_find_books",
+      arguments: { query: 'tags:"python"', limit: 1 },
+    });
+    expect(result.structuredContent).toMatchObject({
+      books: [expect.not.objectContaining({ added: expect.anything() })],
+    });
   });
 });

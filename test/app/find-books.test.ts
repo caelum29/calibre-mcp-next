@@ -48,6 +48,7 @@ describe("findBooks", () => {
       value: {
         libraryId: "My_Books",
         query: 'tags:"python"',
+        sort: "title",
         total: 212,
         offset: 0,
         books: [],
@@ -72,7 +73,7 @@ describe("findBooks", () => {
     const server = pythonShelf();
     await findBooks(over(server), { query: 'series:"=Dune" and rating:>=4', limit: 20 });
     expect(server.searches).toEqual([
-      { libraryId: "My_Books", query: 'series:"=Dune" and rating:>=4', offset: 0, limit: 20 },
+      { libraryId: "My_Books", query: 'series:"=Dune" and rating:>=4', offset: 0, limit: 20, sort: "title" },
     ]);
   });
 
@@ -193,5 +194,83 @@ describe("findBooks with an ISBN", () => {
     expect(second).toMatchObject({ ok: true, value: { offset: 1, query: "isbn:0321127420", sentQuery: BOTH } });
     expect(second.ok && idsOf(second.value.books)).toEqual([asIsbn13.id]);
     expect(server.searches.map((s) => s.query)).toEqual([BOTH, BOTH]);
+  });
+});
+
+// #179: "what did I add last week?" lists the newest Books first, each with the date it was added.
+describe("findBooks newest first", () => {
+  const OLD = "2024-02-11T22:43:18+00:00";
+  const MIDDLE = "2026-11-26T07:39:59+00:00";
+  const NEW = "2026-11-26T08:19:49+00:00";
+  // In Calibre's default order (by title), which is not the order they were added in.
+  const alice = aBook({ title: "Alice's Adventures in Wonderland", added: MIDDLE });
+  const statistics = aBook({ title: "Introduction to Modern Statistics", added: OLD });
+  const sicp = aBook({ title: "Structure and Interpretation of Computer Programs", added: NEW });
+
+  function addedShelf(): FakeContentServer {
+    return new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [alice, statistics, sicp] },
+    });
+  }
+
+  it("lists the Book added last first, each with the date it was added", async () => {
+    const result = await findBooks(over(addedShelf()), { sort: "newest", limit: 20 });
+    expect(result).toMatchObject({
+      ok: true,
+      value: {
+        sort: "newest",
+        total: 3,
+        books: [
+          { id: sicp.id, added: NEW },
+          { id: alice.id, added: MIDDLE },
+          { id: statistics.id, added: OLD },
+        ],
+      },
+    });
+  });
+
+  it("asks the Content Server for the newest first", async () => {
+    const server = addedShelf();
+    await findBooks(over(server), { sort: "newest", limit: 20 });
+    expect(server.searches).toEqual([{ libraryId: myBooks.id, query: "", offset: 0, limit: 20, sort: "newest" }]);
+  });
+
+  it("keeps Calibre's order by title without a sort", async () => {
+    const result = await findBooks(over(addedShelf()), { limit: 20 });
+    expect(result).toMatchObject({ ok: true, value: { sort: "title" } });
+    expect(result.ok && idsOf(result.value.books)).toEqual([alice.id, statistics.id, sicp.id]);
+  });
+
+  it("continues the newest-first list from its Cursor without the sort repeated", async () => {
+    const server = addedShelf();
+    const first = await findBooks(over(server), { sort: "newest", limit: 1 });
+    const cursor = (first.ok && first.value.nextCursor) || "";
+    const second = await findBooks(over(server), { limit: 1, cursor });
+    expect(second).toMatchObject({ ok: true, value: { sort: "newest", offset: 1, books: [{ id: alice.id }] } });
+  });
+
+  it("continues it with the same sort repeated", async () => {
+    const server = addedShelf();
+    const first = await findBooks(over(server), { sort: "newest", limit: 1 });
+    const cursor = (first.ok && first.value.nextCursor) || "";
+    const second = await findBooks(over(server), { sort: "newest", limit: 1, cursor });
+    expect(second).toMatchObject({ ok: true, value: { sort: "newest", offset: 1 } });
+  });
+
+  it("refuses a Cursor of the list by title reused with sort newest", async () => {
+    const server = pythonShelf();
+    const first = await findBooks(over(server), { query: 'tags:"python"', sort: "title", limit: 20 });
+    const cursor = (first.ok && first.value.nextCursor) || "";
+    const reused = await findBooks(over(server), { query: 'tags:"python"', sort: "newest", limit: 20, cursor });
+    expect(reused).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "other_search" } });
+  });
+
+  it("refuses a Cursor of the newest-first list reused with sort title", async () => {
+    const server = addedShelf();
+    const first = await findBooks(over(server), { sort: "newest", limit: 1 });
+    const cursor = (first.ok && first.value.nextCursor) || "";
+    const reused = await findBooks(over(server), { sort: "title", limit: 1, cursor });
+    expect(reused).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "other_search" } });
   });
 });

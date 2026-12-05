@@ -47,6 +47,7 @@ export function aBook(over: Partial<Book> = {}): Book {
     identifiers: {},
     languages: ["eng"],
     lastModified: "2026-01-01T00:00:00+00:00",
+    added: "2026-01-01T00:00:00+00:00",
     customFields: [],
     ...over,
   };

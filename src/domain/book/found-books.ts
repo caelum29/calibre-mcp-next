@@ -3,16 +3,18 @@
 import type { BookSummary } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 import { sendsBothForms } from "./isbn-search.js";
+import type { BookSort } from "./search.js";
 
 export type FoundBooks = {
   libraryId: string;
   /** The Calibre search expression as given; empty matches every Book. */
   query: string;
+  sort?: BookSort;
   /** How many Books match in all, across every page. */
   total: number;
   /** Position of this page's first Book among all matches, from 0. */
   offset: number;
-  books: BookSummary[];
+  books: (BookSummary & { added?: string })[];
   /** Continues the search at the next page; null on the last page and for a count (limit 0). */
   nextCursor: string | null;
   /** What may be wrong with an expression that matched nothing; null when nothing looks wrong. */

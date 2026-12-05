@@ -6,8 +6,13 @@ export interface SearchPage {
   bookIds: number[];
 }
 
+/** The orders a Book search can list in: Calibre's default by title, or newest added first (#179). */
+export const BOOK_SORTS = ["title", "newest"] as const;
+export type BookSort = (typeof BOOK_SORTS)[number];
+
 /** Which page of a search to fetch: skip `offset` matches, return at most `limit` ids. */
 export interface PageRequest {
   offset: number;
   limit: number;
+  sort?: BookSort;
 }
