@@ -1,0 +1,23 @@
+test/tools/search-notes.tool.test.ts
+  s_aababa960110b3::t_d700640ddf9990 1-237
+  s_aababa960110b3::t_0e6cf56b9afec2 238-240
+  s_aababa960110b3::t_7aba78d28685da 241-242
+test/app-module.test.ts
+  s_aababa960110b3::t_b43ce476b14f6c 51
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0eaae8fae925709b017d2782b0ad980809adb5cb",
+  "prompts": {},
+  "sessions": {
+    "s_aababa960110b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8356075-b345-4515-85d7-22a824ce3f99",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
