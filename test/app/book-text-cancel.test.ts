@@ -9,6 +9,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
 const pdfOutline = [{ title: "Arrival", page: 1, level: 1 }];
@@ -18,7 +19,7 @@ function setup() {
   const server = new FakeContentServer({
     info: { libraries: [shelf], defaultLibraryId: shelf.id },
     books: { [shelf.id]: [book] },
-    files: { [formatFileKey(shelf.id, book.id, "pdf")]: new TextEncoder().encode("page one") },
+    files: { [formatFileKey(shelf.id, book.id, "pdf")]: new TextEncoder().encode(PAGE_OF_PROSE) },
   });
   const extractor = new FakeTextExtractor();
   const reader = new FakeOutlineSourceReader({ pdf: { pdfOutline } });
@@ -71,7 +72,7 @@ describe("BookTextSource, a call's signal", () => {
     reader.abortNext();
     await source.bookText(request);
     const second = await source.bookText(request);
-    expect(second).toEqual({ ok: true, value: { format: "pdf", text: "page one", outlineSources: { pdfOutline } } });
+    expect(second).toEqual({ ok: true, value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: { pdfOutline } } });
     expect([extractor.calls.length, reader.reads.length]).toEqual([2, 2]);
   });
 });

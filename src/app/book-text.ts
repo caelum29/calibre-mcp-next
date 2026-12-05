@@ -7,6 +7,7 @@ import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ConversionAborted } from "../domain/book-text/extraction-error.js";
 import { chooseExtractFormat, noTextReason } from "../domain/book-text/extract-format.js";
 import { normaliseText, ruleSetsFor } from "../domain/book-text/normalise.js";
+import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { carriesOutlineSources, type OutlineSources } from "../domain/outline/outline-sources.js";
 import type { BookText, BookTextError, BookTextRequest, BookTextSource } from "./ports/book-text.js";
@@ -59,8 +60,8 @@ async function convert(
   const formatFile = { format, bytes: file.value };
   const raw = await ports.extractor.extract(formatFile, signal);
   if (!raw.ok) return raw;
-  // An empty result is not cached: a converter installed later, or OCR'd by the user, should get another go.
-  if (raw.value.text.trim() === "") {
+  // No text layer is not cached: a converter installed later, or OCR'd by the user, should get another go.
+  if (!hasTextLayer(format, raw.value.text)) {
     return err({ code: "no_text_layer", retryable: false, format, reason: noTextReason(format) });
   }
   const { text, map } = normaliseText(raw.value.text, ruleSetsFor(raw.value.converter));

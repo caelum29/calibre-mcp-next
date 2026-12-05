@@ -10,6 +10,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
 const pdfOutline = [
@@ -42,25 +43,27 @@ function setup(book: Book, raw: string, byFormat: Record<string, OutlineSources>
 describe("BookTextSource, Outline sources", () => {
   it("reads a PDF's outline from the one downloaded file and the normalised text, and caches it", async () => {
     const book = aBook({ formats: ["PDF"] });
-    const { server, reader, source, request, stored } = setup(book, "ﬁrst page\fsecond page", { pdf: { pdfOutline } });
+    const { server, reader, source, request, stored } = setup(book, `ﬁrst page ${PAGE_OF_PROSE}\fsecond page`, {
+      pdf: { pdfOutline },
+    });
     const result = await source.bookText(request);
     expect(result).toEqual({
       ok: true,
-      value: { format: "pdf", text: "first page\fsecond page", outlineSources: { pdfOutline } },
+      value: { format: "pdf", text: `first page ${PAGE_OF_PROSE}\fsecond page`, outlineSources: { pdfOutline } },
     });
     expect(server.downloads).toEqual([formatFileKey(shelf.id, book.id, "pdf")]);
     expect(reader.reads.map((r) => [r.file.format, new TextDecoder().decode(r.file.bytes), r.text])).toEqual([
-      ["pdf", "ﬁrst page\fsecond page", "first page\fsecond page"],
+      ["pdf", `ﬁrst page ${PAGE_OF_PROSE}\fsecond page`, `first page ${PAGE_OF_PROSE}\fsecond page`],
     ]);
     expect((await stored("pdf"))?.outlineSources).toEqual({ pdfOutline });
   });
 
   it("serves the second request from the cache: no download, conversion or read again", async () => {
     const book = aBook({ formats: ["PDF"] });
-    const { server, extractor, reader, source, request } = setup(book, "page one", { pdf: { pdfOutline } });
+    const { server, extractor, reader, source, request } = setup(book, PAGE_OF_PROSE, { pdf: { pdfOutline } });
     await source.bookText(request);
     const second = await source.bookText(request);
-    expect(second).toEqual({ ok: true, value: { format: "pdf", text: "page one", outlineSources: { pdfOutline } } });
+    expect(second).toEqual({ ok: true, value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: { pdfOutline } } });
     expect([server.downloads.length, extractor.calls.length, reader.reads.length]).toEqual([1, 1, 1]);
   });
 
@@ -81,10 +84,10 @@ describe("BookTextSource, Outline sources", () => {
 
   it("caches a file with no Outline sources as such and does not read it again", async () => {
     const book = aBook({ formats: ["PDF"] });
-    const { reader, source, request, stored } = setup(book, "page one");
+    const { reader, source, request, stored } = setup(book, PAGE_OF_PROSE);
     await source.bookText(request);
     const second = await source.bookText(request);
-    expect(second).toEqual({ ok: true, value: { format: "pdf", text: "page one", outlineSources: {} } });
+    expect(second).toEqual({ ok: true, value: { format: "pdf", text: PAGE_OF_PROSE, outlineSources: {} } });
     expect([(await stored("pdf"))?.outlineSources, reader.reads.length]).toEqual([{}, 1]);
   });
 

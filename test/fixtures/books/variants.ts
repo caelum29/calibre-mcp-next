@@ -17,7 +17,7 @@ import {
   type EpubOptions,
 } from "./epub.js";
 import { buildPdf, type PdfOptions } from "./pdf.js";
-import { cyrillicChapters } from "./text.js";
+import { cyrillicChapters, PAGE_LINES } from "./text.js";
 
 export interface BookVariant {
   id: string;
@@ -44,7 +44,9 @@ const marker = (id: string, chapter = 1): string => `marker-${id}-ch${chapter}`;
 /** The default PDF of a row: one page of Latin text that carries the row's marker. */
 const plainPdf = (id: string, options: PdfOptions = {}): Promise<Buffer> =>
   buildPdf({
-    pages: [{ lines: [`Page one. The marker is ${marker(id)}.`, "The lighthouse keeper counted the ships."] }],
+    pages: [
+      { lines: [`Page one. The marker is ${marker(id)}.`, "The lighthouse keeper counted the ships.", ...PAGE_LINES] },
+    ],
     ...options,
   });
 
@@ -84,14 +86,14 @@ const lying = (base: BookVariant, bytes: () => Promise<Buffer>, expect: string):
   row(base, expect, { kind: "broken", markers: [], build: bytes, code: "file_corrupted" });
 
 const cyrillicPdf = (): Promise<Buffer> =>
-  buildPdf({ pages: [{ lines: ["Маяк стоял на краю острова.", `Маркер: ${marker("cyr")}.`] }] });
+  buildPdf({ pages: [{ lines: ["Маяк стоял на краю острова.", `Маркер: ${marker("cyr")}.`, ...PAGE_LINES] }] });
 
 const ligaturePdf = (): Promise<Buffer> =>
-  buildPdf({ pages: [{ lines: [`Ligatures: ﬁnal ﬂow oﬃce. ${marker("liga")}.`] }] });
+  buildPdf({ pages: [{ lines: [`Ligatures: ﬁnal ﬂow oﬃce. ${marker("liga")}.`, ...PAGE_LINES] }] });
 
 export const PDF_VARIANTS: BookVariant[] = [
   row(
-    pdf("text", { pages: [{ lines: [`Page one. ${marker("text")}.`] }, { lines: ["Page two."] }] }),
+    pdf("text", { pages: [{ lines: [`Page one. ${marker("text")}.`, ...PAGE_LINES] }, { lines: ["Page two."] }] }),
     "text of both pages",
   ),
   row({ ...pdf("cyr"), build: cyrillicPdf }, "Cyrillic text decoded from the embedded font"),

@@ -252,6 +252,13 @@ describe("evaluateIsbns, edge cases", () => {
     expect(result.ok && result.value.books.map((b) => [b.bucket, b.error])).toEqual([["noText", "no_text_layer"]]);
   });
 
+  it("takes a PDF whose text is a cover title of 150 characters for no text layer (#307)", async () => {
+    const cover = "LIGHTHOUSE \n\f".repeat(15);
+    const result = await run(libraryOf([{ title: "Scanned cover", text: cover, format: "PDF" }]));
+
+    expect(result.ok && result.value.books.map((b) => [b.bucket, b.error])).toEqual([["noText", "no_text_layer"]]);
+  });
+
   it("finds the text around an ISBN-10 printed with a lower-case check character", async () => {
     const text = "Copyright. ISBN 1-55860-832-x. Printed";
     const result = await run(libraryOf([{ title: "Lower x", isbn: "9780132350884", text }]));

@@ -9,6 +9,7 @@ import type { Book } from "../../src/domain/book/book.js";
 import { isbnInText } from "../../src/domain/book/file-probe.js";
 import { isbnForms, isValidIsbn, toIsbn13 } from "../../src/domain/book/isbn.js";
 import { chooseExtractFormat } from "../../src/domain/book-text/extract-format.js";
+import { hasTextLayer } from "../../src/domain/book-text/text-layer.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import type { ErrorCode } from "../../src/domain/kernel/error-codes.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
@@ -115,7 +116,7 @@ function storedIsbn(book: Book): string | undefined {
   return isbn === "" ? undefined : isbn;
 }
 
-/** The raw text the add path scans: the bounded extraction of one Format, empty text failing as no text layer. */
+/** The raw text the add path scans: the bounded extraction of one Format, failing as no text layer when it has none (#307). */
 async function scanText(ports: IsbnEvalPorts, libraryId: string, book: Book): Promise<Result<string, ErrorCode>> {
   const format = chooseExtractFormat(book.formats);
   if (format === undefined) return err("no_extractable_format");
@@ -123,7 +124,7 @@ async function scanText(ports: IsbnEvalPorts, libraryId: string, book: Book): Pr
   if (!file.ok) return err(file.error.code);
   const raw = await ports.extractor.extract({ format, bytes: file.value }, undefined, ISBN_SCAN_BOUND);
   if (!raw.ok) return err(raw.error.code);
-  return raw.value.text.trim() === "" ? err("no_text_layer") : ok(raw.value.text);
+  return hasTextLayer(format, raw.value.text) ? ok(raw.value.text) : err("no_text_layer");
 }
 
 /** The bucket of a Book with text, compared as ISBN-13 (ADR-0033). */

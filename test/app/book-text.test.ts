@@ -11,6 +11,7 @@ import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.j
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { FakeOutlineSourceReader } from "../fakes/fake-outline-source-reader.js";
 import { InMemoryTextCache } from "../fakes/in-memory-text-cache.js";
+import { PAGE_OF_PROSE } from "../fixtures/books/text.js";
 
 const shelf = aLibrary({ id: "Shelf" });
 
@@ -66,7 +67,7 @@ describe("BookTextSource", () => {
 
   it("normalises the text and caches an Offset map back to the converter's output", async () => {
     const book = aBook({ formats: ["PDF"] });
-    const raw = "ﬁnal soft­hyphen inter-\nnational.";
+    const raw = `ﬁnal soft­hyphen inter-\nnational. ${PAGE_OF_PROSE}`;
     const { source, cache } = setup([book], { [formatFileKey(shelf.id, book.id, "PDF")]: raw });
     const result = await source.bookText({ libraryId: shelf.id, bookId: book.id });
     const entry = await cache.get({
@@ -77,7 +78,8 @@ describe("BookTextSource", () => {
     });
     if (!result.ok || !entry) throw new Error("expected Book text and its cache entry");
     const { text, offsetMap } = entry;
-    expect([result.value.text, text]).toEqual(["final softhyphen international.", "final softhyphen international."]);
+    const want = `final softhyphen international. ${PAGE_OF_PROSE}`;
+    expect([result.value.text, text]).toEqual([want, want]);
     // "soft", "hyphen" and "national" in the Book text, back to where the raw text has them
     const positions = [text.indexOf("soft"), text.indexOf("hyphen"), text.indexOf("national")];
     expect(positions.map((p) => toRaw(offsetMap, p))).toEqual([
@@ -121,6 +123,23 @@ describe("BookTextSource", () => {
         reason: "likely a scanned/image PDF (Calibre has no OCR)",
       }),
     );
+  });
+
+  it("fails with no_text_layer when a PDF converts to a cover title of 150 characters, and caches nothing (#307)", async () => {
+    const book = aBook({ formats: ["PDF"] });
+    const cover = "LIGHTHOUSE \f\n".repeat(15);
+    const { source, extractor } = setup([book], { [formatFileKey(shelf.id, book.id, "PDF")]: cover });
+    const first = await source.bookText({ libraryId: shelf.id, bookId: book.id });
+    await source.bookText({ libraryId: shelf.id, bookId: book.id });
+    expect([first, extractor.calls.length]).toEqual([
+      err({
+        code: "no_text_layer",
+        retryable: false,
+        format: "pdf",
+        reason: "likely a scanned/image PDF (Calibre has no OCR)",
+      }),
+      2,
+    ]);
   });
 
   it("passes on the converter's failure and caches nothing", async () => {
