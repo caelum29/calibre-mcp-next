@@ -38,6 +38,19 @@ export interface CategoryItemsPage {
   topLevelOnly: boolean;
 }
 
+/** A Category with the number of its items, as an unknown Category's answer lists them. */
+export interface CategoryWithCount extends Category {
+  items: number;
+}
+
+/** The call names no Category of the Library; the answer lists the ones it has. */
+export interface CategoryNotFound {
+  code: "category_not_found";
+  requested: string;
+  libraryId: string;
+  categories: CategoryWithCount[];
+}
+
 /** The Category Calibre's list leaves out though `/ajax/category` answers it (#177 recording). */
 const FORMATS: Category = { key: "formats", name: "Formats" };
 
