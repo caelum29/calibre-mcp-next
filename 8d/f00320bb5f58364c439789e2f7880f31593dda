@@ -1,0 +1,156 @@
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DNonfiction-22-num-20-dd6150ac.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DComputer-20science-22-num-20-0a54e5e9.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3D-D0-90-D0-BB-D0-B5-D0-BA-D1-81-D0-54073c42.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DJane-20Austen-22-num-20-fbb98691.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DJohn-20Jay-22-num-20-300ed5dc.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DOpen-20license-22-num-20-4a442015.json
+  s_73c43363706621::t_4db31c29057b22 1-28
+test/fixtures/content-server/ajax-search-test-library-query-publisher-3A-22-3Dcalibre-mcp-next-20test-20fixtu-2f3e6a4d.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+src/domain/kernel/error-codes.ts
+  s_73c43363706621::t_41c33d03381560 54-55
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DCharles-20Dickens-22-num-20-73b545c2.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DGerald-20Jay-20Sussman-22-num-20-5cc75045.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DH-20G-20Wells-22-num-20-c7864806.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-23shelf-3A-22-3D-D0-9F-D0-BE-D0-BB-D0-BA-D0-B0-20-41bc1a05.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DShort-20stories-22-num-20-7b89f13b.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+src/domain/diagnosis/tool-call.ts
+  s_73c43363706621::t_e1bb121e8be55f 149
+src/adapters/content-server/content-server.ts
+  s_73c43363706621::t_765dd9f705e25e 209-214
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DFiction-22-num-20-0ecbb57f.json
+  s_73c43363706621::t_4db31c29057b22 1-30
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DHistory-22-num-20-d030411f.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+src/domain/library/category-cursor.ts
+  s_73c43363706621::t_fd3cbab8746d9d 1-23
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DStatistics-22-num-20-8afee982.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/domain/library/category.test.ts
+  s_73c43363706621::t_3a9fccda459f85 1-60
+test/app/cover-board.test.ts
+  s_73c43363706621::t_159de7e652fe18 131-132
+test/fixtures/content-server/ajax-search-test-library-query-publisher-3A-22-3DOpenIntro-22-num-20-e2d95548.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DMathematics-22-num-20-09b243bd.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DFantasy-22-num-20-330127e1.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-publisher-3A-22-3DThe-20MIT-20Press-22-num-20-f5d8e46c.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DMine-20-C3-87etinkaya-Rundel-22-n-6ca262d8.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fakes/fake-content-server.ts
+  s_73c43363706621::t_50b5532f871a3d 15,82-87,187-191,212-222,321-322,494-519,667-684
+  s_73c43363706621::t_2544ab53b264bb 685
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DLewis-20Carroll-22-num-20-21d323cc.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DArthur-20Conan-20Doyle-22-num-20-e9ae67e2.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DHarold-20Abelson-22-num-20-e91dae2f.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DChristmas-22-num-20-6567b977.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DBiography-22-num-20-7e2dca92.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DDetective-22-num-20-9d405ce0.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+test/fakes/fake-content-server.test.ts
+  s_73c43363706621::t_ac16e9ac00682d 14,41,72,80,88,106,112,213-313,338-344,358
+test/catalog/secrets.test.ts
+  s_73c43363706621::t_159de7e652fe18 78-85
+test/fixtures/content-server/ajax-search-test-library-query-formats-3A-22-3DEPUB-22-num-20-55d49f88.json
+  s_73c43363706621::t_4db31c29057b22 1-32
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DFree-20software-22-num-20-1ea50aa5.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+src/domain/library/category.ts
+  s_73c43363706621::t_fd3cbab8746d9d 1-49
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DJames-20Madison-22-num-20-0399a2fe.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DAlexander-20Hamilton-22-num-20-cef5f0ad.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+src/app/ports/content-server.ts
+  s_73c43363706621::t_765dd9f705e25e 10,107-124
+test/contracts/content-server.contract.ts
+  s_73c43363706621::t_ee77a72fd625f7 7-8,478-544,546-601
+  s_73c43363706621::t_ce7efd662aaab9 20-26
+  s_73c43363706621::t_343e9609711e8e 545
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DOscar-20Levin-22-num-20-726cbf35.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fakes/record-targets.ts
+  s_73c43363706621::t_d893e2a54b0dea 52-54,56-61,63-105,107-108,110-114,116-120,142-144,180
+  s_73c43363706621::t_4ec34ca4bdf845 55,109
+  s_73c43363706621::t_ce7efd662aaab9 106
+  s_73c43363706621::t_22231192de908f 62
+  s_73c43363706621::t_3e08b89ae6762b 51,115
+test/fixtures/content-server/ajax-search-test-library-query-languages-3A-22-3DEnglish-22-num-20-0114f8b9.json
+  s_73c43363706621::t_4db31c29057b22 1-35
+test/fixtures/content-server/ajax-search-test-library-query-23shelf-3A-22-3DQuarantine-22-num-20-5e41fed2.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/domain/library/category-item.test.ts
+  s_73c43363706621::t_047dd5e4f62da5 9,142-151,153-188,190-201
+  s_73c43363706621::t_668cbe987e255d 152
+  s_73c43363706621::t_6b886b3791567c 189,202
+docs/test-library.md
+  s_73c43363706621::t_b3f0af9f86a971 142-143
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DClassic-22-num-20-b47de3df.json
+  s_73c43363706621::t_4db31c29057b22 1-31
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DScience-20fiction-22-num-20-756f7656.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DJulie-20Sussman-22-num-20-4a85c9a6.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DRomance-22-num-20-3b2536de.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/adapters/content-server/categories.test.ts
+  s_73c43363706621::t_c6ae78e0a24ac9 1-95,103,105-110,112-129,131-138
+  s_73c43363706621::t_ce7efd662aaab9 96-102,104
+  s_73c43363706621::t_4182fc0e908d13 111,130
+test/fixtures/content-server/ajax-search-test-library-query-23shelf-3A-22-3DDetective-20shelf-22-num-20-f7382336.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DSam-20Williams-22-num-20-9fa55d14.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DTextbook-22-num-20-d87a11eb.json
+  s_73c43363706621::t_4db31c29057b22 1-27
+test/fixtures/content-server/ajax-search-test-library-query-series-3A-22-3DSherlock-20Holmes-22-num-20-952762a1.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3DPolitics-22-num-20-1c063562.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+src/domain/library/category-item.ts
+  s_73c43363706621::t_41c33d03381560 68-76
+test/fixtures/content-server/ajax-search-test-library-query-tags-3A-22-3D-D0-9F-D0-BE-D1-8D-D0-B7-D0-B8-D1-8F-19ca81f0.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/domain/library/category-cursor.test.ts
+  s_73c43363706621::t_3a9fccda459f85 1-49
+test/fixtures/content-server/ajax-search-test-library-query-authors-3A-22-3DJohanna-20Hardin-22-num-20-b45c4670.json
+  s_73c43363706621::t_4db31c29057b22 1-25
+test/fixtures/content-server/ajax-search-test-library-query-publisher-3A-22-3DIndependently-20published-22-nu-d5d59b62.json
+  s_73c43363706621::t_4db31c29057b22 1-26
+test/fixtures/content-server/ajax-search-test-library-query-rating-3A-22-3D5-22-num-20-544e2158.json
+  s_73c43363706621::t_4db31c29057b22 1-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8df00320bb5f58364c439789e2f7880f31593dda",
+  "prompts": {},
+  "sessions": {
+    "s_73c43363706621": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4bb8d98-2b9b-4edd-bf6f-dc73b775f6e6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
