@@ -1,0 +1,28 @@
+test/app/book-text.test.ts
+  s_7cb249847c62f7::t_985d3aea246852 130
+  s_7cb249847c62f7::t_1bf17fdadac201 128-129,131-144
+src/domain/book-text/text-layer.ts
+  s_7cb249847c62f7::t_f0596e8365d2a9 1-7
+test/domain/book-text/text-layer.test.ts
+  s_7cb249847c62f7::t_f0596e8365d2a9 1-6,9-34
+  s_7cb249847c62f7::t_985d3aea246852 7-8
+test/scripts/isbn-eval.test.ts
+  s_7cb249847c62f7::t_1bf17fdadac201 255,257-261
+  s_7cb249847c62f7::t_985d3aea246852 256
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f1343520aee7f2d9816f1bdd966112f8b155db27",
+  "prompts": {},
+  "sessions": {
+    "s_7cb249847c62f7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9c151dd5-327a-4081-a30d-afe92398fcb7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
