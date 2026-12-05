@@ -1,0 +1,32 @@
+test/fakes/record-targets.ts
+  s_39be5439757217::t_a88e89f09d8e7c 324-325
+test/fakes/category-annotation-note-recordings.test.ts
+  s_39be5439757217::t_41d160fb41ab28 209,215-238
+  s_39be5439757217::t_c177225543c8b6 239
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-4780e4f2.json
+  s_39be5439757217::t_a88e89f09d8e7c 16,29-55
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-4caf8553.json
+  s_39be5439757217::t_a88e89f09d8e7c 1-93
+test/test-library-doc.test.ts
+  s_39be5439757217::t_41d160fb41ab28 308-315
+docs/test-library.md
+  s_39be5439757217::t_f2414ed4913bb8 85,88-98,102,160-162,164-165
+  s_39be5439757217::t_ee46b4d02bcb64 163
+  s_39be5439757217::t_2acdd4cbaca3b4 166
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "10140034c3a5c4524dd21cfe1d1d3ed6e4d992b8",
+  "prompts": {},
+  "sessions": {
+    "s_39be5439757217": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f65a86e0-1a23-4f17-946e-a5f5f337378f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
