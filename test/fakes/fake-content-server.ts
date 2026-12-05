@@ -3,6 +3,7 @@
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
+import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
@@ -60,6 +61,16 @@ export interface FakeContentServerOptions {
    * without metadata: its name without the extension, by "Unknown".
    */
   uploads?: Record<string, UploadedMetadata>;
+  /**
+   * Annotations per Library ID, newest first as Calibre's `get` lists them (#180). A removed one is
+   * kept as Calibre stores it; Calibre itself leaves those out, the fake hands them over.
+   */
+  annotations?: Record<string, StoredAnnotation[]>;
+  /**
+   * The ids of the Annotations a query finds, best first, per Library ID then query. A query not named
+   * here finds none, and one with an unclosed `"` is refused, as Calibre's full-text search refuses it.
+   */
+  annotationSearches?: Record<string, Record<string, number[]>>;
   /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
   writeAccess?: WriteAccess;
   /**
@@ -147,6 +158,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly itemChanges: ({ libraryId: string } & CategoryItemChange)[] = [];
   #nextItemCount: number | undefined;
   readonly #uploadMetadata: Map<string, UploadedMetadata>;
+  readonly #annotations: Map<string, StoredAnnotation[]>;
+  readonly #annotationSearches: Map<string, Record<string, number[]>>;
+  #annotationsFailure: ContentServerError | undefined;
+  /** Every `annotations` call, in order. */
+  readonly annotationCalls: ({ libraryId: string } & AnnotationSearch)[] = [];
   readonly #writeAccess: WriteAccess;
   readonly #now: () => number;
   /** The Library ID of every Write access probe, in order. */
@@ -164,6 +180,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#fullText = new Map(Object.entries(options.fullText ?? {}));
     this.#indexing = options.ftsIndexing ?? { left: 0, total: 0 };
     this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
+    this.#annotations = mapOf(options.annotations);
+    this.#annotationSearches = mapOf(options.annotationSearches);
     this.#writeAccess = options.writeAccess ?? { access: "allowed" };
     this.#now = options.now ?? steppingNow();
   }
@@ -191,6 +209,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Make only `coverThumbnail` fail, as a slow cover does. */
   failCoverWith(error: ContentServerError): void {
     this.#coverFailure = error;
+  }
+
+  /** Make only `annotations` fail, as an older Calibre without the command does. */
+  failAnnotationsWith(error: ContentServerError): void {
+    this.#annotationsFailure = error;
   }
 
   /** Make only `formatFile` fail, as a download that times out does. */
@@ -246,6 +269,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#countFailures.clear();
     this.#fullTextFailure = undefined;
     this.#snippetFailures.clear();
+    this.#annotationsFailure = undefined;
   }
 
   libraryInfo() {
@@ -350,6 +374,36 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   writeAccess(libraryId: string): Promise<WriteAccess> {
     this.writeAccessProbes.push(libraryId);
     return Promise.resolve(this.#failure ? probeFailed(this.#failure) : { ...this.#writeAccess });
+  }
+
+  annotations(libraryId: string, search: AnnotationSearch): Promise<Result<StoredAnnotation[], ContentServerError>> {
+    this.annotationCalls.push({ libraryId, ...search });
+    const refused = this.#refuseAnnotations(libraryId, search);
+    if (refused) return Promise.resolve(refused);
+    const stored = (this.#annotations.get(libraryId) ?? []).filter(
+      (a) => (search.bookId === undefined || a.bookId === search.bookId) && (!search.type || typeOf(a) === search.type),
+    );
+    if (search.query === undefined) return Promise.resolve(ok(structuredClone(stored)));
+    const byId = new Map(stored.map((a) => [a.id, a]));
+    const found = new Map(Object.entries(this.#annotationSearches.get(libraryId) ?? {})).get(search.query) ?? [];
+    return Promise.resolve(ok(structuredClone(found.flatMap((id) => byId.get(id) ?? []))));
+  }
+
+  /** What Calibre answers before it runs `annotations`: a failure, 404, 403 without write access, a bad query. */
+  #refuseAnnotations(libraryId: string, { query }: AnnotationSearch) {
+    const failure = this.#failure ?? this.#annotationsFailure;
+    if (failure) return err(failure);
+    if (!this.#serves(libraryId)) return this.#notFound();
+    // The command is not `readonly`: Calibre refuses it as it refuses a write (#177).
+    if (this.#writeAccess.access === "refused") {
+      const reason = this.#writeAccess.reason;
+      return err<ContentServerError>({ code: "write_access_denied", retryable: false, url: this.#url, reason });
+    }
+    if (query !== undefined && (query.match(/"/g) ?? []).length % 2 === 1) {
+      const reason = `Failed to parse search query: ${query} with error: unterminated string`;
+      return err<ContentServerError>({ code: "invalid_query", retryable: false, url: this.#url, query, reason });
+    }
+    return undefined;
   }
 
   setFields(libraryId: string, bookId: number, changes: FieldChanges) {
@@ -492,6 +546,13 @@ const settableOf = ({ series, publisher, published, rating, languages, customFie
   languages,
   customFields,
 });
+
+/** An option's record as a Map, so a key such as `valueOf` finds no Object.prototype member. */
+const mapOf = <V>(record: Record<string, V> | undefined): Map<string, V> => new Map(Object.entries(record ?? {}));
+
+/** A removed Annotation keeps its type in Calibre, but nothing reads it: it matches no type filter. */
+const typeOf = (annotation: StoredAnnotation): string | undefined =>
+  "removed" in annotation ? undefined : annotation.type;
 
 const errOf = (error: ContentServerError | undefined) => (error ? err(error) : undefined);
 

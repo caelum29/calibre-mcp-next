@@ -12,7 +12,7 @@ import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
 import { canonicalChange } from "../../src/domain/write/bulk-update.js";
 import { canonicalItemChange, type ItemChangeCall } from "../../src/domain/write/category-item-change.js";
 import { callDigest, issueBinding } from "../../src/domain/write/confirmation.js";
-import { aBook, aLibrary } from "../fakes/builders.js";
+import { aBook, aLibrary, anAnnotation } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
@@ -181,6 +181,25 @@ const addFiles = () => [
   { token: TEXT_EXTRACTOR, value: new FakeTextExtractor() },
   { token: METADATA_READER, value: new FakeMetadataReader() },
 ];
+
+/** My_Books holds three Annotations of Book 8 and a removed one; irony finds two of them. */
+const annotatedShelf = (writes: "allowed" | "refused" = "allowed") =>
+  new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    writeAccess:
+      writes === "refused"
+        ? { access: "refused", reason: "Anonymous users are not allowed to make changes" }
+        : { access: "allowed" },
+    annotations: {
+      [myBooks.id]: [
+        anAnnotation({ id: 6, bookId: 8, bookTitle: "Pride and Prejudice", madeBy: { reader: "web", user: "reader" } }),
+        anAnnotation({ id: 1, bookId: 8, bookTitle: "Pride and Prejudice", type: "bookmark", note: null, chapter: [] }),
+        { id: 4, bookId: 8, removed: true },
+        anAnnotation({ id: 2, bookId: 8, bookTitle: "Pride and Prejudice", chapter: ["Part One", "Chapter I."] }),
+      ],
+    },
+    annotationSearches: { [myBooks.id]: { irony: [6, 2] } },
+  });
 
 /** My_Books has full-text search on and two Books whose text matches darcy; Work has it off. */
 const darcyShelf = () =>
@@ -416,6 +435,55 @@ export const SCENARIOS: Scenario[] = [
     title: "Content Server unreachable",
     tool: "calibre_search_full_text",
     args: { query: "darcy" },
+    server: unreachable,
+    logged: NOTHING,
+  },
+  {
+    title: "one Book's Annotations",
+    tool: "calibre_search_annotations",
+    args: { book_id: 8 },
+    server: annotatedShelf,
+    logged: { ...MY, bookIds: [8] },
+  },
+  {
+    title: "text search",
+    tool: "calibre_search_annotations",
+    args: { query: "irony" },
+    server: annotatedShelf,
+    logged: { ...MY, bookIds: [8] },
+  },
+  {
+    title: "bookmarks only, first page",
+    tool: "calibre_search_annotations",
+    args: { book_id: 8, type: "bookmark", limit: 1 },
+    server: annotatedShelf,
+    logged: { ...MY, bookIds: [8] },
+  },
+  {
+    title: "no match",
+    tool: "calibre_search_annotations",
+    args: { query: "zzzz" },
+    server: annotatedShelf,
+    logged: MY,
+  },
+  {
+    title: "neither query nor book_id",
+    tool: "calibre_search_annotations",
+    args: {},
+    server: annotatedShelf,
+    logged: NOTHING,
+  },
+  {
+    title: "Content Server refuses writes",
+    tool: "calibre_search_annotations",
+    args: { book_id: 8 },
+    server: () => annotatedShelf("refused"),
+    logged: { ...MY, bookIds: [8] },
+  },
+  {
+    title: "Content Server unreachable",
+    tool: "calibre_search_annotations",
+    args: { query: "irony" },
     server: unreachable,
     logged: NOTHING,
   },

@@ -10,6 +10,7 @@ import { createContentServer } from "../../src/adapters/content-server/content-s
 import { BOOK_TEXT_SOURCE, type BookTextSource } from "../../src/app/ports/book-text.js";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
+import type { StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { Book, BookSummary } from "../../src/domain/book/book.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected, type PortOverrides } from "../helpers.js";
@@ -35,6 +36,15 @@ const saltBook = (b: Book): Book => ({
   authors: b.authors.map(salt),
   comments: salt(b.comments ?? ""),
 });
+const saltAnnotation = (a: StoredAnnotation): StoredAnnotation =>
+  "removed" in a
+    ? a
+    : {
+        ...a,
+        bookTitle: salt(a.bookTitle),
+        text: `${a.text} ${TEXT}`,
+        note: a.note === null ? null : `${a.note} ${TEXT}`,
+      };
 const saltSummary = <T extends BookSummary>(b: T): T => ({ ...b, title: salt(b.title), authors: b.authors.map(salt) });
 
 /** The scenario's server, with a title sentinel in every Book's metadata and a text sentinel in every snippet. */
@@ -48,6 +58,10 @@ function salted(server: ContentServer): ContentServer {
     coverThumbnail: (l, id) => server.coverThumbnail(l, id),
     ftsSearch: (l, q) => server.ftsSearch(l, q),
     writeAccess: (l) => server.writeAccess(l),
+    annotations: async (l, search) => {
+      const r = await server.annotations(l, search);
+      return r.ok ? { ...r, value: r.value.map(saltAnnotation) } : r;
+    },
     book: async (l, id) => {
       const r = await server.book(l, id);
       return r.ok && r.value ? { ...r, value: saltBook(r.value) } : r;
