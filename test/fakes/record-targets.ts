@@ -49,6 +49,76 @@ export const exactQuery = (field: string, name: string): string =>
   `${field}:"=${name.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`)}"`;
 
 /**
+ * Every Category item of the Test library by lookup name, as `/ajax/category` named them on 9.20.0
+ * (#182). A rating item is named in stars, which Calibre cannot search; it is searched by its number.
+ */
+const TEST_LIBRARY_ITEMS = {
+  tags: [
+    "Biography",
+    "Christmas",
+    "Classic",
+    "Computer science",
+    "Detective",
+    QUOTED_TAG,
+    "Fantasy",
+    "Fiction",
+    "Free software",
+    "History",
+    "Mathematics",
+    "Nonfiction",
+    "Open license",
+    "Politics",
+    "Romance",
+    "Science fiction",
+    "Short stories",
+    "Statistics",
+    "Textbook",
+    "Поэзия",
+  ],
+  authors: [
+    "Harold Abelson",
+    "Jane Austen",
+    "Lewis Carroll",
+    "Mine Çetinkaya-Rundel",
+    "Charles Dickens",
+    "Arthur Conan Doyle",
+    "Alexander Hamilton",
+    "Johanna Hardin",
+    "John Jay",
+    "Oscar Levin",
+    "James Madison",
+    "Gerald Jay Sussman",
+    "Julie Sussman",
+    "H. G. Wells",
+    "Sam Williams",
+    "Александр Пушкин",
+  ],
+  series: ["Sherlock Holmes"],
+  publisher: [
+    "calibre-mcp-next test fixture (text modified: injected instructions)",
+    "Independently published",
+    "OpenIntro",
+    "The MIT Press",
+  ],
+  languages: ["English", "Russian"],
+  formats: ["EPUB", "PDF"],
+  "#shelf": ["Detective shelf", "Quarantine", "Полка поэзии"],
+} as const;
+
+/** The rating items of the Test library by their number of stars: ★★★★ and ★★★★★. */
+const TEST_LIBRARY_RATINGS = ["4", "5"] as const;
+
+/** The exact search of every Category item of the Test library (#182), each once. */
+const ITEM_SEARCHES: readonly string[] = [
+  ...new Set([
+    ...Object.entries(TEST_LIBRARY_ITEMS).flatMap(([kind, names]) =>
+      names.map((name) => search(exactQuery(kind, name))),
+    ),
+    ...TEST_LIBRARY_RATINGS.map((stars) => search(exactQuery("rating", stars))),
+  ]),
+];
+
+/**
  * Category browsing and the smaller Read additions (#177): every Category kind in each sort and
  * count-only, a page past the first, exact searches by item name, newest first, and the Books
  * without a cover.
@@ -68,6 +138,9 @@ const CATEGORY_TARGETS: readonly string[] = [
   `/ajax/search/${LIBRARY}?num=20&sort=timestamp&sort_order=desc`,
   search("cover:false"),
 ];
+
+/** The item searches #177 did not record already. */
+const NEW_ITEM_SEARCHES = ITEM_SEARCHES.filter((target) => !CATEGORY_TARGETS.includes(target));
 
 /** Everything the Read slice will replay. One session on the Mac records all of it. */
 export const OPEN_TARGETS: readonly string[] = [
@@ -104,6 +177,7 @@ export const OPEN_TARGETS: readonly string[] = [
   // Book text (#20): a Format file, downloaded to convert it locally (ADR-0004).
   FORMAT_FILE,
   ...CATEGORY_TARGETS,
+  ...NEW_ITEM_SEARCHES,
 ];
 
 /** Unauthenticated probes of servers that require a login: the 401 challenge. */

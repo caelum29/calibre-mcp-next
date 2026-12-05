@@ -1,0 +1,72 @@
+[
+  {
+    "id": "en-categories-most-used-tags",
+    "request": "What are my most used tags?",
+    "tags": { "intent": "list-category-items", "difficulty": "easy", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_category_items",
+          "arguments": { "category": { "$one_of": ["tags", "Tags"] }, "sort": "count" }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-categories-which-series",
+    "request": "Які серії книжок у мене є в бібліотеці?",
+    "tags": { "intent": "list-category-items", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        { "tool": "calibre_list_category_items", "arguments": { "category": { "$one_of": ["series", "Series"] } } }
+      ]
+    }
+  },
+  {
+    "id": "ru-categories-how-many-authors",
+    "request": "Сколько всего авторов в моей библиотеке?",
+    "tags": { "intent": "list-category-items", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        { "tool": "calibre_list_category_items", "arguments": { "category": { "$one_of": ["authors", "Authors"] } } }
+      ]
+    }
+  },
+  {
+    "id": "en-categories-custom-shelf",
+    "request": "List the values I use on my Shelf column, with how many books each.",
+    "tags": { "intent": "list-category-items", "difficulty": "hard", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_category_items",
+          "arguments": { "category": { "$one_of": ["#shelf", "Shelf", "shelf"] } }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-categories-not-books-in-tag",
+    "request": "Покажи книжки з тегом Detective.",
+    "tags": { "intent": "find", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_books", "arguments": { "query": { "$contains": ["Detective"] } } }],
+      "budget": 2
+    }
+  },
+  {
+    "id": "en-categories-then-books",
+    "request": "Which publishers do I have, and what are the books from the one with the most?",
+    "tags": { "intent": "list-category-items", "difficulty": "hard", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_category_items",
+          "arguments": { "category": { "$one_of": ["publisher", "Publisher"] } }
+        },
+        { "tool": "calibre_find_books", "arguments": { "query": { "$contains": ["publisher"] } } }
+      ],
+      "budget": 4
+    }
+  }
+]

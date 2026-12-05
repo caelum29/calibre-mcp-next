@@ -7,6 +7,7 @@ import type { ContentServerError } from "../../domain/content-server/content-ser
 import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { WriteAccess } from "../../domain/content-server/write-access.js";
+import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../domain/library/category.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
 import type { ItemNote, Note, NoteRef } from "../../domain/notes/note.js";
 import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
@@ -103,6 +104,24 @@ export interface ContentServer {
    * that takes no Notes are answers, not failures.
    */
   note(libraryId: string, ref: NoteRef): Promise<Result<ItemNote, ContentServerError>>;
+  /**
+   * The Categories Calibre lists for a Library (`/ajax/categories`), by display name, A to Z, without
+   * its own `All books` and `Newest`. As #177 recorded on Calibre 9.20: it carries no counts, leaves out
+   * `formats` and `identifiers`, and, from Calibre's source, a Category with no items.
+   */
+  categories(libraryId: string): Promise<Result<Category[], ContentServerError>>;
+  /**
+   * One page of a Category's items with their Book counts (`/ajax/category`), the Category by its lookup
+   * name; `limit` 0 gives only the number of items. Calibre sorts them: `name` by the item's sort value
+   * (authors by author sort), `count` most Books first, `rating` best average rating first. For a
+   * Category it shows as a hierarchy it lists only the top-level items. A Category it does not have is a
+   * 404 `bad_response`.
+   */
+  categoryItems(
+    libraryId: string,
+    category: string,
+    page: CategoryPageRequest,
+  ): Promise<Result<CategoryItemsPage, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */

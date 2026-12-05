@@ -4,6 +4,8 @@
 // needs two Calibres: one that takes local writes and one that refuses them.
 import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
+import { browsableCategories, type CategoryPageRequest } from "../../src/domain/library/category.js";
+import { browsedItemQuery } from "../../src/domain/library/category-item.js";
 import { REFUSAL_REASON } from "./content-server-writes.contract.js";
 
 /** Whether the Calibre a target stands for takes writes: the recorder's local-write or read-only server. */
@@ -14,6 +16,13 @@ const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
 /** The Test library's one custom column, `#shelf`, holding `value`. */
 const shelfOf = (value: string | null) => [{ key: "#shelf", name: "Shelf", datatype: "text", value }];
+
+/** A page of Category items, the first 50 unless told otherwise, as the #177 recordings ask. */
+const page = (sort: CategoryPageRequest["sort"], limit = 50, offset = 0): CategoryPageRequest => ({
+  sort,
+  offset,
+  limit,
+});
 
 export function describeContentServerContract(
   name: string,
@@ -465,6 +474,130 @@ export function describeContentServerContract(
         ok: true,
         value: { found: "no_item" },
       });
+    });
+
+    // #182: Category browsing, as #177 recorded it on Calibre 9.20
+    it("lists the Categories by lookup name and display name, without All books and Newest", async () => {
+      expect(await (await makeServer()).categories("test-library")).toEqual({
+        ok: true,
+        value: [
+          { key: "authors", name: "Authors" },
+          { key: "languages", name: "Languages" },
+          { key: "publisher", name: "Publisher" },
+          { key: "rating", name: "Rating" },
+          { key: "series", name: "Series" },
+          { key: "#shelf", name: "Shelf" },
+          { key: "tags", name: "Tags" },
+        ],
+      });
+    });
+
+    it("gives a Category's items A to Z with their Book counts, and how many it has", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "tags", page("name"));
+      expect(result).toMatchObject({ ok: true, value: { total: 20, topLevelOnly: false } });
+      expect(result.ok && result.value.items.slice(0, 3)).toEqual([
+        { name: "Biography", count: 1 },
+        { name: "Christmas", count: 1 },
+        { name: "Classic", count: 7 },
+      ]);
+    });
+
+    it("gives authors A to Z by author sort", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "authors", page("name"));
+      expect(result.ok && result.value.items.slice(0, 3).map((item) => item.name)).toEqual([
+        "Harold Abelson",
+        "Jane Austen",
+        "Lewis Carroll",
+      ]);
+    });
+
+    it("gives the most used items first for count, ties A to Z", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "tags", page("count"));
+      expect(result.ok && result.value.items.slice(0, 7)).toEqual([
+        { name: "Classic", count: 7 },
+        { name: "Fiction", count: 6 },
+        { name: "Open license", count: 4 },
+        { name: "Textbook", count: 3 },
+        { name: "Detective", count: 2 },
+        { name: "Mathematics", count: 2 },
+        { name: "Short stories", count: 2 },
+      ]);
+    });
+
+    it("gives the best rated items first for rating, ties most used first", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "tags", page("rating"));
+      expect(result.ok && result.value.items.slice(0, 4).map((item) => item.name)).toEqual([
+        "Open license",
+        "Textbook",
+        "Detective",
+        "Mathematics",
+      ]);
+    });
+
+    it("gives a later page from its offset", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "tags", page("name", 5, 5));
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          total: 20,
+          topLevelOnly: false,
+          items: [
+            { name: 'Editor\'s "pick"', count: 1 },
+            { name: "Fantasy", count: 1 },
+            { name: "Fiction", count: 6 },
+            { name: "Free software", count: 1 },
+            { name: "History", count: 1 },
+          ],
+        },
+      });
+    });
+
+    it("gives only the number of items for limit 0", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "#shelf", page("name", 0));
+      expect(result).toEqual({ ok: true, value: { total: 3, items: [], topLevelOnly: false } });
+    });
+
+    it("answers formats, which the list of Categories leaves out", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "formats", page("name"));
+      expect(result).toEqual({
+        ok: true,
+        value: {
+          total: 2,
+          topLevelOnly: false,
+          items: [
+            { name: "EPUB", count: 8 },
+            { name: "PDF", count: 5 },
+          ],
+        },
+      });
+    });
+
+    it("names rating items in stars", async () => {
+      const result = await (await makeServer()).categoryItems("test-library", "rating", page("name"));
+      expect(result.ok && result.value.items).toEqual([
+        { name: "★★★★", count: 1 },
+        { name: "★★★★★", count: 6 },
+      ]);
+    });
+
+    it("finds exactly an item's Books with its query, for every item of every Category", async () => {
+      const server = await makeServer();
+      const listed = await server.categories("test-library");
+      const keys = browsableCategories(listed.ok ? listed.value : []).map((category) => category.key);
+      const checked: string[] = [];
+      const wrong: string[] = [];
+      for (const key of keys) {
+        const items = await server.categoryItems("test-library", key, page("name"));
+        for (const { name, count } of items.ok ? items.value.items : []) {
+          const query = browsedItemQuery(key, name) ?? "";
+          const found = await server.search("test-library", query, { offset: 0, limit: 20 });
+          checked.push(query);
+          const total = found.ok ? found.value.total : found.error.code;
+          if (total !== count) wrong.push(`${query}: ${count} Books listed, ${total} found`);
+        }
+      }
+      expect(wrong).toEqual([]);
+      expect(checked).toHaveLength(50);
     });
   });
 }

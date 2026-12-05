@@ -49,6 +49,7 @@ describe.each([
       "calibre_get_book_outline",
       "calibre_search_annotations",
       "calibre_search_notes",
+      "calibre_list_category_items",
       "calibre_cover_board",
       "calibre_book_card",
       "calibre_open_book",

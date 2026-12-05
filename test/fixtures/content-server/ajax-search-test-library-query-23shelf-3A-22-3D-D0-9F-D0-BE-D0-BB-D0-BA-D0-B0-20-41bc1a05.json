@@ -1,0 +1,25 @@
+{
+  "target": "/ajax/search/test-library?query=%23shelf%3A%22%3D%D0%9F%D0%BE%D0%BB%D0%BA%D0%B0%20%D0%BF%D0%BE%D1%8D%D0%B7%D0%B8%D0%B8%22&num=20",
+  "status": 200,
+  "headers": {
+    "content-length": "255",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "total_num": 1,
+    "sort_order": "asc",
+    "num_books_without_search": 12,
+    "offset": 0,
+    "num": 1,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": "#shelf:\"=Полка поэзии\"",
+    "library_id": "test-library",
+    "book_ids": [
+      5
+    ],
+    "vl": ""
+  }
+}

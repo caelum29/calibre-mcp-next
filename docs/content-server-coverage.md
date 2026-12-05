@@ -28,8 +28,8 @@ Update a row in the PR that changes its verdict or the tool that uses it. What t
 | `/ajax/search/{library_id}`                     | Calibre query to ranked book ids, paged   | used    | `calibre_find_books`; `sort` (newest added) planned                                                           |
 | `/ajax/books/{library_id}?ids=`                 | Metadata of many Books                    | used    | `calibre_find_books`                                                                                          |
 | `/ajax/book/{book_id}/{library_id}`             | Metadata of one Book                      | used    | `calibre_get_book`                                                                                            |
-| `/ajax/categories/{library_id}`                 | Category names and urls, no counts        | planned | `calibre_list_category_items`: the list of Categories for an unknown Category                                 |
-| `/ajax/category/{encoded_name}/{library_id}`    | Category items with counts, paged, sorted | planned | `calibre_list_category_items`; "did you mean" ([#38](https://github.com/caelum29/calibre-mcp-next/issues/38)) |
+| `/ajax/categories/{library_id}`                 | Category names and urls, no counts        | used    | `calibre_list_category_items`: which Category a call names, and the list of Categories for an unknown one     |
+| `/ajax/category/{encoded_name}/{library_id}`    | Category items with counts, paged, sorted | used    | `calibre_list_category_items`; "did you mean" ([#38](https://github.com/caelum29/calibre-mcp-next/issues/38)) |
 | `/ajax/books_in/{category}/{item}/{library_id}` | Book ids of one Category item             | never   | a `calibre_find_books` query does it; each Category item carries that query                                   |
 
 ## Book files, reader state, Annotations, Notes (`srv/books.py`, `srv/content.py`)

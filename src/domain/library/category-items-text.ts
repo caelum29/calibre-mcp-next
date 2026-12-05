@@ -1,0 +1,83 @@
+// What `calibre_list_category_items` says (#182): a page of a Category's items as text, each name inside
+// the Untrusted fence with its Book count and calibre_find_books query, and the messages of its own
+// failures. Pure: the tool picks which one to call.
+import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
+import type { CategoryNotFound, CategorySort, CategoryWithCount } from "./category.js";
+import type { FoundCategoryItems, ListedCategoryItem } from "./found-category-items.js";
+
+/** How each sort orders the items, as the summary line says it. */
+const SORT_WORDS: Readonly<Record<CategorySort, string>> = {
+  name: "A to Z",
+  count: "most Books first",
+  rating: "best rated first",
+};
+
+const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
+
+/** `Tags (tags) in Library My_Books: 20 items, sort count (most Books first), offset 0`. */
+function summaryOf(found: FoundCategoryItems): string {
+  const { category, libraryId, total, sort, offset } = found;
+  return `${category.name} (${category.key}) in Library ${libraryId}: ${plural(total, "item")}, sort ${sort} (${SORT_WORDS[sort]}), offset ${offset}`;
+}
+
+/** Why a page holds no items: an empty Category, a count-only call, or an offset past the end. */
+function emptyPage(found: FoundCategoryItems): string {
+  if (found.total === 0) return "It has no items.";
+  return found.offset === 0
+    ? "Only the number was asked for (limit 0): pass a limit to list them."
+    : `None from offset ${found.offset} on: list again without a cursor.`;
+}
+
+/** The line naming an item's Book count and query, then its name inside the fence. */
+function itemText(item: ListedCategoryItem, fence: UntrustedFence): string {
+  const query = item.query === null ? "no query" : `query: ${item.query}`;
+  return `- ${plural(item.count, "Book")}, ${query}\n${fence.wrap(item.name)}`;
+}
+
+/** What the reader must know about the page beyond its items: a hierarchy, items without a query. */
+function caveatsOf(found: FoundCategoryItems): string[] {
+  const { category, total } = found;
+  const hierarchy = found.topLevelOnly
+    ? [
+        `Calibre shows ${category.name} as a hierarchy: this lists only its top-level items, and ${total} counts only those. An item with a dot in its name (Fiction.Classic) is not listed.`,
+      ]
+    : [];
+  const unsearchable = found.items.some((item) => item.query === null)
+    ? [
+        `Calibre has no exact search for an item of ${category.name} by its name, so its items carry no query: search calibre_find_books by the Field the item comes from instead.`,
+      ]
+    : [];
+  return [...hierarchy, ...unsearchable];
+}
+
+/**
+ * The page as text: a summary line, how to read the fence, one block per item with its count and query,
+ * then the next cursor and how to list an item's Books.
+ */
+export function formatFoundCategoryItems(found: FoundCategoryItems, fence: UntrustedFence): string {
+  const { items, offset } = found;
+  if (items.length === 0) return `${summaryOf(found)}. ${emptyPage(found)}`;
+  return [
+    `${summaryOf(found)}, showing ${offset + 1}–${offset + items.length}:`,
+    ...caveatsOf(found),
+    UNTRUSTED_FENCE_LEGEND,
+    ...items.map((item) => itemText(item, fence)),
+    found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`,
+    "To list an item's Books, pass its query to calibre_find_books.",
+  ].join("\n");
+}
+
+const categoryLine = ({ key, name, items }: CategoryWithCount): string => `${key} (${name}, ${plural(items, "item")})`;
+
+/** The Library has no Category of that name: its Categories with their item counts. */
+export function describeCategoryNotFound(error: CategoryNotFound): string {
+  const known = error.categories.map(categoryLine).join(", ");
+  return `Library ${error.libraryId} has no Category ${JSON.stringify(error.requested)}. Its Categories, by lookup name: ${known}. Pass category as one of these lookup names, or as its display name. Calibre lists no Category that has no items.`;
+}
+
+/** A cursor that continues another list. */
+export function describeCategoryCursor(reason: "unreadable" | "other_search"): string {
+  return reason === "unreadable"
+    ? "This cursor was not issued by calibre_list_category_items of this server. Pass the cursor exactly as the last result gave it, or list again without one."
+    : "This cursor continues a different list (another category, sort or library_id). Pass the same category, sort and library_id it came from, or list again without a cursor.";
+}

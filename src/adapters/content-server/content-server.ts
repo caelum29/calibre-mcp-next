@@ -10,6 +10,7 @@ import type { BookSnapshot } from "../../domain/book/book.js";
 import { parseBookJson, parseSettableFields } from "./book-json.js";
 import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
+import { categoriesTarget, categoryTarget, parseCategories, parseCategoryPage } from "./category-json.js";
 import { noteTarget, notesSearchRequest, parseNoteAnswer, parseNotesAnswer } from "./notes-command.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
@@ -205,6 +206,18 @@ export function contentServerOver(transport: Transport): ContentServer {
       // A 404 names an item or Category Calibre lacks: an answer, not a failure to retry.
       const outcome = await get(noteTarget(libraryId, ref));
       return outcome.ok ? parseNoteAnswer(base, ref, outcome.value) : outcome;
+    },
+    async categories(libraryId) {
+      const res = await getJson(categoriesTarget(libraryId));
+      if (!res.ok) return res;
+      const parsed = parseCategories(res.value.json);
+      return parsed ? ok(parsed) : unreadable();
+    },
+    async categoryItems(libraryId, category, page) {
+      const res = await getJson(categoryTarget(libraryId, category, page));
+      if (!res.ok) return res;
+      const parsed = parseCategoryPage(res.value.json);
+      return parsed ? ok(parsed) : unreadable();
     },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.

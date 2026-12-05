@@ -1,0 +1,35 @@
+{
+  "target": "/ajax/search/test-library?query=languages%3A%22%3DEnglish%22&num=20",
+  "status": 200,
+  "headers": {
+    "content-length": "280",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "total_num": 11,
+    "sort_order": "asc",
+    "num_books_without_search": 12,
+    "offset": 0,
+    "num": 11,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": "languages:\"=English\"",
+    "library_id": "test-library",
+    "book_ids": [
+      3,
+      11,
+      7,
+      12,
+      4,
+      15,
+      13,
+      10,
+      8,
+      14,
+      9
+    ],
+    "vl": ""
+  }
+}
