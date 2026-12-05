@@ -1,0 +1,19 @@
+test/adapters/content-server/content-server.test.ts
+  s_9dceb9f66f639f::t_96d2745a9d348c 393-394,398
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1e460de99cb6461e15d0cd78b9a2edb664cf39c4",
+  "prompts": {},
+  "sessions": {
+    "s_9dceb9f66f639f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3462090a-fb62-43e1-90fd-0af6a6a34159",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
