@@ -5,7 +5,7 @@
  * Non-white-space characters below which a PDF's text is a scan's leftovers (a cover title, a
  * watermark): the scans in #236's eval had 110 and 130, a real page of text has well over 200.
  */
-const MIN_PDF_TEXT_LAYER = 200;
+const MIN_PDF_TEXT_CHARACTERS = 200;
 
 /**
  * True when the raw text of `format` holds text to read; false gives `no_text_layer`. Only a PDF
@@ -13,5 +13,5 @@ const MIN_PDF_TEXT_LAYER = 200;
  */
 export function hasTextLayer(format: string, text: string): boolean {
   const characters = text.replaceAll(/\s/gu, "").length;
-  return format === "pdf" ? characters >= MIN_PDF_TEXT_LAYER : characters > 0;
+  return format === "pdf" ? characters >= MIN_PDF_TEXT_CHARACTERS : characters > 0;
 }

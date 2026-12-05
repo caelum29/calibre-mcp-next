@@ -1,4 +1,4 @@
-// Which Format of a Book to extract text from, and why an extraction came back empty. Pure policy:
+// Which Format of a Book to extract text from, and why an extraction gave no text layer. Pure policy:
 // the Book text use-case picks the Format here, before any download.
 
 /**
@@ -35,9 +35,9 @@ export function chooseExtractFormat(formats: string[], preference?: string): str
 }
 
 /**
- * Why a format yielded zero text, worded for the format actually extracted (calibre-mcp #100): a
- * scanned-page diagnosis is only honest for PDFs — an empty EPUB/AZW3 is a DRM/structure
- * problem, and naming "PDF" there sent triage down the wrong path.
+ * Why a format yielded no text layer (#307), worded for the format actually extracted
+ * (calibre-mcp #100): a scanned-page diagnosis is only honest for PDFs — an empty EPUB/AZW3 is a
+ * DRM/structure problem, and naming "PDF" there sent triage down the wrong path.
  */
 export function noTextReason(format: string): string {
   const fmt = format.toLowerCase();
