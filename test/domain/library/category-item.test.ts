@@ -175,8 +175,13 @@ describe("browsedItemQuery (#182)", () => {
     ["search", "Unread"],
     ["news", "The Guardian"],
     ["title", "Emma"],
+    ["#", "Fiction"],
   ])("gives no query for %s item %j, which Calibre cannot search exactly by name", (category, name) => {
     expect(browsedItemQuery(category, name)).toBeNull();
+  });
+
+  it("finds a tag named in stars by its name: only a rating is searched by its number", () => {
+    expect(browsedItemQuery("tags", "★★")).toBe('tags:"=★★"');
   });
 
   it("is categoryItemQuery for every name of a Field both know", () => {

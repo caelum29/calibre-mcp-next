@@ -211,3 +211,11 @@ describe("calibre_list_category_items", () => {
     expect(text).toMatch(/^\[unreachable\] /);
   });
 });
+
+describe("calibre_list_category_items shared failures (#182 survivors)", () => {
+  it("says what to do when the Content Server is unreachable", async () => {
+    const server = shelf();
+    server.failWith({ code: "unreachable", retryable: true, url: "http://x" });
+    expect(textOf(await call(server, { category: "tags" }))).toContain("Start Calibre");
+  });
+});

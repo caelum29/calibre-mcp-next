@@ -63,6 +63,21 @@ describe("a page of a Category", () => {
     ]);
   });
 
+  it("encodes a byte below 0x10 with its leading zero", async () => {
+    expect(await sentFor("#a\tb", { sort: "name", offset: 0, limit: 1 })).toEqual([
+      "/ajax/category/23610962/My%20Books?num=1&sort=name&sort_order=asc",
+    ]);
+  });
+
+  it("reads an empty Category and an item no Book carries any more", async () => {
+    const empty = await serverAnswering(categoryAnswer([]));
+    const none = await empty.server.categoryItems("My Books", "series", { sort: "name", offset: 0, limit: 50 });
+    expect(none).toEqual({ ok: true, value: { total: 0, items: [], topLevelOnly: false } });
+    const unused = await serverAnswering(categoryAnswer([anItem("Draft", 0)]));
+    const zero = await unused.server.categoryItems("My Books", "tags", { sort: "name", offset: 0, limit: 50 });
+    expect(zero).toEqual({ ok: true, value: { total: 1, items: [{ name: "Draft", count: 0 }], topLevelOnly: false } });
+  });
+
   it("says Calibre listed only the top-level items when the answer has sub-categories", async () => {
     const sub = { name: "Python", url: "/ajax/category/x/My%20Books", icon: "/icon/tags.png", is_category: true };
     const { server } = await serverAnswering(categoryAnswer([anItem("Programming", 3)], [sub]));
@@ -75,6 +90,7 @@ describe("a page of a Category", () => {
 
   it.each<[string, Canned]>([
     ["not JSON", { body: "<html>" }],
+    ["null", json(null)],
     ["no total", json({ items: [] })],
     ["items that are not a list", json({ total_num: 1, items: {}, subcategories: [] })],
     ["an item without a count", json({ total_num: 1, items: [{ name: "X" }], subcategories: [] })],
@@ -131,8 +147,18 @@ describe("the Categories of a Library", () => {
     ],
     ["a url whose name is not hex", json([{ name: "Tags", url: "/ajax/category/zz/My%20Books", is_category: true }])],
     ["an entry without a name", json([{ url: "/ajax/category/74616773/My%20Books", is_category: true }])],
+    ["a null entry", json([null])],
+    ["a name with a non-hex prefix", json([{ name: "Tags", url: "/ajax/category/zz74616773/L", is_category: true }])],
+    ["a name with a non-hex suffix", json([{ name: "Tags", url: "/ajax/category/74616773zz/L", is_category: true }])],
+    ["a name of odd length", json([{ name: "Tags", url: "/ajax/category/7461677/L", is_category: true }])],
+    ["a name that is not UTF-8", json([{ name: "Tags", url: "/ajax/category/ff/L", is_category: true }])],
   ])("is a bad_response for an answer that is %s", async (_title, canned) => {
     const { server } = await serverAnswering(canned);
     expect(await server.categories("My Books")).toMatchObject({ ok: false, error: { code: "bad_response" } });
+  });
+
+  it("is a 404 bad_response for a Library Calibre does not serve", async () => {
+    const { server } = await serverAnswering({ status: 404, body: "No library with id: 'Nope'" });
+    expect(await server.categories("Nope")).toMatchObject({ ok: false, error: { code: "bad_response", status: 404 } });
   });
 });
