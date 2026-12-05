@@ -114,8 +114,9 @@ describe("changeCategoryItem renaming an author", () => {
       'authors:"=Gerald Jay Sussman"',
       [{ id: 1, authors: ["Gerald Jay Sussman", "Harold Abelson"] }],
     ],
-    ["with a query that leaves other Books", "id:1", []],
-  ])("names the author order of a merge %s only where it was recorded", async (_, query, reordered) => {
+    // #370 recordings: Calibre writes the found Books through set_field, which keeps the target first here
+    ["with a query that leaves other Books", "id:1", [{ id: 1, authors: ["Harold Abelson", "Gerald Jay Sussman"] }]],
+  ])("names the author order of a merge %s as Calibre writes it", async (_, query, reordered) => {
     const sicp = aBook({ id: 1, authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"] });
     const other = aBook({ id: 2, authors: query === "id:1" ? ["Julie Sussman"] : ["Jane Austen"] });
     const server = new FakeContentServer({

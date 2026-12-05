@@ -126,6 +126,8 @@ const ITEM_CASES: ItemCase[] = [
 /** One recorded rename of an author (#360): how many Books Calibre counts, and each read Book's authors after it. */
 interface AuthorCase {
   title: string;
+  /** Authors set through set-fields first, Book by Book, as the recorded story set them (#370). */
+  given?: { id: number; authors: string[] }[];
   change: CategoryItemChange;
   changed: number;
   /** The Books read after it, as the recording names them. */
@@ -180,6 +182,37 @@ const AUTHOR_CASES: AuthorCase[] = [
     // Book 3 keeps the old author, in the case the story gave it before
     read: [3, 7, 10],
     after: { 7: ["Charles Dickens"], 10: ["A. C. Doyle"] },
+  },
+  // #370: a merge whose search leaves Book 13 with the merged author, so Calibre writes Book 14 through set_field
+  {
+    title: "merges an author on the Books a search finds, keeping the target where it stood before the merged one",
+    given: [
+      { id: 13, authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin", "Julie Sussman"] },
+      { id: 14, authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"] },
+    ],
+    change: renameAuthor("Julie Sussman", "Harold Abelson", "id:14"),
+    changed: 1,
+    read: [13, 14, 15],
+    after: {
+      13: ["Mine Çetinkaya-Rundel", "Johanna Hardin", "Julie Sussman"],
+      14: ["Harold Abelson", "Gerald Jay Sussman"],
+      15: ["Sam Williams"],
+    },
+  },
+  {
+    title: "merges an author on the Books a search finds, putting the target in the merged one's place before it",
+    given: [
+      { id: 13, authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin", "Julie Sussman"] },
+      { id: 14, authors: ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"] },
+    ],
+    change: renameAuthor("Julie Sussman", "Harold Abelson", 'authors:"=Gerald Jay Sussman"'),
+    changed: 1,
+    read: [11, 13, 14],
+    after: {
+      11: ["Lewis Carroll"],
+      13: ["Mine Çetinkaya-Rundel", "Johanna Hardin", "Julie Sussman"],
+      14: ["Harold Abelson", "Gerald Jay Sussman"],
+    },
   },
 ];
 
@@ -320,8 +353,10 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
     });
 
     // #360 recordings: the replay reads each case's Books as Calibre left them after the whole story.
-    it.each(AUTHOR_CASES)("$title", async ({ change, changed, read, after }) => {
+    it.each(AUTHOR_CASES)("$title", async ({ given = [], change, changed, read, after }) => {
       const { writes, reads } = await makeTarget();
+      // one at a time, in the recorded order
+      for (const { id, authors } of given) await writes.setFields("test-library", id, { authors });
       expect(await writes.changeCategoryItem("test-library", change)).toEqual({ ok: true, value: changed });
       const books = await reads.bookSummaries("test-library", read);
       const authors = Object.fromEntries((books.ok ? books.value : []).map((book) => [book.id, book.authors]));

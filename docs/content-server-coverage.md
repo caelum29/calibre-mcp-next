@@ -94,8 +94,9 @@ Update a row in the PR that changes its verdict or the tool that uses it.
 | `items` (9.18+)                                           | no         | used    | `calibre_rename_category_item` (authors too, [#276](https://github.com/caelum29/calibre-mcp-next/issues/276)), `calibre_remove_category_item` (never authors) ([ADR-0037](adr/0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md), [#240](https://github.com/caelum29/calibre-mcp-next/issues/240)) |
 
 What `items` does on authors (Book folders, `author_sort`, author order) was recorded live on Calibre
-9.19.0: [findings](research/write-path.md#7-authors-renamed-with-items). The rename tool's Preview says it
-for each author rename (#276).
+9.19.0, and a merge with a search that leaves other Books on 9.20.0 (#370):
+[findings](research/write-path.md#7-authors-renamed-with-items). The rename tool's Preview says it for
+each author rename (#276).
 
 ## Browser UI, OPDS and the rest (`srv/code.py`, `srv/opds.py`, `srv/legacy.py`, `srv/content.py`, `srv/users_api.py`)
 

@@ -144,6 +144,13 @@ const booksAfter = (...ids: number[]): WriteTarget => ({
   target: `/ajax/books/${LIBRARY}?ids=${ids.join(",")}`,
 });
 
+// a Book's authors set through set-fields, to give the copy the Books a later write needs
+const setAuthors = (id: number, authors: string[]): WriteTarget => ({
+  method: "POST",
+  target: `/cdb/set-fields/${id}/${LIBRARY}`,
+  body: { json: { changes: { authors }, loaded_book_ids: [id] } },
+});
+
 /**
  * Calibre's `items` command (#240, ADR-0037), each change followed by the Books it did and did not
  * reach. They run on the Library the writes before them left, where Book 10 already has `classic`.
@@ -219,6 +226,17 @@ export const AUTHOR_TARGETS: readonly WriteTarget[] = [
   // the split: Book 10 gets the new name, Book 3 keeps the old one
   items("rename", "authors", ["arthur conan doyle"], "A. C. Doyle", "id:10"),
   booksAfter(3, 7, 10),
+  // #370: a merge whose search leaves Book 13 with the merged author, so Calibre writes Book 14 through
+  // set_field. The merge above left Book 14 [Sussman G., Abelson]: it and Book 13 get Julie Sussman back.
+  setAuthors(13, ["Mine Çetinkaya-Rundel", "Johanna Hardin", "Julie Sussman"]),
+  // the target before the merged author on the found Book
+  setAuthors(14, ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"]),
+  items("rename", "authors", ["Julie Sussman"], "Harold Abelson", "id:14"),
+  booksAfter(13, 14, 15),
+  // the merged author before the target; another search than id:14, so the request has its own recording
+  setAuthors(14, ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"]),
+  items("rename", "authors", ["Julie Sussman"], "Harold Abelson", 'authors:"=Gerald Jay Sussman"'),
+  booksAfter(11, 13, 14),
 ];
 
 /**
