@@ -53,10 +53,12 @@ against a live Library:
      (their first author changes) and the first of them; that `author_sort` is computed again, so a
      hand-set one is lost; that a rename resets the author's own sort and keeps its link, a merge keeps
      the target's, and a split leaves the old author's; and the new author order of each Book that
-     carried both names of a merge. A merge with a query that leaves other Books names no order:
-     Calibre writes those Books through `set_field`, whose order was not recorded, so the Preview says
-     it may change (decided with Artem on 2026-12-04, #276). These are computed from every carrier's
-     authors, read in batches.
+     carried both names of a merge. A merge with a query that leaves other Books makes Calibre write the
+     found Books through `set_field`: the target takes the place of whichever of the two names comes
+     first, and the later place is dropped, so the Preview names that order and counts those Books'
+     moves like any other (recorded in [#370](https://github.com/caelum29/calibre-mcp-next/issues/370),
+     replacing the "may change" decided with Artem on 2026-12-04 in #276). These are computed from
+     every carrier's authors, read in batches.
 - **Both always ask for a Confirmation** ([ADR-0003](0003-confirm-destructive-writes-with-the-human.md)),
   through the same elicitation and in-band paths as `calibre_remove_books`
   ([ADR-0034](0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md)). The Preview

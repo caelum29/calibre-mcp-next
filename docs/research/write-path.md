@@ -219,24 +219,32 @@ command (`{"err", "tb"}`). Their tests use replies hand-made from `srv/cdb.py` (
 Folders, files and each author's own sort (Manage authors) are not in an HTTP answer: they were read
 from disk and from `metadata.db`, before and after, while the same requests ran on another disposable
 copy. A second copy had a hand-set own sort and link on some authors ("hand-set" below).
+The last two rows are a merge with a search that leaves Book 13 with the merged author, recorded on
+2026-12-05 on Calibre 9.20.0 (the version then installed) for
+[#370](https://github.com/caelum29/calibre-mcp-next/issues/370). Before each, set-fields gave Book 13
+`[Mine Çetinkaya-Rundel, Johanna Hardin, Julie Sussman]` and Book 14 the authors named in the row.
 
-| Request (`rename authors`)                                        | Book      | Authors after                                      | `author_sort` before → after                                                                       | Folder                                                         |
-| ----------------------------------------------------------------- | --------- | -------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
-| `Александр Пушкин` → `Alexander Pushkin` (first author)           | 5         | Alexander Pushkin                                  | `Pushkin, Aleksandr Sergeevich` → `Pushkin, Alexander`                                             | `Alieksandr Pushkin/…` → `Alexander Pushkin/…`                 |
-| `James Madison` → `J. Madison` (third author)                     | 4         | Alexander Hamilton, John Jay, J. Madison           | `Hamilton, Alexander` → `Hamilton, Alexander & Jay, John & Madison, J.`                            | unchanged (`Alexander Hamilton/…`)                             |
-| `Julie Sussman` → `Harold Abelson` (merge, Book 14 carries both)  | 14        | Gerald Jay Sussman, Harold Abelson                 | `Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie` → `Sussman, Gerald Jay & Abelson, Harold` | `Harold Abelson/…` → `Gerald Jay Sussman/…`                    |
-| `Arthur Conan Doyle` → `arthur conan doyle`, search `id:3` (case) | 3 and 10  | arthur conan doyle                                 | `Doyle, Arthur Conan` → `doyle, arthur conan`                                                      | `Arthur Conan Doyle/…` → `arthur conan doyle/…` for both Books |
-| `arthur conan doyle` → `A. C. Doyle`, search `id:10` (split)      | 10, not 3 | 10: A. C. Doyle; 3 keeps the old author and folder | `doyle, arthur conan` → `Doyle, A. C.`                                                             | 10: `arthur conan doyle/…` → `A. C. Doyle/…`; 3 does not move  |
+| Request (`rename authors`)                                                                                     | Book       | Authors after                                                  | `author_sort` before → after                                                                       | Folder                                                         |
+| -------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `Александр Пушкин` → `Alexander Pushkin` (first author)                                                        | 5          | Alexander Pushkin                                              | `Pushkin, Aleksandr Sergeevich` → `Pushkin, Alexander`                                             | `Alieksandr Pushkin/…` → `Alexander Pushkin/…`                 |
+| `James Madison` → `J. Madison` (third author)                                                                  | 4          | Alexander Hamilton, John Jay, J. Madison                       | `Hamilton, Alexander` → `Hamilton, Alexander & Jay, John & Madison, J.`                            | unchanged (`Alexander Hamilton/…`)                             |
+| `Julie Sussman` → `Harold Abelson` (merge, Book 14 carries both)                                               | 14         | Gerald Jay Sussman, Harold Abelson                             | `Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie` → `Sussman, Gerald Jay & Abelson, Harold` | `Harold Abelson/…` → `Gerald Jay Sussman/…`                    |
+| `Arthur Conan Doyle` → `arthur conan doyle`, search `id:3` (case)                                              | 3 and 10   | arthur conan doyle                                             | `Doyle, Arthur Conan` → `doyle, arthur conan`                                                      | `Arthur Conan Doyle/…` → `arthur conan doyle/…` for both Books |
+| `arthur conan doyle` → `A. C. Doyle`, search `id:10` (split)                                                   | 10, not 3  | 10: A. C. Doyle; 3 keeps the old author and folder             | `doyle, arthur conan` → `Doyle, A. C.`                                                             | 10: `arthur conan doyle/…` → `A. C. Doyle/…`; 3 does not move  |
+| `Julie Sussman` → `Harold Abelson`, search `id:14` (merge, split), Book 14 `[Abelson, Sussman G., Sussman J.]` | 14, not 13 | 14: Harold Abelson, Gerald Jay Sussman; 13 keeps Julie Sussman | `Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie` → `Abelson, Harold & Sussman, Gerald Jay` | unchanged (`Harold Abelson/…`)                                 |
+| the same, search `authors:"=Gerald Jay Sussman"`, Book 14 `[Sussman J., Sussman G., Abelson]`                  | 14, not 13 | 14: Harold Abelson, Gerald Jay Sussman; 13 keeps Julie Sussman | `Sussman, Julie & Sussman, Gerald Jay & Abelson, Harold` → `Abelson, Harold & Sussman, Gerald Jay` | `Julie Sussman/…` → `Harold Abelson/…`                         |
 
 Format files before → after, and the author's own sort on the hand-set copy:
 
-| Book         | Format file                                                                     | Own sort                                                               |
-| ------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 5            | `… - Alieksandr Pushkin.epub` → `… - Alexander Pushkin.epub`                    | `PUSHKIN own sort` → `Pushkin, Alexander`                              |
-| 4            | unchanged (`… - Alexander Hamilton.epub`)                                       | `MADISON own sort` → `Madison, J.`                                     |
-| 14           | `… - Harold Abelson.pdf` → `… - Gerald Jay Sussman.pdf`                         | Abelson keeps `ABELSON own sort`; Julie Sussman is gone                |
-| 3, 10 (case) | `… - Arthur Conan Doyle.epub` / `.pdf` → `… - arthur conan doyle.epub` / `.pdf` | `DOYLE own sort` kept                                                  |
-| 10 (split)   | `… - arthur conan doyle.pdf` → `… - A. C. Doyle.pdf`; Book 3's file stays       | the old author keeps `DOYLE own sort`; the new one gets `Doyle, A. C.` |
+| Book                           | Format file                                                                     | Own sort                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| 5                              | `… - Alieksandr Pushkin.epub` → `… - Alexander Pushkin.epub`                    | `PUSHKIN own sort` → `Pushkin, Alexander`                              |
+| 4                              | unchanged (`… - Alexander Hamilton.epub`)                                       | `MADISON own sort` → `Madison, J.`                                     |
+| 14                             | `… - Harold Abelson.pdf` → `… - Gerald Jay Sussman.pdf`                         | Abelson keeps `ABELSON own sort`; Julie Sussman is gone                |
+| 3, 10 (case)                   | `… - Arthur Conan Doyle.epub` / `.pdf` → `… - arthur conan doyle.epub` / `.pdf` | `DOYLE own sort` kept                                                  |
+| 10 (split)                     | `… - arthur conan doyle.pdf` → `… - A. C. Doyle.pdf`; Book 3's file stays       | the old author keeps `DOYLE own sort`; the new one gets `Doyle, A. C.` |
+| 14 (split merge, target first) | unchanged (`… - Harold Abelson.pdf`); Book 13's file stays                      | not read                                                               |
+| 14 (split merge, merged first) | `… - Julie Sussman.pdf` → `… - Harold Abelson.pdf`; Book 13's file stays        | not read                                                               |
 
 - **Split counts**: two Books carried the author, the search found one: 1 Book changed, 1 other Book kept it.
 - **The count can be too low.** Each of the five answers `[true, 1]`, the change of case too, though it
@@ -251,6 +259,13 @@ Format files before → after, and the author's own sort on the hand-set copy:
   gone. A merge can move a Book that keeps its other authors, as Book 14 shows.
 - **Author order in a merge**: the target author takes the place of the merged one, and its old place is
   dropped: `[Abelson, Sussman G., Sussman J.]` with `Sussman J.` into `Abelson` is `[Sussman G., Abelson]`.
+- **Author order in a merge with a search that leaves other Books** (recorded on Calibre 9.20.0, #370):
+  Calibre writes each found Book through `set_field`, which puts the target in the merged author's place
+  and keeps the first of the two: the target ends at **the earlier of its two places**, and the later one is
+  dropped. `[Abelson, Sussman G., Sussman J.]` is `[Abelson, Sussman G.]` (first author kept, no move), where
+  a merge without a search gives `[Sussman G., Abelson]`; `[Sussman J., Sussman G., Abelson]` is
+  `[Abelson, Sussman G.]` either way, and the Book moves. Calibre answers `[true, 1]`, the Book left out
+  keeps the merged author, and only the found Book gets a new `last_modified`.
 - **The author's own sort and link** (hand-set copy): a rename to a new name resets the own sort to the
   computed one (`PUSHKIN own sort` → `Pushkin, Alexander`) and **keeps the link**. A merge keeps the
   target's sort and link and drops the merged author's link. A change of case without a search resets the
@@ -258,7 +273,7 @@ Format files before → after, and the author's own sort on the hand-set copy:
   `author_sort` is computed from the new name (`doyle, arthur conan`), so the two then differ.
 - **A search that finds every carrier is a plain rename** (Books 3 and 10, `id:3 or id:10`: `[true, 2]`,
   own sort reset), and one that finds some carriers merges only those into an existing author (Book 10
-  into `Jane Austen`). Neither is recorded.
+  into `Jane Austen`). Neither is recorded; the merge of a found Book that carries both names is (above).
 - **`&` in the new name splits it** (not recorded): `John Jay` → `John Jay & Someone` gives Book 4
   `[Alexander Hamilton, John Jay, James Madison, Someone]`, the new author last.
 - **A Book open in the Calibre viewer does not stop the rename** (macOS, not recorded; Book 8 on a
