@@ -1,0 +1,163 @@
+{
+  "target": "/ajax/category/74616773/test-library?num=50&sort=rating&sort_order=desc",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "2891",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "category_name": "Tags",
+    "base_url": "/ajax/category/74616773/test-library",
+    "total_num": 20,
+    "offset": 0,
+    "num": 20,
+    "sort": "rating",
+    "sort_order": "desc",
+    "subcategories": [],
+    "items": [
+      {
+        "name": "Open license",
+        "average_rating": 5,
+        "count": 4,
+        "url": "/ajax/books_in/74616773/3432/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Textbook",
+        "average_rating": 5,
+        "count": 3,
+        "url": "/ajax/books_in/74616773/3431/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Detective",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/74616773/3238/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Mathematics",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/74616773/3430/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Short stories",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/74616773/3239/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Christmas",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3335/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Romance",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3336/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Поэзия",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3334/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Classic",
+        "average_rating": 4.833333333333333,
+        "count": 7,
+        "url": "/ajax/books_in/74616773/3330/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Fiction",
+        "average_rating": 4.8,
+        "count": 6,
+        "url": "/ajax/books_in/74616773/3237/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Fantasy",
+        "average_rating": 4,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3338/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Biography",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3438/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Computer science",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3437/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Editor's \"pick\"",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3530/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Free software",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3439/test-library",
+        "has_children": false
+      },
+      {
+        "name": "History",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3332/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Nonfiction",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3333/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Politics",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3331/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Science fiction",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3337/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Statistics",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3434/test-library",
+        "has_children": false
+      }
+    ]
+  }
+}

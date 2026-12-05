@@ -1,0 +1,11 @@
+{
+  "target": "/ajax/search/test-library?query=rating%3A%22%3D%E2%98%85%E2%98%85%E2%98%85%E2%98%85%22&num=20",
+  "status": 500,
+  "headers": {
+    "connection": "close",
+    "content-length": "0",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": ""
+}

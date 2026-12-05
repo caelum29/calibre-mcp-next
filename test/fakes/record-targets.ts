@@ -12,7 +12,8 @@ const q = encodeURIComponent;
 
 const FORMAT_FILE = `/get/EPUB/3/${LIBRARY}`;
 const TEMPLATE_SEARCH = `/ajax/search/${LIBRARY}?query=${q('template:"{title}#@#:t:Pride"')}&num=20`;
-const search = (query: string): string => `/ajax/search/${LIBRARY}?query=${q(query)}&num=20`;
+// encodeURIComponent keeps `'`, but a URL query encodes it, so every client sends it as %27
+const search = (query: string): string => `/ajax/search/${LIBRARY}?query=${q(query).replaceAll("'", "%27")}&num=20`;
 
 /**
  * The Category kinds of the Test library by lookup name (#177). `/ajax/categories` leaves `formats`

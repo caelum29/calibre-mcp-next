@@ -1,0 +1,68 @@
+{
+  "target": "/interface-data/book-metadata/8?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "1005",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "formats": [
+      "EPUB",
+      "PDF"
+    ],
+    "format_sizes": {
+      "EPUB": 609131,
+      "PDF": 2087572
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-05T10:10:06.062120+00:00",
+      "PDF": "2026-12-05T10:10:06.061006+00:00"
+    },
+    "authors": [
+      "Jane Austen"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "rating": 10,
+    "tags": [
+      "Fiction",
+      "Romance",
+      "Classic"
+    ],
+    "identifiers": {
+      "isbn": "9780141439518",
+      "gutenberg": "1342"
+    },
+    "author_sort": "Austen, Jane",
+    "comments": "<p class=\"description\">The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.</p>",
+    "pages": 372,
+    "last_modified": "2026-11-26T07:50:17+00:00",
+    "pubdate": "1998-05-31T21:00:00+00:00",
+    "series_index": 1,
+    "sort": "Pride and Prejudice",
+    "size": 2087572,
+    "timestamp": "2026-11-26T07:49:51+00:00",
+    "title": "Pride and Prejudice",
+    "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
+    "urls_from_identifiers": [
+      [
+        "9780141439518",
+        "isbn",
+        "9780141439518",
+        "https://www.worldcat.org/isbn/9780141439518"
+      ]
+    ],
+    "lang_names": {
+      "eng": "English"
+    },
+    "items_with_notes": {
+      "authors": {
+        "Jane Austen": 9
+      }
+    },
+    "id": 8
+  }
+}

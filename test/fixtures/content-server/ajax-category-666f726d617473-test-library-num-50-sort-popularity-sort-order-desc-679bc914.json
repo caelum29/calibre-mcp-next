@@ -1,0 +1,36 @@
+{
+  "target": "/ajax/category/666f726d617473/test-library?num=50&sort=popularity&sort_order=desc",
+  "status": 200,
+  "headers": {
+    "content-length": "474",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "category_name": "Formats",
+    "base_url": "/ajax/category/666f726d617473/test-library",
+    "total_num": 2,
+    "offset": 0,
+    "num": 2,
+    "sort": "popularity",
+    "sort_order": "desc",
+    "subcategories": [],
+    "items": [
+      {
+        "name": "EPUB",
+        "average_rating": 0,
+        "count": 8,
+        "url": "/ajax/books_in/666f726d617473/45505542/test-library",
+        "has_children": false
+      },
+      {
+        "name": "PDF",
+        "average_rating": 0,
+        "count": 5,
+        "url": "/ajax/books_in/666f726d617473/504446/test-library",
+        "has_children": false
+      }
+    ]
+  }
+}

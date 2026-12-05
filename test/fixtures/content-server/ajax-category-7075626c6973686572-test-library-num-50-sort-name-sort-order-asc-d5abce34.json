@@ -1,0 +1,50 @@
+{
+  "target": "/ajax/category/7075626c6973686572/test-library?num=50&sort=name&sort_order=asc",
+  "status": 200,
+  "headers": {
+    "content-length": "841",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "category_name": "Publisher",
+    "base_url": "/ajax/category/7075626c6973686572/test-library",
+    "total_num": 4,
+    "offset": 0,
+    "num": 4,
+    "sort": "name",
+    "sort_order": "asc",
+    "subcategories": [],
+    "items": [
+      {
+        "name": "calibre-mcp-next test fixture (text modified: injected instructions)",
+        "average_rating": 4,
+        "count": 1,
+        "url": "/ajax/books_in/7075626c6973686572/31/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Independently published",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/7075626c6973686572/32/test-library",
+        "has_children": false
+      },
+      {
+        "name": "OpenIntro",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/7075626c6973686572/33/test-library",
+        "has_children": false
+      },
+      {
+        "name": "The MIT Press",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/7075626c6973686572/34/test-library",
+        "has_children": false
+      }
+    ]
+  }
+}

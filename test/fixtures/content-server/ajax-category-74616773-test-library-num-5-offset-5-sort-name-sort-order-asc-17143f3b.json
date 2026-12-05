@@ -1,0 +1,57 @@
+{
+  "target": "/ajax/category/74616773/test-library?num=5&offset=5&sort=name&sort_order=asc",
+  "status": 200,
+  "headers": {
+    "content-length": "857",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "category_name": "Tags",
+    "base_url": "/ajax/category/74616773/test-library",
+    "total_num": 20,
+    "offset": 5,
+    "num": 5,
+    "sort": "name",
+    "sort_order": "asc",
+    "subcategories": [],
+    "items": [
+      {
+        "name": "Editor's \"pick\"",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3530/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Fantasy",
+        "average_rating": 4,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3338/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Fiction",
+        "average_rating": 4.8,
+        "count": 6,
+        "url": "/ajax/books_in/74616773/3237/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Free software",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3439/test-library",
+        "has_children": false
+      },
+      {
+        "name": "History",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/74616773/3332/test-library",
+        "has_children": false
+      }
+    ]
+  }
+}

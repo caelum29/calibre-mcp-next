@@ -7,7 +7,10 @@ endpoints were read from `kovidgoyal/calibre` `src/calibre/srv/*.py` (`@endpoint
 [#153](https://github.com/caelum29/calibre-mcp-next/issues/153). Method is GET unless noted, and
 **W** marks an endpoint that needs Content Server write access.
 
-Update a row in the PR that changes its verdict or the tool that uses it.
+Update a row in the PR that changes its verdict or the tool that uses it. What the recordings of
+[#177](https://github.com/caelum29/calibre-mcp-next/issues/177) show of `/ajax/category`, the
+`annotations` and `notes` commands, Notes, data files and covers is in
+[test-library.md](test-library.md#what-the-recordings-show-calibre-9200).
 
 | Verdict  | Meaning                                                              |
 | -------- | -------------------------------------------------------------------- |
@@ -100,14 +103,15 @@ each author rename (#276).
 
 ## Browser UI, OPDS and the rest (`srv/code.py`, `srv/opds.py`, `srv/legacy.py`, `srv/content.py`, `srv/users_api.py`)
 
-| Endpoint                                                                                                        | Purpose                              | Verdict  | Tool or note                   |
-| --------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- | ------------------------------ |
-| `/interface-data/init`                                                                                          | Startup data of the browser app      | used     | `calibre_status`               |
-| `/interface-data/books-init`, `/more-books` POST, `/get-books`, `/book-metadata/{book_id}`, `/newly-added`      | Book lists for the browser app       | internal | `/ajax/*` give the same data   |
-| `/interface-data/tag-browser`, `/browse-field/{field}`, `/field-names/{field}`, `/field-id-map/{field}`         | Tag browser for the browser app      | internal | `/ajax/category` is the source |
-| `/interface-data/update/…`, `/interface-data/set-session-data` POST, `/ajax-setup`, `/console-print` POST       | Browser app session plumbing         | internal |                                |
-| `/web-search/{book_id}/{field}/{item_val}`                                                                      | Redirect to a web search             | internal |                                |
-| `/opds`, `/opds/navcatalog/…`, `/opds/category/…`, `/opds/categorygroup/…`, `/opds/fts`, `/opds/search/{query}` | OPDS catalog for e-reader apps       | internal | same data as `/ajax/*`         |
-| `/mobile`, `/browse/…`, `/stanza/…`, `/legacy/get/…`, `/legacy/book/…`                                          | Old HTML UI                          | internal |                                |
-| `/`, `/static/…`, `/icon/…`, favicons, `/manifest.json`, `/service_worker.js`, `/robots.txt`, `/index.js.map`   | Web app assets                       | internal |                                |
-| `/users/change-pw` POST                                                                                         | Change the signed-in user's password | never    | credentials                    |
+| Endpoint                                                                                                        | Purpose                                           | Verdict  | Tool or note                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/interface-data/init`                                                                                          | Startup data of the browser app                   | used     | `calibre_status`                                                                                                                                                    |
+| `/interface-data/books-init`, `/more-books` POST, `/get-books`, `/newly-added`                                  | Book lists for the browser app                    | internal | `/ajax/*` give the same data                                                                                                                                        |
+| `/interface-data/book-metadata/{book_id}`                                                                       | One Book with its data files and items with Notes | planned  | `calibre_get_book` data files ([#39](https://github.com/caelum29/calibre-mcp-next/issues/39)): the one request that lists them without write access (Calibre 7.23+) |
+| `/interface-data/tag-browser`, `/browse-field/{field}`, `/field-names/{field}`, `/field-id-map/{field}`         | Tag browser for the browser app                   | internal | `/ajax/category` is the source                                                                                                                                      |
+| `/interface-data/update/…`, `/interface-data/set-session-data` POST, `/ajax-setup`, `/console-print` POST       | Browser app session plumbing                      | internal |                                                                                                                                                                     |
+| `/web-search/{book_id}/{field}/{item_val}`                                                                      | Redirect to a web search                          | internal |                                                                                                                                                                     |
+| `/opds`, `/opds/navcatalog/…`, `/opds/category/…`, `/opds/categorygroup/…`, `/opds/fts`, `/opds/search/{query}` | OPDS catalog for e-reader apps                    | internal | same data as `/ajax/*`                                                                                                                                              |
+| `/mobile`, `/browse/…`, `/stanza/…`, `/legacy/get/…`, `/legacy/book/…`                                          | Old HTML UI                                       | internal |                                                                                                                                                                     |
+| `/`, `/static/…`, `/icon/…`, favicons, `/manifest.json`, `/service_worker.js`, `/robots.txt`, `/index.js.map`   | Web app assets                                    | internal |                                                                                                                                                                     |
+| `/users/change-pw` POST                                                                                         | Change the signed-in user's password              | never    | credentials                                                                                                                                                         |
