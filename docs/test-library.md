@@ -87,13 +87,13 @@ Added for [#177](https://github.com/caelum29/calibre-mcp-next/issues/177) on 202
 
 ### Annotations of a long PDF
 
-| Book | Type      | User         | Note or bookmark title                               | How it was made                                                     |
-| ---- | --------- | ------------ | ---------------------------------------------------- | ------------------------------------------------------------------- |
-| 12   | highlight | local:viewer | highlight, from the viewerhighlight, from the viewer | Desktop viewer, "While walking through a fictional forest…"         |
-| 12   | highlight | local:viewer | —                                                    | Desktop viewer, with empty `highlighted_text`: stored while it hung |
+| Book | Type      | User         | Note or bookmark title                               | How it was made                                             |
+| ---- | --------- | ------------ | ---------------------------------------------------- | ----------------------------------------------------------- |
+| 12   | highlight | local:viewer | highlight, from the viewerhighlight, from the viewer | Desktop viewer, "While walking through a fictional forest…" |
+| 12   | highlight | local:viewer | —                                                    | Desktop viewer, with empty `highlighted_text`               |
 
-Book 12 is a 400-page PDF, and the viewer hung on it while these were made: the note was typed
-twice, and the second highlight holds no text. Both stay, as a highlight with odd text is what a
+Artem reported that the viewer hung on this 400-page PDF while he made them: one note was typed
+twice, and the other highlight holds no text. Both stay, as a highlight with odd text is what a
 real Library can hold.
 
 User is Calibre's `<user type>:<user>`: the desktop viewer is always `local:viewer`, a web-reader user
@@ -157,10 +157,11 @@ with a JSON array of arguments.
 - A query Calibre cannot parse is `200 {"result": [false, "<reason>"]}`, not an HTTP error. A wrong
   module version is a 404 naming it.
 
-**Annotations in a PDF.** The viewer converts a PDF to one HTML file (`PDF Reflow conversion`), so
+**Annotations in a PDF.** The viewer converts a PDF to one HTML file (its cache under `~/Library/Caches/calibre/ev2` held a
+single `index.html` for each PDF, marked `PDF Reflow conversion`), so
 every PDF Annotation has `spine_name: "index.html"`, `spine_index: 0`, and a CFI into that file:
 the first sentence of Book 8 is `/2/4/64/2/1:0` in its EPUB and `/2/4/354/2/2/2/1:0` in its PDF.
-`toc_family_titles` is the chapter path the viewer reads from the PDF (Book 12: three levels deep). An
+`toc_family_titles` is still a chapter path, three levels deep for Book 12. An
 Annotation belongs to one Format: `get id:8` lists the EPUB and PDF ones side by side. A highlight
 can hold empty `highlighted_text` (Book 12).
 
