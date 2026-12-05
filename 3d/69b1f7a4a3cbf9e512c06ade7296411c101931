@@ -1,0 +1,21 @@
+test/fakes/category-annotation-note-recordings.test.ts
+  s_39be5439757217::t_39f8387fb89073 216,224,226-229,233-234,237
+docs/test-library.md
+  s_39be5439757217::t_39f8387fb89073 90-93,95-96,160-161,164
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d69b1f7a4a3cbf9e512c06ade7296411c101931",
+  "prompts": {},
+  "sessions": {
+    "s_39be5439757217": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f65a86e0-1a23-4f17-946e-a5f5f337378f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
