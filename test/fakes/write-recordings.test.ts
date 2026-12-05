@@ -2,7 +2,7 @@
 // every write target with its own recording, and each recording holds what the live probe found:
 // the stored Book, a duplicate, the trash after a delete, a refused write and a 413. #223 adds the
 // Write access probe, one request recorded on two servers, each answered by its own server's replay;
-// #360 adds the authors renamed with `items`.
+// #360 adds the authors renamed with `items`, #370 a merge of authors on the Books a search finds.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -92,6 +92,8 @@ describe("the write targets", () => {
         "cmd/trash",
         "set-fields/10",
         "set-fields/5",
+        "set-fields/13",
+        "set-fields/14",
         "cmd/set_metadata",
         "cmd/items",
       ]),
@@ -318,6 +320,44 @@ describe("an author renamed with items", () => {
       .toSorted()
       .at(-1);
     expect(Object.keys(books).filter((id) => books[id]?.last_modified === newest)).toEqual(changed);
+  });
+});
+
+// #370: a merge whose search leaves Book 13 with the merged author. Calibre writes the found Book through
+// set_field, not rename_items, so the author order is not the one a merge without a search gives.
+describe("an author merged on the Books a search finds", () => {
+  const SEARCHES = ["id:14", 'authors:"=Gerald Jay Sussman"'];
+
+  it.each(SEARCHES)("answers one changed Book for the search %s", async (query) => {
+    expect(await jsonOf(renameOf("Julie Sussman", query))).toEqual({ result: [true, 1] });
+  });
+
+  it.each([
+    { order: "the target before the merged author", ids: "13,14,15" },
+    { order: "the merged author before the target", ids: "11,13,14" },
+  ])("keeps the target at the earlier place with $order, recomputing author_sort", async ({ ids }) => {
+    const sicp = {
+      authors: ["Harold Abelson", "Gerald Jay Sussman"],
+      author_sort: "Abelson, Harold & Sussman, Gerald Jay",
+    };
+    expect((await booksRead(ids))["14"]).toMatchObject(sicp);
+  });
+
+  it.each(["13,14,15", "11,13,14"])(
+    "leaves Book 13, which the search did not find, with the merged author (%s)",
+    async (ids) => {
+      const authors = ["Mine Çetinkaya-Rundel", "Johanna Hardin", "Julie Sussman"];
+      expect((await booksRead(ids))["13"]).toMatchObject({ authors });
+    },
+  );
+
+  it.each(["13,14,15", "11,13,14"])("moves last_modified of Book 14 last (%s)", async (ids) => {
+    const books = await booksRead(ids);
+    const newest = Object.values(books)
+      .map((book) => book.last_modified)
+      .toSorted()
+      .at(-1);
+    expect(Object.keys(books).filter((id) => books[id]?.last_modified === newest)).toEqual(["14"]);
   });
 });
 

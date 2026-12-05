@@ -37,6 +37,8 @@ export interface AuthorRenameChange {
   mergesInto?: number | undefined;
   /** A query leaves other Books ({@link leavesOtherBooks}): a merge's author order there was not recorded; a plain rename reorders nothing. */
   orderUnrecorded?: boolean | undefined;
+  /** A query leaves other Books ({@link leavesOtherBooks}): Calibre writes the found ones through set_field (#370). */
+  split?: boolean | undefined;
 }
 
 /**
@@ -54,7 +56,7 @@ export const isAuthorRename = <C extends { field: string; newName?: string | und
 /** A Book's authors after the rename: the new name takes the old one's place, and its own place is dropped. */
 export function authorsAfter(
   authors: readonly string[],
-  { item, newName }: Pick<AuthorRenameChange, "item" | "newName">,
+  { item, newName }: Pick<AuthorRenameChange, "item" | "newName" | "split">,
 ): string[] {
   // ManyToManyTable.rename_item: [Abelson, Sussman G., Sussman J.] with Sussman J. into Abelson is [Sussman G., Abelson].
   return authors.flatMap((name) => {

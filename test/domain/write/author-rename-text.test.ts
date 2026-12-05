@@ -104,22 +104,25 @@ describe("authorLines", () => {
     expect(authorLines(aPreview({ change, authorRename: rename }), fence).at(-1)).toBe("- and 1 more Book.");
   });
 
-  it("says only that the author order may change when it was not recorded, for a merge with a query", () => {
+  // #370 recordings: on a split Calibre writes each found Book through set_field
+  it("names the new author order of the Books that carry both names, for a merge with a query", () => {
+    const reordered = [{ id: 14, authors: ["Harold Abelson", "Gerald Jay Sussman"] }];
     const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1, query: "id:14" };
-    const rename: AuthorRenamePreview = { ...moved, ownSort: "kept", reordered: [], reorderedCount: 2 };
-    const preview = aPreview({ change, bookCount: 2, otherBookCount: 1, authorRename: rename });
-    expect(authorLines(preview, fence).at(-1)).toBe(
-      '2 Books carry both names. The query leaves "Julie Sussman" on other Books, so Calibre writes these another way, whose author order was not recorded: their author order, and with it their folder, may change.',
-    );
+    const rename: AuthorRenamePreview = { ...moved, ownSort: "kept", reordered, reorderedCount: 1 };
+    const preview = aPreview({ change, otherBookCount: 1, authorRename: rename });
+    expect(authorLines(preview, fence).slice(-2)).toEqual([
+      '1 Book carries both names. The query leaves "Julie Sussman" on other Books, so Calibre writes the found ones one at a time: "Harold Abelson" takes the place of whichever of the two comes first, and the authors become:',
+      "<<Book 14: Harold Abelson, Gerald Jay Sussman>>",
+    ]);
   });
 
-  it("counts the moved Books besides the ones that carry both names, when their order was not recorded", () => {
+  it("counts every moved Book of a merge with a query, the Books that carry both names among them", () => {
     const change = { ...doyle, item: "Julie Sussman", newName: "Harold Abelson", mergesInto: 1, query: "id:14" };
     const { firstMovedId: _id, firstMovedLink: _link, ...none } = moved;
     const rename: AuthorRenamePreview = { ...none, movedBookCount: 0, ownSort: "kept", reorderedCount: 1 };
     const preview = aPreview({ change, otherBookCount: 1, authorRename: rename });
     expect(authorLines(preview, fence)).toContain(
-      "Besides the Books that carry both names, no Book's folder or Format files move: no Book's first author changes.",
+      "No Book's folder or Format files move: no Book's first author changes.",
     );
   });
 

@@ -214,22 +214,34 @@ describe("calibre_rename_category_item with field authors", () => {
 });
 
 describe("calibre_rename_category_item merging an author with a query that leaves other Books", () => {
-  it("names no author order for the Books that carry both names, saying it may change", async () => {
+  // #370 recordings: Calibre writes the found Books through set_field, which keeps the first of two equal names
+  it("names the new author order of the Books that carry both names, and counts the ones that move", async () => {
     const server = authorsLibrary();
     await server.setFields(testLibrary.id, 13, { authors: ["Julie Sussman"] });
+    await server.setFields(testLibrary.id, 14, { authors: ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"] });
     const { call } = await connect(server);
-    const { data, text } = await call(authors("Julie Sussman", "Harold Abelson", 'authors:"=Gerald Jay Sussman"'));
-    expect(data).toMatchObject({
+    const query = 'authors:"=Gerald Jay Sussman"';
+    const { preview, applied } = await confirmed(call, authors("Julie Sussman", "Harold Abelson", query));
+    expect(preview.data).toMatchObject({
       book_count: 1,
       other_book_count: 1,
       merges_into_book_count: 1,
-      author_rename: { moved_book_count: 0, own_sort: "kept", reordered_books: [], reordered_book_count: 1 },
+      author_rename: {
+        moved_book_count: 1,
+        first_moved_book_id: 14,
+        own_sort: "kept",
+        reordered_books: [{ book_id: 14, authors: expect.stringContaining("Harold Abelson, Gerald Jay Sussman") }],
+        reordered_book_count: 1,
+      },
     });
-    expect(text).toContain(
-      "whose author order was not recorded: their author order, and with it their folder, may change.",
-    );
-    expect(text).not.toContain("Gerald Jay Sussman, Harold Abelson");
-    expect(parityGaps(data, text)).toEqual([]);
+    expect(preview.text).toContain("Book 14: Harold Abelson, Gerald Jay Sussman");
+    expect(preview.text).not.toContain("may change");
+    expect(parityGaps(preview.data, preview.text)).toEqual([]);
+    expect(applied.data).toMatchObject({ outcome: "renamed" });
+    expect(await authorsOf(server)).toMatchObject({
+      13: ["Julie Sussman"],
+      14: ["Harold Abelson", "Gerald Jay Sussman"],
+    });
   });
 });
 
