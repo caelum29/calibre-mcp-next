@@ -1,0 +1,19 @@
+GLOSSARY.md
+  s_9dceb9f66f639f::t_cd96f2e6c404ac 96-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0e631aa6b5bd43927e5ac46dec3489a44f97166a",
+  "prompts": {},
+  "sessions": {
+    "s_9dceb9f66f639f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3462090a-fb62-43e1-90fd-0af6a6a34159",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
