@@ -301,6 +301,11 @@ describe("extractIsbns — an ISBN in a URL path (#306)", () => {
     expect(extractIsbns(text)).toEqual([]);
   });
 
+  it("drops it in a URL near the start of a long text", () => {
+    const text = `see example.com/library/view/other-book/9780306406157/ for more\n${"Chapter text. ".repeat(40)}`;
+    expect(extractIsbns(text)).toEqual([]);
+  });
+
   it("finds the labelled ISBN after such a URL", () => {
     const text = "see example.com/library/view/other-book/9780306406157/ for more\nISBN 978-5-4461-0512-0";
     expect(extractIsbns(text)).toEqual(["9785446105120"]);
