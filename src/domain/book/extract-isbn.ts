@@ -48,14 +48,12 @@ const AD_LOOKBEHIND = 40;
 const PRICE_AFTER = /^\s{0,3}[$€£]\s?\d/;
 const CATALOG_WINDOW = 1500;
 // An online library's catalog URL ("oreilly.com/library/view/<slug>/<ISBN>/") cites another book
-// (#306): a scheme, "www." or a domain, then a path ending "/library/view/<slug>/", no white space.
-// Other URLs keep their ISBN: publishers print the Book's own in links to its page or free ebook
-// ("apress.com/<ISBN>", "packt.link/free-ebook/<ISBN>"), and in errata links ("errata.csp?isbn=…").
-const URL_PATH_BEFORE = /(?::\/\/|www\.|[a-z0-9-]\.[a-z]{2,}(?=\/))\S*\/library\/view\/[^\s/]+\/$/i;
-const URL_LOOKBEHIND = 300;
+// (#306). Other URLs keep their ISBN: publishers link the Book's own page ("apress.com/<ISBN>").
+const CATALOG_URL_BEFORE = /(?::\/\/|www\.|[a-z0-9-]\.[a-z]{2,}(?=\/))\S*\/library\/view\/[^\s/]+\/$/i;
+const CATALOG_URL_LOOKBEHIND = 300;
 // The segment ends at the ISBN: the path, query or fragment goes on, or the URL ends, maybe with a
 // sentence's punctuation before the white space ("… see oreilly.com/library/view/<slug>/<ISBN>.").
-const URL_SEGMENT_END = /[/?#]|[.,;:!)\]]*(?:\s|$)/y;
+const CATALOG_URL_END = /[/?#]|[.,;:!)\]]*(?:\s|$)/y;
 
 /** Tuning knobs for {@link extractIsbns}. */
 export interface ExtractIsbnOptions {
@@ -160,14 +158,17 @@ function adIsbns(matches: Found[], text: string): Set<string> {
 }
 
 /** Whether `m` is the ISBN segment of an online library's catalog URL (#306). */
-function inUrlPath(m: Found, text: string): boolean {
-  URL_SEGMENT_END.lastIndex = m.end;
-  return URL_SEGMENT_END.test(text) && URL_PATH_BEFORE.test(text.slice(Math.max(0, m.start - URL_LOOKBEHIND), m.start));
+function inCatalogUrl(m: Found, text: string): boolean {
+  CATALOG_URL_END.lastIndex = m.end;
+  return (
+    CATALOG_URL_END.test(text) &&
+    CATALOG_URL_BEFORE.test(text.slice(Math.max(0, m.start - CATALOG_URL_LOOKBEHIND), m.start))
+  );
 }
 
 /** ISBNs that a catalog URL names, dropped wherever they appear like an ad ISBN (#306). */
-const urlPathIsbns = (matches: Found[], text: string): Set<string> =>
-  new Set(matches.flatMap((m) => (inUrlPath(m, text) ? [m.isbn] : [])));
+const catalogUrlIsbns = (matches: Found[], text: string): Set<string> =>
+  new Set(matches.flatMap((m) => (inCatalogUrl(m, text) ? [m.isbn] : [])));
 
 /**
  * Whether a translation marker names `m` (#305): `m` is the first ISBN after the marker, or listed
@@ -242,7 +243,7 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
   const ownScript = (isbn: string): boolean => cyrillic && inCyrillicScriptGroup(isbn);
   const dropped = new Set([
     ...adIsbns(matches, text),
-    ...urlPathIsbns(matches, text),
+    ...catalogUrlIsbns(matches, text),
     ...originalIsbns(matches, text, ownScript),
   ]);
   const seen = new Set<string>();
