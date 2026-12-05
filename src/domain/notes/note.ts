@@ -24,3 +24,13 @@ export type ItemNote =
   | { found: "no_note" }
   | { found: "no_item" }
   | { found: "no_notes_in_category" };
+
+/**
+ * A search hit as a Note: Calibre searches an item's name and Note as one text, the name on its first
+ * line, so an excerpt from the start repeats the name, which the hit already gives (#181).
+ */
+export function noteExcerpt(category: string, item: string, snippet: string): Note {
+  const nameLine = `${item}\n`;
+  const text = snippet.startsWith(nameLine) ? snippet.slice(nameLine.length) : snippet;
+  return { category, item, text: text.trim(), excerpt: true };
+}

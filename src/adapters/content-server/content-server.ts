@@ -10,6 +10,7 @@ import type { BookSnapshot } from "../../domain/book/book.js";
 import { parseBookJson, parseSettableFields } from "./book-json.js";
 import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
+import { noteTarget, notesSearchRequest, parseNoteAnswer, parseNotesAnswer } from "./notes-command.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import { classifyWriteProbe, probeFailed } from "../../domain/content-server/write-access.js";
@@ -196,11 +197,14 @@ export function contentServerOver(transport: Transport): ContentServer {
       const outcome = await transport.read(annotationsRequest(libraryId, search));
       return outcome.ok ? parseAnnotationsAnswer(base, search, outcome.value) : outcome;
     },
-    notes() {
-      throw new Error(`notes: not implemented for ${base}`);
+    async notes(libraryId, query) {
+      const outcome = await transport.read(notesSearchRequest(libraryId, query));
+      return outcome.ok ? parseNotesAnswer(base, query, outcome.value) : outcome;
     },
-    note() {
-      throw new Error(`note: not implemented for ${base}`);
+    async note(libraryId, ref) {
+      // A 404 names an item or Category Calibre lacks: an answer, not a failure to retry.
+      const outcome = await get(noteTarget(libraryId, ref));
+      return outcome.ok ? parseNoteAnswer(base, ref, outcome.value) : outcome;
     },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.
