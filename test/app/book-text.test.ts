@@ -125,6 +125,23 @@ describe("BookTextSource", () => {
     );
   });
 
+  it("fails with no_text_layer when a PDF converts to a cover title of 150 characters, and caches nothing (#307)", async () => {
+    const book = aBook({ formats: ["PDF"] });
+    const cover = "LIGHTHOUSE \f\n".repeat(15);
+    const { source, extractor } = setup([book], { [formatFileKey(shelf.id, book.id, "PDF")]: cover });
+    const first = await source.bookText({ libraryId: shelf.id, bookId: book.id });
+    await source.bookText({ libraryId: shelf.id, bookId: book.id });
+    expect([first, extractor.calls.length]).toEqual([
+      err({
+        code: "no_text_layer",
+        retryable: false,
+        format: "pdf",
+        reason: "likely a scanned/image PDF (Calibre has no OCR)",
+      }),
+      2,
+    ]);
+  });
+
   it("passes on the converter's failure and caches nothing", async () => {
     const book = aBook({ formats: ["PDF"] });
     const { server, reader, cache } = setup([book]);
