@@ -1,0 +1,74 @@
+{
+  "target": "/interface-data/book-metadata/12?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "1353",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "formats": [
+      "PDF"
+    ],
+    "format_sizes": {
+      "PDF": 2899776
+    },
+    "format_mtimes": {
+      "PDF": "2026-12-05T10:10:05.984951+00:00"
+    },
+    "authors": [
+      "Oscar Levin"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "publisher": "Independently published",
+    "rating": 10,
+    "tags": [
+      "Mathematics",
+      "Textbook",
+      "Open license"
+    ],
+    "identifiers": {
+      "isbn": "9781792901690",
+      "amazon": "1792901690"
+    },
+    "author_sort": "Levin, Oscar",
+    "comments": "<p class=\"description\">Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.</p>",
+    "pages": 414,
+    "last_modified": "2026-11-26T08:17:24+00:00",
+    "pubdate": "2018-12-30T22:00:00+00:00",
+    "series_index": 1,
+    "sort": "Discrete Mathematics: An Open Introduction",
+    "size": 2899776,
+    "timestamp": "2026-11-26T08:17:17+00:00",
+    "title": "Discrete Mathematics: An Open Introduction",
+    "uuid": "702bc8e6-a86c-4372-a09f-9e050d2be37a",
+    "urls_from_identifiers": [
+      [
+        "Amazon.com",
+        "amazon",
+        "1792901690",
+        "https://www.amazon.com/dp/1792901690"
+      ],
+      [
+        "9781792901690",
+        "isbn",
+        "9781792901690",
+        "https://www.worldcat.org/isbn/9781792901690"
+      ]
+    ],
+    "lang_names": {
+      "eng": "English"
+    },
+    "data_files": {
+      "data/errata.txt": {
+        "size": 111,
+        "mtime_ns": 1796465405987110700
+      }
+    },
+    "id": 12
+  }
+}

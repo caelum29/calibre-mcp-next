@@ -1,0 +1,158 @@
+{
+  "method": "POST",
+  "target": "/cdb/cmd/annotations/1?library_id=test-library",
+  "request": {
+    "json": [
+      "get",
+      "id:8",
+      null,
+      null,
+      null
+    ]
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "calibre-uncompressed-length": "3239",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "result": [
+      true,
+      [
+        [
+          {
+            "id": 10,
+            "book_id": 8,
+            "format": "PDF",
+            "user_type": "local",
+            "user": "viewer",
+            "text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+            "annotation": {
+              "end_cfi": "/2/4/354/2:115",
+              "highlighted_text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+              "notes": "highlight, from the viewer",
+              "spine_index": 0,
+              "spine_name": "index.html",
+              "start_cfi": "/2/4/354/2/2/2/1:0",
+              "style": {
+                "kind": "color",
+                "type": "builtin",
+                "which": "yellow"
+              },
+              "timestamp": "2026-12-05T10:34:40.935Z",
+              "toc_family_titles": [
+                "Chapter I."
+              ],
+              "type": "highlight",
+              "uuid": "FyTi19vT4ZV12mfeCUvyDA"
+            }
+          },
+          {
+            "id": 6,
+            "book_id": 8,
+            "format": "EPUB",
+            "user_type": "web",
+            "user": "reader",
+            "text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+            "annotation": {
+              "type": "highlight",
+              "timestamp": "2026-12-05T10:07:40.661Z",
+              "uuid": "PnNlQikD4JjI8JVBF-l6_w",
+              "highlighted_text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+              "start_cfi": "/2/4/64/2/1:0",
+              "end_cfi": "/2/4/64/2:115",
+              "style": {
+                "type": "builtin",
+                "kind": "color",
+                "which": "yellow"
+              },
+              "spine_name": "OEBPS/847518655445809170_1342-h-0.htm.html",
+              "spine_index": 1,
+              "notes": "Irony again, from the browser",
+              "toc_family_titles": [
+                "Chapter I."
+              ]
+            }
+          },
+          {
+            "id": 1,
+            "book_id": 8,
+            "format": "EPUB",
+            "user_type": "local",
+            "user": "viewer",
+            "text": "Netherfield ball",
+            "annotation": {
+              "title": "Netherfield ball",
+              "pos_type": "epubcfi",
+              "pos": "epubcfi(/4/2/4/66/1:184)",
+              "timestamp": "2026-12-05T10:00:08.529260+00:00",
+              "type": "bookmark"
+            }
+          },
+          {
+            "id": 3,
+            "book_id": 8,
+            "format": "EPUB",
+            "user_type": "local",
+            "user": "viewer",
+            "text": "“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”",
+            "annotation": {
+              "end_cfi": "/2/4/68/1:106",
+              "highlighted_text": "“My dear Mr. Bennet,” said his lady to him one day, “have you heard that Netherfield Park is let at last?”",
+              "spine_index": 1,
+              "spine_name": "OEBPS/847518655445809170_1342-h-0.htm.html",
+              "start_cfi": "/2/4/68/1:0",
+              "style": {
+                "kind": "color",
+                "type": "builtin",
+                "which": "yellow"
+              },
+              "timestamp": "2026-12-05T09:59:11.163Z",
+              "toc_family_titles": [
+                "Chapter I."
+              ],
+              "type": "highlight",
+              "uuid": "YnDpVIpDhAkb2WzdbICNVw"
+            }
+          },
+          {
+            "id": 2,
+            "book_id": 8,
+            "format": "EPUB",
+            "user_type": "local",
+            "user": "viewer",
+            "text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+            "annotation": {
+              "end_cfi": "/2/4/64/2:115",
+              "highlighted_text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+              "notes": "Irony: the narrator mocks this truth",
+              "spine_index": 1,
+              "spine_name": "OEBPS/847518655445809170_1342-h-0.htm.html",
+              "start_cfi": "/2/4/64/2/1:0",
+              "style": {
+                "kind": "color",
+                "type": "builtin",
+                "which": "yellow"
+              },
+              "timestamp": "2026-12-05T09:58:34.803Z",
+              "toc_family_titles": [
+                "Chapter I."
+              ],
+              "type": "highlight",
+              "uuid": "RTAQU3Rt0pZHFQKjYn1Sqg"
+            }
+          }
+        ],
+        {
+          "8": "Pride and Prejudice"
+        }
+      ]
+    ]
+  }
+}

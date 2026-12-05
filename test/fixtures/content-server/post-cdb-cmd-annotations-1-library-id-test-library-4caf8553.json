@@ -1,0 +1,93 @@
+{
+  "method": "POST",
+  "target": "/cdb/cmd/annotations/1?library_id=test-library",
+  "request": {
+    "json": [
+      "get",
+      "id:12",
+      null,
+      null,
+      null
+    ]
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "calibre-uncompressed-length": "1801",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "result": [
+      true,
+      [
+        [
+          {
+            "id": 11,
+            "book_id": 12,
+            "format": "PDF",
+            "user_type": "local",
+            "user": "viewer",
+            "text": "While walking through a fictional forest, you encounter three trolls guarding a bridge. Each is either a knight, who always tells the truth, or a knave, who always lies. The trolls will not let you pass until you correctly identify each as either a knight or a knave. Each troll makes a single statement:",
+            "annotation": {
+              "end_cfi": "/2/4/546/1:293",
+              "highlighted_text": "While walking through a fictional forest, you encounter three trolls guarding a bridge. Each is either a knight, who always tells the truth, or a knave, who always lies. The trolls will not let you pass until you correctly identify each as either a knight or a knave. Each troll makes a single statement:",
+              "notes": "highlight, from the viewerhighlight, from the viewer",
+              "spine_index": 0,
+              "spine_name": "index.html",
+              "start_cfi": "/2/4/546/1:0",
+              "style": {
+                "kind": "color",
+                "type": "builtin",
+                "which": "yellow"
+              },
+              "timestamp": "2026-12-05T10:36:34.195Z",
+              "toc_family_titles": [
+                "Introduction and Preliminaries",
+                "Mathematical Statements",
+                "Atomic and Molecular Statements"
+              ],
+              "type": "highlight",
+              "uuid": "oeO8IYIxz4LpG4JkJlj3PQ"
+            }
+          },
+          {
+            "id": 12,
+            "book_id": 12,
+            "format": "PDF",
+            "user_type": "local",
+            "user": "viewer",
+            "text": "",
+            "annotation": {
+              "end_cfi": "/2/4/544/2/2/2/1:1",
+              "highlighted_text": "",
+              "spine_index": 0,
+              "spine_name": "index.html",
+              "start_cfi": "/2/4/544/2/2/2/1:1",
+              "style": {
+                "kind": "color",
+                "type": "builtin",
+                "which": "yellow"
+              },
+              "timestamp": "2026-12-05T10:35:14.674Z",
+              "toc_family_titles": [
+                "Introduction and Preliminaries",
+                "Mathematical Statements",
+                "Atomic and Molecular Statements"
+              ],
+              "type": "highlight",
+              "uuid": "wUzQp1H4OVigQm_h4QhcLQ"
+            }
+          }
+        ],
+        {
+          "12": "Discrete Mathematics: An Open Introduction"
+        }
+      ]
+    ]
+  }
+}

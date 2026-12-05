@@ -1,0 +1,43 @@
+{
+  "target": "/ajax/category/237368656c66/test-library?num=50&sort=popularity&sort_order=desc",
+  "status": 200,
+  "headers": {
+    "content-length": "623",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "category_name": "Shelf",
+    "base_url": "/ajax/category/237368656c66/test-library",
+    "total_num": 3,
+    "offset": 0,
+    "num": 3,
+    "sort": "popularity",
+    "sort_order": "desc",
+    "subcategories": [],
+    "items": [
+      {
+        "name": "Detective shelf",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/237368656c66/31/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Quarantine",
+        "average_rating": 4,
+        "count": 1,
+        "url": "/ajax/books_in/237368656c66/33/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Полка поэзии",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/237368656c66/32/test-library",
+        "has_children": false
+      }
+    ]
+  }
+}

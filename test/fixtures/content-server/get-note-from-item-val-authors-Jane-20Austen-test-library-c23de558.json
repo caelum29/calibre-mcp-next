@@ -1,0 +1,15 @@
+{
+  "target": "/get-note-from-item-val/authors/Jane%20Austen/test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "162",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "last-modified": "Sat, 05 Dec 2026 09:56:24 GMT",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "item_id": 9,
+    "html": "<html><head></head><body><p>A good first author for Regency England: start with <b>Pride and Prejudice</b>, then Emma.</p></body></html>"
+  }
+}

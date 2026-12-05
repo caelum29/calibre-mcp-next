@@ -9,8 +9,8 @@ import { type ReplayServer, startReplayServer } from "./replay-server.js";
 
 // SHA-256 of JSON.stringify(JSON.parse(body)) of the /ajax/books recording as committed at 48e35d6,
 // when `body` was still one string. A re-record that changes this body updates the digest: #350
-// gave Books 10 and 15 a publisher.
-const BEFORE_MIGRATION = "8cc18bccbed1c5bec8105d6e1ef5d2f94d8cd5bbeeda8869127a0d6a45ef762c";
+// gave Books 10 and 15 a publisher, #177 gave Book 9 the tag `Editor's "pick"`.
+const BEFORE_MIGRATION = "d2a1318bcfb0cd0de1773b956a7a0147e6827b16fe728beb1b2e51b2b21307d4";
 
 describe("replaying a recording", () => {
   let server: ReplayServer;

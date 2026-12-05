@@ -2,65 +2,65 @@
   "target": "/interface-data/init?library_id=test-library",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "27041",
+    "calibre-uncompressed-length": "27362",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "server": "calibre 9.19.0",
+    "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
     "username": null,
     "output_format": "EPUB",
     "input_formats": {
-      "RAR": true,
-      "LRF": true,
-      "POBI": true,
-      "FBZ": true,
-      "CHM": true,
-      "XHTM": true,
-      "ODT": true,
-      "MD": true,
-      "ZIP": true,
-      "CBZ": true,
-      "SNB": true,
-      "LIT": true,
-      "CBC": true,
-      "PMLZ": true,
-      "FB2": true,
-      "RTF": true,
-      "MOBI": true,
-      "PDF": true,
       "DOCX": true,
-      "AZW": true,
-      "AZW3": true,
-      "CBR": true,
-      "PDB": true,
-      "PML": true,
+      "MOBI": true,
+      "RAR": true,
       "TXTZ": true,
-      "DJVU": true,
-      "RECIPE": true,
-      "XHTML": true,
-      "CB7": true,
-      "HTMLZ": true,
-      "KEPUB": true,
-      "AZW4": true,
-      "TEXTILE": true,
+      "CBR": true,
+      "ODT": true,
+      "PMLZ": true,
+      "TEXT": true,
+      "LRF": true,
       "DOCM": true,
-      "HTML": true,
-      "RB": true,
-      "MARKDOWN": true,
+      "RECIPE": true,
+      "AZW": true,
+      "CHM": true,
+      "SNB": true,
+      "EPUB": true,
+      "HTM": true,
       "PRC": true,
       "UPDB": true,
-      "DOWNLOADED_RECIPE": true,
+      "CBC": true,
+      "PML": true,
+      "POBI": true,
       "TXT": true,
-      "TEXT": true,
-      "DJV": true,
       "SHTML": true,
-      "HTM": true,
-      "SHTM": true,
-      "EPUB": true,
+      "LIT": true,
+      "HTMLZ": true,
       "OPF": true,
-      "TCR": true
+      "MD": true,
+      "XHTML": true,
+      "DJV": true,
+      "TCR": true,
+      "XHTM": true,
+      "FBZ": true,
+      "SHTM": true,
+      "AZW4": true,
+      "TEXTILE": true,
+      "CBZ": true,
+      "DOWNLOADED_RECIPE": true,
+      "AZW3": true,
+      "MARKDOWN": true,
+      "RB": true,
+      "DJVU": true,
+      "PDF": true,
+      "RTF": true,
+      "CB7": true,
+      "PDB": true,
+      "ZIP": true,
+      "FB2": true,
+      "KEPUB": true,
+      "HTML": true
     },
     "gui_pubdate_display_format": "MMM yyyy",
     "gui_timestamp_display_format": "dd MMM yyyy",
@@ -826,27 +826,27 @@
     "virtual_libraries": {},
     "bools_are_tristate": true,
     "book_display_fields": [
-      "#shelf",
-      "timestamp",
-      "identifiers",
-      "formats",
-      "size",
-      "last_modified",
+      "publisher",
+      "sort",
       "series",
-      "author_sort",
-      "comments",
       "authors",
-      "path",
+      "rating",
+      "author_sort",
       "uuid",
       "pubdate",
-      "sort",
-      "pages",
-      "languages",
-      "rating",
+      "last_modified",
+      "path",
       "id",
+      "formats",
+      "languages",
+      "identifiers",
       "tags",
-      "title",
-      "publisher"
+      "size",
+      "#shelf",
+      "timestamp",
+      "comments",
+      "pages",
+      "title"
     ],
     "browse_fields": [
       {
@@ -941,12 +941,12 @@
     "fts_enabled": true,
     "book_details_vertical_categories": [],
     "fields_that_support_notes": [
+      "publisher",
       "#shelf",
-      "languages",
+      "series",
       "tags",
       "authors",
-      "publisher",
-      "series"
+      "languages"
     ],
     "categories_using_hierarchy": [],
     "metadata": {
@@ -992,6 +992,11 @@
         "urls_from_identifiers": [],
         "lang_names": {
           "eng": "English"
+        },
+        "items_with_notes": {
+          "tags": {
+            "Detective": 28
+          }
         }
       },
       "4": {
@@ -1168,6 +1173,11 @@
         ],
         "lang_names": {
           "eng": "English"
+        },
+        "items_with_notes": {
+          "authors": {
+            "Jane Austen": 9
+          }
         }
       },
       "9": {
@@ -1189,7 +1199,8 @@
         "tags": [
           "Fiction",
           "Science fiction",
-          "Classic"
+          "Classic",
+          "Editor's \"pick\""
         ],
         "identifiers": {
           "gutenberg": "35"
@@ -1197,7 +1208,7 @@
         "author_sort": "Wells, H. G.",
         "comments": "<p class=\"description\">A cover-less Book: has_cover is false.</p>",
         "pages": 98,
-        "last_modified": "2026-11-26T07:50:17+00:00",
+        "last_modified": "2026-12-05T09:56:19.296986+00:00",
         "series_index": 1,
         "sort": "Time Machine, The",
         "size": 145996,
@@ -1226,6 +1237,7 @@
           "eng"
         ],
         "series": "Sherlock Holmes",
+        "publisher": "OpenIntro",
         "rating": 10,
         "tags": [
           "Fiction",
@@ -1251,6 +1263,11 @@
         "urls_from_identifiers": [],
         "lang_names": {
           "eng": "English"
+        },
+        "items_with_notes": {
+          "tags": {
+            "Detective": 28
+          }
         }
       },
       "11": {
@@ -1349,6 +1366,12 @@
         ],
         "lang_names": {
           "eng": "English"
+        },
+        "data_files": {
+          "data/errata.txt": {
+            "size": 111,
+            "mtime_ns": 1796464592036589000
+          }
         }
       },
       "13": {
@@ -1378,7 +1401,7 @@
         "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna",
         "comments": "<p class=\"description\">Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.</p>",
         "pages": 510,
-        "last_modified": "2026-11-26T13:23:02.026566+00:00",
+        "last_modified": "2026-11-26T13:23:02+00:00",
         "series_index": 1,
         "sort": "Introduction to Modern Statistics (2e)",
         "size": 56247252,
@@ -1462,6 +1485,7 @@
         "languages": [
           "eng"
         ],
+        "publisher": "Independently published",
         "tags": [
           "Biography",
           "Free software",

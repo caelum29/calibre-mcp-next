@@ -2,27 +2,47 @@
   "target": "/ajax/book/9/test-library",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "1869",
+    "calibre-uncompressed-length": "1923",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Thu, 26 Nov 2026 07:50:17 GMT",
-    "server": "calibre 9.19.0",
+    "last-modified": "Sat, 05 Dec 2026 09:56:19 GMT",
+    "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
-    "timestamp": "2026-11-26T07:49:51+00:00",
-    "identifiers": {
-      "gutenberg": "35"
-    },
-    "thumbnail": "/get/thumb/9/test-library",
-    "application_id": 9,
-    "last_modified": "2026-11-26T07:50:17+00:00",
+    "publisher": null,
     "series": null,
-    "author_sort": "Wells, H. G.",
-    "comments": "A cover-less Book: has_cover is false.",
     "authors": [
       "H. G. Wells"
     ],
+    "rating": 0,
+    "author_sort": "Wells, H. G.",
+    "series_index": null,
+    "uuid": "cb094739-445e-4c96-bf1a-4ca935284168",
+    "pubdate": "None",
+    "last_modified": "2026-12-05T09:56:19.296986+00:00",
+    "link_maps": {},
+    "languages": [
+      "eng"
+    ],
+    "identifiers": {
+      "gutenberg": "35"
+    },
+    "tags": [
+      "Fiction",
+      "Science fiction",
+      "Classic",
+      "Editor's \"pick\""
+    ],
+    "title_sort": "Time Machine, The",
+    "thumbnail": "/get/thumb/9/test-library",
+    "cover": "/get/cover/9/test-library",
+    "author_sort_map": {
+      "H. G. Wells": "Wells, H. G."
+    },
+    "user_categories": {},
+    "timestamp": "2026-11-26T07:49:51+00:00",
+    "comments": "A cover-less Book: has_cover is false.",
     "user_metadata": {
       "#shelf": {
         "table": "custom_column_1",
@@ -49,28 +69,9 @@
         "is_multiple2": {}
       }
     },
-    "link_maps": {},
-    "uuid": "cb094739-445e-4c96-bf1a-4ca935284168",
-    "author_sort_map": {
-      "H. G. Wells": "Wells, H. G."
-    },
-    "user_categories": {},
-    "pubdate": "None",
-    "series_index": null,
     "pages": 98,
-    "cover": "/get/cover/9/test-library",
-    "title_sort": "Time Machine, The",
-    "rating": 0,
-    "languages": [
-      "eng"
-    ],
-    "tags": [
-      "Fiction",
-      "Science fiction",
-      "Classic"
-    ],
+    "application_id": 9,
     "title": "The Time Machine",
-    "publisher": null,
     "format_metadata": {
       "epub": {
         "path": "/test-library/H. G. Wells/The Time Machine (9)/The Time Machine - H. G. Wells.epub",
@@ -86,7 +87,7 @@
     },
     "other_formats": {},
     "category_urls": {
-      "#shelf": {},
+      "publisher": {},
       "series": {},
       "authors": {
         "H. G. Wells": "/ajax/books_in/617574686f7273/3130/test-library"
@@ -95,9 +96,10 @@
       "tags": {
         "Fiction": "/ajax/books_in/74616773/3237/test-library",
         "Science fiction": "/ajax/books_in/74616773/3337/test-library",
-        "Classic": "/ajax/books_in/74616773/3330/test-library"
+        "Classic": "/ajax/books_in/74616773/3330/test-library",
+        "Editor's \"pick\"": "/ajax/books_in/74616773/3530/test-library"
       },
-      "publisher": {}
+      "#shelf": {}
     }
   }
 }

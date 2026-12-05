@@ -1,6 +1,6 @@
 // What `pnpm record:fixtures` records from the Test library (ADR-0015), shared by the recorder and
 // the test that holds test/fixtures/content-server/ to it: reads, login challenges and, on a copy
-// of the Library, writes (ADR-0025). A target is added here in any session; recording it needs the
+// of the Library, writes and the reads that need a server of their own (ADR-0025, #177). A target is added here in any session; recording it needs the
 // Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
 import { buildEpub } from "../fixtures/books/epub.js";
 import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
@@ -12,6 +12,62 @@ const q = encodeURIComponent;
 
 const FORMAT_FILE = `/get/EPUB/3/${LIBRARY}`;
 const TEMPLATE_SEARCH = `/ajax/search/${LIBRARY}?query=${q('template:"{title}#@#:t:Pride"')}&num=20`;
+// encodeURIComponent keeps `'`, but a URL query encodes it, so every client sends it as %27
+const search = (query: string): string => `/ajax/search/${LIBRARY}?query=${q(query).replaceAll("'", "%27")}&num=20`;
+
+/**
+ * The Category kinds of the Test library by lookup name (#177). `/ajax/categories` leaves `formats`
+ * out, yet `/ajax/category` answers it.
+ */
+export const CATEGORY_KINDS: readonly string[] = [
+  "tags",
+  "authors",
+  "series",
+  "publisher",
+  "languages",
+  "rating",
+  "formats",
+  "#shelf",
+];
+
+/** Calibre's sorts of Category items, as `sort` and `sort_order`: A to Z, most Books, best rated. */
+export const CATEGORY_SORTS = [
+  ["name", "asc"],
+  ["popularity", "desc"],
+  ["rating", "desc"],
+] as const;
+
+/** `/ajax/category` of one Category kind: Calibre addresses it by its lookup name in hex. */
+export const categoryTarget = (kind: string, query: string): string =>
+  `/ajax/category/${Buffer.from(kind, "utf8").toString("hex")}/${LIBRARY}?${query}`;
+
+/** A tag whose name holds a `"` (#177), on Book 9. */
+export const QUOTED_TAG = `Editor's "pick"`;
+
+/** The exact-match query of a Category item, its `\` and `"` escaped as Calibre's parser reads them. */
+export const exactQuery = (field: string, name: string): string =>
+  `${field}:"=${name.replaceAll("\\", String.raw`\\`).replaceAll('"', String.raw`\"`)}"`;
+
+/**
+ * Category browsing and the smaller Read additions (#177): every Category kind in each sort and
+ * count-only, a page past the first, exact searches by item name, newest first, and the Books
+ * without a cover.
+ */
+const CATEGORY_TARGETS: readonly string[] = [
+  ...CATEGORY_KINDS.flatMap((kind) => [
+    ...CATEGORY_SORTS.map(([sort, order]) => categoryTarget(kind, `num=50&sort=${sort}&sort_order=${order}`)),
+    categoryTarget(kind, "num=0"),
+  ]),
+  categoryTarget("tags", "num=5&offset=5&sort=name&sort_order=asc"),
+  search(exactQuery("tags", QUOTED_TAG)),
+  // a rating item is named in stars, which Calibre cannot parse (500); its number of stars it can
+  search(exactQuery("rating", "★★★★")),
+  search(exactQuery("rating", "4")),
+  search(exactQuery("languages", "Russian")),
+  search(exactQuery("formats", "PDF")),
+  `/ajax/search/${LIBRARY}?num=20&sort=timestamp&sort_order=desc`,
+  search("cover:false"),
+];
 
 /** Everything the Read slice will replay. One session on the Mac records all of it. */
 export const OPEN_TARGETS: readonly string[] = [
@@ -47,6 +103,7 @@ export const OPEN_TARGETS: readonly string[] = [
   `/get/thumb/9/${LIBRARY}?sz=268x356`,
   // Book text (#20): a Format file, downloaded to convert it locally (ADR-0004).
   FORMAT_FILE,
+  ...CATEGORY_TARGETS,
 ];
 
 /** Unauthenticated probes of servers that require a login: the 401 challenge. */
@@ -97,7 +154,8 @@ export const PROBE_EPUB: Uint8Array<ArrayBuffer> = new Uint8Array(
 
 /**
  * A request the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025): a
- * write, or a GET that reads what a write before it left.
+ * write, a GET that reads what a write before it left, or a read that needs write access or its
+ * refusal on record (the `annotations` and `notes` commands, #177).
  */
 export interface WriteTarget {
   method: string;
@@ -239,15 +297,59 @@ export const AUTHOR_TARGETS: readonly WriteTarget[] = [
   booksAfter(11, 13, 14),
 ];
 
+const ANNOTATIONS = `/cdb/cmd/annotations/1?library_id=${LIBRARY}`;
+const NOTES = `/cdb/cmd/notes/0?library_id=${LIBRARY}`;
+const command = (target: string, ...args: (string | boolean | null)[]): WriteTarget => ({
+  method: "POST",
+  target,
+  body: { json: args },
+});
+// the same request where writes are allowed and where they are refused, each to its own file
+const onBothServers = (write: WriteTarget): WriteTarget[] => [
+  { ...write, taggedByServer: true },
+  { ...write, server: "read-only", taggedByServer: true },
+];
+const readWithoutWriteAccess = (target: string): WriteTarget => ({ method: "GET", target, server: "read-only" });
+
+/**
+ * The Annotations and Notes of the Test library and the Book details that need no write access
+ * (#177). The `annotations` and `notes` modules are not `readonly`, so Calibre refuses them without
+ * write access even to read; a Note of one item and a Book's data files are read where writes are
+ * refused. They come first: they only read, and no write before them has changed the copy.
+ */
+export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
+  // `get <Book search> <type> <user type> <user>`: every Annotation of one Book, removed ones left out
+  command(ANNOTATIONS, "get", "id:8", null, null, null),
+  command(ANNOTATIONS, "get", "id:11", null, null, null),
+  // a PDF: its highlights sit in the one HTML file the viewer converts it to
+  command(ANNOTATIONS, "get", "id:12", null, null, null),
+  // `search …, <query>, <use stemming>`: highlighted text, notes and bookmark titles
+  ...onBothServers(command(ANNOTATIONS, "search", null, null, null, null, "irony", true)),
+  // a query Calibre's full-text search cannot parse: `[false, <reason>]`, not an HTTP error
+  command(ANNOTATIONS, "search", null, null, null, null, '"irony', true),
+  command(NOTES, "list"),
+  // `search <query> <field>`: the field, item name and text of each matching Note
+  ...onBothServers(command(NOTES, "search", "regency", null)),
+  command(NOTES, "search", '"regency', null),
+  readWithoutWriteAccess(`/get-note-from-item-val/authors/${q("Jane Austen")}/${LIBRARY}`),
+  readWithoutWriteAccess(`/get-note-from-item-val/tags/Detective/${LIBRARY}`),
+  readWithoutWriteAccess(`/get-note-from-item-val/authors/${q("Charles Dickens")}/${LIBRARY}`),
+  readWithoutWriteAccess(`/get-note-from-item-val/authors/Nobody/${LIBRARY}`),
+  // book_as_json: data_files and items_with_notes, which /ajax/book leaves out
+  readWithoutWriteAccess(`/interface-data/book-metadata/12?library_id=${LIBRARY}`),
+  readWithoutWriteAccess(`/interface-data/book-metadata/8?library_id=${LIBRARY}`),
+];
+
 /**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
- * local-write server sees one story: a tag set on Book 3, the probe EPUB added as Book 16 and again
+ * local-write server sees one story: the Annotations and Notes read first (#177), a tag set on Book 3, the probe EPUB added as Book 16 and again
  * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
  * Calibre stores of a respelled series and of a mixed languages value (#290), and the authors renamed
  * with `items` (#360).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
+  ...ANNOTATION_NOTE_TARGETS,
   { method: "POST", target: `/cdb/set-fields/3/${LIBRARY}`, body: { json: PROBE_TAG_BODY } },
   // #290: lastModified of Book 3 moved; Book 4's did not
   booksAfter(3, 4),

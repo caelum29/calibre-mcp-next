@@ -1,0 +1,135 @@
+{
+  "target": "/ajax/category/617574686f7273/test-library?num=50&sort=popularity&sort_order=desc",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "2513",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "category_name": "Authors",
+    "base_url": "/ajax/category/617574686f7273/test-library",
+    "total_num": 16,
+    "offset": 0,
+    "num": 16,
+    "sort": "popularity",
+    "sort_order": "desc",
+    "subcategories": [],
+    "items": [
+      {
+        "name": "Arthur Conan Doyle",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/617574686f7273/32/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Harold Abelson",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3135/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Jane Austen",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/39/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Lewis Carroll",
+        "average_rating": 4,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3131/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Mine Çetinkaya-Rundel",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3139/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Charles Dickens",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/38/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Alexander Hamilton",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/33/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Johanna Hardin",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3230/test-library",
+        "has_children": false
+      },
+      {
+        "name": "John Jay",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/34/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Oscar Levin",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3133/test-library",
+        "has_children": false
+      },
+      {
+        "name": "James Madison",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/35/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Gerald Jay Sussman",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3136/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Julie Sussman",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3137/test-library",
+        "has_children": false
+      },
+      {
+        "name": "H. G. Wells",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3130/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Sam Williams",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3138/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Александр Пушкин",
+        "average_rating": 5,
+        "count": 1,
+        "url": "/ajax/books_in/617574686f7273/3132/test-library",
+        "has_children": false
+      }
+    ]
+  }
+}

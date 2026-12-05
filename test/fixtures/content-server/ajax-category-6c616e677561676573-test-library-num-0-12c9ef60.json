@@ -1,0 +1,21 @@
+{
+  "target": "/ajax/category/6c616e677561676573/test-library?num=0",
+  "status": 200,
+  "headers": {
+    "content-length": "202",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "category_name": "Languages",
+    "base_url": "/ajax/category/6c616e677561676573/test-library",
+    "total_num": 2,
+    "offset": 0,
+    "num": 0,
+    "sort": "name",
+    "sort_order": "asc",
+    "subcategories": [],
+    "items": []
+  }
+}

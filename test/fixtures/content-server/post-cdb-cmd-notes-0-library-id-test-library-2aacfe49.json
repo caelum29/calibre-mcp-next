@@ -1,0 +1,27 @@
+{
+  "method": "POST",
+  "target": "/cdb/cmd/notes/0?library_id=test-library",
+  "request": {
+    "json": [
+      "search",
+      "\"regency",
+      null
+    ]
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "94",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "result": [
+      false,
+      "Failed to parse search query: \"regency with error: unterminated string"
+    ]
+  }
+}

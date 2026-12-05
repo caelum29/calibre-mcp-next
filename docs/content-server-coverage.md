@@ -7,7 +7,10 @@ endpoints were read from `kovidgoyal/calibre` `src/calibre/srv/*.py` (`@endpoint
 [#153](https://github.com/caelum29/calibre-mcp-next/issues/153). Method is GET unless noted, and
 **W** marks an endpoint that needs Content Server write access.
 
-Update a row in the PR that changes its verdict or the tool that uses it.
+Update a row in the PR that changes its verdict or the tool that uses it. What the recordings of
+[#177](https://github.com/caelum29/calibre-mcp-next/issues/177) show of `/ajax/category`, the
+`annotations` and `notes` commands, Notes, data files and covers is in
+[test-library.md](test-library.md#what-the-recordings-show-calibre-9200).
 
 | Verdict  | Meaning                                                              |
 | -------- | -------------------------------------------------------------------- |
@@ -103,7 +106,8 @@ each author rename (#276).
 | Endpoint                                                                                                        | Purpose                              | Verdict  | Tool or note                   |
 | --------------------------------------------------------------------------------------------------------------- | ------------------------------------ | -------- | ------------------------------ |
 | `/interface-data/init`                                                                                          | Startup data of the browser app      | used     | `calibre_status`               |
-| `/interface-data/books-init`, `/more-books` POST, `/get-books`, `/book-metadata/{book_id}`, `/newly-added`      | Book lists for the browser app       | internal | `/ajax/*` give the same data   |
+| `/interface-data/books-init`, `/more-books` POST, `/get-books`, `/newly-added`                                  | Book lists for the browser app       | internal | `/ajax/*` give the same data   |
+| `/interface-data/book-metadata/{book_id}`                                                                       | One Book with its data files         | planned  | `calibre_get_book` data files  |
 | `/interface-data/tag-browser`, `/browse-field/{field}`, `/field-names/{field}`, `/field-id-map/{field}`         | Tag browser for the browser app      | internal | `/ajax/category` is the source |
 | `/interface-data/update/…`, `/interface-data/set-session-data` POST, `/ajax-setup`, `/console-print` POST       | Browser app session plumbing         | internal |                                |
 | `/web-search/{book_id}/{field}/{item_val}`                                                                      | Redirect to a web search             | internal |                                |

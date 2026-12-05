@@ -1,0 +1,36 @@
+{
+  "target": "/ajax/category/726174696e67/test-library?num=50&sort=popularity&sort_order=desc",
+  "status": 200,
+  "headers": {
+    "content-length": "477",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "category_name": "Rating",
+    "base_url": "/ajax/category/726174696e67/test-library",
+    "total_num": 2,
+    "offset": 0,
+    "num": 2,
+    "sort": "popularity",
+    "sort_order": "desc",
+    "subcategories": [],
+    "items": [
+      {
+        "name": "★★★★★",
+        "average_rating": 5,
+        "count": 6,
+        "url": "/ajax/books_in/726174696e67/31/test-library",
+        "has_children": false
+      },
+      {
+        "name": "★★★★",
+        "average_rating": 4,
+        "count": 1,
+        "url": "/ajax/books_in/726174696e67/32/test-library",
+        "has_children": false
+      }
+    ]
+  }
+}
