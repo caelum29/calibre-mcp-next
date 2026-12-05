@@ -11,7 +11,7 @@
 // A run that takes in a number next to the ISBN is cut at its separators (#308).
 // A translation's copyright page prints the original edition's ISBN: it is dropped after a
 // translation marker, and Cyrillic text ranks ISBNs of a Cyrillic-script group first (#305).
-// An ISBN that is a path segment of a catalog URL names another book and is dropped (#306).
+// An ISBN in an online library's catalog URL names another book and is dropped (#306).
 
 import { ISBN_SEPARATORS as SEP, isValidIsbn, normalizeIsbn } from "./isbn.js";
 import {
@@ -47,13 +47,14 @@ const AD_LOOKBEHIND = 40;
 // A price right after the ISBN. One alone is a back cover; two in a short window is a catalog.
 const PRICE_AFTER = /^\s{0,3}[$€£]\s?\d/;
 const CATALOG_WINDOW = 1500;
-// A catalog URL ("oreilly.com/library/view/<slug>/<ISBN>/") names a book by its ISBN as a whole
-// path segment (#306): a scheme, "www." or a domain, then a path up to the ISBN, with no white space.
-// An ISBN in a query string ("errata.csp?isbn=…") follows "=" and is kept: it is usually the Book's own.
-const URL_PATH_BEFORE = /(?::\/\/|www\.|[a-z0-9-]\.[a-z]{2,}(?=\/))\S*\/$/i;
+// An online library's catalog URL ("oreilly.com/library/view/<slug>/<ISBN>/") cites another book
+// (#306): a scheme, "www." or a domain, then a path ending "/library/view/<slug>/", no white space.
+// Other URLs keep their ISBN: publishers print the Book's own in links to its page or free ebook
+// ("apress.com/<ISBN>", "packt.link/free-ebook/<ISBN>"), and in errata links ("errata.csp?isbn=…").
+const URL_PATH_BEFORE = /(?::\/\/|www\.|[a-z0-9-]\.[a-z]{2,}(?=\/))\S*\/library\/view\/[^\s/]+\/$/i;
 const URL_LOOKBEHIND = 300;
 // The segment ends at the ISBN: the path, query or fragment goes on, or the URL ends, maybe with a
-// sentence's punctuation before the white space ("… see oreilly.com/catalog/<ISBN>.").
+// sentence's punctuation before the white space ("… see oreilly.com/library/view/<slug>/<ISBN>.").
 const URL_SEGMENT_END = /[/?#]|[.,;:!)\]]*(?:\s|$)/y;
 
 /** Tuning knobs for {@link extractIsbns}. */
@@ -158,7 +159,7 @@ function adIsbns(matches: Found[], text: string): Set<string> {
   return ads;
 }
 
-/** Whether `m` is a whole path segment of a URL (#306). */
+/** Whether `m` is the ISBN segment of an online library's catalog URL (#306). */
 function inUrlPath(m: Found, text: string): boolean {
   URL_SEGMENT_END.lastIndex = m.end;
   return URL_SEGMENT_END.test(text) && URL_PATH_BEFORE.test(text.slice(Math.max(0, m.start - URL_LOOKBEHIND), m.start));

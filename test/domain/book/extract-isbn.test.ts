@@ -296,17 +296,17 @@ describe("extractIsbns — an ISBN in a URL path (#306)", () => {
   it.each([
     ["between slashes after a domain", "see example.com/library/view/other-book/9780306406157/ for more"],
     ["at the end of a URL with a scheme", "see https://example.com/library/view/other-book/9780306406157 for more"],
-    ["at the end of a www URL and the text", "see www.example.com/catalog/978-0-306-40615-7"],
+    ["at the end of a www URL and the text", "see www.example.com/library/view/other-book/978-0-306-40615-7"],
   ])("drops it %s", (_case, text) => {
     expect(extractIsbns(text)).toEqual([]);
   });
 
   it.each([
-    ["right after the domain", "see example.com/9780306406157 for more"],
-    ["before a sentence's full stop", "see https://example.com/book/9780306406157."],
-    ["in brackets", "(see https://example.com/book/0-306-40615-2)"],
-    ["before a query string", "see https://example.com/book/9780306406157?ref=toc"],
-    ["before a fragment", "see https://example.com/book/9780306406157#toc"],
+    ["right after the domain", "see example.com/library/view/other-book/9780306406157 for more"],
+    ["before a sentence's full stop", "see https://example.com/library/view/other-book/9780306406157."],
+    ["in brackets", "(see https://example.com/library/view/other-book/0-306-40615-2)"],
+    ["before a query string", "see https://example.com/library/view/other-book/9780306406157?ref=toc"],
+    ["before a fragment", "see https://example.com/library/view/other-book/9780306406157#toc"],
   ])("drops it %s", (_case, text) => {
     expect(extractIsbns(text)).toEqual([]);
   });
@@ -323,6 +323,14 @@ describe("extractIsbns — an ISBN in a URL path (#306)", () => {
 
   it("keeps an ISBN in a query string", () => {
     expect(extractIsbns("errata.csp?isbn=9780306406157")).toEqual(["9780306406157"]);
+  });
+
+  // Publishers print the Book's own ISBN in links to its page or its free ebook.
+  it.each([
+    ["right after the domain", "source code at www.example.com/9780306406157"],
+    ["after a path", "visit https://example.link/free-ebook/9780306406157"],
+  ])("keeps an ISBN in another URL %s", (_case, text) => {
+    expect(extractIsbns(text)).toEqual(["9780306406157"]);
   });
 
   it("keeps an ISBN after a slash that is no URL", () => {
