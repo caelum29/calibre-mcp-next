@@ -1,7 +1,8 @@
 // How FakeContentServer finds and changes Category items (#240): the two search shapes this server
 // builds for an item (its exact search, alone or with a query), a rename or remove as Calibre's `items`
-// command applies it (cmd_items.py and Cache.rename_items, v9.19.0), and the change of case a set-fields
-// value makes (#245, #290): one item per name in any case, for every Category Field.
+// command applies it (cmd_items.py and Cache.rename_items, v9.19.0; a split through set_field, #370), and
+// the change of case a set-fields value makes (#245, #290): one item per name in any case, for every
+// Category Field.
 import { isDeepStrictEqual } from "node:util";
 import type { Book } from "../../src/domain/book/book.js";
 import { categoryItemQuery, type CategoryField } from "../../src/domain/library/category-item.js";
@@ -89,11 +90,14 @@ export function changeItem(
     .flatMap((book) => namesOf(book, field))
     .find((name) => newName !== undefined && sameItemName(name, newName) && !sameItemName(name, item));
   const written = merged ?? newName;
-  // ManyToManyTable.rename_item: the new name takes the old one's place, and its own place is dropped (#360).
+  // a search that leaves other carriers makes Calibre write the reached Books through set_field (#370)
+  const split = reached.size < all.length;
+  // ManyToManyTable.rename_item: the new name takes the old one's place, and its own place is dropped (#360);
+  // set_field keeps the first of the two instead (#370)
   const renamed = (names: string[]): string[] => {
     const next = names.flatMap((name) => {
       if (sameItemName(name, item)) return written === undefined ? [] : [written];
-      return written !== undefined && sameItemName(name, written) ? [] : [name];
+      return !split && written !== undefined && sameItemName(name, written) ? [] : [name];
     });
     // a value that names the item twice keeps it once
     return next.filter((name, at) => next.findIndex((other) => sameItemName(other, name)) === at);

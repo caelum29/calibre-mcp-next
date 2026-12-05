@@ -1,6 +1,6 @@
 // The Preview lines of an author rename (#276, docs/research/write-path.md §7): which Book folders move,
 // that author_sort is computed again, what happens to the author's own sort and link, the new author
-// order of a Book that carried both names (or that it may change, where it was not recorded), and a split.
+// order of a Book that carried both names, and a split.
 // Author names of a Book are fenced (#117). Pure.
 import { leavesOtherBooks } from "./author-rename.js";
 import type { AuthorRenamePreview, ItemChangePreview } from "./category-item-report.js";
@@ -21,10 +21,9 @@ function movedLine({ movedBookCount, firstMovedId, firstMovedLink }: AuthorRenam
   return `Calibre moves the folder and renames the Format files of ${bookCount(movedBookCount)}, whose first author changes; the first is Book ${firstMovedId}${link}.`;
 }
 
-/** The moved line; beside Books whose author order was not recorded, it counts only the others. */
-function movedLines(preview: ItemChangePreview, rename: AuthorRenamePreview): string {
+/** The moved line, as a sentence of its own. */
+function movedLines(rename: AuthorRenamePreview): string {
   const line = movedLine(rename);
-  if (isSplit(preview) && rename.reorderedCount > 0) return `Besides the Books that carry both names, ${line}`;
   return `${line.charAt(0).toUpperCase()}${line.slice(1)}`;
 }
 
@@ -50,15 +49,13 @@ function reorderedLines(
   if (count === 0) return [];
   const { item, newName } = preview.change;
   const carry = booksThat(count, { one: "carries", many: "carry" });
-  // A query that leaves other Books makes Calibre write the found ones through set_field, not recorded (#276).
-  if (isSplit(preview)) {
-    return [
-      `${carry} both names. The query leaves "${item}" on other Books, so Calibre writes these another way, whose author order was not recorded: their author order, and with it their folder, may change.`,
-    ];
-  }
+  // A query that leaves other Books makes Calibre write the found ones through set_field (#370).
+  const lead = isSplit(preview)
+    ? `${carry} both names. The query leaves "${item}" on other Books, so Calibre writes the found ones one at a time: "${newName}" takes the place of whichever of the two comes first, and the authors become:`
+    : `${carry} both names, so "${newName}" takes the place of "${item}" and the authors become:`;
   const unlisted = count - reordered.length;
   return [
-    `${carry} both names, so "${newName}" takes the place of "${item}" and the authors become:`,
+    lead,
     wrap(reordered.map(({ id, authors }) => `Book ${id}: ${authors.join(", ")}`).join("\n")),
     ...(unlisted > 0 ? [`- and ${unlisted} more Book${unlisted === 1 ? "" : "s"}.`] : []),
   ];
@@ -78,7 +75,7 @@ export function authorLines(preview: ItemChangePreview, wrap: WrapMetadata): str
   if (authorRename === undefined) return [];
   return [
     ...splitLines(preview),
-    movedLines(preview, authorRename),
+    movedLines(authorRename),
     "Calibre computes author_sort again for each Book it changes, so a hand-set author_sort is lost.",
     ownSortLine(preview, authorRename),
     ...reorderedLines(preview, authorRename, wrap),

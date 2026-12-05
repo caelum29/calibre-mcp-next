@@ -1,6 +1,7 @@
 // What renaming an author with Calibre's `items` does beyond a tag rename (#276, docs/research/
 // write-path.md §7): a Book's folder and Format files move when its first author changes, a merge on a
-// Book that carries both names reorders its authors, and the author's own sort is computed or kept. Pure.
+// Book that carries both names reorders its authors (#370: another way on a split), and the author's own
+// sort is computed or kept. Pure.
 import { LISTED_BOOKS } from "./category-item-report.js";
 import { sameItemName } from "./field-values.js";
 
@@ -35,15 +36,13 @@ export interface AuthorRenameChange {
   item: string;
   newName: string;
   mergesInto?: number | undefined;
-  /** A query leaves other Books ({@link leavesOtherBooks}): a merge's author order there was not recorded; a plain rename reorders nothing. */
-  orderUnrecorded?: boolean | undefined;
   /** A query leaves other Books ({@link leavesOtherBooks}): Calibre writes the found ones through set_field (#370). */
   split?: boolean | undefined;
 }
 
 /**
  * Whether a query leaves Books with the author: Calibre then writes the found ones through set_field, not
- * rename_items, so the author is split, and a merge's author order there was not recorded (#276).
+ * rename_items, so the author is split (#276), and a merge orders their authors another way (#370).
  */
 export const leavesOtherBooks = (query: string | undefined, otherBookCount: number): boolean =>
   query !== undefined && otherBookCount > 0;
@@ -53,11 +52,19 @@ export const isAuthorRename = <C extends { field: string; newName?: string | und
   change: C,
 ): change is C & { field: "authors"; newName: string } => change.field === "authors" && change.newName !== undefined;
 
-/** A Book's authors after the rename: the new name takes the old one's place, and its own place is dropped. */
+/**
+ * A Book's authors after the rename. rename_items gives the new name the old one's place and drops its own;
+ * set_field, which writes a split, puts it in the old one's place and keeps the first of the two (#370).
+ */
 export function authorsAfter(
   authors: readonly string[],
-  { item, newName }: Pick<AuthorRenameChange, "item" | "newName" | "split">,
+  { item, newName, split }: Pick<AuthorRenameChange, "item" | "newName" | "split">,
 ): string[] {
+  if (split) {
+    // set_field's uniq: [Abelson, Sussman G., Sussman J.] with Sussman J. into Abelson is [Abelson, Sussman G.].
+    const named = authors.map((name) => (sameItemName(name, item) ? newName : name));
+    return named.filter((name, at) => named.findIndex((other) => sameItemName(other, name)) === at);
+  }
   // ManyToManyTable.rename_item: [Abelson, Sussman G., Sussman J.] with Sussman J. into Abelson is [Sussman G., Abelson].
   return authors.flatMap((name) => {
     if (sameItemName(name, item)) return [newName];
@@ -72,14 +79,9 @@ const carriesBoth = ({ authors }: AuthorCarrier, { item, newName }: AuthorRename
 /** The author-only effects of `change` on the Books that carry the author, in Calibre's order. */
 export function authorRenameOf(change: AuthorRenameChange, carriers: readonly AuthorCarrier[]): AuthorRename {
   const both = carriers.filter((book) => carriesBoth(book, change));
-  const bothIds = new Set(both.map(({ id }) => id));
-  // Without a recorded order, a Book that carries both names may or may not move: only certain moves count.
-  const settled = change.orderUnrecorded ? carriers.filter(({ id }) => !bothIds.has(id)) : carriers;
   // A Book's folder is named after its first author, so only a new first author moves it.
-  const moved = settled.filter(({ authors }) => authorsAfter(authors, change)[0] !== authors[0]);
-  const reordered = change.orderUnrecorded
-    ? []
-    : both.map(({ id, authors }) => ({ id, authors: authorsAfter(authors, change) }));
+  const moved = carriers.filter(({ authors }) => authorsAfter(authors, change)[0] !== authors[0]);
+  const reordered = both.map(({ id, authors }) => ({ id, authors: authorsAfter(authors, change) }));
   const [first] = moved;
   return {
     movedBookCount: moved.length,

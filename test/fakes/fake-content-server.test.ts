@@ -141,6 +141,7 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
         "id:12": [12],
         "id:3": [3],
         "id:10": [10],
+        "id:14": [14],
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
       },
     },
