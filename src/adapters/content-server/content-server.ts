@@ -191,6 +191,9 @@ export function contentServerOver(transport: Transport): ContentServer {
       if (!outcome.ok) return probeFailed(outcome.error);
       return classifyWriteProbe(outcome.value.status, reasonOf(outcome.value.text));
     },
+    annotations() {
+      throw new Error(`not implemented: annotations over ${base}`);
+    },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.
       const res = await ftsGet(libraryId, query, `/fts/snippets/${bookId}`);

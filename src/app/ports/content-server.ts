@@ -1,5 +1,6 @@
 // Ports of the Content Server adapter (src/adapters/content-server/), bound in CalibreCoreModule.
 // Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
+import type { AnnotationSearch, StoredAnnotation } from "../../domain/annotations/annotation.js";
 import type { Book, BookCover, BookSnapshot } from "../../domain/book/book.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -76,6 +77,17 @@ export interface ContentServer {
    * this port, never a write port (ADR-0025). Every failure is part of the answer, as `unknown`.
    */
   writeAccess(libraryId: string): Promise<WriteAccess>;
+  /**
+   * The Annotations Calibre's `annotations` command finds (`POST /cdb/cmd/annotations/1`, Calibre 9.18
+   * and newer; an older one is `calibre_too_old`). A read sent as POST, on this port (ADR-0025).
+   * Without a query, `get`: every Annotation of the Books found, newest first. With one, `search`:
+   * Calibre's full-text search over highlighted text, notes and bookmark titles, best first. Calibre
+   * leaves removed ones out. As #177 recorded on Calibre 9.20: the command is not `readonly`, so a
+   * login without write access gets 403 `write_access_denied` even to read; a query Calibre cannot
+   * parse is `invalid_query` with its reason. An Annotation belongs to one Format, and a highlight
+   * may hold empty text.
+   */
+  annotations(libraryId: string, search: AnnotationSearch): Promise<Result<StoredAnnotation[], ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */

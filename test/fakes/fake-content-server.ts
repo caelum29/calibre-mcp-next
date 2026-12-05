@@ -3,6 +3,7 @@
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
+import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
@@ -60,6 +61,16 @@ export interface FakeContentServerOptions {
    * without metadata: its name without the extension, by "Unknown".
    */
   uploads?: Record<string, UploadedMetadata>;
+  /**
+   * Annotations per Library ID, newest first as Calibre's `get` lists them (#180). A removed one is
+   * kept as Calibre stores it; Calibre itself leaves those out, the fake hands them over.
+   */
+  annotations?: Record<string, StoredAnnotation[]>;
+  /**
+   * The ids of the Annotations a query finds, best first, per Library ID then query. A query not named
+   * here finds none, and one with an unclosed `"` is refused, as Calibre's full-text search refuses it.
+   */
+  annotationSearches?: Record<string, Record<string, number[]>>;
   /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
   writeAccess?: WriteAccess;
   /**
@@ -350,6 +361,10 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   writeAccess(libraryId: string): Promise<WriteAccess> {
     this.writeAccessProbes.push(libraryId);
     return Promise.resolve(this.#failure ? probeFailed(this.#failure) : { ...this.#writeAccess });
+  }
+
+  annotations(_libraryId: string, _search: AnnotationSearch): Promise<Result<StoredAnnotation[], ContentServerError>> {
+    throw new Error(`not implemented: annotations in the fake at ${this.#url}`);
   }
 
   setFields(libraryId: string, bookId: number, changes: FieldChanges) {
