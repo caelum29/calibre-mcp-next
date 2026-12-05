@@ -4,8 +4,10 @@
 // old, no write access), and the Cursor bound to its query and Library.
 import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
+import type { LibraryResolver } from "../../src/app/ports/library-resolver.js";
 import { searchNotes, type SearchNotesRequest } from "../../src/app/search-notes.js";
 import type { CalibreVersionInfo } from "../../src/domain/content-server/calibre-version.js";
+import { ok } from "../../src/domain/kernel/result.js";
 import { aCalibreVersion, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, type FakeContentServerOptions, type FakeNote } from "../fakes/fake-content-server.js";
 
@@ -218,6 +220,50 @@ describe("searchNotes pages", () => {
     expect(await search(notedShelf(), { cursor })).toEqual({
       ok: false,
       error: { code: "invalid_cursor", reason: "unreadable" },
+    });
+  });
+});
+
+describe("searchNotes edges (#181 survivors)", () => {
+  it("refuses a query with an item but no category as invalid_input", async () => {
+    expect(await search(notedShelf(), { query: "intro", item: "Jane Austen" })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "one_form" },
+    });
+  });
+
+  it("refuses a cursor with an item but no category as other_search", async () => {
+    const server = notedShelf();
+    const first = await search(server, { query: "intro", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    expect(await search(server, { item: "Jane Austen", cursor })).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "other_search" },
+    });
+  });
+
+  /** A LibraryResolver that always means My_Books, so only the use-case's own calls reach the server. */
+  const myBooksOnly: LibraryResolver = { resolve: () => Promise.resolve(ok("My_Books")) };
+
+  it("hands on a library info failure while checking the version, naming the Library", async () => {
+    const server = notedShelf();
+    server.failWith({ code: "unreachable", retryable: true, url: "http://x" });
+    const result = await searchNotes(
+      { server, libraries: myBooksOnly },
+      { category: "authors", item: "Jane Austen", limit: 20 },
+    );
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "unreachable", retryable: true, url: "http://x", libraryId: "My_Books" },
+    });
+  });
+
+  it("hands on a failure of one item's Note, naming the Library", async () => {
+    const server = notedShelf();
+    server.failNoteWith({ code: "timeout", retryable: true, url: "http://x", attempts: 3 });
+    expect(await search(server, { category: "authors", item: "Jane Austen" })).toEqual({
+      ok: false,
+      error: { code: "timeout", retryable: true, url: "http://x", attempts: 3, libraryId: "My_Books" },
     });
   });
 });

@@ -117,3 +117,45 @@ describe("one item's Note", () => {
     expect(await noteOf(html)).toBe("Read Emma first.");
   });
 });
+
+describe("Note answers no recording has (#181 survivors)", () => {
+  it.each<[string, JsonValue]>([
+    ["a hit that is a string", ["abc"]],
+    ["a hit that is a number", [5]],
+    ["a hit of four parts", [["authors", "Jane Austen", "text", "more"]]],
+    ["a hit whose Category is not a string", [[1, "Jane Austen", "text"]]],
+    ["a hit whose item is not a string", [["authors", 2, "text"]]],
+  ])("reads %s as bad_response, not retryable", async (_name, hits) => {
+    const { result } = await search("regency", hits);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 200 } });
+  });
+
+  it("reads Calibre's 404 for an unknown item with a trailing newline as no such item", async () => {
+    const { server } = await serverAnswering({ status: 404, body: "Item 'authors':'Nobody' not found\n" });
+    expect(await server.note("My Books", { category: "authors", item: "Nobody" })).toEqual({
+      ok: true,
+      value: { found: "no_item" },
+    });
+  });
+
+  it("reads Calibre's 404 for a Category without Notes with a trailing newline as such", async () => {
+    const { server } = await serverAnswering({ status: 404, body: "The field 'rating' does not support notes\n" });
+    expect(await server.note("My Books", { category: "rating", item: "5" })).toEqual({
+      ok: true,
+      value: { found: "no_notes_in_category" },
+    });
+  });
+
+  it.each<[string, Canned]>([
+    ["another status with a Note's shape", { status: 410, body: JSON.stringify({ item_id: 9, html: "<p>x</p>" }) }],
+    ["a body that is not JSON", { body: "<html>not json</html>" }],
+    ["html that is not a string", { body: JSON.stringify({ item_id: 9, html: 5 }) }],
+    ["any other 404, not retryable", { status: 404, body: "Library My Books not found" }],
+  ])("reads %s as bad_response", async (_name, canned) => {
+    const { server } = await serverAnswering(canned);
+    expect(await server.note("My Books", { category: "authors", item: "Jane Austen" })).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", retryable: false },
+    });
+  });
+});

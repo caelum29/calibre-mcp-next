@@ -170,6 +170,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   #annotationsFailure: ContentServerError | undefined;
   readonly #notes: Map<string, FakeNote[]>;
   #notesFailure: ContentServerError | undefined;
+  #noteFailure: ContentServerError | undefined;
   /** Every Note search and every one-item Note call, in order. */
   readonly noteCalls: ({ libraryId: string } & ({ query: string } | NoteRef))[] = [];
   /** Every `annotations` call, in order. */
@@ -233,6 +234,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#notesFailure = error;
   }
 
+  /** Make only one item's Note fail, as a request that times out does. */
+  failNoteWith(error: ContentServerError): void {
+    this.#noteFailure = error;
+  }
+
   /** Make only `formatFile` fail, as a download that times out does. */
   failDownloadWith(error: ContentServerError): void {
     this.#downloadFailure = error;
@@ -288,6 +294,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#snippetFailures.clear();
     this.#annotationsFailure = undefined;
     this.#notesFailure = undefined;
+    this.#noteFailure = undefined;
   }
 
   libraryInfo() {
@@ -441,7 +448,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
 
   note(libraryId: string, ref: NoteRef): Promise<Result<ItemNote, ContentServerError>> {
     this.noteCalls.push({ libraryId, ...ref });
-    if (this.#failure) return Promise.resolve(err(this.#failure));
+    const failure = this.#failure ?? this.#noteFailure;
+    if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     if (!NOTE_CATEGORIES.has(ref.category) && !ref.category.startsWith("#")) {
       return Promise.resolve(ok({ found: "no_notes_in_category" }));

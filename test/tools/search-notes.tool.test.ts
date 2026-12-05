@@ -240,3 +240,13 @@ describe("calibre_search_notes refusals", () => {
     expect(text).toContain("Calibre could not parse the Note query");
   });
 });
+
+describe("calibre_search_notes shared failures (#181 survivors)", () => {
+  it("says what to do when the Content Server is unreachable", async () => {
+    const server = notedShelf();
+    server.failWith({ code: "unreachable", retryable: true, url: "http://x" });
+    const text = textOf(await call(server, { query: "intro" }));
+    expect(text).toMatch(/^\[unreachable\] /);
+    expect(text).toContain("Start Calibre");
+  });
+});
