@@ -1,0 +1,88 @@
+[
+  {
+    "id": "en-notes-rust-intro",
+    "request": "Which author did I note was a good intro to Rust?",
+    "tags": {
+      "intent": "search-notes",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_notes",
+          "arguments": {
+            "query": {
+              "": ["rust", "Rust"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-notes-one-author",
+    "request": "Що я записав у нотатках про авторку Jane Austen?",
+    "tags": {
+      "intent": "search-notes",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_notes",
+          "arguments": {
+            "category": "authors",
+            "item": "Jane Austen"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-notes-tag",
+    "request": "Покажи мою заметку к тегу Detective.",
+    "tags": {
+      "intent": "search-notes",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_notes",
+          "arguments": {
+            "category": "tags",
+            "item": "Detective"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-notes-regency-series",
+    "request": "Did I write a note on some author or series about Regency England?",
+    "tags": {
+      "intent": "search-notes",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_notes",
+          "arguments": {
+            "query": {
+              "": ["regency", "Regency"]
+            }
+          }
+        }
+      ]
+    }
+  }
+]

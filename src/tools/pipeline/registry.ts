@@ -12,6 +12,7 @@ import { OpenBookTool } from "../open-book.tool.js";
 import { ReadBookTool } from "../read-book.tool.js";
 import { SearchAnnotationsTool } from "../search-annotations.tool.js";
 import { SearchInBookTool } from "../search-in-book.tool.js";
+import { SearchNotesTool } from "../search-notes.tool.js";
 import { SearchFullTextTool } from "../search-full-text.tool.js";
 import { StatusTool } from "../status.tool.js";
 import { UpdateBookTool } from "../update-book.tool.js";
@@ -32,6 +33,7 @@ export const toolProviders = [
   SearchInBookTool,
   GetBookOutlineTool,
   SearchAnnotationsTool,
+  SearchNotesTool,
   // app-only: only the Widgets call them (ADR-0012), so they come last
   CoverBoardTool,
   BookCardTool,
