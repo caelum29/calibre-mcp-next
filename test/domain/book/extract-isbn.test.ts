@@ -290,3 +290,27 @@ describe("extractIsbns — a bare ISBN-10 next to a labelled number (#308)", () 
     expect(extractIsbns("ISBN  6        \n 0306406152")).toEqual(["6030640615", "0306406152"]);
   });
 });
+
+// #306: a catalogue URL names another book by its ISBN as a path segment.
+describe("extractIsbns — an ISBN in a URL path (#306)", () => {
+  it.each([
+    ["between slashes after a domain", "see example.com/library/view/other-book/9780306406157/ for more"],
+    ["at the end of a URL with a scheme", "see https://example.com/library/view/other-book/9780306406157 for more"],
+    ["at the end of a www URL and the text", "see www.example.com/catalog/978-0-306-40615-7"],
+  ])("drops it %s", (_case, text) => {
+    expect(extractIsbns(text)).toEqual([]);
+  });
+
+  it("finds the labelled ISBN after such a URL", () => {
+    const text = "see example.com/library/view/other-book/9780306406157/ for more\nISBN 978-5-4461-0512-0";
+    expect(extractIsbns(text)).toEqual(["9785446105120"]);
+  });
+
+  it("keeps an ISBN in a query string", () => {
+    expect(extractIsbns("errata.csp?isbn=9780306406157")).toEqual(["9780306406157"]);
+  });
+
+  it("keeps an ISBN after a slash that is no URL", () => {
+    expect(extractIsbns("Print/9780306406157/2019")).toEqual(["9780306406157"]);
+  });
+});
