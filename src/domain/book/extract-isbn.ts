@@ -11,6 +11,7 @@
 // A run that takes in a number next to the ISBN is cut at its separators (#308).
 // A translation's copyright page prints the original edition's ISBN: it is dropped after a
 // translation marker, and Cyrillic text ranks ISBNs of a Cyrillic-script group first (#305).
+// An ISBN that is a path segment of a catalogue URL names another book and is dropped (#306).
 
 import { ISBN_SEPARATORS as SEP, isValidIsbn, normalizeIsbn } from "./isbn.js";
 import {
@@ -46,6 +47,13 @@ const AD_LOOKBEHIND = 40;
 // A price right after the ISBN. One alone is a back cover; two in a short window is a catalog.
 const PRICE_AFTER = /^\s{0,3}[$€£]\s?\d/;
 const CATALOG_WINDOW = 1500;
+// A catalogue URL ("oreilly.com/library/view/<slug>/<ISBN>/") names a book by its ISBN as a whole
+// path segment (#306): a scheme, "www." or a domain, then a path up to the ISBN, with no white space.
+// An ISBN in a query string ("errata.csp?isbn=…") follows "=" and is kept: it is usually the Book's own.
+const URL_PATH_BEFORE = /(?::\/\/|www\.|[a-z0-9-]\.[a-z]{2,}\/)\S*\/$/i;
+const URL_LOOKBEHIND = 300;
+// The segment ends at the ISBN: a slash, white space or the end of the text follows.
+const URL_SEGMENT_END = /\/|\s|$/y;
 
 /** Tuning knobs for {@link extractIsbns}. */
 export interface ExtractIsbnOptions {
@@ -149,6 +157,16 @@ function adIsbns(matches: Found[], text: string): Set<string> {
   return ads;
 }
 
+/** Whether `m` is a whole path segment of a URL (#306). */
+function inUrlPath(m: Found, text: string): boolean {
+  URL_SEGMENT_END.lastIndex = m.end;
+  return URL_SEGMENT_END.test(text) && URL_PATH_BEFORE.test(text.slice(Math.max(0, m.start - URL_LOOKBEHIND), m.start));
+}
+
+/** ISBNs that a catalogue URL names, dropped wherever they appear like an ad ISBN (#306). */
+const urlPathIsbns = (matches: Found[], text: string): Set<string> =>
+  new Set(matches.flatMap((m) => (inUrlPath(m, text) ? [m.isbn] : [])));
+
 /**
  * Whether a translation marker names `m` (#305): `m` is the first ISBN after the marker, or listed
  * with it ("ISBN 0-…, ISBN 978-0-…"). A sentence end or a line break ends the list, since the
@@ -205,8 +223,8 @@ function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeledIsbns: Fo
  * letters are Cyrillic, an ISBN of a Cyrillic-script group (#305), then ISBN-13 before ISBN-10, then
  * by appearance. Returns normalized (hyphen/space-stripped, upper-case X)
  * ISBN-10/13 strings, up to `limit`. `opts` tunes the allowed prefixes and labeled-only scanning.
- * ISBNs from ad/catalog listings (another book's entry), and a translation's original edition, are
- * dropped wherever they appear.
+ * ISBNs from ad/catalog listings (another book's entry), catalogue URLs, and a translation's
+ * original edition, are dropped wherever they appear.
  */
 export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions = {}): string[] {
   const prefixes = opts.prefixes ? new Set(opts.prefixes) : DEFAULT_ISBN13_PREFIXES;
@@ -220,7 +238,11 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
   ];
   const cyrillic = matches.length > 0 && isCyrillicText(text);
   const ownScript = (isbn: string): boolean => cyrillic && inCyrillicScriptGroup(isbn);
-  const dropped = new Set([...adIsbns(matches, text), ...originalIsbns(matches, text, ownScript)]);
+  const dropped = new Set([
+    ...adIsbns(matches, text),
+    ...urlPathIsbns(matches, text),
+    ...originalIsbns(matches, text, ownScript),
+  ]);
   const seen = new Set<string>();
   const candidates: Candidate[] = [];
   for (const m of matches) {
