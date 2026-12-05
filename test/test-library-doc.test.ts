@@ -5,7 +5,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { BOOK_IDS, LIBRARY, recordingFileName } from "./fakes/record-targets.js";
+import {
+  ANNOTATION_NOTE_TARGETS,
+  BOOK_IDS,
+  LIBRARY,
+  recordingFileName,
+  type WriteTarget,
+  writeRecordingName,
+} from "./fakes/record-targets.js";
 
 const WHERE = "docs/test-library.md";
 const RECORDING = "the /ajax/books recording";
@@ -108,11 +115,14 @@ function mismatchMessage(mismatch: Mismatch): string {
   return `${WHERE}: Book ${id} ${mismatch.column} is "${mismatch.doc}", ${RECORDING} has "${mismatch.recorded}"`;
 }
 
-/** The parsed Books of the recording of `target`, found by the recorder's file name for it. */
-function readRecordedBooks(target: string): RecordedBooks {
-  const file = join(import.meta.dirname, "fixtures", "content-server", `${recordingFileName(target)}.json`);
-  return z.object({ json: RecordedBooks }).parse(JSON.parse(readFileSync(file, "utf8"))).json;
+/** The JSON body of the recording named `name`, parsed with `schema`. */
+function recordingJson<T>(name: string, schema: z.ZodType<T>): T {
+  const file = join(import.meta.dirname, "fixtures", "content-server", `${name}.json`);
+  return z.object({ json: schema }).parse(JSON.parse(readFileSync(file, "utf8"))).json;
 }
+
+/** The parsed Books of the recording of `target`, found by the recorder's file name for it. */
+const readRecordedBooks = (target: string): RecordedBooks => recordingJson(recordingFileName(target), RecordedBooks);
 
 const DOC = readFileSync(join(import.meta.dirname, "..", WHERE), "utf8");
 const RECORDED = readRecordedBooks(ALL_BOOKS);
@@ -183,5 +193,119 @@ describe("mismatchMessage", () => {
 describe("docs/test-library.md", () => {
   it("lists every recorded Book with its recorded title, authors, Formats and rating", () => {
     expect(bookTableMismatches(DOC, RECORDED).map(mismatchMessage), FIX).toEqual([]);
+  });
+});
+
+// #177: the Annotations, Notes, data files and the quoted tag the Test library gained. Each table of
+// the doc's "## Annotations, Notes and data files" section is held to the recordings that show it.
+const EXTRAS = "## Annotations, Notes and data files";
+
+/** The cells of each row of the table under `### <heading>` in the extras section, header and rule left out. */
+function tableRows(markdown: string, heading: string): string[][] {
+  const section = markdown.split(EXTRAS)[1];
+  if (section === undefined) throw new Error(`${WHERE} has no "${EXTRAS}" heading`);
+  const table = section.split(/^## /m)[0]?.split(`### ${heading}\n`)[1];
+  if (table === undefined) throw new Error(`${WHERE} has no "### ${heading}" under "${EXTRAS}"`);
+  return table
+    .split(/^#{2,3} /m)[0]!
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .slice(2)
+    .map((line) =>
+      line
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim()),
+    );
+}
+
+/** The JSON of the recording the recorder made for `write`, parsed with `schema`. */
+const recordedJson = <T>(write: WriteTarget, schema: z.ZodType<T>): T =>
+  recordingJson(writeRecordingName(write), schema);
+
+/** The first Annotation and Note target whose JSON body starts with `args`, or the GET of `target`. */
+function annotationNoteTarget(match: { args?: unknown[]; target?: string }): WriteTarget {
+  const found = ANNOTATION_NOTE_TARGETS.find(({ target, body, server }) =>
+    match.target
+      ? target === match.target
+      : server === undefined &&
+        body !== undefined &&
+        "json" in body &&
+        JSON.stringify(body.json).startsWith(JSON.stringify(match.args).slice(0, -1)),
+  );
+  if (!found) throw new Error(`no Annotation or Note target ${JSON.stringify(match)}`);
+  return found;
+}
+
+const Annotation = z.looseObject({
+  book_id: z.number(),
+  user_type: z.string(),
+  user: z.string(),
+  annotation: z.looseObject({ type: z.string(), notes: z.string().optional(), title: z.string().optional() }),
+});
+const AnnotationsOfBook = z.object({ result: z.tuple([z.literal(true), z.tuple([z.array(Annotation), z.unknown()])]) });
+
+/** One Annotation as the doc writes it: Book, type, `<user type>:<user>`, its note or bookmark title. */
+const annotationRow = ({ book_id, user_type, user, annotation }: z.infer<typeof Annotation>): string[] => [
+  String(book_id),
+  annotation.type,
+  `${user_type}:${user}`,
+  annotation.notes ?? annotation.title ?? "—",
+];
+
+const byRow = (rows: string[][]): string[] => rows.map((row) => row.join(" | ")).toSorted();
+
+/** The recorded Annotations of the Books the Test library annotates, as doc rows. */
+function recordedAnnotationRows(): string[][] {
+  return ["id:8", "id:11"].flatMap((book) => {
+    const recorded = recordedJson(annotationNoteTarget({ args: ["get", book] }), AnnotationsOfBook);
+    return recorded.result[1][0].map(annotationRow);
+  });
+}
+
+const NotesList = z.object({ result: z.tuple([z.literal(true), z.array(z.tuple([z.string(), z.string()]))]) });
+const BookMetadata = z.looseObject({ data_files: z.record(z.string(), z.unknown()).optional() });
+const DATA_FILE_BOOKS = [12, 8];
+
+/** The data files the recorded `book-metadata` of each Book lists, as `[Book, file]` rows. */
+function recordedDataFileRows(): string[][] {
+  return DATA_FILE_BOOKS.flatMap((id) => {
+    const target = `/interface-data/book-metadata/${id}?library_id=${LIBRARY}`;
+    const { data_files: files = {} } = recordedJson(annotationNoteTarget({ target }), BookMetadata);
+    return Object.keys(files).map((file) => [String(id), file]);
+  });
+}
+
+describe("docs/test-library.md, Annotations, Notes and data files", () => {
+  it("lists every recorded Annotation of Books 8 and 11 with its type, user and note", () => {
+    const doc = tableRows(DOC, "Annotations").map((row) => row.slice(0, 4));
+    expect(byRow(doc), `${WHERE}: write the Annotations table as the annotations recordings have it`).toEqual(
+      byRow(recordedAnnotationRows()),
+    );
+  });
+
+  it("lists every item that has a Note, by Category and item", () => {
+    const recorded = recordedJson(annotationNoteTarget({ args: ["list"] }), NotesList).result[1];
+    const doc = tableRows(DOC, "Notes").map((row) => row.slice(0, 2));
+    expect(byRow(doc), `${WHERE}: write the Notes table as the notes list recording has it`).toEqual(byRow(recorded));
+  });
+
+  it("lists the data files the recorded Books have", () => {
+    const doc = tableRows(DOC, "Data files").map((row) => row.slice(0, 2));
+    expect(byRow(doc), `${WHERE}: write the Data files table as the book-metadata recordings have it`).toEqual(
+      byRow(recordedDataFileRows()),
+    );
+  });
+
+  it("names every recorded tag that holds a quote, as it is spelled", () => {
+    const quoted = Object.values(
+      recordingJson(recordingFileName(ALL_BOOKS), z.record(z.string(), z.looseObject({ tags: z.array(z.string()) }))),
+    ).flatMap(({ tags }) => tags.filter((tag) => tag.includes('"')));
+    expect(quoted).not.toEqual([]);
+    for (const tag of quoted) expect(DOC, `${WHERE}: name the tag ${tag} in backticks`).toContain(`\`${tag}\``);
+  });
+
+  it("refuses a doc without the extras heading", () => {
+    expect(() => tableRows(DOC.replace(EXTRAS, "## Extras"), "Notes")).toThrow(`"${EXTRAS}"`);
   });
 });

@@ -80,7 +80,7 @@ const jsonOf = async (write: WriteTarget): Promise<z.core.util.JSONType> =>
   z.json().parse(JSON.parse((await send(write)).text));
 
 describe("the write targets", () => {
-  it("send set-fields, add-book, delete-books, a trash listing, the Write access probe and items to the local-write server", () => {
+  it("send set-fields, add-book, delete-books, a trash listing, the Write access probe, items, annotations and notes to the local-write server", () => {
     const routes = writesTo("/cdb/").map(({ target }) => target.split("/").slice(2, 4).join("/"));
     expect(new Set(routes)).toEqual(
       new Set([
@@ -96,6 +96,8 @@ describe("the write targets", () => {
         "set-fields/14",
         "cmd/set_metadata",
         "cmd/items",
+        "cmd/annotations",
+        "cmd/notes",
       ]),
     );
   });
