@@ -12,6 +12,9 @@ const quotable = (value: string): string => value.replaceAll("\\", String.raw`\\
 /** The name as a regex of itself, every regex character escaped. */
 const literalRegex = (name: string): string => name.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
+/** A Field Calibre searches exactly by an item's name: a Category Field, or languages and formats (#182). */
+export type ExactSearchField = CategoryField | "languages" | "formats";
+
 /** One Category item by its Field and its name in any case. */
 export interface CategoryItemRef {
   field: CategoryField;
@@ -31,9 +34,10 @@ export interface LibrarySpelling {
 /**
  * Calibre's exact, case-insensitive search for the Books that carry `name` in `field`:
  * `<field>:"=<name>"`, or for a name that starts with `.`, which Calibre reads after `=` as a
- * hierarchy (`tags:"=.python"` finds every `python.*` tag), an anchored regex of it (ADR-0039).
+ * hierarchy (`tags:"=.python"` finds every `python.*` tag), an anchored regex of it (ADR-0039). Category
+ * browsing (#182) also searches languages (by name, `languages:"=Russian"`) and formats this way.
  */
-export function categoryItemQuery(field: CategoryField | "languages" | "formats", name: string): string {
+export function categoryItemQuery(field: ExactSearchField, name: string): string {
   const match = name.startsWith(".") ? `~^${literalRegex(name)}$` : `=${name}`;
   return `${field}:"${quotable(match)}"`;
 }
@@ -72,6 +76,7 @@ const BY_NAME = ["tags", "authors", "series", "publisher", "languages", "formats
 /** A custom column by its lookup name: `#` and at least one more character. */
 const isColumn = (category: string): category is `#${string}` => category.startsWith("#") && category.length > 1;
 
+/** One of {@link BY_NAME}. */
 const byName = (category: string): category is (typeof BY_NAME)[number] => BY_NAME.some((key) => key === category);
 
 /** A rating item's name: whole stars, then a half star when the column allows half stars. */
@@ -94,8 +99,9 @@ function starsOf(name: string): string | undefined {
  * custom column's, is searched by its number of stars.
  */
 export function browsedItemQuery(category: string, name: string): string | null {
-  const stars = category === "rating" || isColumn(category) ? starsOf(name) : undefined;
+  const field = byName(category) || isColumn(category) ? category : undefined;
+  const stars = category === "rating" || field?.startsWith("#") ? starsOf(name) : undefined;
   if (stars !== undefined) return `${category}:"=${stars}"`;
-  // a rating item not named in stars is in neither: no query
-  return byName(category) || isColumn(category) ? categoryItemQuery(category, name) : null;
+  // a rating item not named in stars, a user Category, saved searches, identifiers: no exact search
+  return field === undefined ? null : categoryItemQuery(field, name);
 }
