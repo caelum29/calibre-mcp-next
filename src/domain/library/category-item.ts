@@ -97,6 +97,6 @@ export function browsedItemQuery(category: string, name: string): string | null 
   const isColumn = category.startsWith("#") && category.length > 1;
   const stars = category === "rating" || isColumn ? starsOf(name) : undefined;
   if (stars !== undefined) return `${category}:"=${stars}"`;
-  if (category === "rating") return null;
+  // a rating item not named in stars is not in BY_NAME either: no query
   return BY_NAME.has(category) || isColumn ? exactItemQuery(category, name) : null;
 }
