@@ -1,0 +1,25 @@
+test/domain/notes/note-html.test.ts
+  s_aababa960110b3::t_796ca0fb79ddcf 37-41
+  s_aababa960110b3::t_fe2f7b2ef62dbf 14-15,42-46
+src/domain/notes/note-html.ts
+  s_aababa960110b3::t_a6677088eaa979 30-31,42
+  s_aababa960110b3::t_fe2f7b2ef62dbf 1-4,21-29,41,85-94,97,100-101
+src/domain/outline/markup-tags.ts
+  s_aababa960110b3::t_fe2f7b2ef62dbf 62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8daa80cf5e4553a467324e6e04af6864b54d6662",
+  "prompts": {},
+  "sessions": {
+    "s_aababa960110b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8356075-b345-4515-85d7-22a824ce3f99",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
