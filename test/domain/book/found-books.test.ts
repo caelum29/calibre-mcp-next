@@ -146,9 +146,9 @@ describe("searchHint", () => {
 });
 
 describe("describeInvalidCursor", () => {
-  it("names the library_id parameter for a cursor from another search", () => {
+  it("names the sort and library_id parameters for a cursor from another search", () => {
     expect(describeInvalidCursor({ code: "invalid_cursor", reason: "other_search" })).toBe(
-      "This cursor continues a different search (another query or library_id). Pass only the cursor, or the same query and library_id it came from, or search again without one.",
+      "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.",
     );
   });
 });

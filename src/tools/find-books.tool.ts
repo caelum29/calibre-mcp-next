@@ -6,7 +6,9 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
 import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
-import { describeInvalidCursor, type FoundBooks } from "../domain/book/found-books.js";
+import { describeInvalidCursor, type FoundBook, type FoundBooks } from "../domain/book/found-books.js";
+import { BOOK_SORTS, type BookSort } from "../domain/book/search.js";
+import type { JsonObject } from "../domain/kernel/json.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
 import { limitParam } from "./kit/coerce.js";
@@ -29,6 +31,13 @@ const findBooksInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
+  sort: z
+    .enum(BOOK_SORTS)
+    .optional()
+    .describe(
+      '"title" (default): Calibre\'s order, by title. "newest": the Books added most recently first, each with ' +
+        "the date it was added. With a cursor, omit it or repeat the same one.",
+    ),
   limit: limitParam(MAX_LIMIT, DEFAULT_LIMIT, 0).describe(
     `Books per page, up to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}. 0 gives only how many Books match.`,
   ),
@@ -43,7 +52,14 @@ const findBooksOutput = z.object({
   query: z.string(),
   total: z.number().int(),
   offset: z.number().int(),
-  books: z.array(z.object({ book_id: z.number().int(), title: z.string(), authors: z.array(z.string()) })),
+  books: z.array(
+    z.object({
+      book_id: z.number().int(),
+      title: z.string(),
+      authors: z.array(z.string()),
+      added: z.string().optional(),
+    }),
+  ),
   next_cursor: z.string().nullable(),
   hint: z.string().nullable(),
   sent_query: z.string().nullable(),
@@ -52,14 +68,21 @@ const findBooksOutput = z.object({
 
 type FindBooksInput = z.infer<typeof findBooksInput>;
 
+/** A Book under its wire names; `added` only in a newest-first list (#179), so the list by title stays as it was. */
+function bookWire(book: FoundBook, sort: BookSort): JsonObject {
+  const wire: JsonObject = { book_id: book.id, title: book.title, authors: book.authors };
+  if (sort === "newest") wire["added"] = book.added;
+  return wire;
+}
+
 /** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
-function wireOf(found: FoundBooks, widgetHandle: string | null): z.infer<typeof findBooksOutput> {
+function wireOf(found: FoundBooks, widgetHandle: string | null): JsonObject {
   return {
     library_id: found.libraryId,
     query: found.query,
     total: found.total,
     offset: found.offset,
-    books: found.books.map((b) => ({ book_id: b.id, title: b.title, authors: b.authors })),
+    books: found.books.map((book) => bookWire(book, found.sort)),
     next_cursor: found.nextCursor,
     hint: found.hint,
     sent_query: found.sentQuery,
@@ -94,6 +117,8 @@ export class FindBooksTool {
       'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s own search language ' +
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
       "as ISBN-10 and ISBN-13; the result then names the expression sent to Calibre. " +
+      'For "what did I add recently?" pass sort "newest": the Books added last come first, each with the date it ' +
+      "was added. " +
       "When more Books match than fit on a page, the result ends with a cursor: pass it back for the next page. " +
       "Searches metadata only, not the words inside a Book's text. Not for choosing a Library or seeing how " +
       "many Books each one holds: use calibre_list_libraries instead. An expression Calibre cannot parse, or " +
@@ -106,6 +131,7 @@ export class FindBooksTool {
   async findBooks(input: FindBooksInput): Promise<ToolResult> {
     const found = await this.run({
       query: input.query,
+      sort: input.sort,
       library: input.library_id,
       limit: input.limit,
       cursor: input.cursor,

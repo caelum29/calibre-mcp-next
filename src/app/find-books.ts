@@ -1,7 +1,8 @@
 // Use-case: the Books a Calibre search expression matches in one Library, one page at a time,
 // with the total. The expression goes to Calibre with its ISBNs in both forms (#237); `limit: 0`
 // asks for the count alone.
-// A Cursor continues the search it came from and nothing else. Domain + ports only.
+// `sort: newest` lists the Books added last first (#179). A Cursor continues the search it came
+// from, in its sort, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
 import { expandIsbns } from "../domain/book/isbn-search.js";
@@ -23,6 +24,7 @@ export interface FindBooksRequest {
   library?: string | undefined;
   /** Calibre search expression; omitted = the cursor's, else every Book. */
   query?: string | undefined;
+  /** Omitted = the cursor's sort, else Calibre's default order, by title. */
   sort?: BookSort | undefined;
   /** Books per page; 0 = only the total. */
   limit: number;
@@ -32,15 +34,15 @@ export interface FindBooksRequest {
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
 export type FindBooksError = ContentServerError | LibraryNotFound | InvalidCursor | InLibrary<ContentServerError>;
 
-/** The cursor's position, checked against the query the call repeats; none without a cursor. */
+/** The cursor's position, checked against the query and sort the call repeats; none without a cursor. */
 function positionOf(request: FindBooksRequest): Result<SearchPosition | undefined, InvalidCursor> {
   if (request.cursor === undefined) return ok(undefined);
   const position = decodeSearchCursor(request.cursor);
   if (!position) return err({ code: "invalid_cursor", reason: "unreadable" });
-  if (request.query !== undefined && request.query !== position.query) {
-    return err({ code: "invalid_cursor", reason: "other_search" });
-  }
-  return ok(position);
+  const otherQuery = request.query !== undefined && request.query !== position.query;
+  // A page in another order would repeat or skip Books of the list the Cursor continues.
+  const otherSort = request.sort !== undefined && request.sort !== position.sort;
+  return otherQuery || otherSort ? err({ code: "invalid_cursor", reason: "other_search" }) : ok(position);
 }
 
 export async function findBooks(
@@ -60,7 +62,12 @@ export async function findBooks(
       ? err({ code: "invalid_cursor", reason: "other_search" })
       : err(library.error);
   }
-  const start = cursor ?? { libraryId: library.value, query: request.query ?? "", offset: 0 };
+  const start = cursor ?? {
+    libraryId: library.value,
+    query: request.query ?? "",
+    offset: 0,
+    sort: request.sort ?? "title",
+  };
   return inLibrary(library.value, await pageAt(ports.server, start, request.limit));
 }
 
@@ -85,9 +92,9 @@ async function pageAt(
   start: SearchPosition,
   limit: number,
 ): Promise<Result<FoundBooks, ContentServerError>> {
-  const { libraryId, query, offset } = start;
+  const { libraryId, query, offset, sort } = start;
   const sent = expandIsbns(query);
-  const page = await server.search(libraryId, sent.query, { offset, limit });
+  const page = await server.search(libraryId, sent.query, { offset, limit, sort });
   if (!page.ok) return page;
   const { total, bookIds } = page.value;
   const books = bookIds.length === 0 ? ok([]) : await server.bookSummaries(libraryId, bookIds);
@@ -97,6 +104,7 @@ async function pageAt(
   return ok({
     libraryId,
     query,
+    sort,
     total,
     offset,
     books: books.value,

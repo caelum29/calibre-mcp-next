@@ -32,7 +32,10 @@ export interface FakeContentServerOptions {
   ftsLibraryIds?: string[];
   /** Book count per Library ID; a Library not named here holds none. */
   bookCounts?: Record<string, number>;
-  /** Books per Library ID, in Calibre's default order (by title): the fake does not sort. */
+  /**
+   * Books per Library ID, in Calibre's default order (by title): the fake does not sort them by title.
+   * A search with sort `newest` orders them by their `added` (#179).
+   */
   books?: Record<string, Book[]>;
   /**
    * The book ids a search expression matches, per Library ID then expression. The fake cannot
@@ -348,7 +351,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (isTemplateSearch(query)) return Promise.resolve(err(templateSearchRefused(this.#url, query)));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const matched = this.#matched(libraryId, query);
-    const bookIds = matched.slice(page.offset, page.offset + page.limit);
+    const ordered = page.sort === "newest" ? this.#newestFirst(libraryId, matched) : matched;
+    const bookIds = ordered.slice(page.offset, page.offset + page.limit);
     return Promise.resolve(ok({ total: matched.length, bookIds }));
   }
 
@@ -366,6 +370,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
               title: book.title,
               authors: [...book.authors],
               lastModified: book.lastModified,
+              added: book.added,
               tags: [...book.tags],
               ...settableOf(structuredClone(book)),
             },
@@ -605,6 +610,13 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   /** The ids of every Book an expression finds: named in the options, all, or a Category item's. */
+  /** The ids by date added, newest first; Books added at the same time in ascending id order, as Calibre (#179). */
+  #newestFirst(libraryId: string, ids: readonly number[]): number[] {
+    const added = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book.added]));
+    const when = (id: number): string => added.get(id) ?? "";
+    return ids.toSorted((a, b) => when(b).localeCompare(when(a)) || a - b);
+  }
+
   #matched(libraryId: string, query: string): number[] {
     const books = this.#books.get(libraryId) ?? [];
     if (query === "") return books.map((book) => book.id);

@@ -329,7 +329,7 @@ describe("search", () => {
 describe("bookSummaries", () => {
   it("leaves out an id no Book has, as Calibre answers it with null", async () => {
     const body =
-      '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}, "99": null}';
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}, "99": null}';
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
     expect(result).toEqual({
@@ -340,6 +340,7 @@ describe("bookSummaries", () => {
           title: "A",
           authors: ["B"],
           lastModified: "2026-11-26T07:50:17+00:00",
+          added: "2026-11-26T07:39:59+00:00",
           tags: [],
           rating: 0,
           languages: [],
@@ -351,7 +352,8 @@ describe("bookSummaries", () => {
   });
 
   it("calls a summary without tags bad_response, so a tag change never writes over unread tags (#243)", async () => {
-    const body = '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00"}}';
+    const body =
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00"}}';
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
@@ -363,7 +365,7 @@ describe("bookSummaries", () => {
     ["languages", '"languages": "eng"'],
     ["custom columns", '"user_metadata": []'],
   ])("calls a summary with %s of the wrong type bad_response (#246)", async (_, field) => {
-    const body = `{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": [], ${field}}}`;
+    const body = `{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": [], ${field}}}`;
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
@@ -372,7 +374,7 @@ describe("bookSummaries", () => {
   // #246: a Field Calibre has no value for is left out of the summary, as it is of a Book.
   it("leaves no key for a summary's null publisher and series, or its None pubdate", async () => {
     const body =
-      '{"3": {"title": "A", "authors": ["B"], "last_modified": "M", "tags": [], "publisher": null, "series": null, "pubdate": "None"}}';
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "M", "timestamp": "2026-11-26T07:39:59+00:00", "tags": [], "publisher": null, "series": null, "pubdate": "None"}}';
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
     const summary = result.ok ? result.value[0] : undefined;
@@ -380,17 +382,21 @@ describe("bookSummaries", () => {
   });
 
   it("calls tags that are no list of names bad_response (#243)", async () => {
-    const body = '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": "x"}}';
+    const body =
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": "x"}}';
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 
   // Added after the #243 mutation run: each field is checked on its own, with last_modified present.
+  // #179: the first two have no readable timestamp, the date a newest-first list shows.
   it.each([
-    '{"3": {"title": 1, "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}}',
-    '{"3": {"title": "A", "authors": ["B", 2], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}}',
-    '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": ["x", 1]}}',
+    '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}}',
+    '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": 1, "tags": []}}',
+    '{"3": {"title": 1, "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}}',
+    '{"3": {"title": "A", "authors": ["B", 2], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}}',
+    '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": ["x", 1]}}',
   ])("calls a summary with one unreadable field bad_response: %s", async (body) => {
     const server = await replay({ intercept: () => ({ body }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
@@ -431,6 +437,7 @@ describe("book", () => {
     authors: ["B"],
     formats: ["azw3"],
     last_modified: "2026-01-01T00:00:00+00:00",
+    timestamp: "2025-12-31T00:00:00+00:00",
   };
 
   it("reads a Book with only the Fields every Book has, and a year-101 date as no date", async () => {
@@ -450,6 +457,7 @@ describe("book", () => {
         identifiers: {},
         languages: [],
         lastModified: "2026-01-01T00:00:00+00:00",
+        added: "2025-12-31T00:00:00+00:00",
         customFields: [],
       },
     });
@@ -504,6 +512,8 @@ describe("book", () => {
     { ...minimal, rating: "5" },
     { ...minimal, series: 3 },
     { ...minimal, identifiers: { isbn: 1 } },
+    { ...minimal, timestamp: undefined },
+    { ...minimal, timestamp: 5 },
     { ...minimal, user_metadata: { "#x": { name: "X", datatype: "text", "#value#": { nested: true } } } },
     { ...minimal, user_metadata: { "#x": "X" } },
     ["not", "a", "book"],

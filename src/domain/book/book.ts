@@ -38,7 +38,8 @@ export interface Book {
   published?: string;
   /** ISO timestamp of the last change; the text cache is keyed by it (ADR-0019). */
   lastModified: string;
-  added?: string;
+  /** ISO timestamp of when the Book was added to the Library: Calibre's `timestamp` (#179). */
+  added: string;
   /** Custom-column Fields, in Calibre's column order. */
   customFields: CustomField[];
 }
@@ -57,8 +58,11 @@ export interface BookVersion extends BookSummary {
 /** The Fields besides tags that calibre_update_books sets on many Books, as a Book holds them (#246). */
 export type SettableFields = Pick<Book, "series" | "rating" | "publisher" | "published" | "languages" | "customFields">;
 
-/** A Book's version with the Fields a bulk update sets: what the Book summaries read gives (#246). */
-export interface BookSnapshot extends BookVersion, SettableFields {}
+/**
+ * A Book's version with the Fields a bulk update sets (#246) and the date it was added, which a
+ * newest-first list shows (#179): what the Book summaries read gives.
+ */
+export interface BookSnapshot extends BookVersion, SettableFields, Pick<Book, "added"> {}
 
 /** A Book's cover image as Calibre serves it: the bytes and their media type (`image/jpeg`). */
 export interface BookCover {

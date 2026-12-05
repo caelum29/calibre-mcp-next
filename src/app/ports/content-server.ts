@@ -43,14 +43,16 @@ export interface ContentServer {
   /** How many Books a Library holds. */
   bookCount(libraryId: string): Promise<Result<number, ContentServerError>>;
   /**
-   * The Books a Calibre search expression matches, one page of their ids in Calibre's default
-   * order (by title), plus the total. The expression goes to Calibre unchanged; an empty one
-   * matches every Book.
+   * The Books a Calibre search expression matches, one page of their ids, plus the total. The
+   * expression goes to Calibre unchanged; an empty one matches every Book. The page's `sort` orders
+   * them: `title` (the default) is Calibre's default order, by title; `newest` is by the date each
+   * Book was added (Calibre's `timestamp`), newest first. As #177 recorded on Calibre 9.20, Books
+   * added in the same second keep ascending id order (14 before 15).
    */
   search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>>;
   /**
-   * Title, authors, last_modified, tags and the other Fields a bulk update sets of the Books with
-   * these ids, in the order given; an id no Book has is left out.
+   * Title, authors, last_modified, the date added, tags and the other Fields a bulk update sets of
+   * the Books with these ids, in the order given; an id no Book has is left out.
    */
   bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSnapshot[], ContentServerError>>;
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */

@@ -14,5 +14,6 @@ export type BookSort = (typeof BOOK_SORTS)[number];
 export interface PageRequest {
   offset: number;
   limit: number;
+  /** Omitted = `title`, Calibre's default order. */
   sort?: BookSort;
 }
