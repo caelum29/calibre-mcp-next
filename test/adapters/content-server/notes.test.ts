@@ -109,12 +109,12 @@ describe("one item's Note", () => {
     const html =
       "<html><head><title>x</title></head><body><h1>Rust</h1><p>A good intro &amp; more<br>by Klabnik</p>" +
       "<ul><li>ownership</li><li>borrowing</li></ul><div>Ends   here.</div></body></html>";
-    expect(await noteOf(html)).toBe("Rust\nA good intro & more\nby Klabnik\nownership\nborrowing\nEnds here.");
+    expect(await noteOf(html)).toBe("Rust\nA good intro & more\nby Klabnik\n- ownership\n- borrowing\nEnds here.");
   });
 
-  it("leaves out scripts and styles, and keeps inline markup's text in place", async () => {
+  it("leaves out scripts and styles, and gives italics as Markdown", async () => {
     const html = "<style>p{color:red}</style><p>Read <i>Emma</i> first<script>alert(1)</script>.</p>";
-    expect(await noteOf(html)).toBe("Read Emma first.");
+    expect(await noteOf(html)).toBe("Read *Emma* first.");
   });
 });
 

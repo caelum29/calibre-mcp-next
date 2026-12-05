@@ -12,7 +12,7 @@ export interface NoteRef {
 
 /** One Note, or Calibre's excerpt of one, with the Category item it belongs to. */
 export interface Note extends NoteRef {
-  /** Plain text: Calibre's excerpt for a search hit, the whole Note for one item. */
+  /** Calibre's excerpt of its searchable text for a search hit; the whole Note as Markdown for one item. */
   text: string;
   /** True for a search hit's excerpt, false for an item's whole Note. */
   excerpt: boolean;

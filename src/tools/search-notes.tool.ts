@@ -71,7 +71,7 @@ const searchNotesOutput = z.object({
     z.object({
       category: z.string(),
       item: z.string(),
-      text: z.string().describe("The Note's plain text, fenced as in the text: an excerpt for a search hit."),
+      text: z.string().describe("The Note as Markdown, fenced as in the text: Calibre's excerpt for a search hit."),
       excerpt: z.boolean(),
     }),
   ),

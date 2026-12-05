@@ -431,7 +431,7 @@ export function describeContentServerContract(
       });
     });
 
-    it("gives one item's whole Note as plain text, where Calibre refuses writes too", async () => {
+    it("gives one item's whole Note as Markdown, where Calibre refuses writes too", async () => {
       const austen = { category: "authors", item: "Jane Austen" };
       const whole = {
         ok: true,
@@ -439,7 +439,7 @@ export function describeContentServerContract(
           found: "note",
           note: {
             ...austen,
-            text: "A good first author for Regency England: start with Pride and Prejudice, then Emma.",
+            text: "A good first author for Regency England: start with **Pride and Prejudice**, then Emma.",
             excerpt: false,
           },
         },

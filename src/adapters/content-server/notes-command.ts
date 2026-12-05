@@ -3,7 +3,7 @@
 // Shapes as #177 recorded them on Calibre 9.20 (docs/test-library.md), the 404s from `srv/content.py`.
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
-import { noteText } from "../../domain/notes/note-html.js";
+import { noteMarkdown } from "../../domain/notes/note-html.js";
 import { noteExcerpt, type ItemNote, type Note, type NoteRef } from "../../domain/notes/note.js";
 import { cdbRequest, readCdbAnswer, type CdbCommand } from "./cdb-command.js";
 import type { Answer, TransportRequest } from "./http/transport.js";
@@ -63,7 +63,7 @@ export function parseNoteAnswer(url: string, ref: NoteRef, answer: Answer): Resu
   }
   const html = status === 200 ? htmlOf(text) : undefined;
   if (html === undefined) return bad;
-  const whole = noteText(html);
+  const whole = noteMarkdown(html);
   return ok(whole === "" ? { found: "no_note" } : { found: "note", note: { ...ref, text: whole, excerpt: false } });
 }
 

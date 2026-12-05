@@ -194,7 +194,7 @@ const TEST_LIBRARY_NOTES: FakeNote[] = [
   {
     category: "authors",
     item: "Jane Austen",
-    text: "A good first author for Regency England: start with Pride and Prejudice, then Emma.",
+    text: "A good first author for Regency England: start with **Pride and Prejudice**, then Emma.",
     excerpt: "A good first author for Regency England: start with **Pride and Prejudice** , then Emma.",
   },
   {

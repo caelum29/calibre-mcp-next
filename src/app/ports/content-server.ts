@@ -98,7 +98,7 @@ export interface ContentServer {
    */
   notes(libraryId: string, query: string): Promise<Result<Note[], ContentServerError>>;
   /**
-   * One Category item's whole Note as plain text (`GET /get-note-from-item-val`, Calibre 7.0 and newer,
+   * One Category item's whole Note as Markdown (`GET /get-note-from-item-val`, Calibre 7.0 and newer,
    * no write access needed). An item without a Note, an item the Category does not have and a Category
    * that takes no Notes are answers, not failures.
    */
