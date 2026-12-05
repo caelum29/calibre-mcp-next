@@ -6,6 +6,7 @@ import { createGetBookOutline, GET_BOOK_OUTLINE } from "./app/book-outline.js";
 import { COVER_BOARD, createCoverBoard } from "./app/cover-board.js";
 import { createFindBooks, FIND_BOOKS } from "./app/find-books.js";
 import { createGetBook, GET_BOOK } from "./app/get-book.js";
+import { createListCategoryItems, LIST_CATEGORY_ITEMS } from "./app/list-category-items.js";
 import { createListLibraries, LIST_LIBRARIES } from "./app/list-libraries.js";
 import { createOpenInViewer, OPEN_IN_VIEWER } from "./app/open-in-viewer.js";
 import { BOOK_TEXT_SOURCE } from "./app/ports/book-text.js";
@@ -62,6 +63,10 @@ import { toolProviders } from "./tools/pipeline/registry.js";
       libraries: LIBRARY_RESOLVER,
     }),
     provideOverPorts(SEARCH_NOTES, createSearchNotes, { server: CONTENT_SERVER, libraries: LIBRARY_RESOLVER }),
+    provideOverPorts(LIST_CATEGORY_ITEMS, createListCategoryItems, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+    }),
     // The Widgets (ADR-0012): handles signed through the Signer every process on the Data directory shares.
     provideOverPorts(ISSUE_WIDGET_HANDLE, createIssueWidgetHandle, { signer: SIGNER }),
     provideOverPorts(COVER_BOARD, createCoverBoard, {
