@@ -1,9 +1,7 @@
-// A Note's HTML as Markdown (#181, decided with Artem: what the human sees, without the markup): Calibre
-// keeps a Note as HTML and `/get-note-from-item-val` hands it over as is. Blocks and line breaks become
-// lines, bold and italics `**`/`*`, a list item `- `, a web or mail link `[text](url)`; scripts, styles,
-// comments and images go, as the human never sees them as text. Linear: the tags come from the markup
-// scanner, never a backtracking regex. Pure.
-import { markupTags, type MarkupTag } from "../outline/markup-tags.js";
+// A Note's HTML (`/get-note-from-item-val`) as the Markdown the human sees (#181, Artem's decision):
+// lines, `**`/`*`, `- ` items, `[text](url)` for web and mail links; scripts, styles, comments and images
+// go. Linear: tags come from the markup scanner, never a backtracking regex. Pure.
+import { markupTags, withoutComments, type MarkupTag } from "../outline/markup-tags.js";
 import { decodeEntities } from "../outline/pdf-outline.js";
 
 /** Elements whose content is never text the human wrote. */
@@ -20,8 +18,17 @@ const EMPHASIS = new Map([
   ["em", "*"],
 ]);
 
-/** A link's target: the `href` attribute, quoted or not. Linear: each class stops at its own delimiter. */
-const HREF = /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+/**
+ * A link's target: the `href` attribute, quoted or not, where an attribute starts (not `data-href`).
+ * Linear: each class stops at its own delimiter.
+ */
+const HREF = /(?:^|\s)href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i;
+
+/** Characters that would end or break `[text](url)`: percent-encoded in a target. */
+const UNSAFE_IN_TARGET = /[\s()<>[\]]/g;
+
+/** `c` as `%XX`, for the characters `encodeURIComponent` leaves alone too (`(`, `)`). */
+const percentEncoded = (c: string): string => `%${(c.codePointAt(0) ?? 0).toString(16).toUpperCase().padStart(2, "0")}`;
 
 /** Links the model can follow; anything else (`javascript:`, Calibre's own resources) keeps only its text. */
 const FOLLOWABLE = /^(?:https?:|mailto:)/i;
@@ -31,8 +38,8 @@ const opensHidden = (tag: MarkupTag): boolean => !tag.closing && HIDDEN.has(tag.
 /** The target of an opening `<a>`, when the model can follow it. */
 function hrefOf(attrs: string): string | undefined {
   const [, double, single, bare] = HREF.exec(attrs) ?? [];
-  const href = (double ?? single ?? bare ?? "").trim();
-  return FOLLOWABLE.test(href) ? href : undefined;
+  const href = decodeEntities(double ?? single ?? bare ?? "").trim();
+  return FOLLOWABLE.test(href) ? href.replaceAll(UNSAFE_IN_TARGET, percentEncoded) : undefined;
 }
 
 /** A link's brackets: `[` where it opens, `](url)` where it closes; nothing for a link without a target. */
@@ -75,11 +82,21 @@ function rawMarkdown(html: string): string {
   return hiddenUntil === undefined ? out + html.slice(pos) : out;
 }
 
+/** A list item whose text starts on the next line (`<li><p>…`) gets it on its own dash's line. */
+function joinBareDashes(lines: string[]): string[] {
+  const out: string[] = [];
+  for (const line of lines) {
+    if (out.at(-1) === "-") out[out.length - 1] = `- ${line}`;
+    else out.push(line);
+  }
+  return out;
+}
+
 /** The Note as Markdown, one line per paragraph, blanks within a line collapsed, empty lines dropped. */
 export function noteMarkdown(html: string): string {
-  return decodeEntities(rawMarkdown(html))
+  const lines = decodeEntities(rawMarkdown(withoutComments(html, "")))
     .split("\n")
     .map((line) => line.replaceAll(/\s+/g, " ").trim())
-    .filter((line) => line !== "")
-    .join("\n");
+    .filter((line) => line !== "");
+  return joinBareDashes(lines).join("\n");
 }
