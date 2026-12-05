@@ -1,0 +1,19 @@
+eval/tool-selection/cases/annotations.json
+  s_6fdacbb90200b5::t_0632c23884b105 1-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cac75914b8e30451fcd6899c43605851f32c4df5",
+  "prompts": {},
+  "sessions": {
+    "s_6fdacbb90200b5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eb6d0153-6f82-4912-b4e7-d0dea585a88c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
