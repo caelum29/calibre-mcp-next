@@ -8,6 +8,7 @@
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookSnapshot } from "../../domain/book/book.js";
 import { parseBookJson, parseSettableFields } from "./book-json.js";
+import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
@@ -191,8 +192,9 @@ export function contentServerOver(transport: Transport): ContentServer {
       if (!outcome.ok) return probeFailed(outcome.error);
       return classifyWriteProbe(outcome.value.status, reasonOf(outcome.value.text));
     },
-    annotations() {
-      throw new Error(`not implemented: annotations over ${base}`);
+    async annotations(libraryId, search) {
+      const outcome = await transport.read(annotationsRequest(libraryId, search));
+      return outcome.ok ? parseAnnotationsAnswer(base, search, outcome.value) : outcome;
     },
     async ftsSnippets(libraryId, bookId, query) {
       // One Book per call: Calibre holds the Library's lock while it builds snippets.
