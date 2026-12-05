@@ -31,6 +31,7 @@ describe("noteMarkdown", () => {
     ],
     ["a mail link in single quotes", "<a href='mailto:x@example.com'>write</a>", "[write](mailto:x@example.com)"],
     ["a bare link target", "<a class=x href=https://example.com>site</a>", "[site](https://example.com)"],
+    ["a link target with blanks around it", '<a href=" https://example.com ">site</a>', "[site](https://example.com)"],
     ["a link the model cannot follow", '<a href="javascript:alert(1)">click</a> here', "click here"],
     ["a link without a target", "<a name=top>Top</a>", "Top"],
     ["a link closed with none open", "Top</a>", "Top"],
