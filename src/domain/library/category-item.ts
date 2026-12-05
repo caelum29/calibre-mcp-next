@@ -34,6 +34,11 @@ export interface LibrarySpelling {
  * hierarchy (`tags:"=.python"` finds every `python.*` tag), an anchored regex of it (ADR-0039).
  */
 export function categoryItemQuery(field: CategoryField, name: string): string {
+  return exactItemQuery(field, name);
+}
+
+/** {@link categoryItemQuery} for any Field Calibre searches by text. */
+function exactItemQuery(field: string, name: string): string {
   const match = name.startsWith(".") ? `~^${literalRegex(name)}$` : `=${name}`;
   return `${field}:"${quotable(match)}"`;
 }
@@ -66,11 +71,32 @@ export function carriersQuery(item: CategoryItemRef, query?: string): string {
   return query === undefined ? carriers : `${carriers} and (${query})`;
 }
 
+/** The built-in Categories Calibre searches by an item's name: the others it does not, or not exactly. */
+const BY_NAME = new Set(["tags", "authors", "series", "publisher", "languages", "formats"]);
+
+/** A rating item's name: whole stars, then a half star when the column allows half stars. */
+const STARS = /^★*⯨?$/u;
+
+/**
+ * The number of stars a rating item names (`★★★⯨` is 3.5); undefined for any other name. Calibre's
+ * search cannot parse stars (`rating:"=★★★★"` is a 500), only their number (#177 recording).
+ */
+function starsOf(name: string): string | undefined {
+  if (name === "" || !STARS.test(name)) return undefined;
+  const whole = name.replaceAll("⯨", "").length;
+  return String(name.endsWith("⯨") ? whole + 0.5 : whole);
+}
+
 /**
  * The calibre_find_books query that finds exactly the Books of one item of a Category as Category
  * browsing lists it (#182), by the Category's lookup name; null for a Category Calibre has no exact
- * search for by item name.
+ * search for by item name (a user Category, saved searches, identifiers). A rating item, built in or a
+ * custom column's, is searched by its number of stars.
  */
 export function browsedItemQuery(category: string, name: string): string | null {
-  throw new Error(`not implemented: browsedItemQuery ${category} ${name}`);
+  const isColumn = category.startsWith("#") && category.length > 1;
+  const stars = category === "rating" || isColumn ? starsOf(name) : undefined;
+  if (stars !== undefined) return `${category}:"=${stars}"`;
+  if (category === "rating") return null;
+  return BY_NAME.has(category) || isColumn ? exactItemQuery(category, name) : null;
 }

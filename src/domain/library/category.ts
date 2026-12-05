@@ -38,12 +38,22 @@ export interface CategoryItemsPage {
   topLevelOnly: boolean;
 }
 
+/** The Category Calibre's list leaves out though `/ajax/category` answers it (#177 recording). */
+const FORMATS: Category = { key: "formats", name: "Formats" };
+
 /** The Categories a call can browse: the ones Calibre lists, and `formats`, which it leaves out. */
 export function browsableCategories(listed: readonly Category[]): Category[] {
-  throw new Error(`not implemented: browsableCategories of ${listed.length}`);
+  return listed.some((category) => category.key === FORMATS.key) ? [...listed] : [...listed, FORMATS];
 }
 
-/** The Category `requested` names, by lookup name or display name in any case; undefined for none. */
+/**
+ * The Category `requested` names, by lookup name or display name in any case; undefined for none. A
+ * lookup name wins over another Category's display name that spells the same.
+ */
 export function chooseCategory(categories: readonly Category[], requested: string): Category | undefined {
-  throw new Error(`not implemented: chooseCategory ${requested} of ${categories.length}`);
+  const wanted = requested.trim().toLowerCase();
+  return (
+    categories.find((category) => category.key.toLowerCase() === wanted) ??
+    categories.find((category) => category.name.toLowerCase() === wanted)
+  );
 }
