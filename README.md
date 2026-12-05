@@ -20,6 +20,7 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_read_book`: the text of one Book, a window at a time.
 - `calibre_search_in_book`: where a phrase, words or a regex occur inside one Book.
 - `calibre_get_book_outline`: the chapter map of one Book, with where each part starts.
+- `calibre_search_annotations`: the highlights and bookmarks the user made in Calibre's viewers, by text or for one Book; needs Calibre 9.18 and a Content Server that allows changes, even to read them.
 - `calibre_cover_board`: the covers of the Books a `calibre_find_books` result lists, for the Cover board Widget only (app-only, hidden from the model).
 - `calibre_book_card`: one Book's details, cover and download links, for the Book card Widget only (app-only, hidden from the model).
 - `calibre_open_book`: opens a Book in the local Calibre viewer, for the Widgets' Open button only (app-only, hidden from the model).

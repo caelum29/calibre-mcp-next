@@ -17,6 +17,7 @@ import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
 import { BOOK_VIEWER, RUNTIME_INFO, SETTINGS, SIGNER } from "./app/ports/runtime.js";
 import { createReadBook, READ_BOOK } from "./app/read-book.js";
 import { createSearchFullText, SEARCH_FULL_TEXT } from "./app/search-full-text.js";
+import { createSearchAnnotations, SEARCH_ANNOTATIONS } from "./app/search-annotations.js";
 import { createSearchInBook, SEARCH_IN_BOOK } from "./app/search-in-book.js";
 import { createGetStatus, GET_STATUS } from "./app/status.js";
 import { createIssueWidgetHandle, ISSUE_WIDGET_HANDLE } from "./app/issue-widget-handle.js";
@@ -54,6 +55,10 @@ import { toolProviders } from "./tools/pipeline/registry.js";
       libraries: LIBRARY_RESOLVER,
       texts: BOOK_TEXT_SOURCE,
       scanner: REGEX_SCANNER,
+    }),
+    provideOverPorts(SEARCH_ANNOTATIONS, createSearchAnnotations, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
     }),
     // The Widgets (ADR-0012): handles signed through the Signer every process on the Data directory shares.
     provideOverPorts(ISSUE_WIDGET_HANDLE, createIssueWidgetHandle, { signer: SIGNER }),

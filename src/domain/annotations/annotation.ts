@@ -2,11 +2,11 @@
 // `annotations` command stores it (#180). One shape for a search hit and for a Book's full list.
 // Calibre keeps a removed one as a skeleton for merging; it is never shown. Pure.
 
-/** The two kinds Calibre's viewers make. */
-export type AnnotationType = "highlight" | "bookmark";
+/** The two kinds Calibre's viewers make, in the order a tool lists them. */
+export const ANNOTATION_TYPES = ["highlight", "bookmark"] as const;
 
-/** Every {@link AnnotationType}, in the order a tool lists them. */
-export const ANNOTATION_TYPES: readonly AnnotationType[] = ["highlight", "bookmark"];
+/** One of {@link ANNOTATION_TYPES}. */
+export type AnnotationType = (typeof ANNOTATION_TYPES)[number];
 
 /** Who made it: the desktop viewer (Calibre's `local:viewer`), or a named user of the web reader. */
 export type AnnotationReader = { reader: "desktop" } | { reader: "web"; user: string };
