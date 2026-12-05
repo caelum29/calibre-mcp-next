@@ -36,3 +36,8 @@ export function isAtLeast(v: CalibreVersion, min: string): boolean {
   if (v.minor !== mnr) return v.minor > mnr;
   return v.patch >= pat;
 }
+
+/** True when `version` is known and older than `since`: an unknown version lets the call go ahead. */
+export function isKnownOlder(version: CalibreVersionInfo, since: string): boolean {
+  throw new Error(`isKnownOlder: not implemented for ${String(version)} ${since}`);
+}
