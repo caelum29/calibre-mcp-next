@@ -18,7 +18,7 @@ export function chapterOf(annotation: Annotation): string | null {
 }
 
 /** Who made it, as the text names it. */
-export function readerOf(madeBy: AnnotationReader): string {
+function readerOf(madeBy: AnnotationReader): string {
   return madeBy.reader === "desktop" ? "the desktop viewer" : `the web reader user ${oneLine(madeBy.user)}`;
 }
 
@@ -46,7 +46,7 @@ function annotationText(a: Annotation, fence: UntrustedFence): string {
 
 /** Why none came back, so the model neither retries with full-text search nor reports a fault. */
 const NONE_FOUND =
-  "0 found, offset 0. This searches only the highlights and bookmarks the user made in Calibre's viewers (the desktop viewer and the web reader), not Book text: the user has marked nothing that matches. calibre_search_full_text would find words in the Books' text, not what the user marked.";
+  "0 found, offset 0. This searches only the highlights and bookmarks the user made in Calibre's viewers (the desktop viewer and the web reader): the user has marked nothing that matches. Do not retry with calibre_search_full_text: it searches the Books' text, not what the user marked.";
 
 /**
  * The page as text: a summary line, how to read the fence, one block per Annotation, then the next

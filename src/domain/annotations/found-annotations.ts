@@ -3,6 +3,7 @@
 // facts; the tool maps them to its structuredContent.
 import type { Annotation, AnnotationType } from "./annotation.js";
 
+/** One page of the Annotations a search found, with what it searched and how to go on. */
 export interface FoundAnnotations {
   libraryId: string;
   /** The text searched for; null for a Book's full list. */

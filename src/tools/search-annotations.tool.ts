@@ -150,6 +150,7 @@ export class SearchAnnotationsTool {
     outputSchema: searchAnnotationsOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
+  /** One page of the Annotations the input asks for, text and notes fenced; a failure as its ErrorCode. */
   async searchAnnotations(input: SearchAnnotationsInput): Promise<ToolResult> {
     const found = await this.run({
       query: input.query,

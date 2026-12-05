@@ -11,6 +11,7 @@ export type AnnotationType = (typeof ANNOTATION_TYPES)[number];
 /** Who made it: the desktop viewer (Calibre's `local:viewer`), or a named user of the web reader. */
 export type AnnotationReader = { reader: "desktop" } | { reader: "web"; user: string };
 
+/** One highlight or bookmark the human made, as a tool shows it. */
 export interface Annotation {
   id: number;
   bookId: number;

@@ -58,6 +58,27 @@ describe("the annotations request", () => {
   });
 });
 
+describe("an older Calibre", () => {
+  // #291 addendum, example 2: Calibre 9.17 has no `annotations` module, whatever the login may do.
+  it("is calibre_too_old naming 9.18 when Calibre has no annotations command", async () => {
+    const replay = await startReplayServer({
+      intercept: () => ({ status: 404, body: "No module named: annotations" }),
+    });
+    started.push(replay);
+    const server = createContentServer({
+      serverUrl: replay.url,
+      requestTimeoutMs: 1000,
+      maxRetries: 0,
+      retryBaseDelayMs: 1,
+      totalDeadlineMs: 5000,
+    });
+    expect(await server.annotations("My Books", { bookId: 8 })).toMatchObject({
+      ok: false,
+      error: { code: "calibre_too_old", retryable: false, needed: "9.18" },
+    });
+  });
+});
+
 describe("the annotations answer", () => {
   it("is a server_error with Calibre's reason when it refuses a `get`", async () => {
     const { result } = await ask({ bookId: 8 }, { result: [false, "No book with id: 8"] });
@@ -70,6 +91,11 @@ describe("the annotations answer", () => {
   it("keeps a removed Annotation as Calibre's skeleton, for the domain to drop", async () => {
     const { result } = await ask({ bookId: 8 }, answer(row({ removed: true, type: "highlight" })));
     expect(result).toEqual({ ok: true, value: [{ id: 7, bookId: 8, removed: true }] });
+  });
+
+  it("skips a reader Calibre does not have, not showing it as the desktop viewer", async () => {
+    const { result } = await ask({ bookId: 8 }, answer(row(HIGHLIGHT, { id: 3, user_type: "kobo" }), row(HIGHLIGHT)));
+    expect(result).toMatchObject({ ok: true, value: [{ id: 7, madeBy: { reader: "desktop" } }] });
   });
 
   it("skips a type the viewers do not make, keeping the rest", async () => {

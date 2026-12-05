@@ -16,11 +16,13 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
+/** The ports searchAnnotations runs over. */
 export interface SearchAnnotationsPorts {
   server: ContentServer;
   libraries: LibraryResolver;
 }
 
+/** What one call asks for: a query, a Book or both, unless its cursor carries them. */
 export interface SearchAnnotationsRequest {
   /** Library ID or display name; omitted = the cursor's Library, else the default one. */
   library?: string | undefined;

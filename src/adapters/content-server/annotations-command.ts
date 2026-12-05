@@ -73,7 +73,9 @@ function rowOf(row: unknown, titles: JsonObject): StoredAnnotation | null | unde
   if (annotation["removed"] === true) return { id, bookId, removed: true };
   if (typeof format !== "string" || typeof userType !== "string" || typeof user !== "string") return undefined;
   const title = titles[String(bookId)];
-  const madeBy = userType === "web" ? ({ reader: "web", user } as const) : ({ reader: "desktop" } as const);
+  const madeBy = readerOf(userType, user);
+  // A reader Calibre 9.20 does not have is skipped, not shown as the desktop viewer.
+  if (madeBy === undefined) return null;
   const own = contentOf(annotation);
   if (own === undefined || own === null) return own;
   return {
@@ -84,6 +86,12 @@ function rowOf(row: unknown, titles: JsonObject): StoredAnnotation | null | unde
     ...own,
     madeBy,
   };
+}
+
+/** Calibre's `local:viewer` is the desktop viewer, `web:<name>` a user of the web reader. */
+function readerOf(userType: string, user: string): Annotation["madeBy"] | undefined {
+  if (userType === "web") return { reader: "web", user };
+  return userType === "local" ? { reader: "desktop" } : undefined;
 }
 
 type Content = Pick<Annotation, "type" | "text" | "note" | "chapter" | "timestamp">;
