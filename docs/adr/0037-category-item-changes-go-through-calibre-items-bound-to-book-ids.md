@@ -56,8 +56,8 @@ against a live Library:
      carried both names of a merge. A merge with a query that leaves other Books makes Calibre write the
      found Books through `set_field`: the target takes the place of whichever of the two names comes
      first, and the later place is dropped, so the Preview names that order and counts those Books'
-     moves like any other (recorded in [#370](https://github.com/caelum29/calibre-mcp-next/issues/370),
-     replacing the "may change" decided with Artem on 2026-12-04 in #276). These are computed from
+     moves like any other (asked for in [#370](https://github.com/caelum29/calibre-mcp-next/issues/370),
+     which recorded it, replacing the "may change" decided with Artem on 2026-12-04 in #276). These are computed from
      every carrier's authors, read in batches.
 - **Both always ask for a Confirmation** ([ADR-0003](0003-confirm-destructive-writes-with-the-human.md)),
   through the same elicitation and in-band paths as `calibre_remove_books`

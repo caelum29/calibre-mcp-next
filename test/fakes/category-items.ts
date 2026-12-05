@@ -90,8 +90,9 @@ export function changeItem(
     .flatMap((book) => namesOf(book, field))
     .find((name) => newName !== undefined && sameItemName(name, newName) && !sameItemName(name, item));
   const written = merged ?? newName;
-  // a search that leaves other carriers makes Calibre write the reached Books through set_field (#370)
-  const split = reached.size < all.length;
+  // a search that leaves other authors' carriers makes Calibre write the reached Books through set_field
+  // (#370, recorded on 9.20.0 for authors only)
+  const split = field === "authors" && reached.size < all.length;
   // ManyToManyTable.rename_item: the new name takes the old one's place, and its own place is dropped (#360);
   // set_field keeps the first of the two instead (#370)
   const renamed = (names: string[]): string[] => {

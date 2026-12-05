@@ -22,7 +22,7 @@ function movedLine({ movedBookCount, firstMovedId, firstMovedLink }: AuthorRenam
 }
 
 /** The moved line, as a sentence of its own. */
-function movedLines(rename: AuthorRenamePreview): string {
+function movedSentence(rename: AuthorRenamePreview): string {
   const line = movedLine(rename);
   return `${line.charAt(0).toUpperCase()}${line.slice(1)}`;
 }
@@ -75,7 +75,7 @@ export function authorLines(preview: ItemChangePreview, wrap: WrapMetadata): str
   if (authorRename === undefined) return [];
   return [
     ...splitLines(preview),
-    movedLines(authorRename),
+    movedSentence(authorRename),
     "Calibre computes author_sort again for each Book it changes, so a hand-set author_sort is lost.",
     ownSortLine(preview, authorRename),
     ...reorderedLines(preview, authorRename, wrap),
