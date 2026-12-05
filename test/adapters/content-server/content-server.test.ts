@@ -390,10 +390,12 @@ describe("bookSummaries", () => {
   });
 
   // Added after the #243 mutation run: each field is checked on its own, with last_modified present.
-  // #179: the first two have no readable timestamp, the date a newest-first list shows.
+  // #179: the first two have no readable timestamp, the date a newest-first list shows; the third
+  // no last_modified, which a Preview binds its Confirmation to (#34).
   it.each([
     '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "tags": []}}',
     '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": 1, "tags": []}}',
+    '{"3": {"title": "A", "authors": ["B"], "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}}',
     '{"3": {"title": 1, "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}}',
     '{"3": {"title": "A", "authors": ["B", 2], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}}',
     '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": ["x", 1]}}',
