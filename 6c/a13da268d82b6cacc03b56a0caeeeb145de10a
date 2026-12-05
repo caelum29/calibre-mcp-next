@@ -1,0 +1,19 @@
+src/domain/library/category-item.ts
+  s_73c43363706621::t_5a531e1e7f8fef 15-17,37-38,40,79,102-103,105-106
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6ca13da268d82b6cacc03b56a0caeeeb145de10a",
+  "prompts": {},
+  "sessions": {
+    "s_73c43363706621": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4bb8d98-2b9b-4edd-bf6f-dc73b775f6e6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
