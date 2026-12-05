@@ -40,3 +40,9 @@ export function cyrillicChapters(id: string): Chapter[] {
     ],
   }));
 }
+
+/** Lines of prose that give a one-page PDF a text layer: over 200 non-white-space characters (#307). */
+export const PAGE_LINES = SENTENCES.slice(0, 5);
+
+/** The same lines as one paragraph: the raw text of a PDF page a fake converter returns. */
+export const PAGE_OF_PROSE = PAGE_LINES.join(" ");

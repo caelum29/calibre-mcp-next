@@ -17,7 +17,11 @@ import { buildPdf } from "../fixtures/books/pdf.js";
 const converters = findConverters(process.env);
 const pdftohtml = findBinary(process.env, "pdftohtml");
 const shelf = aLibrary({ id: "Shelf" });
-const prose = ["The lighthouse keeper counted the ships that passed in the night.", "Nobody knew why."];
+const prose = [
+  "The lighthouse keeper counted the ships that passed in the night.",
+  "Nobody knew why.",
+  "A short letter, folded twice, lay under the brass telescope.",
+];
 
 /** The Outline of a one-Format Book with these bytes, through the real converters. */
 async function outlineOf(format: "PDF" | "EPUB", bytes: Buffer) {
