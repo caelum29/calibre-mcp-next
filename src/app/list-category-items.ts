@@ -74,7 +74,7 @@ export async function listCategoryItems(
   if (!listed.ok) return inLibrary(libraryId, listed);
   const categories = browsableCategories(listed.value);
   const category = chooseCategory(categories, request.category);
-  if (!category) return notFound(ports.server, libraryId, { requested: request.category, categories });
+  if (!category) return categoryNotFound(ports.server, libraryId, { requested: request.category, categories });
   // Checked by lookup name, so `Shelf` continues a `#shelf` list.
   if (cursor.value && cursor.value.category !== category.key) {
     return err({ code: "invalid_cursor", reason: "other_search" });
@@ -118,7 +118,7 @@ async function pageAt(
  * The call named no Category of the Library: the answer lists them with their item counts, one
  * count-only request each, as `/ajax/categories` gives no counts.
  */
-async function notFound(
+async function categoryNotFound(
   server: ContentServer,
   libraryId: string,
   { requested, categories }: { requested: string; categories: readonly Category[] },
