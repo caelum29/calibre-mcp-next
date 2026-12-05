@@ -47,3 +47,8 @@ export interface AnnotationSearch {
   /** Absent means both types. */
   type?: AnnotationType | undefined;
 }
+
+/** The Annotations a reader can see: removed ones dropped here, whatever Calibre sent (#180). */
+export function visibleAnnotations(stored: readonly StoredAnnotation[]): Annotation[] {
+  return stored.filter((a): a is Annotation => !("removed" in a));
+}
