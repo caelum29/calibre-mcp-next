@@ -206,9 +206,35 @@ describe("the annotations module where writes are allowed", () => {
     expect(summaries(entries)).toEqual([
       "bookmark local:viewer Netherfield ball",
       "highlight local:viewer Irony: the narrator mocks this truth",
+      "highlight local:viewer highlight, from the viewer",
       "highlight local:viewer —",
       "highlight web:reader Irony again, from the browser",
     ]);
+  });
+
+  // an Annotation belongs to one Format: the same sentence highlighted in the PDF has its own entry
+  it("keeps the PDF highlight of Book 8 apart from its EPUB ones, in the one file the PDF converts to", async () => {
+    const [entries] = (await sendJson(command(["get", "id:8"]), Annotations)).result[1];
+    const pdf = entries.filter(({ format }) => format === "PDF");
+    expect(pdf.map(({ annotation }) => [annotation.notes, annotation["spine_name"]])).toEqual([
+      ["highlight, from the viewer", "index.html"],
+    ]);
+  });
+
+  it("gets the PDF highlights of Book 12 with the chapter path from the PDF's outline", async () => {
+    const [entries] = (await sendJson(command(["get", "id:12"]), Annotations)).result[1];
+    const chapters = entries.map(({ annotation }) => annotation["toc_family_titles"]);
+    expect(chapters).toEqual([
+      ["Introduction and Preliminaries", "Mathematical Statements", "Atomic and Molecular Statements"],
+      ["Introduction and Preliminaries", "Mathematical Statements", "Atomic and Molecular Statements"],
+    ]);
+  });
+
+  // the viewer stored it while the 400-page Book hung: a highlight can hold no text
+  it("gets a highlight of Book 12 with empty text and no note", async () => {
+    const [entries] = (await sendJson(command(["get", "id:12"]), Annotations)).result[1];
+    const empty = entries.filter(({ annotation }) => annotation.highlighted_text === "");
+    expect(empty.map(({ annotation }) => annotation.notes)).toEqual([undefined]);
   });
 
   it("leaves the removed highlight of Book 8 out", async () => {

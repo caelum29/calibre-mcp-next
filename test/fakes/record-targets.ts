@@ -321,6 +321,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
   // `get <Book search> <type> <user type> <user>`: every Annotation of one Book, removed ones left out
   command(ANNOTATIONS, "get", "id:8", null, null, null),
   command(ANNOTATIONS, "get", "id:11", null, null, null),
+  // a PDF: its highlights sit in the one HTML file the viewer converts it to
+  command(ANNOTATIONS, "get", "id:12", null, null, null),
   // `search …, <query>, <use stemming>`: highlighted text, notes and bookmark titles
   ...onBothServers(command(ANNOTATIONS, "search", null, null, null, null, "irony", true)),
   // a query Calibre's full-text search cannot parse: `[false, <reason>]`, not an HTTP error

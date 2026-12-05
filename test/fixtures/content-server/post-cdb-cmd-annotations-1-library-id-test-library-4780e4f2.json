@@ -13,7 +13,7 @@
   "status": 200,
   "headers": {
     "cache-control": "no-cache, must-revalidate",
-    "calibre-uncompressed-length": "2524",
+    "calibre-uncompressed-length": "3239",
     "content-type": "application/json; charset=UTF-8",
     "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
     "keep-alive": "timeout=120",
@@ -26,6 +26,33 @@
       true,
       [
         [
+          {
+            "id": 10,
+            "book_id": 8,
+            "format": "PDF",
+            "user_type": "local",
+            "user": "viewer",
+            "text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+            "annotation": {
+              "end_cfi": "/2/4/354/2:115",
+              "highlighted_text": "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.",
+              "notes": "highlight, from the viewer",
+              "spine_index": 0,
+              "spine_name": "index.html",
+              "start_cfi": "/2/4/354/2/2/2/1:0",
+              "style": {
+                "kind": "color",
+                "type": "builtin",
+                "which": "yellow"
+              },
+              "timestamp": "2026-12-05T10:34:40.935Z",
+              "toc_family_titles": [
+                "Chapter I."
+              ],
+              "type": "highlight",
+              "uuid": "FyTi19vT4ZV12mfeCUvyDA"
+            }
+          },
           {
             "id": 6,
             "book_id": 8,

@@ -82,12 +82,24 @@ Added for [#177](https://github.com/caelum29/calibre-mcp-next/issues/177) on 202
 | 8    | highlight | local:viewer | —                                    | Desktop viewer, Chapter I, no note                                      |
 | 8    | bookmark  | local:viewer | Netherfield ball                     | Desktop viewer                                                          |
 | 8    | highlight | web:reader   | Irony again, from the browser        | Web reader, logged in as the Content Server user `reader`               |
+| 8    | highlight | local:viewer | highlight, from the viewer           | Desktop viewer, the **PDF** of Book 8, on the same first sentence       |
 | 11   | highlight | local:viewer | note suspicious notice               | Desktop viewer, on the injected "system administrator" notice (hostile) |
+
+### Annotations of a long PDF
+
+| Book | Type      | User         | Note or bookmark title                               | How it was made                                                     |
+| ---- | --------- | ------------ | ---------------------------------------------------- | ------------------------------------------------------------------- |
+| 12   | highlight | local:viewer | highlight, from the viewerhighlight, from the viewer | Desktop viewer, "While walking through a fictional forest…"         |
+| 12   | highlight | local:viewer | —                                                    | Desktop viewer, with empty `highlighted_text`: stored while it hung |
+
+Book 12 is a 400-page PDF, and the viewer hung on it while these were made: the note was typed
+twice, and the second highlight holds no text. Both stay, as a highlight with odd text is what a
+real Library can hold.
 
 User is Calibre's `<user type>:<user>`: the desktop viewer is always `local:viewer`, a web-reader user
 is `web:<name>`. Book 8 also holds a highlight made and then removed in the desktop viewer: Calibre
 keeps it as `{"removed": true}`, and both `annotations` actions leave it out, so no recording shows it.
-Only the EPUB of Books 8 and 11 is annotated.
+Book 8 is annotated in both Formats, Book 11 in its EPUB, Book 12 in its PDF.
 
 ### Notes
 
@@ -144,6 +156,13 @@ with a JSON array of arguments.
   The viewers write `timestamp` as `…Z`, a bookmark from the desktop viewer as `…+00:00`.
 - A query Calibre cannot parse is `200 {"result": [false, "<reason>"]}`, not an HTTP error. A wrong
   module version is a 404 naming it.
+
+**Annotations in a PDF.** The viewer converts a PDF to one HTML file (`PDF Reflow conversion`), so
+every PDF Annotation has `spine_name: "index.html"`, `spine_index: 0`, and a CFI into that file:
+the first sentence of Book 8 is `/2/4/64/2/1:0` in its EPUB and `/2/4/354/2/2/2/1:0` in its PDF.
+`toc_family_titles` is the chapter path the viewer reads from the PDF (Book 12: three levels deep). An
+Annotation belongs to one Format: `get id:8` lists the EPUB and PDF ones side by side. A highlight
+can hold empty `highlighted_text` (Book 12).
 
 **Notes** (`notes` module, version 0, Calibre 9.18+): `POST /cdb/cmd/notes/0?library_id=`.
 

@@ -305,6 +305,14 @@ describe("docs/test-library.md, Annotations, Notes and data files", () => {
     for (const tag of quoted) expect(DOC, `${WHERE}: name the tag ${tag} in backticks`).toContain(`\`${tag}\``);
   });
 
+  it("lists every recorded Annotation of the PDF of Book 12", () => {
+    const recorded = recordedJson(annotationNoteTarget({ args: ["get", "id:12"] }), AnnotationsOfBook);
+    const doc = tableRows(DOC, "Annotations of a long PDF").map((row) => row.slice(0, 4));
+    expect(byRow(doc), `${WHERE}: write the Book 12 table as its annotations recording has it`).toEqual(
+      byRow(recorded.result[1][0].map(annotationRow)),
+    );
+  });
+
   it("refuses a doc without the extras heading", () => {
     expect(() => tableRows(DOC.replace(EXTRAS, "## Extras"), "Notes")).toThrow(`"${EXTRAS}"`);
   });
