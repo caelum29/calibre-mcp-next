@@ -8,7 +8,6 @@ import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-boo
 import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
 import { describeInvalidCursor, type FoundBook, type FoundBooks } from "../domain/book/found-books.js";
 import { BOOK_SORTS, type BookSort } from "../domain/book/search.js";
-import type { JsonObject } from "../domain/kernel/json.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
 import { limitParam } from "./kit/coerce.js";
@@ -57,7 +56,7 @@ const findBooksOutput = z.object({
       book_id: z.number().int(),
       title: z.string(),
       authors: z.array(z.string()),
-      added: z.string().optional(),
+      added: z.string().exactOptional(),
     }),
   ),
   next_cursor: z.string().nullable(),
@@ -68,15 +67,16 @@ const findBooksOutput = z.object({
 
 type FindBooksInput = z.infer<typeof findBooksInput>;
 
+type BookWire = z.infer<typeof findBooksOutput>["books"][number];
+
 /** A Book under its wire names; `added` only in a newest-first list (#179), so the list by title stays as it was. */
-function bookWire(book: FoundBook, sort: BookSort): JsonObject {
-  const wire: JsonObject = { book_id: book.id, title: book.title, authors: book.authors };
-  if (sort === "newest") wire["added"] = book.added;
-  return wire;
+function bookWire(book: FoundBook, sort: BookSort): BookWire {
+  const wire = { book_id: book.id, title: book.title, authors: book.authors };
+  return sort === "newest" ? { ...wire, added: book.added } : wire;
 }
 
 /** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
-function wireOf(found: FoundBooks, widgetHandle: string | null): JsonObject {
+function wireOf(found: FoundBooks, widgetHandle: string | null): z.infer<typeof findBooksOutput> {
   return {
     library_id: found.libraryId,
     query: found.query,

@@ -6,7 +6,7 @@
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
 import { expandIsbns } from "../domain/book/isbn-search.js";
-import type { BookSort } from "../domain/book/search.js";
+import { DEFAULT_BOOK_SORT, type BookSort } from "../domain/book/search.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -66,7 +66,7 @@ export async function findBooks(
     libraryId: library.value,
     query: request.query ?? "",
     offset: 0,
-    sort: request.sort ?? "title",
+    sort: request.sort ?? DEFAULT_BOOK_SORT,
   };
   return inLibrary(library.value, await pageAt(ports.server, start, request.limit));
 }

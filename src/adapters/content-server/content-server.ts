@@ -19,7 +19,7 @@ import { templateSearchRefused, type ContentServerError } from "../../domain/con
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../../domain/library/library.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
-import type { BookSort, PageRequest, SearchPage } from "../../domain/book/search.js";
+import { DEFAULT_BOOK_SORT, type BookSort, type PageRequest, type SearchPage } from "../../domain/book/search.js";
 import { isTemplateSearch } from "../../domain/book/search-expression.js";
 import {
   createTransport,
@@ -270,7 +270,7 @@ function searchTarget(libraryId: string, query: string, page: PageRequest): stri
     ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),
     `num=${page.limit}`,
     ...(page.offset > 0 ? [`offset=${page.offset}`] : []),
-    ...CALIBRE_SORT[page.sort ?? "title"],
+    ...CALIBRE_SORT[page.sort ?? DEFAULT_BOOK_SORT],
   ];
   return `/ajax/search/${encodeURIComponent(libraryId)}?${params.join("&")}`;
 }

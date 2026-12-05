@@ -4,7 +4,7 @@
 // search, which the caller could ask for anyway. Pure: base64url over JSON, no node: imports.
 
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
-import { BOOK_SORTS, type BookSort } from "./search.js";
+import { BOOK_SORTS, DEFAULT_BOOK_SORT, type BookSort } from "./search.js";
 
 /** Where a page of a search starts. */
 export interface SearchPosition {
@@ -32,7 +32,7 @@ export function decodeSearchCursor(token: string): SearchPosition | undefined {
   }
   if (!isToken(parsed)) return undefined;
   // A token from before #179 has no sort: it was issued for Calibre's default order, by title.
-  const sort = parsed.s ?? "title";
+  const sort = parsed.s ?? DEFAULT_BOOK_SORT;
   return isSort(sort) ? { libraryId: parsed.l, query: parsed.q, offset: parsed.o, sort } : undefined;
 }
 

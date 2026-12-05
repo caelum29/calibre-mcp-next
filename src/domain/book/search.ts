@@ -10,6 +10,9 @@ export interface SearchPage {
 export const BOOK_SORTS = ["title", "newest"] as const;
 export type BookSort = (typeof BOOK_SORTS)[number];
 
+/** Calibre's default order: what a search without a sort, and a Cursor from before #179, list in. */
+export const DEFAULT_BOOK_SORT: BookSort = "title";
+
 /** Which page of a search to fetch: skip `offset` matches, return at most `limit` ids. */
 export interface PageRequest {
   offset: number;

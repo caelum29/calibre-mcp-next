@@ -609,7 +609,6 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#books.set(libraryId, stampChanged(this.#books.get(libraryId) ?? [], books, this.#now()));
   }
 
-  /** The ids of every Book an expression finds: named in the options, all, or a Category item's. */
   /** The ids by date added, newest first; Books added at the same time in ascending id order, as Calibre (#179). */
   #newestFirst(libraryId: string, ids: readonly number[]): number[] {
     const added = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book.added]));
@@ -617,6 +616,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     return ids.toSorted((a, b) => when(b).localeCompare(when(a)) || a - b);
   }
 
+  /** The ids of every Book an expression finds: named in the options, all, or a Category item's. */
   #matched(libraryId: string, query: string): number[] {
     const books = this.#books.get(libraryId) ?? [];
     if (query === "") return books.map((book) => book.id);
