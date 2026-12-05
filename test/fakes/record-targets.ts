@@ -1,6 +1,6 @@
 // What `pnpm record:fixtures` records from the Test library (ADR-0015), shared by the recorder and
 // the test that holds test/fixtures/content-server/ to it: reads, login challenges and, on a copy
-// of the Library, writes (ADR-0025). A target is added here in any session; recording it needs the
+// of the Library, writes and the reads that need a server of their own (ADR-0025, #177). A target is added here in any session; recording it needs the
 // Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
 import { buildEpub } from "../fixtures/books/epub.js";
 import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
@@ -19,7 +19,16 @@ const search = (query: string): string => `/ajax/search/${LIBRARY}?query=${q(que
  * The Category kinds of the Test library by lookup name (#177). `/ajax/categories` leaves `formats`
  * out, yet `/ajax/category` answers it.
  */
-export const CATEGORY_KINDS = ["tags", "authors", "series", "publisher", "languages", "rating", "formats", "#shelf"];
+export const CATEGORY_KINDS: readonly string[] = [
+  "tags",
+  "authors",
+  "series",
+  "publisher",
+  "languages",
+  "rating",
+  "formats",
+  "#shelf",
+];
 
 /** Calibre's sorts of Category items, as `sort` and `sort_order`: A to Z, most Books, best rated. */
 export const CATEGORY_SORTS = [
@@ -145,7 +154,8 @@ export const PROBE_EPUB: Uint8Array<ArrayBuffer> = new Uint8Array(
 
 /**
  * A request the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025): a
- * write, or a GET that reads what a write before it left.
+ * write, a GET that reads what a write before it left, or a read that needs write access or its
+ * refusal on record (the `annotations` and `notes` commands, #177).
  */
 export interface WriteTarget {
   method: string;

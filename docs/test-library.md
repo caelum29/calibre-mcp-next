@@ -107,13 +107,15 @@ Category item.
 
 ## What the recordings show (Calibre 9.20.0)
 
-Findings of [#177](https://github.com/caelum29/calibre-mcp-next/issues/177), read from the recordings
-and from `kovidgoyal/calibre` at `v9.20.0`. The port's doc comments copy them as their tickets land.
+Findings of [#177](https://github.com/caelum29/calibre-mcp-next/issues/177), recorded on Calibre 9.20.0.
+A claim marked _(source)_ was read from `kovidgoyal/calibre` at `v9.20.0` and no recording shows it;
+the version each request first appeared in is from the source too. The port's doc comments copy
+them as their tickets land.
 
 **Categories.** `/ajax/category/<lookup name in hex>/<library>?num=&offset=&sort=&sort_order=`
 addresses a Category by its lookup name, hex-encoded (`tags` is `74616773`, `#shelf` is
 `237368656c66`). `sort` is `name`, `popularity` (Book count) or `rating` (average rating of the
-Books); an unknown value falls back to `name`, and `sort_order` to `asc`. The reply is
+Books); an unknown value falls back to `name`, and `sort_order` to `asc` _(source)_. The reply is
 `{category_name, base_url, total_num, offset, num, sort, sort_order, subcategories, items}`, each
 item `{name, average_rating, count, url, has_children}`; `num=0` gives `total_num` with no items, a
 count-only call. `name` sorts by the item's sort value, so authors come in author-sort order
@@ -133,7 +135,7 @@ with a JSON array of arguments.
 - `["get", <Book search or null>, <type or null>, <user type or null>, <user or null>]` lists every
   Annotation of the Books the search finds (`id:8`), newest first.
 - `["search", <Book search>, <type>, <user type>, <user>, <query>, <use stemming>]` runs Calibre's
-  full-text search over highlighted text, notes and bookmark titles, ordered by relevance.
+  full-text search over highlighted text, notes and bookmark titles, ordered by relevance _(source)_.
 - Both answer `{"result": [true, [<annotations>, {<book id>: <title>}]]}`. An annotation is
   `{id, book_id, format, user_type, user, annotation}`, and a search hit adds `text`: the highlighted
   text and the note joined by `\n \n`. A highlight's `annotation` has `type`, `uuid`,

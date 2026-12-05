@@ -2,7 +2,8 @@
 // every write target with its own recording, and each recording holds what the live probe found:
 // the stored Book, a duplicate, the trash after a delete, a refused write and a 413. #223 adds the
 // Write access probe, one request recorded on two servers, each answered by its own server's replay;
-// #360 adds the authors renamed with `items`, #370 a merge of authors on the Books a search finds.
+// #360 adds the authors renamed with `items`, #370 a merge of authors on the Books a search finds;
+// #177's Annotation and Note reads go through the same servers (category-annotation-note-recordings.test.ts).
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
