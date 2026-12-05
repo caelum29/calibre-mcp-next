@@ -2,7 +2,7 @@
 // Adapted from the old calibredb-stdout parser: the version now comes from the Server header.
 
 import { describe, expect, it } from "vitest";
-import { isAtLeast, parseServerHeader } from "../../../src/domain/content-server/calibre-version.js";
+import { isAtLeast, isKnownOlder, parseServerHeader } from "../../../src/domain/content-server/calibre-version.js";
 
 // Calibre 9.19.0's Content Server sends `Server: calibre 9.19.0` (recorded in the Test library fixtures).
 describe("parseServerHeader (#499)", () => {
@@ -50,5 +50,23 @@ describe("isAtLeast (#499)", () => {
     ["8.99", false],
   ])("should_compare_%s_against_9_18_numerically", (found, ok) => {
     expect(isAtLeast(v(found), "9.18")).toBe(ok);
+  });
+});
+
+// #181: the gate of one item's Note (7.0) and of the Note search (9.18); an unknown version goes ahead.
+describe("isKnownOlder", () => {
+  it.each([
+    ["6.29.0", "7.0", true],
+    ["7.0", "7.0", false],
+    ["7.0.1", "7.0", false],
+    ["9.17", "9.18", true],
+    ["9.18", "9.18", false],
+    ["10.0", "9.18", false],
+  ])("says %s is older than %s: %s", (found, since, older) => {
+    expect(isKnownOlder(v(found), since)).toBe(older);
+  });
+
+  it("lets an unknown version go ahead", () => {
+    expect(isKnownOlder("unknown", "7.0")).toBe(false);
   });
 });

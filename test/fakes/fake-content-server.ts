@@ -4,6 +4,7 @@
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
 import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
+import type { ItemNote, Note, NoteRef } from "../../src/domain/notes/note.js";
 import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
@@ -71,6 +72,12 @@ export interface FakeContentServerOptions {
    * here finds none, and one with an unclosed `"` is refused, as Calibre's full-text search refuses it.
    */
   annotationSearches?: Record<string, Record<string, number[]>>;
+  /**
+   * The Category items per Library ID that a Note call can find (#181), each with its whole Note as plain
+   * text, "" for an item without one. A search finds the items whose name and Note hold every word of the
+   * query, in any case, and gives `excerpt` as the hit's text, the whole Note when absent.
+   */
+  notes?: Record<string, FakeNote[]>;
   /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
   writeAccess?: WriteAccess;
   /**
@@ -161,6 +168,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly #annotations: Map<string, StoredAnnotation[]>;
   readonly #annotationSearches: Map<string, Record<string, number[]>>;
   #annotationsFailure: ContentServerError | undefined;
+  readonly #notes: Map<string, FakeNote[]>;
+  #notesFailure: ContentServerError | undefined;
+  #noteFailure: ContentServerError | undefined;
+  /** Every Note search and every one-item Note call, in order. */
+  readonly noteCalls: ({ libraryId: string } & ({ query: string } | NoteRef))[] = [];
   /** Every `annotations` call, in order. */
   readonly annotationCalls: ({ libraryId: string } & AnnotationSearch)[] = [];
   readonly #writeAccess: WriteAccess;
@@ -182,6 +194,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#uploadMetadata = new Map(Object.entries(options.uploads ?? {}));
     this.#annotations = mapOf(options.annotations);
     this.#annotationSearches = mapOf(options.annotationSearches);
+    this.#notes = mapOf(options.notes);
     this.#writeAccess = options.writeAccess ?? { access: "allowed" };
     this.#now = options.now ?? steppingNow();
   }
@@ -214,6 +227,16 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Make only `annotations` fail, as an older Calibre without the command does. */
   failAnnotationsWith(error: ContentServerError): void {
     this.#annotationsFailure = error;
+  }
+
+  /** Make only the Note search fail, as an older Calibre without the `notes` command does. */
+  failNotesWith(error: ContentServerError): void {
+    this.#notesFailure = error;
+  }
+
+  /** Make only one item's Note fail, as a request that times out does. */
+  failNoteWith(error: ContentServerError): void {
+    this.#noteFailure = error;
   }
 
   /** Make only `formatFile` fail, as a download that times out does. */
@@ -270,6 +293,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#fullTextFailure = undefined;
     this.#snippetFailures.clear();
     this.#annotationsFailure = undefined;
+    this.#notesFailure = undefined;
+    this.#noteFailure = undefined;
   }
 
   libraryInfo() {
@@ -390,8 +415,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   }
 
   /** What Calibre answers before it runs `annotations`: a failure, 404, 403 without write access, a bad query. */
-  #refuseAnnotations(libraryId: string, { query }: AnnotationSearch) {
-    const failure = this.#failure ?? this.#annotationsFailure;
+  #refuseAnnotations(libraryId: string, { query }: AnnotationSearch, ownFailure = this.#annotationsFailure) {
+    const failure = this.#failure ?? ownFailure;
     if (failure) return err(failure);
     if (!this.#serves(libraryId)) return this.#notFound();
     // The command is not `readonly`: Calibre refuses it as it refuses a write (#177).
@@ -404,6 +429,41 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
       return err<ContentServerError>({ code: "invalid_query", retryable: false, url: this.#url, query, reason });
     }
     return undefined;
+  }
+
+  notes(libraryId: string, query: string): Promise<Result<Note[], ContentServerError>> {
+    this.noteCalls.push({ libraryId, query });
+    // The `notes` command is not `readonly`, so it is refused as `annotations` is (#177).
+    const refused = this.#refuseAnnotations(libraryId, { query }, this.#notesFailure);
+    if (refused) return Promise.resolve(refused);
+    const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+    const found = (this.#notes.get(libraryId) ?? []).filter((n) => {
+      const searchable = `${n.item}\n${n.text}`.toLowerCase();
+      return n.text !== "" && words.every((word) => searchable.includes(word));
+    });
+    return Promise.resolve(
+      ok(found.map(({ category, item, text, excerpt }) => ({ category, item, text: excerpt ?? text, excerpt: true }))),
+    );
+  }
+
+  note(libraryId: string, ref: NoteRef): Promise<Result<ItemNote, ContentServerError>> {
+    this.noteCalls.push({ libraryId, ...ref });
+    const failure = this.#failure ?? this.#noteFailure;
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    if (!NOTE_CATEGORIES.has(ref.category) && !ref.category.startsWith("#")) {
+      return Promise.resolve(ok({ found: "no_notes_in_category" }));
+    }
+    // Calibre matches the item in any case.
+    const held = (this.#notes.get(libraryId) ?? []).find(
+      (n) => n.category === ref.category && n.item.toLowerCase() === ref.item.toLowerCase(),
+    );
+    if (!held) return Promise.resolve(ok({ found: "no_item" }));
+    return Promise.resolve(
+      ok(
+        held.text === "" ? { found: "no_note" } : { found: "note", note: { ...ref, text: held.text, excerpt: false } },
+      ),
+    );
   }
 
   setFields(libraryId: string, bookId: number, changes: FieldChanges) {
@@ -546,6 +606,15 @@ const settableOf = ({ series, publisher, published, rating, languages, customFie
   languages,
   customFields,
 });
+
+/** A Category item the fake's Note calls find: its whole Note, "" without one, and its search excerpt. */
+export interface FakeNote extends NoteRef {
+  text: string;
+  excerpt?: string;
+}
+
+/** The Categories that take Notes in Calibre 9.20, besides a custom column (`#shelf`). */
+const NOTE_CATEGORIES = new Set(["authors", "languages", "publisher", "series", "tags"]);
 
 /** An option's record as a Map, so a key such as `valueOf` finds no Object.prototype member. */
 const mapOf = <V>(record: Record<string, V> | undefined): Map<string, V> => new Map(Object.entries(record ?? {}));

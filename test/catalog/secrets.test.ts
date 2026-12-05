@@ -47,6 +47,21 @@ const saltAnnotation = (a: StoredAnnotation): StoredAnnotation =>
       };
 const saltSummary = <T extends BookSummary>(b: T): T => ({ ...b, title: salt(b.title), authors: b.authors.map(salt) });
 
+/** `server` (a plain object, as `salted` makes) with the text sentinel in every Note's text (#181). */
+const saltNotes = (server: ContentServer): ContentServer => ({
+  ...server,
+  notes: async (l, q) => {
+    const r = await server.notes(l, q);
+    return r.ok ? { ...r, value: r.value.map((n) => ({ ...n, text: `${n.text} ${TEXT}` })) } : r;
+  },
+  note: async (l, ref) => {
+    const r = await server.note(l, ref);
+    return r.ok && r.value.found === "note"
+      ? { ...r, value: { ...r.value, note: { ...r.value.note, text: `${r.value.note.text} ${TEXT}` } } }
+      : r;
+  },
+});
+
 /** The scenario's server, with a title sentinel in every Book's metadata and a text sentinel in every snippet. */
 function salted(server: ContentServer): ContentServer {
   return {
@@ -58,6 +73,8 @@ function salted(server: ContentServer): ContentServer {
     coverThumbnail: (l, id) => server.coverThumbnail(l, id),
     ftsSearch: (l, q) => server.ftsSearch(l, q),
     writeAccess: (l) => server.writeAccess(l),
+    notes: (l, q) => server.notes(l, q),
+    note: (l, ref) => server.note(l, ref),
     annotations: async (l, search) => {
       const r = await server.annotations(l, search);
       return r.ok ? { ...r, value: r.value.map(saltAnnotation) } : r;
@@ -144,7 +161,7 @@ const withLogin = (settings: Settings = fakeSettings): Settings => ({
 describe("no secret reaches the Server log or calibre_status", () => {
   it.each(SCENARIOS.map((s) => [`${s.tool}: ${s.title}`, s] as const))("%s", async (_name, scenario) => {
     const { client, sinks } = await connect({
-      server: salted(scenario.server()),
+      server: saltNotes(salted(scenario.server())),
       settings: withLogin(scenario.settings),
       providerOverrides: (scenario.ports?.() ?? []).map(saltedPort),
     });

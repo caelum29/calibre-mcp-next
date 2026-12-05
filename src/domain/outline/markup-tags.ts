@@ -59,7 +59,7 @@ export function withoutTags(html: string, joiner: string): string {
 }
 
 /** `html` with each `<!-- … -->` replaced by `joiner`; an unclosed comment stays as text. Linear. */
-function withoutComments(html: string, joiner: string): string {
+export function withoutComments(html: string, joiner: string): string {
   let out = "";
   let pos = 0;
   for (;;) {
