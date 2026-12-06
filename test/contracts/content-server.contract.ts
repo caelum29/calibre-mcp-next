@@ -106,6 +106,11 @@ export function describeContentServerContract(
       });
     });
 
+    it("fails the Custom columns as a value, not a throw, for a Library it does not serve", async () => {
+      const result = await (await makeServer()).customColumns("no-such-library");
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false } });
+    });
+
     it("finds the Books a Calibre search expression matches, with the total", async () => {
       const result = await (await makeServer()).search("test-library", "tags:detective", { offset: 0, limit: 100 });
       expect(result).toEqual({ ok: true, value: { total: 2, bookIds: [3, 10] } });

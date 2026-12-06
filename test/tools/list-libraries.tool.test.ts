@@ -46,6 +46,17 @@ describe("calibre_list_libraries", () => {
     });
   });
 
+  it("says unknown, in both channels, for a Library whose Custom columns could not be read (#399)", async () => {
+    const server = twoLibraries();
+    server.failCustomColumnsWith("Work", { code: "timeout", retryable: true, url: "http://x", attempts: 3 });
+    const result = await (await connect(server)).callTool({ name: "calibre_list_libraries", arguments: {} });
+    const lines = textOf(result).split("\n");
+    expect(lines.slice(lines.indexOf("- Work (Library ID Work): 40 Books"))[1]).toBe("  Custom columns unknown");
+    expect(result.structuredContent).toMatchObject({
+      libraries: [{ custom_columns: [] }, { custom_columns: "unknown" }],
+    });
+  });
+
   it("answers an unreachable Content Server with an error result that says what to do", async () => {
     const server = twoLibraries();
     server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
