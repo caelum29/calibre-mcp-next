@@ -56,7 +56,7 @@ import type { TagRename } from "../domain/write/tag-ops.js";
 import type { CategoryItemRef, LibrarySpelling } from "../domain/library/category-item.js";
 import { selectionSpelling, valuesToSpell } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
-import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
+import type { ContentServer, ContentServerWrites, SetFieldsCall } from "./ports/content-server.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
@@ -264,7 +264,8 @@ async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise
     else if (stopped) outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
     else {
       // Sequential on purpose: each outcome decides whether the next Book is written.
-      const outcome = await writeOne(scope, changedBookOf(base, plan), plan);
+      const ratingColumns = ratingColumnsOf(plan.book.customFields);
+      const outcome = await writeOne(scope, changedBookOf(base, plan), { changes: plan.writes, ratingColumns });
       stopped = outcome.outcome !== "applied";
       outcomes.push(outcome);
     }
@@ -276,14 +277,9 @@ async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise
 async function writeOne(
   { ports, libraryId }: Scope,
   book: ChangedBook,
-  { writes, book: { customFields } }: PlannedBook,
+  { changes: writes, ratingColumns }: Required<Pick<SetFieldsCall, "changes" | "ratingColumns">>,
 ): Promise<BookOutcome> {
-  const sent = await ports.writes.setFields({
-    libraryId,
-    bookId: book.id,
-    changes: writes,
-    ratingColumns: ratingColumnsOf(customFields),
-  });
+  const sent = await ports.writes.setFields({ libraryId, bookId: book.id, changes: writes, ratingColumns });
   if (sent.ok) return { ...book, outcome: "applied", confirmedByReRead: false };
   if (sent.error.code !== "write_unconfirmed") return { ...book, outcome: "failed", error: sent.error };
   const reread = await ports.server.bookSummaries(libraryId, [book.id]);

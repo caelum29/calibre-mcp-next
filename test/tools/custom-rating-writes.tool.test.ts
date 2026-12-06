@@ -113,8 +113,34 @@ describe("a custom rating Calibre would not store as asked (#398)", () => {
   });
 });
 
+describe("calibre_update_books and a custom rating Calibre would not store as asked (#398)", () => {
+  it("refuses #my_rating 3.3 before any Preview", async () => {
+    const library = aLibrary({ id: "test-library", name: "test-library" });
+    const rated = aBook({
+      id: 3,
+      customFields: [{ key: "#my_rating", name: "My rating", datatype: "rating", value: 4.5 }],
+    });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { [library.id]: [rated] },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server,
+      settings: { ...fakeSettings, writeEnabled: true },
+    });
+    open.push(connected);
+    const result = await connected.client.callTool({
+      name: "calibre_update_books",
+      arguments: { library_id: "test-library", book_ids: [3], custom_fields: { "#my_rating": 3.3 } },
+    });
+    expect(textOf(result)).toBe(
+      "[invalid_input] #my_rating 3.3 is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.",
+    );
+  });
+});
+
 describe("clearing a custom rating (#398)", () => {
-  it.each([null, 0])("takes %j for #my_rating and writes it as given", async (value) => {
+  it.each([null, 0])("takes %j for #my_rating and clears it", async (value) => {
     const library = aLibrary({ id: "test-library", name: "test-library" });
     const rated = aBook({
       id: 3,
@@ -133,6 +159,7 @@ describe("clearing a custom rating (#398)", () => {
       name: "calibre_update_book",
       arguments: { book_id: 3, library_id: "test-library", custom_fields: { "#my_rating": value } },
     });
-    expect(server.writes).toMatchObject([{ method: "setFields", changes: { "#my_rating": value } }]);
+    // Calibre stores 0 as none, so 0 is sent as the null a re-read gives back
+    expect(server.writes).toMatchObject([{ method: "setFields", changes: { "#my_rating": null } }]);
   });
 });

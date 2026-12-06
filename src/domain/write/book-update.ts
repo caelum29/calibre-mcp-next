@@ -135,7 +135,8 @@ export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdit
   for (const [key, value] of custom) {
     const refusal = ratings.includes(key) ? customRatingRefusal(key, value) : undefined;
     if (refusal) return err(refusal);
-    changes[key] = value;
+    // Calibre stores a custom rating of 0 as none, which reads back as null: a re-read must match it
+    changes[key] = value === 0 && ratings.includes(key) ? null : value;
   }
   return ok(changes);
 }

@@ -11,9 +11,12 @@ const FIELDS: ReadonlySet<string> = new Set(BUILT_IN_FIELDS);
 const isUnsetDate = (value: FieldValue): boolean =>
   typeof value === "string" && (value === "None" || value.startsWith("0101-01-01"));
 
+/** Whether Calibre stores `field` as twice its stars: the Book's own rating, or a custom rating column. */
+export const isRatingField = (field: string, ratingColumns: readonly string[]): boolean =>
+  field === "rating" || ratingColumns.includes(field);
+
 function fieldValue(field: string, value: FieldValue, ratingColumns: readonly string[]): FieldValue {
-  const rating = field === "rating" || ratingColumns.includes(field);
-  if (rating && typeof value === "number") return value / 2;
+  if (isRatingField(field, ratingColumns) && typeof value === "number") return value / 2;
   if (field === "pubdate" && isUnsetDate(value)) return null;
   return value;
 }

@@ -17,7 +17,7 @@ import { contentServerOver, NO_RETRY_LOG } from "./content-server.js";
 import { itemsRequest, parseItemsAnswer } from "./items-command.js";
 import { createTransport, type RetryLog, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
-import { parseStoredFields } from "./stored-fields-json.js";
+import { isRatingField, parseStoredFields } from "./stored-fields-json.js";
 
 /** ADR-0025: one attempt, 10 seconds, for set-fields. */
 const SET_FIELDS_TIMEOUT_MS = 10_000;
@@ -50,9 +50,8 @@ const isRecord = (value: unknown): value is JsonObject =>
 /** The changes as set-fields takes them: a rating, and each custom rating column, in Calibre's half-star units. */
 function calibreChanges(changes: FieldChanges, ratingColumns: readonly string[]): JsonObject {
   const json: JsonObject = { ...changes };
-  for (const field of ["rating", ...ratingColumns]) {
-    const stars = changes[field];
-    if (typeof stars === "number") json[field] = stars * 2;
+  for (const [field, stars] of Object.entries(changes)) {
+    if (isRatingField(field, ratingColumns) && typeof stars === "number") json[field] = stars * 2;
   }
   return json;
 }

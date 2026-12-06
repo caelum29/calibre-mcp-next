@@ -11,9 +11,9 @@ import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
   changesFor,
-  ratingColumnsOf,
   changesHeld,
   fieldDiff,
+  ratingColumnsOf,
   storedFieldsOf,
   type BookUpdate,
   type FieldEdits,

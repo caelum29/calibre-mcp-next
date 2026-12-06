@@ -1,6 +1,7 @@
 // Field edit rules (#278, decided on #286): one pure step from a Write call's Field edits to the
 // values Calibre stores, or one refusal, run before anything is read, so a Preview shows and a
-// Confirmation signs what will be written. Built-in Fields only: custom columns need the Library.
+// Confirmation signs what will be written. Built-in Fields, and the one custom column rule that needs
+// only a value: a custom rating's half step (#398); the rest of custom columns needs the Library.
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CustomValue, FieldEdits } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
