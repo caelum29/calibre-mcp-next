@@ -6,7 +6,12 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
 import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
-import { describeInvalidCursor, type FoundBook, type FoundBooks } from "../domain/book/found-books.js";
+import {
+  FOUND_BOOKS_LIMIT,
+  describeInvalidCursor,
+  type FoundBook,
+  type FoundBooks,
+} from "../domain/book/found-books.js";
 import { BOOK_SORTS, type BookSort } from "../domain/book/search.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
@@ -14,9 +19,6 @@ import { limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { COVER_BOARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
-
-const MAX_LIMIT = 50;
-const DEFAULT_LIMIT = 20;
 
 const findBooksInput = z.object({
   query: z
@@ -37,8 +39,8 @@ const findBooksInput = z.object({
       '"title" (default): Calibre\'s order, by title. "newest": the Books added most recently first, each with ' +
         "the date it was added. With a cursor, omit it or repeat the same one.",
     ),
-  limit: limitParam(MAX_LIMIT, DEFAULT_LIMIT, 0).describe(
-    `Books per page, up to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}. 0 gives only how many Books match.`,
+  limit: limitParam(FOUND_BOOKS_LIMIT.max, FOUND_BOOKS_LIMIT.default, FOUND_BOOKS_LIMIT.min).describe(
+    `Books per page, up to ${FOUND_BOOKS_LIMIT.max}; default ${FOUND_BOOKS_LIMIT.default}. 0 gives only how many Books match.`,
   ),
   cursor: z
     .string()

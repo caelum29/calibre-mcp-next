@@ -1,7 +1,11 @@
 // What calibre_search_annotations says (#180): the summary of a page, each Annotation's line, and the
 // cursor messages. Built with a real fence, so the text is what the model reads.
 import { describe, expect, it } from "vitest";
-import { describeAnnotationCursor, formatFoundAnnotations } from "../../../src/domain/annotations/annotation-text.js";
+import {
+  ANNOTATIONS_LIMIT,
+  describeAnnotationCursor,
+  formatFoundAnnotations,
+} from "../../../src/domain/annotations/annotation-text.js";
 import type { FoundAnnotations } from "../../../src/domain/annotations/found-annotations.js";
 import { untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
 import { anAnnotation } from "../../fakes/builders.js";
@@ -64,5 +68,11 @@ describe("describeAnnotationCursor", () => {
       expect.stringContaining("not issued by calibre_search_annotations"),
       expect.stringContaining("continues a different search"),
     ]);
+  });
+});
+
+describe("ANNOTATIONS_LIMIT (#385)", () => {
+  it("allows up to 50 Annotations a page, 20 by default", () => {
+    expect(ANNOTATIONS_LIMIT).toEqual({ max: 50, default: 20 });
   });
 });

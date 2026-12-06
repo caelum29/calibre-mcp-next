@@ -57,7 +57,6 @@ const hits = formatFullTextHits(
     snippetsStoppedBy: null,
   },
   fence,
-  50,
 );
 
 const outline = formatOutline(
@@ -114,7 +113,6 @@ describe("formatFullTextHits without a snippet", () => {
         snippetsStoppedBy: null,
       },
       fence,
-      50,
     );
     expect(text).toBe(
       [

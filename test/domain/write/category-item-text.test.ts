@@ -6,6 +6,7 @@ import {
   describeItemInvalid,
   describeItemNotFound,
   describeItemUnconfirmed,
+  describeTooOldForItems,
   formatItemApplied,
   formatItemDeclined,
   formatItemPreview,
@@ -206,5 +207,12 @@ describe("the failures", () => {
       'The Content Server at http://calibre sent no answer to the change of the tags item "Fiction" on 3 Books,',
     );
     expect(describeItemUnconfirmed({ ...lost, status: 502 })).toContain("answered HTTP 502 to the change");
+  });
+});
+
+describe("describeTooOldForItems (#385)", () => {
+  it("points to calibre_update_books with the 500 Books one query may change", () => {
+    const text = describeTooOldForItems({ code: "calibre_too_old", retryable: false, url: "http://x", needed: "9.18" });
+    expect(text).toMatch(/ Until then, change the Books themselves with calibre_update_books, up to 500 per query\.$/);
   });
 });

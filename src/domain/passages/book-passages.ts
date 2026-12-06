@@ -26,6 +26,9 @@ export type BookPassages = {
   hint: string | null;
 };
 
+/** Passages a page shows, each excerpt a short window around its match (ADR-0010 result budget). */
+export const BOOK_PASSAGES_LIMIT = { max: 30, default: 10 } as const;
+
 /** Why a Passage Cursor was refused. */
 export interface InvalidPassageCursor {
   code: "invalid_cursor";

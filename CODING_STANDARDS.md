@@ -21,6 +21,11 @@ declared schemas; the reviewer checks the rest:
 - **Text says the wire name.** A tool or parameter description, a hint, an error message or the
   text content that names a parameter or field uses its wire name (`max_chars`, `next_cursor`).
 
+## Tool limits
+
+- **A tool's limits, and every number its description or hints state, come from its domain report
+  module; the tool never declares its own** ([#380, Q7](https://github.com/caelum29/calibre-mcp-next/issues/380#issuecomment-7454991554)).
+
 ## Spec review
 
 - **A Deviation shows in behaviour.** An implementation detail Artem cannot see in behaviour (a file

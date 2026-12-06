@@ -2,6 +2,7 @@
 // app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
 import type { Book, BookSummary } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
+import { bookLine } from "./book-line.js";
 import { sendsBothForms } from "./isbn-search.js";
 import type { BookSort } from "./search.js";
 
@@ -26,6 +27,12 @@ export type FoundBooks = {
   /** The expression sent to Calibre when it differs from `query`: its ISBNs in both forms (#237). */
   sentQuery: string | null;
 };
+
+/**
+ * Books a page lists: bookLine's title and author caps keep a page of 50 inside the result budget
+ * (ADR-0010); `limit` 0 gives only how many match.
+ */
+export const FOUND_BOOKS_LIMIT = { max: 50, default: 20, min: 0 } as const;
 
 /** An odd number of `"` not escaped with a backslash: one quote is never closed. */
 function hasUnclosedQuote(query: string): boolean {
@@ -53,22 +60,11 @@ export function describeInvalidCursor(error: InvalidCursor): string {
     : "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.";
 }
 
-/**
- * Longest title and author list a line shows, so a page at the tool's largest limit stays inside
- * the result budget (ADR-0010). The parity check compares long values on a prefix.
- */
-const MAX_TITLE_CHARS = 150;
-const MAX_AUTHORS_CHARS = 100;
-
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
-const cut = (value: string, max: number): string => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
-
 /** One Book's line; a newest-first page ends it with when the Book was added, to check "last week" by. */
-function bookLine(book: FoundBook, sort: BookSort): string {
-  const authors = book.authors.length > 0 ? ` — ${cut(oneLine(book.authors.join(", ")), MAX_AUTHORS_CHARS)}` : "";
-  const added = sort === "newest" ? ` — added ${oneLine(book.added)}` : "";
-  return `- Book ${book.id}: ${cut(oneLine(book.title), MAX_TITLE_CHARS)}${authors}${added}`;
+function foundBookLine(book: FoundBook, sort: BookSort): string {
+  return sort === "newest" ? `${bookLine(book)} — added ${oneLine(book.added)}` : bookLine(book);
 }
 
 /** ` matching <query> in Library <id>`, or ` in Library <id>` for the empty expression. */
@@ -113,7 +109,7 @@ function pageLines(found: FoundBooks, limit: number): string[] {
   const order = found.sort === "newest" ? ", newest added first" : "";
   const lines = [
     `Showing ${books.length} of ${plural(total)}${search}${order} (${where}):`,
-    ...books.map((book) => bookLine(book, found.sort)),
+    ...books.map((book) => foundBookLine(book, found.sort)),
   ];
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);
   return lines;

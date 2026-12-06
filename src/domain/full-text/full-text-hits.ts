@@ -4,6 +4,7 @@
 // structuredContent.
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { FtsIndexing } from "./full-text-matches.js";
+import { bookLine } from "../book/book-line.js";
 import { oneLine } from "../kernel/one-line.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 
@@ -27,21 +28,16 @@ export type FullTextHits = {
   snippetsStoppedBy: ErrorCode | null;
 };
 
-/** Longest title and author list a line shows (ADR-0010 result budget). */
-const MAX_TITLE_CHARS = 150;
-const MAX_AUTHORS_CHARS = 100;
+/**
+ * Books a search shows with snippets. Snippets cost Calibre 0.3–4 s per large Book (measured on the
+ * Old server), one Book at a time, so a page stays small enough to finish inside the client's timeout.
+ */
+export const FULL_TEXT_HITS_LIMIT = { max: 10, default: 5 } as const;
 
 /** How to read the fence, then how a snippet marks its match. */
 const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} >>…<< marks a match.`;
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
-
-const cut = (value: string, max: number): string => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
-
-function bookLine(book: FullTextHit): string {
-  const authors = book.authors.length > 0 ? ` — ${cut(oneLine(book.authors.join(", ")), MAX_AUTHORS_CHARS)}` : "";
-  return `- Book ${book.id}: ${cut(oneLine(book.title), MAX_TITLE_CHARS)}${authors}`;
-}
 
 /** The Book's line, then its snippets inside the fence, blank-line separated. */
 function hitText(book: FullTextHit, fence: UntrustedFence): string {
@@ -56,7 +52,7 @@ function summaryLine(hits: FullTextHits): string {
 }
 
 /** What may be missing: unindexed Book files, Books past the limit, snippets not fetched. */
-function notes(hits: FullTextHits, maxLimit: number): string[] {
+function notes(hits: FullTextHits): string[] {
   const { left, total } = hits.indexing;
   const lines = [
     left > 0
@@ -64,7 +60,7 @@ function notes(hits: FullTextHits, maxLimit: number): string[] {
       : `Calibre has indexed all ${total} Book files (${left} left).`,
   ];
   if (hits.books.length < hits.total) {
-    lines.push(`Pass a higher limit (up to ${maxLimit}) to see more Books, or narrow the query.`);
+    lines.push(`Pass a higher limit (up to ${FULL_TEXT_HITS_LIMIT.max}) to see more Books, or narrow the query.`);
   }
   if (hits.snippetsStoppedBy !== null) {
     lines.push(
@@ -76,15 +72,13 @@ function notes(hits: FullTextHits, maxLimit: number): string[] {
 
 /**
  * The search as text: a summary line, how to read the fence, one block per Book with its
- * snippets inside `fence`, then notes on what may be missing. `maxLimit` is the tool's largest limit.
+ * snippets inside `fence`, then notes on what may be missing.
  */
-export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence, maxLimit: number): string {
-  if (hits.total === 0) return [summaryLine(hits), ...notes(hits, maxLimit)].join("\n");
+export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence): string {
+  if (hits.total === 0) return [summaryLine(hits), ...notes(hits)].join("\n");
   const fenced = hits.books.some((b) => b.snippets !== null && b.snippets.length > 0);
   const legend = fenced ? [LEGEND_AND_HINT] : [];
-  return [summaryLine(hits), ...legend, ...hits.books.map((b) => hitText(b, fence)), ...notes(hits, maxLimit)].join(
-    "\n",
-  );
+  return [summaryLine(hits), ...legend, ...hits.books.map((b) => hitText(b, fence)), ...notes(hits)].join("\n");
 }
 
 /** A column operand (`title:`, `{title authors}:`) outside quoted phrases. */

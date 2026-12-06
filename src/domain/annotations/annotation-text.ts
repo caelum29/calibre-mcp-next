@@ -2,14 +2,13 @@
 // text and notes inside the Untrusted fence, and the messages of its own failures. Pure: the tool
 // picks which one to call.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
-import { oneLine } from "../kernel/one-line.js";
+import { MAX_TITLE_CHARS } from "../book/book-line.js";
+import { cut, oneLine } from "../kernel/one-line.js";
 import type { Annotation, AnnotationReader, AnnotationType } from "./annotation.js";
 import type { FoundAnnotations } from "./found-annotations.js";
 
-/** Longest title a line shows (ADR-0010 result budget). */
-const MAX_TITLE_CHARS = 150;
-
-const cut = (value: string, max: number): string => (value.length > max ? `${value.slice(0, max - 1)}…` : value);
+/** Annotations a page shows, each with its Book title cut to MAX_TITLE_CHARS (ADR-0010 result budget). */
+export const ANNOTATIONS_LIMIT = { max: 50, default: 20 } as const;
 
 /** The chapter path on one line, outermost first; null when Calibre gave none. */
 export function chapterOf(annotation: Annotation): string | null {

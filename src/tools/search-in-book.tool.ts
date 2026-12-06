@@ -7,21 +7,19 @@ import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_IN_BOOK, type SearchInBook, type SearchInBookError } from "../app/search-in-book.js";
 import {
+  BOOK_PASSAGES_LIMIT,
   describeInvalidPassageCursor,
   describeInvalidPattern,
   describePatternTimeout,
   formatBookPassages,
   type BookPassages,
 } from "../domain/passages/book-passages.js";
-import { PASSAGE_MODES } from "../domain/passages/passages.js";
+import { KEYWORD_SPAN, PASSAGE_MODES } from "../domain/passages/passages.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-const MAX_LIMIT = 30;
-const DEFAULT_LIMIT = 10;
 
 const searchInBookInput = z.object({
   book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
@@ -33,15 +31,15 @@ const searchInBookInput = z.object({
     .enum(PASSAGE_MODES)
     .default("literal")
     .describe(
-      "literal (default): the exact phrase. keyword: every word within 200 characters, in any order. regex: a JavaScript regular expression; patterns that can backtrack badly are refused.",
+      `literal (default): the exact phrase. keyword: every word within ${KEYWORD_SPAN} characters, in any order. regex: a JavaScript regular expression; patterns that can backtrack badly are refused.`,
     ),
   library_id: z
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
   format: z.string().optional().describe("A Format to search (EPUB, PDF, …). Omit for the best Format with text."),
-  limit: limitParam(MAX_LIMIT, DEFAULT_LIMIT).describe(
-    `Most Passages to show, in text order, up to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}. The total counts them all.`,
+  limit: limitParam(BOOK_PASSAGES_LIMIT.max, BOOK_PASSAGES_LIMIT.default).describe(
+    `Most Passages to show, in text order, up to ${BOOK_PASSAGES_LIMIT.max}; default ${BOOK_PASSAGES_LIMIT.default}. The total counts them all.`,
   ),
   cursor: z
     .string()

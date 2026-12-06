@@ -10,6 +10,7 @@ import {
   describeInvalidPosition,
   describeInvalidReadCursor,
   formatBookWindow,
+  WINDOW_CHARS_LIMIT,
   type BookWindow,
 } from "../domain/reading/book-window.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
@@ -17,12 +18,6 @@ import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-// The window appears twice (text and structuredContent), so 12,000 characters stays near the
-// ADR-0010 budget of about 8K tokens.
-const MAX_CHARS = 12_000;
-const DEFAULT_CHARS = 8000;
-const MIN_CHARS = 500;
 
 const readBookInput = z.object({
   book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
@@ -41,8 +36,8 @@ const readBookInput = z.object({
   offset: CoercedInt()
     .optional()
     .describe("Character offset to start at, without a cursor (0 is the start). Not with cursor."),
-  max_chars: limitParam(MAX_CHARS, DEFAULT_CHARS, MIN_CHARS).describe(
-    `Longest window in characters, ${MIN_CHARS} to ${MAX_CHARS}; default ${DEFAULT_CHARS}. A window ends at a sentence where it can.`,
+  max_chars: limitParam(WINDOW_CHARS_LIMIT.max, WINDOW_CHARS_LIMIT.default, WINDOW_CHARS_LIMIT.min).describe(
+    `Longest window in characters, ${WINDOW_CHARS_LIMIT.min} to ${WINDOW_CHARS_LIMIT.max}; default ${WINDOW_CHARS_LIMIT.default}. A window ends at a sentence where it can.`,
   ),
 });
 

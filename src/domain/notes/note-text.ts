@@ -7,6 +7,9 @@ import type { InLibrary } from "../library/in-library.js";
 import { ONE_NOTE_SINCE, type FoundNotes, type NoteItemNotFound, type NoteRouteTooOld } from "./found-notes.js";
 import type { Note, NoteRef } from "./note.js";
 
+/** Notes a page of a search shows, each an excerpt Calibre cut short (ADR-0010 result budget). */
+export const NOTES_LIMIT = { max: 50, default: 20 } as const;
+
 /** `authors: Jane Austen`, how a line names a Category item. */
 const itemOf = (ref: NoteRef): string => `${oneLine(ref.category)}: ${oneLine(ref.item)}`;
 

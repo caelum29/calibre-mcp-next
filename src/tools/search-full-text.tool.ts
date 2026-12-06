@@ -6,17 +6,17 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_FULL_TEXT, type SearchFullText, type SearchFullTextError } from "../app/search-full-text.js";
-import { describeFtsQueryError, formatFullTextHits, type FullTextHits } from "../domain/full-text/full-text-hits.js";
+import {
+  FULL_TEXT_HITS_LIMIT,
+  describeFtsQueryError,
+  formatFullTextHits,
+  type FullTextHits,
+} from "../domain/full-text/full-text-hits.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-// Snippets cost Calibre 0.3–4 s per large Book (measured on the Old server), one Book at a time,
-// so a page stays small enough to finish inside the client's timeout.
-const MAX_LIMIT = 10;
-const DEFAULT_LIMIT = 5;
 
 const searchFullTextInput = z.object({
   query: z
@@ -30,8 +30,8 @@ const searchFullTextInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(MAX_LIMIT, DEFAULT_LIMIT).describe(
-    `How many of the best-matching Books to show with snippets, up to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}. The total counts them all.`,
+  limit: limitParam(FULL_TEXT_HITS_LIMIT.max, FULL_TEXT_HITS_LIMIT.default).describe(
+    `How many of the best-matching Books to show with snippets, up to ${FULL_TEXT_HITS_LIMIT.max}; default ${FULL_TEXT_HITS_LIMIT.default}. The total counts them all.`,
   ),
 });
 
@@ -111,7 +111,7 @@ export class SearchFullTextTool {
       return toolError(found.error.code, describeError(found.error), { libraryId: failedLibraryId(found.error) });
     }
     return fencedToolOk(this.nonces, {
-      text: (fence) => formatFullTextHits(found.value, fence, MAX_LIMIT),
+      text: (fence) => formatFullTextHits(found.value, fence),
       data: found.value,
       fenceData: wireOf,
       facts: { libraryId: found.value.libraryId, bookIds: found.value.books.map((b) => b.id) },

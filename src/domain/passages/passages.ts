@@ -22,7 +22,7 @@ export type PassageMode = (typeof PASSAGE_MODES)[number];
 export const MAX_MATCHES = 1000;
 
 /** How close together, in characters, a keyword query's words must be. */
-const KEYWORD_SPAN = 200;
+export const KEYWORD_SPAN = 200;
 
 /** Context an excerpt keeps before and after its match. */
 const BEFORE = 60;
