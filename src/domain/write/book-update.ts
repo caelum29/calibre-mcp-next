@@ -15,7 +15,7 @@ import {
   type FieldValue,
   type StoredFields,
 } from "./field-values.js";
-import { customRatingRefusal, type RatingOffHalfStep } from "./field-edit-rules.js";
+import { customRatingToWrite, type RatingOffHalfStep } from "./field-edit-rules.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { spellingLine } from "./spelling-text.js";
 
@@ -133,10 +133,9 @@ export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdit
   if (unknown.length > 0) return err({ code: "invalid_input", reason: "unknown_custom_field", unknown, known });
   const ratings = ratingColumnsOf(columns);
   for (const [key, value] of custom) {
-    const refusal = ratings.includes(key) ? customRatingRefusal(key, value) : undefined;
-    if (refusal) return err(refusal);
-    // Calibre stores a custom rating of 0 as none, which reads back as null: a re-read must match it
-    changes[key] = value === 0 && ratings.includes(key) ? null : value;
+    const written = ratings.includes(key) ? customRatingToWrite(key, value) : ok(value);
+    if (!written.ok) return written;
+    changes[key] = written.value;
   }
   return ok(changes);
 }

@@ -58,13 +58,24 @@ export function commaInTags(tags: readonly string[]): FieldRefusal | undefined {
 // Calibre stores a rating as int(stars * 2), so 3.3 would land as 3 stars unasked.
 const onHalfStep = (stars: number): boolean => stars >= 0 && stars <= 5 && Number.isInteger(stars * 2);
 
+/** A number, or a numeric string as its number, as the Book's own rating parameter takes one (`"4.5"`). */
+function starsIn(value: CustomValue): number | undefined {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  const stars = Number(value);
+  return Number.isFinite(stars) ? stars : undefined;
+}
+
 /**
- * The refusal for a custom rating column's value, or undefined when Calibre stores it as asked: stars
- * on a half step, 0 or null to clear it, as the Book's own rating (#398).
+ * The stars to write in a custom rating column, or why Calibre would not store them as asked: stars on
+ * a half step as the Book's own rating takes them (#398). 0 or null clears it: Calibre stores 0 as
+ * none, which reads back as null, so 0 is written as null for a re-read to match (ADR-0027).
  */
-export function customRatingRefusal(field: string, value: CustomValue): RatingOffHalfStep | undefined {
-  if (value === null || (typeof value === "number" && onHalfStep(value))) return undefined;
-  return { code: "invalid_input", reason: "rating_off_half_step", value, field };
+export function customRatingToWrite(field: string, value: CustomValue): Result<number | null, RatingOffHalfStep> {
+  if (value === null) return ok(null);
+  const stars = starsIn(value);
+  if (stars !== undefined && onHalfStep(stars)) return ok(stars === 0 ? null : stars);
+  return err({ code: "invalid_input", reason: "rating_off_half_step", value, field });
 }
 
 /** A whole tag list to write, tidied, or why it is refused. */
