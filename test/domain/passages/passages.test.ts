@@ -2,7 +2,7 @@
 // regex engine, each match at the character offset calibre_read_book takes, with a short excerpt.
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { findKeywords, findLiteral, passageAt } from "../../../src/domain/passages/passages.js";
+import { KEYWORD_SPAN, findKeywords, findLiteral, passageAt } from "../../../src/domain/passages/passages.js";
 
 const TEXT = "…the event store keeps every event. Event sourcing is a way to persist state as events.";
 
@@ -85,5 +85,11 @@ describe("passageAt", () => {
     expect(passage.excerpt).toContain("Event sourcing");
     expect(passage.excerpt.length).toBeLessThan(300);
     expect(passageAt("Event\nsourcing", { index: 0, length: 5 }).excerpt).toBe("Event sourcing");
+  });
+});
+
+describe("KEYWORD_SPAN (#385)", () => {
+  it("is the 200 characters the tool's mode description states", () => {
+    expect(KEYWORD_SPAN).toBe(200);
   });
 });

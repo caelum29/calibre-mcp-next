@@ -1,7 +1,13 @@
 // An Outline result stays inside the ADR-0010 budget (#22 review): a cap on the sections shown, on
 // top of maxLevel, and a header that says how many there are in all, so a cut map never looks whole.
 import { describe, expect, it } from "vitest";
-import { formatOutline, limitOutline, type BookOutlineView } from "../../../src/domain/outline/book-outline.js";
+import {
+  MAX_OUTLINE_SECTIONS,
+  formatOutline,
+  limitOutline,
+  type BookOutlineView,
+} from "../../../src/domain/outline/book-outline.js";
+import { SECTION_LEVEL_LIMIT } from "../../../src/domain/outline/section-depth.js";
 
 /** A section from its title, level, parent and start: `[title, level, parent, at]`. */
 const section = ([title, level, parent, at]: [string, number, number | null, number]) => ({
@@ -52,5 +58,15 @@ describe("formatOutline", () => {
       "Outline of Book 7 in Shelf (pdf, 50 characters): 3 of 3 sections from the PDF outline (pdf-outline). " +
         "The body starts at character 0; sections before it are marked front matter.",
     );
+  });
+});
+
+describe("the outline's limits (#385)", () => {
+  it("lists levels 1 to 4, down to level 2 by default", () => {
+    expect(SECTION_LEVEL_LIMIT).toEqual({ max: 4, default: 2 });
+  });
+
+  it("shows at most 150 sections", () => {
+    expect(MAX_OUTLINE_SECTIONS).toBe(150);
   });
 });

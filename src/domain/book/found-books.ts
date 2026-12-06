@@ -118,3 +118,6 @@ function pageLines(found: FoundBooks, limit: number): string[] {
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);
   return lines;
 }
+
+/** RED stub (#385). */
+export const FOUND_BOOKS_LIMIT = { max: Number.NaN, default: Number.NaN };

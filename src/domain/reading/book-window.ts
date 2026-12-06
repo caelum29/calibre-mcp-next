@@ -65,3 +65,6 @@ export function describeInvalidPosition(error: InvalidPosition): string {
   }
   return `Offset ${error.offset} is outside the Book text (${error.totalChars} characters). Pass an offset from 0 to ${error.totalChars - 1}, or read from the start without one.`;
 }
+
+/** RED stub (#385). */
+export const WINDOW_CHARS_LIMIT = { max: Number.NaN, default: Number.NaN };

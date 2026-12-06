@@ -78,7 +78,8 @@ function notes(hits: FullTextHits, maxLimit: number): string[] {
  * The search as text: a summary line, how to read the fence, one block per Book with its
  * snippets inside `fence`, then notes on what may be missing. `maxLimit` is the tool's largest limit.
  */
-export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence, maxLimit: number): string {
+export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence): string {
+  const maxLimit = FULL_TEXT_HITS_LIMIT.max;
   if (hits.total === 0) return [summaryLine(hits), ...notes(hits, maxLimit)].join("\n");
   const fenced = hits.books.some((b) => b.snippets !== null && b.snippets.length > 0);
   const legend = fenced ? [LEGEND_AND_HINT] : [];
@@ -101,3 +102,6 @@ export function describeFtsQueryError(query: string, reason: string): string {
   }
   return `${head} Full-text search works; the syntax is the problem. Wrap a phrase in double quotes, or drop - and : from bare words; AND/OR/NOT go between terms (a NOT b), never first or last.`;
 }
+
+/** RED stub (#385). */
+export const FULL_TEXT_HITS_LIMIT = { max: Number.NaN, default: Number.NaN };

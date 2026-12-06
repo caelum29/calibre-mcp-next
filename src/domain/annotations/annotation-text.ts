@@ -90,3 +90,6 @@ export function describeAnnotationQuery(query: string, reason: string): string {
 export function describeAnnotationsRefused(url: string, reason: string): string {
   return `The Content Server at ${url} refused to give the Annotations: ${reason}. Calibre runs its annotations command, even to read, only for a login that may make changes. Only the user can allow it, in Calibre: Preferences > Sharing over the net, either "Allow un-authenticated local connections to make changes" for a server without a login, or, under User accounts, let this server's user make changes. This server still changes nothing in the Library while its Write gate (CALIBRE_MCP_ENABLE_WRITE) is off.`;
 }
+
+/** RED stub (#385). */
+export const ANNOTATIONS_LIMIT = { max: Number.NaN, default: Number.NaN };

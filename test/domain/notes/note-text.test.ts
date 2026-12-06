@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
 import type { FoundNotes } from "../../../src/domain/notes/found-notes.js";
-import { describeNoteCursor, formatFoundNotes } from "../../../src/domain/notes/note-text.js";
+import { NOTES_LIMIT, describeNoteCursor, formatFoundNotes } from "../../../src/domain/notes/note-text.js";
 import { fakeNonce } from "../../fakes/fake-nonce-source.js";
 
 const fence = untrustedFence(fakeNonce(1));
@@ -75,5 +75,11 @@ describe("describeNoteCursor", () => {
   it("tells a cursor this tool did not issue from one of another search", () => {
     expect(describeNoteCursor("unreadable")).toContain("not issued by calibre_search_notes");
     expect(describeNoteCursor("other_search")).toContain("another query or library_id");
+  });
+});
+
+describe("NOTES_LIMIT (#385)", () => {
+  it("allows up to 50 Notes a page, 20 by default", () => {
+    expect(NOTES_LIMIT).toEqual({ max: 50, default: 20 });
   });
 });

@@ -111,7 +111,7 @@ export class SearchFullTextTool {
       return toolError(found.error.code, describeError(found.error), { libraryId: failedLibraryId(found.error) });
     }
     return fencedToolOk(this.nonces, {
-      text: (fence) => formatFullTextHits(found.value, fence, MAX_LIMIT),
+      text: (fence) => formatFullTextHits(found.value, fence),
       data: found.value,
       fenceData: wireOf,
       facts: { libraryId: found.value.libraryId, bookIds: found.value.books.map((b) => b.id) },

@@ -81,3 +81,6 @@ export function describeCategoryCursor(reason: "unreadable" | "other_search"): s
     ? "This cursor was not issued by calibre_list_category_items of this server. Pass the cursor exactly as the last result gave it, or list again without one."
     : "This cursor continues a different list (another category, sort or library_id). Pass the same category, sort and library_id it came from, or list again without a cursor.";
 }
+
+/** RED stub (#385). */
+export const CATEGORY_ITEMS_LIMIT = { max: Number.NaN, default: Number.NaN };

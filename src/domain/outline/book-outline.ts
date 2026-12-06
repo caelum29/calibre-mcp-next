@@ -144,3 +144,6 @@ export function outlineTitles(view: Outline, fence: { wrap(text: string): string
   if (view.sections.length === 0) return "";
   return fence.wrap(view.sections.map((s) => oneLine(s.title)).join("\n"));
 }
+
+/** RED stub (#385). */
+export const MAX_OUTLINE_SECTIONS = Number.NaN;

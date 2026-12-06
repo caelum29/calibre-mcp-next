@@ -1,6 +1,7 @@
 // Domain seam: the text of a page of found Books, for the cases the tool tests do not reach.
 import { describe, expect, it } from "vitest";
 import {
+  FOUND_BOOKS_LIMIT,
   describeInvalidCursor,
   formatFoundBooks,
   searchHint,
@@ -150,5 +151,11 @@ describe("describeInvalidCursor", () => {
     expect(describeInvalidCursor({ code: "invalid_cursor", reason: "other_search" })).toBe(
       "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.",
     );
+  });
+});
+
+describe("FOUND_BOOKS_LIMIT (#385)", () => {
+  it("allows up to 50 Books a page, 20 by default, and 0 for the count alone", () => {
+    expect(FOUND_BOOKS_LIMIT).toEqual({ max: 50, default: 20, min: 0 });
   });
 });

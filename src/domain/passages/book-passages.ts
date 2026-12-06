@@ -88,3 +88,6 @@ export function describeInvalidPattern(error: InvalidPattern): string {
 export function describePatternTimeout(error: PatternTimeout): string {
   return `The pattern ${JSON.stringify(error.pattern)} took longer than ${error.seconds} s on this Book text and was stopped. Use mode literal or keyword, or a simpler regex with fewer .* parts.`;
 }
+
+/** RED stub (#385). */
+export const BOOK_PASSAGES_LIMIT = { max: Number.NaN, default: Number.NaN };

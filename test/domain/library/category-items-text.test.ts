@@ -2,7 +2,7 @@
 // only when they apply, the summary of an empty page, and the Category list of category_not_found.
 import { describe, expect, it } from "vitest";
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
-import { formatFoundCategoryItems } from "../../../src/domain/library/category-items-text.js";
+import { CATEGORY_ITEMS_LIMIT, formatFoundCategoryItems } from "../../../src/domain/library/category-items-text.js";
 import type { FoundCategoryItems } from "../../../src/domain/library/found-category-items.js";
 
 const fence = untrustedFence("0123abcd");
@@ -55,5 +55,11 @@ describe("formatFoundCategoryItems", () => {
       "Calibre shows Tags as a hierarchy: this lists only its top-level items, and 2 counts only those. An item with a dot in its name (Fiction.Classic) is not listed.",
       UNTRUSTED_FENCE_LEGEND,
     ]);
+  });
+});
+
+describe("CATEGORY_ITEMS_LIMIT (#385)", () => {
+  it("allows up to 100 items a page, 50 by default, and 0 for the number alone", () => {
+    expect(CATEGORY_ITEMS_LIMIT).toEqual({ max: 100, default: 50, min: 0 });
   });
 });
