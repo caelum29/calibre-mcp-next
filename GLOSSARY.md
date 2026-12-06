@@ -43,9 +43,14 @@ One file of a Book in a given ebook format (EPUB, PDF, AZW3, …). A Book's text
 Format.
 
 **Field**:
-A named piece of Book metadata: a built-in one (title, authors, tags, identifiers, …) or a custom
-column (`#rating`). The set of Fields can differ between Libraries.
+A named piece of Book metadata: a built-in one (title, authors, tags, identifiers, …) or a
+[Custom column](#custom-column) (`#rating`). The set of Fields can differ between Libraries.
 _Avoid_: column (except for custom column)
+
+**Custom column**:
+A Field the Library's owner added in Calibre, written `#` and its lookup name (`#read`), with a type, a
+heading and an optional description. The set differs between Libraries.
+_Avoid_: custom field, user column
 
 **Category**:
 A Field whose values Calibre groups across the Library and counts (authors, tags, series, publisher,

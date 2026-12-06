@@ -58,6 +58,22 @@ const slowCount = () => {
   return server;
 };
 
+/** My_Books with Custom columns, one with a Description (#399); Work's could not be read. */
+const customColumns = () => {
+  const server = new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    bookCounts: { [myBooks.id]: 3000, [work.id]: 40 },
+    customColumns: {
+      [myBooks.id]: [
+        { key: "#progress", datatype: "int", name: "Progress", description: "Pages read so far" },
+        { key: "#read", datatype: "datetime", name: "Read" },
+      ],
+    },
+  });
+  server.failCustomColumnsWith(work.id, { code: "timeout", retryable: true, url: fakeSettings.serverUrl, attempts: 3 });
+  return server;
+};
+
 /** Book ids 101 up to 101 + count - 1, as pythonShelf numbers its Books. */
 const shelfIds = (count: number): number[] => Array.from({ length: count }, (_, i) => 101 + i);
 
@@ -363,6 +379,13 @@ export const SCENARIOS: Scenario[] = [
   },
   { title: "Content Server unreachable", tool: "calibre_status", args: {}, server: unreachable, logged: NOTHING },
   { title: "two Libraries", tool: "calibre_list_libraries", args: {}, server: twoLibraries, logged: NOTHING },
+  {
+    title: "Custom columns, one Library's unknown",
+    tool: "calibre_list_libraries",
+    args: {},
+    server: customColumns,
+    logged: NOTHING,
+  },
   {
     title: "unlisted default, one count failed",
     tool: "calibre_list_libraries",

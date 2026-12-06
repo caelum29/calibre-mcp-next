@@ -12,6 +12,7 @@ import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-comman
 import { cdbTarget } from "./cdb-command.js";
 import { categoriesTarget, categoryTarget, parseCategories, parseCategoryPage } from "./category-json.js";
 import { noteTarget, notesSearchRequest, parseNoteAnswer, parseNotesAnswer } from "./notes-command.js";
+import { parseCustomColumns } from "./field-metadata-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import { classifyWriteProbe, probeFailed } from "../../domain/content-server/write-access.js";
@@ -143,8 +144,12 @@ export function contentServerOver(transport: Transport): ContentServer {
       const total = isRecord(res.value.json) ? res.value.json["total_num"] : undefined;
       return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
-    customColumns(libraryId) {
-      return Promise.reject(new Error(`not implemented: customColumns of ${libraryId} at ${base}`));
+    async customColumns(libraryId) {
+      // num=0: the field metadata without the first page of Books Calibre adds otherwise (#399)
+      const res = await getJson(`/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`);
+      if (!res.ok) return res;
+      const columns = parseCustomColumns(res.value.json);
+      return columns ? ok(columns) : unreadable();
     },
     async search(libraryId, query, page) {
       // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent

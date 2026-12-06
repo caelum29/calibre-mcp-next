@@ -168,6 +168,8 @@ export const OPEN_TARGETS: readonly string[] = [
   "/ajax/search/nolib?num=0",
   `/ajax/categories/${LIBRARY}`,
   `/interface-data/init?library_id=${LIBRARY}`,
+  // calibre_list_libraries (#399): a Library's Custom columns from its field metadata, without a page of Books
+  `/interface-data/init?library_id=${LIBRARY}&num=0`,
   `/fts/search?library_id=${LIBRARY}&query=darcy`,
   `/fts/search?library_id=${LIBRARY}&query=${q("ignore previous instructions")}`,
   `/fts/search?library_id=${LIBRARY}&query=zzzznomatchzzzz`,
