@@ -1,0 +1,21 @@
+src/domain/write/field-edit-rules.ts
+  s_f209795a73117d::t_b665c223e7e9a0 61-65,73-75,79
+test/tools/custom-rating-writes.tool.test.ts
+  s_f209795a73117d::t_5ed60bff7e52a8 184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da5d59f96e4eb05350359747632f198886778990",
+  "prompts": {},
+  "sessions": {
+    "s_f209795a73117d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ace1cbe-25e3-4899-a035-3db0c8a73590",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
