@@ -499,6 +499,25 @@ describe("book", () => {
     ]);
   });
 
+  it("gives a number only to a series-like column the Book is on, and keeps a null date null (#398)", async () => {
+    const userMetadata = {
+      "#list": { ...column("List", "series", "Classics"), "#extra#": null },
+      "#gone": { ...column("Gone", "series", null), "#extra#": 1 },
+      "#shelf": { ...column("Shelf", "text", "desk"), "#extra#": 3 },
+      "#read": column("Read", "datetime", null),
+    };
+    const server = await replay({
+      intercept: () => ({ body: JSON.stringify({ ...minimal, user_metadata: userMetadata }) }),
+    });
+    const result = await createContentServer(settings(server.url)).book("test-library", 7);
+    expect(result.ok && result.value?.customFields).toStrictEqual([
+      { key: "#list", name: "List", datatype: "series", value: "Classics" },
+      { key: "#gone", name: "Gone", datatype: "series", value: null },
+      { key: "#shelf", name: "Shelf", datatype: "text", value: "desk" },
+      { key: "#read", name: "Read", datatype: "datetime", value: null },
+    ]);
+  });
+
   it("gives what separates the values of a custom column that holds several (#240)", async () => {
     const userMetadata = {
       "#genre": { ...column("Genre", "text", ["Crime"]), is_multiple2: several(",") },
@@ -534,6 +553,8 @@ describe("book", () => {
     { ...minimal, timestamp: 5 },
     { ...minimal, user_metadata: { "#x": { name: "X", datatype: "text", "#value#": { nested: true } } } },
     { ...minimal, user_metadata: { "#x": "X" } },
+    { ...minimal, user_metadata: { "#x": { datatype: "text", "#value#": "a" } } },
+    { ...minimal, user_metadata: { "#x": { name: "X", "#value#": "a" } } },
     ["not", "a", "book"],
   ])("calls metadata it cannot read bad_response: %j", async (json) => {
     const server = await replay({ intercept: () => ({ body: JSON.stringify(json) }) });

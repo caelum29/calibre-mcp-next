@@ -70,6 +70,14 @@ describe("calibre_get_book on the Test library's custom columns (#398)", () => {
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 
+  it("shows Book 4's unset custom Rating and reading list as a dash, and Book 12's other values as they are", async () => {
+    const unset = (await getBook(4)).text.split("\n");
+    expect(unset).toEqual(expect.arrayContaining(["My rating (#my_rating): —", "Reading list (#reading_list): —"]));
+    expect((await getBook(12)).text.split("\n")).toEqual(
+      expect.arrayContaining(["Progress (#progress): 0", "Price (#price): 0", "Status (#status): to read"]),
+    );
+  });
+
   it("shows Book 3's half-star custom Rating as 4.5 stars", async () => {
     const { text } = await getBook(3);
     expect(text).toContain("My rating (#my_rating): 4.5 of 5 stars");
