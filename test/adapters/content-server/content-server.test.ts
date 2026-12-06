@@ -483,6 +483,22 @@ describe("book", () => {
     ]);
   });
 
+  // #398: no recording holds Calibre's year-101 "undefined date", nor a text column holding "None"
+  it("reads a custom date of year 101 as no value, and a text column's None as the text it is", async () => {
+    const userMetadata = {
+      "#read": column("Read", "datetime", "0101-01-01T00:00:00+00:00"),
+      "#nick": column("Nick", "text", "None"),
+    };
+    const server = await replay({
+      intercept: () => ({ body: JSON.stringify({ ...minimal, user_metadata: userMetadata }) }),
+    });
+    const result = await createContentServer(settings(server.url)).book("test-library", 7);
+    expect(result.ok && result.value?.customFields).toEqual([
+      { key: "#read", name: "Read", datatype: "datetime", value: null },
+      { key: "#nick", name: "Nick", datatype: "text", value: "None" },
+    ]);
+  });
+
   it("gives what separates the values of a custom column that holds several (#240)", async () => {
     const userMetadata = {
       "#genre": { ...column("Genre", "text", ["Crime"]), is_multiple2: several(",") },

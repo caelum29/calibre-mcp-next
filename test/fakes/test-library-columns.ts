@@ -1,6 +1,6 @@
 // The Test library's custom columns (#397, docs/test-library.md "Custom columns"), as the HTTP
-// adapter reads them from /ajax/book: every Book carries every column, in lookup-name order, with
-// Calibre's own value for an unset one (`null`, and `"None"` for a date).
+// adapter reads them from /ajax/book (#398): every Book carries every column, in lookup-name order,
+// with null for an unset one, a custom rating in stars and a series-like column with its number.
 import type { CustomField } from "../../src/domain/book/book.js";
 
 type FieldValue = CustomField["value"];
@@ -21,15 +21,12 @@ const COLUMNS = [
 
 type Key = (typeof COLUMNS)[number][0];
 
-// an unset date is the string "None" in /ajax/book
-const unset = (datatype: string): FieldValue => (datatype === "datetime" ? "None" : null);
-
-/** The values each Book has, by id; a Book that is not listed has none. A custom rating is Calibre's 0–10. */
+/** The values each Book has, by id; a Book that is not listed has none. A custom rating is in stars. */
 const VALUES = new Map<number, Partial<Record<Key, FieldValue>>>([
   [
     3,
     {
-      "#my_rating": 9,
+      "#my_rating": 4.5,
       "#owned": true,
       "#price": 9.99,
       "#progress": 307,
@@ -44,7 +41,7 @@ const VALUES = new Map<number, Partial<Record<Key, FieldValue>>>([
   [
     8,
     {
-      "#my_rating": 10,
+      "#my_rating": 5,
       "#owned": false,
       "#price": 4.5,
       "#progress": 120,
@@ -59,7 +56,7 @@ const VALUES = new Map<number, Partial<Record<Key, FieldValue>>>([
   [
     12,
     {
-      "#my_rating": 6,
+      "#my_rating": 3,
       "#owned": true,
       "#price": 0,
       "#progress": 0,
@@ -71,14 +68,23 @@ const VALUES = new Map<number, Partial<Record<Key, FieldValue>>>([
   ],
 ]);
 
+/** Each Book's number on its `#reading_list`, by id: Calibre's `#extra#`. */
+const READING_LIST_INDEX = new Map([
+  [3, 1],
+  [8, 2],
+  [12, 1],
+]);
+
 /** The custom columns of Test library Book `id`, whose title `#label` (`{title} ({#status})`) is built from. */
 export function testLibraryColumns(id: number, title: string): CustomField[] {
   const values = VALUES.get(id) ?? {};
   const label = `${title} (${values["#status"] ?? ""})`;
+  const index = READING_LIST_INDEX.get(id);
   return COLUMNS.map(([key, name, datatype]) => ({
     key,
     name,
     datatype,
-    value: key === "#label" ? label : (values[key] ?? unset(datatype)),
+    value: key === "#label" ? label : (values[key] ?? null),
+    ...(key === "#reading_list" && index !== undefined && { index }),
   }));
 }

@@ -15,6 +15,12 @@ export type CalibreWrites = "allowed" | "refused";
 /** Every Book of the Test library, as one recorded Book summaries read asks for them. */
 const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
 
+/** Custom column `key` of Test library Book `id`, as `server` reads it (#398). */
+async function customOf(server: ContentServer, id: number, key: string) {
+  const result = await server.book("test-library", id);
+  return result.ok ? result.value?.customFields.find((field) => field.key === key) : result;
+}
+
 /** A page of Category items, the first 50 unless told otherwise, as the #177 recordings ask. */
 const page = (sort: CategoryPageRequest["sort"], limit = 50, offset = 0): CategoryPageRequest => ({
   sort,
@@ -279,6 +285,72 @@ export function describeContentServerContract(
       expect(none.ok && none.value).not.toHaveProperty("series");
       expect(none.ok && none.value).not.toHaveProperty("publisher");
       expect(none.ok && none.value?.customFields).toEqual(testLibraryColumns(9, "The Time Machine"));
+    });
+
+    // #398: a custom value as Calibre means it, not as /ajax/book writes it
+    it.each([4, 9])("reads Book %i's unset custom date as no value, not None", async (id) => {
+      expect(await customOf(await makeServer(), id, "#read")).toEqual({
+        key: "#read",
+        name: "Read",
+        datatype: "datetime",
+        value: null,
+      });
+    });
+
+    it.each([
+      [3, 4.5],
+      [8, 5],
+      [12, 3],
+    ])("reads Book %i's custom Rating in stars, as the Book's own Rating: %d", async (id, stars) => {
+      expect(await customOf(await makeServer(), id, "#my_rating")).toEqual({
+        key: "#my_rating",
+        name: "My rating",
+        datatype: "rating",
+        value: stars,
+      });
+    });
+
+    it.each([
+      [3, "Classics", 1],
+      [8, "Classics", 2],
+      [12, "Maths", 1],
+    ])("reads Book %i's series-like column with its number: %s [%i]", async (id, list, index) => {
+      expect(await customOf(await makeServer(), id, "#reading_list")).toEqual({
+        key: "#reading_list",
+        name: "Reading list",
+        datatype: "series",
+        value: list,
+        index,
+      });
+    });
+
+    it("reads a series-like column a Book is not on as no value, with no number", async () => {
+      expect(await customOf(await makeServer(), 4, "#reading_list")).toEqual({
+        key: "#reading_list",
+        name: "Reading list",
+        datatype: "series",
+        value: null,
+      });
+    });
+
+    it("reads the custom columns in a Book's summary as in the Book (#398)", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);
+      const columns = (id: number) =>
+        (result.ok ? result.value.find((b) => b.id === id)?.customFields : [])?.filter((field) =>
+          ["#my_rating", "#read", "#reading_list"].includes(field.key),
+        );
+      expect([columns(4), columns(8)]).toEqual([
+        [
+          { key: "#my_rating", name: "My rating", datatype: "rating", value: null },
+          { key: "#read", name: "Read", datatype: "datetime", value: null },
+          { key: "#reading_list", name: "Reading list", datatype: "series", value: null },
+        ],
+        [
+          { key: "#my_rating", name: "My rating", datatype: "rating", value: 5 },
+          { key: "#read", name: "Read", datatype: "datetime", value: "2025-11-01T22:00:00+00:00" },
+          { key: "#reading_list", name: "Reading list", datatype: "series", value: "Classics", index: 2 },
+        ],
+      ]);
     });
 
     it("answers an id no Book has with no Book, not a failure", async () => {
