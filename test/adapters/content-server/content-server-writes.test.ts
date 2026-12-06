@@ -52,6 +52,24 @@ describe("set-fields over HTTP", () => {
     expect(result).toMatchObject({ ok: true, value: { rating: 4 } });
   });
 
+  // #398: a custom rating column is in stars at the port, as /ajax/book now reads it
+  it("sends a custom rating column in Calibre's units and reads every rating column back in stars", async () => {
+    const answer = '{"3": {"#my_rating": 10, "#other_rating": 3, "#progress": 307}}';
+    const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: answer }) });
+    const result = await writes.setFields("test-library", 3, { "#my_rating": 5, "#progress": 8 }, [
+      "#my_rating",
+      "#other_rating",
+    ]);
+    expect(sentJson(replay)).toMatchObject([{ json: { changes: { "#my_rating": 10, "#progress": 8 } } }]);
+    expect(result).toEqual({ ok: true, value: { "#my_rating": 5, "#other_rating": 1.5, "#progress": 307 } });
+  });
+
+  it("sends a cleared custom rating as null", async () => {
+    const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {}}' }) });
+    await writes.setFields("test-library", 3, { "#my_rating": null }, ["#my_rating"]);
+    expect(sentJson(replay)).toMatchObject([{ json: { changes: { "#my_rating": null } } }]);
+  });
+
   it("encodes the Library ID in the target", async () => {
     const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {"title": "T"}}' }) });
     await writes.setFields("My Books", 3, { title: "T" });

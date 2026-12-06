@@ -139,11 +139,13 @@ export interface ContentServerWrites {
    * Set Fields of one Book (`/cdb/set-fields`). Each Field named in `changes` gets its whole new
    * value, nothing is merged (an `identifiers` change is the full map). Values are in the units of
    * {@link ContentServer.book} (rating in stars). The answer is the Book's Fields as stored.
+   * `ratingColumns` names the Book's custom rating columns, in stars too (#398).
    */
   setFields(
     libraryId: string,
     bookId: number,
     changes: FieldChanges,
+    ratingColumns?: readonly string[],
   ): Promise<Result<StoredFields, ContentServerError>>;
   /**
    * Add one file as a new Book (`/cdb/add-book`); Calibre reads its title and authors from the
