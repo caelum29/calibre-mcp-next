@@ -18,7 +18,7 @@
   "status": 200,
   "headers": {
     "cache-control": "no-cache, must-revalidate",
-    "calibre-uncompressed-length": "1280",
+    "calibre-uncompressed-length": "1360",
     "content-type": "application/json; charset=UTF-8",
     "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
     "keep-alive": "timeout=120",
@@ -35,7 +35,7 @@
         "PDF": 9783715
       },
       "format_mtimes": {
-        "PDF": "2026-12-05T09:24:08.522039+00:00"
+        "PDF": "2026-12-06T19:57:59.926792+00:00"
       },
       "authors": [
         "Julie Sussman",
@@ -57,7 +57,7 @@
       "author_sort": "Sussman, Julie & Sussman, Gerald Jay & Abelson, Harold",
       "comments": "<p class=\"description\">Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.</p>",
       "pages": 883,
-      "last_modified": "2026-12-05T09:24:11.506413+00:00",
+      "last_modified": "2026-12-06T19:58:03.396805+00:00",
       "pubdate": "1996-09-01T21:00:00+00:00",
       "series_index": 1,
       "sort": "Structure and Interpretation of Computer Programs - 2nd Edition",
@@ -65,6 +65,7 @@
       "timestamp": "2026-11-26T08:19:49+00:00",
       "title": "Structure and Interpretation of Computer Programs - 2nd Edition",
       "uuid": "cec7d7bc-e84d-4079-a469-e3fdc22819a9",
+      "#label": "Structure and Interpretation of Computer Programs - 2nd Edition ()",
       "urls_from_identifiers": [
         [
           "Amazon.com",

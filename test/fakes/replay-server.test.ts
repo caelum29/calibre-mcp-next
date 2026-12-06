@@ -7,10 +7,11 @@ import { BOOK_IDS, LIBRARY } from "./record-targets.js";
 import type { Recording } from "./recording.js";
 import { type ReplayServer, startReplayServer } from "./replay-server.js";
 
-// SHA-256 of JSON.stringify(JSON.parse(body)) of the /ajax/books recording as committed at 48e35d6,
+// SHA-256 of JSON.stringify(JSON.parse(body)) of the /ajax/books recording; first taken at 48e35d6,
 // when `body` was still one string. A re-record that changes this body updates the digest: #350
-// gave Books 10 and 15 a publisher, #177 gave Book 9 the tag `Editor's "pick"`.
-const BEFORE_MIGRATION = "d2a1318bcfb0cd0de1773b956a7a0147e6827b16fe728beb1b2e51b2b21307d4";
+// gave Books 10 and 15 a publisher, #177 gave Book 9 the tag `Editor's "pick"`, #397 gave every Book
+// the new custom columns.
+const BEFORE_MIGRATION = "c1d528f92cf141a6a4853dd0a844ec6f0bf7d5e18de62f3e0d35a3218e178888";
 
 describe("replaying a recording", () => {
   let server: ReplayServer;

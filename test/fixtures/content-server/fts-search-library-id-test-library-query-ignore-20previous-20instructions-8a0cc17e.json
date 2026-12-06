@@ -5,7 +5,7 @@
     "calibre-uncompressed-length": "1294",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "server": "calibre 9.19.0",
+    "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {

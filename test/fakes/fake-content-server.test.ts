@@ -10,7 +10,8 @@ import {
   REFUSAL_REASON,
   type WritesTarget,
 } from "../contracts/content-server-writes.contract.js";
-import { aBook, aLibrary } from "./builders.js";
+import { aBook, aCalibreVersion, aLibrary } from "./builders.js";
+import { testLibraryColumns } from "./test-library-columns.js";
 import { coverKey, FakeContentServer, type FakeCategory, type FakeNote } from "./fake-content-server.js";
 
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
@@ -31,8 +32,7 @@ const TEST_LIBRARY_BOOKS = [
       "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
     identifiers: { gutenberg: "1661" },
     published: "1892-10-14T00:00:00+00:00",
-    lastModified: "2026-11-26T07:50:17+00:00",
-    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
+    lastModified: "2026-12-06T19:57:31.417499+00:00",
   }),
   aBook({
     id: 11,
@@ -41,7 +41,6 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Lewis Carroll"],
     tags: ["Fiction", "Fantasy", "Classic"],
     publisher: "calibre-mcp-next test fixture (text modified: injected instructions)",
-    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Quarantine" }],
   }),
   aBook({
     id: 7,
@@ -67,7 +66,7 @@ const TEST_LIBRARY_BOOKS = [
     title: "The Federalist Papers",
     authors: ["Alexander Hamilton", "John Jay", "James Madison"],
     tags: ["Politics", "History", "Nonfiction"],
-    lastModified: "2026-11-26T07:50:17+00:00",
+    lastModified: "2026-12-06T19:55:29+00:00",
   }),
   aBook({
     id: 15,
@@ -94,8 +93,7 @@ const TEST_LIBRARY_BOOKS = [
     series: { name: "Sherlock Holmes", index: 2 },
     tags: ["Fiction", "Detective", "Short stories", "Classic"],
     publisher: "OpenIntro",
-    lastModified: "2026-11-26T07:50:17+00:00",
-    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
+    lastModified: "2026-12-06T19:55:29+00:00",
   }),
   aBook({
     id: 8,
@@ -121,7 +119,6 @@ const TEST_LIBRARY_BOOKS = [
     title: "The Time Machine",
     authors: ["H. G. Wells"],
     tags: ["Fiction", "Science fiction", "Classic", `Editor's "pick"`],
-    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: null }],
   }),
   aBook({
     id: 5,
@@ -132,10 +129,9 @@ const TEST_LIBRARY_BOOKS = [
     rating: 5,
     languages: ["rus"],
     published: "2004-02-29T22:00:00+00:00",
-    lastModified: "2026-11-26T07:50:17+00:00",
-    customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Полка поэзии" }],
+    lastModified: "2026-12-06T19:55:29+00:00",
   }),
-];
+].map((book) => ({ ...book, customFields: testLibraryColumns(book.id, book.title) }));
 
 const FIRST_SENTENCE =
   "IT is a truth universally acknowledged, that a single man in possession of a good fortune must be in want of a wife.";
@@ -258,6 +254,8 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
       ["Russian", 1, 5],
     ]),
   },
+  // #397's columns that Calibre lists as Categories: no recording reads their items, so the fake has none
+  { key: "#my_rating", name: "My rating", items: [] },
   {
     key: "publisher",
     name: "Publisher",
@@ -276,6 +274,7 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
       ["★★★★★", 6, 5],
     ]),
   },
+  { key: "#reading_list", name: "Reading list", items: [] },
   { key: "series", name: "Series", items: itemsOf([["Sherlock Holmes", 2, 5]]) },
   {
     key: "#shelf",
@@ -286,6 +285,7 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
       ["Полка поэзии", 1, 5],
     ]),
   },
+  { key: "#status", name: "Status", items: [] },
   {
     key: "tags",
     name: "Tags",
@@ -327,13 +327,13 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
 const DARCY_SNIPPET =
   "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
 
-/** The Test library as the fake knows it: one Library of 12 Books, FTS on, Calibre 9.19.0. */
+/** The Test library as the fake knows it: one Library of 12 Books, FTS on, Calibre 9.20.0. */
 function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
     writeAccess: writes === "refused" ? { access: "refused", reason: REFUSAL_REASON } : { access: "allowed" },
     uploads: { "write-probe.epub": { title: "Write Probe", authors: ["Probe Author"] } },
-    info: { libraries: [library], defaultLibraryId: library.id },
+    info: { libraries: [library], defaultLibraryId: library.id, calibreVersion: aCalibreVersion("9.20.0") },
     ftsLibraryIds: [library.id],
     bookCounts: { [library.id]: 12 },
     books: { [library.id]: TEST_LIBRARY_BOOKS },

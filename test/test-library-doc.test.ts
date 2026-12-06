@@ -317,3 +317,109 @@ describe("docs/test-library.md, Annotations, Notes and data files", () => {
     expect(() => tableRows(DOC.replace(EXTRAS, "## Extras"), "Notes")).toThrow(`"${EXTRAS}"`);
   });
 });
+
+// #397: one custom column of each Calibre type. The doc's "## Custom columns" table is held to the
+// /interface-data/init field metadata (type, heading, Description) and the /ajax/books values.
+const CUSTOM_COLUMNS = "## Custom columns";
+const INIT = `/interface-data/init?library_id=${LIBRARY}`;
+/** The Books the custom columns table has a value column for, in table order. */
+const VALUE_BOOKS = [3, 4, 8, 9, 12];
+
+const CustomField = z.looseObject({
+  is_custom: z.literal(true),
+  datatype: z.string(),
+  name: z.string(),
+  display: z.looseObject({ description: z.string().nullish() }),
+});
+const InitFields = z.object({
+  field_metadata: z.record(z.string(), z.union([CustomField, z.looseObject({ is_custom: z.literal(false) })])),
+});
+const CustomValue = z.looseObject({ "#value#": z.unknown(), "#extra#": z.unknown().optional() });
+const BooksUserMetadata = z.record(z.string(), z.looseObject({ user_metadata: z.record(z.string(), CustomValue) }));
+
+/**
+ * One recorded value as the doc writes it: `—` for none, a series name with its index in brackets
+ * (`Classics [1]`), anything else as JSON writes it, strings without their quotes.
+ */
+function customValueCell(value: z.infer<typeof CustomValue>): string {
+  const { "#value#": raw, "#extra#": index } = value;
+  if (raw === null || raw === undefined) return "—";
+  if (typeof raw !== "string") return JSON.stringify(raw);
+  // only a series column carries #extra#: the Book's index in it
+  return index === null || index === undefined ? raw : `${raw} [${String(index)}]`;
+}
+
+/** The recorded custom columns as doc rows: column, type, heading, Description, then a value per Book. */
+function recordedCustomColumnRows(): string[][] {
+  const fields = recordingJson(recordingFileName(INIT), InitFields).field_metadata;
+  const books = recordingJson(recordingFileName(ALL_BOOKS), BooksUserMetadata);
+  return Object.entries(fields).flatMap(([key, field]) => {
+    if (!field.is_custom) return [];
+    const { datatype, name, display } = CustomField.parse(field);
+    const values = VALUE_BOOKS.map((id) => {
+      const value = books[String(id)]?.user_metadata[key];
+      if (!value) throw new Error(`the /ajax/books recording has no ${key} on Book ${id}`);
+      return customValueCell(value);
+    });
+    return [[key, datatype, name, display.description || "—", ...values]];
+  });
+}
+
+/** The rows of the doc's custom columns table, backticks taken off the cells. */
+function docCustomColumnRows(markdown: string): string[][] {
+  const section = markdown.split(new RegExp(`^${CUSTOM_COLUMNS}$`, "m"))[1];
+  if (section === undefined) throw new Error(`${WHERE} has no "${CUSTOM_COLUMNS}" heading`);
+  return section
+    .split(/^#{2,3} /m)[0]!
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .slice(2)
+    .map((line) =>
+      line
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim().replaceAll("`", "")),
+    );
+}
+
+describe("customValueCell", () => {
+  it("writes a missing value as —, a series with its index, and numbers and booleans as JSON", () => {
+    const cells = [
+      { "#value#": null, "#extra#": null },
+      { "#value#": "Classics", "#extra#": 1 },
+      { "#value#": 9.99, "#extra#": null },
+      { "#value#": false, "#extra#": null },
+      { "#value#": "None", "#extra#": null },
+    ].map(customValueCell);
+    expect(cells).toEqual(["—", "Classics [1]", "9.99", "false", "None"]);
+  });
+});
+
+describe("docs/test-library.md, Custom columns", () => {
+  it("lists every recorded custom column with its type, heading, Description and values on Books 3, 4, 8, 9 and 12", () => {
+    expect(
+      byRow(docCustomColumnRows(DOC)),
+      `${WHERE}: write the custom columns table as the /interface-data/init and /ajax/books recordings have it`,
+    ).toEqual(byRow(recordedCustomColumnRows()));
+  });
+
+  it("has one column of each type the issue asked for, next to #shelf", () => {
+    const types = recordedCustomColumnRows().map(([key, type]) => `${key} ${type}`);
+    expect(types.toSorted()).toEqual([
+      "#label composite",
+      "#my_rating rating",
+      "#owned bool",
+      "#price float",
+      "#progress int",
+      "#read datetime",
+      "#reading_list series",
+      "#review comments",
+      "#shelf text",
+      "#status enumeration",
+    ]);
+  });
+
+  it("refuses a doc without the custom columns heading", () => {
+    expect(() => docCustomColumnRows(DOC.replace(CUSTOM_COLUMNS, "## Columns"))).toThrow(`"${CUSTOM_COLUMNS}"`);
+  });
+});

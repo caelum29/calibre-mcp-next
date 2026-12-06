@@ -8,7 +8,14 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { type WriteServer, WRITE_TARGETS, type WriteTarget, writeRecordingName } from "./record-targets.js";
+import {
+  BOOK_IDS,
+  recordingFileName,
+  type WriteServer,
+  WRITE_TARGETS,
+  type WriteTarget,
+  writeRecordingName,
+} from "./record-targets.js";
 import { WRITE_ACCESS_PROBE } from "./record-targets.js";
 import { WRITE_SERVER_FLAGS } from "./record-targets.js";
 import { startReplayServer, type ReplayServer } from "./replay-server.js";
@@ -122,7 +129,7 @@ describe("a Committed write", () => {
 
   it("names the Calibre version in the Server header", async () => {
     const answer = await send(writeTo("/cdb/set-fields/"));
-    expect(answer.headers.get("server")).toBe("calibre 9.19.0");
+    expect(answer.headers.get("server")).toBe("calibre 9.20.0");
   });
 
   it("add-book answers a new EPUB with the new Book's id", async () => {
@@ -206,6 +213,15 @@ async function booksRead(ids: string): Promise<z.infer<typeof BooksRead>> {
   return BooksRead.parse(await jsonOf(read));
 }
 
+/** When each Book of the Test library was last modified, as the read recording of all Books has it. */
+function libraryModified(): Record<string, string> {
+  const name = recordingFileName(`/ajax/books/test-library?ids=${BOOK_IDS.join(",")}`);
+  const { json } = z
+    .object({ json: BooksRead })
+    .parse(JSON.parse(readFileSync(join(FIXTURES, `${name}.json`), "utf8")));
+  return Object.fromEntries(Object.entries(json).map(([id, book]) => [id, book.last_modified]));
+}
+
 /** When each Book of a recorded GET was last modified, by id. */
 async function modifiedIn(ids: string): Promise<Record<string, string>> {
   const books = await booksRead(ids);
@@ -215,15 +231,17 @@ async function modifiedIn(ids: string): Promise<Record<string, string>> {
 // #240: `items` gives a new last_modified to every Book it changes, so a Confirmation that bound it
 // would break on an unrelated edit (ADR-0037 binds the ids alone)
 describe("the Books read after a Category item change", () => {
-  // the Test library's own dates are in November, the recorded session ran on 2026-12-02
+  // each copy is made after the Library's own last change, so a Book the change reached is newer
+  // than the read recording has it (#397 re-recorded on the day the custom columns were added)
   it.each([
     ["a rename", "12,13,14,15"],
     ["a remove", "12,13,14"],
     ["a change of case whose search found only Book 12", "12,13"],
     ["a change of case", "4"],
   ])("are all modified by %s", async (_change, ids) => {
-    const modified = Object.values(await modifiedIn(ids));
-    expect(modified.map((at) => at.slice(0, 10))).toEqual(ids.split(",").map(() => "2026-12-02"));
+    const modified = await modifiedIn(ids);
+    const own = libraryModified();
+    expect(Object.keys(modified).filter((id) => Date.parse(modified[id]!) <= Date.parse(own[id]!))).toEqual([]);
   });
 
   it.each([
