@@ -7,7 +7,7 @@
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
-import type { FieldEdits, InvalidInput } from "../domain/write/book-update.js";
+import { ratingColumnsOf, type FieldEdits, type InvalidInput } from "../domain/write/book-update.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
@@ -53,7 +53,6 @@ import {
 import type { NoBookFound } from "../domain/write/removal.js";
 import { missingFrom } from "../domain/write/report-lines.js";
 import type { TagRename } from "../domain/write/tag-ops.js";
-import type { FieldChanges } from "../domain/write/field-values.js";
 import type { CategoryItemRef, LibrarySpelling } from "../domain/library/category-item.js";
 import { selectionSpelling, valuesToSpell } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
@@ -265,7 +264,7 @@ async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise
     else if (stopped) outcomes.push({ ...changedBookOf(base, plan), outcome: "not_attempted" });
     else {
       // Sequential on purpose: each outcome decides whether the next Book is written.
-      const outcome = await writeOne(scope, changedBookOf(base, plan), plan.writes);
+      const outcome = await writeOne(scope, changedBookOf(base, plan), plan);
       stopped = outcome.outcome !== "applied";
       outcomes.push(outcome);
     }
@@ -274,8 +273,17 @@ async function writeEach(scope: Scope, planned: readonly PlannedBook[]): Promise
 }
 
 /** One Book's write, and when no answer came, one read of its Fields (ADR-0027); never retried (ADR-0025). */
-async function writeOne({ ports, libraryId }: Scope, book: ChangedBook, writes: FieldChanges): Promise<BookOutcome> {
-  const sent = await ports.writes.setFields(libraryId, book.id, writes);
+async function writeOne(
+  { ports, libraryId }: Scope,
+  book: ChangedBook,
+  { writes, book: { customFields } }: PlannedBook,
+): Promise<BookOutcome> {
+  const sent = await ports.writes.setFields({
+    libraryId,
+    bookId: book.id,
+    changes: writes,
+    ratingColumns: ratingColumnsOf(customFields),
+  });
   if (sent.ok) return { ...book, outcome: "applied", confirmedByReRead: false };
   if (sent.error.code !== "write_unconfirmed") return { ...book, outcome: "failed", error: sent.error };
   const reread = await ports.server.bookSummaries(libraryId, [book.id]);

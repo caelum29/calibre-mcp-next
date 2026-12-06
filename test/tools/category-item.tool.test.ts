@@ -250,7 +250,7 @@ describe("a Confirmation whose Books changed", () => {
     const server = smallLibrary();
     const { call } = await connect(server);
     const first = await call(REMOVE, args);
-    await server.setFields(testLibrary.id, 12, { tags: ["Fantasy", "Fiction"] });
+    await server.setFields({ libraryId: testLibrary.id, bookId: 12, changes: { tags: ["Fantasy", "Fiction"] } });
     const again = await call(REMOVE, { ...args, confirmation: confirmationOf(first.data) });
     expect(again.isError).toBe(false);
     expect(again.data).toMatchObject({ outcome: "preview", book_count: 4, changed_since_preview: true });
@@ -265,7 +265,9 @@ describe("a Confirmation whose Books changed", () => {
     let round = 0;
     const answer = async (): Promise<ElicitResult> => {
       round += 1;
-      if (round === 1) await server.setFields(testLibrary.id, 12, { tags: ["Fiction"] });
+      if (round === 1) {
+        await server.setFields({ libraryId: testLibrary.id, bookId: 12, changes: { tags: ["Fiction"] } });
+      }
       return yes();
     };
     const { call, asked } = await connect(server, { answer });
@@ -279,7 +281,7 @@ describe("a Confirmation whose Books changed", () => {
     const server = smallLibrary();
     const { call } = await connect(server);
     const first = await call(REMOVE, args);
-    await server.setFields(testLibrary.id, 7, { title: "Carol" });
+    await server.setFields({ libraryId: testLibrary.id, bookId: 7, changes: { title: "Carol" } });
     const applied = await call(REMOVE, { ...args, confirmation: confirmationOf(first.data) });
     expect(applied.data).toMatchObject({ outcome: "removed" });
   });

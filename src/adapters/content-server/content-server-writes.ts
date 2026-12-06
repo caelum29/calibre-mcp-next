@@ -1,8 +1,13 @@
 // The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields`, `/cdb/add-book`,
 // `/cdb/delete-books` and `/cdb/cmd/items`, each sent once through the one transport the read port uses
-// too, so both share one login. Calibre stores a rating as twice its stars; this adapter converts both
-// ways, so the port speaks the stars of /ajax/book.
-import type { ContentServer, ContentServerSettings, ContentServerWrites } from "../../app/ports/content-server.js";
+// too, so both share one login. Calibre stores a rating, the Book's own and a custom rating column's,
+// as twice its stars; this adapter converts both ways, so the port speaks the stars of /ajax/book.
+import type {
+  ContentServer,
+  ContentServerSettings,
+  ContentServerWrites,
+  SetFieldsCall,
+} from "../../app/ports/content-server.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
@@ -42,11 +47,13 @@ export function createContentServerPorts(
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** The changes as set-fields takes them: a rating in Calibre's half-star units. */
-function calibreChanges(changes: FieldChanges): JsonObject {
+/** The changes as set-fields takes them: a rating, and each custom rating column, in Calibre's half-star units. */
+function calibreChanges(changes: FieldChanges, ratingColumns: readonly string[]): JsonObject {
   const json: JsonObject = { ...changes };
-  const { rating } = changes;
-  if (typeof rating === "number") json["rating"] = rating * 2;
+  for (const field of ["rating", ...ratingColumns]) {
+    const stars = changes[field];
+    if (typeof stars === "number") json[field] = stars * 2;
+  }
   return json;
 }
 
@@ -90,8 +97,13 @@ function writesOver(transport: Transport): ContentServerWrites {
     err<ContentServerError>({ code: "bad_response", retryable: false, url: transport.url, status });
 
   return {
-    async setFields(libraryId, bookId, changes): Promise<Result<StoredFields, ContentServerError>> {
-      const body: JsonValue = { changes: calibreChanges(changes), loaded_book_ids: [bookId] };
+    async setFields({
+      libraryId,
+      bookId,
+      changes,
+      ratingColumns = [],
+    }: SetFieldsCall): Promise<Result<StoredFields, ContentServerError>> {
+      const body: JsonValue = { changes: calibreChanges(changes, ratingColumns), loaded_book_ids: [bookId] };
       const target = `/cdb/set-fields/${bookId}/${encodeURIComponent(libraryId)}`;
       const outcome = await transport.write({ method: "POST", target, body: { json: body } }, SET_FIELDS_TIMEOUT_MS);
       if (!outcome.ok) return outcome;
@@ -106,7 +118,7 @@ function writesOver(transport: Transport): ContentServerWrites {
       }
       // Calibre answers {"<book id>": <the Book as stored>}, the Book null for an id it lacks.
       const stored = isRecord(json) ? json[String(bookId)] : undefined;
-      return isRecord(stored) ? ok(parseStoredFields(stored)) : unreadable(status);
+      return isRecord(stored) ? ok(parseStoredFields(stored, ratingColumns)) : unreadable(status);
     },
     async addBook(libraryId, file, allowDuplicate): Promise<Result<UploadAnswer, ContentServerError>> {
       jobs += 1;

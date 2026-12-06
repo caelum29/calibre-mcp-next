@@ -217,8 +217,12 @@ describe("calibre_rename_category_item merging an author with a query that leave
   // #370 recordings: Calibre writes the found Books through set_field, which keeps the first of two equal names
   it("names the new author order of the Books that carry both names, and counts the ones that move", async () => {
     const server = authorsLibrary();
-    await server.setFields(testLibrary.id, 13, { authors: ["Julie Sussman"] });
-    await server.setFields(testLibrary.id, 14, { authors: ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"] });
+    await server.setFields({ libraryId: testLibrary.id, bookId: 13, changes: { authors: ["Julie Sussman"] } });
+    await server.setFields({
+      libraryId: testLibrary.id,
+      bookId: 14,
+      changes: { authors: ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"] },
+    });
     const { call } = await connect(server);
     const query = 'authors:"=Gerald Jay Sussman"';
     const { preview, applied } = await confirmed(call, authors("Julie Sussman", "Harold Abelson", query));

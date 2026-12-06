@@ -2,10 +2,18 @@
 // values Calibre stores, or one refusal, run before anything is read, so a Preview shows and a
 // Confirmation signs what will be written. Built-in Fields only: custom columns need the Library.
 import { err, ok, type Result } from "../kernel/result.js";
-import type { FieldEdits } from "./book-update.js";
+import type { CustomValue, FieldEdits } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
 import { languageCode, type UnreadLanguage } from "./language-codes.js";
 import { isFullDate, normalisePubdate } from "./pubdate.js";
+
+/** A rating Calibre would not store as asked; `field` names a custom rating column (#398), absent for `rating`. */
+export interface RatingOffHalfStep {
+  code: "invalid_input";
+  reason: "rating_off_half_step";
+  value: CustomValue;
+  field?: string;
+}
 
 /** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
 export type FieldRefusal =
@@ -13,7 +21,7 @@ export type FieldRefusal =
   | { code: "invalid_input"; reason: "empty_tags" }
   | { code: "invalid_input"; reason: "ampersand_in_author"; authors: string[] }
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
-  | { code: "invalid_input"; reason: "rating_off_half_step"; value: number }
+  | RatingOffHalfStep
   | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] };
 
 const FIELD_REFUSAL_REASONS: readonly string[] = [
@@ -48,6 +56,15 @@ export function commaInTags(tags: readonly string[]): FieldRefusal | undefined {
 
 // Calibre stores a rating as int(stars * 2), so 3.3 would land as 3 stars unasked.
 const onHalfStep = (stars: number): boolean => stars >= 0 && stars <= 5 && Number.isInteger(stars * 2);
+
+/**
+ * The refusal for a custom rating column's value, or undefined when Calibre stores it as asked: stars
+ * on a half step, 0 or null to clear it, as the Book's own rating (#398).
+ */
+export function customRatingRefusal(field: string, value: CustomValue): RatingOffHalfStep | undefined {
+  if (value === null || (typeof value === "number" && onHalfStep(value))) return undefined;
+  return { code: "invalid_input", reason: "rating_off_half_step", value, field };
+}
 
 /** A whole tag list to write, tidied, or why it is refused. */
 function tagsToWrite(given: readonly string[]): Result<string[], FieldRefusal> {
@@ -151,7 +168,7 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
     case "malformed_pubdate":
       return `pubdate "${refusal.value}" is not a date this tool takes. Pass a year (2020), a year-month (2020-05), a day (2020-05-17), an ISO date-time (2020-05-17T10:00:00Z), or "" to clear it.`;
     case "rating_off_half_step":
-      return `rating ${refusal.value} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
+      return `${refusal.field ?? "rating"} ${JSON.stringify(refusal.value)} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
     case "unknown_language":
       return `These languages entries are not languages Calibre stores, and it would drop them: ${refusal.languages.map(unreadText).join(", ")}. Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.`;
   }

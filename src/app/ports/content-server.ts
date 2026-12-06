@@ -138,15 +138,10 @@ export interface ContentServerWrites {
   /**
    * Set Fields of one Book (`/cdb/set-fields`). Each Field named in `changes` gets its whole new
    * value, nothing is merged (an `identifiers` change is the full map). Values are in the units of
-   * {@link ContentServer.book} (rating in stars). The answer is the Book's Fields as stored.
-   * `ratingColumns` names the Book's custom rating columns, in stars too (#398).
+   * {@link ContentServer.book} (rating in stars, a custom rating column's too). The answer is the
+   * Book's Fields as stored.
    */
-  setFields(
-    libraryId: string,
-    bookId: number,
-    changes: FieldChanges,
-    ratingColumns?: readonly string[],
-  ): Promise<Result<StoredFields, ContentServerError>>;
+  setFields(call: SetFieldsCall): Promise<Result<StoredFields, ContentServerError>>;
   /**
    * Add one file as a new Book (`/cdb/add-book`); Calibre reads its title and authors from the
    * file. With `allowDuplicate` false, Calibre adds nothing when a Book with the same title and
@@ -169,6 +164,15 @@ export interface ContentServerWrites {
    * is how many Books Calibre changed; its own refusal is a `server_error` with Calibre's message.
    */
   changeCategoryItem(libraryId: string, change: CategoryItemChange): Promise<Result<number, ContentServerError>>;
+}
+
+/** One set-fields write: which Book, the changes it sends, and the Book's custom rating columns. */
+export interface SetFieldsCall {
+  libraryId: string;
+  bookId: number;
+  changes: FieldChanges;
+  /** The Book's custom rating columns (`#my_rating`): their values are in stars, as the Book's own rating (#398). */
+  ratingColumns?: readonly string[];
 }
 
 /** DI token for {@link ContentServerWrites}. */

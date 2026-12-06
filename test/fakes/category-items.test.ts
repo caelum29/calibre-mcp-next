@@ -44,7 +44,7 @@ describe("respellItems (#363)", () => {
       books: { lib: books },
       now: () => Date.UTC(2030, 0, 2),
     });
-    await fake.setFields("lib", 1, { tags: ["python"] });
+    await fake.setFields({ libraryId: "lib", bookId: 1, changes: { tags: ["python"] } });
     const summaries = await fake.bookSummaries("lib", [1, 2, 3, 4]);
     const stamped =
       summaries.ok && summaries.value.map((book) => book.lastModified === "2030-01-02T00:00:00.000+00:00");

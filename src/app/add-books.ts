@@ -207,7 +207,7 @@ async function fix(
   { fixes, title }: { fixes: FieldChanges; title: string },
 ): Promise<Fix> {
   if (Object.keys(fixes).length === 0) return { title, fixed: [] };
-  const sent = await call.ports.writes.setFields(call.libraryId, bookId, fixes);
+  const sent = await call.ports.writes.setFields({ libraryId: call.libraryId, bookId, changes: fixes });
   // The Book is added either way; the model learns the fix did not land.
   if (!sent.ok) return { title, fixed: [], fixFailed: sent.error.code };
   return { title: typeof fixes["title"] === "string" ? fixes["title"] : title, fixed: Object.keys(fixes) };

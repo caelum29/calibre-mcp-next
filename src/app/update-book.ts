@@ -11,6 +11,7 @@ import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
   changesFor,
+  ratingColumnsOf,
   changesHeld,
   fieldDiff,
   storedFieldsOf,
@@ -19,7 +20,7 @@ import {
   type InvalidInput,
 } from "../domain/write/book-update.js";
 import { normaliseFieldEdits, type FieldRefusal } from "../domain/write/field-edit-rules.js";
-import type { FieldChanges, StoredFields } from "../domain/write/field-values.js";
+import type { StoredFields } from "../domain/write/field-values.js";
 import {
   differingSpellings,
   editsInLibrarySpelling,
@@ -27,7 +28,7 @@ import {
   selectionSpelling,
 } from "../domain/write/library-spelling.js";
 import type { CategoryItems } from "./ports/category-items.js";
-import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
+import type { ContentServer, ContentServerWrites, SetFieldsCall } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
 /** The ports updateBook reads and writes through. */
@@ -83,7 +84,8 @@ async function updateIn(
   if (!spellings.ok) return spellings;
   const changes = changesFor(before.value, editsInLibrarySpelling(fields, spellings.value));
   if (!changes.ok) return changes;
-  const after = await fieldsAfterWrite(ports, { libraryId, bookId: id, changes: changes.value });
+  const ratingColumns = ratingColumnsOf(before.value.customFields);
+  const after = await fieldsAfterWrite(ports, { libraryId, bookId: id, changes: changes.value, ratingColumns });
   if (!after.ok) return after;
   const title = after.value.fields["title"];
   const differing = differingSpellings(spellings.value);
@@ -127,22 +129,16 @@ async function librarySpellings(
   return ok(spellings);
 }
 
-/** One set-fields write: which Book, and the changes it sends. */
-interface SetFieldsCall {
-  libraryId: string;
-  bookId: number;
-  changes: FieldChanges;
-}
-
 /**
  * The Book's Fields after the write: its answer, or one read when no answer came. The write is
  * sent once; the read is not a retry (ADR-0027).
  */
 async function fieldsAfterWrite(
   ports: UpdateBookPorts,
-  { libraryId, bookId, changes }: SetFieldsCall,
+  call: SetFieldsCall,
 ): Promise<Result<{ fields: StoredFields; confirmedByReRead: boolean }, ContentServerError>> {
-  const sent = await ports.writes.setFields(libraryId, bookId, changes);
+  const { libraryId, bookId, changes } = call;
+  const sent = await ports.writes.setFields(call);
   if (sent.ok) return ok({ fields: sent.value, confirmedByReRead: false });
   if (sent.error.code !== "write_unconfirmed") return sent;
   const reread = await ports.server.book(libraryId, bookId);

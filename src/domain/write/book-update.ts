@@ -15,6 +15,7 @@ import {
   type FieldValue,
   type StoredFields,
 } from "./field-values.js";
+import { customRatingRefusal, type RatingOffHalfStep } from "./field-edit-rules.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { spellingLine } from "./spelling-text.js";
 
@@ -43,9 +44,13 @@ export interface FieldEdits {
   customFields?: Record<string, CustomValue> | undefined;
 }
 
-/** Why the call's Field edits cannot be written: it sets none, or a custom column the Book lacks. */
+/**
+ * Why the call's Field edits cannot be written: it sets none, a custom column the Book lacks, or a
+ * custom rating Calibre would not store as asked.
+ */
 export type InvalidInput =
   | { code: "invalid_input"; reason: "no_fields" }
+  | RatingOffHalfStep
   | {
       code: "invalid_input";
       reason: "unknown_custom_field";
@@ -107,6 +112,10 @@ const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits
 const settableColumns = (columns: readonly CustomField[]): string[] =>
   columns.flatMap((field) => (field.datatype === "comments" ? [] : [field.key]));
 
+/** The custom rating columns of a Book: the port speaks their stars, as the Book's own rating's (#398). */
+export const ratingColumnsOf = (columns: readonly CustomField[]): string[] =>
+  columns.flatMap((field) => (field.datatype === "rating" ? [field.key] : []));
+
 /**
  * The set-fields changes `edits` become on a Book with these custom `columns`, or why a custom
  * column cannot be written. `edits` already passed the Field edit rules (#278). Also
@@ -122,7 +131,12 @@ export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdit
   const known = settableColumns(columns);
   const unknown = custom.map(([key]) => key).filter((key) => !known.includes(key));
   if (unknown.length > 0) return err({ code: "invalid_input", reason: "unknown_custom_field", unknown, known });
-  for (const [key, value] of custom) changes[key] = value;
+  const ratings = ratingColumnsOf(columns);
+  for (const [key, value] of custom) {
+    const refusal = ratings.includes(key) ? customRatingRefusal(key, value) : undefined;
+    if (refusal) return err(refusal);
+    changes[key] = value;
+  }
   return ok(changes);
 }
 
@@ -227,7 +241,7 @@ export function formatBookUpdate(update: BookUpdate): string {
 }
 
 /** What the model reads when the Field edits cannot be written, and what it may pass instead. */
-export function describeInvalidInput(error: InvalidInput): string {
+export function describeInvalidInput(error: Exclude<InvalidInput, RatingOffHalfStep>): string {
   if (error.reason === "no_fields") {
     return "The call sets no Field. Pass at least one Field to set, such as tags or identifiers.";
   }

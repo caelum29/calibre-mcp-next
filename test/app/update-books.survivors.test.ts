@@ -8,6 +8,7 @@ import { updateBooks, type UpdateBooksRequest } from "../../src/app/update-books
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { err } from "../../src/domain/kernel/result.js";
+import type { SetFieldsCall } from "../../src/app/ports/content-server.js";
 import type { FieldChanges } from "../../src/domain/write/field-values.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -80,9 +81,9 @@ class Summaries extends FakeContentServer {
     return this.inner.bookSummaries(libraryId, ids);
   }
 
-  override setFields(libraryId: string, bookId: number, changes: FieldChanges) {
-    if (!this.onWrite) return this.inner.setFields(libraryId, bookId, changes);
-    return this.onWrite(libraryId, bookId, changes).then(() => err(dropped));
+  override setFields(call: SetFieldsCall) {
+    if (!this.onWrite) return this.inner.setFields(call);
+    return this.onWrite(call.libraryId, call.bookId, call.changes).then(() => err(dropped));
   }
 
   override deleteBooks(libraryId: string, ids: readonly number[]) {
@@ -171,7 +172,7 @@ describe("updateBooks: the read after a write with no answer", () => {
     const server = new Summaries(inner);
     const request = await confirmed(server, { ids: [1], addTags: ["a"] });
     server.onWrite = async (libraryId, bookId) => {
-      await inner.setFields(libraryId, bookId, { tags: ["a", "b"] });
+      await inner.setFields({ libraryId, bookId, changes: { tags: ["a", "b"] } });
     };
     expect(await run(server, request)).toMatchObject({
       ok: true,

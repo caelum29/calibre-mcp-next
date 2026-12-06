@@ -2,7 +2,7 @@
 // the contract suites in test/contracts/ keep it behaving like the real adapter over the replay
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
-import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
+import type { ContentServer, ContentServerWrites, SetFieldsCall } from "../../src/app/ports/content-server.js";
 import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { ItemNote, Note, NoteRef } from "../../src/domain/notes/note.js";
 import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
@@ -522,7 +522,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     return Promise.resolve(ok({ total: held.items.length, items, topLevelOnly: held.topLevelOnly ?? false }));
   }
 
-  setFields(libraryId: string, bookId: number, changes: FieldChanges) {
+  setFields({ libraryId, bookId, changes }: SetFieldsCall) {
     this.writes.push({ method: "setFields", libraryId, bookId, changes: structuredClone(changes) });
     const planned = this.#nextFailures.get("setFields");
     this.#nextFailures.delete("setFields");
