@@ -2,6 +2,8 @@
 // plain-text rendering. Pure: the use-case in app/list-libraries.ts gathers the facts. The text
 // carries every fact of the structured form, because clients may drop structuredContent (ADR-0010).
 // The tool maps the listing to its structuredContent.
+import type { UntrustedFence } from "../book-text/untrusted-fence.js";
+import type { CustomColumn } from "./custom-column.js";
 
 export type ListedLibrary = {
   id: string;
@@ -9,6 +11,8 @@ export type ListedLibrary = {
   isDefault: boolean;
   /** `unknown` when counting failed: the Library is still listed. */
   bookCount: number | "unknown";
+  /** Its Custom columns (#399); `unknown` when asking for them failed: the Library is still listed. */
+  customColumns: CustomColumn[] | "unknown";
 };
 
 export type LibraryListing = {
@@ -25,7 +29,7 @@ function renderLibrary(library: ListedLibrary): string {
 }
 
 /** The listing as text: one line per Library, in the order the Content Server gave them. */
-export function formatLibraryListing(listing: LibraryListing): string {
+export function formatLibraryListing(listing: LibraryListing, _fence: UntrustedFence): string {
   if (listing.libraries.length === 0) return "No Libraries: the Content Server serves none.";
   const lines = [
     `${plural(listing.libraries.length, "Library", "Libraries")}:`,

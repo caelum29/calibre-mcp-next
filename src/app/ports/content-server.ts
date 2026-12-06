@@ -8,6 +8,7 @@ import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { WriteAccess } from "../../domain/content-server/write-access.js";
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../domain/library/category.js";
+import type { CustomColumn } from "../../domain/library/custom-column.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
 import type { ItemNote, Note, NoteRef } from "../../domain/notes/note.js";
 import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
@@ -42,6 +43,11 @@ export interface ContentServer {
   ftsEnabled(libraryId: string): Promise<Result<boolean, ContentServerError>>;
   /** How many Books a Library holds. */
   bookCount(libraryId: string): Promise<Result<number, ContentServerError>>;
+  /**
+   * A Library's Custom columns, from the field metadata of `/interface-data/init` (#399), in the
+   * order Calibre gives them; an empty list when it has none.
+   */
+  customColumns(libraryId: string): Promise<Result<CustomColumn[], ContentServerError>>;
   /**
    * The Books a Calibre search expression matches, one page of their ids, plus the total. The
    * expression goes to Calibre unchanged; an empty one matches every Book. The page's `sort` orders

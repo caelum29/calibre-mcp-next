@@ -18,7 +18,14 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
     libraries.map(async (library) => {
       const count = await ports.server.bookCount(library.id);
       const bookCount = count.ok ? count.value : ("unknown" as const);
-      return { id: library.id, name: library.name, isDefault: library.id === defaultLibraryId, bookCount };
+      const customColumns = "unknown" as const;
+      return {
+        id: library.id,
+        name: library.name,
+        isDefault: library.id === defaultLibraryId,
+        bookCount,
+        customColumns,
+      };
     }),
   );
   const defaultListed = listed.some((library) => library.isDefault);

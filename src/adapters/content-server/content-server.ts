@@ -143,6 +143,9 @@ export function contentServerOver(transport: Transport): ContentServer {
       const total = isRecord(res.value.json) ? res.value.json["total_num"] : undefined;
       return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
+    customColumns(libraryId) {
+      return Promise.reject(new Error(`not implemented: customColumns of ${libraryId} at ${base}`));
+    },
     async search(libraryId, query, page) {
       // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent
       // on any version; this is where every search leaves, a hand-made cursor's included.

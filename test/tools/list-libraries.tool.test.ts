@@ -39,8 +39,8 @@ describe("calibre_list_libraries", () => {
     expect(textOf(result).match(/\[default\]/g)).toHaveLength(1);
     expect(result.structuredContent).toEqual({
       libraries: [
-        { library_id: "My_Books", name: "My Books", is_default: true, book_count: 3000 },
-        { library_id: "Work", name: "Work", is_default: false, book_count: 40 },
+        { library_id: "My_Books", name: "My Books", is_default: true, book_count: 3000, custom_columns: [] },
+        { library_id: "Work", name: "Work", is_default: false, book_count: 40, custom_columns: [] },
       ],
       unlisted_default: null,
     });

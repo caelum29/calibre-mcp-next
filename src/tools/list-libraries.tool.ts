@@ -5,9 +5,11 @@ import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { LIST_LIBRARIES, type ListLibraries } from "../app/list-libraries.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeContentServerError } from "../domain/content-server/content-server-error.js";
 import { formatLibraryListing, type LibraryListing } from "../domain/library/library-listing.js";
-import { toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk } from "./kit/fenced-result.js";
+import { toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const listLibrariesOutput = z.object({
@@ -39,7 +41,10 @@ function wireOf(listing: LibraryListing): z.infer<typeof listLibrariesOutput> {
 @Injectable()
 export class ListLibrariesTool {
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(LIST_LIBRARIES) private readonly run: ListLibraries) {}
+  constructor(
+    @Inject(LIST_LIBRARIES) private readonly run: ListLibraries,
+    @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
+  ) {}
 
   @Tool({
     name: "calibre_list_libraries",
@@ -57,6 +62,10 @@ export class ListLibrariesTool {
   async listLibraries(): Promise<ToolResult> {
     const listing = await this.run();
     if (!listing.ok) return toolError(listing.error.code, describeContentServerError(listing.error));
-    return toolOk(formatLibraryListing(listing.value), wireOf(listing.value));
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatLibraryListing(listing.value, fence),
+      data: listing.value,
+      fenceData: wireOf,
+    });
   }
 }

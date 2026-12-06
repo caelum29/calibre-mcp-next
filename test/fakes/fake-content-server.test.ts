@@ -11,7 +11,7 @@ import {
   type WritesTarget,
 } from "../contracts/content-server-writes.contract.js";
 import { aBook, aCalibreVersion, aLibrary } from "./builders.js";
-import { testLibraryColumns } from "./test-library-columns.js";
+import { TEST_LIBRARY_CUSTOM_COLUMNS, testLibraryColumns } from "./test-library-columns.js";
 import { coverKey, FakeContentServer, type FakeCategory, type FakeNote } from "./fake-content-server.js";
 
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
@@ -336,6 +336,7 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
     info: { libraries: [library], defaultLibraryId: library.id, calibreVersion: aCalibreVersion("9.20.0") },
     ftsLibraryIds: [library.id],
     bookCounts: { [library.id]: 12 },
+    customColumns: { [library.id]: [...TEST_LIBRARY_CUSTOM_COLUMNS] },
     books: { [library.id]: TEST_LIBRARY_BOOKS },
     matches: {
       [library.id]: {

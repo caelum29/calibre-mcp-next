@@ -13,6 +13,7 @@ import {
 import { probeFailed, type WriteAccess } from "../../src/domain/content-server/write-access.js";
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../src/domain/library/category.js";
+import type { CustomColumn } from "../../src/domain/library/custom-column.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import type { PageRequest, SearchPage } from "../../src/domain/book/search.js";
 import { isTemplateSearch } from "../../src/domain/book/search-expression.js";
@@ -32,6 +33,8 @@ export interface FakeContentServerOptions {
   ftsLibraryIds?: string[];
   /** Book count per Library ID; a Library not named here holds none. */
   bookCounts?: Record<string, number>;
+  /** Custom columns per Library ID, in Calibre's order (#399); a Library not named here has none. */
+  customColumns?: Record<string, CustomColumn[]>;
   /**
    * Books per Library ID, in Calibre's default order (by title): the fake does not sort them by title.
    * A search with sort `newest` orders them by their `added` (#179).
@@ -164,6 +167,8 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Every `formatFile` call, as its {@link formatFileKey}, in order. */
   readonly downloads: string[] = [];
   readonly #countFailures = new Map<string, ContentServerError>();
+  readonly #customColumns: Map<string, CustomColumn[]>;
+  readonly #columnFailures = new Map<string, ContentServerError>();
   /** Every write, in order. */
   readonly writes: WriteCall[] = [];
   readonly #nextFailures = new Map<keyof ContentServerWrites, PlannedFailure>();
@@ -199,6 +204,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#info = aLibraryInfo(options.info);
     this.#fts = new Set(options.ftsLibraryIds ?? []);
     this.#counts = new Map(Object.entries(options.bookCounts ?? {}));
+    this.#customColumns = mapOf(options.customColumns);
     this.#books = new Map(Object.entries(options.books ?? {}));
     this.#matches = new Map(Object.entries(options.matches ?? {}));
     this.#url = options.url ?? "http://localhost:8080";
@@ -280,6 +286,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#countFailures.set(libraryId, error);
   }
 
+  /** Make only `customColumns` of one Library fail, while its Book count still answers. */
+  failCustomColumnsWith(libraryId: string, error: ContentServerError): void {
+    this.#columnFailures.set(libraryId, error);
+  }
+
   /** Make `ftsSearch` and `ftsSnippets` fail, as Calibre does for a query it cannot parse. */
   failFullTextWith(error: ContentServerError): void {
     this.#fullTextFailure = error;
@@ -316,6 +327,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#summariesFailure = undefined;
     this.#bookFailure = undefined;
     this.#countFailures.clear();
+    this.#columnFailures.clear();
     this.#fullTextFailure = undefined;
     this.#snippetFailures.clear();
     this.#annotationsFailure = undefined;
@@ -341,6 +353,13 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     return Promise.resolve(ok(this.#counts.get(libraryId) ?? 0));
+  }
+
+  customColumns(libraryId: string) {
+    const failure = this.#failure ?? this.#columnFailures.get(libraryId);
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    return Promise.resolve(ok(structuredClone(this.#customColumns.get(libraryId) ?? [])));
   }
 
   search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>> {
