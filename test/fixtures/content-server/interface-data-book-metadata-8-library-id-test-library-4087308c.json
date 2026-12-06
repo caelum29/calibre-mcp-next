@@ -2,10 +2,11 @@
   "target": "/interface-data/book-metadata/8?library_id=test-library",
   "status": 200,
   "headers": {
-    "content-length": "1005",
+    "calibre-uncompressed-length": "1306",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "server": "calibre 9.20.0"
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
   },
   "json": {
     "formats": [
@@ -17,8 +18,8 @@
       "PDF": 2087572
     },
     "format_mtimes": {
-      "EPUB": "2026-12-05T10:10:06.062120+00:00",
-      "PDF": "2026-12-05T10:10:06.061006+00:00"
+      "EPUB": "2026-12-06T19:58:03.958600+00:00",
+      "PDF": "2026-12-06T19:58:03.957779+00:00"
     },
     "authors": [
       "Jane Austen"
@@ -39,7 +40,7 @@
     "author_sort": "Austen, Jane",
     "comments": "<p class=\"description\">The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.</p>",
     "pages": 372,
-    "last_modified": "2026-11-26T07:50:17+00:00",
+    "last_modified": "2026-12-06T19:57:31+00:00",
     "pubdate": "1998-05-31T21:00:00+00:00",
     "series_index": 1,
     "sort": "Pride and Prejudice",
@@ -47,6 +48,16 @@
     "timestamp": "2026-11-26T07:49:51+00:00",
     "title": "Pride and Prejudice",
     "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
+    "#label": "Pride and Prejudice (reading)",
+    "#my_rating": 10,
+    "#owned": false,
+    "#price": 4.5,
+    "#progress": 120,
+    "#read": "2025-11-01T22:00:00+00:00",
+    "#reading_list": "Classics",
+    "#reading_list_index": 2,
+    "#review": "<p class=\"description\">Re-read the Netherfield ball.</p>",
+    "#status": "reading",
     "urls_from_identifiers": [
       [
         "9780141439518",

@@ -36,7 +36,7 @@ describe("libraryInfo, anonymous", () => {
       value: {
         libraries: [{ id: "test-library", name: "test-library" }],
         defaultLibraryId: "test-library",
-        calibreVersion: { text: "9.19.0", major: 9, minor: 19, patch: 0 },
+        calibreVersion: { text: "9.20.0", major: 9, minor: 20, patch: 0 },
         authScheme: "none",
       },
     });

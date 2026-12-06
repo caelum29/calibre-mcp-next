@@ -2,10 +2,10 @@
   "target": "/ajax/categories/test-library",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "1112",
+    "calibre-uncompressed-length": "1505",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "server": "calibre 9.19.0",
+    "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": [
@@ -34,6 +34,12 @@
       "is_category": true
     },
     {
+      "url": "/ajax/category/236d795f726174696e67/test-library",
+      "name": "My rating",
+      "icon": "/icon/column.png",
+      "is_category": true
+    },
+    {
       "url": "/ajax/category/7075626c6973686572/test-library",
       "name": "Publisher",
       "icon": "/icon/publisher.png",
@@ -46,6 +52,12 @@
       "is_category": true
     },
     {
+      "url": "/ajax/category/2372656164696e675f6c697374/test-library",
+      "name": "Reading list",
+      "icon": "/icon/column.png",
+      "is_category": true
+    },
+    {
       "url": "/ajax/category/736572696573/test-library",
       "name": "Series",
       "icon": "/icon/series.png",
@@ -54,6 +66,12 @@
     {
       "url": "/ajax/category/237368656c66/test-library",
       "name": "Shelf",
+      "icon": "/icon/column.png",
+      "is_category": true
+    },
+    {
+      "url": "/ajax/category/23737461747573/test-library",
+      "name": "Status",
       "icon": "/icon/column.png",
       "is_category": true
     },

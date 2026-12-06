@@ -1,11 +1,12 @@
 // What the ContentServer port promises, stated once and run against two targets (ADR-0015): the
 // in-memory FakeContentServer and the real adapter over the replay server. The scenario is the
-// Test library: one Library `test-library` of 12 Books, FTS on, Calibre 9.19.0. Write access (#223)
+// Test library: one Library `test-library` of 12 Books, FTS on, Calibre 9.20.0. Write access (#223)
 // needs two Calibres: one that takes local writes and one that refuses them.
 import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 import { browsableCategories, type CategoryPageRequest } from "../../src/domain/library/category.js";
 import { browsedItemQuery } from "../../src/domain/library/category-item.js";
+import { testLibraryColumns } from "../fakes/test-library-columns.js";
 import { REFUSAL_REASON } from "./content-server-writes.contract.js";
 
 /** Whether the Calibre a target stands for takes writes: the recorder's local-write or read-only server. */
@@ -13,9 +14,6 @@ export type CalibreWrites = "allowed" | "refused";
 
 /** Every Book of the Test library, as one recorded Book summaries read asks for them. */
 const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
-
-/** The Test library's one custom column, `#shelf`, holding `value`. */
-const shelfOf = (value: string | null) => [{ key: "#shelf", name: "Shelf", datatype: "text", value }];
 
 /** A page of Category items, the first 50 unless told otherwise, as the #177 recordings ask. */
 const page = (sort: CategoryPageRequest["sort"], limit = 50, offset = 0): CategoryPageRequest => ({
@@ -48,7 +46,7 @@ export function describeContentServerContract(
         value: {
           libraries: [{ id: "test-library", name: "test-library" }],
           defaultLibraryId: "test-library",
-          calibreVersion: { text: "9.19.0" },
+          calibreVersion: { text: "9.20.0" },
           authScheme: "none",
         },
       });
@@ -139,14 +137,14 @@ export function describeContentServerContract(
             id: 3,
             title: "The Adventures of Sherlock Holmes",
             authors: ["Arthur Conan Doyle"],
-            lastModified: "2026-11-26T07:50:17+00:00",
+            lastModified: "2026-12-06T19:57:31.417499+00:00",
             tags: ["Fiction", "Detective", "Short stories", "Classic"],
           },
           {
             id: 10,
             title: "The Memoirs of Sherlock Holmes",
             authors: ["Arthur Conan Doyle"],
-            lastModified: "2026-11-26T07:50:17+00:00",
+            lastModified: "2026-12-06T19:55:29+00:00",
             tags: ["Fiction", "Detective", "Short stories", "Classic"],
           },
         ],
@@ -189,10 +187,15 @@ export function describeContentServerContract(
           rating: 5,
           languages: ["eng"],
           published: "1892-10-14T00:00:00+00:00",
-          customFields: shelfOf("Detective shelf"),
+          customFields: testLibraryColumns(3, "The Adventures of Sherlock Holmes"),
         },
-        { id: 5, rating: 5, languages: ["rus"], customFields: shelfOf("Полка поэзии") },
-        { id: 9, rating: 0, customFields: shelfOf(null) },
+        {
+          id: 5,
+          rating: 5,
+          languages: ["rus"],
+          customFields: testLibraryColumns(5, "Красавице, которая нюхала табак"),
+        },
+        { id: 9, rating: 0, customFields: testLibraryColumns(9, "The Time Machine") },
         { id: 12, publisher: "Independently published", published: "2018-12-30T22:00:00+00:00" },
       ]);
     });
@@ -214,7 +217,7 @@ export function describeContentServerContract(
           id: 3,
           title: "The Adventures of Sherlock Holmes",
           authors: ["Arthur Conan Doyle"],
-          lastModified: "2026-11-26T07:50:17+00:00",
+          lastModified: "2026-12-06T19:57:31.417499+00:00",
 
           tags: ["Fiction", "Detective", "Short stories", "Classic"],
         },
@@ -222,14 +225,14 @@ export function describeContentServerContract(
           id: 4,
           title: "The Federalist Papers",
           authors: ["Alexander Hamilton", "John Jay", "James Madison"],
-          lastModified: "2026-11-26T07:50:17+00:00",
+          lastModified: "2026-12-06T19:55:29+00:00",
           tags: ["Politics", "History", "Nonfiction"],
         },
         {
           id: 5,
           title: "Красавице, которая нюхала табак",
           authors: ["Александр Пушкин"],
-          lastModified: "2026-11-26T07:50:17+00:00",
+          lastModified: "2026-12-06T19:55:29+00:00",
           tags: ["Поэзия", "Classic"],
         },
       ]);
@@ -258,9 +261,9 @@ export function describeContentServerContract(
           identifiers: { gutenberg: "1661" },
           languages: ["eng"],
           published: "1892-10-14T00:00:00+00:00",
-          lastModified: "2026-11-26T07:50:17+00:00",
+          lastModified: "2026-12-06T19:57:31.417499+00:00",
           added: "2026-11-26T07:39:59+00:00",
-          customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: "Detective shelf" }],
+          customFields: testLibraryColumns(3, "The Adventures of Sherlock Holmes"),
         },
       });
     });
@@ -275,9 +278,7 @@ export function describeContentServerContract(
       expect(none.ok && none.value).not.toHaveProperty("published");
       expect(none.ok && none.value).not.toHaveProperty("series");
       expect(none.ok && none.value).not.toHaveProperty("publisher");
-      expect(none.ok && none.value?.customFields).toEqual([
-        { key: "#shelf", name: "Shelf", datatype: "text", value: null },
-      ]);
+      expect(none.ok && none.value?.customFields).toEqual(testLibraryColumns(9, "The Time Machine"));
     });
 
     it("answers an id no Book has with no Book, not a failure", async () => {
@@ -496,17 +497,21 @@ export function describeContentServerContract(
       });
     });
 
-    // #182: Category browsing, as #177 recorded it on Calibre 9.20
+    // #182: Category browsing, as #177 recorded it on Calibre 9.20; #397's rating, series-like and
+    // fixed-set columns are Categories too, by heading
     it("lists the Categories by lookup name and display name, without All books and Newest", async () => {
       expect(await (await makeServer()).categories("test-library")).toEqual({
         ok: true,
         value: [
           { key: "authors", name: "Authors" },
           { key: "languages", name: "Languages" },
+          { key: "#my_rating", name: "My rating" },
           { key: "publisher", name: "Publisher" },
           { key: "rating", name: "Rating" },
+          { key: "#reading_list", name: "Reading list" },
           { key: "series", name: "Series" },
           { key: "#shelf", name: "Shelf" },
+          { key: "#status", name: "Status" },
           { key: "tags", name: "Tags" },
         ],
       });

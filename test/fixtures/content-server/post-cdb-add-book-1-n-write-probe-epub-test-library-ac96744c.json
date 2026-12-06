@@ -12,7 +12,7 @@
     "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
     "keep-alive": "timeout=120",
     "pragma": "no-cache",
-    "server": "calibre 9.19.0"
+    "server": "calibre 9.20.0"
   },
   "json": {
     "title": "Write Probe",

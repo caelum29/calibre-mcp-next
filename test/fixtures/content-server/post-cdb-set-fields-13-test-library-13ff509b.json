@@ -18,7 +18,7 @@
   "status": 200,
   "headers": {
     "cache-control": "no-cache, must-revalidate",
-    "content-length": "955",
+    "content-length": "1010",
     "content-type": "application/json; charset=UTF-8",
     "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
     "keep-alive": "timeout=120",
@@ -34,7 +34,7 @@
         "PDF": 56247252
       },
       "format_mtimes": {
-        "PDF": "2026-12-05T09:24:08.455627+00:00"
+        "PDF": "2026-12-06T19:57:59.844404+00:00"
       },
       "authors": [
         "Mine Çetinkaya-Rundel",
@@ -53,13 +53,14 @@
       "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna & Sussman, Julie",
       "comments": "<p class=\"description\">Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.</p>",
       "pages": 510,
-      "last_modified": "2026-12-05T09:24:11.480716+00:00",
+      "last_modified": "2026-12-06T19:58:03.371608+00:00",
       "series_index": 1,
       "sort": "Introduction to Modern Statistics (2e)",
       "size": 56247252,
       "timestamp": "2024-02-11T22:43:18+00:00",
       "title": "Introduction to Modern Statistics (2e)",
       "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
+      "#label": "Introduction to Modern Statistics (2e) ()",
       "lang_names": {
         "eng": "English"
       }
