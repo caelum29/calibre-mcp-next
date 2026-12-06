@@ -91,7 +91,7 @@ describe("a custom rating Calibre would not store as asked (#398)", () => {
   it.each([
     [3.3, "#my_rating 3.3"],
     [6, "#my_rating 6"],
-    ["4", '#my_rating "4"'],
+    ["four", '#my_rating "four"'],
   ])("refuses %j before writing, as the Book's own rating", async (value, named) => {
     const server = new FakeContentServer({
       info: { libraries: [library], defaultLibraryId: library.id },
@@ -136,6 +136,42 @@ describe("calibre_update_books and a custom rating Calibre would not store as as
     expect(textOf(result)).toBe(
       "[invalid_input] #my_rating 3.3 is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.",
     );
+  });
+});
+
+describe("a custom rating given as a numeric string, as the Book's own rating takes it (#398)", () => {
+  it.each([
+    ["4", 4],
+    [" 3.5 ", 3.5],
+  ])("takes %j for #my_rating as %d stars", async (value, stars) => {
+    const library = aLibrary({ id: "test-library", name: "test-library" });
+    const rated = aBook({
+      id: 3,
+      customFields: [{ key: "#my_rating", name: "My rating", datatype: "rating", value: 4.5 }],
+    });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { [library.id]: [rated] },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server,
+      settings: { ...fakeSettings, writeEnabled: true },
+    });
+    open.push(connected);
+    await connected.client.callTool({
+      name: "calibre_update_book",
+      arguments: { book_id: 3, library_id: "test-library", custom_fields: { "#my_rating": value } },
+    });
+    expect(server.writes).toMatchObject([{ method: "setFields", changes: { "#my_rating": stars } }]);
+  });
+
+  it('sends Book 3\'s "4" to Calibre as 8', async () => {
+    const { client, sent } = await overReplay(8);
+    await client.callTool({
+      name: "calibre_update_book",
+      arguments: { book_id: 3, library_id: "test-library", custom_fields: { "#my_rating": "4" } },
+    });
+    expect(sent()).toEqual([{ "#my_rating": 8 }]);
   });
 });
 
