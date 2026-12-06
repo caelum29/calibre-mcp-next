@@ -112,3 +112,27 @@ describe("a custom rating Calibre would not store as asked (#398)", () => {
     expect(server.writes).toEqual([]);
   });
 });
+
+describe("clearing a custom rating (#398)", () => {
+  it.each([null, 0])("takes %j for #my_rating and writes it as given", async (value) => {
+    const library = aLibrary({ id: "test-library", name: "test-library" });
+    const rated = aBook({
+      id: 3,
+      customFields: [{ key: "#my_rating", name: "My rating", datatype: "rating", value: 4.5 }],
+    });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { [library.id]: [rated] },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server,
+      settings: { ...fakeSettings, writeEnabled: true },
+    });
+    open.push(connected);
+    await connected.client.callTool({
+      name: "calibre_update_book",
+      arguments: { book_id: 3, library_id: "test-library", custom_fields: { "#my_rating": value } },
+    });
+    expect(server.writes).toMatchObject([{ method: "setFields", changes: { "#my_rating": value } }]);
+  });
+});
