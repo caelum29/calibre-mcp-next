@@ -68,6 +68,13 @@ function salted(server: ContentServer): ContentServer {
     libraryInfo: () => server.libraryInfo(),
     ftsEnabled: (l) => server.ftsEnabled(l),
     bookCount: (l) => server.bookCount(l),
+    // a Custom column's heading and description are the owner's free text, as Book metadata is (#399)
+    customColumns: async (l) => {
+      const r = await server.customColumns(l);
+      return r.ok
+        ? { ...r, value: r.value.map((c) => ({ ...c, name: salt(c.name), description: salt(c.description ?? "") })) }
+        : r;
+    },
     search: (l, q, p) => server.search(l, q, p),
     formatFile: (l, id, f) => server.formatFile(l, id, f),
     coverThumbnail: (l, id) => server.coverThumbnail(l, id),

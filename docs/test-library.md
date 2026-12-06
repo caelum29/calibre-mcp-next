@@ -243,8 +243,11 @@ in each Book's `user_metadata`, empty ones included, as `{datatype, name, displa
 
 `/interface-data/init` gives each column's `datatype`, heading (`name`) and
 `display.description` (`""` for a column made without one, absent for `#shelf`, made through the
-Python API). `/ajax/categories` lists the rating, series-like and fixed-set columns as Categories by
-heading (My rating, Reading list, Status); their items are not recorded.
+Python API). With `num=0` (#399, recorded on 9.20.0) it gives the same field metadata without the first
+page of Books: about 21 KB in place of 34 KB. `is_custom` marks the columns; `#reading_list_index`, the
+series-like column's companion, has `is_custom: false`. `/ajax/categories` lists the rating,
+series-like and fixed-set columns as Categories by heading (My rating, Reading list, Status); their
+items are not recorded.
 Adding the columns and restarting the GUI gave every Book a new `last_modified`.
 
 ## Rebuild (Mac with Calibre)

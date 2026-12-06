@@ -39,10 +39,21 @@ describe("calibre_list_libraries", () => {
     expect(textOf(result).match(/\[default\]/g)).toHaveLength(1);
     expect(result.structuredContent).toEqual({
       libraries: [
-        { library_id: "My_Books", name: "My Books", is_default: true, book_count: 3000 },
-        { library_id: "Work", name: "Work", is_default: false, book_count: 40 },
+        { library_id: "My_Books", name: "My Books", is_default: true, book_count: 3000, custom_columns: [] },
+        { library_id: "Work", name: "Work", is_default: false, book_count: 40, custom_columns: [] },
       ],
       unlisted_default: null,
+    });
+  });
+
+  it("says unknown, in both channels, for a Library whose Custom columns could not be read (#399)", async () => {
+    const server = twoLibraries();
+    server.failCustomColumnsWith("Work", { code: "timeout", retryable: true, url: "http://x", attempts: 3 });
+    const result = await (await connect(server)).callTool({ name: "calibre_list_libraries", arguments: {} });
+    const lines = textOf(result).split("\n");
+    expect(lines.slice(lines.indexOf("- Work (Library ID Work): 40 Books"))[1]).toBe("  Custom columns unknown");
+    expect(result.structuredContent).toMatchObject({
+      libraries: [{ custom_columns: [] }, { custom_columns: "unknown" }],
     });
   });
 

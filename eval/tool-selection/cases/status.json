@@ -96,5 +96,22 @@
         }
       ]
     }
+  },
+  {
+    "id": "en-libraries-custom-columns",
+    "request": "What custom columns does my library have?",
+    "tags": {
+      "intent": "libraries",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_libraries"
+        }
+      ]
+    }
   }
 ]
