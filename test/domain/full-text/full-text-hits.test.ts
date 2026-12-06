@@ -28,6 +28,16 @@ describe("formatFullTextHits", () => {
   });
 });
 
+describe("formatFullTextHits for a search that found nothing", () => {
+  it("gives the summary and the indexing note, one per line", () => {
+    const none: FullTextHits = { ...hits, total: 0, books: [], indexing: { left: 1, total: 3 } };
+    expect(formatFullTextHits(none, untrustedFence(fakeNonce(1)))).toBe(
+      "0 Books matching darcy in Library Shelf (Calibre full-text search).\n" +
+        "Calibre has 1 of 3 Book files still to index for full-text search, so some matches may be missing.",
+    );
+  });
+});
+
 describe("FULL_TEXT_HITS_LIMIT", () => {
   it("allows up to 10 Books with snippets, 5 by default", () => {
     expect(FULL_TEXT_HITS_LIMIT).toEqual({ max: 10, default: 5 });
