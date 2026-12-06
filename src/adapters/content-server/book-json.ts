@@ -35,14 +35,14 @@ function customValue(value: Field): FieldValue | undefined {
  * A custom value as Calibre means it: /ajax/book writes an unset date as "None" (or year 101) and
  * a custom rating in Calibre's 0–10, halving only the standard `rating`.
  */
-function meantValue(datatype: string, value: FieldValue): FieldValue {
+function asCalibreMeansIt(datatype: string, value: FieldValue): FieldValue {
   if (datatype === "datetime" && typeof value === "string" && isUnsetDate(value)) return null;
   if (datatype === "rating" && typeof value === "number") return value / 2;
   return value;
 }
 
 /** A series-like column's number for the Book: Calibre's `#extra#`, absent when the Book is not on it. */
-function indexOf(datatype: string, value: FieldValue, extra: Field): number | undefined {
+function seriesIndexOf(datatype: string, value: FieldValue, extra: Field): number | undefined {
   return datatype === "series" && value !== null && typeof extra === "number" ? extra : undefined;
 }
 
@@ -55,9 +55,9 @@ function customFields(json: Field): CustomField[] | undefined {
     const { name, datatype } = column;
     const raw = customValue(column["#value#"]);
     if (typeof name !== "string" || typeof datatype !== "string" || raw === undefined) return undefined;
-    const value = meantValue(datatype, raw);
+    const value = asCalibreMeansIt(datatype, raw);
     const separator = separatorOf(column["is_multiple2"]);
-    const index = indexOf(datatype, value, column["#extra#"]);
+    const index = seriesIndexOf(datatype, value, column["#extra#"]);
     fields.push({
       key,
       name,
