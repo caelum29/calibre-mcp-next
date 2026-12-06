@@ -1,0 +1,71 @@
+src/domain/write/book-update.ts
+  s_f209795a73117d::t_320e84b5a8a477 244
+  s_f209795a73117d::t_a5a1fd68299a9d 18,47-50,53,115-118,134-139
+test/tools/category-item.tool.test.ts
+  s_f209795a73117d::t_fe0f1cf29b2424 253,284
+  s_f209795a73117d::t_1522fc49aac0c1 269
+  s_f209795a73117d::t_df6a6437bae509 268,270
+src/app/add-books.ts
+  s_f209795a73117d::t_5b7f43d87ca49b 210
+src/app/update-books.ts
+  s_f209795a73117d::t_8d173f1e51a239 10
+  s_f209795a73117d::t_1522fc49aac0c1 281-286
+  s_f209795a73117d::t_d138d1c9c90907 267,276-280
+src/adapters/content-server/stored-fields-json.ts
+  s_f209795a73117d::t_5b0abccc323163 2-3,14-16,21-24,28
+  s_f209795a73117d::t_ba8b98eb0f5128 25
+test/app/update-books.survivors.test.ts
+  s_f209795a73117d::t_5b7f43d87ca49b 84-86,175
+  s_f209795a73117d::t_1f73b5cabdd168 11
+test/fakes/category-items.test.ts
+  s_f209795a73117d::t_fe0f1cf29b2424 47
+src/app/update-book.ts
+  s_f209795a73117d::t_f5b485e140ac28 138,140-141
+  s_f209795a73117d::t_cce6fd1e2a75df 31
+  s_f209795a73117d::t_1522fc49aac0c1 23
+  s_f209795a73117d::t_d138d1c9c90907 14,87-88
+test/fakes/fake-content-server.ts
+  s_f209795a73117d::t_f5b485e140ac28 525
+  s_f209795a73117d::t_cce6fd1e2a75df 5
+src/domain/write/field-edit-rules.ts
+  s_f209795a73117d::t_a5a1fd68299a9d 5,10-17,24,60-68,171
+test/adapters/content-server/content-server-writes.test.ts
+  s_f209795a73117d::t_1522fc49aac0c1 59-64,71-76,115-118
+  s_f209795a73117d::t_fe0f1cf29b2424 38,50,82,88,97,104,110,124,134,144-145
+test/tools/rename-author.tool.test.ts
+  s_f209795a73117d::t_1522fc49aac0c1 221-225
+  s_f209795a73117d::t_fe0f1cf29b2424 220
+test/app/update-books.test.ts
+  s_f209795a73117d::t_1f73b5cabdd168 13
+  s_f209795a73117d::t_5b7f43d87ca49b 404-405,407
+test/contracts/content-server-writes.contract.ts
+  s_f209795a73117d::t_df6a6437bae509 363,365
+  s_f209795a73117d::t_fe0f1cf29b2424 49,298,310,333
+  s_f209795a73117d::t_1522fc49aac0c1 239-241,340-342,364
+test/fakes/fake-content-server.test.ts
+  s_f209795a73117d::t_fe0f1cf29b2424 507,513,515,525,577,608
+  s_f209795a73117d::t_1522fc49aac0c1 531-534,565-569,618-622
+  s_f209795a73117d::t_a2a1550114ee11 530
+src/adapters/content-server/content-server-writes.ts
+  s_f209795a73117d::t_5b0abccc323163 3-4,50-51,53-56,106,121
+  s_f209795a73117d::t_f5b485e140ac28 5-10,100-105
+src/app/ports/content-server.ts
+  s_f209795a73117d::t_f5b485e140ac28 141-142,144,169-175
+  s_f209795a73117d::t_cff066b2bbbe84 176-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1d8d47898467deb41e72aecf9022689283438ff1",
+  "prompts": {},
+  "sessions": {
+    "s_f209795a73117d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1ace1cbe-25e3-4899-a035-3db0c8a73590",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
