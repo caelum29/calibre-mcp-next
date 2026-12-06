@@ -1,0 +1,62 @@
+src/domain/kernel/one-line.ts
+  s_88c863f56bfd1c::t_24820f5823b0ea 2-3,7-8
+src/domain/passages/book-passages.ts
+  s_88c863f56bfd1c::t_d8a49983eea34e 29-31
+src/domain/book/book-line.ts
+  s_88c863f56bfd1c::t_24820f5823b0ea 1-3,6-13,15-16
+src/domain/library/category-items-text.ts
+  s_88c863f56bfd1c::t_d8a49983eea34e 8-10
+src/domain/annotations/annotation-text.ts
+  s_88c863f56bfd1c::t_ee444630673098 5-6,10-11
+src/domain/reading/book-window.ts
+  s_88c863f56bfd1c::t_d8a49983eea34e 21-26
+src/domain/full-text/full-text-hits.ts
+  s_88c863f56bfd1c::t_c71ec02326c313 7,31-35,55,63,75,78
+  s_88c863f56bfd1c::t_d8631213528bae 81
+src/tools/search-full-text.tool.ts
+  s_88c863f56bfd1c::t_f75e9f49226a63 9-14,33-34
+src/domain/outline/book-outline.ts
+  s_88c863f56bfd1c::t_3503d6fb3392a7 68-70
+src/tools/search-in-book.tool.ts
+  s_88c863f56bfd1c::t_f75e9f49226a63 10,17,34,41-42
+CODING_STANDARDS.md
+  s_88c863f56bfd1c::t_57ef4de9578f17 24-25,32
+  s_88c863f56bfd1c::t_f49ac9edff9824 26-31
+src/domain/book/found-books.ts
+  s_88c863f56bfd1c::t_a51d7f732909e0 5,31-36,66-67,112
+src/domain/outline/section-depth.ts
+  s_88c863f56bfd1c::t_3503d6fb3392a7 7-8
+src/tools/search-notes.tool.ts
+  s_88c863f56bfd1c::t_d8631213528bae 21,52-53
+src/tools/list-category-items.tool.ts
+  s_88c863f56bfd1c::t_d8631213528bae 16,44-45
+src/tools/find-books.tool.ts
+  s_88c863f56bfd1c::t_f75e9f49226a63 9-14,42-43
+src/tools/get-book-outline.tool.ts
+  s_88c863f56bfd1c::t_d8631213528bae 9-16,33-34,118
+src/tools/read-book.tool.ts
+  s_88c863f56bfd1c::t_d8631213528bae 13,39-40
+src/domain/write/category-item-text.ts
+  s_88c863f56bfd1c::t_ffc91fb6708f6a 187
+  s_88c863f56bfd1c::t_26d4416ce91ee6 18
+src/tools/search-annotations.tool.ts
+  s_88c863f56bfd1c::t_d8631213528bae 11,46-47
+src/domain/notes/note-text.ts
+  s_88c863f56bfd1c::t_d8a49983eea34e 10-12
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f061ddcc9575fb5fc1bdebbbecd30b2507287a6a",
+  "prompts": {},
+  "sessions": {
+    "s_88c863f56bfd1c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "991bba08-29be-4bbc-bd3d-051dc75c730e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
