@@ -92,6 +92,11 @@ describe("a custom rating Calibre would not store as asked (#398)", () => {
     [3.3, "#my_rating 3.3"],
     [6, "#my_rating 6"],
     ["four", '#my_rating "four"'],
+    ["", '#my_rating ""'],
+    [" ", '#my_rating " "'],
+    [true, "#my_rating true"],
+    [["4"], '#my_rating ["4"]'],
+    ["Infinity", '#my_rating "Infinity"'],
   ])("refuses %j before writing, as the Book's own rating", async (value, named) => {
     const server = new FakeContentServer({
       info: { libraries: [library], defaultLibraryId: library.id },
