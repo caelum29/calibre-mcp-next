@@ -1,0 +1,58 @@
+src/domain/library/custom-column.ts
+  s_216ba95f02e3ce::t_4868e6578f0124 1-15
+test/app/list-libraries.test.ts
+  s_216ba95f02e3ce::t_60bb5362cdb2d0 70-71,73
+  s_216ba95f02e3ce::t_5058d259de80b2 4-5,12-13,35,72,74-94,99,103,105,111-118,127
+  s_216ba95f02e3ce::t_c1707588635c47 14-18,34,119-120,125,131
+test/domain/library/library-listing.test.ts
+  s_216ba95f02e3ce::t_1c3ba82eba4877 1-81
+  s_216ba95f02e3ce::t_8f051026a1bc50 82-84
+  s_216ba95f02e3ce::t_8be3fca4184498 85-95
+test/tools/list-libraries-custom-columns.tool.test.ts
+  s_216ba95f02e3ce::t_ab0faa84e97470 28-32
+  s_216ba95f02e3ce::t_9835a2fdff9b9b 1-27,33-60,63-92
+  s_216ba95f02e3ce::t_e6b79f21c569d4 61-62
+src/adapters/content-server/content-server.ts
+  s_216ba95f02e3ce::t_e593cf49180034 146-148
+test/fakes/fake-content-server.ts
+  s_216ba95f02e3ce::t_a2a1036affde0d 16,36-37,170-171,207,289-293,330,358-363
+  s_216ba95f02e3ce::t_c6e36da634d7e6 364
+src/app/ports/content-server.ts
+  s_216ba95f02e3ce::t_e593cf49180034 11,46-50
+test/tools/list-libraries.tool.test.ts
+  s_216ba95f02e3ce::t_109b903b4cb54c 42-43
+test/fakes/test-library-columns.ts
+  s_216ba95f02e3ce::t_406e85c87419f8 5,92-105
+test/app/cover-board.test.ts
+  s_216ba95f02e3ce::t_27f038c78ff6ee 121
+test/contracts/content-server.contract.ts
+  s_216ba95f02e3ce::t_2bd66ea08fe811 79-108
+test/fakes/fake-content-server.test.ts
+  s_216ba95f02e3ce::t_406e85c87419f8 14,339
+src/tools/list-libraries.tool.ts
+  s_216ba95f02e3ce::t_666cc5142e1b58 8,11-12,44-47,65-69
+src/domain/library/library-listing.ts
+  s_216ba95f02e3ce::t_2648251cc2794d 5-6,14-15,32
+test/catalog/secrets.test.ts
+  s_216ba95f02e3ce::t_27f038c78ff6ee 71-75
+  s_216ba95f02e3ce::t_5fd6fc0183b1fc 76-77
+src/app/list-libraries.ts
+  s_216ba95f02e3ce::t_2648251cc2794d 21-22
+  s_216ba95f02e3ce::t_06d9c1adfb1b9c 23-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "69a2bfc30f7db9dec60c5a1c762ecaf896bf586c",
+  "prompts": {},
+  "sessions": {
+    "s_216ba95f02e3ce": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c26b175b-1765-46c6-a047-5626c2d412b0",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
