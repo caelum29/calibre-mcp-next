@@ -37,9 +37,9 @@ export const DESCRIPTION_EXCEPTIONS = {
  */
 export const OUTPUT_SCHEMA_EXCEPTIONS = {
   calibre_get_book: {
-    max: 1560,
+    max: 1580,
     reason:
-      "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent, null when the Signer cannot sign (1550)",
+      "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent, null when the Signer cannot sign (1550); #398 declared a series-like custom column's index beside its value, as the Book's series has one (1576)",
   },
   calibre_status: {
     max: 1910,

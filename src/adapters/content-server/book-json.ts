@@ -1,7 +1,7 @@
 // Reads Calibre's `/ajax/book/<id>/<library>` JSON into a Book. Calibre's own shape: `rating` is
 // already in stars, empty values are null, an unset `pubdate` is the string "None" (or the
-// year-101 sentinel), and custom columns sit under `user_metadata` with their value in `#value#`.
-// Undefined when the body does not have that shape.
+// year-101 sentinel), and custom columns sit under `user_metadata` with their value in `#value#`,
+// read as Calibre means it (#398). Undefined when the body does not have that shape.
 import type { Book, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
 
@@ -31,6 +31,21 @@ function customValue(value: Field): FieldValue | undefined {
   return scalar || isStrings(value) ? value : undefined;
 }
 
+/**
+ * A custom value as Calibre means it: /ajax/book writes an unset date as "None" (or year 101) and
+ * a custom rating in Calibre's 0–10, halving only the standard `rating`.
+ */
+function meantValue(datatype: string, value: FieldValue): FieldValue {
+  if (datatype === "datetime" && typeof value === "string" && isUnsetDate(value)) return null;
+  if (datatype === "rating" && typeof value === "number") return value / 2;
+  return value;
+}
+
+/** A series-like column's number for the Book: Calibre's `#extra#`, absent when the Book is not on it. */
+function indexOf(datatype: string, value: FieldValue, extra: Field): number | undefined {
+  return datatype === "series" && value !== null && typeof extra === "number" ? extra : undefined;
+}
+
 function customFields(json: Field): CustomField[] | undefined {
   if (json === undefined || json === null) return [];
   if (!isObject(json)) return undefined;
@@ -38,10 +53,19 @@ function customFields(json: Field): CustomField[] | undefined {
   for (const [key, column] of Object.entries(json)) {
     if (!isObject(column)) return undefined;
     const { name, datatype } = column;
-    const value = customValue(column["#value#"]);
-    if (typeof name !== "string" || typeof datatype !== "string" || value === undefined) return undefined;
+    const raw = customValue(column["#value#"]);
+    if (typeof name !== "string" || typeof datatype !== "string" || raw === undefined) return undefined;
+    const value = meantValue(datatype, raw);
     const separator = separatorOf(column["is_multiple2"]);
-    fields.push({ key, name, datatype, value, ...(separator !== undefined && { separator }) });
+    const index = indexOf(datatype, value, column["#extra#"]);
+    fields.push({
+      key,
+      name,
+      datatype,
+      value,
+      ...(separator !== undefined && { separator }),
+      ...(index !== undefined && { index }),
+    });
   }
   return fields;
 }
