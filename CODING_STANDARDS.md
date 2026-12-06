@@ -23,12 +23,8 @@ declared schemas; the reviewer checks the rest:
 
 ## Tool limits
 
-[#380, grilling Q7](https://github.com/caelum29/calibre-mcp-next/issues/380#issuecomment-7454991554),
-no ADR:
-
 - **A tool's limits, and every number its description or hints state, come from its domain report
-  module; the tool never declares its own.** The module sized them with its line caps (ADR-0010):
-  `FOUND_BOOKS_LIMIT`, `KEYWORD_SPAN`, `MAX_SECTION_LEVEL`.
+  module; the tool never declares its own** ([#380, Q7](https://github.com/caelum29/calibre-mcp-next/issues/380#issuecomment-7454991554)).
 
 ## Spec review
 

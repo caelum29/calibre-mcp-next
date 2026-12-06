@@ -7,7 +7,7 @@ import { cut, oneLine } from "../kernel/one-line.js";
 import type { Annotation, AnnotationReader, AnnotationType } from "./annotation.js";
 import type { FoundAnnotations } from "./found-annotations.js";
 
-/** Annotations a page shows: their lines cut the Book title as a Book's line does (ADR-0010 result budget). */
+/** Annotations a page shows, each with its Book title cut to MAX_TITLE_CHARS (ADR-0010 result budget). */
 export const ANNOTATIONS_LIMIT = { max: 50, default: 20 } as const;
 
 /** The chapter path on one line, outermost first; null when Calibre gave none. */

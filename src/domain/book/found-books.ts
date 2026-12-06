@@ -29,7 +29,7 @@ export type FoundBooks = {
 };
 
 /**
- * Books a page lists: the line caps of book-line.ts keep a page of 50 inside the result budget
+ * Books a page lists: bookLine's title and author caps keep a page of 50 inside the result budget
  * (ADR-0010); `limit` 0 gives only how many match.
  */
 export const FOUND_BOOKS_LIMIT = { max: 50, default: 20, min: 0 } as const;
