@@ -46,7 +46,7 @@ export interface WritesTarget {
 
 /** One call of each write method, on the Test library. */
 const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result<unknown, ContentServerError>>> = {
-  setFields: (writes) => writes.setFields("test-library", 3, { tags: ["probe"] }),
+  setFields: (writes) => writes.setFields({ libraryId: "test-library", bookId: 3, changes: { tags: ["probe"] } }),
   addBook: (writes) => writes.addBook("test-library", PROBE_FILE, false),
   deleteBooks: (writes) => writes.deleteBooks("test-library", [16]),
   changeCategoryItem: (writes) =>
@@ -236,7 +236,9 @@ const moves = (before: Map<number, number>, after: Map<number, number>): [number
 export function describeContentServerWritesContract(name: string, makeTarget: () => Promise<WritesTarget>): void {
   describe(`ContentServerWrites contract: ${name}`, () => {
     it("sets a Field and answers with the Book's Fields as stored, the Field replaced whole", async () => {
-      const result = await (await makeTarget()).writes.setFields("test-library", 3, { tags: ["probe"] });
+      const result = await (
+        await makeTarget()
+      ).writes.setFields({ libraryId: "test-library", bookId: 3, changes: { tags: ["probe"] } });
       expect(result).toMatchObject({
         ok: true,
         value: {
@@ -293,7 +295,7 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
     // #245 recording: Calibre keeps one tag per name in any case, so a change of case is a rename.
     it("renames a tag on every Book when one Book's set-fields changes only its case", async () => {
       const { writes, reads } = await makeTarget();
-      await writes.setFields("test-library", 10, { tags: CASE_ONLY_TAGS });
+      await writes.setFields({ libraryId: "test-library", bookId: 10, changes: { tags: CASE_ONLY_TAGS } });
       expect(await reads.bookSummaries("test-library", [5])).toMatchObject({
         ok: true,
         value: [{ id: 5, tags: ["Поэзия", "classic"] }],
@@ -305,7 +307,7 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
     it("moves the lastModified of the Book set-fields changed, and of no other", async () => {
       const { writes, reads } = await makeTarget();
       const before = await modifiedTimes(reads, BOOK_IDS);
-      await writes.setFields("test-library", 3, { tags: ["probe"] });
+      await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { tags: ["probe"] } });
       expect(moves(before, await modifiedTimes(reads, [3, 4]))).toEqual([
         [3, 1],
         [4, 0],
@@ -328,14 +330,16 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
     it("respells a series on every Book when one Book's set-fields changes only its case", async () => {
       const { writes, reads } = await makeTarget();
       const before = await modifiedTimes(reads, BOOK_IDS);
-      await writes.setFields("test-library", 10, { series: CASE_ONLY_SERIES });
+      await writes.setFields({ libraryId: "test-library", bookId: 10, changes: { series: CASE_ONLY_SERIES } });
       const read = await reads.bookSummaries("test-library", [3]);
       expect(read).toMatchObject({ ok: true, value: [{ id: 3, series: { name: "sherlock holmes", index: 1 } }] });
       expect(moves(before, await modifiedTimes(reads, [3]))).toEqual([[3, 1]]);
     });
 
     it("drops a 639-2/B code and a placeholder from a languages value, saying nothing", async () => {
-      const result = await (await makeTarget()).writes.setFields("test-library", 5, { languages: MIXED_LANGUAGES });
+      const result = await (
+        await makeTarget()
+      ).writes.setFields({ libraryId: "test-library", bookId: 5, changes: { languages: MIXED_LANGUAGES } });
       expect(result).toMatchObject({ ok: true, value: { languages: ["eng"] } });
     });
 
@@ -356,7 +360,9 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
     it.each(AUTHOR_CASES)("$title", async ({ given = [], change, changed, read, after }) => {
       const { writes, reads } = await makeTarget();
       // one at a time, in the recorded order
-      for (const { id, authors } of given) await writes.setFields("test-library", id, { authors });
+      for (const { id, authors } of given) {
+        await writes.setFields({ libraryId: "test-library", bookId: id, changes: { authors } });
+      }
       expect(await writes.changeCategoryItem("test-library", change)).toEqual({ ok: true, value: changed });
       const books = await reads.bookSummaries("test-library", read);
       const authors = Object.fromEntries((books.ok ? books.value : []).map((book) => [book.id, book.authors]));

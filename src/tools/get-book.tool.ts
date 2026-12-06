@@ -47,7 +47,9 @@ const getBookOutput = z.object({
     publisher: z.string().nullable(),
     published: z.string().nullable(),
     last_modified: z.string(),
-    custom_fields: z.array(z.object({ key: z.string(), name: z.string(), value: fieldValue })),
+    custom_fields: z.array(
+      z.object({ key: z.string(), name: z.string(), value: fieldValue, index: z.number().exactOptional() }),
+    ),
   }),
   widget_handle: z.string().nullable(),
 });
@@ -71,7 +73,13 @@ function wireOf({ libraryId, link, book }: BookDetails, widgetHandle: string | n
       publisher: book.publisher,
       published: book.published,
       last_modified: book.lastModified,
-      custom_fields: book.customFields,
+      // a series-like column's number rides beside its name, as the Book's series index does (#398)
+      custom_fields: book.customFields.map(({ key, name, value, index }) => ({
+        key,
+        name,
+        value,
+        ...(index !== undefined && { index }),
+      })),
     },
     widget_handle: widgetHandle,
   };

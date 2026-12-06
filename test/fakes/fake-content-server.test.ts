@@ -504,15 +504,15 @@ describe("FakeContentServer lastModified (#290)", () => {
       books: { lib: [aBook({ id: 1 })] },
       now: () => Date.UTC(2030, 0, 2, 3, 4, 5),
     });
-    await fake.setFields("lib", 1, { title: "Dune" });
+    await fake.setFields({ libraryId: "lib", bookId: 1, changes: { title: "Dune" } });
     expect(await fake.book("lib", 1)).toMatchObject({ value: { lastModified: "2030-01-02T03:04:05.000+00:00" } });
   });
 
   it("moves again with each write", async () => {
     const fake = testLibraryFake();
-    await fake.setFields("test-library", 4, { title: "One" });
+    await fake.setFields({ libraryId: "test-library", bookId: 4, changes: { title: "One" } });
     const first = await storedBook(fake, 4);
-    await fake.setFields("test-library", 4, { title: "Two" });
+    await fake.setFields({ libraryId: "test-library", bookId: 4, changes: { title: "Two" } });
     const second = await storedBook(fake, 4);
     expect(Date.parse(second?.lastModified ?? "")).toBeGreaterThan(Date.parse(first?.lastModified ?? ""));
   });
@@ -522,12 +522,16 @@ describe("FakeContentServer lastModified (#290)", () => {
     const before = await storedBook(fake, 7);
     const lost = { code: "write_unconfirmed", retryable: false, url: "http://x" } as const;
     fake.failNext("setFields", lost, { afterApplying: true });
-    await fake.setFields("test-library", 7, { title: "A Carol" });
+    await fake.setFields({ libraryId: "test-library", bookId: 7, changes: { title: "A Carol" } });
     expect((await storedBook(fake, 7))?.lastModified).not.toBe(before?.lastModified);
   });
 
   it.each([
-    ["set-fields", (fake: FakeContentServer) => fake.setFields("test-library", 8, { title: "Other" })],
+    [
+      "set-fields",
+      (fake: FakeContentServer) =>
+        fake.setFields({ libraryId: "test-library", bookId: 8, changes: { title: "Other" } }),
+    ],
     [
       "items",
       (fake: FakeContentServer) =>
@@ -558,7 +562,11 @@ describe("FakeContentServer lastModified (#290)", () => {
   it("stays, and nothing else changes, when a Field name is unknown", async () => {
     const fake = testLibraryFake();
     const before = await storedBook(fake, 8);
-    const result = await fake.setFields("test-library", 8, { title: "Other", nosuchfield: "x" });
+    const result = await fake.setFields({
+      libraryId: "test-library",
+      bookId: 8,
+      changes: { title: "Other", nosuchfield: "x" },
+    });
     expect([result.ok, await storedBook(fake, 8)]).toEqual([false, before]);
   });
 
@@ -566,7 +574,7 @@ describe("FakeContentServer lastModified (#290)", () => {
   it("stays when set-fields writes the value the Book already holds", async () => {
     const fake = testLibraryFake();
     const before = await storedBook(fake, 8);
-    await fake.setFields("test-library", 8, { authors: ["Jane Austen"] });
+    await fake.setFields({ libraryId: "test-library", bookId: 8, changes: { authors: ["Jane Austen"] } });
     expect(await storedBook(fake, 8)).toEqual(before);
   });
 });
@@ -597,7 +605,7 @@ describe("FakeContentServer set-fields in another case (#290)", () => {
     );
     const info = { libraries: [library], defaultLibraryId: "lib" };
     const fake = new FakeContentServer({ info, books: { lib: twins } });
-    await fake.setFields("lib", 1, { [field]: value });
+    await fake.setFields({ libraryId: "lib", bookId: 1, changes: { [field]: value } });
     const other = await fake.book("lib", 2);
     expect(other.ok && other.value && storedFieldsOf(other.value)[field]).toEqual(held);
   });
@@ -607,7 +615,11 @@ describe("FakeContentServer languages (#290)", () => {
   // the domain writes 639-3 codes only, so a name or a 639-1 code that reaches the fake shows as dropped
   it("keeps 639-3 codes alone, mapping no name and no 639-1 code", async () => {
     const fake = testLibraryFake();
-    await fake.setFields("test-library", 5, { languages: ["ukr", "English", "en", "mul", "xyzzy", "deu"] });
+    await fake.setFields({
+      libraryId: "test-library",
+      bookId: 5,
+      changes: { languages: ["ukr", "English", "en", "mul", "xyzzy", "deu"] },
+    });
     expect((await storedBook(fake, 5))?.languages).toEqual(["ukr", "deu"]);
   });
 });

@@ -15,6 +15,8 @@ export interface CustomField {
   value: FieldValue;
   /** What separates the values of a column that holds several (`,`, or `&` for names); absent for one. */
   separator?: string;
+  /** A series-like column's number for this Book, as the Book's series index (`Classics [2]`); absent when unset. */
+  index?: number;
 }
 
 export interface Book {

@@ -3,8 +3,11 @@
 import type { Book, CustomField, FieldValue } from "./book.js";
 import { oneLine } from "../kernel/one-line.js";
 
-/** A custom-column Field as the tool shows it. */
-export type ShownField = { key: string; name: string; value: FieldValue };
+/**
+ * A custom-column Field as the tool shows it: a series-like column with its `index`, a rating
+ * column marked `inStars`, so the text writes them as the Book's own series and Rating (#398).
+ */
+export type ShownField = { key: string; name: string; value: FieldValue; index?: number; inStars?: true };
 
 /** The Book's Fields as the tool shows them: an empty single value is null, never left out. */
 export type BookFields = {
@@ -88,7 +91,13 @@ export function bookFields(book: Book): BookFields {
     lastModified: book.lastModified,
     customFields: book.customFields
       .filter((field) => !isLongText(field))
-      .map(({ key, name, value }) => ({ key, name, value })),
+      .map(({ key, name, datatype, value, index }) => ({
+        key,
+        name,
+        value,
+        ...(index !== undefined && { index }),
+        ...(datatype === "rating" && { inStars: true as const }),
+      })),
   };
 }
 
@@ -104,6 +113,13 @@ function valueText(value: FieldValue): string {
   return typeof value === "number" ? String(value) : single(value);
 }
 
+/** A custom value as the Book's own Fields write theirs: a rating in stars, a series-like name with its number. */
+function shownText({ value, index, inStars }: ShownField): string {
+  if (inStars && typeof value === "number") return `${value} of 5 stars`;
+  if (index !== undefined && typeof value === "string") return `${oneLine(value)} [${index}]`;
+  return valueText(value);
+}
+
 function fieldLines(book: BookFields): string[] {
   const series = book.series ? `${oneLine(book.series.name)} [${book.series.index}]` : DASH;
   const identifiers = Object.entries(book.identifiers).map(([scheme, value]) => `${scheme}:${value}`);
@@ -117,7 +133,7 @@ function fieldLines(book: BookFields): string[] {
     `Published: ${single(book.published)}`,
     `Languages: ${list(book.languages)}`,
     `Identifiers: ${list(identifiers)}`,
-    ...book.customFields.map((field) => `${oneLine(field.name)} (${field.key}): ${valueText(field.value)}`),
+    ...book.customFields.map((field) => `${oneLine(field.name)} (${field.key}): ${shownText(field)}`),
   ];
 }
 

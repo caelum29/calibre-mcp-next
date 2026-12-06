@@ -35,7 +35,7 @@ const sentJson = (replay: ReplayServer): unknown[] =>
 describe("set-fields over HTTP", () => {
   it("sends one POST with the changes and the Book in loaded_book_ids", async () => {
     const { replay, writes } = await writesOver();
-    await writes.setFields("test-library", 3, { tags: ["probe"] });
+    await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { tags: ["probe"] } });
     expect(sentJson(replay)).toEqual([
       {
         method: "POST",
@@ -47,20 +47,45 @@ describe("set-fields over HTTP", () => {
 
   it("sends a rating in Calibre's units, twice the stars", async () => {
     const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {"rating": 8}}' }) });
-    const result = await writes.setFields("test-library", 3, { rating: 4 });
+    const result = await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { rating: 4 } });
     expect(sentJson(replay)).toMatchObject([{ json: { changes: { rating: 8 } } }]);
     expect(result).toMatchObject({ ok: true, value: { rating: 4 } });
   });
 
+  // #398: a custom rating column is in stars at the port, as /ajax/book now reads it
+  it("sends a custom rating column in Calibre's units and reads every rating column back in stars", async () => {
+    const answer = '{"3": {"#my_rating": 10, "#other_rating": 3, "#progress": 307}}';
+    const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: answer }) });
+    const result = await writes.setFields({
+      libraryId: "test-library",
+      bookId: 3,
+      changes: { "#my_rating": 5, "#progress": 8 },
+      ratingColumns: ["#my_rating", "#other_rating"],
+    });
+    expect(sentJson(replay)).toMatchObject([{ json: { changes: { "#my_rating": 10, "#progress": 8 } } }]);
+    expect(result).toEqual({ ok: true, value: { "#my_rating": 5, "#other_rating": 1.5, "#progress": 307 } });
+  });
+
+  it("sends a cleared custom rating as null", async () => {
+    const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {}}' }) });
+    await writes.setFields({
+      libraryId: "test-library",
+      bookId: 3,
+      changes: { "#my_rating": null },
+      ratingColumns: ["#my_rating"],
+    });
+    expect(sentJson(replay)).toMatchObject([{ json: { changes: { "#my_rating": null } } }]);
+  });
+
   it("encodes the Library ID in the target", async () => {
     const { replay, writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {"title": "T"}}' }) });
-    await writes.setFields("My Books", 3, { title: "T" });
+    await writes.setFields({ libraryId: "My Books", bookId: 3, changes: { title: "T" } });
     expect(replay.requests.map((r) => r.target)).toEqual(["/cdb/set-fields/3/My%20Books"]);
   });
 
   it("is write_access_denied with Calibre's reason when the server refuses writes (#31 recording)", async () => {
     const { writes } = await writesOver();
-    const result = await writes.setFields("test-library", 4, { tags: ["probe"] });
+    const result = await writes.setFields({ libraryId: "test-library", bookId: 4, changes: { tags: ["probe"] } });
     expect(result).toMatchObject({
       ok: false,
       error: { code: "write_access_denied", reason: "Anonymous users are not allowed to make changes" },
@@ -69,31 +94,34 @@ describe("set-fields over HTTP", () => {
 
   it("is write_unconfirmed, sent once, when the connection drops after the request", async () => {
     const { replay, writes } = await writesOver({ intercept: () => ({ drop: true }) });
-    const result = await writes.setFields("test-library", 3, { tags: ["probe"] });
+    const result = await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { tags: ["probe"] } });
     expect(result).toMatchObject({ ok: false, error: { code: "write_unconfirmed" } });
     expect(replay.requests).toHaveLength(1);
   });
 
   it("is bad_response when the answer holds no Book for the id", async () => {
     const { writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": null}' }) });
-    const result = await writes.setFields("test-library", 3, { tags: ["probe"] });
+    const result = await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { tags: ["probe"] } });
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 
   it("reads Calibre's unset pubdate as empty", async () => {
     const { writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {"pubdate": "None"}}' }) });
-    const result = await writes.setFields("test-library", 3, { pubdate: "" });
+    const result = await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { pubdate: "" } });
     expect(result).toEqual({ ok: true, value: { pubdate: null } });
   });
   it("keeps a null pubdate null", async () => {
     const { writes } = await writesOver({ intercept: () => ({ status: 200, body: '{"3": {"pubdate": null}}' }) });
-    expect(await writes.setFields("test-library", 3, { pubdate: "" })).toEqual({ ok: true, value: { pubdate: null } });
+    expect(await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { pubdate: "" } })).toEqual({
+      ok: true,
+      value: { pubdate: null },
+    });
   });
 
   it("reads the year-101 sentinel of an older Library as an unset pubdate, keeps a real one", async () => {
     const body = '{"3": {"pubdate": "0101-01-01T00:00:00+00:00", "title": "0101-01-01"}}';
     const { writes } = await writesOver({ intercept: () => ({ status: 200, body }) });
-    expect(await writes.setFields("test-library", 3, { pubdate: "" })).toEqual({
+    expect(await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { pubdate: "" } })).toEqual({
       ok: true,
       value: { pubdate: null, title: "0101-01-01" },
     });
@@ -103,7 +131,7 @@ describe("set-fields over HTTP", () => {
     const body =
       '{"3": {"series_index": 2, "format_sizes": {"EPUB": 1}, "#shelf": "Desk", "rating": "x", "uuid": "u", "publisher": "P", "pubdate": "2020-01-01T00:00:00+00:00"}}';
     const { writes } = await writesOver({ intercept: () => ({ status: 200, body }) });
-    expect(await writes.setFields("test-library", 3, { series_index: 2 })).toEqual({
+    expect(await writes.setFields({ libraryId: "test-library", bookId: 3, changes: { series_index: 2 } })).toEqual({
       ok: true,
       value: { series_index: 2, "#shelf": "Desk", rating: "x", publisher: "P", pubdate: "2020-01-01T00:00:00+00:00" },
     });
@@ -113,8 +141,8 @@ describe("set-fields over HTTP", () => {
     const notJson = await writesOver({ intercept: () => ({ status: 200, body: "<html>" }) });
     const notOk = await writesOver({ intercept: () => ({ status: 404, body: '{"3": {"title": "T"}}' }) });
     expect([
-      await notJson.writes.setFields("test-library", 3, { title: "T" }),
-      await notOk.writes.setFields("test-library", 3, { title: "T" }),
+      await notJson.writes.setFields({ libraryId: "test-library", bookId: 3, changes: { title: "T" } }),
+      await notOk.writes.setFields({ libraryId: "test-library", bookId: 3, changes: { title: "T" } }),
     ]).toMatchObject([
       { ok: false, error: { code: "bad_response", retryable: false, status: 200 } },
       { ok: false, error: { code: "bad_response", retryable: false, status: 404 } },
