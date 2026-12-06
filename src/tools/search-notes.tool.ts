@@ -18,14 +18,12 @@ import {
   describeNoteSearchTooOld,
   formatFoundNotes,
   NOTE_FORMS,
+  NOTES_LIMIT,
 } from "../domain/notes/note-text.js";
 import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-const MAX_LIMIT = 50;
-const DEFAULT_LIMIT = 20;
 
 const searchNotesInput = z.object({
   query: z
@@ -51,8 +49,8 @@ const searchNotesInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(MAX_LIMIT, DEFAULT_LIMIT).describe(
-    `Notes per page of a search, up to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}. The total counts them all.`,
+  limit: limitParam(NOTES_LIMIT.max, NOTES_LIMIT.default).describe(
+    `Notes per page of a search, up to ${NOTES_LIMIT.max}; default ${NOTES_LIMIT.default}. The total counts them all.`,
   ),
   cursor: z
     .string()

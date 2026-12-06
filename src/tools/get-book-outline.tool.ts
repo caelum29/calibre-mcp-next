@@ -6,19 +6,19 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK_OUTLINE, type GetBookOutline } from "../app/book-outline.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
-import { formatOutline, limitOutline, outlineTitles, type BookOutlineView } from "../domain/outline/book-outline.js";
-import { MAX_SECTION_LEVEL } from "../domain/outline/section-depth.js";
+import {
+  formatOutline,
+  limitOutline,
+  MAX_OUTLINE_SECTIONS,
+  outlineTitles,
+  type BookOutlineView,
+} from "../domain/outline/book-outline.js";
+import { SECTION_LEVEL_LIMIT } from "../domain/outline/section-depth.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-// The Outline holds no deeper level; the section cap below keeps even a huge outline inside the
-// ADR-0010 result budget.
-const DEFAULT_LEVEL = 2;
-// About 70 characters a line, in both channels: 150 lines stay near the 8K-token budget.
-const MAX_SECTIONS = 150;
 
 const getBookOutlineInput = z.object({
   book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
@@ -30,8 +30,8 @@ const getBookOutlineInput = z.object({
     .string()
     .optional()
     .describe("A Format to outline (EPUB, PDF, …). Omit for the best Format with text, as calibre_read_book picks."),
-  max_level: limitParam(MAX_SECTION_LEVEL, DEFAULT_LEVEL).describe(
-    `Deepest section level to list, 1 (chapters or parts only) to ${MAX_SECTION_LEVEL}; default ${DEFAULT_LEVEL}.`,
+  max_level: limitParam(SECTION_LEVEL_LIMIT.max, SECTION_LEVEL_LIMIT.default).describe(
+    `Deepest section level to list, 1 (chapters or parts only) to ${SECTION_LEVEL_LIMIT.max}; default ${SECTION_LEVEL_LIMIT.default}.`,
   ),
 });
 
@@ -115,7 +115,7 @@ export class GetBookOutlineTool {
       const facts = { libraryId: failedLibraryId(outline.error), bookIds };
       return toolError(outline.error.code, describeSharedError(outline.error), facts);
     }
-    const view = limitOutline(outline.value, { maxLevel: input.max_level, maxSections: MAX_SECTIONS });
+    const view = limitOutline(outline.value, { maxLevel: input.max_level, maxSections: MAX_OUTLINE_SECTIONS });
     return fencedToolOk(this.nonces, {
       text: (fence) => formatOutline(view, fence),
       data: view,

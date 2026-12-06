@@ -7,6 +7,9 @@ import type { InLibrary } from "../library/in-library.js";
 import { ONE_NOTE_SINCE, type FoundNotes, type NoteItemNotFound, type NoteRouteTooOld } from "./found-notes.js";
 import type { Note, NoteRef } from "./note.js";
 
+/** Notes a page of a search shows, each an excerpt Calibre cut short (ADR-0010 result budget). */
+export const NOTES_LIMIT = { max: 50, default: 20 } as const;
+
 /** `authors: Jane Austen`, how a line names a Category item. */
 const itemOf = (ref: NoteRef): string => `${oneLine(ref.category)}: ${oneLine(ref.item)}`;
 
@@ -102,6 +105,3 @@ export function describeNoteQuery(query: string, reason: string): string {
 export function describeNotesRefused(url: string, reason: string): string {
   return `The Content Server at ${url} refused to search the Notes: ${reason}. Calibre runs its notes command, even to search, only for a login that may make changes. One item's whole Note needs no write access: pass category and item instead of query. Only the user can allow the search, in Calibre: Preferences > Sharing over the net, either "Allow un-authenticated local connections to make changes" for a server without a login, or, under User accounts, let this server's user make changes. This server still changes nothing in the Library while its Write gate (CALIBRE_MCP_ENABLE_WRITE) is off.`;
 }
-
-/** RED stub (#385). */
-export const NOTES_LIMIT = { max: Number.NaN, default: Number.NaN };

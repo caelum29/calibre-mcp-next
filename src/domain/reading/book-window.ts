@@ -18,6 +18,12 @@ export type BookWindow = {
   nextCursor: string | null;
 };
 
+/**
+ * Window length in characters. The window appears twice (text and structuredContent), so 12,000
+ * characters stays near the ADR-0010 budget of about 8K tokens.
+ */
+export const WINDOW_CHARS_LIMIT = { max: 12_000, default: 8000, min: 500 } as const;
+
 /** Why a Cursor was refused. */
 export interface InvalidReadCursor {
   code: "invalid_cursor";
@@ -65,6 +71,3 @@ export function describeInvalidPosition(error: InvalidPosition): string {
   }
   return `Offset ${error.offset} is outside the Book text (${error.totalChars} characters). Pass an offset from 0 to ${error.totalChars - 1}, or read from the start without one.`;
 }
-
-/** RED stub (#385). */
-export const WINDOW_CHARS_LIMIT = { max: Number.NaN, default: Number.NaN };

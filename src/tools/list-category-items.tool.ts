@@ -13,6 +13,7 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CATEGORY_SORTS } from "../domain/library/category.js";
 import {
+  CATEGORY_ITEMS_LIMIT,
   describeCategoryCursor,
   describeCategoryNotFound,
   formatFoundCategoryItems,
@@ -22,9 +23,6 @@ import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-const MAX_LIMIT = 100;
-const DEFAULT_LIMIT = 50;
 
 /** One schema per use: a shared zod schema would share its description. */
 const categorySort = () => z.enum(CATEGORY_SORTS);
@@ -43,8 +41,8 @@ const listCategoryItemsInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(MAX_LIMIT, DEFAULT_LIMIT, 0).describe(
-    `Items per page, up to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}. 0 gives only the number of items.`,
+  limit: limitParam(CATEGORY_ITEMS_LIMIT.max, CATEGORY_ITEMS_LIMIT.default, CATEGORY_ITEMS_LIMIT.min).describe(
+    `Items per page, up to ${CATEGORY_ITEMS_LIMIT.max}; default ${CATEGORY_ITEMS_LIMIT.default}. 0 gives only the number of items.`,
   ),
   cursor: z
     .string()

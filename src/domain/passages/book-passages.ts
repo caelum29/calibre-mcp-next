@@ -26,6 +26,9 @@ export type BookPassages = {
   hint: string | null;
 };
 
+/** Passages a page shows, each excerpt a short window around its match (ADR-0010 result budget). */
+export const BOOK_PASSAGES_LIMIT = { max: 30, default: 10 } as const;
+
 /** Why a Passage Cursor was refused. */
 export interface InvalidPassageCursor {
   code: "invalid_cursor";
@@ -88,6 +91,3 @@ export function describeInvalidPattern(error: InvalidPattern): string {
 export function describePatternTimeout(error: PatternTimeout): string {
   return `The pattern ${JSON.stringify(error.pattern)} took longer than ${error.seconds} s on this Book text and was stopped. Use mode literal or keyword, or a simpler regex with fewer .* parts.`;
 }
-
-/** RED stub (#385). */
-export const BOOK_PASSAGES_LIMIT = { max: Number.NaN, default: Number.NaN };

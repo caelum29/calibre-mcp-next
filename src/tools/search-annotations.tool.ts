@@ -8,6 +8,7 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { SEARCH_ANNOTATIONS, type SearchAnnotations, type SearchAnnotationsError } from "../app/search-annotations.js";
 import { ANNOTATION_TYPES } from "../domain/annotations/annotation.js";
 import {
+  ANNOTATIONS_LIMIT,
   chapterOf,
   describeAnnotationCursor,
   describeAnnotationQuery,
@@ -24,9 +25,6 @@ import type { ToolResult } from "./kit/types.js";
 
 /** Highlight or bookmark, as one schema per use: a shared zod schema would share its description. */
 const annotationType = () => z.enum(ANNOTATION_TYPES);
-
-const MAX_LIMIT = 50;
-const DEFAULT_LIMIT = 20;
 
 const searchAnnotationsInput = z.object({
   query: z
@@ -45,8 +43,8 @@ const searchAnnotationsInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(MAX_LIMIT, DEFAULT_LIMIT).describe(
-    `Annotations per page, up to ${MAX_LIMIT}; default ${DEFAULT_LIMIT}. The total counts them all.`,
+  limit: limitParam(ANNOTATIONS_LIMIT.max, ANNOTATIONS_LIMIT.default).describe(
+    `Annotations per page, up to ${ANNOTATIONS_LIMIT.max}; default ${ANNOTATIONS_LIMIT.default}. The total counts them all.`,
   ),
   cursor: z
     .string()

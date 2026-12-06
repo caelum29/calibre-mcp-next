@@ -65,6 +65,9 @@ export type BookOutlineView = Outline & {
   totalChars: number;
 };
 
+/** Most sections a result shows: about 70 characters a line, in both channels, so 150 lines stay near the ADR-0010 budget of 8K tokens. */
+export const MAX_OUTLINE_SECTIONS = 150;
+
 /** How much of an Outline a result shows. */
 export interface OutlineLimits {
   /** Deepest level kept, 1 = top level only. */
@@ -144,6 +147,3 @@ export function outlineTitles(view: Outline, fence: { wrap(text: string): string
   if (view.sections.length === 0) return "";
   return fence.wrap(view.sections.map((s) => oneLine(s.title)).join("\n"));
 }
-
-/** RED stub (#385). */
-export const MAX_OUTLINE_SECTIONS = Number.NaN;

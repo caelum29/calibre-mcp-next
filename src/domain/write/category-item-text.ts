@@ -15,6 +15,7 @@ import {
 } from "./category-item-report.js";
 import type { RefusedCall } from "./confirmation-text.js";
 import { authorLines } from "./author-rename-text.js";
+import { MAX_QUERY_BOOKS } from "./bulk-update.js";
 import { bookCount, fencedNames, idList, named, type WrapMetadata } from "./report-lines.js";
 
 /** How a refused Confirmation names the call, per action. */
@@ -183,5 +184,5 @@ export function describeItemUnconfirmed({ change, bookCount: count, url, status 
 
 /** A Calibre without the `items` command, and the tool that works without it (ADR-0037). */
 export function describeTooOldForItems(error: Extract<ContentServerError, { code: "calibre_too_old" }>): string {
-  return `${describeContentServerError(error)} Until then, change the Books themselves with calibre_update_books, up to 500 per query.`;
+  return `${describeContentServerError(error)} Until then, change the Books themselves with calibre_update_books, up to ${MAX_QUERY_BOOKS} per query.`;
 }
