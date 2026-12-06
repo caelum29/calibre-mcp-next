@@ -1,0 +1,23 @@
+docs/test-library.md
+  s_d6c804b5a6c3d9::t_7be21cc77b049f 247
+test/fakes/replay-server.test.ts
+  s_d6c804b5a6c3d9::t_e5cdda923fe1e5 10
+test/fakes/test-library-columns.ts
+  s_d6c804b5a6c3d9::t_e5cdda923fe1e5 25,82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "25c7f665e6aebb32d223e508d64b8ba1dd6c0e81",
+  "prompts": {},
+  "sessions": {
+    "s_d6c804b5a6c3d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ba839dbb-4957-450d-8988-e32c0a576c47",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
