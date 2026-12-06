@@ -22,7 +22,7 @@ const COLUMNS = [
 type Key = (typeof COLUMNS)[number][0];
 
 // an unset date is the string "None" in /ajax/book
-const unset = (key: Key): FieldValue => (key === "#read" ? "None" : null);
+const unset = (datatype: string): FieldValue => (datatype === "datetime" ? "None" : null);
 
 /** The values each Book has, by id; a Book that is not listed has none. A custom rating is Calibre's 0–10. */
 const VALUES = new Map<number, Partial<Record<Key, FieldValue>>>([
@@ -79,6 +79,6 @@ export function testLibraryColumns(id: number, title: string): CustomField[] {
     key,
     name,
     datatype,
-    value: key === "#label" ? label : (values[key] ?? unset(key)),
+    value: key === "#label" ? label : (values[key] ?? unset(datatype)),
   }));
 }

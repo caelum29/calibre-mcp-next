@@ -244,8 +244,7 @@ in each Book's `user_metadata`, empty ones included, as `{datatype, name, displa
 `/interface-data/init` gives each column's `datatype`, heading (`name`) and
 `display.description` (`""` for a column made without one, absent for `#shelf`, made through the
 Python API). `/ajax/categories` lists the rating, series-like and fixed-set columns as Categories by
-heading (My rating, Reading list, Status); a live probe (not recorded) showed the custom rating's
-items named in stars with `⯨` for the half (`★★★★⯨`), and `#my_rating:"=4.5"` finding Book 3.
+heading (My rating, Reading list, Status); their items are not recorded.
 Adding the columns and restarting the GUI gave every Book a new `last_modified`.
 
 ## Rebuild (Mac with Calibre)
