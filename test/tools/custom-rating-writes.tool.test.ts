@@ -181,7 +181,7 @@ describe("a custom rating given as a numeric string, as the Book's own rating ta
 });
 
 describe("clearing a custom rating (#398)", () => {
-  it.each([null, 0])("takes %j for #my_rating and clears it", async (value) => {
+  it.each([null, 0, "0"])("takes %j for #my_rating and clears it", async (value) => {
     const library = aLibrary({ id: "test-library", name: "test-library" });
     const rated = aBook({
       id: 3,

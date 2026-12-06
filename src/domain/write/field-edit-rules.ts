@@ -58,8 +58,11 @@ export function commaInTags(tags: readonly string[]): FieldRefusal | undefined {
 // Calibre stores a rating as int(stars * 2), so 3.3 would land as 3 stars unasked.
 const onHalfStep = (stars: number): boolean => stars >= 0 && stars <= 5 && Number.isInteger(stars * 2);
 
-/** A number, or a numeric string as its number, as the Book's own rating parameter takes one (`"4.5"`). */
-function starsIn(value: CustomValue): number | undefined {
+/**
+ * A number, or a numeric string as its number (`"4.5"`), as the Book's own rating parameter takes
+ * one. The domain may not import zod: keep in step with `fromNumericString` in src/tools/kit/coerce.ts.
+ */
+function numericStars(value: CustomValue): number | undefined {
   if (typeof value === "number") return value;
   if (typeof value !== "string" || value.trim() === "") return undefined;
   const stars = Number(value);
@@ -67,13 +70,13 @@ function starsIn(value: CustomValue): number | undefined {
 }
 
 /**
- * The stars to write in a custom rating column, or why Calibre would not store them as asked: stars on
- * a half step as the Book's own rating takes them (#398). 0 or null clears it: Calibre stores 0 as
- * none, which reads back as null, so 0 is written as null for a re-read to match (ADR-0027).
+ * The stars to write in a custom rating column; refuses stars off a half step, as the Book's own
+ * rating does (#398). 0 or null clears it: Calibre stores 0 as none, which reads back as null, so 0
+ * is written as null for a re-read to match (ADR-0027).
  */
 export function customRatingToWrite(field: string, value: CustomValue): Result<number | null, RatingOffHalfStep> {
   if (value === null) return ok(null);
-  const stars = starsIn(value);
+  const stars = numericStars(value);
   if (stars !== undefined && onHalfStep(stars)) return ok(stars === 0 ? null : stars);
   return err({ code: "invalid_input", reason: "rating_off_half_step", value, field });
 }
