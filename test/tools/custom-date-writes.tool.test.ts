@@ -153,16 +153,20 @@ describe("calibre_update_books applying a custom date (#431)", () => {
     const confirmation = z.object({ confirmation: z.string() }).parse(preview.structuredContent).confirmation;
     const applied = await client.callTool({ name: "calibre_update_books", arguments: { ...change, confirmation } });
     expect(textOf(applied)).toContain('#read "2026-03-01" → "2026-03-02"');
+    expect(applied.structuredContent).toMatchObject({
+      books: [{ book_id: 12, changed: [{ field: "#read", before: "2026-03-01", after: "2026-03-02" }] }],
+    });
   });
 });
 
 describe("calibre_update_book refusing a custom date with tags in the same call (#431)", () => {
   it("refuses it before the tags are looked up", async () => {
     const { client, server } = await overFake(readOn(null));
-    await client.callTool({
+    const result = await client.callTool({
       name: "calibre_update_book",
       arguments: { book_id: 12, library_id: "test-library", tags: ["Unheard"], custom_fields: { "#read": "May 2020" } },
     });
+    expect(textOf(result)).toContain('[invalid_input] #read "May 2020" is not a date');
     expect([server.categoryCalls, server.searches, server.writes]).toEqual([[], [], []]);
   });
 });
