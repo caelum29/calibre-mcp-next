@@ -64,7 +64,8 @@ describe("calibre_find_books", () => {
     expect(lineIds).toEqual(structured.books.map((b) => b.book_id));
     expect(lineIds).toHaveLength(20);
     expect(text).toContain(`- Book ${lineIds[0]}: Python 001 — Guido, Raymond Hettinger`);
-    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+    // A page by title says no order in its text, as before #391; the wire echoes it.
+    expect(parityGaps(result.structuredContent, text)).toEqual(['$.sort "title"']);
   });
 
   it("answers a search that matches nothing with a plain empty result, not an error", async () => {
@@ -76,6 +77,7 @@ describe("calibre_find_books", () => {
       library_id: "My_Books",
       query: 'authors:"Tolkein"',
       total: 0,
+      sort: "title",
       offset: 0,
       books: [],
       next_cursor: null,
@@ -195,7 +197,7 @@ describe("calibre_find_books with an ISBN", () => {
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({ query: "isbn:0321127420", total: 1, sent_query: BOTH });
     expect(textOf(result).split("\n")[1]).toContain(BOTH);
-    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual(['$.sort "title"']);
   });
 });
 

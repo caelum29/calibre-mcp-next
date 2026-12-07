@@ -6,6 +6,7 @@ import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
 import { sendsBothForms } from "./isbn-search.js";
 import type { BookSort } from "./search.js";
+import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
 
 /** A Book of the page: its summary and when it was added, which a newest-first page shows (#179). */
 export interface FoundBook extends BookSummary, Pick<Book, "added"> {}
@@ -66,9 +67,38 @@ export function describeInvalidCursor(error: InvalidSearchCursor): string {
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
-/** One Book's line; a newest-first page ends it with when the Book was added, to check "last week" by. */
+/** What a Sort orders by first, and how a page in that Sort names its order after its summary. */
+interface SortDisplay {
+  field: SortField;
+  value: (book: FoundBook) => SortValue;
+  order: string;
+}
+
+const SORT_DISPLAY: Record<BookSort, SortDisplay> = {
+  title: { field: { key: "title", datatype: "text" }, value: (book) => ({ value: book.title }), order: "" },
+  newest: {
+    field: { key: "timestamp", datatype: "datetime" },
+    value: (book) => ({ value: book.added }),
+    order: ", newest added first",
+  },
+};
+
+/** The value a Book of a page in `sort` is sorted by, as it shows it; null when its line already shows it. */
+function shownSortKey(book: FoundBook, sort: BookSort): SortKey | null {
+  const { field, value } = SORT_DISPLAY[sort];
+  return sortKeyOf(field, value(book));
+}
+
+/** A Book's sort key on the wire: the same value its line shows (#391). */
+export function foundSortKey(book: FoundBook, sort: BookSort): string | null {
+  return shownSortKey(book, sort)?.key ?? null;
+}
+
+/** One Book's line, ending with the value it is sorted by (`added …` on a newest-first page, #179). */
 function foundBookLine(book: FoundBook, sort: BookSort): string {
-  return sort === "newest" ? `${bookLine(book)} — added ${oneLine(book.added)}` : bookLine(book);
+  const shown = shownSortKey(book, sort);
+  if (shown === null) return bookLine(book);
+  return `${bookLine(book)} — ${shown.label === undefined ? shown.key : `${shown.label} ${shown.key}`}`;
 }
 
 /** ` matching <query> in Library <id>`, or ` in Library <id>` for the empty expression. */
@@ -110,7 +140,7 @@ function pageLines(found: FoundBooks, limit: number): string[] {
     return [`No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`];
   }
   const where = `offset ${offset}, Books ${offset + 1}–${offset + books.length}`;
-  const order = found.sort === "newest" ? ", newest added first" : "";
+  const { order } = SORT_DISPLAY[found.sort];
   const lines = [
     `Showing ${books.length} of ${plural(total)}${search}${order} (${where}):`,
     ...books.map((book) => foundBookLine(book, found.sort)),

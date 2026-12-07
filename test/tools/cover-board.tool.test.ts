@@ -71,7 +71,7 @@ describe("calibre_find_books with the Cover board", () => {
     const result = await client.callTool({ name: "calibre_find_books", arguments: { query: "tags:fiction" } });
     const handle = handleOf(result);
     expect(textOf(result)).toContain(`Widget handle: ${handle}`);
-    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual(['$.sort "title"']);
   });
 
   it("carries no handle when no Book matches, or for the count alone", async () => {
