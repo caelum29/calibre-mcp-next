@@ -814,6 +814,8 @@ describe("architecture detectors", () => {
     ["a function type alias", "type Handler = (a: A) => void;", ["Handler(…)"]],
     ["a constructor type", "type Make = new (a: A) => Port;", ["new Make(…)"]],
     ["a type in a function's parameter", "function f(o: { m(a: A): void }) {}", ["{…}.m"]],
+    ["a property's type literal", "interface A { p: { m(a: A): void; (b: B): void } }", ["A.p.m", "A.p(…)"]],
+    ["a property after a nested one", "interface A { p: { q: Q }; r: (a: A) => void }", ["A.r"]],
     ["the code after an interface", "interface A { p: P }\nfunction f(o: { m(a: A): void }) {}", ["{…}.m"]],
     ["the code after a type alias", "type A = { p: P };\nfunction f(o: { m(a: A): void }) {}", ["{…}.m"]],
     ["a function type after a property", "interface A { p: P }\ntype B = (a: A) => void;", ["B(…)"]],

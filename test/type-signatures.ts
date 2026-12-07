@@ -12,7 +12,7 @@ export interface TypeSignature {
 }
 
 // a signature outside any named interface or type alias, e.g. in a parameter's annotation: `{…}.m`
-const INLINE = "{…}";
+const NO_OWNER = "{…}";
 
 /** A member's key as written: `m`, `"m"`, `1`, or `[…]` for a computed one. */
 function keyName(member: { key: PropertyKey; computed: boolean }): string {
@@ -32,26 +32,27 @@ function countParams(params: readonly ParamPattern[]): number {
 /** Every method, call, construct and function-type signature in a TypeScript module. */
 export function typeSignatures(source: string): TypeSignature[] {
   const found: TypeSignature[] = [];
-  // the nearest named interface or type alias, and the property whose type the walk is inside
+  // the nearest named interface or type alias, and the property keys from it down to the walk
   const owners: string[] = [];
-  const members: string[] = [];
-  const owner = (): string => owners.at(-1) ?? INLINE;
+  const propertyKeys: string[] = [];
+  const path = (...tail: string[]): string => [owners.at(-1) ?? NO_OWNER, ...propertyKeys, ...tail].join(".");
   const add = (name: string, node: Span & { params: ParamPattern[] }): void => {
     found.push({ name, line: source.slice(0, node.start).split("\n").length, params: countParams(node.params) });
   };
+  const construct = (node: Span & { params: ParamPattern[] }): void => add(`new ${path()}(…)`, node);
   new Visitor({
     TSInterfaceDeclaration: (node) => owners.push(node.id.name),
     "TSInterfaceDeclaration:exit": () => owners.pop(),
     TSTypeAliasDeclaration: (node) => owners.push(node.id.name),
     "TSTypeAliasDeclaration:exit": () => owners.pop(),
-    TSPropertySignature: (node) => members.push(keyName(node)),
-    "TSPropertySignature:exit": () => members.pop(),
-    TSMethodSignature: (node) => add(`${owner()}.${keyName(node)}`, node),
-    TSCallSignatureDeclaration: (node) => add(`${owner()}(…)`, node),
-    TSConstructSignatureDeclaration: (node) => add(`new ${owner()}(…)`, node),
-    TSConstructorType: (node) => add(`new ${owner()}(…)`, node),
+    TSPropertySignature: (node) => propertyKeys.push(keyName(node)),
+    "TSPropertySignature:exit": () => propertyKeys.pop(),
+    TSMethodSignature: (node) => add(path(keyName(node)), node),
+    TSCallSignatureDeclaration: (node) => add(`${path()}(…)`, node),
+    TSConstructSignatureDeclaration: construct,
+    TSConstructorType: construct,
     // a function-typed property is reported by the property's name, as a method would be
-    TSFunctionType: (node) => add(members.length > 0 ? `${owner()}.${members.at(-1)}` : `${owner()}(…)`, node),
+    TSFunctionType: (node) => add(propertyKeys.length > 0 ? path() : `${path()}(…)`, node),
   }).visit(parseSync("module.ts", source).program);
   return found;
 }
