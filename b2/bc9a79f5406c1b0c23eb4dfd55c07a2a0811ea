@@ -1,0 +1,25 @@
+test/domain/book/found-books.test.ts
+  s_e01300b8ceed6d::t_93ebf4abcd5d0b 133-142
+test/adapters/log/jsonl-log.test.ts
+  s_e01300b8ceed6d::t_0e791238c27316 186-194
+  s_e01300b8ceed6d::t_aa3c921e2dbdfa 195-196
+test/adapters/content-server/unknown-datatype.test.ts
+  s_e01300b8ceed6d::t_0e791238c27316 6,80-110
+  s_e01300b8ceed6d::t_42431a02d3924f 111
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b2bc9a79f5406c1b0c23eb4dfd55c07a2a0811ea",
+  "prompts": {},
+  "sessions": {
+    "s_e01300b8ceed6d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d7fb4a43-9ac5-4641-9edc-52e95b8bcda7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
