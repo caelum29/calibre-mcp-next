@@ -147,10 +147,10 @@ async function fieldsAfterWrite(
   if (sent.ok) return ok({ fields: sent.value, confirmedByReRead: false });
   if (sent.error.code !== "write_unconfirmed") return sent;
   const reread = await ports.server.book(libraryId, bookId);
-  const book = reread.ok ? reread.value : undefined;
-  const fields = book && storedFieldsOf(book);
   // A failed read leaves it an Unconfirmed write, with the text ADR-0025 gives it.
-  return book && fields && changesHeld(fields, changes, dateColumnsOf(book.customFields))
+  if (!reread.ok || !reread.value) return sent;
+  const fields = storedFieldsOf(reread.value);
+  return changesHeld(fields, changes, dateColumnsOf(reread.value.customFields))
     ? ok({ fields, confirmedByReRead: true })
     : sent;
 }
