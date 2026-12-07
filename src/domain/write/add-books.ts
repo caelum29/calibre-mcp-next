@@ -11,6 +11,9 @@ import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import type { FieldChanges } from "./field-values.js";
 
+/** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
+export const MAX_FILES = 20;
+
 /** Why a path cannot be read: outside every add root, or no regular file there. */
 export type PathRefusal =
   | { code: "path_not_allowed"; path: string; roots: readonly string[] }
@@ -168,6 +171,3 @@ export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => s
   }
   return lines.join("\n");
 }
-
-/** RED stub (#404). */
-export const MAX_FILES = Number.NaN;
