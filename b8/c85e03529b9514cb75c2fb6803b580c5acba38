@@ -1,0 +1,19 @@
+src/domain/passages/passages.ts
+  s_c4195d03a757fc::t_a0e79a42072e42 3-5,144-146
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b8c85e03529b9514cb75c2fb6803b580c5acba38",
+  "prompts": {},
+  "sessions": {
+    "s_c4195d03a757fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4d8b35a-8e1e-4ba5-8544-ae83e1d0ab4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
