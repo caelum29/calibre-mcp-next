@@ -608,9 +608,18 @@ describe("checkPrBody: Frozen-test exception edges (#408)", () => {
     ["in bold, ending a sentence", `- The fixture of **a.test.ts**. ${APPROVED}`],
     ["in a link", `- [the test](test/a.test.ts): x. ${APPROVED}`],
     ["as a .test.mjs file", `- a.test.mjs: x. ${APPROVED}`],
+    ["at a sentence's end", `- The fixture of a.test.ts. ${APPROVED}`],
+    ["before an ellipsis", `- The fixture of a.test.ts... ${APPROVED}`],
     ["by path and bare name in one item", `- test/read/a.test.ts (a.test.ts): x. ${APPROVED}`],
   ])("passes a test file named %s", (_label, items) => {
     expect(checkPrBody(`${FROZEN_BODY}${items}\n`)).toEqual({ ok: true });
+  });
+
+  it("reads a file name that ends its line apart from the next line", () => {
+    expect(checkPrBody(`${FROZEN_BODY}- the fixture of a.test.ts\n- b.test.ts: x. ${APPROVED}\n`)).toEqual({
+      ok: false,
+      problems: [noApproval("a.test.ts")],
+    });
   });
 
   it("fails a test file named only in prose, as the frozen check does", () => {
