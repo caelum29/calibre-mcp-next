@@ -14,6 +14,8 @@ import { cdbTarget } from "./cdb-command.js";
 import { categoriesTarget, categoryTarget, parseCategories, parseCategoryPage } from "./category-json.js";
 import { noteTarget, notesSearchRequest, parseNoteAnswer, parseNotesAnswer } from "./notes-command.js";
 import { parseCustomColumns } from "./field-metadata-json.js";
+import { datatypeReader, type ReadDatatype } from "./datatype.js";
+import type { ServerLog } from "../../app/ports/log.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import { classifyWriteProbe, probeFailed } from "../../domain/content-server/write-access.js";
@@ -46,21 +48,32 @@ const unparsedReason = (status: number): string =>
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// For callers that read no log; the composition root always passes the real one.
-export const NO_RETRY_LOG: RetryLog = { contentServerRetry: () => undefined, contentServerGaveUp: () => undefined };
+/** The Server log events the Content Server adapter writes: the transport's retries, and #430's datatypes. */
+export type ContentServerLog = RetryLog & Pick<ServerLog, "unknownDatatype">;
 
-/** The ContentServer port over HTTP, reporting retries and give-ups to `log`, timed by `clock`. */
+// For callers that read no log; the composition root always passes the real one.
+export const NO_RETRY_LOG: ContentServerLog = {
+  contentServerRetry: () => undefined,
+  contentServerGaveUp: () => undefined,
+  unknownDatatype: () => undefined,
+};
+
+/** The ContentServer port over HTTP, reporting retries, give-ups and unknown datatypes to `log`, timed by `clock`. */
 export function createContentServer(
   settings: ContentServerSettings,
-  log: RetryLog = NO_RETRY_LOG,
+  log: ContentServerLog = NO_RETRY_LOG,
   clock: Clock = realClock,
 ): ContentServer {
-  return contentServerOver(createTransport(settings, log, clock));
+  return contentServerOver(createTransport(settings, log, clock), log);
 }
 
-/** The ContentServer port over a transport another port may share (ADR-0025: one login per process). */
-export function contentServerOver(transport: Transport): ContentServer {
+/**
+ * The ContentServer port over a transport another port may share (ADR-0025: one login per process),
+ * naming a custom column of a datatype it does not know to `log` (#430).
+ */
+export function contentServerOver(transport: Transport, log: Pick<ServerLog, "unknownDatatype">): ContentServer {
   const base = transport.url;
+  const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
   /** A 200 whose body does not have the shape this adapter reads. */
   const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status: 200 });
 
@@ -160,7 +173,7 @@ export function contentServerOver(transport: Transport): ContentServer {
       // num=0: the field metadata without the first page of Books Calibre adds otherwise (#399)
       const res = await getJson(`/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`);
       if (!res.ok) return res;
-      const columns = parseCustomColumns(res.value.json);
+      const columns = parseCustomColumns(res.value.json, readDatatypeIn(libraryId));
       return columns ? ok(columns) : unreadable();
     },
     async search(libraryId, query, page) {
@@ -190,7 +203,7 @@ export function contentServerOver(transport: Transport): ContentServer {
       if (ids.length === 0) return ok([]);
       const res = await getJson(`/ajax/books/${encodeURIComponent(libraryId)}?ids=${ids.join(",")}`);
       if (!res.ok) return res;
-      const parsed = parseBookSummaries(res.value.json, ids);
+      const parsed = parseBookSummaries(res.value.json, ids, readDatatypeIn(libraryId));
       return parsed ? ok(parsed) : unreadable();
     },
     async book(libraryId, id) {
@@ -200,7 +213,7 @@ export function contentServerOver(transport: Transport): ContentServer {
       if (outcome.value.status === 404 && outcome.value.text.startsWith("No book with id")) return ok(undefined);
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
-      const parsed = parseBookJson(res.value.json, id);
+      const parsed = parseBookJson(res.value.json, id, readDatatypeIn(libraryId));
       return parsed ? ok(parsed) : unreadable();
     },
     async ftsSearch(libraryId, query) {
@@ -257,7 +270,11 @@ const isStringList = (value: unknown): value is string[] =>
   Array.isArray(value) && value.every((item) => typeof item === "string");
 
 /** `/ajax/books` maps each id to its metadata, or to null when no Book has that id. */
-function parseBookSummaries(json: unknown, ids: readonly number[]): BookSnapshot[] | undefined {
+function parseBookSummaries(
+  json: unknown,
+  ids: readonly number[],
+  readDatatype: ReadDatatype,
+): BookSnapshot[] | undefined {
   if (!isRecord(json)) return undefined;
   const summaries: BookSnapshot[] = [];
   for (const id of ids) {
@@ -271,7 +288,7 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookSnapshot
     // Calibre gives every Book a timestamp, the date it was added (#179).
     if (typeof lastModified !== "string" || typeof added !== "string") return undefined;
     // The Fields a bulk update sets: its Preview diffs against them, so an unreadable one is unreadable (#246).
-    const fields = parseSettableFields(entry);
+    const fields = parseSettableFields(entry, readDatatype);
     if (!fields) return undefined;
     summaries.push({ id, title, authors, lastModified, added, tags, ...fields });
   }

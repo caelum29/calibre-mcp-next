@@ -183,6 +183,17 @@ describe("Content Server retry lines (#70)", () => {
   });
 });
 
+describe("unknown datatype lines (#430)", () => {
+  it("writes unknown datatype at warn with the Library, the column and Calibre's datatype", () => {
+    const { log, records } = capture();
+    const event = { libraryId: "L", column: "#place", datatype: "geo" };
+    log.unknownDatatype(event);
+    expect(records()).toEqual([
+      { ts: NOW.toISOString(), lvl: "warn", msg: "unknown datatype", pid: 4242, meta: event },
+    ]);
+  });
+});
+
 describeServerLogContract("JSON-lines adapter", () => {
   const { log, records } = capture();
   return {

@@ -1,9 +1,12 @@
 // Reads Calibre's `/ajax/book/<id>/<library>` JSON into a Book. Calibre's own shape: `rating` is
 // already in stars, empty values are null, an unset `pubdate` is the string "None" (or the
 // year-101 sentinel), and custom columns sit under `user_metadata` with their value in `#value#`,
-// read as Calibre means it (#398). Undefined when the body does not have that shape.
+// read as Calibre means it (#398), its datatype by `readDatatype` (#430). Undefined when the body
+// does not have that shape.
 import type { Book, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
+import type { CalibreDatatype } from "../../domain/book/field-display.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
+import type { ReadDatatype } from "./datatype.js";
 
 type Field = JsonValue | undefined;
 
@@ -35,26 +38,27 @@ function customValue(value: Field): FieldValue | undefined {
  * A custom value as Calibre means it: /ajax/book writes an unset date as "None" (or year 101) and
  * a custom rating in Calibre's 0–10, halving only the standard `rating`.
  */
-function asCalibreMeansIt(datatype: string, value: FieldValue): FieldValue {
+function asCalibreMeansIt(datatype: CalibreDatatype, value: FieldValue): FieldValue {
   if (datatype === "datetime" && typeof value === "string" && isUnsetDate(value)) return null;
   if (datatype === "rating" && typeof value === "number") return value / 2;
   return value;
 }
 
 /** A series-like column's number for the Book: Calibre's `#extra#`, absent when the Book is not on it. */
-function seriesIndexOf(datatype: string, value: FieldValue, extra: Field): number | undefined {
+function seriesIndexOf(datatype: CalibreDatatype, value: FieldValue, extra: Field): number | undefined {
   return datatype === "series" && value !== null && typeof extra === "number" ? extra : undefined;
 }
 
-function customFields(json: Field): CustomField[] | undefined {
+function customFields(json: Field, readDatatype: ReadDatatype): CustomField[] | undefined {
   if (json === undefined || json === null) return [];
   if (!isObject(json)) return undefined;
   const fields: CustomField[] = [];
   for (const [key, column] of Object.entries(json)) {
     if (!isObject(column)) return undefined;
-    const { name, datatype } = column;
+    const { name, datatype: calibreName } = column;
     const raw = customValue(column["#value#"]);
-    if (typeof name !== "string" || typeof datatype !== "string" || raw === undefined) return undefined;
+    if (typeof name !== "string" || typeof calibreName !== "string" || raw === undefined) return undefined;
+    const datatype = readDatatype(key, calibreName);
     const value = asCalibreMeansIt(datatype, raw);
     const separator = separatorOf(column["is_multiple2"]);
     const index = seriesIndexOf(datatype, value, column["#extra#"]);
@@ -125,12 +129,12 @@ function requiredFields(json: JsonObject) {
   return { title, uuid, lastModified, added, rating, authors, formats: upper, tags, languages };
 }
 
-export function parseBookJson(json: unknown, id: number): Book | undefined {
+export function parseBookJson(json: unknown, id: number, readDatatype: ReadDatatype): Book | undefined {
   if (!isRecord(json)) return undefined;
   const required = requiredFields(json);
   const optional = optionalFields(json);
   const identifiers = identifiersOf(json["identifiers"]);
-  const custom = customFields(json["user_metadata"]);
+  const custom = customFields(json["user_metadata"], readDatatype);
   if (!required || optional === false || !identifiers || !custom) return undefined;
   return { id, ...required, ...optional, identifiers, customFields: custom };
 }
@@ -139,9 +143,9 @@ export function parseBookJson(json: unknown, id: number): Book | undefined {
  * The Fields calibre_update_books sets besides tags, from one Book's JSON in `/ajax/book` or
  * `/ajax/books` (#246); undefined when one has the wrong type. Absent values as in {@link parseBookJson}.
  */
-export function parseSettableFields(json: JsonObject): SettableFields | undefined {
+export function parseSettableFields(json: JsonObject, readDatatype: ReadDatatype): SettableFields | undefined {
   const optional = optionalFields(json);
-  const columns = customFields(json["user_metadata"]);
+  const columns = customFields(json["user_metadata"], readDatatype);
   const languages = json["languages"] ?? [];
   const rating = json["rating"] ?? 0;
   if (optional === false || !columns || typeof rating !== "number" || !isStrings(languages)) return undefined;

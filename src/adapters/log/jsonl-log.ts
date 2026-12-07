@@ -58,6 +58,7 @@ export const SERVER_LOG_EVENTS = {
   toolCallEnded: "tool call",
   contentServerRetry: "cs retry",
   contentServerGaveUp: "cs gave up",
+  unknownDatatype: "unknown datatype",
   argumentsRejected: "arguments rejected",
   resultRejected: "result rejected",
   unknownTool: "unknown tool",
@@ -137,6 +138,8 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     },
     contentServerRetry: (event) => retryEvent("retry", event),
     contentServerGaveUp: (event) => retryEvent("gaveUp", event),
+    // The column reads as text meanwhile; a server that knows the datatype shows it better.
+    unknownDatatype: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.unknownDatatype, meta: event }),
     // The SDK refused the call before Nest saw it: the model sent a shape the schema does not take.
     argumentsRejected: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.argumentsRejected, meta: event }),
     // Our structuredContent broke our own output schema: a bug, so a Server fault in Recent errors.

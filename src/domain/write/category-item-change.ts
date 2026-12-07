@@ -1,6 +1,7 @@
 // One change of a Category item on every Book that carries it (#240, ADR-0037): the checks a call
 // passes, the Fields it can name, and the canonical form its Confirmation binds. Pure.
 import type { CustomField } from "../book/book.js";
+import type { CalibreDatatype } from "../book/field-display.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CategoryField } from "../library/category-item.js";
 
@@ -73,11 +74,14 @@ export function planItemChange(call: ItemChangeCall): Result<ItemChangePlan, Ite
   });
 }
 
+/** The custom column datatypes whose values are Category items. */
+const ITEM_DATATYPES: ReadonlySet<CalibreDatatype> = new Set(["text", "series"]);
+
 /** The custom columns whose values are Category items Calibre's `items` changes. */
 const itemColumns = (columns: readonly CustomField[]): (CustomField & { key: `#${string}` })[] =>
   columns.filter(
     (column): column is CustomField & { key: `#${string}` } =>
-      column.key.startsWith("#") && ["text", "series"].includes(column.datatype),
+      column.key.startsWith("#") && ITEM_DATATYPES.has(column.datatype),
   );
 
 /** The Field of `plan` as one the Library's `columns` allow, or why it is refused. */

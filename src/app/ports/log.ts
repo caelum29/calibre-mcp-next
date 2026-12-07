@@ -1,6 +1,7 @@
 // The Server log port, implemented in src/adapters/log/ (ADR-0020), and ToolSchemas, which its argument
 // summaries read; ToolSchemas is implemented by src/tools/pipeline/registry-tool-schemas.ts.
 import type { ContentServerRetry } from "../../domain/content-server/content-server-retry.js";
+import type { UnknownDatatype } from "../../domain/content-server/unknown-datatype.js";
 import type { ServerSnapshot } from "../../domain/diagnosis/recent-errors.js";
 import type { ToolCallRecord } from "../../domain/diagnosis/tool-call.js";
 import type { WireEvents } from "../../domain/diagnosis/wire-frames.js";
@@ -18,6 +19,8 @@ export interface ServerLog extends WireEvents {
   contentServerRetry(event: ContentServerRetry): void;
   /** `cs gave up`: the attempts or the deadline ran out. */
   contentServerGaveUp(event: ContentServerRetry): void;
+  /** `unknown datatype`: a custom column has a datatype Calibre did not have when this server was written (#430). */
+  unknownDatatype(event: UnknownDatatype): void;
   /** What calibre_status shows about this process: Recent errors, retries, log file, pid, uptime. */
   snapshot(): ServerSnapshot;
 }

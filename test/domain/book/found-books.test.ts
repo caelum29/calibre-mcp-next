@@ -99,8 +99,8 @@ describe("formatFoundBooks sorted by a Calibre Field", () => {
     series: { name: "Foundation", index: 2 },
     published: "1952-01-01T00:00:00+00:00",
     customFields: [
-      { key: "#read", name: "Read", datatype: "datetime", value: "2026-01-14T22:00:00+00:00" },
-      { key: "#progress", name: "Progress", datatype: "int", value: null },
+      { key: "#read", name: "Read", datatype: "datetime" as const, value: "2026-01-14T22:00:00+00:00" },
+      { key: "#progress", name: "Progress", datatype: "int" as const, value: null },
     ],
   };
   const bare = { id: 8, title: "Bare", authors: [], added: "" };
@@ -129,6 +129,16 @@ describe("formatFoundBooks sorted by a Calibre Field", () => {
 
   it("adds nothing for a custom column to a Book that carries no custom Fields", () => {
     expect(lineOf("#shelf", bare)[1]).toBe("- Book 8: Bare");
+  });
+
+  // #430: these three come from the one list of standard Fields, as text
+  it.each([
+    ["publisher", { publisher: "Gnome Press" }, "Gnome Press"],
+    ["tags", { tags: ["SF", "Classic"] }, "SF, Classic"],
+    ["languages", { languages: ["eng"] }, "eng"],
+    ["publisher", {}, "no value"],
+  ])("ends the Book's line with its %s, %j", (sort, fields, shown) => {
+    expect(lineOf(sort, { ...bare, ...fields })[1]).toBe(`- Book 8: Bare — ${shown}`);
   });
 });
 

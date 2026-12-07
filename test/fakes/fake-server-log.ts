@@ -3,6 +3,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerLog } from "../../src/app/ports/log.js";
 import type { ContentServerRetry } from "../../src/domain/content-server/content-server-retry.js";
+import type { UnknownDatatype } from "../../src/domain/content-server/unknown-datatype.js";
 import { createProcessRecord, type ProcessRecord } from "../../src/domain/diagnosis/process-record.js";
 import type { ServerSnapshot } from "../../src/domain/diagnosis/recent-errors.js";
 import type {
@@ -67,6 +68,14 @@ export class FakeServerLog implements ServerLog {
   contentServerGaveUp(event: ContentServerRetry): void {
     this.gaveUps.push(event);
     this.#record.contentServerGaveUp();
+  }
+
+  /** Every `unknown datatype` event (#430), in order. */
+  readonly unknownDatatypes: UnknownDatatype[] = [];
+
+  /** Keep the event. */
+  unknownDatatype(event: UnknownDatatype): void {
+    this.unknownDatatypes.push(event);
   }
 
   /** Every wire event (#72), named as in the log, in order. */

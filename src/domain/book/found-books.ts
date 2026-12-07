@@ -8,6 +8,7 @@ import { sendsBothForms } from "./isbn-search.js";
 import type { BookSort } from "./search.js";
 import { describeSortOrder, sortTerms } from "./sort.js";
 import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
+import { standardField } from "./standard-fields.js";
 import type { Limit } from "../kernel/limit.js";
 
 /** The Fields of a Book a page can be sorted by, beyond its summary, as the Book summaries read gives them. */
@@ -78,43 +79,17 @@ export function describeInvalidCursor(error: InvalidSearchCursor): string {
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
-/** A standard Field a Book can show a sort key for: Calibre's datatype for it, and its value in a Book. */
-interface ShownField {
-  datatype: string;
-  value: (book: FoundBook) => SortValue;
-}
-
-const text = (value: string | string[] | undefined): SortValue => ({ value: value ?? null });
-
-/** The standard Fields a FoundBook carries, by lookup name; a custom column brings its own datatype. */
-const SHOWN_FIELDS: ReadonlyMap<string, ShownField> = new Map([
-  ["title", { datatype: "text", value: (book: FoundBook) => text(book.title) }],
-  ["authors", { datatype: "text", value: (book: FoundBook) => text(book.authors) }],
-  ["pubdate", { datatype: "datetime", value: (book: FoundBook) => text(book.published) }],
-  ["timestamp", { datatype: "datetime", value: (book: FoundBook) => text(book.added) }],
-  ["last_modified", { datatype: "datetime", value: (book: FoundBook) => text(book.lastModified) }],
-  ["rating", { datatype: "rating", value: (book: FoundBook) => ({ value: book.rating ?? null }) }],
-  [
-    "series",
-    {
-      datatype: "series",
-      value: (book: FoundBook): SortValue =>
-        book.series === undefined ? { value: null } : { value: book.series.name, index: book.series.index },
-    },
-  ],
-  ["publisher", { datatype: "text", value: (book: FoundBook) => text(book.publisher) }],
-  ["tags", { datatype: "text", value: (book: FoundBook) => text(book.tags) }],
-  ["languages", { datatype: "text", value: (book: FoundBook) => text(book.languages) }],
-]);
-
 /**
  * The first Field of a Sort, as `book` holds it: a standard Field, or a custom column the Book
  * carries with its datatype. Undefined for a Field the Book summaries read does not give (`size`).
  */
 function sortedField(book: FoundBook, sort: BookSort): { field: SortField; value: SortValue } | undefined {
   const key = (sortTerms(sort)[0]?.field ?? "").toLowerCase();
-  const standard = SHOWN_FIELDS.get(key);
-  if (standard !== undefined) return { field: { key, datatype: standard.datatype }, value: standard.value(book) };
+  const standard = standardField(key);
+  if (standard !== undefined) {
+    const { shows } = standard;
+    return shows === undefined ? undefined : { field: { key, datatype: shows.datatype }, value: shows.value(book) };
+  }
   const custom = book.customFields?.find((field) => field.key === key);
   return custom === undefined ? undefined : { field: { key, datatype: custom.datatype }, value: custom };
 }

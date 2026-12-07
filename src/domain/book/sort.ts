@@ -4,6 +4,7 @@
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { BOOK_SORTS, type BookSort } from "./search.js";
+import { STANDARD_FIELDS } from "./standard-fields.js";
 
 /** One Field a Sort orders by, by its lookup name (`pubdate`, `#read`). */
 export interface SortTerm {
@@ -87,8 +88,9 @@ export function describeSortOrder(sort: BookSort): string {
 }
 
 /** The Fields Calibre sorts by that need no `#`, as the error for an unknown Field lists them. */
-const SORTABLE_FIELDS_TEXT =
-  "title, authors, series, rating, pubdate, timestamp (added), last_modified, publisher, tags, size";
+const SORTABLE_FIELDS_TEXT = STANDARD_FIELDS.filter((field) => field.unnamed !== true)
+  .map((field) => (field.meaning === undefined ? field.key : `${field.key} (${field.meaning})`))
+  .join(", ");
 
 const EXAMPLES = '"-pubdate" (newest published first) or "series,-rating"';
 

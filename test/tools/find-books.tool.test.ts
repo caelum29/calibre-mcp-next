@@ -412,6 +412,17 @@ describe("calibre_find_books with a Sort it cannot use", () => {
     expect(text).toContain("A custom column is written #name, as calibre_list_libraries lists them.");
   });
 
+  // #430: the standard Fields come from one list now; the refusal reads exactly as it did before it
+  it("names the standard Fields in the refusal word for word, size included", async () => {
+    const { client } = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { sort: "nosuch" } });
+    expect(textOf(result)).toBe(
+      '[invalid_input] Calibre cannot sort by "nosuch": it names a Field this Library does not have. ' +
+        "Standard Fields: title, authors, series, rating, pubdate, timestamp (added), last_modified, publisher, tags, size. " +
+        "A custom column is written #name, as calibre_list_libraries lists them. A leading - sorts descending.",
+    );
+  });
+
   it("refuses an empty Field as invalid_input before any search", async () => {
     const server = pythonShelf();
     const client = await connect(server);

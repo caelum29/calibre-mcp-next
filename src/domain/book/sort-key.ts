@@ -2,12 +2,8 @@
 // display table (field-display.ts), as calibre_get_book shows it (#429); the sort key adds only its
 // own words for no value, a label for the dates Calibre stamps and its cut. Text and wire read it. Pure.
 import { cut, oneLine } from "../kernel/one-line.js";
-import type { CustomField } from "./book.js";
 import { isCalibreDatatype, isShown, shownValue, type CalibreDatatype } from "./field-display.js";
-
-/** Standard Fields shown by their lookup name: dates that share `datetime`, and those a Book line shows. */
-const NAMED_FIELDS = ["pubdate", "timestamp", "last_modified", "authors", "title"] as const;
-type NamedField = (typeof NAMED_FIELDS)[number];
+import { standardField, type FieldReading } from "./standard-fields.js";
 
 /** A Field a page is sorted by: its lookup name (`pubdate`, `#shelf`) and Calibre's datatype for it. */
 export interface SortField {
@@ -16,7 +12,7 @@ export interface SortField {
 }
 
 /** A Field's value in one Book, as a custom column holds it: Calibre's JSON value and a series' number. */
-export type SortValue = Pick<CustomField, "value" | "index">;
+export type SortValue = FieldReading;
 
 /** What a Book shows for the value it is sorted by: the key, and the word before it in the text. */
 export interface SortKey {
@@ -60,20 +56,11 @@ const noneOf = (datatype: string): string => (isCalibreDatatype(datatype) ? NONE
  */
 const instant = (label: string): SortKeyRule => ({ row: "text", none: NONE.datetime, label });
 
-// null: the Book line already shows the value.
-const NAMED: Record<NamedField, SortKeyRule | null> = {
-  pubdate: { row: "datetime", none: NONE.datetime },
-  timestamp: instant("added"),
-  last_modified: instant("modified"),
-  authors: null,
-  title: null,
-};
-
-const isNamed = (key: string): key is NamedField => NAMED_FIELDS.some((named) => named === key);
-
-/** The rule for a Field: by its lookup name when it has one of its own, else by its datatype. */
+/** The rule for a Field: by its lookup name when the standard Fields give it one, else by its datatype. */
 function ruleFor(field: SortField): SortKeyRule | null {
-  if (isNamed(field.key)) return NAMED[field.key];
+  const standard = standardField(field.key);
+  if (standard?.inBookLine) return null;
+  if (standard?.stamped !== undefined) return instant(standard.stamped);
   if (!isShown(field.datatype)) return null;
   return { row: field.datatype, none: noneOf(field.datatype) };
 }
