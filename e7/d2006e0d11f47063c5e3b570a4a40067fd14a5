@@ -1,0 +1,19 @@
+.github/workflows/merge-ready.yml
+  s_7a1db1ca164216::t_ced9ef09284ea4 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e7d2006e0d11f47063c5e3b570a4a40067fd14a5",
+  "prompts": {},
+  "sessions": {
+    "s_7a1db1ca164216": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1d06b050-4915-470d-a90a-251fcfdcb3b2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
