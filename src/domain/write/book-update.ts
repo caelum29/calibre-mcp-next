@@ -176,12 +176,20 @@ export function settableFieldsOf(book: SettableFields & Pick<Book, "authors" | "
 }
 
 /** Whether `stored` holds every value `changes` asked for, allowing for how Calibre stores it. */
-export function changesHeld(stored: StoredFields, changes: FieldChanges): boolean {
+export function changesHeld(
+  stored: StoredFields,
+  changes: FieldChanges,
+  _dateColumns: readonly string[] = [],
+): boolean {
   return Object.entries(changes).every(([field, value]) => matchesIntended(field, stored[field], value));
 }
 
 /** The Fields `changes` names whose stored value differs between `before` and `after`. */
-export function fieldDiff(before: StoredFields, after: StoredFields, changes: FieldChanges): FieldDiff[] {
+export function fieldDiff(
+  { before, after }: { before: StoredFields; after: StoredFields },
+  changes: FieldChanges,
+  _dateColumns: readonly string[] = [],
+): FieldDiff[] {
   return Object.keys(changes)
     .filter((field) => !sameFieldValue(before[field], after[field]))
     .map((field) => ({ field, before: jsonOf(before[field]), after: jsonOf(after[field]) }));
@@ -191,7 +199,11 @@ export function fieldDiff(before: StoredFields, after: StoredFields, changes: Fi
  * The Fields of `changes` whose stored value does not hold the one asked for yet, before and after:
  * a Preview's diff, with no change shown where Calibre would store the same value (#202, #246).
  */
-export function pendingDiff(stored: StoredFields, changes: FieldChanges): FieldDiff[] {
+export function pendingDiff(
+  stored: StoredFields,
+  changes: FieldChanges,
+  _dateColumns: readonly string[] = [],
+): FieldDiff[] {
   return Object.entries(changes).flatMap(([field, value]) =>
     matchesIntended(field, stored[field], value)
       ? []

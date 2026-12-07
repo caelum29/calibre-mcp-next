@@ -93,7 +93,7 @@ async function updateIn(
     libraryId,
     bookId: id,
     title: typeof title === "string" ? title : before.value.title,
-    changed: fieldDiff(storedFieldsOf(before.value), after.value.fields, changes.value),
+    changed: fieldDiff({ before: storedFieldsOf(before.value), after: after.value.fields }, changes.value),
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });

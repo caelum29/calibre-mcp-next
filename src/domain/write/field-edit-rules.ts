@@ -16,12 +16,21 @@ export interface RatingOffHalfStep {
   field?: string;
 }
 
+/** A custom date column value that is not a day, a year or a year-month, nor a clear (#431). */
+export interface MalformedCustomDate {
+  code: "invalid_input";
+  reason: "malformed_custom_date";
+  field: string;
+  value: CustomValue;
+}
+
 /** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
 export type FieldRefusal =
   | { code: "invalid_input"; reason: "comma_in_tag"; tags: string[] }
   | { code: "invalid_input"; reason: "empty_tags" }
   | { code: "invalid_input"; reason: "ampersand_in_author"; authors: string[] }
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
+  | MalformedCustomDate
   | RatingOffHalfStep
   | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] };
 
@@ -182,6 +191,8 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
     }
     case "malformed_pubdate":
       return `pubdate "${refusal.value}" is not a date this tool takes. Pass a year (2020), a year-month (2020-05), a day (2020-05-17), an ISO date-time (2020-05-17T10:00:00Z), or "" to clear it.`;
+    case "malformed_custom_date":
+      throw new Error("not implemented");
     case "rating_off_half_step":
       return `${refusal.field ?? "rating"} ${JSON.stringify(refusal.value)} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
     case "unknown_language":
