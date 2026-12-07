@@ -127,3 +127,9 @@ describe("sortKeyOf gives a label only to a key that needs one", () => {
     expect(sortKeyOf(custom("int"), { value: 42 })).toStrictEqual({ key: "42" });
   });
 });
+
+describe("sortKeyOf reads a Field by its lookup name before its datatype", () => {
+  it("treats a datatype that is a lookup name as unknown", () => {
+    expect(sortKeyOf(custom("title"), { value: "Shelf A" })).toEqual({ key: "Shelf A" });
+  });
+});

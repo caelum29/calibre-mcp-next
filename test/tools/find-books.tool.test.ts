@@ -1,7 +1,7 @@
 // Tool seam: calibre_find_books through the in-memory MCP client, over a FakeContentServer (issue #17).
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { parityGaps } from "../catalog/channel-parity.js";
+import { parityGaps, toolParityGaps } from "../catalog/channel-parity.js";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import { encodeNoteCursor } from "../../src/domain/notes/note-cursor.js";
@@ -64,8 +64,7 @@ describe("calibre_find_books", () => {
     expect(lineIds).toEqual(structured.books.map((b) => b.book_id));
     expect(lineIds).toHaveLength(20);
     expect(text).toContain(`- Book ${lineIds[0]}: Python 001 — Guido, Raymond Hettinger`);
-    // A page by title says no order in its text, as before #391; the wire echoes it.
-    expect(parityGaps(result.structuredContent, text)).toEqual(['$.sort "title"']);
+    expect(toolParityGaps("calibre_find_books", result.structuredContent, text)).toEqual([]);
   });
 
   it("answers a search that matches nothing with a plain empty result, not an error", async () => {
@@ -197,7 +196,7 @@ describe("calibre_find_books with an ISBN", () => {
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({ query: "isbn:0321127420", total: 1, sent_query: BOTH });
     expect(textOf(result).split("\n")[1]).toContain(BOTH);
-    expect(parityGaps(result.structuredContent, textOf(result))).toEqual(['$.sort "title"']);
+    expect(toolParityGaps("calibre_find_books", result.structuredContent, textOf(result))).toEqual([]);
   });
 });
 

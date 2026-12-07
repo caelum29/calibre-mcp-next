@@ -56,12 +56,13 @@ describe("parityGaps", () => {
 });
 
 describe("toolParityGaps", () => {
-  it("drops only the paths the tool leaves out on purpose", () => {
+  it("drops only the gaps the tool leaves out on purpose", () => {
     const structured = { sort: "title", query: "tags:x", books: [{ sort_key: "2026" }] };
     expect(toolParityGaps("calibre_find_books", structured, "Showing 0 Books")).toEqual([
       '$.query "tags:x"',
       '$.books[0].sort_key "2026"',
     ]);
+    expect(toolParityGaps("calibre_find_books", { sort: "newest" }, "Showing 0 Books")).toEqual(['$.sort "newest"']);
     expect(toolParityGaps("calibre_get_book", structured, "Showing 0 Books")).toEqual([
       '$.sort "title"',
       '$.query "tags:x"',

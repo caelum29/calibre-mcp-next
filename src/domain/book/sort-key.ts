@@ -42,7 +42,7 @@ export interface SortKey {
 /** A value that is there: Calibre writes an empty Field as null, "" or []. */
 type Present = Exclude<FieldValue, null>;
 
-/** How one kind of Field shows its value; null for a Field the Book line already shows. */
+/** How one kind of Field shows its value (RULES holds null instead for a Field the Book line already shows). */
 interface SortKeyRule {
   show: (value: Present, index: number | undefined) => string;
   /** The words a Book with no value shows. */
@@ -80,12 +80,13 @@ const RULES: Record<CalibreDatatype | NamedField, SortKeyRule | null> = {
   composite: asIs,
 };
 
-const isKnown = (key: string): key is CalibreDatatype | NamedField => Object.hasOwn(RULES, key);
+const isNamed = (key: string): key is NamedField => NAMED_FIELDS.some((named) => named === key);
+const isDatatype = (datatype: string): datatype is CalibreDatatype => CALIBRE_DATATYPES.some((d) => d === datatype);
 
 /** The rule for a Field: by its lookup name when it has one of its own, else by its datatype. */
 function ruleFor(field: SortField): SortKeyRule | null {
-  if (isKnown(field.key)) return RULES[field.key];
-  return isKnown(field.datatype) ? RULES[field.datatype] : asIs;
+  if (isNamed(field.key)) return RULES[field.key];
+  return isDatatype(field.datatype) ? RULES[field.datatype] : asIs;
 }
 
 const isEmpty = (value: FieldValue): value is null | "" | [] =>
