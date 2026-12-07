@@ -2,6 +2,12 @@
 // not attached to a Book (#181). One shape for a search hit, whose text is Calibre's excerpt, and for
 // one item's whole Note. Pure.
 
+/**
+ * The first Calibre with the `notes` command, which a search runs. One item's Note needs it too, though
+ * its route is older: this server is built for the Calibre that has both (#395).
+ */
+export const NOTES_SINCE = "9.18";
+
 /** One Category item by its Category's lookup name and its name, in any case. */
 export interface NoteRef {
   /** The Category by its Calibre lookup name: `authors`, `series`, `tags`, `#shelf`. */

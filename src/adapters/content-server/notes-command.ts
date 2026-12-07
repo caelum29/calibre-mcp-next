@@ -4,11 +4,11 @@
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { noteMarkdown } from "../../domain/notes/note-html.js";
-import { noteExcerpt, type ItemNote, type Note, type NoteRef } from "../../domain/notes/note.js";
+import { NOTES_SINCE, noteExcerpt, type ItemNote, type Note, type NoteRef } from "../../domain/notes/note.js";
 import { cdbRequest, readCdbAnswer, type CdbCommand } from "./cdb-command.js";
 import type { Answer, TransportRequest } from "./http/transport.js";
 
-const NOTES: CdbCommand = { name: "notes", version: 0, since: "9.18" };
+const NOTES: CdbCommand = { name: "notes", version: 0, since: NOTES_SINCE };
 
 /** The POST of one Note search across every Category (Calibre's third argument, the field, is null). */
 export function notesSearchRequest(libraryId: string, query: string): TransportRequest {

@@ -1,7 +1,7 @@
 // Use-case seam: the Notes over FakeContentServer (#181): a text search across every Category, one
 // item's whole Note, an item without a Note, an item the Category lacks, the call that is not one of the
-// two forms, Library choice, the 7.0 gate of one item's Note, the refusals Calibre gives a search (too
-// old, no write access), and the Cursor bound to its query and Library.
+// two forms, Library choice, the 9.18 gate of one item's Note, the refusals Calibre gives a search (too
+// old, no write access), the Cursor bound to its query and Library, and each Note's Books query (#395).
 import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { LibraryResolver } from "../../src/app/ports/library-resolver.js";
@@ -33,8 +33,11 @@ const notedShelf = (over: Partial<FakeContentServerOptions> = {}) =>
     ...over,
   });
 
+/** The Content Server URL this server is configured with, which a refusal names. */
+const settings = { serverUrl: "http://calibre.test:8080" };
+
 const search = (server: FakeContentServer, request: Partial<SearchNotesRequest>) =>
-  searchNotes({ server, libraries: createLibraryResolver({ server }) }, { limit: 20, ...request });
+  searchNotes({ server, libraries: createLibraryResolver({ server }), settings }, { limit: 20, ...request });
 
 const itemsOf = (result: Awaited<ReturnType<typeof search>>) =>
   result.ok ? result.value.notes.map((n) => n.item) : result.error;
@@ -46,13 +49,24 @@ describe("searchNotes", () => {
       ok: true,
       value: {
         libraryId: "My_Books",
-        query: "intro",
-        ref: null,
+        form: { kind: "search", query: "intro" },
         total: 2,
         offset: 0,
         notes: [
-          { category: "tags", item: "Rust", text: "…A good intro to Rust ownership, then…", excerpt: true },
-          { category: "authors", item: "Steve Klabnik", text: "Wrote the intro book on Rust.", excerpt: true },
+          {
+            category: "tags",
+            item: "Rust",
+            text: "…A good intro to Rust ownership, then…",
+            excerpt: true,
+            query: 'tags:"=Rust"',
+          },
+          {
+            category: "authors",
+            item: "Steve Klabnik",
+            text: "Wrote the intro book on Rust.",
+            excerpt: true,
+            query: 'authors:"=Steve Klabnik"',
+          },
         ],
         nextCursor: null,
       },
@@ -66,11 +80,18 @@ describe("searchNotes", () => {
       ok: true,
       value: {
         libraryId: "My_Books",
-        query: null,
-        ref: { category: "authors", item: "jane austen" },
+        form: { kind: "item", ref: { category: "authors", item: "jane austen" } },
         total: 1,
         offset: 0,
-        notes: [{ category: "authors", item: "jane austen", text: AUSTEN_NOTE, excerpt: false }],
+        notes: [
+          {
+            category: "authors",
+            item: "jane austen",
+            text: AUSTEN_NOTE,
+            excerpt: false,
+            query: 'authors:"=jane austen"',
+          },
+        ],
         nextCursor: null,
       },
     });
@@ -80,7 +101,7 @@ describe("searchNotes", () => {
     const result = await search(notedShelf(), { category: "authors", item: "Charles Dickens" });
     expect(result).toMatchObject({
       ok: true,
-      value: { ref: { category: "authors", item: "Charles Dickens" }, total: 0, notes: [] },
+      value: { form: { kind: "item", ref: { category: "authors", item: "Charles Dickens" } }, total: 0, notes: [] },
     });
   });
 
@@ -152,17 +173,23 @@ describe("searchNotes without write access, and on older Calibres", () => {
     });
   });
 
-  it("refuses one item's Note on a Calibre older than 7.0, before asking for it", async () => {
-    const server = notedShelf({ info: { libraries: [myBooks], calibreVersion: aCalibreVersion("6.29.0") } });
+  it("refuses one item's Note on a Calibre older than 9.18 as the notes command does, before asking for it", async () => {
+    const server = notedShelf({ info: { libraries: [myBooks], calibreVersion: aCalibreVersion("9.17.0") } });
     expect(await search(server, { category: "authors", item: "Jane Austen", library: "My_Books" })).toEqual({
       ok: false,
-      error: { code: "calibre_too_old", needed: "7.0", version: "6.29.0", libraryId: "My_Books" },
+      error: {
+        code: "calibre_too_old",
+        retryable: false,
+        url: "http://calibre.test:8080",
+        needed: "9.18",
+        libraryId: "My_Books",
+      },
     });
     expect(server.noteCalls).toEqual([]);
   });
 
   it.each<[string, CalibreVersionInfo]>([
-    ["7.0", aCalibreVersion("7.0")],
+    ["9.18", aCalibreVersion("9.18")],
     ["an unknown version", "unknown"],
   ])("asks for one item's Note on %s", async (_name, calibreVersion) => {
     const server = notedShelf({ info: { libraries: [myBooks], defaultLibraryId: myBooks.id, calibreVersion } });
@@ -181,7 +208,7 @@ describe("searchNotes pages", () => {
     const second = await search(server, { cursor: first.value.nextCursor ?? "" });
     expect(second).toMatchObject({
       ok: true,
-      value: { libraryId: "My_Books", query: "intro", total: 2, offset: 1, nextCursor: null },
+      value: { libraryId: "My_Books", form: { kind: "search", query: "intro" }, total: 2, offset: 1, nextCursor: null },
     });
     expect(itemsOf(second)).toEqual(["Steve Klabnik"]);
   });
@@ -224,6 +251,23 @@ describe("searchNotes pages", () => {
   });
 });
 
+const queriesOf = (result: Awaited<ReturnType<typeof search>>) =>
+  result.ok ? result.value.notes.map((n) => n.query) : result.error;
+
+describe("each Note's Books query (#395)", () => {
+  it("gives every search hit the calibre_find_books query of its item", async () => {
+    const tagged: FakeNote = { category: "tags", item: ".net", text: "The intro shelf for C#." };
+    const server = notedShelf({ notes: { [myBooks.id]: [RUST, tagged] } });
+    expect(queriesOf(await search(server, { query: "intro" }))).toEqual(['tags:"=Rust"', String.raw`tags:"~^\\.net$"`]);
+  });
+
+  it("gives one item's Note the query of the item as asked", async () => {
+    expect(queriesOf(await search(notedShelf(), { category: "authors", item: "Jane Austen" }))).toEqual([
+      'authors:"=Jane Austen"',
+    ]);
+  });
+});
+
 describe("searchNotes edges (#181 survivors)", () => {
   it("refuses a query with an item but no category as invalid_input", async () => {
     expect(await search(notedShelf(), { query: "intro", item: "Jane Austen" })).toEqual({
@@ -249,7 +293,7 @@ describe("searchNotes edges (#181 survivors)", () => {
     const server = notedShelf();
     server.failWith({ code: "unreachable", retryable: true, url: "http://x" });
     const result = await searchNotes(
-      { server, libraries: myBooksOnly },
+      { server, libraries: myBooksOnly, settings },
       { category: "authors", item: "Jane Austen", limit: 20 },
     );
     expect(result).toEqual({

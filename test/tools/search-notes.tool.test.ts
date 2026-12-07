@@ -1,7 +1,7 @@
 // Tool seam: calibre_search_notes through the in-memory MCP client (#181): a text search and one item's
 // whole Note, Note text inside the Untrusted fence (the hostile Note of the tag Detective), the input
 // that is not one of the two forms, an item without a Note against no such item, the error messages,
-// and the same facts in text and structuredContent.
+// and the same facts in text and structuredContent, each Note's Books query among them (#395).
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
@@ -88,7 +88,7 @@ describe("calibre_search_notes", () => {
     const text = textOf(result);
     expect(text).toMatch(/^2 Notes matching intro in Library My_Books/);
     expect(text).toContain(UNTRUSTED_FENCE_LEGEND);
-    expect(text).toContain(`- tags: Rust, excerpt\n${fenced(RUST_EXCERPT)}`);
+    expect(text).toContain(`- tags: Rust, excerpt — Books: tags:"=Rust"\n${fenced(RUST_EXCERPT)}`);
     expect(text).toContain("calibre_find_books");
     expect(notesShape.parse(result.structuredContent)).toEqual({
       library_id: "My_Books",
@@ -111,7 +111,9 @@ describe("calibre_search_notes", () => {
     expect(result.isError).toBeFalsy();
     const text = textOf(result);
     expect(text).toMatch(/^The Note on authors: Jane Austen in Library My_Books/);
-    expect(text).toContain(`- authors: Jane Austen, whole Note\n${fenced(AUSTEN_NOTE)}`);
+    expect(text).toContain(
+      `- authors: Jane Austen, whole Note — Books: authors:"=Jane Austen"\n${fenced(AUSTEN_NOTE)}`,
+    );
     expect(notesShape.parse(result.structuredContent)).toMatchObject({
       query: null,
       category: "authors",
@@ -120,6 +122,13 @@ describe("calibre_search_notes", () => {
       notes: [{ category: "authors", item: "Jane Austen", text: fenced(AUSTEN_NOTE), excerpt: false }],
     });
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
+  });
+
+  it("gives a Note the same calibre_find_books query in the text and in structuredContent (#395)", async () => {
+    const result = await call(notedShelf(), { category: "tags", item: "Detective" });
+    const text = textOf(result);
+    expect(text).toContain('- tags: Detective, whole Note — Books: tags:"=Detective"\n');
+    expect(result.structuredContent).toMatchObject({ notes: [{ query: 'tags:"=Detective"' }] });
   });
 
   it("keeps the hostile Note of the tag Detective inside the Untrusted fence in both channels", async () => {
@@ -207,21 +216,21 @@ describe("calibre_search_notes refusals", () => {
     expect(text).toContain("Write gate");
   });
 
-  it("says a Note search needs Calibre 9.18, and that one item's Note works from 7.0", async () => {
+  it("says a Note search needs Calibre 9.18, with no older form to fall back on", async () => {
     const server = notedShelf();
     server.failNotesWith({ code: "calibre_too_old", retryable: false, url: "http://x", needed: "9.18" });
     const text = textOf(await call(server, { query: "intro" }));
     expect(text).toMatch(/^\[calibre_too_old\] /);
     expect(text).toContain("needs Calibre 9.18 or newer");
-    expect(text).toContain("7.0");
+    expect(text).not.toContain("7.0");
   });
 
-  it("says one item's Note needs Calibre 7.0, naming the version the Content Server has", async () => {
-    const server = notedShelf({ info: { libraries: [myBooks], calibreVersion: aCalibreVersion("6.29.0") } });
+  it("says one item's Note needs Calibre 9.18 too", async () => {
+    const server = notedShelf({ info: { libraries: [myBooks], calibreVersion: aCalibreVersion("9.17.0") } });
     const text = textOf(await call(server, { category: "authors", item: "Jane Austen" }));
     expect(text).toMatch(/^\[calibre_too_old\] /);
-    expect(text).toContain("6.29.0");
-    expect(text).toContain("needs Calibre 7.0 or newer");
+    expect(text).toContain("needs Calibre 9.18 or newer");
+    expect(text).not.toContain("7.0");
   });
 
   it("gives Calibre's reason for a query it cannot parse", async () => {

@@ -62,7 +62,11 @@ import { toolProviders } from "./tools/pipeline/registry.js";
       server: CONTENT_SERVER,
       libraries: LIBRARY_RESOLVER,
     }),
-    provideOverPorts(SEARCH_NOTES, createSearchNotes, { server: CONTENT_SERVER, libraries: LIBRARY_RESOLVER }),
+    provideOverPorts(SEARCH_NOTES, createSearchNotes, {
+      server: CONTENT_SERVER,
+      libraries: LIBRARY_RESOLVER,
+      settings: SETTINGS,
+    }),
     provideOverPorts(LIST_CATEGORY_ITEMS, createListCategoryItems, {
       server: CONTENT_SERVER,
       libraries: LIBRARY_RESOLVER,
