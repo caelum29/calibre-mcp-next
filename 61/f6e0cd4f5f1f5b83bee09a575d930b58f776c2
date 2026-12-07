@@ -1,0 +1,19 @@
+src/app/book-outline.ts
+  s_43a693d4384750::t_05362a841b55b6 37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "61f6e0cd4f5f1f5b83bee09a575d930b58f776c2",
+  "prompts": {},
+  "sessions": {
+    "s_43a693d4384750": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7f3b8223-5752-4742-800d-5d44b0514425",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
