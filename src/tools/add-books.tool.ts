@@ -12,6 +12,7 @@ import {
   describeAddRefusal,
   describeUnconfirmedUpload,
   formatAddBooks,
+  MAX_FILES,
   type AddBooksReport,
   type FileOutcome,
 } from "../domain/write/add-books.js";
@@ -19,9 +20,6 @@ import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-
-/** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
-const MAX_FILES = 20;
 
 const addBooksInput = z.object({
   paths: jsonArray(z.string().min(1), { min: 1, max: MAX_FILES }).describe(
@@ -104,7 +102,7 @@ export class AddBooksTool {
     name: "calibre_add_books",
     title: "Add ebook files to Calibre",
     description:
-      "Add ebook files from this computer to my Calibre library as new books, up to 20 per call. Use it when the " +
+      `Add ebook files from this computer to my Calibre library as new books, up to ${MAX_FILES} per call. Use it when the ` +
       "user asks to import, add or upload book files. Before uploading a file it reads the file's own title, " +
       "authors and ISBN and looks for the same book in the Library: a duplicate is not uploaded, and the result " +
       "names the book it matches (call again with allow_duplicate: true to add it anyway). After an upload it " +

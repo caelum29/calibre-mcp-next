@@ -3,6 +3,7 @@
 // and the next step for each outcome (allow_duplicate, the add roots, the upload limit).
 import { describe, expect, it } from "vitest";
 import {
+  MAX_FILES,
   describeAddRefusal,
   formatAddBooks,
   metadataFixes,
@@ -134,5 +135,11 @@ describe("describeAddRefusal", () => {
     ],
   ])("should_explain_%o", (error, message) => {
     expect(describeAddRefusal(error)).toBe(message);
+  });
+});
+
+describe("MAX_FILES (#404)", () => {
+  it("allows up to 20 files a call", () => {
+    expect(MAX_FILES).toBe(20);
   });
 });
