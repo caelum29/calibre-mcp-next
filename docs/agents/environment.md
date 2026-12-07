@@ -25,8 +25,10 @@
   for the Old code verdicts, and when `gh` cannot, they print one line and skip that part, while CI
   fails), or that the hook cannot read before the command runs (the command writes the file first in any
   other way, an unknown variable, `--body "$B"`, stdin, a missing file: write the body to a file,
-  then run gh on its absolute path as a command of its own),
-  refuse a `git push` or `gh pr edit` whose PR is
+  then run gh on its absolute path as a command of its own). That check includes the format of a
+  `## Frozen-test exception` section: it names a test file, and each list item that names one holds
+  `Approved by Artem <YYYY-MM-DD>: …`; whether those are the changed RED lines stays with `frozen-red-tests`.
+  The hooks also refuse a `git push` or `gh pr edit` whose PR is
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
   the command through with a note), refuse a merge (`gh pr merge`, or a `gh api` PUT to
   `…/pulls/<N>/merge`) whose PR body has no `Code review: <sha>` line under `## Test plan`, whose
@@ -75,8 +77,8 @@
   amending the RED commit is checked too. For a real exception, commit with
   `CALIBRE_MCP_FROZEN_EXCEPTION=<file>[,<file>…]` (`--no-verify` is refused) and add a
   `## Frozen-test exception` section to the PR body: one bullet per file, with why and
-  `Approved by Artem <YYYY-MM-DD>: …`. Ask Artem first; `pnpm frozen:check --pr-body <file>` and the
-  `frozen-red-tests` job fail a bullet without it.
+  `Approved by Artem <YYYY-MM-DD>: …`. Ask Artem first; guard-git refuses `gh pr create`/`gh pr edit`
+  with a bullet without it, and `pnpm frozen:check --pr-body <file>` and the `frozen-red-tests` job fail it.
 - **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
   it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
   predates it) on that worktree's staged files with its `node_modules`.
