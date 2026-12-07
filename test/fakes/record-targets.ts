@@ -676,3 +676,31 @@ export function recordingProblems(input: {
   const stale = input.files.filter((file) => !produced.has(file)).map(staleProblem);
   return [...duplicateProblems(expected), ...perRecording, ...unknownPending, ...stale];
 }
+
+/** One read the recorder makes: a target on the read server, or a login challenge under its tag. */
+export interface ReadJob {
+  target: string;
+  tag?: string;
+}
+
+/** A write session to run whole, in order, saving the recordings of `save` only. */
+export interface WriteSessionJob extends WriteSessionPlan {
+  save: WriteTarget[];
+}
+
+/** What one `pnpm record:fixtures` run records, and each `--only` substring that matched nothing. */
+export interface RecordPlan {
+  reads: ReadJob[];
+  sessions: WriteSessionJob[];
+  unmatched: string[];
+}
+
+/** The targets whose recording name contains one of `only`, or every target when it is empty (#435). */
+export function recordPlan(_targets: RecordTargets, _only: readonly string[]): RecordPlan {
+  throw new Error("not implemented");
+}
+
+/** The `--only` substrings of the recorder's arguments, or the usage line for anything else. */
+export function parseRecordArgs(_argv: readonly string[]): { only: string[] } | { error: string } {
+  throw new Error("not implemented");
+}

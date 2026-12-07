@@ -7,9 +7,12 @@ import { describe, expect, it } from "vitest";
 import {
   CHALLENGE_TAGS,
   CHALLENGE_TARGETS,
+  CUSTOM_DATE_TARGETS,
   OPEN_TARGETS,
+  parseRecordArgs,
   PENDING_RECORDINGS,
   recordingProblems,
+  recordPlan,
   WRITE_SERVER_FLAGS,
   WRITE_TARGETS,
   writeRecordingName,
@@ -197,5 +200,101 @@ describe("the committed recordings", () => {
     const targets = { open: OPEN_TARGETS, challenge: CHALLENGE_TARGETS, tags: CHALLENGE_TAGS, write: WRITE_TARGETS };
     const problems = recordingProblems({ targets, pending: PENDING_RECORDINGS, files });
     expect(problems.map(({ message }) => message)).toEqual([]);
+  });
+});
+
+// #435: `pnpm record:fixtures --only <substring>` records the targets whose file name contains it.
+describe("recordPlan", () => {
+  const LIBRARY_INFO_TARGET = "/ajax/library-info";
+  const SEARCH = "/ajax/search/test-library?query=x&num=20";
+  const reads = { open: [LIBRARY_INFO_TARGET, SEARCH], challenge: [LIBRARY_INFO_TARGET], tags: ["digest", "basic"] };
+  const [a, b, refused] = [write("/a"), write("/b"), write("/r", "read-only")];
+  const all = { ...reads, write: [a, b, refused] };
+
+  it("records every target and saves every write when no substring is given, as before #435", () => {
+    expect(recordPlan(all, [])).toEqual({
+      reads: [
+        { target: LIBRARY_INFO_TARGET },
+        { target: SEARCH },
+        { target: LIBRARY_INFO_TARGET, tag: "digest" },
+        { target: LIBRARY_INFO_TARGET, tag: "basic" },
+      ],
+      sessions: writeSessions([a, b, refused]).map((session) => ({ ...session, save: session.writes })),
+      unmatched: [],
+    });
+  });
+
+  it("selects the challenge targets whose recording name contains the substring", () => {
+    expect(recordPlan(all, ["digest--"])).toEqual({
+      reads: [{ target: LIBRARY_INFO_TARGET, tag: "digest" }],
+      sessions: [],
+      unmatched: [],
+    });
+  });
+
+  it("selects an open target by its recording name, not by its URL", () => {
+    expect(recordPlan(all, ["ajax-search-test-library-query-x"]).reads).toEqual([{ target: SEARCH }]);
+    expect(recordPlan(all, ["query=x"]).reads).toEqual([]);
+  });
+
+  it("matches case-sensitively", () => {
+    expect(recordPlan(all, ["Library-Info"])).toEqual({ reads: [], sessions: [], unmatched: ["Library-Info"] });
+  });
+
+  it("sends every write of a selected write's session and saves only the selected one", () => {
+    expect(recordPlan(all, ["post-b-"])).toEqual({
+      reads: [],
+      sessions: [{ server: "local-write", flags: ["--enable-local-write"], writes: [a, b], save: [b] }],
+      unmatched: [],
+    });
+  });
+
+  it("records the union of two substrings", () => {
+    const plan = recordPlan(all, ["basic--", "post-r-"]);
+    expect(plan).toEqual({
+      reads: [{ target: LIBRARY_INFO_TARGET, tag: "basic" }],
+      sessions: [{ server: "read-only", flags: ["--disable-local-write"], writes: [refused], save: [refused] }],
+      unmatched: [],
+    });
+  });
+
+  it("saves a write once when two substrings select it", () => {
+    expect(recordPlan(all, ["post-a-", "post-"]).sessions.map(({ save }) => save)).toEqual([[a, b], [refused]]);
+  });
+
+  it("names each substring that matches no target, in the order given", () => {
+    expect(recordPlan(all, ["nope", "post-a-", "zzz"]).unmatched).toEqual(["nope", "zzz"]);
+  });
+
+  // Q1 (a): Book 13 read back alone shows the date only after the write before it in its session
+  it("brings the whole session of the custom date read-back and saves only its file", () => {
+    const [, readBack] = CUSTOM_DATE_TARGETS;
+    if (!readBack) throw new Error("CUSTOM_DATE_TARGETS lost its read-back");
+    const targets = { open: OPEN_TARGETS, challenge: CHALLENGE_TARGETS, tags: CHALLENGE_TAGS, write: WRITE_TARGETS };
+    const [localWrite] = writeSessions(WRITE_TARGETS);
+    expect(recordPlan(targets, [writeRecordingName(readBack)])).toEqual({
+      reads: [],
+      sessions: [{ ...localWrite, save: [readBack] }],
+      unmatched: [],
+    });
+  });
+});
+
+describe("parseRecordArgs", () => {
+  it("takes no arguments as no selection", () => {
+    expect(parseRecordArgs([])).toEqual({ only: [] });
+  });
+
+  it("takes --only more than once, in either form", () => {
+    expect(parseRecordArgs(["--only", "digest--", "--only=post-"])).toEqual({ only: ["digest--", "post-"] });
+  });
+
+  it.each([[["--onyl", "x"]], [["x"]], [["--only"]]])("refuses %j with the usage line", (argv) => {
+    const parsed = parseRecordArgs(argv);
+    expect(parsed).toEqual({ error: expect.stringContaining("usage: pnpm record:fixtures [--only <substring>]...") });
+  });
+
+  it("names the unknown option", () => {
+    expect(parseRecordArgs(["--onyl", "x"])).toEqual({ error: expect.stringContaining("--onyl") });
   });
 });
