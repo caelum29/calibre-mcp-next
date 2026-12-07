@@ -42,9 +42,10 @@ const findBooksInput = z.object({
         '"-pubdate" (newest published first), "-rating", "series,-rating", "#shelf,title". Shortcuts: "title" (default), ' +
         '"newest" (the Books added last first). Each Book shows its value. With a cursor, omit it or repeat it.',
     ),
-  limit: limitParam(FOUND_BOOKS_LIMIT.max, FOUND_BOOKS_LIMIT.default, FOUND_BOOKS_LIMIT.min).describe(
-    `Books per page, up to ${FOUND_BOOKS_LIMIT.max}; default ${FOUND_BOOKS_LIMIT.default}. 0 gives only how many Books match.`,
-  ),
+  limit: limitParam(FOUND_BOOKS_LIMIT, {
+    before: "Books per page",
+    after: "0 gives only how many Books match.",
+  }),
   cursor: z
     .string()
     .optional()

@@ -4,15 +4,9 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
-import { GET_BOOK_OUTLINE, type GetBookOutline } from "../app/book-outline.js";
+import { GET_BOOK_OUTLINE, type GetBookOutline, type ShownBookOutline } from "../app/book-outline.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
-import {
-  formatOutline,
-  limitOutline,
-  MAX_OUTLINE_SECTIONS,
-  outlineTitles,
-  type BookOutlineView,
-} from "../domain/outline/book-outline.js";
+import { formatOutline, outlineTitles } from "../domain/outline/book-outline.js";
 import { SECTION_LEVEL_LIMIT } from "../domain/outline/section-depth.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
@@ -30,7 +24,8 @@ const getBookOutlineInput = z.object({
     .string()
     .optional()
     .describe("A Format to outline (EPUB, PDF, …). Omit for the best Format with text, as calibre_read_book picks."),
-  max_level: limitParam(SECTION_LEVEL_LIMIT.max, SECTION_LEVEL_LIMIT.default).describe(
+  // its own words: the floor 1 is a named level, which "up to" would not say (#426)
+  max_level: limitParam(SECTION_LEVEL_LIMIT).describe(
     `Deepest section level to list, 1 (chapters or parts only) to ${SECTION_LEVEL_LIMIT.max}; default ${SECTION_LEVEL_LIMIT.default}.`,
   ),
 });
@@ -56,13 +51,12 @@ const getBookOutlineOutput = z.object({
 });
 
 type GetBookOutlineInput = z.infer<typeof getBookOutlineInput>;
-type OutlineShown = ReturnType<typeof limitOutline<BookOutlineView>>;
 
 /**
  * The Outline under its wire names (ADR-0008, *Wire names*): one fenced titles field, not a fence
  * per title, since a 150-section outline would carry 150 (#147).
  */
-function wireOf(view: OutlineShown, wrap: WrapBookText): z.infer<typeof getBookOutlineOutput> {
+function wireOf(view: ShownBookOutline, wrap: WrapBookText): z.infer<typeof getBookOutlineOutput> {
   return {
     library_id: view.libraryId,
     book_id: view.bookId,
@@ -107,15 +101,15 @@ export class GetBookOutlineTool {
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   })
   async getBookOutline(input: GetBookOutlineInput, ctx: McpContext): Promise<ToolResult> {
-    const { book_id: id, library_id: library, format } = input;
+    const { book_id: id, library_id: library, format, max_level: maxLevel } = input;
     // a cancelled call stops the conversion it started (#151)
-    const outline = await this.run({ id, library, format, signal: ctx.signal });
+    const outline = await this.run({ id, library, format, maxLevel, signal: ctx.signal });
     const bookIds = [id];
     if (!outline.ok) {
       const facts = { libraryId: failedLibraryId(outline.error), bookIds };
       return toolError(outline.error.code, describeSharedError(outline.error), facts);
     }
-    const view = limitOutline(outline.value, { maxLevel: input.max_level, maxSections: MAX_OUTLINE_SECTIONS });
+    const view = outline.value;
     return fencedToolOk(this.nonces, {
       text: (fence) => formatOutline(view, fence),
       data: view,

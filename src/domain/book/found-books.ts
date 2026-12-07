@@ -8,6 +8,7 @@ import { sendsBothForms } from "./isbn-search.js";
 import type { BookSort } from "./search.js";
 import { describeSortOrder, sortTerms } from "./sort.js";
 import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
+import type { Limit } from "../kernel/limit.js";
 
 /** The Fields of a Book a page can be sorted by, beyond its summary, as the Book summaries read gives them. */
 type SortedFields = Pick<
@@ -44,7 +45,7 @@ export type FoundBooks = {
  * Books a page lists: bookLine's title and author caps keep a page of 50 inside the result budget
  * (ADR-0010); `limit` 0 gives only how many match.
  */
-export const FOUND_BOOKS_LIMIT = { max: 50, default: 20, min: 0 } as const;
+export const FOUND_BOOKS_LIMIT = { max: 50, default: 20, min: 0 } as const satisfies Limit;
 
 /** An odd number of `"` not escaped with a backslash: one quote is never closed. */
 function hasUnclosedQuote(query: string): boolean {

@@ -6,9 +6,10 @@ import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js
 import type { InLibrary } from "../library/in-library.js";
 import type { FoundNote, FoundNotes, NoteItemNotFound } from "./found-notes.js";
 import type { NoteRef } from "./note.js";
+import type { Limit } from "../kernel/limit.js";
 
 /** Notes a page of a search shows, each an excerpt Calibre cut short (ADR-0010 result budget). */
-export const NOTES_LIMIT = { max: 50, default: 20 } as const;
+export const NOTES_LIMIT = { max: 50, default: 20, min: 1 } as const satisfies Limit;
 
 /** `authors: Jane Austen`, how a line names a Category item. */
 const itemOf = (ref: NoteRef): string => `${oneLine(ref.category)}: ${oneLine(ref.item)}`;

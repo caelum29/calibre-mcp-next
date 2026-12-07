@@ -7,6 +7,7 @@ import { createLocalOutlineSourceReader } from "../../src/adapters/converters/lo
 import { createLocalTextExtractor, findConverters } from "../../src/adapters/converters/local-text-extractor.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { getBookOutline } from "../../src/app/book-outline.js";
+import { MAX_SECTION_LEVEL } from "../../src/domain/outline/section-depth.js";
 import { createBookTextSource } from "../../src/app/book-text.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
@@ -37,7 +38,10 @@ async function outlineOf(format: "PDF" | "EPUB", bytes: Buffer) {
     reader: createLocalOutlineSourceReader({ pdftohtml }),
     cache: new InMemoryTextCache(),
   });
-  const result = await getBookOutline({ libraries: createLibraryResolver({ server }), texts }, { id: book.id });
+  const result = await getBookOutline(
+    { libraries: createLibraryResolver({ server }), texts },
+    { id: book.id, maxLevel: MAX_SECTION_LEVEL },
+  );
   return result.ok ? { source: result.value.source, titles: result.value.sections.map((s) => s.title) } : result.error;
 }
 

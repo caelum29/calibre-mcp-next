@@ -78,6 +78,6 @@ describe("describeAnnotationCursor", () => {
 
 describe("ANNOTATIONS_LIMIT (#385)", () => {
   it("allows up to 50 Annotations a page, 20 by default", () => {
-    expect(ANNOTATIONS_LIMIT).toEqual({ max: 50, default: 20 });
+    expect(ANNOTATIONS_LIMIT).toEqual({ max: 50, default: 20, min: 1 });
   });
 });

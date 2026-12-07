@@ -10,6 +10,7 @@ import { readBook, type ReadBookRequest } from "../../src/app/read-book.js";
 import { createVmRegexScanner } from "../../src/adapters/matching/vm-regex-scanner.js";
 import { searchInBook, type SearchInBookRequest } from "../../src/app/search-in-book.js";
 import { getBookOutline } from "../../src/app/book-outline.js";
+import { MAX_SECTION_LEVEL } from "../../src/domain/outline/section-depth.js";
 import { findBooks } from "../../src/app/find-books.js";
 import { getBook } from "../../src/app/get-book.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
@@ -149,7 +150,7 @@ describe("getBookOutline", () => {
     source.failWith(failure);
     const result = await getBookOutline(
       { libraries: createLibraryResolver({ server: server() }), texts: source },
-      { id: 42, library: "My Books" },
+      { id: 42, library: "My Books", maxLevel: MAX_SECTION_LEVEL },
     );
     expect(result).toEqual({ ok: false, error: { ...failure, libraryId: "My_Books" } });
   });
@@ -180,7 +181,10 @@ function everyUseCase(shelf: FakeContentServer, library: string) {
         { id: 42, query: "x", mode: "literal", limit: 5, library },
       ),
     getBookOutline: () =>
-      getBookOutline({ libraries: createLibraryResolver({ server: shelf }), texts: source }, { id: 42, library }),
+      getBookOutline(
+        { libraries: createLibraryResolver({ server: shelf }), texts: source },
+        { id: 42, library, maxLevel: MAX_SECTION_LEVEL },
+      ),
   };
 }
 

@@ -96,7 +96,7 @@ class CoercingTool {
   @Tool({
     name: "calibre_fixture_coercing",
     inputSchema: z.object({
-      limit: limitParam(50, 20),
+      limit: limitParam({ max: 50, default: 20, min: 1 }),
       page: CoercedInt(),
       exact: CoercedBool(),
       ids: jsonArray(z.number()),

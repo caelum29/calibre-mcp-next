@@ -7,6 +7,7 @@ import type { FtsIndexing } from "./full-text-matches.js";
 import { bookLine } from "../book/book-line.js";
 import { oneLine } from "../kernel/one-line.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
+import type { Limit } from "../kernel/limit.js";
 
 export type FullTextHit = {
   id: number;
@@ -32,7 +33,7 @@ export type FullTextHits = {
  * Books a search shows with snippets. Snippets cost Calibre 0.3–4 s per large Book (measured on the
  * Old server), one Book at a time, so a page stays small enough to finish inside the client's timeout.
  */
-export const FULL_TEXT_HITS_LIMIT = { max: 10, default: 5 } as const;
+export const FULL_TEXT_HITS_LIMIT = { max: 10, default: 5, min: 1 } as const satisfies Limit;
 
 /** How to read the fence, then how a snippet marks its match. */
 const LEGEND_AND_HINT = `${UNTRUSTED_FENCE_LEGEND} >>…<< marks a match.`;

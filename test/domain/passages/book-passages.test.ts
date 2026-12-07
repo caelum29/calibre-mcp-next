@@ -17,6 +17,6 @@ describe("describeInvalidPassageCursor", () => {
 
 describe("BOOK_PASSAGES_LIMIT (#385)", () => {
   it("allows up to 30 Passages a page, 10 by default", () => {
-    expect(BOOK_PASSAGES_LIMIT).toEqual({ max: 30, default: 10 });
+    expect(BOOK_PASSAGES_LIMIT).toEqual({ max: 30, default: 10, min: 1 });
   });
 });

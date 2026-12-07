@@ -4,6 +4,7 @@
 // facts. The tool maps the result to its structuredContent.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
+import type { Limit } from "../kernel/limit.js";
 
 export type BookWindow = {
   libraryId: string;
@@ -23,7 +24,7 @@ export type BookWindow = {
  * Window length in characters. The window appears twice (text and structuredContent), so 12,000
  * characters stays near the ADR-0010 budget of about 8K tokens.
  */
-export const WINDOW_CHARS_LIMIT = { max: 12_000, default: 8000, min: 500 } as const;
+export const WINDOW_CHARS_LIMIT = { max: 12_000, default: 8000, min: 500 } as const satisfies Limit;
 
 /** Why calibre_read_book refused a Cursor: also another Book's, or one of a text that changed. */
 export type InvalidReadCursor = InvalidCursor<"other_book" | "text_changed">;

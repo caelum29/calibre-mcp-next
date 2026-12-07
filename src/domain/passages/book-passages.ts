@@ -6,6 +6,7 @@ import { oneLine } from "../kernel/one-line.js";
 import type { Passage, PassageMode } from "./passages.js";
 import type { InvalidPattern, PatternTimeout } from "./safe-regex.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
+import type { Limit } from "../kernel/limit.js";
 
 export type BookPassages = {
   libraryId: string;
@@ -28,7 +29,7 @@ export type BookPassages = {
 };
 
 /** Passages a page shows, each excerpt a short window around its match (ADR-0010 result budget). */
-export const BOOK_PASSAGES_LIMIT = { max: 30, default: 10 } as const;
+export const BOOK_PASSAGES_LIMIT = { max: 30, default: 10, min: 1 } as const satisfies Limit;
 
 /** Why calibre_search_in_book refused a Cursor: also another search's, or one of a text that changed. */
 export type InvalidPassageCursor = InvalidCursor<"other_search" | "text_changed">;
