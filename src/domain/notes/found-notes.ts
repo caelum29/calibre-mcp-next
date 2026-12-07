@@ -1,10 +1,8 @@
 // What `calibre_search_notes` reports (#181): one page of a Note search, or one Category item's whole
-// Note, and the failures only it has. Pure: the use-case in app/search-notes.ts gathers the facts; the
-// tool maps them to its structuredContent.
+// Note, each with the calibre_find_books query of its item (#395), and the failures only it has. Pure:
+// the use-case in app/search-notes.ts gathers the facts; the tool maps them to its structuredContent.
+import { browsedItemQuery } from "../library/category-item.js";
 import type { Note, NoteRef } from "./note.js";
-
-/** The first Calibre with `/get-note-from-item-val`, which one item's Note goes through. */
-export const ONE_NOTE_SINCE = "7.0";
 
 /** What a call asked for: the text searched for, or the item whose Note was asked for. */
 export type NotesForm = { kind: "search"; query: string } | { kind: "item"; ref: NoteRef };
@@ -15,9 +13,9 @@ export interface FoundNote extends Note {
   query: string | null;
 }
 
-/** The Note with its item's Books query. */
+/** The Note with its item's Books query, the one calibre_list_category_items gives the same item. */
 export function foundNote(note: Note): FoundNote {
-  throw new Error(`not implemented: foundNote(${note.item})`);
+  return { ...note, query: browsedItemQuery(note.category, note.item) };
 }
 
 /** One page of the Notes a search found, or the one item's Note, with what was asked and how to go on. */
@@ -51,11 +49,4 @@ export interface NoteItemNotFound {
   code: "category_item_not_found";
   category: string;
   item: string;
-}
-
-/** A Calibre older than the one-item route: `version` is the one the Content Server named. */
-export interface NoteRouteTooOld {
-  code: "calibre_too_old";
-  needed: string;
-  version: string;
 }

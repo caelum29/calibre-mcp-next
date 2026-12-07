@@ -1,12 +1,11 @@
 // What `calibre_search_notes` says (#181): a page of Notes or one item's Note as text, the Note text
 // inside the Untrusted fence, and the messages of its own failures. Pure: the tool picks which one to call.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
-import type { ContentServerError } from "../content-server/content-server-error.js";
 import { oneLine } from "../kernel/one-line.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { InLibrary } from "../library/in-library.js";
-import { ONE_NOTE_SINCE, type FoundNotes, type NoteItemNotFound, type NoteRouteTooOld } from "./found-notes.js";
-import type { Note, NoteRef } from "./note.js";
+import type { FoundNote, FoundNotes, NoteItemNotFound } from "./found-notes.js";
+import type { NoteRef } from "./note.js";
 
 /** Notes a page of a search shows, each an excerpt Calibre cut short (ADR-0010 result budget). */
 export const NOTES_LIMIT = { max: 50, default: 20 } as const;
@@ -14,14 +13,18 @@ export const NOTES_LIMIT = { max: 50, default: 20 } as const;
 /** `authors: Jane Austen`, how a line names a Category item. */
 const itemOf = (ref: NoteRef): string => `${oneLine(ref.category)}: ${oneLine(ref.item)}`;
 
-/** The line naming the Note's item and whether it is all of it, then its text inside the fence. */
-function noteBlock(note: Note, fence: UntrustedFence): string {
-  return `- ${itemOf(note)}, ${note.excerpt ? "excerpt" : "whole Note"}\n${fence.wrap(note.text)}`;
+/** `Books: tags:"=Rust"`, the item's calibre_find_books query, or that Calibre has none for it. */
+const booksOf = (note: FoundNote): string =>
+  note.query === null ? "no exact search" : `Books: ${oneLine(note.query)}`;
+
+/** The line naming the Note's item, whether it is all of it and its Books query, then its text inside the fence. */
+function noteBlock(note: FoundNote, fence: UntrustedFence): string {
+  return `- ${itemOf(note)}, ${note.excerpt ? "excerpt" : "whole Note"} — ${booksOf(note)}\n${fence.wrap(note.text)}`;
 }
 
 /** How to go on from a Note: the item's Books, and an excerpt's whole Note. */
 const NEXT_CALLS =
-  "To list an item's Books, call calibre_find_books with the exact search <category>:\"=<item>\". For an excerpt's whole Note, call calibre_search_notes with its category and item.";
+  "To list an item's Books, call calibre_find_books with the query that ends its line. For an excerpt's whole Note, call calibre_search_notes with its category and item.";
 
 /** Why a search found none, so the model neither retries elsewhere blindly nor reports a fault. */
 const NONE_FOUND =
@@ -76,16 +79,6 @@ export function describeNoNotesInCategory(category: string): string {
 /** The Category has no such item: not the same as an item without a Note. */
 export function describeNoteItemNotFound(error: InLibrary<NoteItemNotFound>): string {
   return `Library ${error.libraryId} has no ${oneLine(error.category)} item named ${oneLine(error.item)}, in any case. Check its spelling with calibre_find_books, or search every Note by text with query instead.`;
-}
-
-/** The one-item route came with Calibre 7.0. */
-export function describeNoteRouteTooOld(error: NoteRouteTooOld): string {
-  return `The Calibre behind the Content Server is ${error.version}: reading one item's Note needs Calibre ${error.needed} or newer. Ask the user to update Calibre.`;
-}
-
-/** The `notes` command came with Calibre 9.18; one item's Note works on older ones. */
-export function describeNoteSearchTooOld(error: Extract<ContentServerError, { code: "calibre_too_old" }>): string {
-  return `The Calibre at ${error.url} has no Note search: it needs Calibre ${error.needed} or newer. Ask the user to update Calibre. One item's whole Note works from Calibre ${ONE_NOTE_SINCE}: pass category and item instead of query.`;
 }
 
 /** Why calibre_search_notes refused a cursor, and how to go on. */

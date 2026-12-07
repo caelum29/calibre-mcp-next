@@ -82,7 +82,8 @@ const lineOf = (category: string, item: string): string | undefined => {
 
 describe("each Note's Books query (#395)", () => {
   it("searches a tag that starts with a dot by an anchored regex, not as a hierarchy", () => {
-    expect(lineOf("tags", ".net")).toBe(String.raw`- tags: .net, excerpt — Books: tags:"~^\.net$"`);
+    // as calibre_find_books takes it: `\\` inside the quotes, which Calibre reads as one backslash
+    expect(lineOf("tags", ".net")).toBe(String.raw`- tags: .net, excerpt — Books: tags:"~^\\.net$"`);
   });
 
   it("escapes a double quote in the item's name inside the query's quotes", () => {

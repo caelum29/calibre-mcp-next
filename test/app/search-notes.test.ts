@@ -258,7 +258,7 @@ describe("each Note's Books query (#395)", () => {
   it("gives every search hit the calibre_find_books query of its item", async () => {
     const tagged: FakeNote = { category: "tags", item: ".net", text: "The intro shelf for C#." };
     const server = notedShelf({ notes: { [myBooks.id]: [RUST, tagged] } });
-    expect(queriesOf(await search(server, { query: "intro" }))).toEqual(['tags:"=Rust"', String.raw`tags:"~^\.net$"`]);
+    expect(queriesOf(await search(server, { query: "intro" }))).toEqual(['tags:"=Rust"', String.raw`tags:"~^\\.net$"`]);
   });
 
   it("gives one item's Note the query of the item as asked", async () => {
