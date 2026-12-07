@@ -63,7 +63,7 @@ describe("formatOutline", () => {
 
 describe("the outline's limits (#385)", () => {
   it("lists levels 1 to 4, down to level 2 by default", () => {
-    expect(SECTION_LEVEL_LIMIT).toEqual({ max: 4, default: 2 });
+    expect(SECTION_LEVEL_LIMIT).toEqual({ max: 4, default: 2, min: 1 });
   });
 
   it("shows at most 150 sections", () => {

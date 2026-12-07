@@ -7,9 +7,10 @@ import { cut, oneLine } from "../kernel/one-line.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { Annotation, AnnotationReader, AnnotationType } from "./annotation.js";
 import type { FoundAnnotations } from "./found-annotations.js";
+import type { Limit } from "../kernel/limit.js";
 
 /** Annotations a page shows, each with its Book title cut to MAX_TITLE_CHARS (ADR-0010 result budget). */
-export const ANNOTATIONS_LIMIT = { max: 50, default: 20 } as const;
+export const ANNOTATIONS_LIMIT = { max: 50, default: 20, min: 1 } as const satisfies Limit;
 
 /** The chapter path on one line, outermost first; null when Calibre gave none. */
 export function chapterOf(annotation: Annotation): string | null {

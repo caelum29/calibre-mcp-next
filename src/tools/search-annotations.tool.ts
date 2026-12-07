@@ -43,9 +43,10 @@ const searchAnnotationsInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(ANNOTATIONS_LIMIT.max, ANNOTATIONS_LIMIT.default).describe(
-    `Annotations per page, up to ${ANNOTATIONS_LIMIT.max}; default ${ANNOTATIONS_LIMIT.default}. The total counts them all.`,
-  ),
+  limit: limitParam(ANNOTATIONS_LIMIT, {
+    before: "Annotations per page",
+    after: "The total counts them all.",
+  }),
   cursor: z
     .string()
     .optional()

@@ -30,9 +30,10 @@ const searchFullTextInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(FULL_TEXT_HITS_LIMIT.max, FULL_TEXT_HITS_LIMIT.default).describe(
-    `How many of the best-matching Books to show with snippets, up to ${FULL_TEXT_HITS_LIMIT.max}; default ${FULL_TEXT_HITS_LIMIT.default}. The total counts them all.`,
-  ),
+  limit: limitParam(FULL_TEXT_HITS_LIMIT, {
+    before: "How many of the best-matching Books to show with snippets",
+    after: "The total counts them all.",
+  }),
 });
 
 const searchFullTextOutput = z.object({

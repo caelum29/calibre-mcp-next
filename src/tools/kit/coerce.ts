@@ -3,6 +3,7 @@
 // helpers turn the string form into the real value before validation. Never `z.coerce.boolean()`:
 // it reads the string "false" as true.
 import { z } from "zod";
+import type { Limit } from "../../domain/kernel/limit.js";
 
 /** Wrap `schema` so a string that parses as JSON is validated as that value instead. */
 function fromJsonString<S extends z.ZodType>(schema: S) {
@@ -57,16 +58,29 @@ export const CoercedBool = (): z.ZodType<boolean> =>
     return FALSY.has(word) ? false : value;
   }, z.boolean());
 
+/** The words a tool puts around a Limit's range in its description: "{before}, {range}. {after}". */
+export interface LimitWords {
+  before: string;
+  after: string;
+}
+
+// "up to" when the floor is the obvious one (0 or 1); a higher floor is part of the range (#426)
+const rangeWords = ({ max, default: def, min }: Limit): string =>
+  `${min > 1 ? `${min} to` : "up to"} ${max}; default ${def}`;
+
 /**
- * Page size: coerced to an integer and clamped down to `max`; `def` when omitted, unreadable or
- * below `min` (a value below it is a sloppy client, not a request for fewer results). `min` 0 lets
- * a tool take `limit: 0` as "only the count".
+ * Page size from a domain {@link Limit}: coerced to an integer and clamped down to `max`; `default`
+ * when omitted, unreadable or below `min` (a value below it is a sloppy client, not a request for
+ * fewer results). `min` 0 lets a tool take `limit: 0` as "only the count". With `words`, the
+ * description is written around the Limit's range; without, the tool describes it itself.
  */
-export function limitParam(max: number, def: number, min = 1) {
-  return z
+export function limitParam(limit: Limit, words?: LimitWords) {
+  const { max, default: def, min } = limit;
+  const schema = z
     .preprocess((value) => {
       const n = value === undefined || value === null || value === "" ? Number.NaN : Math.trunc(Number(value));
       return !Number.isFinite(n) || n < min ? def : Math.min(max, n);
     }, z.number().int())
     .default(def);
+  return words ? schema.describe(`${words.before}, ${rangeWords(limit)}. ${words.after}`) : schema;
 }

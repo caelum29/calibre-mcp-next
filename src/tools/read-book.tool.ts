@@ -36,9 +36,10 @@ const readBookInput = z.object({
   offset: CoercedInt()
     .optional()
     .describe("Character offset to start at, without a cursor (0 is the start). Not with cursor."),
-  max_chars: limitParam(WINDOW_CHARS_LIMIT.max, WINDOW_CHARS_LIMIT.default, WINDOW_CHARS_LIMIT.min).describe(
-    `Longest window in characters, ${WINDOW_CHARS_LIMIT.min} to ${WINDOW_CHARS_LIMIT.max}; default ${WINDOW_CHARS_LIMIT.default}. A window ends at a sentence where it can.`,
-  ),
+  max_chars: limitParam(WINDOW_CHARS_LIMIT, {
+    before: "Longest window in characters",
+    after: "A window ends at a sentence where it can.",
+  }),
 });
 
 const readBookOutput = z.object({

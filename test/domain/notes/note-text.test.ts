@@ -116,6 +116,6 @@ describe("describeNoteCursor", () => {
 
 describe("NOTES_LIMIT (#385)", () => {
   it("allows up to 50 Notes a page, 20 by default", () => {
-    expect(NOTES_LIMIT).toEqual({ max: 50, default: 20 });
+    expect(NOTES_LIMIT).toEqual({ max: 50, default: 20, min: 1 });
   });
 });

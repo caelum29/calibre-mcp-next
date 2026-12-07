@@ -5,9 +5,10 @@ import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrus
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { CategoryNotFound, CategorySort, CategoryWithCount } from "./category.js";
 import type { FoundCategoryItems, ListedCategoryItem } from "./found-category-items.js";
+import type { Limit } from "../kernel/limit.js";
 
 /** Items a page lists, each on one short line (ADR-0010 result budget); `limit` 0 gives only how many. */
-export const CATEGORY_ITEMS_LIMIT = { max: 100, default: 50, min: 0 } as const;
+export const CATEGORY_ITEMS_LIMIT = { max: 100, default: 50, min: 0 } as const satisfies Limit;
 
 /** How each sort orders the items, as the summary line says it. */
 const SORT_WORDS: Readonly<Record<CategorySort, string>> = {

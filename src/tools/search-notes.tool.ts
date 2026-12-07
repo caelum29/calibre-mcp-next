@@ -48,9 +48,10 @@ const searchNotesInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(NOTES_LIMIT.max, NOTES_LIMIT.default).describe(
-    `Notes per page of a search, up to ${NOTES_LIMIT.max}; default ${NOTES_LIMIT.default}. The total counts them all.`,
-  ),
+  limit: limitParam(NOTES_LIMIT, {
+    before: "Notes per page of a search",
+    after: "The total counts them all.",
+  }),
   cursor: z
     .string()
     .optional()

@@ -76,35 +76,62 @@ describe("jsonRecord", () => {
 });
 
 describe("limitParam", () => {
+  const PAGE = { max: 50, default: 20, min: 1 };
+  const COUNT_ONLY = { max: 100, default: 20, min: 0 };
+  const words = { before: "Items per page", after: "The total counts them all." };
+
   it("clamps above the max", () => {
-    expect(limitParam(50, 20).parse("999")).toBe(50);
+    expect(limitParam(PAGE).parse("999")).toBe(50);
   });
   it("defaults when omitted", () => {
-    expect(limitParam(50, 20).parse(undefined)).toBe(20);
+    expect(limitParam(PAGE).parse(undefined)).toBe(20);
   });
   it("defaults on garbage instead of throwing", () => {
-    expect(limitParam(50, 20).parse("abc")).toBe(20);
+    expect(limitParam(PAGE).parse("abc")).toBe(20);
   });
   // A value below 1 falls back to the default, never a silent 1.
   it.each([0, -5, 0.5, -0.5, "0", "-5"])("falls back to the default for %j", (input) => {
-    expect(limitParam(50, 20).parse(input)).toBe(20);
+    expect(limitParam(PAGE).parse(input)).toBe(20);
   });
   it("takes 0 when the minimum is 0, but never reads an empty or null value as 0", () => {
-    expect(limitParam(100, 20, 0).parse(0)).toBe(0);
-    expect(limitParam(100, 20, 0).parse("0")).toBe(0);
-    expect(limitParam(100, 20, 0).parse("")).toBe(20);
-    expect(limitParam(100, 20, 0).parse(null)).toBe(20);
-    expect(limitParam(100, 20, 0).parse(-1)).toBe(20);
+    expect(limitParam(COUNT_ONLY).parse(0)).toBe(0);
+    expect(limitParam(COUNT_ONLY).parse("0")).toBe(0);
+    expect(limitParam(COUNT_ONLY).parse("")).toBe(20);
+    expect(limitParam(COUNT_ONLY).parse(null)).toBe(20);
+    expect(limitParam(COUNT_ONLY).parse(-1)).toBe(20);
+  });
+  it("falls back to the default below a minimum above 1", () => {
+    expect(limitParam({ max: 12_000, default: 8000, min: 500 }).parse(499)).toBe(8000);
+    expect(limitParam({ max: 12_000, default: 8000, min: 500 }).parse(500)).toBe(500);
   });
   it("still truncates fractions >= 1 and clamps to max", () => {
-    expect(limitParam(50, 20).parse(1.9)).toBe(1);
-    expect(limitParam(50, 20).parse("1")).toBe(1);
-    expect(limitParam(50, 20).parse(51)).toBe(50);
+    expect(limitParam(PAGE).parse(1.9)).toBe(1);
+    expect(limitParam(PAGE).parse("1")).toBe(1);
+    expect(limitParam(PAGE).parse(51)).toBe(50);
+  });
+
+  // #426: the range words come from the Limit; the words around them from the tool
+  it.each([
+    [COUNT_ONLY, "Items per page, up to 100; default 20. The total counts them all."],
+    [PAGE, "Items per page, up to 50; default 20. The total counts them all."],
+    [
+      { max: 12_000, default: 8000, min: 500 },
+      "Items per page, 500 to 12000; default 8000. The total counts them all.",
+    ],
+  ])("describes %j with its range", (limit, description) => {
+    expect(limitParam(limit, words).description).toBe(description);
+  });
+  it("leaves the description to the tool when given no words", () => {
+    expect(limitParam(PAGE).description).toBeUndefined();
   });
 });
 
 describe("issue #16 examples", () => {
-  const args = z.object({ limit: limitParam(50, 20), ids: jsonArray(z.number()), exact: CoercedBool() });
+  const args = z.object({
+    limit: limitParam({ max: 50, default: 20, min: 1 }),
+    ids: jsonArray(z.number()),
+    exact: CoercedBool(),
+  });
 
   it("reads limit '5', ids '[1,2]' and exact 'false' as 5, [1, 2] and false", () => {
     expect(args.parse({ limit: "5", ids: "[1,2]", exact: "false" })).toEqual({ limit: 5, ids: [1, 2], exact: false });

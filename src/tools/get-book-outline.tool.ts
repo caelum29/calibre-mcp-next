@@ -24,7 +24,8 @@ const getBookOutlineInput = z.object({
     .string()
     .optional()
     .describe("A Format to outline (EPUB, PDF, …). Omit for the best Format with text, as calibre_read_book picks."),
-  max_level: limitParam(SECTION_LEVEL_LIMIT.max, SECTION_LEVEL_LIMIT.default).describe(
+  // its own words: the floor 1 is a named level, which "up to" would not say (#426)
+  max_level: limitParam(SECTION_LEVEL_LIMIT).describe(
     `Deepest section level to list, 1 (chapters or parts only) to ${SECTION_LEVEL_LIMIT.max}; default ${SECTION_LEVEL_LIMIT.default}.`,
   ),
 });

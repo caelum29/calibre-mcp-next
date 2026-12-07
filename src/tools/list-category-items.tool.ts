@@ -41,9 +41,10 @@ const listCategoryItemsInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(CATEGORY_ITEMS_LIMIT.max, CATEGORY_ITEMS_LIMIT.default, CATEGORY_ITEMS_LIMIT.min).describe(
-    `Items per page, up to ${CATEGORY_ITEMS_LIMIT.max}; default ${CATEGORY_ITEMS_LIMIT.default}. 0 gives only the number of items.`,
-  ),
+  limit: limitParam(CATEGORY_ITEMS_LIMIT, {
+    before: "Items per page",
+    after: "0 gives only the number of items.",
+  }),
   cursor: z
     .string()
     .optional()

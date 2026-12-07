@@ -40,6 +40,6 @@ describe("formatFullTextHits for a search that found nothing", () => {
 
 describe("FULL_TEXT_HITS_LIMIT", () => {
   it("allows up to 10 Books with snippets, 5 by default", () => {
-    expect(FULL_TEXT_HITS_LIMIT).toEqual({ max: 10, default: 5 });
+    expect(FULL_TEXT_HITS_LIMIT).toEqual({ max: 10, default: 5, min: 1 });
   });
 });

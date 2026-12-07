@@ -38,13 +38,16 @@ const searchInBookInput = z.object({
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
   format: z.string().optional().describe("A Format to search (EPUB, PDF, …). Omit for the best Format with text."),
-  limit: limitParam(BOOK_PASSAGES_LIMIT.max, BOOK_PASSAGES_LIMIT.default).describe(
-    `Most Passages to show, in text order, up to ${BOOK_PASSAGES_LIMIT.max}; default ${BOOK_PASSAGES_LIMIT.default}. The total counts them all.`,
-  ),
+  limit: limitParam(BOOK_PASSAGES_LIMIT, {
+    before: "Most Passages to show, in text order",
+    after: "The total counts them all.",
+  }),
   cursor: z
     .string()
     .optional()
-    .describe("The next_cursor from the previous result, for the Passages after it. Same book_id, query and mode."),
+    .describe(
+      "The next_cursor from the previous result, for the Passages after it. Same book_id, query, mode and format.",
+    ),
 });
 
 const searchInBookOutput = z.object({
