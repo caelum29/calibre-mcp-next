@@ -82,6 +82,52 @@ describe("formatFoundBooks newest first", () => {
   });
 });
 
+/** The summary line and the Book line of a one-Book page in `sort`. */
+const lineOf = (sort: string, book: FoundBooks["books"][number]) =>
+  formatFoundBooks(page({ query: "", sort, books: [book] }), 20)
+    .split("\n")
+    .slice(0, 2);
+
+// #392: a page in any Sort names it, and each Book shows its value of the first Field.
+describe("formatFoundBooks sorted by a Calibre Field", () => {
+  const foundation = {
+    id: 7,
+    title: "Foundation and Empire",
+    authors: ["Isaac Asimov"],
+    added: "2026-11-26T07:39:59+00:00",
+    rating: 4.5,
+    series: { name: "Foundation", index: 2 },
+    published: "1952-01-01T00:00:00+00:00",
+    customFields: [
+      { key: "#read", name: "Read", datatype: "datetime", value: "2026-01-14T22:00:00+00:00" },
+      { key: "#progress", name: "Progress", datatype: "int", value: null },
+    ],
+  };
+  const bare = { id: 8, title: "Bare", authors: [], added: "" };
+
+  it.each([
+    ["-rating", foundation, "Foundation and Empire — Isaac Asimov — 4.5 of 5 stars"],
+    ["-rating", bare, "Bare — not rated"],
+    ["series,-rating", foundation, "Foundation and Empire — Isaac Asimov — Foundation #2"],
+    ["series", bare, "Bare — no series"],
+    ["PubDate", foundation, "Foundation and Empire — Isaac Asimov — 1952-01-01"],
+    ["#read", foundation, "Foundation and Empire — Isaac Asimov — 2026-01-15"],
+    ["#progress", foundation, "Foundation and Empire — Isaac Asimov — no value"],
+  ])("names the Sort %s and ends the Book's line with its value", (sort, book, line) => {
+    expect(lineOf(sort, book)).toEqual([
+      `Showing 1 of 1 Book in Library My_Books, sorted by ${sort} (offset 0, Books 1–1):`,
+      `- Book ${book.id}: ${line}`,
+    ]);
+  });
+
+  it.each(["size", "#shelf", "-title", "authors"])(
+    "adds nothing to the line for %s, a Field the page does not carry or already shows",
+    (sort) => {
+      expect(lineOf(sort, foundation)[1]).toBe("- Book 7: Foundation and Empire — Isaac Asimov");
+    },
+  );
+});
+
 describe("formatFoundBooks with an ISBN expanded (#237)", () => {
   const sent = "(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)";
   const sentLine = `Sent to Calibre as ${sent}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).`;

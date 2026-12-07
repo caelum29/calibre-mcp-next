@@ -159,7 +159,12 @@ export function describeContentServerContract(
       const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 20, sort: "nosuch" });
       expect(result).toMatchObject({
         ok: false,
-        error: { code: "invalid_query", retryable: false, sort: "nosuch" },
+        error: {
+          code: "invalid_query",
+          retryable: false,
+          sort: "nosuch",
+          reason: "nosuch names a Field Calibre cannot sort by",
+        },
       });
     });
 

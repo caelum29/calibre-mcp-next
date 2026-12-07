@@ -399,3 +399,25 @@ describe("calibre_find_books sorted by a Calibre Field", () => {
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 });
+
+// #392: a Sort the model can fix comes back as invalid_input that says how to write one.
+describe("calibre_find_books with a Sort it cannot use", () => {
+  it("answers a Field Calibre cannot sort by with invalid_input naming the Fields and #name", async () => {
+    const { client } = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { sort: "nosuch" } });
+    expect(result.isError).toBe(true);
+    const text = textOf(result);
+    expect(text).toMatch(/^\[invalid_input\] Calibre cannot sort by "nosuch"/);
+    expect(text).toContain("pubdate");
+    expect(text).toContain("A custom column is written #name, as calibre_list_libraries lists them.");
+  });
+
+  it("refuses an empty Field as invalid_input before any search", async () => {
+    const server = pythonShelf();
+    const client = await connect(server);
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { sort: "-pubdate,,title" } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_input\] The sort "-pubdate,,title" has an empty Field\./);
+    expect(server.searches).toEqual([]);
+  });
+});
