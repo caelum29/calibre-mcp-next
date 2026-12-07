@@ -19,13 +19,8 @@ import {
   type LogLevel,
   type LogRecord,
 } from "../../domain/diagnosis/log-record.js";
-import type { ContentServerRetry, RetryCounts } from "../../domain/content-server/content-server-retry.js";
-import {
-  faultOf,
-  recordFault,
-  recordRejectedResult,
-  type RecentErrorGroup,
-} from "../../domain/diagnosis/recent-errors.js";
+import type { ContentServerRetry } from "../../domain/content-server/content-server-retry.js";
+import { createProcessRecord } from "../../domain/diagnosis/process-record.js";
 import { toolCallLevel, type ToolCallRecord } from "../../domain/diagnosis/tool-call.js";
 
 const PREFIX = "[calibre-mcp] ";
@@ -94,7 +89,7 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
   const min = parseLevel(deps.logLevel);
   const started = deps.now().getTime();
   let file: LogFile | undefined;
-  let recentErrors: RecentErrorGroup[] = [];
+  const processRecord = createProcessRecord(deps.now);
   const write = ({ lvl, msg, client, meta }: LogEvent, always = false): void => {
     if (!always && !levelEnabled(lvl, min)) return;
     const at = deps.now();
@@ -117,12 +112,10 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
       logFiles.set(dir, file);
     }
   }
-  const counts: RetryCounts = { retries: 0, gaveUps: 0 };
   // Counted even when the level filters the line out: Recent errors reads the counts, not the lines.
   const retryEvent = (kind: "retry" | "gaveUp", event: ContentServerRetry): void => {
-    if (kind === "retry") counts.retries += 1;
-    else counts.gaveUps += 1;
-    counts.lastAt = deps.now().toISOString();
+    if (kind === "retry") processRecord.contentServerRetry();
+    else processRecord.contentServerGaveUp();
     write(
       kind === "retry"
         ? { lvl: "warn", msg: SERVER_LOG_EVENTS.contentServerRetry, meta: event }
@@ -139,10 +132,7 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     withCall: (tool, fn) => callScope.run({ tool, call: randomBytes(4).toString("hex") }, fn),
     toolCallEnded: (record: ToolCallRecord) => {
       const { client, ...meta } = record;
-      const scope = callScope.getStore();
-      // Only the interceptor ends calls, always inside withCall; without a scope there is no tool to group by.
-      const fault = scope && faultOf(scope.tool, record, deps.now().toISOString());
-      if (fault) recentErrors = recordFault(recentErrors, fault);
+      processRecord.toolCallEnded(callScope.getStore()?.tool, record);
       write({ lvl: toolCallLevel(record), msg: SERVER_LOG_EVENTS.toolCallEnded, client, meta });
     },
     contentServerRetry: (event) => retryEvent("retry", event),
@@ -152,7 +142,7 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
     // Our structuredContent broke our own output schema: a bug, so a Server fault in Recent errors.
     resultRejected: (event) => {
       write({ lvl: "error", msg: SERVER_LOG_EVENTS.resultRejected, meta: event });
-      recentErrors = recordRejectedResult(recentErrors, event, deps.now());
+      processRecord.resultRejected(event);
     },
     unknownTool: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.unknownTool, meta: event }),
     invalidFrame: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.invalidFrame, meta: event }),
@@ -163,8 +153,7 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
         uptimeMs: now.getTime() - started,
         // The model reads this in calibre_status: the home directory is `~`, as in every log line.
         logFile: redactPath(file?.pathAt(now) ?? null, deps.home),
-        contentServerRetries: { ...counts },
-        recentErrors: [...recentErrors],
+        ...processRecord.snapshot(),
       };
     },
     log: emit("info"),

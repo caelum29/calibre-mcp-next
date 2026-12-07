@@ -32,8 +32,6 @@ import { FakeSigner } from "./fakes/fake-signer.js";
 export const fakeRuntime: RuntimeInfo = {
   serverName: () => "calibre-mcp-next",
   serverVersion: () => "1.2.3",
-  nodeVersion: () => "v24.0.0",
-  uptimeMs: () => 41.6,
 };
 
 export const fakeSettings: Settings = {
