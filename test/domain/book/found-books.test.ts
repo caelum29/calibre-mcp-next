@@ -147,6 +147,12 @@ describe("searchHint", () => {
 });
 
 describe("describeInvalidCursor", () => {
+  it("tells a cursor this server never issued, an older one included, to be passed as given or dropped", () => {
+    expect(describeInvalidCursor({ code: "invalid_cursor", reason: "unreadable" })).toBe(
+      "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one.",
+    );
+  });
+
   it("names the sort and library_id parameters for a cursor from another search", () => {
     expect(describeInvalidCursor({ code: "invalid_cursor", reason: "other_search" })).toBe(
       "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.",

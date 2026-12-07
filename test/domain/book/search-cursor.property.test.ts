@@ -45,6 +45,15 @@ describe("search cursor", () => {
     expect(decodeSearchCursor(token)).toEqual(UNREADABLE);
   });
 
+  it.each([
+    ["a Library that is not a string", { l: 3 }],
+    ["a query that is not a string", { q: null }],
+    ["a negative offset", { o: -1 }],
+  ])("refuses a Cursor with %s", (_title, bad) => {
+    const fields = { k: "calibre_find_books", l: "My_Books", q: "", o: 0, s: "title", ...bad };
+    expect(decodeSearchCursor(Buffer.from(JSON.stringify(fields)).toString("base64url"))).toEqual(UNREADABLE);
+  });
+
   it("refuses rather than throws on any other string", () => {
     fc.assert(
       fc.property(fc.string(), (token) => {

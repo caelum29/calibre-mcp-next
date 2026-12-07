@@ -2,6 +2,8 @@
 // A tool reads only its own tokens, and names the tool another one belongs to.
 import { describe, expect, it } from "vitest";
 import { decodeAnnotationCursor, encodeAnnotationCursor } from "../../../src/domain/annotations/annotation-cursor.js";
+import { describeAnnotationCursor } from "../../../src/domain/annotations/annotation-text.js";
+import { describeInvalidCursor } from "../../../src/domain/book/found-books.js";
 import { decodeSearchCursor, encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
 import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 import {
@@ -12,8 +14,12 @@ import {
   type CursorKind,
 } from "../../../src/domain/kernel/cursor.js";
 import { decodeCategoryCursor, encodeCategoryCursor } from "../../../src/domain/library/category-cursor.js";
+import { describeCategoryCursor } from "../../../src/domain/library/category-items-text.js";
 import { decodeNoteCursor, encodeNoteCursor } from "../../../src/domain/notes/note-cursor.js";
+import { describeNoteCursor } from "../../../src/domain/notes/note-text.js";
+import { describeInvalidPassageCursor } from "../../../src/domain/passages/book-passages.js";
 import { decodePassageCursor, encodePassageCursor } from "../../../src/domain/passages/passage-cursor.js";
+import { describeInvalidReadCursor } from "../../../src/domain/reading/book-window.js";
 import { decodeReadCursor, encodeReadCursor } from "../../../src/domain/reading/read-cursor.js";
 
 const UNREADABLE = { ok: false, error: { code: "invalid_cursor", reason: "unreadable" } };
@@ -66,26 +72,38 @@ describe("the Cursor token", () => {
 });
 
 /** Each tool's encoder over a valid position, and its decoder. */
-const TOOLS: Record<CursorKind, { token: string; decode: (token: string) => object }> = {
+interface Tool {
+  token: string;
+  decode: (token: string) => object;
+  /** The tool's text for a Cursor of `issuer`. */
+  describe: (issuer: CursorKind) => string;
+}
+
+const TOOLS: Record<CursorKind, Tool> = {
   calibre_find_books: {
     token: encodeSearchCursor({ libraryId: "My_Books", query: "tags:python", offset: 20, sort: "title" }),
     decode: decodeSearchCursor,
+    describe: (tool) => describeInvalidCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
   calibre_search_annotations: {
     token: encodeAnnotationCursor({ libraryId: "My_Books", query: "irony", bookId: 8, type: null, offset: 20 }),
     decode: decodeAnnotationCursor,
+    describe: (tool) => describeAnnotationCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
   calibre_search_notes: {
     token: encodeNoteCursor({ libraryId: "My_Books", query: "rust", offset: 20 }),
     decode: decodeNoteCursor,
+    describe: (tool) => describeNoteCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
   calibre_list_category_items: {
     token: encodeCategoryCursor({ libraryId: "My_Books", category: "tags", sort: "name", offset: 50 }),
     decode: decodeCategoryCursor,
+    describe: (tool) => describeCategoryCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
   calibre_read_book: {
     token: encodeReadCursor({ libraryId: "My_Books", bookId: 8, format: "epub", textLength: 9000, offset: 8000 }),
     decode: decodeReadCursor,
+    describe: (tool) => describeInvalidReadCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
   calibre_search_in_book: {
     token: encodePassageCursor({
@@ -98,6 +116,7 @@ const TOOLS: Record<CursorKind, { token: string; decode: (token: string) => obje
       next: 3,
     }),
     decode: decodePassageCursor,
+    describe: (tool) => describeInvalidPassageCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
 };
 
@@ -112,6 +131,12 @@ describe("each tool's Cursor in each tool", () => {
 
   it.each(CURSOR_KINDS)("%s reads its own Cursor", (kind) => {
     expect(TOOLS[kind].decode(TOOLS[kind].token)).not.toHaveProperty("code");
+  });
+
+  it.each(FOREIGN)("%s's Cursor given to %s is refused with a text that sends it back there", (issuer, reader) => {
+    expect(TOOLS[reader].describe(issuer)).toBe(
+      `This cursor continues ${issuer}: pass it there, or call ${reader} without a cursor.`,
+    );
   });
 
   it.each(FOREIGN)("a %s Cursor given to %s is refused, naming its tool", (issuer, reader) => {
