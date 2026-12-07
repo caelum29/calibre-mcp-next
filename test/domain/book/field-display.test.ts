@@ -34,6 +34,10 @@ describe("shownValue, one row per Calibre datatype", () => {
     expect(shownValue("text", value)).toBeNull();
   });
 
+  it("shows nothing of a long-text value", () => {
+    expect(shownValue("comments", "Read <b>twice</b>")).toBeNull();
+  });
+
   it("shows a datatype it does not know as Calibre's value", () => {
     expect(shownValue("geo", "50.45,30.52")).toEqual({ text: "50.45,30.52", value: "50.45,30.52" });
     expect(shownValue("geo", 7)).toEqual({ text: "7", value: 7 });
