@@ -126,6 +126,10 @@ describe("formatFoundBooks sorted by a Calibre Field", () => {
       expect(lineOf(sort, foundation)[1]).toBe("- Book 7: Foundation and Empire — Isaac Asimov");
     },
   );
+
+  it("adds nothing for a custom column to a Book that carries no custom Fields", () => {
+    expect(lineOf("#shelf", bare)[1]).toBe("- Book 8: Bare");
+  });
 });
 
 describe("formatFoundBooks with an ISBN expanded (#237)", () => {
