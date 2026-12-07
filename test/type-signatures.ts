@@ -11,15 +11,15 @@ export interface TypeSignature {
   params: number;
 }
 
-// a signature outside any named interface or type alias, e.g. in a parameter's annotation
-const INLINE = "an inline type";
+// a signature outside any named interface or type alias, e.g. in a parameter's annotation: `{…}.m`
+const INLINE = "{…}";
 
-/** A member's key as written: `m`, `"m"`, or `[…]` for a computed one. */
+/** A member's key as written: `m`, `"m"`, `1`, or `[…]` for a computed one. */
 function keyName(member: { key: PropertyKey; computed: boolean }): string {
   const { key } = member;
   if (!member.computed && key.type === "Identifier") return key.name;
-  if (key.type === "Literal" && typeof key.value === "string") return key.value;
-  return "[…]";
+  if (key.type !== "Literal") return "[…]";
+  return typeof key.value === "string" || typeof key.value === "number" ? String(key.value) : "[…]";
 }
 
 /** Like oxlint's default countThis "except-void": a `this: void` parameter is not counted, any other `this` is. */

@@ -802,4 +802,30 @@ describe("architecture detectors", () => {
   it("refuses a config without a max-params limit", () => {
     expect(() => maxParams({ rules: {} })).toThrow(/max-params/);
   });
+
+  it("refuses a config without rules", () => {
+    expect(() => maxParams({})).toThrow("oxlint.config.ts sets no max-params limit");
+  });
+
+  it.each([
+    ["a quoted key", `interface Port { "set-fields"(a: A): void }`, ["Port.set-fields"]],
+    ["a numeric key", "interface Port { 1(a: A): void }", ["Port.1"]],
+    ["a computed key", "interface Port { [KEY](a: A): void }", ["Port.[…]"]],
+    ["a function type alias", "type Handler = (a: A) => void;", ["Handler(…)"]],
+    ["a constructor type", "type Make = new (a: A) => Port;", ["new Make(…)"]],
+    ["a type in a function's parameter", "function f(o: { m(a: A): void }) {}", ["{…}.m"]],
+    ["the code after an interface", "interface A { p: P }\nfunction f(o: { m(a: A): void }) {}", ["{…}.m"]],
+    ["the code after a type alias", "type A = { p: P };\nfunction f(o: { m(a: A): void }) {}", ["{…}.m"]],
+    ["a function type after a property", "interface A { p: P }\ntype B = (a: A) => void;", ["B(…)"]],
+  ])("names a signature in %s by where it is written", (_label, source, names) => {
+    expect(typeSignatures(source).map((s) => s.name)).toEqual(names);
+  });
+
+  it.each([
+    ["a `this` without a type", "interface Port { m(this, b: B): void }", 2],
+    ["a parameter of type void", "interface Port { m(a: void, b: B): void }", 2],
+    ["a `this: void`", "interface Port { m(this: void, b: B): void }", 1],
+  ])("counts %s as lint does", (_label, source, params) => {
+    expect(typeSignatures(source).map((s) => s.params)).toEqual([params]);
+  });
 });
