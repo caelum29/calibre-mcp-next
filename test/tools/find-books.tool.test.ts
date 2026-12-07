@@ -110,6 +110,14 @@ describe("calibre_find_books", () => {
     expect(next.structuredContent).toMatchObject({ library_id: "My_Books", offset: 20 });
   });
 
+  it("continues a cursor's search when the call repeats its query blank, as not given (#390)", async () => {
+    const client = await connect(pythonShelf());
+    const cursor = encodeSearchCursor({ libraryId: myBooks.id, query: 'tags:"python"', offset: 20, sort: "title" });
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { cursor, query: "", limit: 20 } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ query: 'tags:"python"', total: 212, offset: 20 });
+  });
+
   it("refuses a cursor it did not issue with an error that says how to recover", async () => {
     const client = await connect(pythonShelf());
     const result = await client.callTool({ name: "calibre_find_books", arguments: { cursor: "garbage" } });
