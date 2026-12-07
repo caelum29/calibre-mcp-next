@@ -51,10 +51,10 @@
   merge rule on every PR, drafts too, so a merge with the GitHub button or from a cloud thread is held.
   It runs `scripts/merge-ready.mjs` from the PR head and stays red until the body has its
   `Code review:` line, no file other than Markdown changed after that commit, and each Deviation is
-  decided; editing the body re-runs it. A PR by `dependabot[bot]` passes with a one-line note. The
-  check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds
-  `merge-ready` and `frozen-red-tests` to the required checks of the `protect main` ruleset (the agent's
-  token gets 403 there).
+  decided; editing the body re-runs it, `gh pr ready` does not (nothing it reads changes, #437). A PR
+  by `dependabot[bot]` passes with a one-line note. The check reads text: it closes forgotten lines,
+  not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
+  required checks of the `protect main` ruleset (the agent's token gets 403 there).
 - **Each session gets its own worktree.** A Remote Control session starts in the main checkout,
   and Claude Code creates a worktree for it under `.claude/worktrees/<name>`: the session switches
   that worktree to a fresh `origin/main` and works there, never in the main checkout, which holds

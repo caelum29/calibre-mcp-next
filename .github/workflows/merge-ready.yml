@@ -1,13 +1,15 @@
 # The merge check of the guard-git hook, on every PR (#345): the hook runs only on Artem's Mac, so a merge
 # with the GitHub button or from a cloud thread passed it. The job is a required check, so its name stays.
 # It runs the checker of the PR's head, as pr-title.yml does: a change to the checker after the review
-# needs a new review itself. It has no `if`: GitHub counts a skipped job as passed, and agents merge right
-# after `gh pr ready`, so a draft without its review or decisions is simply red.
+# needs a new review itself. It leaves out `ready_for_review`: marking a PR ready changes nothing the
+# checker reads (body, commits, base), and as a required check its pending rerun blocked a merge right
+# after `gh pr ready` (retro 21, #437). It has no `if`: GitHub counts a skipped job as passed, and a skipped
+# draft would keep that result once marked ready, so a draft without its review or decisions is simply red.
 name: Merge ready
 
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, ready_for_review]
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
