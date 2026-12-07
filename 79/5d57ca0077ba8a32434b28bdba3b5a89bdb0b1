@@ -1,0 +1,20 @@
+test/tools/find-books.tool.test.ts
+  s_fe4ba40f31efa4::t_36ef23311b2ece 7,120-125
+  s_fe4ba40f31efa4::t_41a0915ae966b5 126-127
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "795d57ca0077ba8a32434b28bdba3b5a89bdb0b1",
+  "prompts": {},
+  "sessions": {
+    "s_fe4ba40f31efa4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48e4ff49-d836-4250-99bf-366447797acb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
