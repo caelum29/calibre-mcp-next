@@ -1,7 +1,8 @@
 // Passages: where a query matches inside one Book text (calibre-mcp #637). Literal and keyword
 // matching compare case-folded text without the regex engine, so no query can backtrack; regex
-// matches come from the RegexScanner port. Offsets are UTF-16 indexes into the Book text, the
-// ones calibre_read_book's offset takes. Pure.
+// matches come from the RegexScanner port. Both stop at MAX_MATCHES by one rule (#387): the first
+// MAX_MATCHES in text order, and whether another follows. Offsets are UTF-16 indexes into the
+// Book text, the ones calibre_read_book's offset takes. Pure.
 
 /** One match: where it starts in the Book text and how long it is, in UTF-16 code units. */
 export interface TextMatch {
@@ -140,9 +141,10 @@ function nearest(cursors: WordCursor[]): WordCursor | undefined {
 function buffered<T>(source: Iterator<T, void>): (i: number) => T | undefined {
   const seen: T[] = [];
   return (i) => {
-    for (let next = seen.length <= i ? pull(source) : undefined; next !== undefined;) {
+    while (seen.length <= i) {
+      const next = pull(source);
+      if (next === undefined) break;
       seen.push(next);
-      next = seen.length <= i ? pull(source) : undefined;
     }
     return seen[i];
   };
