@@ -1,0 +1,37 @@
+src/domain/book/book-details.ts
+  s_9cfa73200cb6d0::t_17b326c067c269 4,83,112-114,119,133
+  s_9cfa73200cb6d0::t_3cb1d0cb9eaef1 8-9,11,82,84-86,97,101,103-104,111,117-118,124-132
+test/domain/book/found-books.test.ts
+  s_9cfa73200cb6d0::t_f75cf18c0bc95d 111
+src/domain/book/field-display.ts
+  s_9cfa73200cb6d0::t_40e83f8d68386f 1-80
+test/app/get-book.test.ts
+  s_9cfa73200cb6d0::t_e64fb2f98d9274 108
+test/tools/field-display.tool.test.ts
+  s_9cfa73200cb6d0::t_d10ed681f0e830 110
+  s_9cfa73200cb6d0::t_f641a20e5ee281 79-109,111-141
+test/domain/book/sort-key.test.ts
+  s_9cfa73200cb6d0::t_f75cf18c0bc95d 56,58,75,82-86,124
+  s_9cfa73200cb6d0::t_223c129e50b8a9 4-5
+test/domain/book/field-display.test.ts
+  s_9cfa73200cb6d0::t_7512a5cc63ff04 8-21
+  s_9cfa73200cb6d0::t_1ec9d192925eb1 1-7,22-55
+src/domain/book/sort-key.ts
+  s_9cfa73200cb6d0::t_223c129e50b8a9 1-3,5-6,27,29-30,40-41,43-45,52-58,63-65,68,72-74
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e264c6b62098a600bd168c54808758eb81eb48c3",
+  "prompts": {},
+  "sessions": {
+    "s_9cfa73200cb6d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b102b92-1a09-4377-b7ec-013c314f8369",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
