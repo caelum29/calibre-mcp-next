@@ -1,0 +1,21 @@
+src/app/update-book.ts
+  s_8e7c4057073c24::t_14935bb0396861 151-153
+test/domain/write/custom-date-431.survivors.test.ts
+  s_8e7c4057073c24::t_27bd0a8eb6b02b 1-57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9fc1965877a23b940b374617c8b5db38dfe682a5",
+  "prompts": {},
+  "sessions": {
+    "s_8e7c4057073c24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ea29d8b-5f50-4f65-8409-a98775def846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
