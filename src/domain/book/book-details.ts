@@ -1,6 +1,7 @@
 // One Book's details, as `calibre_get_book` reports them. Pure: the use-case in app/get-book.ts
 // gathers the facts. The tool maps it to its structuredContent.
 import type { Book, CustomField, FieldValue } from "./book.js";
+import { calendarDay } from "./calendar-day.js";
 import { oneLine } from "../kernel/one-line.js";
 
 /**
@@ -23,6 +24,7 @@ export type BookFields = {
   identifiers: Record<string, string>;
   languages: string[];
   publisher: string | null;
+  /** The day the human set in Calibre (`YYYY-MM-DD`, #393); null when Calibre has no date. */
   published: string | null;
   lastModified: string;
   customFields: ShownField[];
@@ -87,7 +89,7 @@ export function bookFields(book: Book): BookFields {
     identifiers: book.identifiers,
     languages: book.languages,
     publisher: book.publisher ?? null,
-    published: book.published ?? null,
+    published: book.published === undefined ? null : calendarDay(book.published),
     lastModified: book.lastModified,
     customFields: book.customFields
       .filter((field) => !isLongText(field))
