@@ -13,7 +13,8 @@ import {
   type FoundBook,
   type FoundBooks,
 } from "../domain/book/found-books.js";
-import { BOOK_SORTS, type BookSort } from "../domain/book/search.js";
+import type { BookSort } from "../domain/book/search.js";
+import { describeInvalidSort, MAX_SORT_FIELDS } from "../domain/book/sort.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
 import { limitParam } from "./kit/coerce.js";
@@ -34,11 +35,12 @@ const findBooksInput = z.object({
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
   sort: z
-    .enum(BOOK_SORTS)
+    .string()
     .optional()
     .describe(
-      '"title" (default): Calibre\'s order, by title. "newest": the Books added most recently first, each with ' +
-        "the date it was added. With a cursor, omit it or repeat the same one.",
+      `Calibre lookup names as the query writes them, comma-separated, a leading - for descending, at most ${MAX_SORT_FIELDS}: ` +
+        '"-pubdate" (newest published first), "-rating", "series,-rating", "#shelf,title". Shortcuts: "title" (default), ' +
+        '"newest" (the Books added last first). Each Book shows its value. With a cursor, omit it or repeat it.',
     ),
   limit: limitParam(FOUND_BOOKS_LIMIT.max, FOUND_BOOKS_LIMIT.default, FOUND_BOOKS_LIMIT.min).describe(
     `Books per page, up to ${FOUND_BOOKS_LIMIT.max}; default ${FOUND_BOOKS_LIMIT.default}. 0 gives only how many Books match.`,
@@ -98,6 +100,8 @@ function describeError(error: FindBooksError): string {
   switch (error.code) {
     case "invalid_cursor":
       return describeInvalidCursor(error);
+    case "invalid_input":
+      return describeInvalidSort(error);
     default:
       return describeSharedError(error);
   }
@@ -121,8 +125,8 @@ export class FindBooksTool {
       'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s own search language ' +
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
       "as ISBN-10 and ISBN-13; the result then names the expression sent to Calibre. " +
-      'For "what did I add recently?" pass sort "newest": the Books added last come first, each with the date it ' +
-      "was added. " +
+      'sort orders by Calibre Fields ("-pubdate", "-rating"), or "newest" for those added last; each Book ' +
+      "shows its value. " +
       "When more Books match than fit on a page, the result ends with a cursor: pass it back for the next page. " +
       "Searches metadata only, not the words inside a Book's text. Not for choosing a Library or seeing how " +
       "many Books each one holds: use calibre_list_libraries instead. An expression Calibre cannot parse, or " +

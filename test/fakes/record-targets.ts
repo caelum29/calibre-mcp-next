@@ -139,6 +139,19 @@ const CATEGORY_TARGETS: readonly string[] = [
   search("cover:false"),
 ];
 
+/**
+ * `calibre_find_books` sorted by a Calibre Field (#392), as the adapter sends each Sort: a date, a
+ * rating, a series, a custom date and a custom number, ties by title, and a Field Calibre lacks (404).
+ */
+export const SORT_TARGETS: readonly string[] = [
+  `/ajax/search/${LIBRARY}?num=20&sort=pubdate,title&sort_order=desc,asc`,
+  `/ajax/search/${LIBRARY}?num=20&sort=rating,title&sort_order=desc,asc`,
+  `/ajax/search/${LIBRARY}?num=20&sort=series,title&sort_order=asc,asc`,
+  `/ajax/search/${LIBRARY}?num=20&sort=${q("#read")},title&sort_order=asc,asc`,
+  `/ajax/search/${LIBRARY}?num=20&sort=${q("#progress")},title&sort_order=asc,asc`,
+  `/ajax/search/${LIBRARY}?num=20&sort=nosuch,title&sort_order=asc,asc`,
+];
+
 /** The item searches #177 did not record already. */
 const NEW_ITEM_SEARCHES = ITEM_SEARCHES.filter((target) => !CATEGORY_TARGETS.includes(target));
 
@@ -180,6 +193,7 @@ export const OPEN_TARGETS: readonly string[] = [
   FORMAT_FILE,
   ...CATEGORY_TARGETS,
   ...NEW_ITEM_SEARCHES,
+  ...SORT_TARGETS,
 ];
 
 /** Unauthenticated probes of servers that require a login: the 401 challenge. */

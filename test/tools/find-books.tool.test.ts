@@ -358,3 +358,66 @@ describe("calibre_find_books newest first", () => {
     });
   });
 });
+
+/** A Book by Ann Author published on `when`, or undated without one. */
+function published(title: string, when?: string) {
+  const book = aBook({ title, authors: ["Ann Author"] });
+  if (when !== undefined) book.published = when;
+  return book;
+}
+
+// #392: "my newest books by publication date" sorts by Calibre's own Field name, as the query names it.
+describe("calibre_find_books sorted by a Calibre Field", () => {
+  it("lists a -pubdate page newest published first, each Book's sort_key the same in both channels, an undated one last as no date", async () => {
+    const recent = published("A Recent Book", "2020-06-01T00:00:00+00:00");
+    const old = published("An Old Book", "1813-01-28T00:00:00+00:00");
+    const undated = published("An Undated Book");
+    const client = await connect(
+      new FakeContentServer({
+        info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+        books: { [myBooks.id]: [undated, old, recent] },
+      }),
+    );
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { sort: "-pubdate" } });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text.split("\n").slice(0, 4)).toEqual([
+      "Showing 3 of 3 Books in Library My_Books, sorted by -pubdate (offset 0, Books 1–3):",
+      `- Book ${recent.id}: A Recent Book — Ann Author — 2020-06-01`,
+      `- Book ${old.id}: An Old Book — Ann Author — 1813-01-28`,
+      `- Book ${undated.id}: An Undated Book — Ann Author — no date`,
+    ]);
+    expect(result.structuredContent).toMatchObject({
+      sort: "-pubdate",
+      total: 3,
+      books: [
+        { book_id: recent.id, sort_key: "2020-06-01" },
+        { book_id: old.id, sort_key: "1813-01-28" },
+        { book_id: undated.id, sort_key: "no date" },
+      ],
+    });
+    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+  });
+});
+
+// #392: a Sort the model can fix comes back as invalid_input that says how to write one.
+describe("calibre_find_books with a Sort it cannot use", () => {
+  it("answers a Field Calibre cannot sort by with invalid_input naming the Fields and #name", async () => {
+    const { client } = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { sort: "nosuch" } });
+    expect(result.isError).toBe(true);
+    const text = textOf(result);
+    expect(text).toMatch(/^\[invalid_input\] Calibre cannot sort by "nosuch"/);
+    expect(text).toContain("pubdate");
+    expect(text).toContain("A custom column is written #name, as calibre_list_libraries lists them.");
+  });
+
+  it("refuses an empty Field as invalid_input before any search", async () => {
+    const server = pythonShelf();
+    const client = await connect(server);
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { sort: "-pubdate,,title" } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_input\] The sort "-pubdate,,title" has an empty Field\./);
+    expect(server.searches).toEqual([]);
+  });
+});

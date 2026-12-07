@@ -178,6 +178,14 @@ with an empty body; `rating:"=4"`, the number of stars, finds Book 11. A client 
 as `%27`. The exact search of every Category item of the Test library is recorded too (#182, Calibre
 9.20.0): each finds as many Books as the item's `count`.
 
+**Sorted search** (#392, recorded on 9.20.0). `/ajax/search` takes `sort` and `sort_order` as comma
+lists (`sort=pubdate,title&sort_order=desc,asc`), a lookup name in any case, a custom column with its
+`#` percent-encoded. A Book with no value sorts as Calibre stores it: an undated `pubdate` or custom
+date as year 101 (last when descending), an unrated Book or an unset number as 0 (Book 12's own
+`#progress` 0 ties with the unset ones), no series before any. Without `,title`, ties keep id order.
+A Field Calibre cannot sort by is a 404 `text/plain` naming the whole list:
+`nosuch,title is not a valid sort field`.
+
 **Annotations** (`annotations` module, version 1, Calibre 9.18+): `POST /cdb/cmd/annotations/1?library_id=`
 with a JSON array of arguments.
 

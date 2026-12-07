@@ -274,3 +274,76 @@ describe("findBooks newest first", () => {
     expect(reused).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "other_search" } });
   });
 });
+
+/** A Book with `rating` stars, 0 when unrated. */
+const rated = (title: string, rating: number) => aBook({ title, rating });
+
+// #392: any Field Calibre sorts by, named as the query names it.
+describe("findBooks sorted by a Calibre Field", () => {
+  // In Calibre's default order, by title.
+  const alpha = rated("Alpha", 4);
+  const beta = rated("Beta", 0);
+  const gamma = rated("Gamma", 5);
+  const delta = rated("Delta", 4);
+
+  function ratedShelf(): FakeContentServer {
+    return new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [alpha, beta, delta, gamma] },
+    });
+  }
+
+  it("lists the best rated first, ties by title, an unrated Book last and still counted", async () => {
+    const result = await findBooks(over(ratedShelf()), { sort: "-rating", limit: 20 });
+    expect(result).toMatchObject({ ok: true, value: { sort: "-rating", total: 4 } });
+    expect(result.ok && idsOf(result.value.books)).toEqual([gamma.id, alpha.id, delta.id, beta.id]);
+  });
+
+  it("asks the Content Server for the Sort in its parsed form, spaces around a Field dropped", async () => {
+    const server = ratedShelf();
+    await findBooks(over(server), { sort: " -rating , title ", limit: 20 });
+    expect(server.searches).toEqual([
+      { libraryId: myBooks.id, query: "", offset: 0, limit: 20, sort: "-rating,title" },
+    ]);
+  });
+
+  it.each([
+    ["an empty Field", "rating,,title", "empty_field"],
+    ["a fourth Field", "rating,series,pubdate,title", "too_many_fields"],
+  ])("refuses %s as invalid_input before any request", async (_title, sort, reason) => {
+    const server = ratedShelf();
+    const result = await findBooks(over(server), { sort, limit: 20 });
+    expect(result).toEqual({ ok: false, error: { code: "invalid_input", reason, sort } });
+    expect(server.searches).toEqual([]);
+  });
+
+  it("refuses a Field Calibre cannot sort by as invalid_input, in the Library it searched", async () => {
+    const result = await findBooks(over(ratedShelf()), { sort: "-published", limit: 20 });
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "unknown_field", sort: "-published", libraryId: myBooks.id },
+    });
+  });
+
+  it("continues a Sort from its Cursor, repeated with other spaces or not at all", async () => {
+    const server = ratedShelf();
+    const first = await findBooks(over(server), { sort: "-rating, title", limit: 2 });
+    const cursor = (first.ok && first.value.nextCursor) || "";
+    const repeated = await findBooks(over(server), { sort: "-rating,title", limit: 2, cursor });
+    const omitted = await findBooks(over(server), { limit: 2, cursor });
+    for (const next of [repeated, omitted]) {
+      expect(next).toMatchObject({ ok: true, value: { sort: "-rating,title", offset: 2 } });
+    }
+  });
+
+  it("refuses a Cursor reused with another Sort, -timestamp included for a newest one", async () => {
+    const server = ratedShelf();
+    const rating = await findBooks(over(server), { sort: "-rating", limit: 2 });
+    const newest = await findBooks(over(server), { sort: "newest", limit: 2 });
+    const refused = { ok: false, error: { code: "invalid_cursor", reason: "other_search" } };
+    const ratingCursor = (rating.ok && rating.value.nextCursor) || "";
+    const newestCursor = (newest.ok && newest.value.nextCursor) || "";
+    expect(await findBooks(over(server), { sort: "rating", limit: 2, cursor: ratingCursor })).toEqual(refused);
+    expect(await findBooks(over(server), { sort: "-timestamp", limit: 2, cursor: newestCursor })).toEqual(refused);
+  });
+});

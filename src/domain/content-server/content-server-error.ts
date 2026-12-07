@@ -25,9 +25,18 @@ export type ContentServerError =
   | { code: Code<"upload_too_large">; retryable: false; url: string; reason: string }
   /**
    * `reason` is Calibre's own explanation, shortened. `template`: a template search, refused
-   * before it was sent (#172), so the fix is a field search, not the quotes.
+   * before it was sent (#172), so the fix is a field search, not the quotes. `sort`: Calibre refused
+   * the search's Sort, not its expression (#392): it names a Field Calibre cannot sort by.
    */
-  | { code: Code<"invalid_query">; retryable: false; url: string; query: string; reason: string; template?: true }
+  | {
+      code: Code<"invalid_query">;
+      retryable: false;
+      url: string;
+      query: string;
+      reason: string;
+      template?: true;
+      sort?: string;
+    }
   /** Calibre answers HTTP 428 to full-text search in a Library that has it turned off. */
   | { code: Code<"fts_disabled">; retryable: false; url: string; libraryId: string };
 
@@ -40,6 +49,18 @@ export function templateSearchRefused(url: string, query: string): ContentServer
     query,
     reason: "template searches are not allowed",
     template: true,
+  };
+}
+
+/** A search whose Sort Calibre refused (#392): a Field in it Calibre cannot sort by. */
+export function unknownSortField(url: string, query: string, sort: string): ContentServerError {
+  return {
+    code: "invalid_query",
+    retryable: false,
+    url,
+    query,
+    reason: `${sort} names a Field Calibre cannot sort by`,
+    sort,
   };
 }
 

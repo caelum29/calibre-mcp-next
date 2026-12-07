@@ -97,11 +97,15 @@ Per Book, the edits from Book text positions back to the converter's raw output 
 
 **Cursor**:
 An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
-the results of one search, bound to its Library, search expression and sort (by title or newest added
-first); in the Passages of one search inside a Book text, bound to both; or in the items of one Category,
+the results of one search, bound to its Library, search expression and its [Sort](#sort); in the Passages of one search inside a Book text, bound to both; or in the items of one Category,
 bound to its Library, Category and sort. A cursor from another Book, Format, search or Category, or from another tool, is refused, never silently restarted at the
 beginning.
 _Avoid_: page token, offset (an offset is the cursor-free jump)
+
+**Sort**:
+The order a search lists its Books in: one or more Fields, each ascending or descending, as Calibre sorts
+them. A Book with no value for the first Field stays where Calibre puts it.
+_Avoid_: order by
 
 **Outline**:
 The chapter map of a Book text: its sections with titles, nesting and character ranges, built from one

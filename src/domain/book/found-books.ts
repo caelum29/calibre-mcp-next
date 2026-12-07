@@ -1,21 +1,31 @@
 // One page of a Book search, as `calibre_find_books` reports it. Pure: the use-case in
 // app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
-import type { Book, BookSummary } from "./book.js";
+import type { Book, BookSnapshot, BookSummary } from "./book.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
 import { sendsBothForms } from "./isbn-search.js";
 import type { BookSort } from "./search.js";
+import { describeSortOrder, sortTerms } from "./sort.js";
 import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
 
-/** A Book of the page: its summary and when it was added, which a newest-first page shows (#179). */
-export interface FoundBook extends BookSummary, Pick<Book, "added"> {}
+/** The Fields of a Book a page can be sorted by, beyond its summary, as the Book summaries read gives them. */
+type SortedFields = Pick<
+  BookSnapshot,
+  "series" | "rating" | "published" | "lastModified" | "customFields" | "publisher" | "tags" | "languages"
+>;
+
+/**
+ * A Book of the page: its summary, when it was added (#179) and the Fields a Sort can show (#392).
+ * A Field left out shows as no value.
+ */
+export interface FoundBook extends BookSummary, Pick<Book, "added">, Partial<SortedFields> {}
 
 export type FoundBooks = {
   libraryId: string;
   /** The Calibre search expression as given; empty matches every Book. */
   query: string;
-  /** The order of the Books: Calibre's by title, or newest added first. */
+  /** The order of the Books, as the Sort's parsed form: `title`, `newest`, or Fields (`-pubdate`). */
   sort: BookSort;
   /** How many Books match in all, across every page. */
   total: number;
@@ -67,26 +77,51 @@ export function describeInvalidCursor(error: InvalidSearchCursor): string {
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
-/** What a Sort orders by first, and how a page in that Sort names its order after its summary. */
-interface SortDisplay {
-  field: SortField;
+/** A standard Field a Book can show a sort key for: Calibre's datatype for it, and its value in a Book. */
+interface ShownField {
+  datatype: string;
   value: (book: FoundBook) => SortValue;
-  order: string;
 }
 
-const SORT_DISPLAY: Record<BookSort, SortDisplay> = {
-  title: { field: { key: "title", datatype: "text" }, value: (book) => ({ value: book.title }), order: "" },
-  newest: {
-    field: { key: "timestamp", datatype: "datetime" },
-    value: (book) => ({ value: book.added }),
-    order: ", newest added first",
-  },
-};
+const text = (value: string | string[] | undefined): SortValue => ({ value: value ?? null });
 
-/** The value a Book of a page in `sort` is sorted by, as it shows it; null when its line already shows it. */
+/** The standard Fields a FoundBook carries, by lookup name; a custom column brings its own datatype. */
+const SHOWN_FIELDS: ReadonlyMap<string, ShownField> = new Map([
+  ["title", { datatype: "text", value: (book: FoundBook) => text(book.title) }],
+  ["authors", { datatype: "text", value: (book: FoundBook) => text(book.authors) }],
+  ["pubdate", { datatype: "datetime", value: (book: FoundBook) => text(book.published) }],
+  ["timestamp", { datatype: "datetime", value: (book: FoundBook) => text(book.added) }],
+  ["last_modified", { datatype: "datetime", value: (book: FoundBook) => text(book.lastModified) }],
+  ["rating", { datatype: "rating", value: (book: FoundBook) => ({ value: book.rating ?? null }) }],
+  [
+    "series",
+    {
+      datatype: "series",
+      value: (book: FoundBook): SortValue =>
+        book.series === undefined ? { value: null } : { value: book.series.name, index: book.series.index },
+    },
+  ],
+  ["publisher", { datatype: "text", value: (book: FoundBook) => text(book.publisher) }],
+  ["tags", { datatype: "text", value: (book: FoundBook) => text(book.tags) }],
+  ["languages", { datatype: "text", value: (book: FoundBook) => text(book.languages) }],
+]);
+
+/**
+ * The first Field of a Sort, as `book` holds it: a standard Field, or a custom column the Book
+ * carries with its datatype. Undefined for a Field the Book summaries read does not give (`size`).
+ */
+function sortedField(book: FoundBook, sort: BookSort): { field: SortField; value: SortValue } | undefined {
+  const key = (sortTerms(sort)[0]?.field ?? "").toLowerCase();
+  const standard = SHOWN_FIELDS.get(key);
+  if (standard !== undefined) return { field: { key, datatype: standard.datatype }, value: standard.value(book) };
+  const custom = book.customFields?.find((field) => field.key === key);
+  return custom === undefined ? undefined : { field: { key, datatype: custom.datatype }, value: custom };
+}
+
+/** The value a Book of a page in `sort` is sorted by, as it shows it; null when there is nothing to add. */
 function shownSortKey(book: FoundBook, sort: BookSort): SortKey | null {
-  const { field, value } = SORT_DISPLAY[sort];
-  return sortKeyOf(field, value(book));
+  const shown = sortedField(book, sort);
+  return shown === undefined ? null : sortKeyOf(shown.field, shown.value);
 }
 
 /** A Book's sort key on the wire: the same value its line shows (#391). */
@@ -142,9 +177,8 @@ function pageLines(found: FoundBooks, limit: number): string[] {
     return [`No Books from offset ${offset} on: ${plural(total)}${search} in all. Search again without a cursor.`];
   }
   const where = `offset ${offset}, Books ${offset + 1}–${offset + books.length}`;
-  const { order } = SORT_DISPLAY[found.sort];
   const lines = [
-    `Showing ${books.length} of ${plural(total)}${search}${order} (${where}):`,
+    `Showing ${books.length} of ${plural(total)}${search}${describeSortOrder(found.sort)} (${where}):`,
     ...books.map((book) => foundBookLine(book, found.sort)),
   ];
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);

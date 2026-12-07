@@ -8,6 +8,7 @@ import type { ItemNote, Note, NoteRef } from "../../src/domain/notes/note.js";
 import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
 import {
   templateSearchRefused,
+  unknownSortField,
   type ContentServerError,
 } from "../../src/domain/content-server/content-server-error.js";
 import { probeFailed, type WriteAccess } from "../../src/domain/content-server/write-access.js";
@@ -15,7 +16,8 @@ import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.j
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../src/domain/library/category.js";
 import type { CustomColumn } from "../../src/domain/library/custom-column.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
-import type { PageRequest, SearchPage } from "../../src/domain/book/search.js";
+import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../src/domain/book/search.js";
+import { sortTerms } from "../../src/domain/book/sort.js";
 import { isTemplateSearch } from "../../src/domain/book/search-expression.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
@@ -26,6 +28,7 @@ import { aBook, aLibraryInfo } from "./builders.js";
 import { applyChanges } from "./apply-changes.js";
 import { changeItem, itemSearch, respellItems } from "./category-items.js";
 import { stampChanged, steppingNow } from "./last-modified.js";
+import { sortedIds, type HeldLibrary } from "./sort-books.js";
 
 export interface FakeContentServerOptions {
   info?: Partial<LibraryInfo>;
@@ -37,7 +40,7 @@ export interface FakeContentServerOptions {
   customColumns?: Record<string, CustomColumn[]>;
   /**
    * Books per Library ID, in Calibre's default order (by title): the fake does not sort them by title.
-   * A search with sort `newest` orders them by their `added` (#179).
+   * A search sorts them as Calibre does by any Field they hold (#392, sort-books.ts).
    */
   books?: Record<string, Book[]>;
   /**
@@ -370,7 +373,10 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (isTemplateSearch(query)) return Promise.resolve(err(templateSearchRefused(this.#url, query)));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const matched = this.#matched(libraryId, query);
-    const ordered = page.sort === "newest" ? this.#newestFirst(libraryId, matched) : matched;
+    const sort = page.sort ?? DEFAULT_BOOK_SORT;
+    const ordered = sortedIds(this.#held(libraryId), matched, sortTerms(sort));
+    // Calibre answers 404 for a Field it cannot sort by, which the adapter reads as unknown_field.
+    if (ordered === undefined) return Promise.resolve(err(unknownSortField(this.#url, query, sort)));
     const bookIds = ordered.slice(page.offset, page.offset + page.limit);
     return Promise.resolve(ok({ total: matched.length, bookIds }));
   }
@@ -628,11 +634,12 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#books.set(libraryId, stampChanged(this.#books.get(libraryId) ?? [], books, this.#now()));
   }
 
-  /** The ids by date added, newest first; Books added at the same time in ascending id order, as Calibre (#179). */
-  #newestFirst(libraryId: string, ids: readonly number[]): number[] {
-    const added = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book.added]));
-    const when = (id: number): string => added.get(id) ?? "";
-    return ids.toSorted((a, b) => when(b).localeCompare(when(a)) || a - b);
+  /** A Library's Books and the datatypes of its custom columns, from its options and its Books' Fields. */
+  #held(libraryId: string): HeldLibrary {
+    const books = this.#books.get(libraryId) ?? [];
+    const columns = new Map(books.flatMap((book) => book.customFields.map((f) => [f.key, f.datatype] as const)));
+    for (const column of this.#customColumns.get(libraryId) ?? []) columns.set(column.key, column.datatype);
+    return { books, customColumns: columns };
   }
 
   /** The ids of every Book an expression finds: named in the options, all, or a Category item's. */

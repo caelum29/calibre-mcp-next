@@ -107,6 +107,46 @@
     }
   },
   {
+    "id": "en-find-newest-published",
+    "request": "Show me my newest books on Rust, by publication date.",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "sort": "-pubdate"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-find-best-rated",
+    "request": "Які книги в мене найкраще оцінені?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "sort": "-rating"
+          }
+        }
+      ]
+    }
+  },
+  {
     "id": "ru-find-series",
     "request": "Какие книги из серии Sherlock Holmes у меня есть?",
     "tags": {

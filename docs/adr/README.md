@@ -53,3 +53,4 @@ names in an ADR are pointers, not the decision: fix them in place when the code 
 | [0037](0037-category-item-changes-go-through-calibre-items-bound-to-book-ids.md)         | Category item changes go through Calibre's `items`, bound to the Books' ids                          | accepted |
 | [0038](0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md) | `@nestjs/mcp` is patched with an `extensions` option until upstream ships one                        | accepted |
 | [0039](0039-update-tools-keep-the-library-spelling-of-every-category-item.md)            | Update tools keep the Library spelling of every Category item; a change of case goes through `items` | accepted |
+| [0040](0040-calibre-find-books-sorts-by-calibre-field-names-as-its-query-does.md)        | calibre_find_books sorts by Calibre Field names, as its query does                                   | accepted |

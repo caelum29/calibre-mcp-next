@@ -1,12 +1,14 @@
 // Use-case: the Books a Calibre search expression matches in one Library, one page at a time,
 // with the total. The expression goes to Calibre with its ISBNs in both forms (#237); `limit: 0`
 // asks for the count alone.
-// `sort: newest` lists the Books added last first (#179). A Cursor continues the search it came
-// from, in its sort, and nothing else. Domain + ports only.
+// Its Sort names Calibre Fields as the query does (#392), `newest` the Books added last first (#179);
+// a malformed one is refused before any request. A Cursor continues the search it came from, in its
+// Sort, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { searchHint, type FoundBooks, type InvalidSearchCursor } from "../domain/book/found-books.js";
 import { expandIsbns } from "../domain/book/isbn-search.js";
-import { DEFAULT_BOOK_SORT, type BookSort } from "../domain/book/search.js";
+import { DEFAULT_BOOK_SORT } from "../domain/book/search.js";
+import { parseSort, type InvalidSort, type UnknownSortField } from "../domain/book/sort.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -24,21 +26,29 @@ export interface FindBooksRequest {
   library?: string | undefined;
   /** Calibre search expression; omitted = the cursor's, else every Book. */
   query?: string | undefined;
-  /** Omitted = the cursor's sort, else Calibre's default order, by title. */
-  sort?: BookSort | undefined;
+  /** The Sort as the call writes it (`-pubdate, title`); omitted = the cursor's, else Calibre's default order, by title. */
+  sort?: string | undefined;
   /** Books per page; 0 = only the total. */
   limit: number;
   cursor?: string | undefined;
 }
 
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
-export type FindBooksError = ContentServerError | LibraryNotFound | InvalidSearchCursor | InLibrary<ContentServerError>;
+export type FindBooksError =
+  | ContentServerError
+  | LibraryNotFound
+  | InvalidSearchCursor
+  | InvalidSort
+  | InLibrary<ContentServerError | UnknownSortField>;
 
 export async function findBooks(
   ports: FindBooksPorts,
   request: FindBooksRequest,
 ): Promise<Result<FoundBooks, FindBooksError>> {
-  const position = request.cursor === undefined ? ok(undefined) : continueSearchCursor(request.cursor, request);
+  const sort = request.sort === undefined ? ok(undefined) : parseSort(request.sort);
+  if (!sort.ok) return sort;
+  const repeated = { query: request.query, sort: sort.value };
+  const position = request.cursor === undefined ? ok(undefined) : continueSearchCursor(request.cursor, repeated);
   if (!position.ok) return position;
   const cursor = position.value;
   const library = await ports.libraries.resolve({
@@ -56,7 +66,7 @@ export async function findBooks(
     libraryId: library.value,
     query: request.query ?? "",
     offset: 0,
-    sort: request.sort ?? DEFAULT_BOOK_SORT,
+    sort: sort.value ?? DEFAULT_BOOK_SORT,
   };
   return inLibrary(library.value, await pageAt(ports.server, start, request.limit));
 }
@@ -81,10 +91,14 @@ async function pageAt(
   server: ContentServer,
   start: SearchPosition,
   limit: number,
-): Promise<Result<FoundBooks, ContentServerError>> {
+): Promise<Result<FoundBooks, ContentServerError | UnknownSortField>> {
   const { libraryId, query, offset, sort } = start;
   const sent = expandIsbns(query);
   const page = await server.search(libraryId, sent.query, { offset, limit, sort });
+  // Calibre refused the Sort, not the expression: the model fixes the sort.
+  if (!page.ok && page.error.code === "invalid_query" && page.error.sort !== undefined) {
+    return err({ code: "invalid_input", reason: "unknown_field", sort });
+  }
   if (!page.ok) return page;
   const { total, bookIds } = page.value;
   const books = bookIds.length === 0 ? ok([]) : await server.bookSummaries(libraryId, bookIds);

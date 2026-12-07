@@ -7,6 +7,10 @@ import { decodeSearchCursor, encodeSearchCursor } from "../../../src/domain/book
 /** What a decoder gives for a token it did not issue as it is. */
 const UNREADABLE = { code: "invalid_cursor", reason: "unreadable" } as const;
 
+/** A hand-made token of an empty search in My_Books from its start, its sort `s`. */
+const token = (s: unknown) =>
+  Buffer.from(JSON.stringify({ k: "calibre_find_books", l: "My_Books", q: "", o: 0, s })).toString("base64url");
+
 describe("search cursor", () => {
   it("decodes to the position it was made from, for any text", () => {
     fc.assert(
@@ -38,9 +42,10 @@ describe("search cursor", () => {
     expect(decodeSearchCursor(token)).toEqual(UNREADABLE);
   });
 
+  // #392: any Field name is a Sort (Calibre says which exist), so only a malformed one is refused here.
   it("refuses a Cursor whose sort this server does not have", () => {
     const token = Buffer.from(
-      JSON.stringify({ k: "calibre_find_books", l: "My_Books", q: "", o: 0, s: "oldest" }),
+      JSON.stringify({ k: "calibre_find_books", l: "My_Books", q: "", o: 0, s: "pubdate,,title" }),
     ).toString("base64url");
     expect(decodeSearchCursor(token)).toEqual(UNREADABLE);
   });
@@ -52,6 +57,18 @@ describe("search cursor", () => {
   ])("refuses a Cursor with %s", (_title, bad) => {
     const fields = { k: "calibre_find_books", l: "My_Books", q: "", o: 0, s: "title", ...bad };
     expect(decodeSearchCursor(Buffer.from(JSON.stringify(fields)).toString("base64url"))).toEqual(UNREADABLE);
+  });
+
+  // #392: a Cursor keeps its Sort in the parsed form it was issued with.
+  it("decodes a Field Sort in its parsed form, and refuses one that is not or is no string", () => {
+    expect(decodeSearchCursor(token("-pubdate,title"))).toEqual({
+      libraryId: "My_Books",
+      query: "",
+      offset: 0,
+      sort: "-pubdate,title",
+    });
+    expect(decodeSearchCursor(token("-pubdate, title"))).toEqual(UNREADABLE);
+    expect(decodeSearchCursor(token(3))).toEqual(UNREADABLE);
   });
 
   it("refuses rather than throws on any other string", () => {

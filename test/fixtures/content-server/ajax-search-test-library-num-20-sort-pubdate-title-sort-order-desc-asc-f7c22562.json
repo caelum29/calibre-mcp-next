@@ -1,0 +1,36 @@
+{
+  "target": "/ajax/search/test-library?num=20&sort=pubdate,title&sort_order=desc,asc",
+  "status": 200,
+  "headers": {
+    "content-length": "276",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "total_num": 12,
+    "sort_order": "desc,asc",
+    "num_books_without_search": 12,
+    "offset": 0,
+    "num": 12,
+    "sort": "pubdate,title",
+    "base_url": "/ajax/search/test-library",
+    "query": null,
+    "library_id": "test-library",
+    "book_ids": [
+      12,
+      7,
+      15,
+      5,
+      4,
+      8,
+      10,
+      14,
+      3,
+      11,
+      13,
+      9
+    ],
+    "vl": ""
+  }
+}
