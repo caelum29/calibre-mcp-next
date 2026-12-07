@@ -121,3 +121,9 @@ describe("sortKeyOf keeps a key to one short line", () => {
     expect(key.endsWith("…")).toBe(true);
   });
 });
+
+describe("sortKeyOf gives a label only to a key that needs one", () => {
+  it("leaves the label out of a key that says what it is", () => {
+    expect(sortKeyOf(custom("int"), { value: 42 })).toStrictEqual({ key: "42" });
+  });
+});
