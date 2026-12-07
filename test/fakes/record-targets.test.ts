@@ -262,6 +262,10 @@ describe("recordPlan", () => {
     expect(recordPlan(all, ["post-a-", "post-"]).sessions.map(({ save }) => save)).toEqual([[a, b], [refused]]);
   });
 
+  it("starts no write session for targets without writes", () => {
+    expect(recordPlan(reads, []).sessions).toEqual([]);
+  });
+
   it("names each substring that matches no target, in the order given", () => {
     expect(recordPlan(all, ["nope", "post-a-", "zzz"]).unmatched).toEqual(["nope", "zzz"]);
   });
