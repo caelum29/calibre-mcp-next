@@ -1,0 +1,21 @@
+src/domain/diagnosis/process-record.ts
+  s_54473999bcde7a::t_f38307ecf010ec 1
+test/fakes/fake-server-log.ts
+  s_54473999bcde7a::t_f38307ecf010ec 96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ae300ab032715d598d07759edbef86081a4aa5f5",
+  "prompts": {},
+  "sessions": {
+    "s_54473999bcde7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "79cd9ee6-2983-4fae-a74e-f717f9555621",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
