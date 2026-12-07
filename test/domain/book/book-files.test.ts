@@ -75,6 +75,14 @@ describe("bookFilesLines", () => {
     expect(bookFilesLines({ downloads: [], cover: null, dataFiles: [] })).toEqual(["Cover: —", "Data files: —"]);
   });
 
+  it("ends with the cover line when Calibre could not list the Data files", () => {
+    expect(bookFilesLines({ ...links, dataFiles: null })).toEqual([
+      "Download EPUB: http://localhost:8080/get/EPUB/8/test-library",
+      "Download PDF: http://localhost:8080/get/PDF/8/test-library",
+      "Cover: http://localhost:8080/get/cover/8/test-library",
+    ]);
+  });
+
   it("leaves the Data files line out when Calibre could not list them", () => {
     expect(bookFilesLines({ ...links, dataFiles: null })).not.toContainEqual(expect.stringMatching(/^Data files/));
   });
