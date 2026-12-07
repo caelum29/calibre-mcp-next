@@ -6,18 +6,29 @@ import type { Note, NoteRef } from "./note.js";
 /** The first Calibre with `/get-note-from-item-val`, which one item's Note goes through. */
 export const ONE_NOTE_SINCE = "7.0";
 
+/** What a call asked for: the text searched for, or the item whose Note was asked for. */
+export type NotesForm = { kind: "search"; query: string } | { kind: "item"; ref: NoteRef };
+
+/** A Note as the report gives it: with the calibre_find_books query that lists exactly its item's Books. */
+export interface FoundNote extends Note {
+  /** Null for a Category Calibre has no exact search for by item name. */
+  query: string | null;
+}
+
+/** The Note with its item's Books query. */
+export function foundNote(note: Note): FoundNote {
+  throw new Error(`not implemented: foundNote(${note.item})`);
+}
+
 /** One page of the Notes a search found, or the one item's Note, with what was asked and how to go on. */
 export interface FoundNotes {
   libraryId: string;
-  /** The text searched for; null when one item's Note was asked for. */
-  query: string | null;
-  /** The item whose Note was asked for; null for a search. */
-  ref: NoteRef | null;
+  form: NotesForm;
   /** How many Notes match in all: for one item, 1 with its Note and 0 without. */
   total: number;
   /** Position of this page's first Note among all matches, from 0. */
   offset: number;
-  notes: Note[];
+  notes: FoundNote[];
   /** Continues the same search at the next page; null on the last page and for one item. */
   nextCursor: string | null;
 }

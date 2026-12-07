@@ -59,7 +59,9 @@ function formatNotePage(found: FoundNotes, query: string, fence: UntrustedFence)
 
 /** The result as text: one item's Note, or a page of a search. */
 export function formatFoundNotes(found: FoundNotes, fence: UntrustedFence): string {
-  return found.ref === null ? formatNotePage(found, found.query ?? "", fence) : formatItemNote(found, found.ref, fence);
+  return found.form.kind === "search"
+    ? formatNotePage(found, found.form.query, fence)
+    : formatItemNote(found, found.form.ref, fence);
 }
 
 /** A call that is not exactly one of the two forms. */

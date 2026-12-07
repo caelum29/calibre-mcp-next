@@ -82,9 +82,9 @@ type SearchNotesInput = z.infer<typeof searchNotesInput>;
 function wireOf(found: FoundNotes, wrap: WrapBookText): z.infer<typeof searchNotesOutput> {
   return {
     library_id: found.libraryId,
-    query: found.query,
-    category: found.ref?.category ?? null,
-    item: found.ref?.item ?? null,
+    query: found.form.kind === "search" ? found.form.query : null,
+    category: found.form.kind === "item" ? found.form.ref.category : null,
+    item: found.form.kind === "item" ? found.form.ref.item : null,
     total: found.total,
     offset: found.offset,
     notes: found.notes.map((n) => ({ category: n.category, item: n.item, text: wrap(n.text), excerpt: n.excerpt })),

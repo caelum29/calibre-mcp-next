@@ -19,11 +19,14 @@ import { continueNoteCursor, nextNoteCursor, type NotePosition } from "../domain
 import type { Note, NoteRef } from "../domain/notes/note.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { Settings } from "./ports/runtime.js";
 
 /** The ports searchNotes runs over. */
 export interface SearchNotesPorts {
   server: ContentServer;
   libraries: LibraryResolver;
+  /** The Content Server URL a refusal names. */
+  settings: Pick<Settings, "serverUrl">;
 }
 
 /** What one call asks for: a query, or a category and an item, unless its cursor carries the query. */
@@ -120,7 +123,14 @@ async function searchPage(
   const all = hits.value;
   const notes = all.slice(offset, offset + limit);
   const nextCursor = nextNoteCursor(start, notes.length, all.length);
-  return ok({ libraryId, query, ref: null, total: all.length, offset, notes, nextCursor });
+  return ok({
+    libraryId,
+    form: { kind: "search", query },
+    total: all.length,
+    offset,
+    notes: notes.map((n) => ({ ...n, query: null })),
+    nextCursor,
+  });
 }
 
 /** One item's whole Note, on a Calibre that has the route: none is an answer, a missing item a failure. */
@@ -140,11 +150,10 @@ async function itemNote(
   if (!held.ok) return held;
   const one = (notes: Note[]): FoundNotes => ({
     libraryId,
-    query: null,
-    ref,
+    form: { kind: "item", ref },
     total: notes.length,
     offset: 0,
-    notes,
+    notes: notes.map((n) => ({ ...n, query: null })),
     nextCursor: null,
   });
   switch (held.value.found) {
