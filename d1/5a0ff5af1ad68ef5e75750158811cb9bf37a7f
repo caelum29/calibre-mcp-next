@@ -1,0 +1,34 @@
+test/tools/find-books.tool.test.ts
+  s_ee1327fcb0dac5::t_cc9ed19eab05ab 67-68,80,200
+test/catalog/channel-parity.test.ts
+  s_ee1327fcb0dac5::t_f3c9c2fbfe1a1d 58-72
+  s_ee1327fcb0dac5::t_b811413493be4f 13,161
+src/tools/find-books.tool.ts
+  s_ee1327fcb0dac5::t_0129ed8d0b182a 12,56,63,76,78,87
+test/catalog/channel-parity.ts
+  s_ee1327fcb0dac5::t_b811413493be4f 101-104,109-111,114-115
+  s_ee1327fcb0dac5::t_371711308c3757 105-108,112-113
+  s_ee1327fcb0dac5::t_2c2fcfe6c7a582 116-118
+test/tools/cover-board.tool.test.ts
+  s_ee1327fcb0dac5::t_6a7f9fa3a2d75a 74
+src/domain/book/sort-key.ts
+  s_ee1327fcb0dac5::t_5b48a651850ebd 4-6,21-25,42-93,96-100
+src/domain/book/found-books.ts
+  s_ee1327fcb0dac5::t_0129ed8d0b182a 9,70-97,99-101,143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d15a0ff5af1ad68ef5e75750158811cb9bf37a7f",
+  "prompts": {},
+  "sessions": {
+    "s_ee1327fcb0dac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7049867-382b-4ba0-86ea-815f609658b8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
