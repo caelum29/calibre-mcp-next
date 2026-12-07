@@ -66,7 +66,8 @@ export async function searchInBook(
   ports: SearchInBookPorts,
   request: SearchInBookRequest,
 ): Promise<Result<BookPassages, SearchInBookError>> {
-  const cursor = cursorOf(request);
+  const { cursor: token, id: bookId, format, query, mode } = request;
+  const cursor = token === undefined ? ok(undefined) : continuePassageCursor(token, { bookId, format, query, mode });
   if (!cursor.ok) return cursor;
   const position = cursor.value;
   // A cursor's search goes on with its own query and mode, which a blank query given with it leaves as they were.
@@ -160,13 +161,6 @@ function pageOf({ libraryId, request, position }: InBookSearch, found: BookMatch
     nextCursor: nextPassageCursor(shownFrom, shown.length, matches.length),
     hint: matches.length === 0 ? NO_MATCH_HINT : null,
   };
-}
-
-/** The request's cursor, when the call continues its search; none without one. */
-function cursorOf(request: SearchInBookRequest): Result<PassagePosition | undefined, InvalidPassageCursor> {
-  if (request.cursor === undefined) return ok(undefined);
-  const { id: bookId, format, query, mode } = request;
-  return continuePassageCursor(request.cursor, { bookId, format, query, mode });
 }
 
 /** searchInBook bound to its ports: what the tool injects (ADR-0021). */
