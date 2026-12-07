@@ -1,7 +1,7 @@
 // One Book's details, as `calibre_get_book` reports them. Pure: the use-case in app/get-book.ts
 // gathers the facts. The tool maps it to its structuredContent.
 import type { Book, CustomField, FieldValue } from "./book.js";
-import { isShown, shownValue, wireValue } from "./field-display.js";
+import { isShown, shownValue, wireValue, type CalibreDatatype } from "./field-display.js";
 import { oneLine } from "../kernel/one-line.js";
 
 /**
@@ -122,7 +122,7 @@ function orDash(text: string | null): string {
 }
 
 /** A standard Field's value, by the display table row of its Calibre datatype (#429). */
-const standardValue = (datatype: string, value: FieldValue, index?: number): string =>
+const standardValue = (datatype: CalibreDatatype, value: FieldValue, index?: number): string =>
   orDash(shownValue(datatype, value, index)?.text ?? null);
 
 function fieldLines(book: BookFields): string[] {

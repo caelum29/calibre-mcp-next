@@ -120,6 +120,8 @@ Events (the ServerLog port): ${events.map((e) => `"${e}"`).join(", ")}. Other ms
 - "cs retry" (warn, before each backoff, also when the retry then succeeds) and "cs gave up" (error, when the
   attempts or the deadline run out): meta = {attempt, httpStatus? (absent for a timeout or connection error),
   retryable, path (without its query string), libraryId?}. They carry the tool and call that caused them.
+- "unknown datatype" (warn, once per Library and column): a custom column has a datatype this server does not
+  know, and reads as text: meta = {libraryId, column (its #lookup name), datatype (Calibre's name for it)}.
 - What the SDK refuses before or after the tool runs (a wire tap pairs each tools/call with its answer):
   "arguments rejected" (warn: the model sent a shape the schema refuses), "result rejected" (error: our
   structuredContent broke our output schema; it also enters Recent errors as internal), meta = {tool,

@@ -13,9 +13,9 @@ import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 import type { NamedBook, UploadAnswer } from "../../domain/write/upload.js";
-import { contentServerOver, NO_RETRY_LOG } from "./content-server.js";
+import { contentServerOver, NO_RETRY_LOG, type ContentServerLog } from "./content-server.js";
 import { itemsRequest, parseItemsAnswer } from "./items-command.js";
-import { createTransport, type RetryLog, type Transport } from "./http/transport.js";
+import { createTransport, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
 import { isRatingField, parseStoredFields } from "./stored-fields-json.js";
 
@@ -37,11 +37,11 @@ export interface ContentServerPorts {
 /** Both Content Server ports over one transport, reporting retries to `log`, timed by `clock`. */
 export function createContentServerPorts(
   settings: ContentServerSettings,
-  log: RetryLog = NO_RETRY_LOG,
+  log: ContentServerLog = NO_RETRY_LOG,
   clock: Clock = realClock,
 ): ContentServerPorts {
   const transport = createTransport(settings, log, clock);
-  return { server: contentServerOver(transport), writes: writesOver(transport) };
+  return { server: contentServerOver(transport, log), writes: writesOver(transport) };
 }
 
 const isRecord = (value: unknown): value is JsonObject =>

@@ -3,6 +3,7 @@
 // spells it, so a change to some Books renames no item on the others. Which values need it, the spelling
 // the call's own Books give, and one Book's edits or a bulk change with each spelling in place. Pure.
 import type { BookSnapshot, CustomField } from "../book/book.js";
+import type { CalibreDatatype } from "../book/field-display.js";
 import { ok, type Result } from "../kernel/result.js";
 import {
   columnItemNames,
@@ -16,7 +17,7 @@ import type { BulkChange } from "./bulk-update.js";
 import { sameItemName } from "./field-values.js";
 
 /** Custom column datatypes Calibre keeps one item per name in any case; an enumeration keeps its case. */
-const SPELLED_DATATYPES: ReadonlySet<string> = new Set(["text", "series"]);
+const SPELLED_DATATYPES: ReadonlySet<CalibreDatatype> = new Set(["text", "series"]);
 
 /** Each name as an item of `field`. */
 const refs = (field: CategoryField, names: readonly string[]): CategoryItemRef[] =>

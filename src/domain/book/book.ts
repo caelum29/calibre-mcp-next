@@ -1,5 +1,6 @@
 // A Book as the Read slice's tools describe it: the metadata of one entry in a Library, as
 // `/ajax/book` gives it. Later tickets extend this type.
+import type { CalibreDatatype } from "./field-display.js";
 
 /** What a custom column holds for one Book: Calibre's own JSON value, null when empty. */
 export type FieldValue = string | number | boolean | string[] | null;
@@ -10,8 +11,8 @@ export interface CustomField {
   key: string;
   /** Column heading as Calibre shows it. */
   name: string;
-  /** Calibre's datatype (`text`, `int`, `bool`, `comments`, …). */
-  datatype: string;
+  /** Calibre's datatype (`text`, `int`, `bool`, `comments`, …); one it adds later reads as text (#430). */
+  datatype: CalibreDatatype;
   value: FieldValue;
   /** What separates the values of a column that holds several (`,`, or `&` for names); absent for one. */
   separator?: string;

@@ -99,8 +99,8 @@ describe("formatFoundBooks sorted by a Calibre Field", () => {
     series: { name: "Foundation", index: 2 },
     published: "1952-01-01T00:00:00+00:00",
     customFields: [
-      { key: "#read", name: "Read", datatype: "datetime", value: "2026-01-14T22:00:00+00:00" },
-      { key: "#progress", name: "Progress", datatype: "int", value: null },
+      { key: "#read", name: "Read", datatype: "datetime" as const, value: "2026-01-14T22:00:00+00:00" },
+      { key: "#progress", name: "Progress", datatype: "int" as const, value: null },
     ],
   };
   const bare = { id: 8, title: "Bare", authors: [], added: "" };

@@ -21,7 +21,7 @@ const REMOVE = "calibre_remove_category_item";
 const url = fakeSettings.serverUrl;
 const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
 const link = (id: number) => `${url}/#book_id=${id}&library_id=test-library&panel=book_details`;
-const shelfColumn = (value: string | null) => [{ key: "#shelf", name: "Shelf", datatype: "text", value }];
+const shelfColumn = (value: string | null) => [{ key: "#shelf", name: "Shelf", datatype: "text" as const, value }];
 
 /** Books 7 and 9 to 12 of a small Library: Fiction on 7, 9 and 11, Fantasy on 11 and 12. */
 function smallLibrary(): FakeContentServer {

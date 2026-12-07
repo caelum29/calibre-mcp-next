@@ -120,7 +120,7 @@ describe("changeCategoryItem", () => {
     { title: "a Preview of a custom column", request: { ...rename, field: "#shelf", item: "desk" }, confirm: false },
     { title: "a confirmed call", request: rename, confirm: true },
   ])("fails with the read that failed and writes nothing: $title", async ({ request, confirm }) => {
-    const shelfColumn = { key: "#shelf", name: "Shelf", datatype: "text", value: "desk" };
+    const shelfColumn = { key: "#shelf", name: "Shelf", datatype: "text" as const, value: "desk" };
     const server = shelf([aBook({ id: 1, tags: ["Fiction"], customFields: [shelfColumn] })]);
     const call = confirm ? await accept(server, request) : request;
     const errors: unknown[] = [];
