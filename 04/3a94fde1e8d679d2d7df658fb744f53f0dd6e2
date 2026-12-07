@@ -1,0 +1,21 @@
+scripts/record-fixtures.ts
+  s_5b249a6603d9b8::t_025d43f0316393 143-148,163-165,172,177,215
+test/fakes/record-targets.ts
+  s_5b249a6603d9b8::t_025d43f0316393 3-4,702,705-707,711-716
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "043a94fde1e8d679d2d7df658fb744f53f0dd6e2",
+  "prompts": {},
+  "sessions": {
+    "s_5b249a6603d9b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f9a2eb8-c1c3-4578-8297-44b267adbee2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
