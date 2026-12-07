@@ -1,19 +1,10 @@
 // Decides whether a command may merge its PR (#280): reads the PR's body and head through `gh`, and asks
 // the check the merge-ready CI job runs too (#345). A failed `gh` lookup lets the merge through with a
 // note; a merge it checked and allows leaves a line that shows the hook ran.
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
 import { gh, repoArgs } from "../../../scripts/lib/gh-json.mjs";
 import { mergeReadiness } from "../../../scripts/lib/merge-readiness.mjs";
 import { mergeRecord } from "../../../scripts/lib/pr-merge-check.mjs";
-import { mergedPrs } from "./merge-target.mjs";
-
-/** Where the shell is after `cd` through `dirs`: one that does not exist leaves it where it was. */
-function directoryAfter(cwd, dirs) {
-  let at = cwd;
-  for (const dir of dirs) if (existsSync(resolve(at, dir))) at = resolve(at, dir);
-  return at;
-}
+import { directoryAfter, mergedPrs } from "./merge-target.mjs";
 
 /** The verdict on one PR of mergedPrs. */
 function verdictOn({ selector, repo, unknown }, cwd) {

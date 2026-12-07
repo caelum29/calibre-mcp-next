@@ -1,9 +1,12 @@
 // Reads which PRs a command merges, through `gh pr merge` or a `gh api` PUT to `…/pulls/<N>/merge`, so
-// guard-git can check them first (#280). A PR named in a way the hook cannot expand is `unknown`.
+// guard-git can check them first (#280). A PR named in a way the hook cannot expand is `unknown`. Its
+// command reader also serves the auto-merge refusal (#409).
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { blankHeredocs, blankQuoted, expandWord, variablesAfter, wordsAt } from "./shell-words.mjs";
 
-const GH_PR_MERGE = /\bgh\s+pr\s+merge(?=$|[\s;&|)])/g;
-const GH_API = /\bgh\s+api(?=\s)/g;
+export const GH_PR_MERGE = /\bgh\s+pr\s+merge(?=$|[\s;&|)])/g;
+export const GH_API = /\bgh\s+api(?=\s)/g;
 // a redirection with its target: `2>&1` must not read as a PR number
 const REDIRECT = /(?:(?<=\s)\d+|&)?[<>]+\|?&?[^\S\n]*[^\s;&|()<>]*/g;
 // quoted text is matched too, so a # inside quotes starts no comment and a comment's ' opens no quote
@@ -57,9 +60,14 @@ function optionValue(words, short, long) {
   return undefined;
 }
 
+/** The words of `gh pr merge` that are no flag value: `--auto` after `--body` is the body's text. */
+export function notFlagValues(words) {
+  return words.filter((_word, index) => !VALUE_FLAGS.has(words[index - 1]));
+}
+
 /** The first argument of `gh pr merge` that is no flag or flag value: a number, URL or branch. */
 function selectorOf(words) {
-  return words.find((word, index) => !word.startsWith("-") && !VALUE_FLAGS.has(words[index - 1]));
+  return notFlagValues(words).find((word) => !word.startsWith("-"));
 }
 
 /** The PR a `gh pr merge` merges; no selector is the current branch's PR. */
@@ -86,6 +94,13 @@ function apiCallTarget({ words, expand }) {
   });
 }
 
+/** Where the shell is after `cd` through `dirs`: one that does not exist leaves it where it was. */
+export function directoryAfter(cwd, dirs) {
+  let at = cwd;
+  for (const dir of dirs) if (existsSync(resolve(at, dir))) at = resolve(at, dir);
+  return at;
+}
+
 /** The directories `cd` enters before `index`, in order; one the hook cannot expand is left out. */
 function directoriesBefore(text, index, env) {
   return commandsOf(text.slice(0, index).replaceAll(CLOSED_SUBSHELL, blank), CHANGES_DIRECTORY, env)
@@ -98,15 +113,23 @@ function directoriesBefore(text, index, env) {
 }
 
 /**
+ * Reads each command a `pattern` starts in `command` with `read(found, command)`, which gives a list of
+ * targets; each gets the `cd` directories before its command.
+ */
+export function commandReader(command, env) {
+  const text = readable(command);
+  return (pattern, read) =>
+    commandsOf(text, pattern, env).flatMap((found) =>
+      read(found, command).map((target) => ({ ...target, dirs: directoriesBefore(text, found.index, env) })),
+    );
+}
+
+/**
  * The PRs `command` merges: `{ selector, repo, dirs }` as `gh pr view` takes them (an undefined selector is
  * the current branch's PR, an undefined repo the current one) after a `cd` through `dirs`, or `{ unknown }`
  * naming what the hook cannot expand.
  */
 export function mergedPrs(command, env) {
-  const text = readable(command);
-  const targets = (pattern, read) =>
-    commandsOf(text, pattern, env).flatMap((found) =>
-      read(found).map((target) => ({ ...target, dirs: directoriesBefore(text, found.index, env) })),
-    );
-  return [...targets(GH_PR_MERGE, mergeCommandTarget), ...targets(GH_API, apiCallTarget)];
+  const read = commandReader(command, env);
+  return [...read(GH_PR_MERGE, mergeCommandTarget), ...read(GH_API, apiCallTarget)];
 }

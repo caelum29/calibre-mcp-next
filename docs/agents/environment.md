@@ -36,7 +36,11 @@
   `origin/main` does not count), or whose body holds a Deviation without a
   `Decided by Artem <YYYY-MM-DD>: …` line (a failed lookup lets the merge through with a note to the
   agent; a merge it checked and allows leaves the agent the line
-  `guard-git: PR #N checked: review <sha>, <n> Deviations decided`), and run `pnpm check` when a session stops with uncommitted code
+  `guard-git: PR #N checked: review <sha>, <n> Deviations decided`), refuse turning auto-merge on
+  with no lookup (#409: `gh pr merge --auto` in any spelling, or a `gh api graphql` call whose query
+  holds `enablePullRequestAutoMerge`, given in the command, a heredoc or a file it can read; GitHub
+  would merge later with no hook looking: wait for CI in the background, then run `gh pr merge <N>`
+  without `--auto`), and run `pnpm check` when a session stops with uncommitted code
   changes.
 - **A PR body written in the gh command** passes guard-git in one form (#346): `cat > <f> <<'EOF'` on a
   line of its own, outside any block or parentheses, with a quoted delimiter, as the one write to `<f>`;

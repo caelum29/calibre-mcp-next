@@ -5,12 +5,14 @@
 // a body it cannot read blocks (#279), as does one without a verdict for each old path of the issues it
 // closes (#314). It refuses a push or `gh pr edit` on a PR that is already merged or closed (#264), and
 // a merge with no code review, with a file other than Markdown changed after it, or with an undecided
-// Deviation (#280); a merge it checked and allows leaves a line in the transcript (#345).
+// Deviation (#280); a merge it checked and allows leaves a line in the transcript (#345). It refuses
+// turning auto-merge on, which merges later with no hook looking (#409).
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { checkClosedOldCode } from "../../scripts/lib/old-code-lookup.mjs";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 import { prBodyArgument } from "./lib/pr-body-arg.mjs";
+import { autoMergeRefusal } from "./lib/auto-merge.mjs";
 import { mergeVerdict } from "./lib/pr-merge.mjs";
 import { finishedPrRefusal } from "./lib/pr-state.mjs";
 
@@ -92,6 +94,14 @@ if (hit) {
   process.exit(2);
 }
 
+const cwd = input.cwd ?? process.cwd();
+// before the rules that may call the network: this one needs no lookup
+const autoMerge = autoMergeRefusal(command, { cwd, env: process.env });
+if (autoMerge !== undefined) {
+  process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${autoMerge}\n`);
+  process.exit(2);
+}
+
 /** The PR body `command` gives, read from its file relative to `cwd`; undefined when it has no body flag. */
 function prBody(command, cwd) {
   const body = prBodyArgument(command, { cwd });
@@ -120,7 +130,6 @@ function bodyProblems(body) {
   return [...(result.ok ? [] : result.problems), ...(oldCode.problems ?? [])];
 }
 
-const cwd = input.cwd ?? process.cwd();
 const body = prBody(command, cwd);
 const problems = body === undefined ? [] : bodyProblems(body);
 if (problems.length > 0) {
