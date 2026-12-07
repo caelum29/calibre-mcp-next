@@ -1,0 +1,19 @@
+test/byte-identity.tmp.test.ts
+  s_a01277f6118923::t_dcfd5c144ebd49 1-72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e86711817821ef58915c0a91e3901b0cb7c3c567",
+  "prompts": {},
+  "sessions": {
+    "s_a01277f6118923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "843874ec-64db-43d7-8a76-6630d4d6567b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
