@@ -1,8 +1,8 @@
 // The Cursor of calibre_search_annotations (GLOSSARY: Cursor, #180): an opaque token for the next
 // page of one Annotation search, bound to its Library, query, Book and type, so it pages that search
-// and nothing else. Not signed: a forged offset only pages the same search, which the caller could ask
-// for anyway. Pure: base64url over JSON.
-import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
+// and nothing else. Unsigned by choice: a forged offset only pages the same search, which the caller
+// could ask for anyway. The token format is the kernel's (#389).
+import { decodeCursor, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
 import { ANNOTATION_TYPES, type AnnotationType } from "./annotation.js";
 
@@ -15,38 +15,24 @@ export interface AnnotationPosition {
   offset: number;
 }
 
-/** Bump when the token's shape changes: older tokens are then refused, never misread. */
-const VERSION = 1;
-/** Tells this token from another tool's, which share base64url over JSON. */
-const KIND = "annotations";
+const KIND = "calibre_search_annotations";
 
 /** The token for `position`. */
 export function encodeAnnotationCursor(position: AnnotationPosition): string {
   const { libraryId: l, query: q, bookId: b, type: t, offset: o } = position;
-  return toBase64Url(JSON.stringify({ v: VERSION, k: KIND, l, q, b, t, o }));
+  return encodeCursor(KIND, { l, q, b, t, o });
 }
 
-/** The position a token names, or undefined for anything this server did not issue. */
-export function decodeAnnotationCursor(token: string): AnnotationPosition | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fromBase64Url(token));
-  } catch {
-    return undefined;
-  }
-  return positionOf(parsed);
+/** The position a token names, or why it was refused. */
+export function decodeAnnotationCursor(token: string): AnnotationPosition | InvalidCursor {
+  const fields = decodeCursor(token, KIND);
+  if (!fields.ok) return fields.error;
+  return positionOf(fields.value) ?? { code: "invalid_cursor", reason: "unreadable" };
 }
-
-const isRecord = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
 const isType = (value: unknown): value is AnnotationType => ANNOTATION_TYPES.some((type) => type === value);
 
-function positionOf(value: unknown): AnnotationPosition | undefined {
-  if (!isRecord(value) || value["v"] !== VERSION || value["k"] !== KIND) return undefined;
-  const { l, q, b, t, o } = value;
+function positionOf({ l, q, b, t, o }: JsonObject): AnnotationPosition | undefined {
   if (typeof l !== "string" || !isCount(o)) return undefined;
   if (!(q === null || typeof q === "string") || !(b === null || isCount(b)) || !(t === null || isType(t))) {
     return undefined;

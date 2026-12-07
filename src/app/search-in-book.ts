@@ -16,6 +16,7 @@ import {
   type TextMatch,
 } from "../domain/passages/passages.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
+import { isInvalidCursor } from "../domain/kernel/cursor.js";
 import { decodePassageCursor, encodePassageCursor, type PassagePosition } from "../domain/passages/passage-cursor.js";
 import {
   compileSafeRegex,
@@ -55,7 +56,7 @@ type PassagesError = BookTextError | InvalidPattern | PatternTimeout;
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
 export type SearchInBookError = PassagesError | LibraryNotFound | InvalidPassageCursor | InLibrary<PassagesError>;
 
-const refuse = (reason: InvalidPassageCursor["reason"]) =>
+const refuse = (reason: "other_search" | "text_changed") =>
   err<InvalidPassageCursor>({ code: "invalid_cursor", reason });
 
 const NO_MATCH_HINT =
@@ -164,7 +165,7 @@ function pageOf({ libraryId, request, position }: InBookSearch, found: BookMatch
 function cursorOf(request: SearchInBookRequest): Result<PassagePosition | undefined, InvalidPassageCursor> {
   if (request.cursor === undefined) return ok(undefined);
   const position = decodePassageCursor(request.cursor);
-  if (!position) return refuse("unreadable");
+  if (isInvalidCursor(position)) return err(position);
   const otherFormat = request.format !== undefined && request.format.toLowerCase() !== position.format;
   const otherQuery = position.query !== request.query || position.mode !== request.mode;
   if (position.bookId !== request.id || otherFormat || otherQuery) return refuse("other_search");

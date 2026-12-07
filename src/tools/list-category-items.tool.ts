@@ -92,7 +92,7 @@ function describeError(error: ListCategoryItemsError): string {
     case "category_not_found":
       return describeCategoryNotFound(error);
     case "invalid_cursor":
-      return describeCategoryCursor(error.reason);
+      return describeCategoryCursor(error);
     default:
       return describeSharedError(error);
   }

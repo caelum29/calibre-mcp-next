@@ -3,6 +3,7 @@
 // delimiter appears once, after the window. Pure: the use-case in app/read-book.ts gathers the
 // facts. The tool maps the result to its structuredContent.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
+import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 
 export type BookWindow = {
   libraryId: string;
@@ -24,11 +25,8 @@ export type BookWindow = {
  */
 export const WINDOW_CHARS_LIMIT = { max: 12_000, default: 8000, min: 500 } as const;
 
-/** Why a Cursor was refused. */
-export interface InvalidReadCursor {
-  code: "invalid_cursor";
-  reason: "unreadable" | "other_book" | "text_changed";
-}
+/** Why calibre_read_book refused a Cursor: also another Book's, or one of a text that changed. */
+export type InvalidReadCursor = InvalidCursor<"other_book" | "text_changed">;
 
 /** Why the place to read from is not one: both a cursor and an offset, or an offset outside the text. */
 export type InvalidPosition =
@@ -61,6 +59,8 @@ export function describeInvalidReadCursor(error: InvalidReadCursor): string {
       return `This cursor continues another Book, Format or Library. Pass it with the same book_id (and format and library_id, if any) it came from. ${RESTART}`;
     case "text_changed":
       return `The Book's text changed since this cursor was issued (the Book was converted again), so its offset no longer points to the same place. ${RESTART}`;
+    case "other_tool":
+      return describeOtherToolCursor(error.tool, "calibre_read_book");
   }
 }
 

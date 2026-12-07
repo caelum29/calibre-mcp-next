@@ -8,7 +8,7 @@ import {
   type AnnotationPosition,
 } from "../domain/annotations/annotation-cursor.js";
 import type { FoundAnnotations, NoAnnotationScope } from "../domain/annotations/found-annotations.js";
-import type { InvalidCursor } from "../domain/book/found-books.js";
+import { isInvalidCursor, type InvalidCursor } from "../domain/kernel/cursor.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
@@ -41,7 +41,7 @@ export interface SearchAnnotationsRequest {
 export type SearchAnnotationsError =
   | ContentServerError
   | LibraryNotFound
-  | InvalidCursor
+  | InvalidCursor<"other_search">
   | NoAnnotationScope
   | InLibrary<ContentServerError>;
 
@@ -80,10 +80,12 @@ function scopeOf(request: SearchAnnotationsRequest): Scope {
 }
 
 /** The cursor's position, checked against what the call repeats; none without a cursor. */
-function cursorOf(request: SearchAnnotationsRequest): Result<AnnotationPosition | undefined, InvalidCursor> {
+function cursorOf(
+  request: SearchAnnotationsRequest,
+): Result<AnnotationPosition | undefined, InvalidCursor<"other_search">> {
   if (request.cursor === undefined) return ok(undefined);
   const position = decodeAnnotationCursor(request.cursor);
-  if (!position) return err({ code: "invalid_cursor", reason: "unreadable" });
+  if (isInvalidCursor(position)) return err(position);
   const query = queryOf(request.query);
   const differs =
     (query !== null && query !== position.query) ||

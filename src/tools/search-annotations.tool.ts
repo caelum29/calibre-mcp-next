@@ -109,7 +109,7 @@ function describeError(error: SearchAnnotationsError): string {
     case "invalid_input":
       return NO_ANNOTATION_SCOPE;
     case "invalid_cursor":
-      return describeAnnotationCursor(error.reason);
+      return describeAnnotationCursor(error);
     case "invalid_query":
       return describeAnnotationQuery(error.query, error.reason);
     case "write_access_denied":

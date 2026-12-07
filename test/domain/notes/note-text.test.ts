@@ -73,8 +73,12 @@ describe("formatFoundNotes", () => {
 
 describe("describeNoteCursor", () => {
   it("tells a cursor this tool did not issue from one of another search", () => {
-    expect(describeNoteCursor("unreadable")).toContain("not issued by calibre_search_notes");
-    expect(describeNoteCursor("other_search")).toContain("another query or library_id");
+    expect(describeNoteCursor({ code: "invalid_cursor", reason: "unreadable" })).toContain(
+      "not issued by calibre_search_notes",
+    );
+    expect(describeNoteCursor({ code: "invalid_cursor", reason: "other_search" })).toContain(
+      "another query or library_id",
+    );
   });
 });
 

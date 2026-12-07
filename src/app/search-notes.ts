@@ -1,7 +1,7 @@
 // Use-case: the Notes of one Library (#181), a text search a page at a time, or one Category item's
 // whole Note. Calibre gives every hit at once, so the page is cut here and the Cursor carries the
 // offset, bound to the query and Library. Domain + ports only.
-import type { InvalidCursor } from "../domain/book/found-books.js";
+import { isInvalidCursor, type InvalidCursor } from "../domain/kernel/cursor.js";
 import { isKnownOlder } from "../domain/content-server/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -44,7 +44,7 @@ export interface SearchNotesRequest {
 export type SearchNotesError =
   | ContentServerError
   | LibraryNotFound
-  | InvalidCursor
+  | InvalidCursor<"other_search">
   | NoteFormMismatch
   | InLibrary<FailureInLibrary>;
 
@@ -86,7 +86,7 @@ const given = (value: string | undefined): string | undefined =>
   value === undefined || value.trim() === "" ? undefined : value;
 
 /** The one form the call has, its cursor's search when it has one; refused when it has none or both. */
-function formOf(request: SearchNotesRequest): Result<Form, InvalidCursor | NoteFormMismatch> {
+function formOf(request: SearchNotesRequest): Result<Form, InvalidCursor<"other_search"> | NoteFormMismatch> {
   const query = given(request.query);
   const category = given(request.category);
   const item = given(request.item);
@@ -97,9 +97,13 @@ function formOf(request: SearchNotesRequest): Result<Form, InvalidCursor | NoteF
 }
 
 /** The cursor's search, checked against what the call repeats: only its query, never an item. */
-function cursorForm(cursor: string, query: string | undefined, asksItem: boolean): Result<Form, InvalidCursor> {
+function cursorForm(
+  cursor: string,
+  query: string | undefined,
+  asksItem: boolean,
+): Result<Form, InvalidCursor<"other_search">> {
   const position = decodeNoteCursor(cursor);
-  if (!position) return err({ code: "invalid_cursor", reason: "unreadable" });
+  if (isInvalidCursor(position)) return err(position);
   if (asksItem || (query !== undefined && query !== position.query)) {
     return err({ code: "invalid_cursor", reason: "other_search" });
   }

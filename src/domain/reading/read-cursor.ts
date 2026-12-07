@@ -1,11 +1,11 @@
 // The Cursor of calibre_read_book (GLOSSARY: Cursor): an opaque token for where the next window
 // of one Book text starts. It is bound to the Library, Book and Format and to the text's length,
 // so it cannot be replayed on another Book, and a Book re-converted to a different text is
-// refused instead of read from a shifted offset. Not signed (no Signer port yet): a checksum
-// catches edited and hand-made tokens; a forged offset could only read the same Book anyway.
-// Pure: base64url over JSON.
-import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
+// refused instead of read from a shifted offset. Unsigned by choice, though a Signer port exists:
+// a checksum catches edited and hand-made tokens, and a forged offset could only read the same
+// Book anyway. The token format is the kernel's (#389).
 import { fnv1a } from "../kernel/checksum.js";
+import { decodeCursor, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
 
 /** Where the next window of one Book text starts, and which text it belongs to. */
@@ -19,8 +19,7 @@ export interface ReadPosition {
   offset: number;
 }
 
-/** Bump when the token's shape changes: older tokens are then refused, never misread. */
-const VERSION = 1;
+const KIND = "calibre_read_book";
 
 /** A check over the fields: not a secret, only that nobody edited the token. */
 const checksum = (p: ReadPosition): string =>
@@ -29,29 +28,20 @@ const checksum = (p: ReadPosition): string =>
 /** The token for `position`. */
 export function encodeReadCursor(position: ReadPosition): string {
   const { libraryId: l, bookId: b, format: f, textLength: n, offset: o } = position;
-  return toBase64Url(JSON.stringify({ v: VERSION, l, b, f, n, o, c: checksum(position) }));
+  return encodeCursor(KIND, { l, b, f, n, o, c: checksum(position) });
 }
 
-/** The position a token names, or undefined for anything this server did not issue as it is. */
-export function decodeReadCursor(token: string): ReadPosition | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fromBase64Url(token));
-  } catch {
-    return undefined;
-  }
-  const position = positionOf(parsed);
-  return position && isRecord(parsed) && parsed["c"] === checksum(position) ? position : undefined;
+/** The position a token names, or why it was refused: edited and hand-made tokens are `unreadable`. */
+export function decodeReadCursor(token: string): ReadPosition | InvalidCursor {
+  const fields = decodeCursor(token, KIND);
+  if (!fields.ok) return fields.error;
+  const position = positionOf(fields.value);
+  return position && fields.value["c"] === checksum(position)
+    ? position
+    : { code: "invalid_cursor", reason: "unreadable" };
 }
 
-const isRecord = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
-
-function positionOf(value: unknown): ReadPosition | undefined {
-  if (!isRecord(value) || value["v"] !== VERSION) return undefined;
-  const { l, b, f, n, o } = value;
+function positionOf({ l, b, f, n, o }: JsonObject): ReadPosition | undefined {
   if (typeof l !== "string" || typeof f !== "string" || f === "") return undefined;
   if (!isCount(b) || !isCount(n) || !isCount(o) || o > n) return undefined;
   return { libraryId: l, bookId: b, format: f, textLength: n, offset: o };

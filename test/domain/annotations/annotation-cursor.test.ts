@@ -11,9 +11,14 @@ import type { JsonObject } from "../../../src/domain/kernel/json.js";
 
 const POSITION: AnnotationPosition = { libraryId: "My_Books", query: "irony", bookId: 8, type: "bookmark", offset: 20 };
 
-/** A token of the current version holding `fields` over a valid one. */
+/** A token of the current shape holding `fields` over a valid one. */
 const token = (fields: JsonObject): string =>
-  toBase64Url(JSON.stringify({ v: 1, k: "annotations", l: "My_Books", q: null, b: null, t: null, o: 0, ...fields }));
+  toBase64Url(
+    JSON.stringify({ k: "calibre_search_annotations", l: "My_Books", q: null, b: null, t: null, o: 0, ...fields }),
+  );
+
+/** What a decoder gives for a token it did not issue as it is. */
+const UNREADABLE = { code: "invalid_cursor", reason: "unreadable" } as const;
 
 describe("the Annotations cursor", () => {
   it.each<AnnotationPosition>([
@@ -28,8 +33,8 @@ describe("the Annotations cursor", () => {
     ["not base64url JSON", "%%%"],
     ["JSON that is not an object", toBase64Url("[1]")],
     ["null", toBase64Url("null")],
-    ["another version", token({ v: 2 })],
-    ["another tool's token", token({ k: "find_books" })],
+    ["a token issued before #389, with a version and no kind", token({ v: 1, k: "annotations" })],
+    ["a kind no tool has", token({ k: "find_books" })],
     ["a Library that is not a string", token({ l: 3 })],
     ["a negative offset", token({ o: -1 })],
     ["an offset that is not an integer", token({ o: 1.5 })],
@@ -38,6 +43,6 @@ describe("the Annotations cursor", () => {
     ["a book that is a string", token({ b: "8" })],
     ["an unknown type", token({ t: "note" })],
   ])("refuses %s", (_title, given) => {
-    expect(decodeAnnotationCursor(given)).toBeUndefined();
+    expect(decodeAnnotationCursor(given)).toEqual(UNREADABLE);
   });
 });

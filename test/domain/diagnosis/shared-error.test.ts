@@ -5,7 +5,7 @@ import {
   describeContentServerError,
   type ContentServerError,
 } from "../../../src/domain/content-server/content-server-error.js";
-import type { InvalidCursor } from "../../../src/domain/book/found-books.js";
+import type { InvalidCursor } from "../../../src/domain/kernel/cursor.js";
 import type { InLibrary } from "../../../src/domain/library/in-library.js";
 import { describeLibraryNotFound, type LibraryNotFound } from "../../../src/domain/library/library-choice.js";
 import { describeSharedError, type SharedError } from "../../../src/domain/diagnosis/shared-error.js";

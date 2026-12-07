@@ -97,7 +97,7 @@ function describeError(error: SearchNotesError): string {
     case "invalid_input":
       return error.reason === "one_form" ? NOTE_FORMS : describeNoNotesInCategory(error.category);
     case "invalid_cursor":
-      return describeNoteCursor(error.reason);
+      return describeNoteCursor(error);
     case "category_item_not_found":
       return describeNoteItemNotFound(error);
     case "calibre_too_old":

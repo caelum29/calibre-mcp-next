@@ -4,6 +4,9 @@ import { describe, expect, it } from "vitest";
 import { BOOK_SORTS } from "../../../src/domain/book/search.js";
 import { decodeSearchCursor, encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
 
+/** What a decoder gives for a token it did not issue as it is. */
+const UNREADABLE = { code: "invalid_cursor", reason: "unreadable" } as const;
+
 describe("search cursor", () => {
   it("decodes to the position it was made from, for any text", () => {
     fc.assert(
@@ -26,20 +29,20 @@ describe("search cursor", () => {
     expect(token).toMatch(/^[A-Za-z0-9_-]+$/);
   });
 
-  // #179: a Cursor issued before the sort existed continues the list by title it came from.
-  it("reads a Cursor without a sort as one of the list by title", () => {
-    const before = Buffer.from(JSON.stringify({ v: 1, l: "My_Books", q: "tags:python", o: 20 })).toString("base64url");
-    expect(decodeSearchCursor(before)).toEqual({
-      libraryId: "My_Books",
-      query: "tags:python",
-      offset: 20,
-      sort: "title",
-    });
+  // #389: a Cursor issued before the kind names no tool, so it is refused once and the search starts again.
+  it.each([
+    ["without a sort (before #179)", { v: 1, l: "My_Books", q: "tags:python", o: 20 }],
+    ["with a sort", { v: 1, l: "My_Books", q: "tags:python", o: 20, s: "newest" }],
+  ])("refuses a Cursor issued before the kind, %s", (_title, before) => {
+    const token = Buffer.from(JSON.stringify(before)).toString("base64url");
+    expect(decodeSearchCursor(token)).toEqual(UNREADABLE);
   });
 
   it("refuses a Cursor whose sort this server does not have", () => {
-    const token = Buffer.from(JSON.stringify({ v: 1, l: "My_Books", q: "", o: 0, s: "oldest" })).toString("base64url");
-    expect(decodeSearchCursor(token)).toBeUndefined();
+    const token = Buffer.from(
+      JSON.stringify({ k: "calibre_find_books", l: "My_Books", q: "", o: 0, s: "oldest" }),
+    ).toString("base64url");
+    expect(decodeSearchCursor(token)).toEqual(UNREADABLE);
   });
 
   it("refuses rather than throws on any other string", () => {

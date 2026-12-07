@@ -295,6 +295,23 @@ function nestedFolderViolations(files: readonly SourceFile[]): string[] {
   );
 }
 
+// The kernel is what every domain group builds on (#389): one that imported a group would tie them all to it.
+const KERNEL = "src/domain/kernel/";
+
+/** A file in the kernel imports only other kernel files. */
+function kernelViolations(files: readonly SourceFile[]): string[] {
+  return files
+    .filter((f) => f.path.startsWith(KERNEL))
+    .flatMap((f) =>
+      importsOf(f)
+        .filter((target) => !target.startsWith(KERNEL))
+        .map(
+          (target) =>
+            `${f.path} → ${target}: src/domain/kernel/ imports nothing outside itself, since every domain group builds on it. Move what the kernel needs into src/domain/kernel/, or move the code that needs the group out of the kernel into that group.`,
+        ),
+    );
+}
+
 // ── documentation ───────────────────────────────────────────────────────────────────
 
 // An optional shebang line, then a `//` line comment or a `/** */` block (#105).
@@ -432,6 +449,10 @@ describe("architecture", () => {
 
   it("a group's nested folder is imported only from inside the group", () => {
     expect(nestedFolderViolations(files)).toEqual([]);
+  });
+
+  it("the domain kernel imports nothing outside itself", () => {
+    expect(kernelViolations(files)).toEqual([]);
   });
 });
 
@@ -625,6 +646,15 @@ describe("architecture detectors", () => {
     expect(
       nestedFolderViolations([file("src/domain/outline/x.ts", `import { f } from "../book-text/normalise.js";`)]),
     ).toEqual([]);
+  });
+
+  it("flags a kernel file importing a domain group but allows kernel imports and group files importing the kernel", () => {
+    const fromGroup = `import type { BookSort } from "../book/search.js";`;
+    expect(kernelViolations([file("src/domain/kernel/cursor.ts", fromGroup)])).toEqual([
+      expect.stringContaining("src/domain/kernel/ imports nothing outside itself"),
+    ]);
+    expect(kernelViolations([file("src/domain/kernel/cursor.ts", `import { ok } from "./result.js";`)])).toEqual([]);
+    expect(kernelViolations([file("src/domain/book/x.ts", `import { ok } from "../kernel/result.js";`)])).toEqual([]);
   });
 
   it("flags stdout writes but not comments about them", () => {

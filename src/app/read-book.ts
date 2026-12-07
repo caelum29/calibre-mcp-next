@@ -5,6 +5,7 @@ import { chunkText } from "../domain/reading/content-chunk.js";
 import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
+import { isInvalidCursor } from "../domain/kernel/cursor.js";
 import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
@@ -38,7 +39,7 @@ export type ReadBookError =
   | InvalidPosition
   | InLibrary<BookTextError | InvalidPosition>;
 
-const refuse = (reason: InvalidReadCursor["reason"]) => err<InvalidReadCursor>({ code: "invalid_cursor", reason });
+const refuse = (reason: "other_book" | "text_changed") => err<InvalidReadCursor>({ code: "invalid_cursor", reason });
 
 /** The window of the Book text the request names: from its cursor, its offset, or the start. */
 export async function readBook(
@@ -115,7 +116,7 @@ function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, In
     return err({ code: "invalid_position", reason: "cursor_and_offset" });
   }
   const position = decodeReadCursor(request.cursor);
-  if (!position) return refuse("unreadable");
+  if (isInvalidCursor(position)) return err(position);
   const otherFormat = request.format !== undefined && request.format.toLowerCase() !== position.format;
   if (position.bookId !== request.id || otherFormat) return refuse("other_book");
   return ok(position);

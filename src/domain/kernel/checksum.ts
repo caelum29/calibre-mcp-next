@@ -1,5 +1,5 @@
-// The checksum inside the Cursors this server issues: not a secret (no Signer port yet), only a
-// check that nobody edited or hand-made a token. Pure.
+// The checksum inside the Cursors this server issues: not a secret (Cursors are unsigned by
+// choice), only a check that nobody edited or hand-made a token. Pure.
 
 /** FNV-1a over the code points of `text`, in hex. */
 export function fnv1a(text: string): string {

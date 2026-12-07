@@ -20,10 +20,12 @@ adds structure inside each layer.
   Nest modules import goes into `pipeline/` (the tool registry, the tool schemas, the safety-net
   filter, the `tool call` interceptor).
 - **`src/domain/`** has one group per area of the GLOSSARY: `kernel/` (Result, error codes, JSON,
-  token encoding, one-line values), `library/`, `content-server/`, `book/`, `book-text/` (with
-  `normalise/`), `outline/` (with `structure/`, which covers the Outline and Front matter),
-  `reading/` (windows and their Cursor), `passages/`, `full-text/` (Calibre full-text search) and
-  `diagnosis/` (Server log, Recent errors, the status report, Protocol era).
+  token encoding and the Cursor format, one-line values), `library/`, `content-server/`, `book/`,
+  `book-text/` (with `normalise/`), `outline/` (with `structure/`, which covers the Outline and Front
+  matter), `reading/` (windows and their Cursor), `passages/`, `full-text/` (Calibre full-text
+  search), `annotations/`, `notes/`, `diagnosis/` (Server log, Recent errors, the status report,
+  Protocol era), `write/` and `widget/`. The kernel imports no group, since every group builds on it
+  (#389).
 - **`src/adapters/`** has one group per kind of port: `content-server/`, `converters/`, `storage/`,
   `log/`, `matching/` (stemmer, regex scanner) and `runtime/`.
 - **`src/app/`** keeps its use-cases flat. `ports.ts` becomes `src/app/ports/<group>.ts`, one file

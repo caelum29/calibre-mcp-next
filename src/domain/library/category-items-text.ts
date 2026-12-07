@@ -2,6 +2,7 @@
 // the Untrusted fence with its Book count and calibre_find_books query, and the messages of its own
 // failures. Pure: the tool picks which one to call.
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
+import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { CategoryNotFound, CategorySort, CategoryWithCount } from "./category.js";
 import type { FoundCategoryItems, ListedCategoryItem } from "./found-category-items.js";
 
@@ -78,9 +79,14 @@ export function describeCategoryNotFound(error: CategoryNotFound): string {
   return `Library ${error.libraryId} has no Category ${JSON.stringify(error.requested)}. Its Categories, by lookup name: ${known}. Pass category as one of these lookup names, or as its display name. Calibre lists no Category that has no items.`;
 }
 
-/** A cursor that continues another list. */
-export function describeCategoryCursor(reason: "unreadable" | "other_search"): string {
-  return reason === "unreadable"
-    ? "This cursor was not issued by calibre_list_category_items of this server. Pass the cursor exactly as the last result gave it, or list again without one."
-    : "This cursor continues a different list (another category, sort or library_id). Pass the same category, sort and library_id it came from, or list again without a cursor.";
+/** Why calibre_list_category_items refused a cursor, and how to go on. */
+export function describeCategoryCursor(error: InvalidCursor<"other_search">): string {
+  switch (error.reason) {
+    case "unreadable":
+      return "This cursor was not issued by calibre_list_category_items of this server. Pass the cursor exactly as the last result gave it, or list again without one.";
+    case "other_search":
+      return "This cursor continues a different list (another category, sort or library_id). Pass the same category, sort and library_id it came from, or list again without a cursor.";
+    case "other_tool":
+      return describeOtherToolCursor(error.tool, "calibre_list_category_items");
+  }
 }

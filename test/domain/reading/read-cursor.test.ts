@@ -7,6 +7,9 @@ import { z } from "zod";
 import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../../../src/domain/reading/read-cursor.js";
 import { encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
 
+/** What a decoder gives for a token it did not issue as it is. */
+const UNREADABLE = { code: "invalid_cursor", reason: "unreadable" } as const;
+
 const position: ReadPosition = { libraryId: "My Books", bookId: 658, format: "pdf", textLength: 10_000, offset: 8000 };
 
 const b64 = (value: unknown): string => Buffer.from(JSON.stringify(value), "utf8").toString("base64url");
@@ -19,10 +22,10 @@ describe("Read cursor", () => {
     expect(decodeReadCursor(encodeReadCursor(position))).toEqual(position);
   });
 
-  it("keeps the token it issued before its checksum moved to the kernel (#148), so open cursors still read on", () => {
+  it("refuses the token it issued before the kind (#389): the model reads again from the start", () => {
     const issued =
       "eyJ2IjoxLCJsIjoi0JzQvtGXINC60L3QuNCz0LgiLCJiIjo2NTgsImYiOiJwZGYiLCJuIjoxMDAwMCwibyI6ODAwMCwiYyI6ImM3MjhlYjRhIn0";
-    expect(encodeReadCursor({ ...position, libraryId: "Мої книги" })).toBe(issued);
+    expect(decodeReadCursor(issued)).toEqual(UNREADABLE);
   });
 
   it("is URL-safe, so a client cannot mangle it in transit", () => {
@@ -30,18 +33,18 @@ describe("Read cursor", () => {
   });
 
   it.each(["", "not-a-cursor", "!!!", b64(null), b64([1, 2]), b64("x")])("refuses garbage: %j", (token) => {
-    expect(decodeReadCursor(token)).toBeUndefined();
+    expect(decodeReadCursor(token)).toEqual(UNREADABLE);
   });
 
-  it("refuses a search Cursor: it names no Book", () => {
+  it("refuses a search Cursor by naming the tool it continues", () => {
     expect(
       decodeReadCursor(encodeSearchCursor({ libraryId: "My Books", query: "", offset: 20, sort: "title" })),
-    ).toBeUndefined();
+    ).toEqual({ code: "invalid_cursor", reason: "other_tool", tool: "calibre_find_books" });
   });
 
   it("refuses the Old server's content cursor, whose offsets count into other text", () => {
-    expect(decodeReadCursor(b64({ v: 3, offset: 8000, id: 658, format: "pdf" }))).toBeUndefined();
-    expect(decodeReadCursor(b64({ offset: 8000, id: 658, format: "pdf" }))).toBeUndefined();
+    expect(decodeReadCursor(b64({ v: 3, offset: 8000, id: 658, format: "pdf" }))).toEqual(UNREADABLE);
+    expect(decodeReadCursor(b64({ offset: 8000, id: 658, format: "pdf" }))).toEqual(UNREADABLE);
   });
 
   it("refuses a token whose fields were edited after it was issued", () => {
@@ -50,15 +53,15 @@ describe("Read cursor", () => {
       Object.entries(payload).map(([k, v]) => [k, typeof v === "number" && v === 8000 ? 8001 : v]),
     );
     expect(edited).not.toEqual(payload);
-    expect(decodeReadCursor(b64(edited))).toBeUndefined();
+    expect(decodeReadCursor(b64(edited))).toEqual(UNREADABLE);
   });
 
   it("refuses a negative offset, an offset past the text, and a missing book id", () => {
     const fields = payloadOf(encodeReadCursor(position));
     const without = (key: string) => b64(Object.fromEntries(Object.entries(fields).filter(([k]) => k !== key)));
-    expect(decodeReadCursor(encodeReadCursor({ ...position, offset: -1 }))).toBeUndefined();
-    expect(decodeReadCursor(encodeReadCursor({ ...position, offset: 10_001 }))).toBeUndefined();
-    for (const key of Object.keys(fields)) expect(decodeReadCursor(without(key))).toBeUndefined();
+    expect(decodeReadCursor(encodeReadCursor({ ...position, offset: -1 }))).toEqual(UNREADABLE);
+    expect(decodeReadCursor(encodeReadCursor({ ...position, offset: 10_001 }))).toEqual(UNREADABLE);
+    for (const key of Object.keys(fields)) expect(decodeReadCursor(without(key))).toEqual(UNREADABLE);
   });
 
   it("decodes to the position it was made from, for any Library, Book, Format and offset", () => {
