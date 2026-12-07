@@ -1,0 +1,21 @@
+src/domain/write/add-books.ts
+  s_a01277f6118923::t_456ab71c96d3f0 14-16
+src/tools/add-books.tool.ts
+  s_a01277f6118923::t_456ab71c96d3f0 15,105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "202c2f79d953ec61292a180ff96578c5405b482b",
+  "prompts": {},
+  "sessions": {
+    "s_a01277f6118923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "843874ec-64db-43d7-8a76-6630d4d6567b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
