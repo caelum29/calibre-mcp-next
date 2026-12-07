@@ -433,3 +433,50 @@ describe("guard-git hook: --auto as a flag's value (#409 review)", () => {
     expect([result.status, result.ghCalls]).toEqual([2, ["pr view 7"]]);
   });
 });
+
+// #421: guard-git read every two-character word as one it cannot expand
+describe("guard-git hook: two-character words (#421)", () => {
+  it.each([
+    ["a two-digit number", "gh pr merge 12 --squash", "12"],
+    ["a two-digit number in quotes", 'gh pr merge "12"', "12"],
+    ["a two-character repo", "gh pr merge 7 -R ab", "7 --repo ab"],
+    ["a two-character API path part", "gh api -X PUT repos/o/ab/pulls/12/merge", "12 --repo o/ab"],
+  ])("looks up a PR named by %s", (_label, command, pr) => {
+    const { root, pr: unreviewedPr } = unreviewed();
+    const result = guard(root, unreviewedPr, { command });
+    expect([result.status, result.ghCalls]).toEqual([2, [`pr view ${pr}`]]);
+  });
+
+  it("looks the PR up in the parent directory after cd ..", () => {
+    const { base, root, pr } = unreviewed();
+    const result = guard(root, pr, { command: "cd .. && gh pr merge 7" });
+    expect([result.status, ghDirs(root)]).toEqual([2, [base]]);
+  });
+
+  it("looks the PR up in a two-character directory after cd into it", () => {
+    const { root, pr } = unreviewed();
+    git(root, "init", "-q", "ab");
+    const result = guard(root, pr, { command: "cd ab; gh pr merge 7" });
+    expect([result.status, ghDirs(root)]).toEqual([2, [join(root, "ab")]]);
+  });
+
+  it.each([
+    ["a positional parameter", "gh pr merge $1", "$1"],
+    ["the exit status", "gh pr merge $?", "$?"],
+    ["a variable set nowhere", "gh pr merge $NO_SUCH", "$NO_SUCH"],
+  ])("still refuses a PR named by %s", (_label, command, unknown) => {
+    const { root, pr } = unreviewed();
+    const result = guard(root, pr, { command });
+    expect(result).toMatchObject({ status: 2, stderr: expect.stringContaining(unknown), ghCalls: [] });
+    expect(result.stderr).toContain("name the PR by its number");
+  });
+});
+
+describe("guard-git hook: auto-merge after a cd into a two-character directory (#421 review)", () => {
+  it("refuses a GraphQL enablePullRequestAutoMerge read from a file there", () => {
+    const { root, pr } = unreviewed();
+    write(root, "ab/r.graphql", MUTATION);
+    const command = "cd ab && gh api graphql -F query=@r.graphql";
+    expect(guard(root, pr, { command })).toMatchObject({ status: 2, stderr: expect.stringContaining("auto-merge") });
+  });
+});
