@@ -412,8 +412,13 @@ describe("guard-git hook: auto-merge (#409)", () => {
       "gh api graphql -f query='{ viewer { login } }' -f note=enablePullRequestAutoMerge",
     ],
     ["a -f query that names a file, sent as text", "gh api graphql -f query=@q.graphql"],
+    [
+      "a clean query file on stdin before a command that names the mutation",
+      'gh api graphql -F query=@- < ok.graphql; git commit -m "enablePullRequestAutoMerge"',
+    ],
   ])("passes %s", (_label, command) => {
     const { root, pr } = unreviewed();
+    write(root, "ok.graphql", "{ viewer { login } }");
     expect(guard(root, pr, { command })).toEqual({ ...PASSES, ghCalls: [] });
   });
 });

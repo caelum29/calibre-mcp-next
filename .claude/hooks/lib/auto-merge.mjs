@@ -2,8 +2,7 @@
 // with no hook looking at it then. It calls no `gh`, so guard-git asks it before the rules that do.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { commandReader, GH_API, GH_PR_MERGE, notFlagValues } from "./merge-target.mjs";
-import { directoryAfter } from "./pr-merge.mjs";
+import { commandReader, directoryAfter, GH_API, GH_PR_MERGE, notFlagValues } from "./merge-target.mjs";
 import { blankQuoted } from "./shell-words.mjs";
 
 const REFUSAL =
@@ -13,7 +12,7 @@ const MUTATION = "enablePullRequestAutoMerge";
 const NOT_TRUE = new Set(["0", "f", "F", "false", "FALSE", "False"]);
 const FIELD_FLAGS = new Set(["-f", "-F", "--raw-field", "--field", "--input"]);
 // only `-F name=@path` reads its value from a file, `@-` from stdin; `-f` sends it as it is
-const READS_FILES = /^(?:-F|--field)$/;
+const READS_FILES = new Set(["-F", "--field"]);
 // `< path` on the command's own line; `<<` and `<<<` bring text, which the whole command holds
 const STDIN_FILE = /(?<![<\d&])<(?![<&(])[^\S\n]*([^\s;&|()<>]+)/;
 const COMMAND_END = /[\n;&|]/;
@@ -28,7 +27,7 @@ function autoFlag(found) {
   const auto = notFlagValues(valuesOf(found)).some(
     (value) => value === "--auto" || (value.startsWith("--auto=") && !NOT_TRUE.has(value.slice("--auto=".length))),
   );
-  return auto ? [{ flag: "--auto" }] : [];
+  return auto ? [{ certain: true }] : [];
 }
 
 /** The `[flag, value]` of each field and `--input` of a `gh api` call: `-f v`, `-fv`, `--field v`, `--field=v`. */
@@ -46,29 +45,30 @@ function querySource([flag, value]) {
   if (flag === "--input") return { file: value };
   const [, name, given] = /^([^=]*)=([\s\S]*)$/.exec(value) ?? [];
   if (name !== "query") return {};
-  return READS_FILES.test(flag) && given.startsWith("@") ? { file: given.slice(1) } : { query: given };
+  return READS_FILES.has(flag) && given.startsWith("@") ? { file: given.slice(1) } : { query: given };
 }
 
-/** What a `gh` call at `index` reads on stdin: the whole command (a heredoc, a pipe), and a `< path` file. */
+/** What a `gh` call at `index` reads on stdin: a `< path` file, else the whole command (a heredoc, a pipe). */
 function stdinOf(command, index) {
   const own = blankQuoted(command).slice(index).split(COMMAND_END)[0];
   const file = STDIN_FILE.exec(own)?.[1];
-  return [{ query: command }, ...(file === undefined ? [] : [{ file }])];
+  return file === undefined ? { query: command } : { file };
 }
 
 /** The queries a `gh api graphql` call sends, as `{ query }` or the `{ file }` it reads one from. */
 function graphqlQueries(found, command) {
-  if (!valuesOf(found).includes("graphql")) return [];
-  return fieldsOf(valuesOf(found)).flatMap((field) => {
+  const values = valuesOf(found);
+  if (!values.includes("graphql")) return [];
+  return fieldsOf(values).flatMap((field) => {
     const source = querySource(field);
-    if (source.file === "-") return stdinOf(command, found.index);
+    if (source.file === "-") return [stdinOf(command, found.index)];
     return source.query === undefined && source.file === undefined ? [] : [source];
   });
 }
 
 /** Whether one call turns auto-merge on; a query file the hook cannot read does not. */
-function turnsOn({ flag, query, file, dirs }, cwd) {
-  if (flag !== undefined) return true;
+function turnsOn({ certain, query, file, dirs }, cwd) {
+  if (certain) return true;
   if (query !== undefined) return query.includes(MUTATION);
   try {
     return readFileSync(resolve(directoryAfter(cwd, dirs), file), "utf8").includes(MUTATION);

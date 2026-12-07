@@ -1,5 +1,8 @@
 // Reads which PRs a command merges, through `gh pr merge` or a `gh api` PUT to `…/pulls/<N>/merge`, so
-// guard-git can check them first (#280). A PR named in a way the hook cannot expand is `unknown`.
+// guard-git can check them first (#280). A PR named in a way the hook cannot expand is `unknown`. Its
+// command reader also serves the auto-merge refusal (#409).
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { blankHeredocs, blankQuoted, expandWord, variablesAfter, wordsAt } from "./shell-words.mjs";
 
 export const GH_PR_MERGE = /\bgh\s+pr\s+merge(?=$|[\s;&|)])/g;
@@ -89,6 +92,13 @@ function apiCallTarget({ words, expand }) {
     const [, repo, selector] = path;
     return [{ selector, repo: CURRENT_REPO.test(repo) ? undefined : repo }];
   });
+}
+
+/** Where the shell is after `cd` through `dirs`: one that does not exist leaves it where it was. */
+export function directoryAfter(cwd, dirs) {
+  let at = cwd;
+  for (const dir of dirs) if (existsSync(resolve(at, dir))) at = resolve(at, dir);
+  return at;
 }
 
 /** The directories `cd` enters before `index`, in order; one the hook cannot expand is left out. */
