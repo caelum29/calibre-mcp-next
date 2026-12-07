@@ -122,6 +122,9 @@ export function contentServerOver(transport: Transport): ContentServer {
       if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
       return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
     },
+    dataFiles(libraryId, id) {
+      throw new Error(`not implemented: dataFiles of ${id} in ${libraryId} at ${base}`);
+    },
     async formatFile(libraryId, id, format) {
       const outcome = await get(
         `/get/${encodeURIComponent(format.toUpperCase())}/${id}/${encodeURIComponent(libraryId)}`,

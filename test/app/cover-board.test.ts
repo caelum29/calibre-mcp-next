@@ -122,6 +122,7 @@ describe("coverBoard failures (#24 survivors)", () => {
       search: (l, q, p) => fake.search(l, q, p),
       book: (l, id) => fake.book(l, id),
       formatFile: (l, id, f) => fake.formatFile(l, id, f),
+      dataFiles: (l, id) => fake.dataFiles(l, id),
       coverThumbnail: (l, id) => fake.coverThumbnail(l, id),
       ftsSearch: (l, q) => fake.ftsSearch(l, q),
       ftsSnippets: (l, id, q) => fake.ftsSnippets(l, id, q),

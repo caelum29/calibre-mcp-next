@@ -1,6 +1,7 @@
 // Use-case: every Field and Format of one Book, named by its numeric id or its uuid. A uuid is
 // looked up with a Calibre search first. Domain + ports only.
-import { bookFields, webUiLink, type BookDetails, type BookNotFound } from "../domain/book/book-details.js";
+import { bookFields, webUiLink, type BookNotFound } from "../domain/book/book-details.js";
+import type { BookDetailsWithFiles } from "../domain/book/book-files.js";
 import { parseBookRef, uuidQuery } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -27,14 +28,14 @@ export type GetBookError = ContentServerError | LibraryNotFound | InLibrary<Cont
 export async function getBook(
   ports: GetBookPorts,
   request: GetBookRequest,
-): Promise<Result<BookDetails, GetBookError>> {
+): Promise<Result<BookDetailsWithFiles, GetBookError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   return inLibrary(library.value, await bookIn(ports, library.value, request.id));
 }
 
 /** getBook bound to its ports: what the tool injects (ADR-0021). */
-export type GetBook = (request: GetBookRequest) => Promise<Result<BookDetails, GetBookError>>;
+export type GetBook = (request: GetBookRequest) => Promise<Result<BookDetailsWithFiles, GetBookError>>;
 
 /** Binds getBook to its ports; the Slice module calls it through provideOverPorts. */
 export const createGetBook =
@@ -50,7 +51,7 @@ async function bookIn(
   ports: GetBookPorts,
   libraryId: string,
   id: number | string,
-): Promise<Result<BookDetails, ContentServerError | BookNotFound>> {
+): Promise<Result<BookDetailsWithFiles, ContentServerError | BookNotFound>> {
   const notFound = err<BookNotFound>({ code: "book_not_found", id: String(id), libraryId });
   const bookId = await numericId(ports.server, libraryId, id);
   if (!bookId.ok) return bookId;
@@ -59,7 +60,7 @@ async function bookIn(
   if (!book.ok) return book;
   if (!book.value) return notFound;
   const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
-  return ok({ libraryId, link, book: bookFields(book.value) });
+  return ok({ libraryId, link, book: bookFields(book.value), downloads: [], cover: null, dataFiles: null });
 }
 
 /** The numeric book id the call means; undefined when it names no Book of the Library. */

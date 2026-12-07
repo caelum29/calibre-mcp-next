@@ -634,6 +634,17 @@ export function describeContentServerContract(
       });
     });
 
+    // #183: `/interface-data/book-metadata` needs no write access, as #177 recorded on Calibre 9.20
+    it("lists a Book's Data files by name and size, where Calibre refuses writes too", async () => {
+      const errata = { ok: true, value: [{ name: "errata.txt", size: 111 }] };
+      expect(await (await makeServer()).dataFiles("test-library", 12)).toEqual(errata);
+      expect(await (await makeServer("refused")).dataFiles("test-library", 12)).toEqual(errata);
+    });
+
+    it("lists no Data file for a Book without any", async () => {
+      expect(await (await makeServer()).dataFiles("test-library", 8)).toEqual({ ok: true, value: [] });
+    });
+
     // #182: Category browsing, as #177 recorded it on Calibre 9.20; #397's rating, series-like and
     // fixed-set columns are Categories too, by heading
     it("lists the Categories by lookup name and display name, without All books and Newest", async () => {

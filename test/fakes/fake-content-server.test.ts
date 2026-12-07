@@ -382,6 +382,8 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
     annotationSearches: { [library.id]: { irony: [6, 2] } },
     notes: { [library.id]: TEST_LIBRARY_NOTES },
     categories: { [library.id]: TEST_LIBRARY_CATEGORIES },
+    // #177 recorded Book 12's Data file on Calibre 9.20
+    dataFiles: { [library.id]: { 12: [{ name: "errata.txt", size: 111 }] } },
     covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
   });
 }

@@ -615,6 +615,14 @@ describe("formatFile", () => {
   });
 });
 
+describe("dataFiles (#183)", () => {
+  it("fails as login_required, not as a Book without Data files, where Calibre wants a login and none is set", async () => {
+    const server = await replay({ login: { scheme: "digest", username: "reader", password: "pw" } });
+    const result = await createContentServer(settings(server.url)).dataFiles("test-library", 12);
+    expect(result).toEqual({ ok: false, error: { code: "login_required", retryable: false, url: server.url } });
+  });
+});
+
 describe("coverThumbnail (#24)", () => {
   it("asks /get/thumb/<id>/<library> for a 268x356 thumbnail", async () => {
     const server = await replay();
