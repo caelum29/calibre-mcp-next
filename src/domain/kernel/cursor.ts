@@ -40,9 +40,23 @@ export function decodeCursor(token: string, kind: CursorKind): Result<JsonObject
   const parsed = recordOf(token);
   if (!parsed) return err(UNREADABLE);
   const { k, ...fields } = parsed;
-  // a `k` outside the six is refused unread, so text from a token never reaches a result
+  // a `k` outside CURSOR_KINDS is refused unread, so text from a token never reaches a result
   if (!isKind(k)) return err(UNREADABLE);
   return k === kind ? ok(fields) : err({ code: "invalid_cursor", reason: "other_tool", tool: k });
+}
+
+/**
+ * The position a token `kind` issued names, as `positionOf` reads it from the fields, or why it
+ * was refused: fields `positionOf` cannot read (undefined) are `unreadable`.
+ */
+export function decodePosition<P extends object>(
+  token: string,
+  kind: CursorKind,
+  positionOf: (fields: JsonObject) => P | undefined,
+): P | InvalidCursor {
+  const fields = decodeCursor(token, kind);
+  if (!fields.ok) return fields.error;
+  return positionOf(fields.value) ?? UNREADABLE;
 }
 
 /** Whether a decoder gave a refusal rather than its position. */

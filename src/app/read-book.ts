@@ -39,7 +39,8 @@ export type ReadBookError =
   | InvalidPosition
   | InLibrary<BookTextError | InvalidPosition>;
 
-const refuse = (reason: "other_book" | "text_changed") => err<InvalidReadCursor>({ code: "invalid_cursor", reason });
+const refuse = (reason: Exclude<InvalidReadCursor["reason"], "unreadable" | "other_tool">) =>
+  err<InvalidReadCursor>({ code: "invalid_cursor", reason });
 
 /** The window of the Book text the request names: from its cursor, its offset, or the start. */
 export async function readBook(

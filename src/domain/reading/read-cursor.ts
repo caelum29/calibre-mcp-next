@@ -5,7 +5,7 @@
 // a checksum catches edited and hand-made tokens, and a forged offset could only read the same
 // Book anyway. The token format is the kernel's (#389).
 import { fnv1a } from "../kernel/checksum.js";
-import { decodeCursor, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
+import { decodePosition, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
 
 /** Where the next window of one Book text starts, and which text it belongs to. */
@@ -19,8 +19,6 @@ export interface ReadPosition {
   offset: number;
 }
 
-const KIND = "calibre_read_book";
-
 /** A check over the fields: not a secret, only that nobody edited the token. */
 const checksum = (p: ReadPosition): string =>
   fnv1a(JSON.stringify([p.libraryId, p.bookId, p.format, p.textLength, p.offset]));
@@ -28,17 +26,18 @@ const checksum = (p: ReadPosition): string =>
 /** The token for `position`. */
 export function encodeReadCursor(position: ReadPosition): string {
   const { libraryId: l, bookId: b, format: f, textLength: n, offset: o } = position;
-  return encodeCursor(KIND, { l, b, f, n, o, c: checksum(position) });
+  return encodeCursor("calibre_read_book", { l, b, f, n, o, c: checksum(position) });
 }
 
 /** The position a token names, or why it was refused: edited and hand-made tokens are `unreadable`. */
 export function decodeReadCursor(token: string): ReadPosition | InvalidCursor {
-  const fields = decodeCursor(token, KIND);
-  if (!fields.ok) return fields.error;
-  const position = positionOf(fields.value);
-  return position && fields.value["c"] === checksum(position)
-    ? position
-    : { code: "invalid_cursor", reason: "unreadable" };
+  return decodePosition(token, "calibre_read_book", checkedPositionOf);
+}
+
+/** The position the fields name, when their checksum is the one issued with them. */
+function checkedPositionOf(fields: JsonObject): ReadPosition | undefined {
+  const position = positionOf(fields);
+  return position && fields["c"] === checksum(position) ? position : undefined;
 }
 
 function positionOf({ l, b, f, n, o }: JsonObject): ReadPosition | undefined {

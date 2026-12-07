@@ -2,7 +2,7 @@
 // Note search, bound to its Library and query, so it pages that search and nothing else. Unsigned by
 // choice: a forged offset only pages the same search, which the caller could ask for anyway. The token
 // format is the kernel's (#389).
-import { decodeCursor, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
+import { decodePosition, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
 
 /** Where the next page of one Note search starts, and which search it belongs to. */
@@ -12,19 +12,15 @@ export interface NotePosition {
   offset: number;
 }
 
-const KIND = "calibre_search_notes";
-
 /** The token for `position`. */
 export function encodeNoteCursor(position: NotePosition): string {
   const { libraryId: l, query: q, offset: o } = position;
-  return encodeCursor(KIND, { l, q, o });
+  return encodeCursor("calibre_search_notes", { l, q, o });
 }
 
 /** The position a token names, or why it was refused. */
 export function decodeNoteCursor(token: string): NotePosition | InvalidCursor {
-  const fields = decodeCursor(token, KIND);
-  if (!fields.ok) return fields.error;
-  return positionOf(fields.value) ?? { code: "invalid_cursor", reason: "unreadable" };
+  return decodePosition(token, "calibre_search_notes", positionOf);
 }
 
 function positionOf({ l, q, o }: JsonObject): NotePosition | undefined {

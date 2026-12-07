@@ -56,7 +56,7 @@ type PassagesError = BookTextError | InvalidPattern | PatternTimeout;
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
 export type SearchInBookError = PassagesError | LibraryNotFound | InvalidPassageCursor | InLibrary<PassagesError>;
 
-const refuse = (reason: "other_search" | "text_changed") =>
+const refuse = (reason: Exclude<InvalidPassageCursor["reason"], "unreadable" | "other_tool">) =>
   err<InvalidPassageCursor>({ code: "invalid_cursor", reason });
 
 const NO_MATCH_HINT =
