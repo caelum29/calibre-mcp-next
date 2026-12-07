@@ -28,6 +28,7 @@ import type {
 import { issueBinding, type BindingFor, type ConfirmationSigner, type IssuedConfirmation } from "./confirmation.js";
 import {
   changesHeld,
+  dateColumnsOf,
   fieldChangesOf,
   pendingDiff,
   settableFieldsOf,
@@ -92,7 +93,7 @@ export const planBooks = (
   books.map((book) => {
     const merged = changeTags(book.tags, change);
     const tagsChange = merged.added.length > 0 || merged.removed.length > 0;
-    const fields = pendingDiff(settableFieldsOf(book), fieldChanges);
+    const fields = pendingDiff(settableFieldsOf(book), fieldChanges, dateColumnsOf(book.customFields));
     const pending = Object.entries(fieldChanges).filter(([field]) => fields.some((diff) => diff.field === field));
     const writes = { ...(tagsChange && { tags: merged.tags }), ...Object.fromEntries(pending) };
     const tags = { before: [...book.tags], after: merged.tags };
@@ -208,7 +209,7 @@ export function planChange(
 
 /** Whether a Book read back after a write with no answer holds every Field the write sent (ADR-0027). */
 export const writeHeld = (book: BookSnapshot | undefined, writes: FieldChanges): boolean =>
-  book !== undefined && changesHeld(settableFieldsOf(book), writes);
+  book !== undefined && changesHeld(settableFieldsOf(book), writes, dateColumnsOf(book.customFields));
 
 /** The Books of a book_ids Selection that exist, or book_not_found when none does. */
 export const idsSelection = (ids: number[], found: BookSnapshot[]): Result<SelectedBooks, NoBookFound> =>

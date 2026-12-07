@@ -12,6 +12,7 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
   changesFor,
   changesHeld,
+  dateColumnsOf,
   fieldDiff,
   ratingColumnsOf,
   storedFieldsOf,
@@ -93,7 +94,11 @@ async function updateIn(
     libraryId,
     bookId: id,
     title: typeof title === "string" ? title : before.value.title,
-    changed: fieldDiff({ before: storedFieldsOf(before.value), after: after.value.fields }, changes.value),
+    changed: fieldDiff(
+      { before: storedFieldsOf(before.value), after: after.value.fields },
+      changes.value,
+      dateColumnsOf(before.value.customFields),
+    ),
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });
@@ -142,9 +147,12 @@ async function fieldsAfterWrite(
   if (sent.ok) return ok({ fields: sent.value, confirmedByReRead: false });
   if (sent.error.code !== "write_unconfirmed") return sent;
   const reread = await ports.server.book(libraryId, bookId);
-  const fields = reread.ok && reread.value ? storedFieldsOf(reread.value) : undefined;
+  const book = reread.ok ? reread.value : undefined;
+  const fields = book && storedFieldsOf(book);
   // A failed read leaves it an Unconfirmed write, with the text ADR-0025 gives it.
-  return fields && changesHeld(fields, changes) ? ok({ fields, confirmedByReRead: true }) : sent;
+  return book && fields && changesHeld(fields, changes, dateColumnsOf(book.customFields))
+    ? ok({ fields, confirmedByReRead: true })
+    : sent;
 }
 
 /** updateBook bound to its ports: what the tool injects (ADR-0021). */
