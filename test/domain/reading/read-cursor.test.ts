@@ -4,7 +4,14 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../../../src/domain/reading/read-cursor.js";
+import {
+  continueReadCursor,
+  decodeReadCursor,
+  encodeReadCursor,
+  nextReadCursor,
+  type ReadPosition,
+  type ReadRepeated,
+} from "../../../src/domain/reading/read-cursor.js";
 import { encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
 
 /** What a decoder gives for a token it did not issue as it is. */
@@ -87,5 +94,47 @@ describe("Read cursor", () => {
         expect(() => decodeReadCursor(token)).not.toThrow();
       }),
     );
+  });
+});
+
+// Whether a call continues the Cursor's text, and the next window's Cursor (#390).
+describe("a read_book call with a Cursor", () => {
+  const cursor = encodeReadCursor(position);
+
+  it.each<[string, ReadRepeated]>([
+    ["the same Book and no Format", { bookId: 658 }],
+    ["the same Format", { bookId: 658, format: "pdf" }],
+    ["the same Format in upper case", { bookId: 658, format: "PDF" }],
+    ["a blank Format", { bookId: 658, format: "" }],
+    ["a Format of spaces", { bookId: 658, format: "  " }],
+  ])("continues its text when it repeats %s", (_title, repeated) => {
+    expect(continueReadCursor(cursor, repeated)).toEqual({ ok: true, value: position });
+  });
+
+  it.each<[string, ReadRepeated]>([
+    ["another Book", { bookId: 659 }],
+    ["another Format", { bookId: 658, format: "epub" }],
+    ["another Book and a blank Format", { bookId: 659, format: "" }],
+  ])("is refused as another Book when it repeats %s", (_title, repeated) => {
+    expect(continueReadCursor(cursor, repeated)).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "other_book" },
+    });
+  });
+
+  it("is refused as unreadable for a token this server did not issue", () => {
+    expect(continueReadCursor("garbage", { bookId: 658 })).toEqual({ ok: false, error: UNREADABLE });
+  });
+
+  it("continues a middle window after the characters it showed", () => {
+    const next = nextReadCursor({ ...position, offset: 0 }, 7990, 10_000);
+    expect(next && decodeReadCursor(next)).toEqual({ ...position, offset: 7990 });
+  });
+
+  it.each<[string, number, number]>([
+    ["the window that ends the text", 8000, 2000],
+    ["an empty window", 8000, 0],
+  ])("gives no next Cursor after %s", (_title, offset, shown) => {
+    expect(nextReadCursor({ ...position, offset }, shown, 10_000)).toBeNull();
   });
 });

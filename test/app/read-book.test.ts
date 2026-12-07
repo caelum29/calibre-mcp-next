@@ -50,6 +50,13 @@ describe("readBook", () => {
     expect(texts.requests.at(-1)).toEqual({ libraryId: "Work", bookId: 1, format: "pdf" });
   });
 
+  it("continues in the cursor's Format when the call repeats it blank (#390)", async () => {
+    const { texts, read } = setup();
+    const cursor = encodeReadCursor({ libraryId: "Work", bookId: 1, format: "pdf", textLength: 14, offset: 5 });
+    expect(await read({ cursor, format: "" })).toMatchObject({ ok: true, value: { format: "pdf", text: "Book one." } });
+    expect(texts.requests.at(-1)).toEqual({ libraryId: "Work", bookId: 1, format: "pdf" });
+  });
+
   it("starts at a cursor-free offset", async () => {
     const { read } = setup();
     const result = await read({ offset: 9990 });

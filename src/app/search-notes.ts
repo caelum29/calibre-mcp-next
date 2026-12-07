@@ -1,7 +1,7 @@
 // Use-case: the Notes of one Library (#181), a text search a page at a time, or one Category item's
 // whole Note. Calibre gives every hit at once, so the page is cut here and the Cursor carries the
 // offset, bound to the query and Library. Domain + ports only.
-import { isInvalidCursor, type InvalidCursor } from "../domain/kernel/cursor.js";
+import { givenText, type InvalidCursor } from "../domain/kernel/cursor.js";
 import { isKnownOlder } from "../domain/content-server/calibre-version.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -15,7 +15,7 @@ import {
   type NoteItemNotFound,
   type NoteRouteTooOld,
 } from "../domain/notes/found-notes.js";
-import { decodeNoteCursor, encodeNoteCursor, type NotePosition } from "../domain/notes/note-cursor.js";
+import { continueNoteCursor, nextNoteCursor, type NotePosition } from "../domain/notes/note-cursor.js";
 import type { Note, NoteRef } from "../domain/notes/note.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
@@ -68,6 +68,7 @@ export async function searchNotes(
     boundLibraryId: form.value.kind === "search" ? form.value.boundLibraryId : undefined,
     purpose: "read",
   });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
   if (!library.ok) {
     return library.error.code === "bound_to_other_library"
       ? err({ code: "invalid_cursor", reason: "other_search" })
@@ -81,33 +82,30 @@ export async function searchNotes(
   return inLibrary(libraryId, found);
 }
 
-/** A value of blanks asks for nothing: it counts as none. */
-const given = (value: string | undefined): string | undefined =>
-  value === undefined || value.trim() === "" ? undefined : value;
-
 /** The one form the call has, its cursor's search when it has one; refused when it has none or both. */
 function formOf(request: SearchNotesRequest): Result<Form, InvalidCursor<"other_search"> | NoteFormMismatch> {
-  const query = given(request.query);
-  const category = given(request.category);
-  const item = given(request.item);
+  // a value of blanks asks for nothing: it counts as none
+  const query = givenText(request.query);
+  const category = givenText(request.category);
+  const item = givenText(request.item);
   const asksItem = category !== undefined || item !== undefined;
-  if (request.cursor !== undefined) return cursorForm(request.cursor, query, asksItem);
+  if (request.cursor !== undefined) return cursorForm(request.cursor, request.query, asksItem);
   if (query !== undefined) return asksItem ? err(ONE_FORM) : ok({ kind: "search", query, offset: 0 });
   return category !== undefined && item !== undefined ? ok({ kind: "item", ref: { category, item } }) : err(ONE_FORM);
 }
 
-/** The cursor's search, checked against what the call repeats: only its query, never an item. */
+/** The cursor's search, when the call repeats only its query, never an item. */
 function cursorForm(
   cursor: string,
   query: string | undefined,
   asksItem: boolean,
 ): Result<Form, InvalidCursor<"other_search">> {
-  const position = decodeNoteCursor(cursor);
-  if (isInvalidCursor(position)) return err(position);
-  if (asksItem || (query !== undefined && query !== position.query)) {
-    return err({ code: "invalid_cursor", reason: "other_search" });
-  }
-  return ok({ kind: "search", query: position.query, offset: position.offset, boundLibraryId: position.libraryId });
+  const continued = continueNoteCursor(cursor, { query });
+  if (!continued.ok) return continued;
+  // An item is the request's other form, not a value the Cursor holds: the Cursor module cannot see it.
+  if (asksItem) return err({ code: "invalid_cursor", reason: "other_search" });
+  const { query: held, offset, libraryId } = continued.value;
+  return ok({ kind: "search", query: held, offset, boundLibraryId: libraryId });
 }
 
 /** The page of `limit` from the position on: Calibre gives every hit at once. */
@@ -121,8 +119,7 @@ async function searchPage(
   if (!hits.ok) return hits;
   const all = hits.value;
   const notes = all.slice(offset, offset + limit);
-  const next = offset + notes.length;
-  const nextCursor = notes.length > 0 && next < all.length ? encodeNoteCursor({ ...start, offset: next }) : null;
+  const nextCursor = nextNoteCursor(start, notes.length, all.length);
   return ok({ libraryId, query, ref: null, total: all.length, offset, notes, nextCursor });
 }
 

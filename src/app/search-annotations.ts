@@ -3,12 +3,12 @@
 // Cursor carries the offset, bound to the query, Book, type and Library. Domain + ports only.
 import { visibleAnnotations, type AnnotationType } from "../domain/annotations/annotation.js";
 import {
-  decodeAnnotationCursor,
-  encodeAnnotationCursor,
+  continueAnnotationCursor,
+  nextAnnotationCursor,
   type AnnotationPosition,
 } from "../domain/annotations/annotation-cursor.js";
 import type { FoundAnnotations, NoAnnotationScope } from "../domain/annotations/found-annotations.js";
-import { isInvalidCursor, type InvalidCursor } from "../domain/kernel/cursor.js";
+import { givenText, type InvalidCursor } from "../domain/kernel/cursor.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
@@ -53,7 +53,7 @@ export async function searchAnnotations(
   ports: SearchAnnotationsPorts,
   request: SearchAnnotationsRequest,
 ): Promise<Result<FoundAnnotations, SearchAnnotationsError>> {
-  const cursor = cursorOf(request);
+  const cursor = request.cursor === undefined ? ok(undefined) : continueAnnotationCursor(request.cursor, request);
   if (!cursor.ok) return cursor;
   const scope = cursor.value ?? scopeOf(request);
   // A Library's every Annotation is never listed unasked: a query or a Book narrows it.
@@ -63,6 +63,7 @@ export async function searchAnnotations(
     boundLibraryId: cursor.value?.libraryId,
     purpose: "read",
   });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
   if (!library.ok) {
     return library.error.code === "bound_to_other_library"
       ? err({ code: "invalid_cursor", reason: "other_search" })
@@ -71,27 +72,14 @@ export async function searchAnnotations(
   return inLibrary(library.value, await pageAt(ports.server, { ...scope, libraryId: library.value }, request.limit));
 }
 
-/** A query of blanks asks for nothing: it counts as none. */
-const queryOf = (query: string | undefined): string | null =>
-  query === undefined || query.trim() === "" ? null : query;
-
+/** What the call asks for without a cursor; a query of blanks asks for nothing, so it counts as none. */
 function scopeOf(request: SearchAnnotationsRequest): Scope {
-  return { query: queryOf(request.query), bookId: request.bookId ?? null, type: request.type ?? null, offset: 0 };
-}
-
-/** The cursor's position, checked against what the call repeats; none without a cursor. */
-function cursorOf(
-  request: SearchAnnotationsRequest,
-): Result<AnnotationPosition | undefined, InvalidCursor<"other_search">> {
-  if (request.cursor === undefined) return ok(undefined);
-  const position = decodeAnnotationCursor(request.cursor);
-  if (isInvalidCursor(position)) return err(position);
-  const query = queryOf(request.query);
-  const differs =
-    (query !== null && query !== position.query) ||
-    (request.bookId !== undefined && request.bookId !== position.bookId) ||
-    (request.type !== undefined && request.type !== position.type);
-  return differs ? err({ code: "invalid_cursor", reason: "other_search" }) : ok(position);
+  return {
+    query: givenText(request.query) ?? null,
+    bookId: request.bookId ?? null,
+    type: request.type ?? null,
+    offset: 0,
+  };
 }
 
 /** The page of `limit` from the position on: Calibre gives every match, removed ones dropped here. */
@@ -109,9 +97,7 @@ async function pageAt(
   if (!stored.ok) return stored;
   const all = visibleAnnotations(stored.value);
   const annotations = all.slice(offset, offset + limit);
-  const next = offset + annotations.length;
-  const nextCursor =
-    annotations.length > 0 && next < all.length ? encodeAnnotationCursor({ ...start, offset: next }) : null;
+  const nextCursor = nextAnnotationCursor(start, annotations.length, all.length);
   return ok({ libraryId, query, bookId, type, total: all.length, offset, annotations, nextCursor });
 }
 

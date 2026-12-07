@@ -68,6 +68,13 @@ describe("searchInBook pages", () => {
     expect(texts.requests[1]).toMatchObject({ libraryId: "Work", format: "epub" });
   });
 
+  it("goes on with the cursor's query and Format when the call repeats them blank (#390)", async () => {
+    const { search } = setup();
+    const first = page(await search({ format: "txt" }));
+    const second = page(await search({ query: " ", format: "", cursor: first.nextCursor ?? "" }));
+    expect([second.query, second.format, offsets(second)]).toEqual(["event", "txt", OFFSETS.slice(3, 6)]);
+  });
+
   it("accepts the Library by display name when the cursor holds its ID", async () => {
     const { search } = setup();
     const first = page(await search({}));

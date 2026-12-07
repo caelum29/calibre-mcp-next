@@ -16,8 +16,7 @@ import {
   type TextMatch,
 } from "../domain/passages/passages.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { isInvalidCursor } from "../domain/kernel/cursor.js";
-import { decodePassageCursor, encodePassageCursor, type PassagePosition } from "../domain/passages/passage-cursor.js";
+import { continuePassageCursor, nextPassageCursor, type PassagePosition } from "../domain/passages/passage-cursor.js";
 import {
   compileSafeRegex,
   type InvalidPattern,
@@ -67,19 +66,23 @@ export async function searchInBook(
   ports: SearchInBookPorts,
   request: SearchInBookRequest,
 ): Promise<Result<BookPassages, SearchInBookError>> {
-  const cursor = cursorOf(request);
+  const { cursor: token, id: bookId, format, query, mode } = request;
+  const cursor = token === undefined ? ok(undefined) : continuePassageCursor(token, { bookId, format, query, mode });
   if (!cursor.ok) return cursor;
   const position = cursor.value;
+  // A cursor's search goes on with its own query and mode, which a blank query given with it leaves as they were.
+  const asked = position ? { ...request, query: position.query, mode: position.mode } : request;
   // A refused pattern needs no Book text: refuse it before a possible conversion.
-  const safeRegex = request.mode === "regex" ? compileSafeRegex(request.query) : undefined;
+  const safeRegex = asked.mode === "regex" ? compileSafeRegex(asked.query) : undefined;
   if (safeRegex && !safeRegex.ok) return safeRegex;
   const library = await ports.libraries.resolve({
     requested: request.library,
     boundLibraryId: position?.libraryId,
     purpose: "read",
   });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
   if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_search") : err(library.error);
-  return passagesIn(ports, { libraryId: library.value, request, regex: safeRegex?.value, position });
+  return passagesIn(ports, { libraryId: library.value, request: asked, regex: safeRegex?.value, position });
 }
 
 /** One search inside a Book: the Library already chosen, the request, its regex and cursor if any. */
@@ -134,16 +137,15 @@ function pageOf({ libraryId, request, position }: InBookSearch, found: BookMatch
   const { text, format, matches } = found;
   const start = position?.next ?? 0;
   const shown = matches.slice(start, start + request.limit);
-  const next = start + shown.length;
   const { query, mode } = request;
-  const nextPosition: PassagePosition = {
+  const shownFrom: PassagePosition = {
     libraryId,
     bookId: request.id,
     format,
     mode,
     query,
     textLength: text.length,
-    next,
+    next: start,
   };
   return {
     libraryId,
@@ -156,20 +158,9 @@ function pageOf({ libraryId, request, position }: InBookSearch, found: BookMatch
     totalChars: text.length,
     first: shown.length === 0 ? 0 : start + 1,
     passages: shown.map((m) => passageAt(text, m)),
-    nextCursor: next < matches.length ? encodePassageCursor(nextPosition) : null,
+    nextCursor: nextPassageCursor(shownFrom, shown.length, matches.length),
     hint: matches.length === 0 ? NO_MATCH_HINT : null,
   };
-}
-
-/** The request's cursor, checked against the Book, Format, query and mode the call names; none without one. */
-function cursorOf(request: SearchInBookRequest): Result<PassagePosition | undefined, InvalidPassageCursor> {
-  if (request.cursor === undefined) return ok(undefined);
-  const position = decodePassageCursor(request.cursor);
-  if (isInvalidCursor(position)) return err(position);
-  const otherFormat = request.format !== undefined && request.format.toLowerCase() !== position.format;
-  const otherQuery = position.query !== request.query || position.mode !== request.mode;
-  if (position.bookId !== request.id || otherFormat || otherQuery) return refuse("other_search");
-  return ok(position);
 }
 
 /** searchInBook bound to its ports: what the tool injects (ADR-0021). */
