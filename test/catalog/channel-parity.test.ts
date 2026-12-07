@@ -10,7 +10,7 @@ import { toolOk } from "../../src/tools/kit/result.js";
 import type { ToolResult } from "../../src/tools/kit/types.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 import { fakeNonce } from "../fakes/fake-nonce-source.js";
-import { fenceGaps, parityGaps } from "./channel-parity.js";
+import { fenceGaps, parityGaps, toolParityGaps } from "./channel-parity.js";
 import { SCENARIOS } from "./scenarios.js";
 
 const open: Connected[] = [];
@@ -52,6 +52,22 @@ describe("parityGaps", () => {
   it("matches strings as whole tokens and compares long free text on a prefix", () => {
     expect(parityGaps({ id: "Work" }, "Workshop")).toEqual(['$.id "Work"']);
     expect(parityGaps({ message: `${"x".repeat(60)}tail` }, `${"x".repeat(60)}…`)).toEqual([]);
+  });
+});
+
+describe("toolParityGaps", () => {
+  it("drops only the gaps the tool leaves out on purpose", () => {
+    const structured = { sort: "title", query: "tags:x", books: [{ sort_key: "2026" }] };
+    expect(toolParityGaps("calibre_find_books", structured, "Showing 0 Books")).toEqual([
+      '$.query "tags:x"',
+      '$.books[0].sort_key "2026"',
+    ]);
+    expect(toolParityGaps("calibre_find_books", { sort: "newest" }, "Showing 0 Books")).toEqual(['$.sort "newest"']);
+    expect(toolParityGaps("calibre_get_book", structured, "Showing 0 Books")).toEqual([
+      '$.sort "title"',
+      '$.query "tags:x"',
+      '$.books[0].sort_key "2026"',
+    ]);
   });
 });
 
@@ -143,7 +159,7 @@ describe("channel parity over the catalog", () => {
         providerOverrides: scenario.ports?.() ?? [],
       });
       const result = await client.callTool({ name: scenario.tool, arguments: scenario.args });
-      expect(parityGaps(result.structuredContent, textOf(result.content))).toEqual([]);
+      expect(toolParityGaps(scenario.tool, result.structuredContent, textOf(result.content))).toEqual([]);
     },
   );
 

@@ -98,6 +98,21 @@ export function parityGaps(structured: unknown, text: string): string[] {
   return leafGaps(structured, fencedText(text), "$");
 }
 
+/**
+ * Facts a tool's text leaves out on purpose, by tool, as the gap parityGaps names, each with its
+ * reason. One is added only with Artem's decision on the PR that needs it, since it narrows ADR-0010.
+ */
+const PARITY_EXCEPTIONS = new Map<string, ReadonlyMap<string, string>>([
+  // #391: a page by title, Calibre's default order, names no order in its text, as before the echo.
+  ["calibre_find_books", new Map([['$.sort "title"', "the text names every Sort but title, the default"]])],
+]);
+
+/** parityGaps without those `tool` leaves on purpose (PARITY_EXCEPTIONS). */
+export function toolParityGaps(tool: string, structured: unknown, text: string): string[] {
+  const excepted = PARITY_EXCEPTIONS.get(tool);
+  return parityGaps(structured, text).filter((gap) => excepted?.has(gap) !== true);
+}
+
 function leafGaps(structured: unknown, fenced: FencedText, at: string): string[] {
   if (typeof structured === "string") return stringGaps(at, structured, fenced);
   if (typeof structured === "number") return hasNumber(fenced.text, structured) ? [] : [`${at} ${structured}`];

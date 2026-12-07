@@ -1,7 +1,7 @@
 // Tool seam: calibre_find_books through the in-memory MCP client, over a FakeContentServer (issue #17).
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
-import { parityGaps } from "../catalog/channel-parity.js";
+import { parityGaps, toolParityGaps } from "../catalog/channel-parity.js";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
 import { encodeNoteCursor } from "../../src/domain/notes/note-cursor.js";
@@ -64,7 +64,7 @@ describe("calibre_find_books", () => {
     expect(lineIds).toEqual(structured.books.map((b) => b.book_id));
     expect(lineIds).toHaveLength(20);
     expect(text).toContain(`- Book ${lineIds[0]}: Python 001 — Guido, Raymond Hettinger`);
-    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+    expect(toolParityGaps("calibre_find_books", result.structuredContent, text)).toEqual([]);
   });
 
   it("answers a search that matches nothing with a plain empty result, not an error", async () => {
@@ -76,6 +76,7 @@ describe("calibre_find_books", () => {
       library_id: "My_Books",
       query: 'authors:"Tolkein"',
       total: 0,
+      sort: "title",
       offset: 0,
       books: [],
       next_cursor: null,
@@ -195,7 +196,7 @@ describe("calibre_find_books with an ISBN", () => {
     expect(result.isError).toBeFalsy();
     expect(result.structuredContent).toMatchObject({ query: "isbn:0321127420", total: 1, sent_query: BOTH });
     expect(textOf(result).split("\n")[1]).toContain(BOTH);
-    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+    expect(toolParityGaps("calibre_find_books", result.structuredContent, textOf(result))).toEqual([]);
   });
 });
 
@@ -285,9 +286,9 @@ describe("calibre_find_books with a template search", () => {
 /** A Book by Ann Author added at `when`. */
 const added = (when: string, title: string) => aBook({ title, authors: ["Ann Author"], added: when });
 
-// #179: "what did I add last week?"
+// #179: "what did I add last week?"; #391: each Book carries the value its page is sorted by.
 describe("calibre_find_books newest first", () => {
-  it("lists the Book added last first, with its added date in the text and in structuredContent", async () => {
+  it("lists the Book added last first, with the same added date in the text and in each Book's sort_key", async () => {
     const older = added("2024-02-11T22:43:18+00:00", "An Older Book");
     const newest = added("2026-11-26T08:19:49+00:00", "The Newest Book");
     const client = await connect(
@@ -305,22 +306,55 @@ describe("calibre_find_books newest first", () => {
       `- Book ${older.id}: An Older Book — Ann Author — added 2024-02-11T22:43:18+00:00`,
     ]);
     expect(result.structuredContent).toMatchObject({
+      sort: "newest",
       books: [
-        { book_id: newest.id, added: "2026-11-26T08:19:49+00:00" },
-        { book_id: older.id, added: "2024-02-11T22:43:18+00:00" },
+        { book_id: newest.id, sort_key: "2026-11-26T08:19:49+00:00" },
+        { book_id: older.id, sort_key: "2024-02-11T22:43:18+00:00" },
       ],
     });
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 
-  it("gives no added date in the list by title, as before the sort", async () => {
-    const client = await connect(pythonShelf());
-    const result = await client.callTool({
-      name: "calibre_find_books",
-      arguments: { query: 'tags:"python"', limit: 1 },
+  it("echoes the sort its Cursor carried on the next page", async () => {
+    const books = Array.from({ length: 3 }, (_, i) => added(`2026-0${i + 1}-01T00:00:00+00:00`, `Book ${i}`));
+    const client = await connect(
+      new FakeContentServer({
+        info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+        books: { [myBooks.id]: books },
+      }),
+    );
+    const first = await client.callTool({ name: "calibre_find_books", arguments: { sort: "newest", limit: 2 } });
+    const { next_cursor } = pageShape.parse(first.structuredContent);
+    const next = await client.callTool({ name: "calibre_find_books", arguments: { cursor: next_cursor } });
+    expect(next.structuredContent).toMatchObject({
+      sort: "newest",
+      books: [{ book_id: books[0]?.id, sort_key: "2026-01-01T00:00:00+00:00" }],
     });
+  });
+
+  it("gives every Book a null sort_key in the list by title, whose text is as before the sort", async () => {
+    const first = added("2024-02-11T22:43:18+00:00", "A First Book");
+    const second = aBook({ title: "A Second Book", authors: [] });
+    const client = await connect(
+      new FakeContentServer({
+        info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+        books: { [myBooks.id]: [first, second] },
+      }),
+    );
+    const result = await client.callTool({ name: "calibre_find_books", arguments: {} });
+    expect(textOf(result).split("\n")).toEqual([
+      "Showing 2 of 2 Books in Library My_Books (offset 0, Books 1–2):",
+      `- Book ${first.id}: A First Book — Ann Author`,
+      `- Book ${second.id}: A Second Book`,
+      expect.stringMatching(/^Widget handle: \S+$/),
+      "This is the last page.",
+    ]);
     expect(result.structuredContent).toMatchObject({
-      books: [expect.not.objectContaining({ added: expect.anything() })],
+      sort: "title",
+      books: [
+        { book_id: first.id, sort_key: null },
+        { book_id: second.id, sort_key: null },
+      ],
     });
   });
 });

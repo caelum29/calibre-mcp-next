@@ -10,7 +10,7 @@ import { z } from "zod";
 import { createHmacSigner } from "../../src/adapters/runtime/hmac-signer.js";
 import { SIGNER } from "../../src/app/ports/runtime.js";
 import { modelFacingTools } from "../catalog/catalog-lint.js";
-import { parityGaps } from "../catalog/channel-parity.js";
+import { parityGaps, toolParityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { coverKey, FakeContentServer } from "../fakes/fake-content-server.js";
 import { connectStdio, type Connected, type Mode } from "../helpers.js";
@@ -71,7 +71,7 @@ describe("calibre_find_books with the Cover board", () => {
     const result = await client.callTool({ name: "calibre_find_books", arguments: { query: "tags:fiction" } });
     const handle = handleOf(result);
     expect(textOf(result)).toContain(`Widget handle: ${handle}`);
-    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+    expect(toolParityGaps("calibre_find_books", result.structuredContent, textOf(result))).toEqual([]);
   });
 
   it("carries no handle when no Book matches, or for the count alone", async () => {

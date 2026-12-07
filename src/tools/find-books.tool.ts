@@ -9,6 +9,7 @@ import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget
 import {
   FOUND_BOOKS_LIMIT,
   describeInvalidCursor,
+  foundSortKey,
   type FoundBook,
   type FoundBooks,
 } from "../domain/book/found-books.js";
@@ -52,13 +53,14 @@ const findBooksOutput = z.object({
   library_id: z.string(),
   query: z.string(),
   total: z.number().int(),
+  sort: z.string(),
   offset: z.number().int(),
   books: z.array(
     z.object({
       book_id: z.number().int(),
       title: z.string(),
       authors: z.array(z.string()),
-      added: z.string().exactOptional(),
+      sort_key: z.string().nullable(),
     }),
   ),
   next_cursor: z.string().nullable(),
@@ -71,10 +73,9 @@ type FindBooksInput = z.infer<typeof findBooksInput>;
 
 type BookWire = z.infer<typeof findBooksOutput>["books"][number];
 
-/** A Book under its wire names; `added` only in a newest-first list (#179), so the list by title stays as it was. */
+/** A Book under its wire names, with the value its page is sorted by, as its text line shows it (#391). */
 function bookWire(book: FoundBook, sort: BookSort): BookWire {
-  const wire = { book_id: book.id, title: book.title, authors: book.authors };
-  return sort === "newest" ? { ...wire, added: book.added } : wire;
+  return { book_id: book.id, title: book.title, authors: book.authors, sort_key: foundSortKey(book, sort) };
 }
 
 /** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
@@ -83,6 +84,7 @@ function wireOf(found: FoundBooks, widgetHandle: string | null): z.infer<typeof 
     library_id: found.libraryId,
     query: found.query,
     total: found.total,
+    sort: found.sort,
     offset: found.offset,
     books: found.books.map((book) => bookWire(book, found.sort)),
     next_cursor: found.nextCursor,
