@@ -1,4 +1,4 @@
-// RuntimeInfo adapter over the Node process and this package's package.json.
+// RuntimeInfo adapter over this package's package.json.
 import { readFileSync } from "node:fs";
 import type { RuntimeInfo } from "../../app/ports/runtime.js";
 
@@ -32,7 +32,7 @@ function readPackage(packageJson: URL): PackageIdentity {
 }
 
 /**
- * RuntimeInfo from the package.json at `packageJson` (this package's by default) and the Node process.
+ * RuntimeInfo from the package.json at `packageJson` (this package's by default).
  * Never throws: an unreadable package.json yields version `0.0.0-unknown`, so ping still answers.
  */
 export function createNodeRuntime(packageJson: URL = PACKAGE_JSON): RuntimeInfo {
@@ -40,7 +40,5 @@ export function createNodeRuntime(packageJson: URL = PACKAGE_JSON): RuntimeInfo 
   return {
     serverName: () => pkg.name,
     serverVersion: () => pkg.version,
-    nodeVersion: () => process.version,
-    uptimeMs: () => process.uptime() * 1000,
   };
 }

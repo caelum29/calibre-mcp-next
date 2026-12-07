@@ -8,9 +8,6 @@ import type { ContentServerSettings } from "./content-server.js";
 export interface RuntimeInfo {
   serverName(): string;
   serverVersion(): string;
-  nodeVersion(): string;
-  /** Milliseconds since the process started. */
-  uptimeMs(): number;
 }
 
 /** DI token for {@link RuntimeInfo}: inject with `@Inject(RUNTIME_INFO)`. */

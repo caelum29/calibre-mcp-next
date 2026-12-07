@@ -50,12 +50,4 @@ describe("node runtime adapter", () => {
     const runtime = createNodeRuntime();
     expect(repo).toMatchObject({ name: runtime.serverName(), version: runtime.serverVersion() });
   });
-
-  it("reports facts from the process", () => {
-    const uptimeSecondsBefore = process.uptime();
-    const runtime = createNodeRuntime();
-    expect(runtime.nodeVersion()).toBe(process.version);
-    // milliseconds, not seconds: at least the process uptime read just before, times 1000
-    expect(runtime.uptimeMs()).toBeGreaterThanOrEqual(uptimeSecondsBefore * 1000);
-  });
 });

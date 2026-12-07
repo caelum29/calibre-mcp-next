@@ -1,7 +1,14 @@
 // The Process record (ADR-0020): what one server process has seen that calibre_status reports, its
 // Recent errors and Content Server retry counts. Kept once here; the JSON-lines Server log and its
 // fake each own one and forward every event to it.
-import type { ServerSnapshot } from "./recent-errors.js";
+import type { RetryCounts } from "../content-server/content-server-retry.js";
+import {
+  faultOf,
+  recordFault,
+  recordRejectedResult,
+  type RecentErrorGroup,
+  type ServerSnapshot,
+} from "./recent-errors.js";
 import type { ToolCallRecord } from "./tool-call.js";
 import type { ResultRejected } from "./wire-frames.js";
 
@@ -24,14 +31,23 @@ export interface ProcessRecord {
 
 /** An empty record; `now` dates each event. */
 export function createProcessRecord(now: () => Date): ProcessRecord {
-  const notImplemented = (): never => {
-    throw new Error(`not implemented (${String(now)})`);
+  let recentErrors: RecentErrorGroup[] = [];
+  const counts: RetryCounts = { retries: 0, gaveUps: 0 };
+  const retryEvent = (kind: "retries" | "gaveUps"): void => {
+    counts[kind] += 1;
+    counts.lastAt = now().toISOString();
   };
   return {
-    toolCallEnded: notImplemented,
-    contentServerRetry: notImplemented,
-    contentServerGaveUp: notImplemented,
-    resultRejected: notImplemented,
-    snapshot: notImplemented,
+    toolCallEnded: (tool, record) => {
+      // Only the interceptor ends calls, always inside withCall; without a scope there is no tool to group by.
+      const fault = tool !== undefined && faultOf(tool, record, now().toISOString());
+      if (fault) recentErrors = recordFault(recentErrors, fault);
+    },
+    contentServerRetry: () => retryEvent("retries"),
+    contentServerGaveUp: () => retryEvent("gaveUps"),
+    resultRejected: (event) => {
+      recentErrors = recordRejectedResult(recentErrors, event, now());
+    },
+    snapshot: () => ({ contentServerRetries: { ...counts }, recentErrors: [...recentErrors] }),
   };
 }

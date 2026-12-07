@@ -2,14 +2,9 @@
 // attributed to, under the same contract as the JSON-lines adapter (test/contracts/server-log.contract.ts).
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { ServerLog } from "../../src/app/ports/log.js";
-import type { ContentServerRetry, RetryCounts } from "../../src/domain/content-server/content-server-retry.js";
-import {
-  faultOf,
-  recordFault,
-  recordRejectedResult,
-  type RecentErrorGroup,
-  type ServerSnapshot,
-} from "../../src/domain/diagnosis/recent-errors.js";
+import type { ContentServerRetry } from "../../src/domain/content-server/content-server-retry.js";
+import { createProcessRecord, type ProcessRecord } from "../../src/domain/diagnosis/process-record.js";
+import type { ServerSnapshot } from "../../src/domain/diagnosis/recent-errors.js";
 import type {
   ArgumentsRejected,
   InvalidFrame,
@@ -35,18 +30,19 @@ export class FakeServerLog implements ServerLog {
   readonly retries: ContentServerRetry[] = [];
   /** Every `cs gave up` event, in order. */
   readonly gaveUps: ContentServerRetry[] = [];
-  #lastAt: string | undefined;
-  #recentErrors: RecentErrorGroup[] = [];
+  readonly #record: ProcessRecord;
 
   /** `now` dates events; `process` is what the snapshot reports about the process. */
   constructor(
-    private readonly now: () => Date = () => new Date(),
+    now: () => Date = () => new Date(),
     private readonly process: Pick<ServerSnapshot, "pid" | "uptimeMs" | "logFile"> = {
       pid: 1,
       uptimeMs: 0,
       logFile: null,
     },
-  ) {}
+  ) {
+    this.#record = createProcessRecord(now);
+  }
 
   /** Run `fn` as one call, with its own scope. */
   withCall<T>(tool: string, fn: () => Promise<T>): Promise<T> {
@@ -58,20 +54,19 @@ export class FakeServerLog implements ServerLog {
   toolCallEnded(record: ToolCallRecord): void {
     const scope = this.#scope.getStore();
     this.ended.push({ tool: scope?.tool, call: scope?.call, record });
-    const fault = scope && faultOf(scope.tool, record, this.now().toISOString());
-    if (fault) this.#recentErrors = recordFault(this.#recentErrors, fault);
+    this.#record.toolCallEnded(scope?.tool, record);
   }
 
   /** Keep the retry event. */
   contentServerRetry(event: ContentServerRetry): void {
     this.retries.push(event);
-    this.#lastAt = this.now().toISOString();
+    this.#record.contentServerRetry();
   }
 
   /** Keep the give-up event. */
   contentServerGaveUp(event: ContentServerRetry): void {
     this.gaveUps.push(event);
-    this.#lastAt = this.now().toISOString();
+    this.#record.contentServerGaveUp();
   }
 
   /** Every wire event (#72), named as in the log, in order. */
@@ -85,7 +80,7 @@ export class FakeServerLog implements ServerLog {
   /** Keep the event; a refused result is an `internal` fault, as in the real log. */
   resultRejected(event: ResultRejected): void {
     this.wire.push(["result rejected", event]);
-    this.#recentErrors = recordRejectedResult(this.#recentErrors, event, this.now());
+    this.#record.resultRejected(event);
   }
 
   /** Keep the event. */
@@ -98,10 +93,8 @@ export class FakeServerLog implements ServerLog {
     this.wire.push(["invalid frame", event]);
   }
 
-  /** The snapshot, with counts derived from the kept events. */
+  /** The given process facts, with Recent errors and retry counts from the Process record. */
   snapshot(): ServerSnapshot {
-    const counts: RetryCounts = { retries: this.retries.length, gaveUps: this.gaveUps.length };
-    if (this.#lastAt !== undefined) counts.lastAt = this.#lastAt;
-    return { ...this.process, contentServerRetries: counts, recentErrors: [...this.#recentErrors] };
+    return { ...this.process, ...this.#record.snapshot() };
   }
 }
