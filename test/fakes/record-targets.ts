@@ -1,7 +1,7 @@
 // What `pnpm record:fixtures` records from the Test library (ADR-0015), shared by the recorder and
 // the test that holds test/fixtures/content-server/ to it: reads, login challenges and, on a copy
-// of the Library, writes and the reads that need a server of their own (ADR-0025, #177). A target is added here in any session; recording it needs the
-// Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
+// of the Library, writes and the reads that need a server of their own (ADR-0025, #177), and the plan
+// of which of them one run records (`--only`, #435). A target not yet recorded sits on PENDING_RECORDINGS.
 import { parseArgs } from "node:util";
 import { buildEpub } from "../fixtures/books/epub.js";
 import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
@@ -698,21 +698,22 @@ export interface RecordPlan {
 
 /** The targets whose recording name contains one of `only`, or every target when it is empty (#435). */
 export function recordPlan(targets: RecordTargets, only: readonly string[]): RecordPlan {
-  const matched = new Set<string>();
   // a plain, case-sensitive substring test on the file name without `.json`
-  const selects = (name: string): boolean => {
-    const hits = only.filter((substring) => name.includes(substring));
-    for (const hit of hits) matched.add(hit);
-    return only.length === 0 || hits.length > 0;
-  };
+  const selects = (name: string): boolean => only.length === 0 || only.some((substring) => name.includes(substring));
   const open: ReadJob[] = targets.open.map((target) => ({ target }));
   const challenge = targets.tags.flatMap((tag) => targets.challenge.map((target) => ({ target, tag })));
-  const reads = [...open, ...challenge].filter(({ target, tag }) => selects(recordingFileName(target, tag)));
-  // Q1 (a): a session is one story, so it replays whole on its fresh copy and saves the selected writes
+  const allReads = [...open, ...challenge];
+  const reads = allReads.filter(({ target, tag }) => selects(recordingFileName(target, tag)));
+  // #435: a session is one story, so it replays whole on its fresh copy and saves the selected writes
   const sessions = writeSessions(targets.write ?? [])
     .map((session) => ({ ...session, save: session.writes.filter((write) => selects(writeRecordingName(write))) }))
     .filter(({ save }) => save.length > 0);
-  return { reads, sessions, unmatched: only.filter((substring) => !matched.has(substring)) };
+  const names = [
+    ...allReads.map(({ target, tag }) => recordingFileName(target, tag)),
+    ...(targets.write ?? []).map(writeRecordingName),
+  ];
+  const unmatched = only.filter((substring) => !names.some((name) => name.includes(substring)));
+  return { reads, sessions, unmatched };
 }
 
 const USAGE = "usage: pnpm record:fixtures [--only <substring>]...";

@@ -140,6 +140,12 @@ function calibreServer(command: string): ServerSpawner {
   };
 }
 
+/** Writes one recording into the fixture directory and logs its status and what it records. */
+async function saveRecording(name: string, recording: { status: number }, what: string): Promise<void> {
+  await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
+  process.stderr.write(`${recording.status} ${what}\n`);
+}
+
 /**
  * Runs each write session in its fixed order on one fresh copy of the Test library, saving the
  * selected writes. Runs after the reads: if it fails, `git restore` the fixtures.
@@ -154,22 +160,21 @@ async function recordWrites(sessions: readonly WriteSessionJob[]): Promise<void>
       // every write is sent, as later ones read what earlier ones wrote; only the selected are saved
       for (const write of writes) {
         const { recording, name } = await fetchWriteRecording(base, write);
-        if (!save.includes(write)) continue;
-        await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
-        process.stderr.write(`${recording.status} write ${write.method} ${write.target} (${server})\n`);
+        if (save.includes(write)) {
+          await saveRecording(name, recording, `write ${write.method} ${write.target} (${server})`);
+        }
       }
     });
   }
 }
 
 /** Records the reads: open targets on `open`, each challenge on its login scheme's server. */
-async function recordReads(reads: readonly ReadJob[], open: string, challengeUrls: Map<string, string>) {
+async function recordReads(reads: readonly ReadJob[], open: string | undefined, challengeUrls: Map<string, string>) {
   for (const { target, tag } of reads) {
     const base = tag ? challengeUrls.get(tag) : open;
     if (!base) fail(`no server for ${tag ?? "open"} target ${target}`);
     const { recording, name } = await fetchRecording(base, target, tag);
-    await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
-    process.stderr.write(`${recording.status} ${tag ?? "open"} ${target}\n`);
+    await saveRecording(name, recording, `${tag ?? "open"} ${target}`);
   }
 }
 
@@ -207,7 +212,7 @@ async function main(): Promise<void> {
   }
 
   // the read server is checked before a full run empties the fixture directory
-  const open = reads.length > 0 ? await readServer() : "";
+  const open = reads.length > 0 ? await readServer() : undefined;
   await mkdir(OUT_DIR, { recursive: true });
   // a selection keeps every other fixture as it is; a full run starts from an empty directory
   if (args.only.length === 0) {
