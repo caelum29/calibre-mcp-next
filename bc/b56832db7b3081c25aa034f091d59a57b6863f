@@ -1,0 +1,19 @@
+test/domain/book/sort-key.test.ts
+  s_ee1327fcb0dac5::t_e153995d68c3c0 124-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bcb56832db7b3081c25aa034f091d59a57b6863f",
+  "prompts": {},
+  "sessions": {
+    "s_ee1327fcb0dac5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7049867-382b-4ba0-86ea-815f609658b8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
