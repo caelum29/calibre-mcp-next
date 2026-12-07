@@ -1,0 +1,21 @@
+test/app/search-in-book.test.ts
+  s_c4195d03a757fc::t_f9ae22a45e9b01 108-115
+test/domain/passages/passages.test.ts
+  s_c4195d03a757fc::t_f9ae22a45e9b01 85-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b5ea231e29e4f63265e2ba7e1a8d90def2a133e5",
+  "prompts": {},
+  "sessions": {
+    "s_c4195d03a757fc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d4d8b35a-8e1e-4ba5-8544-ae83e1d0ab4a",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
