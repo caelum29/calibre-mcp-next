@@ -69,8 +69,8 @@ export type InvalidInput =
     };
 
 /**
- * One Field the write changed: its value before and after, as stored, a date the human set as its
- * day (#431). The tool reports it in structuredContent as it is.
+ * One Field the write changed: its value before and after as stored, except a date the human set,
+ * which shows as its day (#431). The tool reports it in structuredContent as it is.
  */
 export type FieldDiff = {
   field: string;
@@ -221,7 +221,7 @@ const shownIn =
  * Whether `stored` holds every value `changes` asked for, allowing for how Calibre stores it;
  * `dateColumns` names the custom date columns (#431).
  */
-export function changesHeld(stored: StoredFields, changes: FieldChanges, dateColumns: readonly string[] = []): boolean {
+export function changesHeld(stored: StoredFields, changes: FieldChanges, dateColumns: readonly string[]): boolean {
   const holds = holdsIn(dateColumns);
   return Object.entries(changes).every(([field, value]) => holds(field, stored[field], value));
 }
@@ -230,7 +230,7 @@ export function changesHeld(stored: StoredFields, changes: FieldChanges, dateCol
 export function fieldDiff(
   { before, after }: { before: StoredFields; after: StoredFields },
   changes: FieldChanges,
-  dateColumns: readonly string[] = [],
+  dateColumns: readonly string[],
 ): FieldDiff[] {
   const show = shownIn(dateColumns);
   return Object.keys(changes)
@@ -242,11 +242,7 @@ export function fieldDiff(
  * The Fields of `changes` whose stored value does not hold the one asked for yet, before and after:
  * a Preview's diff, with no change shown where Calibre would store the same value (#202, #246, #431).
  */
-export function pendingDiff(
-  stored: StoredFields,
-  changes: FieldChanges,
-  dateColumns: readonly string[] = [],
-): FieldDiff[] {
+export function pendingDiff(stored: StoredFields, changes: FieldChanges, dateColumns: readonly string[]): FieldDiff[] {
   const holds = holdsIn(dateColumns);
   const show = shownIn(dateColumns);
   return Object.entries(changes).flatMap(([field, value]) =>

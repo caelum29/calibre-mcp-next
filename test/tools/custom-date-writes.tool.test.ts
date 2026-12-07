@@ -142,3 +142,27 @@ describe("calibre_update_books writing a custom date (#431)", () => {
     expect(textOf(result)).toContain('#read "2026-03-01T10:00:00Z" is not a date a custom date column takes.');
   });
 });
+
+// Added after the #431 Spec review: the applied report shows the days too, and a custom date is
+// refused before the tags of the same call cost a lookup.
+describe("calibre_update_books applying a custom date (#431)", () => {
+  it("reports the applied change as days", async () => {
+    const { client } = await overFake(readOn("2026-02-28T22:00:00+00:00"));
+    const change = args({ custom_fields: { "#read": "2026-03-02" } });
+    const preview = await client.callTool({ name: "calibre_update_books", arguments: change });
+    const confirmation = z.object({ confirmation: z.string() }).parse(preview.structuredContent).confirmation;
+    const applied = await client.callTool({ name: "calibre_update_books", arguments: { ...change, confirmation } });
+    expect(textOf(applied)).toContain('#read "2026-03-01" → "2026-03-02"');
+  });
+});
+
+describe("calibre_update_book refusing a custom date with tags in the same call (#431)", () => {
+  it("refuses it before the tags are looked up", async () => {
+    const { client, server } = await overFake(readOn(null));
+    await client.callTool({
+      name: "calibre_update_book",
+      arguments: { book_id: 12, library_id: "test-library", tags: ["Unheard"], custom_fields: { "#read": "May 2020" } },
+    });
+    expect([server.categoryCalls, server.searches, server.writes]).toEqual([[], [], []]);
+  });
+});
