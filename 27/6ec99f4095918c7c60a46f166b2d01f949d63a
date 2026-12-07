@@ -1,0 +1,25 @@
+test/type-signatures.ts
+  s_b972b663960511::t_a836d411addcc9 4,18-22,26-29,35-40,42-55
+  s_b972b663960511::t_9859d60455cdfa 61-62
+  s_b972b663960511::t_c08afdf6164636 14-17,23-25,30-31,33-34,41,56,60,63-67
+package.json
+  s_b972b663960511::t_00941fafb1f6c3 72
+pnpm-lock.yaml
+  s_b972b663960511::t_cfff2cb6a3301e 80-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "276ec99f4095918c7c60a46f166b2d01f949d63a",
+  "prompts": {},
+  "sessions": {
+    "s_b972b663960511": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "022aaad4-85ae-4344-9348-015c2e48af8b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
