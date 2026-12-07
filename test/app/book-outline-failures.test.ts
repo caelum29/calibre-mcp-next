@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { getBookOutline } from "../../src/app/book-outline.js";
+import { MAX_SECTION_LEVEL } from "../../src/domain/outline/section-depth.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
@@ -24,6 +25,6 @@ describe("getBookOutline failures", () => {
     const p = ports();
     const unreachable: ContentServerError = { code: "unreachable", retryable: true, url };
     p.server.failWith(unreachable);
-    expect(await getBookOutline(p, { id: 7 })).toEqual({ ok: false, error: unreachable });
+    expect(await getBookOutline(p, { id: 7, maxLevel: MAX_SECTION_LEVEL })).toEqual({ ok: false, error: unreachable });
   });
 });
