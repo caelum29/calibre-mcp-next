@@ -1,0 +1,19 @@
+test/AGENTS.md
+  s_98fc97577f46e8::t_93d4f82950b17f 20-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "48d388df5fc953a333bd9311b4f7985fc4a90015",
+  "prompts": {},
+  "sessions": {
+    "s_98fc97577f46e8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bbc858c1-7cb0-43a8-a1c8-c144597f0360",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
