@@ -232,7 +232,8 @@ also gives `items_with_notes: {<field>: {<item>: <item id>}}`. Both came with Ca
 
 **Covers.** `/ajax/book` gives a `cover` URL for every Book, and `/get/cover` and `/get/thumb` answer
 a Book without a cover with a generated image, 200 like a real one. The search `cover:false` lists the
-Books without a cover (Book 9).
+Books without a cover (Book 9); `id:<book id> and cover:false` with `num=0`, recorded for every Book
+(#183), counts 1 only for Book 9.
 
 **Newest first.** `/ajax/search/<library>?num=&sort=timestamp&sort_order=desc` lists Books by the date
 they were added, newest first; the reply echoes `sort` and `sort_order`.

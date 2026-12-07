@@ -1,8 +1,10 @@
 // Reads Calibre's `/ajax/book/<id>/<library>` JSON into a Book. Calibre's own shape: `rating` is
 // already in stars, empty values are null, an unset `pubdate` is the string "None" (or the
 // year-101 sentinel), and custom columns sit under `user_metadata` with their value in `#value#`,
-// read as Calibre means it (#398). Undefined when the body does not have that shape.
+// read as Calibre means it (#398). Also the Data files of `/interface-data/book-metadata` (#183).
+// Undefined when the body does not have that shape.
 import type { Book, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
+import type { DataFile } from "../../domain/book/book-files.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
 
 type Field = JsonValue | undefined;
@@ -154,4 +156,25 @@ export function parseSettableFields(json: JsonObject): SettableFields | undefine
     languages,
     customFields: columns,
   };
+}
+
+// Calibre names a Data file by its path inside the Book's folder, under `data/` (#177).
+const DATA_FOLDER = "data/";
+
+/**
+ * The Data files of `/interface-data/book-metadata`: `data_files` maps each path to its `size` and
+ * `mtime_ns`, and is absent for a Book without any. Undefined when the answer has another shape.
+ */
+export function parseDataFiles(json: unknown): DataFile[] | undefined {
+  if (!isRecord(json)) return undefined;
+  const listed = json["data_files"];
+  if (listed === undefined) return [];
+  if (!isRecord(listed)) return undefined;
+  const files: DataFile[] = [];
+  for (const [path, facts] of Object.entries(listed)) {
+    const size = isRecord(facts) ? facts["size"] : undefined;
+    if (typeof size !== "number") return undefined;
+    files.push({ name: path.startsWith(DATA_FOLDER) ? path.slice(DATA_FOLDER.length) : path, size });
+  }
+  return files;
 }

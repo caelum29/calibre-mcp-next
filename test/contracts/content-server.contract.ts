@@ -4,6 +4,7 @@
 // needs two Calibres: one that takes local writes and one that refuses them.
 import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
+import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
 import { browsableCategories, type CategoryPageRequest } from "../../src/domain/library/category.js";
 import { browsedItemQuery } from "../../src/domain/library/category-item.js";
 import { testLibraryColumns } from "../fakes/test-library-columns.js";
@@ -639,6 +640,19 @@ export function describeContentServerContract(
       const errata = { ok: true, value: [{ name: "errata.txt", size: 111 }] };
       expect(await (await makeServer()).dataFiles("test-library", 12)).toEqual(errata);
       expect(await (await makeServer("refused")).dataFiles("test-library", 12)).toEqual(errata);
+    });
+
+    it("finds Book 9, and not Book 8, among the Books without a cover, counting them only", async () => {
+      const server = await makeServer();
+      const count = { offset: 0, limit: 0 };
+      expect(await server.search("test-library", withoutCoverQuery(9), count)).toEqual({
+        ok: true,
+        value: { total: 1, bookIds: [] },
+      });
+      expect(await server.search("test-library", withoutCoverQuery(8), count)).toEqual({
+        ok: true,
+        value: { total: 0, bookIds: [] },
+      });
     });
 
     it("lists no Data file for a Book without any", async () => {

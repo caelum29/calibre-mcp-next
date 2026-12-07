@@ -1,0 +1,62 @@
+{
+  "target": "/interface-data/book-metadata/10?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "1011",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "formats": [
+      "PDF"
+    ],
+    "format_sizes": {
+      "PDF": 1972769
+    },
+    "format_mtimes": {
+      "PDF": "2026-12-07T09:12:34.477319+00:00"
+    },
+    "authors": [
+      "Arthur Conan Doyle"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "series": "Sherlock Holmes",
+    "publisher": "OpenIntro",
+    "rating": 10,
+    "tags": [
+      "Fiction",
+      "Detective",
+      "Short stories",
+      "Classic"
+    ],
+    "identifiers": {
+      "gutenberg": "834"
+    },
+    "author_sort": "Doyle, Arthur Conan",
+    "comments": "<p class=\"description\">Eleven stories, including The Final Problem. PDF-only Book in this Library.</p>",
+    "pages": 255,
+    "last_modified": "2026-12-06T21:44:58+00:00",
+    "pubdate": "1997-02-28T22:00:00+00:00",
+    "series_index": 2,
+    "sort": "Memoirs of Sherlock Holmes, The",
+    "size": 1972769,
+    "timestamp": "2026-11-26T07:49:51+00:00",
+    "title": "The Memoirs of Sherlock Holmes",
+    "uuid": "7e33670e-9e9f-45a1-bfdd-a73cb071843d",
+    "#label": "The Memoirs of Sherlock Holmes ()",
+    "#shelf": "Detective shelf",
+    "urls_from_identifiers": [],
+    "lang_names": {
+      "eng": "English"
+    },
+    "items_with_notes": {
+      "tags": {
+        "Detective": 28
+      }
+    },
+    "id": 10
+  }
+}

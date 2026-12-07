@@ -1,0 +1,52 @@
+{
+  "target": "/interface-data/book-metadata/9?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "739",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "formats": [
+      "EPUB"
+    ],
+    "format_sizes": {
+      "EPUB": 145996
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-07T09:12:34.582389+00:00"
+    },
+    "authors": [
+      "H. G. Wells"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "tags": [
+      "Fiction",
+      "Science fiction",
+      "Classic",
+      "Editor's \"pick\""
+    ],
+    "identifiers": {
+      "gutenberg": "35"
+    },
+    "author_sort": "Wells, H. G.",
+    "comments": "<p class=\"description\">A cover-less Book: has_cover is false.</p>",
+    "pages": 98,
+    "last_modified": "2026-12-06T21:44:58+00:00",
+    "series_index": 1,
+    "sort": "Time Machine, The",
+    "size": 145996,
+    "timestamp": "2026-11-26T07:49:51+00:00",
+    "title": "The Time Machine",
+    "uuid": "cb094739-445e-4c96-bf1a-4ca935284168",
+    "#label": "The Time Machine ()",
+    "urls_from_identifiers": [],
+    "lang_names": {
+      "eng": "English"
+    },
+    "id": 9
+  }
+}

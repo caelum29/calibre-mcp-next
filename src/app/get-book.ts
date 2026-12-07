@@ -1,7 +1,16 @@
-// Use-case: every Field and Format of one Book, named by its numeric id or its uuid. A uuid is
-// looked up with a Calibre search first. Domain + ports only.
+// Use-case: every Field and Format of one Book, named by its numeric id or its uuid, with its download
+// links and Data files (#183). A uuid is looked up with a Calibre search first. Domain + ports only.
 import { bookFields, webUiLink, type BookNotFound } from "../domain/book/book-details.js";
-import type { BookDetailsWithFiles } from "../domain/book/book-files.js";
+import {
+  bookLinks,
+  DATA_FILES_SINCE,
+  withoutCoverQuery,
+  type BookDetailsWithFiles,
+  type BookFiles,
+  type DataFile,
+} from "../domain/book/book-files.js";
+import type { Book } from "../domain/book/book.js";
+import { isKnownOlder } from "../domain/content-server/calibre-version.js";
 import { parseBookRef, uuidQuery } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -60,7 +69,37 @@ async function bookIn(
   if (!book.ok) return book;
   if (!book.value) return notFound;
   const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
-  return ok({ libraryId, link, book: bookFields(book.value), downloads: [], cover: null, dataFiles: null });
+  const files = await filesOf(ports, libraryId, book.value);
+  if (!files.ok) return files;
+  return ok({ libraryId, link, book: bookFields(book.value), ...files.value });
+}
+
+/** The Book's download links, the cover's only when Calibre says it has one, and its Data files. */
+async function filesOf(
+  ports: GetBookPorts,
+  libraryId: string,
+  book: Book,
+): Promise<Result<BookFiles, ContentServerError>> {
+  const [withoutCover, dataFiles] = await Promise.all([
+    ports.server.search(libraryId, withoutCoverQuery(book.id), { offset: 0, limit: 0 }),
+    dataFilesOf(ports.server, libraryId, book.id),
+  ]);
+  if (!withoutCover.ok) return withoutCover;
+  const hasCover = withoutCover.value.total === 0;
+  const links = bookLinks(ports.settings.serverUrl, { libraryId, bookId: book.id, formats: book.formats, hasCover });
+  return ok({ ...links, dataFiles });
+}
+
+/**
+ * The Book's Data files; null when Calibre cannot list them. They are extra to the details, so a
+ * Calibre older than 7.23 is never asked, and a failed request leaves them out rather than failing
+ * the call (#183).
+ */
+async function dataFilesOf(server: ContentServer, libraryId: string, id: number): Promise<DataFile[] | null> {
+  const info = await server.libraryInfo();
+  if (!info.ok || isKnownOlder(info.value.calibreVersion, DATA_FILES_SINCE)) return null;
+  const listed = await server.dataFiles(libraryId, id);
+  return listed.ok ? listed.value : null;
 }
 
 /** The numeric book id the call means; undefined when it names no Book of the Library. */

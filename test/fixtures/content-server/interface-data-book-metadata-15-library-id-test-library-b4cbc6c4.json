@@ -1,0 +1,61 @@
+{
+  "target": "/interface-data/book-metadata/15?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "1200",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "formats": [
+      "EPUB"
+    ],
+    "format_sizes": {
+      "EPUB": 954631
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-07T09:12:34.569596+00:00"
+    },
+    "authors": [
+      "Sam Williams"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "publisher": "Independently published",
+    "tags": [
+      "Biography",
+      "Free software",
+      "Open license"
+    ],
+    "identifiers": {
+      "url": "http://www.gutenberg.org/5768"
+    },
+    "author_sort": "Williams, Sam",
+    "comments": "<p class=\"description\">Licensed under the GNU Free Documentation License (the license text is part of the book). A long EPUB, to test text extraction. Metadata written fresh for this Test library.</p>",
+    "pages": 174,
+    "last_modified": "2026-12-06T21:44:58+00:00",
+    "pubdate": "2004-05-02T00:00:00+00:00",
+    "series_index": 1,
+    "sort": "Free as in Freedom: Richard Stallman's Crusade for Free Software",
+    "size": 954631,
+    "timestamp": "2026-11-26T08:19:49+00:00",
+    "title": "Free as in Freedom: Richard Stallman's Crusade for Free Software",
+    "uuid": "b75d1aa5-7c8f-4651-bd5f-57e5a97d2896",
+    "#label": "Free as in Freedom: Richard Stallman's Crusade for Free Software ()",
+    "urls_from_identifiers": [
+      [
+        "www.gutenberg.org",
+        "url",
+        "http://www.gutenberg.org/5768",
+        "http://www.gutenberg.org/5768"
+      ]
+    ],
+    "lang_names": {
+      "eng": "English"
+    },
+    "id": 15
+  }
+}

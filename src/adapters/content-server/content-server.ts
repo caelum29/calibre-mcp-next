@@ -7,7 +7,7 @@
 // every failure is part of its answer.
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookSnapshot } from "../../domain/book/book.js";
-import { parseBookJson, parseSettableFields } from "./book-json.js";
+import { parseBookJson, parseDataFiles, parseSettableFields } from "./book-json.js";
 import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
 import { categoriesTarget, categoryTarget, parseCategories, parseCategoryPage } from "./category-json.js";
@@ -122,8 +122,11 @@ export function contentServerOver(transport: Transport): ContentServer {
       if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
       return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
     },
-    dataFiles(libraryId, id) {
-      throw new Error(`not implemented: dataFiles of ${id} in ${libraryId} at ${base}`);
+    async dataFiles(libraryId, id) {
+      const res = await getJson(`/interface-data/book-metadata/${id}?library_id=${encodeURIComponent(libraryId)}`);
+      if (!res.ok) return res;
+      const files = parseDataFiles(res.value.json);
+      return files ? ok(files) : unreadable();
     },
     async formatFile(libraryId, id, format) {
       const outcome = await get(

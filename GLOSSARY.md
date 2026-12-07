@@ -42,6 +42,11 @@ within a Library.
 One file of a Book in a given ebook format (EPUB, PDF, AZW3, …). A Book's text is always read from one
 Format.
 
+**Data file**:
+A file Calibre stores with a Book besides its Formats (an errata sheet, a code archive), in the Book's
+`data/` folder; named by its path inside that folder. `calibre_get_book` lists them by name and size.
+_Avoid_: extra file, attachment
+
 **Field**:
 A named piece of Book metadata: a built-in one (title, authors, tags, identifiers, …) or a
 [Custom column](#custom-column) (`#rating`). The set of Fields can differ between Libraries.

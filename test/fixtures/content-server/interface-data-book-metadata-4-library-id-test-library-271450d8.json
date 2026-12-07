@@ -1,0 +1,54 @@
+{
+  "target": "/interface-data/book-metadata/4?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "881",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "formats": [
+      "EPUB"
+    ],
+    "format_sizes": {
+      "EPUB": 521100
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-07T09:12:34.580044+00:00"
+    },
+    "authors": [
+      "Alexander Hamilton",
+      "John Jay",
+      "James Madison"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "tags": [
+      "Politics",
+      "History",
+      "Nonfiction"
+    ],
+    "identifiers": {
+      "gutenberg": "1404"
+    },
+    "author_sort": "Hamilton, Alexander",
+    "comments": "<p class=\"description\">Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.</p>",
+    "pages": 438,
+    "last_modified": "2026-12-06T21:44:58+00:00",
+    "pubdate": "1998-06-30T21:00:00+00:00",
+    "series_index": 1,
+    "sort": "Federalist Papers, The",
+    "size": 521100,
+    "timestamp": "2026-11-26T07:39:59+00:00",
+    "title": "The Federalist Papers",
+    "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
+    "#label": "The Federalist Papers ()",
+    "urls_from_identifiers": [],
+    "lang_names": {
+      "eng": "English"
+    },
+    "id": 4
+  }
+}

@@ -3,6 +3,7 @@
 // with the widget_handle line a Widget reads. A client that shows only text still gets every fact. Pure.
 import type { BookCover } from "../book/book.js";
 import { formatBookDetails, type BookDetails } from "../book/book-details.js";
+import { bookFilesLines, downloadLines, type BookDetailsWithFiles, type FormatDownload } from "../book/book-files.js";
 import { formatFoundBooks, type FoundBooks } from "../book/found-books.js";
 import { describeSharedError, type SharedError } from "../diagnosis/shared-error.js";
 import { oneLine } from "../kernel/one-line.js";
@@ -24,12 +25,6 @@ export interface CoverBoardView {
   libraryId: string;
   label: string | null;
   books: BoardBook[];
-}
-
-/** A link that downloads one Format from the Content Server. */
-export interface FormatDownload {
-  format: string;
-  url: string;
 }
 
 /** What the Book card shows. */
@@ -56,7 +51,7 @@ export function formatCoverBoard(board: CoverBoardView): string {
 
 /** The Book card's text: the details calibre_get_book gives, then a download link per Format. */
 export function formatBookCard(card: Omit<BookCardView, "cover">): string {
-  return [formatBookDetails(card.details), ...card.downloads.map((d) => `Download ${d.format}: ${d.url}`)].join("\n");
+  return [formatBookDetails(card.details), ...downloadLines(card.downloads)].join("\n");
 }
 
 /**
@@ -69,10 +64,13 @@ export function formatFoundBooksWithHandle(found: FoundBooks, limit: number, han
   return lines.join("\n");
 }
 
-/** calibre_get_book's text with the Book card's handle last; none when no handle could be signed. */
-export function formatBookDetailsWithHandle(details: BookDetails, handle: string | null): string {
-  const text = formatBookDetails(details);
-  return handle === null ? text : `${text}\n${widgetHandleLine(handle)}`;
+/**
+ * calibre_get_book's text: the details, the download links and the Data files (#183), then the Book
+ * card's handle last; none when no handle could be signed.
+ */
+export function formatBookDetailsWithHandle(details: BookDetailsWithFiles, handle: string | null): string {
+  const lines = [formatBookDetails(details), ...bookFilesLines(details)];
+  return [...lines, ...(handle === null ? [] : [widgetHandleLine(handle)])].join("\n");
 }
 
 /** What a Widget tool's failure tells: a handle to get again, or a shared failure. */

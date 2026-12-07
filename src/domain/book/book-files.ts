@@ -1,7 +1,8 @@
 // What calibre_get_book offers to download of one Book (#183): a Content Server link per Format and
 // one for the cover, never carrying the login, and the Data files Calibre keeps beside its Formats.
 // Pure: the use-case asks Calibre whether the Book has a cover and lists its Data files.
-import type { BookDetails } from "./book-details.js";
+import { oneLine } from "../kernel/one-line.js";
+import { downloadLink, serverBase, type BookDetails } from "./book-details.js";
 
 /** A link that downloads one Format from the Content Server. */
 export interface FormatDownload {
@@ -41,16 +42,37 @@ export interface LinkedBook {
 export const DATA_FILES_SINCE = "7.23";
 
 /** The download links of one Book, from the Content Server URL without its login. */
-export function bookLinks(_serverUrl: string, _book: LinkedBook): BookLinks {
-  throw new Error("not implemented");
+export function bookLinks(serverUrl: string, { libraryId, bookId, formats, hasCover }: LinkedBook): BookLinks {
+  return {
+    downloads: formats.map((format) => ({
+      format: format.toUpperCase(),
+      url: downloadLink(serverUrl, { libraryId, bookId, format }),
+    })),
+    // `/get/cover` answers a Book without a cover with a generated image (#177), so none is offered
+    cover: hasCover ? `${serverBase(serverUrl)}/get/cover/${bookId}/${encodeURIComponent(libraryId)}` : null,
+  };
 }
 
 /** The Calibre search that finds the Book only when it has no cover. */
-export function withoutCoverQuery(_bookId: number): string {
-  throw new Error("not implemented");
+export const withoutCoverQuery = (bookId: number): string => `id:${bookId} and cover:false`;
+
+/** What an empty line shows, as for the Book's Fields. */
+const DASH = "—";
+
+/** One download line per Format, as the Book card writes them too. */
+export const downloadLines = (downloads: readonly FormatDownload[]): string[] =>
+  downloads.map((d) => `Download ${d.format}: ${d.url}`);
+
+function dataFilesLine(dataFiles: readonly DataFile[]): string {
+  const listed = dataFiles.map((file) => `${oneLine(file.name)} (${file.size} bytes)`);
+  return `Data files: ${listed.length > 0 ? listed.join(", ") : DASH}`;
 }
 
 /** The text lines of the links and the Data files: none for Data files Calibre could not list. */
-export function bookFilesLines(_files: BookFiles): string[] {
-  throw new Error("not implemented");
+export function bookFilesLines(files: BookFiles): string[] {
+  return [
+    ...downloadLines(files.downloads),
+    `Cover: ${files.cover ?? DASH}`,
+    ...(files.dataFiles === null ? [] : [dataFilesLine(files.dataFiles)]),
+  ];
 }
