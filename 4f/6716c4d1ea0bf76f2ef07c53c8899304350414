@@ -1,0 +1,24 @@
+test/domain/kernel/cursor.test.ts
+  s_fe4ba40f31efa4::t_b786ffea1ec677 5-6,17,19-20,22,75-82,86,91,96,101,106,119,136-139
+  s_fe4ba40f31efa4::t_ecb7878ed805e5 140-141
+test/domain/book/search-cursor.property.test.ts
+  s_fe4ba40f31efa4::t_b786ffea1ec677 48-56
+test/domain/book/found-books.test.ts
+  s_fe4ba40f31efa4::t_b786ffea1ec677 150-155
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4f6716c4d1ea0bf76f2ef07c53c8899304350414",
+  "prompts": {},
+  "sessions": {
+    "s_fe4ba40f31efa4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48e4ff49-d836-4250-99bf-366447797acb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
