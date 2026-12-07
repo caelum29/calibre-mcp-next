@@ -4,7 +4,9 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join, posix, relative } from "node:path";
 import { describe, expect, it } from "vitest";
+import oxlintConfig from "../oxlint.config.js";
 import { importSpecifiers } from "./import-specifiers.js";
+import { maxParams, typeSignatures } from "./type-signatures.js";
 
 const ROOT = join(import.meta.dirname, "..");
 
@@ -370,6 +372,23 @@ function classDocViolations(files: readonly SourceFile[]): string[] {
   );
 }
 
+// ── parameter counts (#407) ─────────────────────────────────────────────────────────
+
+/**
+ * oxlint's max-params counts a function's parameters but not a signature's in an interface or type,
+ * so a port could grow a fourth parameter and fail only when an adapter implements it (#398).
+ */
+function paramViolations(files: readonly SourceFile[], limit: number): string[] {
+  return files.flatMap((f) =>
+    typeSignatures(f.source)
+      .filter((s) => s.params > limit)
+      .map(
+        (s) =>
+          `${f.path}:${s.line}: ${s.name} takes ${s.params} parameters, and max-params in oxlint.config.ts allows ${limit}. Take one object parameter instead, as ContentServer.setFields(call: SetFieldsCall) does.`,
+      ),
+  );
+}
+
 // ── markup parsing ──────────────────────────────────────────────────────────────────
 
 // Forms that rescan to the end of the text from every unclosed tag (#22 review, #105). The
@@ -453,6 +472,11 @@ describe("architecture", () => {
 
   it("the domain kernel imports nothing outside itself", () => {
     expect(kernelViolations(files)).toEqual([]);
+  });
+
+  it("no signature in a type takes more parameters than max-params allows", () => {
+    // the limit is read from the lint config, not copied: changing max-params there moves this rule too
+    expect(paramViolations(files, maxParams(oxlintConfig))).toEqual([]);
   });
 });
 
@@ -729,5 +753,53 @@ describe("architecture detectors", () => {
     ["code outside the domain", "src/adapters/x.ts", String.raw`const re = /<[^>]*>/g;`],
   ])("allows %s", (_label, path, source) => {
     expect(backtrackingRegexViolations([file(path, source)])).toEqual([]);
+  });
+
+  it("flags a port method over the limit with its place, count, limit and the one-object fix", () => {
+    const port = file(
+      "src/app/ports/content-server.ts",
+      "// The Content Server port.\nexport interface ContentServer {\n  setFields(libraryId: string, bookId: number, changes: Changes, ratings?: Ratings): Promise<void>;\n}",
+    );
+    expect(paramViolations([port], 3)).toEqual([
+      "src/app/ports/content-server.ts:3: ContentServer.setFields takes 4 parameters, and max-params in oxlint.config.ts allows 3. Take one object parameter instead, as ContentServer.setFields(call: SetFieldsCall) does.",
+    ]);
+  });
+
+  it.each([
+    ["an interface method", "interface Port { m(a: A, b: B, c: C, d: D): void }", "Port.m"],
+    ["a method in a type literal", "type Port = { m(a: A, b: B, c: C, d: D): void };", "Port.m"],
+    ["a function-typed property", "interface Port { m: (a: A, b: B, c: C, d: D) => void }", "Port.m"],
+    ["a call signature", "interface Port { (a: A, b: B, c: C, d: D): void }", "Port(…)"],
+    ["a construct signature", "interface Port { new (a: A, b: B, c: C, d: D): Port }", "new Port(…)"],
+    ["a method outside src/app/ports/", "export interface Clock { at(a: A, b: B, c: C, d: D): void }", "Clock.at"],
+    ["a `this` other than void", "interface Port { m(this: Date, b: B, c: C, d: D): void }", "Port.m"],
+  ])("flags %s with four parameters", (_label, source, name) => {
+    expect(paramViolations([file("src/domain/x.ts", source)], 3)).toEqual([
+      expect.stringContaining(`${name} takes 4 parameters`),
+    ]);
+  });
+
+  it.each([
+    ["an interface method", "interface Port { m(a: A, b: B, c: C): void }"],
+    ["a method in a type literal", "type Port = { m(a: A, b: B, c: C): void };"],
+    ["a method with a `this: void`", "interface Port { m(this: void, a: A, b: B, c: C): void }"],
+  ])("allows %s with three parameters", (_label, source) => {
+    expect(paramViolations([file("src/app/ports/x.ts", source)], 3)).toEqual([]);
+  });
+
+  it("judges against the limit it is given", () => {
+    const four = file("src/app/ports/x.ts", "interface Port { m(a: A, b: B, c: C, d: D): void }");
+    const three = file("src/app/ports/x.ts", "interface Port { m(a: A, b: B, c: C): void }");
+    expect(paramViolations([four], 4)).toEqual([]);
+    expect(paramViolations([three], 2)).toHaveLength(1);
+  });
+
+  it("reads the max-params limit from a config that gives a number or an object", () => {
+    expect(maxParams({ rules: { "max-params": ["error", 5] } })).toBe(5);
+    expect(maxParams({ rules: { "max-params": ["error", { max: 2 }] } })).toBe(2);
+  });
+
+  it("refuses a config without a max-params limit", () => {
+    expect(() => maxParams({ rules: {} })).toThrow(/max-params/);
   });
 });
