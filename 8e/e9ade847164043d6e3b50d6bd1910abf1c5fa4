@@ -1,0 +1,106 @@
+src/domain/kernel/error-codes.ts
+  s_fe4ba40f31efa4::t_3d9ef62f248200 29
+test/domain/reading/read-cursor.test.ts
+  s_fe4ba40f31efa4::t_17e60a2c7e225c 10-12,25,28,36,39,42,46-47,56,62-64
+test/domain/annotations/annotation-text.test.ts
+  s_fe4ba40f31efa4::t_d507b381a70992 65-66
+  s_fe4ba40f31efa4::t_e1f4c95cd7b73f 69-72
+src/domain/book/found-books.ts
+  s_fe4ba40f31efa4::t_c9d7940b6a2dc0 4,52-53,55-64
+src/app/search-notes.ts
+  s_fe4ba40f31efa4::t_db22aa4bbfb344 4,47,89,106
+  s_fe4ba40f31efa4::t_e1f4c95cd7b73f 100-104
+test/domain/passages/passage-cursor.test.ts
+  s_fe4ba40f31efa4::t_17e60a2c7e225c 16-18,44,47,49-53,62,66-68,75,80-82,84-87,120,139
+test/domain/notes/note-cursor.test.ts
+  s_fe4ba40f31efa4::t_17e60a2c7e225c 8,10-13,32-33,40
+src/app/search-in-book.ts
+  s_fe4ba40f31efa4::t_db22aa4bbfb344 19,59,168
+test/domain/book/search-cursor.property.test.ts
+  s_fe4ba40f31efa4::t_17e60a2c7e225c 7-9,32-38,45
+  s_fe4ba40f31efa4::t_e1f4c95cd7b73f 42-44
+src/app/read-book.ts
+  s_fe4ba40f31efa4::t_db22aa4bbfb344 8,42,119
+src/domain/kernel/checksum.ts
+  s_fe4ba40f31efa4::t_c9d7940b6a2dc0 1-2
+src/app/find-books.ts
+  s_fe4ba40f31efa4::t_db22aa4bbfb344 7,12,36,39,42
+test/architecture.test.ts
+  s_fe4ba40f31efa4::t_31ee53ae0608b7 298-314,453-456,651-658
+  s_fe4ba40f31efa4::t_eafce3e3cc71d0 659
+src/tools/search-notes.tool.ts
+  s_fe4ba40f31efa4::t_970d0fd3d77d8a 100
+src/domain/notes/note-cursor.ts
+  s_fe4ba40f31efa4::t_6d1cb0a1731bf7 2-5,15,20,23-27,30
+src/domain/reading/book-window.ts
+  s_fe4ba40f31efa4::t_c9d7940b6a2dc0 6,28-29,62-63
+test/domain/notes/note-text.test.ts
+  s_fe4ba40f31efa4::t_e1f4c95cd7b73f 76-81
+test/domain/library/category-cursor.test.ts
+  s_fe4ba40f31efa4::t_e1f4c95cd7b73f 14-16
+  s_fe4ba40f31efa4::t_17e60a2c7e225c 12,18-19,43-44,52
+  s_fe4ba40f31efa4::t_e2d201fed84c57 17
+src/domain/library/category-items-text.ts
+  s_fe4ba40f31efa4::t_5e701d77284b04 5,82-91
+src/app/search-annotations.ts
+  s_fe4ba40f31efa4::t_db22aa4bbfb344 11,44,88
+  s_fe4ba40f31efa4::t_e1f4c95cd7b73f 83-85
+src/tools/list-category-items.tool.ts
+  s_fe4ba40f31efa4::t_970d0fd3d77d8a 95
+src/domain/kernel/cursor.ts
+  s_fe4ba40f31efa4::t_3d9ef62f248200 4-5
+  s_fe4ba40f31efa4::t_78e82501ddc738 7,75
+  s_fe4ba40f31efa4::t_5a876c57c0460c 1-3,6,8-39,42-50,52-60,64,66-68,70-74
+  s_fe4ba40f31efa4::t_02c4afbfcc9d49 51
+  s_fe4ba40f31efa4::t_18cced3070fd9a 40-41,61-63,65,69
+src/domain/library/category-cursor.ts
+  s_fe4ba40f31efa4::t_6d1cb0a1731bf7 2-5,18,23,26-30,35
+test/domain/annotations/annotation-cursor.test.ts
+  s_fe4ba40f31efa4::t_17e60a2c7e225c 14,16-21,36-37,46
+src/tools/search-annotations.tool.ts
+  s_fe4ba40f31efa4::t_970d0fd3d77d8a 112
+src/domain/notes/note-text.ts
+  s_fe4ba40f31efa4::t_5e701d77284b04 6,90-98
+  s_fe4ba40f31efa4::t_def034d59d2d8b 89
+src/domain/annotations/annotation-text.ts
+  s_fe4ba40f31efa4::t_5e701d77284b04 7,75-83
+  s_fe4ba40f31efa4::t_def034d59d2d8b 74
+test/domain/kernel/cursor.test.ts
+  s_fe4ba40f31efa4::t_9ee121205f98e8 1-103,107-112,123-124
+  s_fe4ba40f31efa4::t_693824ed76453b 104-106,113-122
+src/domain/passages/passage-cursor.ts
+  s_fe4ba40f31efa4::t_6d1cb0a1731bf7 4-5,7,25,33,36-43,48
+test/domain/diagnosis/shared-error.test.ts
+  s_fe4ba40f31efa4::t_d507b381a70992 8
+GLOSSARY.md
+  s_fe4ba40f31efa4::t_a2ba5989cb1f46 102
+src/domain/passages/book-passages.ts
+  s_fe4ba40f31efa4::t_c9d7940b6a2dc0 4,33-34,80-81
+src/app/list-category-items.ts
+  s_fe4ba40f31efa4::t_db22aa4bbfb344 5,51,97
+  s_fe4ba40f31efa4::t_e1f4c95cd7b73f 92-94
+docs/adr/0022-code-layout-groups-inside-layers-and-instructions-per-layer.md
+  s_fe4ba40f31efa4::t_a2ba5989cb1f46 23-28
+src/domain/annotations/annotation-cursor.ts
+  s_fe4ba40f31efa4::t_6d1cb0a1731bf7 3-5,18,23,26-30,35
+src/domain/reading/read-cursor.ts
+  s_fe4ba40f31efa4::t_6d1cb0a1731bf7 4-6,8,22,31,34-41,44
+src/domain/book/search-cursor.ts
+  s_fe4ba40f31efa4::t_6d1cb0a1731bf7 3-7,17,20-21,24-28,33-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8ee9ade847164043d6e3b50d6bd1910abf1c5fa4",
+  "prompts": {},
+  "sessions": {
+    "s_fe4ba40f31efa4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "48e4ff49-d836-4250-99bf-366447797acb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
