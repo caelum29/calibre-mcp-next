@@ -77,6 +77,9 @@ importers:
       knip:
         specifier: 6.49.0
         version: 6.49.0
+      oxc-parser:
+        specifier: 0.160.0
+        version: 0.160.0
       oxfmt:
         specifier: 0.81.0
         version: 0.81.0
