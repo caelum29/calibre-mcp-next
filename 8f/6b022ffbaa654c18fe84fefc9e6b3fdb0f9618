@@ -1,0 +1,31 @@
+scripts/lib/frozen-check.mjs
+  s_6985e7826931c0::t_8d3860fbd5aaa4 9
+  s_6985e7826931c0::t_ef24293962786b 7,162
+  s_6985e7826931c0::t_a4ee8acdf15af6 8
+test/scripts/pr-body-check.test.ts
+  s_6985e7826931c0::t_d9c5ef62622f02 602-641
+  s_6985e7826931c0::t_1fb3c49579e76b 382,386-390,395-397
+docs/agents/environment.md
+  s_6985e7826931c0::t_ac07c686145292 23-25,80-81
+scripts/lib/pr-body-check.mjs
+  s_6985e7826931c0::t_ef24293962786b 4-6,164-211
+  s_6985e7826931c0::t_1534b66f4c8381 233-234,244
+scripts/lib/pr-body-check.d.mts
+  s_6985e7826931c0::t_1983145abcaa36 5-7,14-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f6b022ffbaa654c18fe84fefc9e6b3fdb0f9618",
+  "prompts": {},
+  "sessions": {
+    "s_6985e7826931c0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9fd36266-4f0b-4ed7-9295-834134bb4515",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
