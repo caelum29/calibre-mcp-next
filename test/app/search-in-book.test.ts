@@ -105,6 +105,14 @@ describe("searchInBook", () => {
     });
   });
 
+  it("refuses a literal query with no words, saying why, in the Library it searched", async () => {
+    const { search } = setup();
+    expect(await search({ query: " \n " })).toEqual({
+      ok: false,
+      error: { code: "invalid_pattern", pattern: " \n ", reason: "it has no words", libraryId: "My_Books" },
+    });
+  });
+
   it("passes a Book text failure on, with the Library ID it happened in", async () => {
     const { texts, search } = setup();
     texts.failWith({ code: "file_encrypted", retryable: false, format: "pdf" });

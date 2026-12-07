@@ -82,6 +82,17 @@ function capped(text: string, query: string, mode: "literal" | "keyword"): [numb
   return [found.matches.length, found.more];
 }
 
+describe("findPassages keyword span", () => {
+  it("finds words that end exactly KEYWORD_SPAN characters after the first starts, and not one more", () => {
+    const within = `event${" ".repeat(KEYWORD_SPAN - 13)}sourcing`;
+    expect([within.length, findKeywords(within, ["event", "sourcing"])]).toEqual([
+      KEYWORD_SPAN,
+      [{ index: 0, length: KEYWORD_SPAN }],
+    ]);
+    expect(findKeywords(`event ${within.slice(5)}`, ["event", "sourcing"])).toEqual([]);
+  });
+});
+
 describe("findPassages cap (#387)", () => {
   it.each<["literal" | "keyword", string, string]>([
     ["literal", "x", "x "],
