@@ -1,13 +1,13 @@
 // The architecture test's signature reader (#407): every call signature written in a type, with its
 // parameter count, because oxlint's max-params counts a function's parameters but not a method's in an
 // interface. Also reads that limit from the lint config, so the two never drift apart.
-import { parseSync, Visitor, type ParamPattern, type PropertyKey, type Span } from "oxc-parser";
+import { parseSync, Visitor, type ParamPattern, type PropertyKey, type Span, type TSType } from "oxc-parser";
 import type { OxlintConfig } from "oxlint";
 
 /**
  * A signature written in a type, named by where it is: `Port.method`, `Port.prop.method`, `Port(…)`,
- * `new Port(…)`, `{…}.method` outside any named type, or `a function type in Port.method` for a callback
- * type in a parameter. Also where it starts and its parameter count.
+ * `new Port(…)`, `{…}.method` outside any named type, or `a function type in Port.method` (and `a constructor
+ * type in …`) for a callback type in a parameter. Also where it starts and its parameter count.
  */
 export interface TypeSignature {
   name: string;
@@ -39,6 +39,13 @@ interface Scope {
   typeStart: number | undefined;
 }
 
+/** Where a type starts, inside any parentheses around it: `p: ((a) => void)` is still p's own function type. */
+function typeStart(type: TSType | undefined): number | undefined {
+  let inner = type;
+  while (inner?.type === "TSParenthesizedType") inner = inner.typeAnnotation;
+  return inner?.start;
+}
+
 /** Every method, call, construct and function-type signature in a TypeScript module. */
 export function typeSignatures(source: string): TypeSignature[] {
   const found: TypeSignature[] = [];
@@ -52,20 +59,23 @@ export function typeSignatures(source: string): TypeSignature[] {
   };
   // a construct signature and a constructor type both read `new Owner(…)`
   const construct = (node: Span & { params: ParamPattern[] }): void => add(`new ${path()}(…)`, node);
-  // a function type is a scope's own type (`p: (a) => void`, `type H = (a) => void`) or sits inside one
+  // a function or constructor type is a scope's own type (`p: (a) => void`, `type H = (a) => void`) or sits
+  // inside one, e.g. as a method's callback parameter
+  const isOwnType = (node: Span): boolean => (members.at(-1) ?? owners.at(-1))?.typeStart === node.start;
   const functionType = (node: Span & { params: ParamPattern[] }): void => {
-    const own = members.at(-1) ?? owners.at(-1);
-    if (own?.typeStart !== node.start) return add(`a function type in ${path()}`, node);
+    if (!isOwnType(node)) return add(`a function type in ${path()}`, node);
     // a function-typed property is reported by the property's name, as a method would be
     return add(members.length > 0 ? path() : `${path()}(…)`, node);
   };
+  const constructorType = (node: Span & { params: ParamPattern[] }): void =>
+    isOwnType(node) ? construct(node) : add(`a constructor type in ${path()}`, node);
   new Visitor({
     TSInterfaceDeclaration: (node) => owners.push({ name: node.id.name, typeStart: undefined }),
     "TSInterfaceDeclaration:exit": () => owners.pop(),
-    TSTypeAliasDeclaration: (node) => owners.push({ name: node.id.name, typeStart: node.typeAnnotation.start }),
+    TSTypeAliasDeclaration: (node) => owners.push({ name: node.id.name, typeStart: typeStart(node.typeAnnotation) }),
     "TSTypeAliasDeclaration:exit": () => owners.pop(),
     TSPropertySignature: (node) =>
-      members.push({ name: keyName(node), typeStart: node.typeAnnotation?.typeAnnotation.start }),
+      members.push({ name: keyName(node), typeStart: typeStart(node.typeAnnotation?.typeAnnotation) }),
     "TSPropertySignature:exit": () => members.pop(),
     TSMethodSignature: (node) => {
       add(path(keyName(node)), node);
@@ -74,7 +84,7 @@ export function typeSignatures(source: string): TypeSignature[] {
     "TSMethodSignature:exit": () => members.pop(),
     TSCallSignatureDeclaration: (node) => add(`${path()}(…)`, node),
     TSConstructSignatureDeclaration: construct,
-    TSConstructorType: construct,
+    TSConstructorType: constructorType,
     TSFunctionType: functionType,
   }).visit(parseSync("module.ts", source).program);
   return found;

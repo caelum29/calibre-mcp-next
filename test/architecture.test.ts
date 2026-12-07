@@ -826,6 +826,16 @@ describe("architecture detectors", () => {
     ["a property's array of functions", "interface A { p: Array<(a: A) => void> }", ["a function type in A.p"]],
     ["a function's callback", "function f(cb: (a: A) => void) {}", ["a function type in {…}"]],
     ["an interface with an untyped property", "interface A { p; m(a: A): void }", ["A.m"]],
+    [
+      "a parenthesised function type",
+      "interface A { p: ((a: A) => void) }\ntype H = ((a: A) => void);",
+      ["A.p", "H(…)"],
+    ],
+    [
+      "a method's constructor parameter",
+      "interface A { m(c: new (a: A) => B): void }",
+      ["A.m", "a constructor type in A.m"],
+    ],
     ["the code after an interface", "interface A { p: P }\nfunction f(o: { m(a: A): void }) {}", ["{…}.m"]],
     ["the code after a type alias", "type A = { p: P };\nfunction f(o: { m(a: A): void }) {}", ["{…}.m"]],
     ["a function type after a property", "interface A { p: P }\ntype B = (a: A) => void;", ["B(…)"]],
