@@ -1,7 +1,7 @@
 // The display table (#429): how a value that is there shows, one row per Calibre datatype, read by
 // calibre_get_book's Field lines and calibre_find_books' sort key alike.
 import { describe, expect, it } from "vitest";
-import { CALIBRE_DATATYPES, isShown, shownValue } from "../../../src/domain/book/field-display.js";
+import { CALIBRE_DATATYPES, isShown, shownValue, wireValue } from "../../../src/domain/book/field-display.js";
 
 describe("shownValue, one row per Calibre datatype", () => {
   it.each([
@@ -55,5 +55,24 @@ describe("isShown", () => {
 
   it("shows a datatype it does not know", () => {
     expect(isShown("geo")).toBe(true);
+  });
+});
+
+describe("wireValue, what a structured result carries", () => {
+  it("carries a date the human set as that day", () => {
+    expect(wireValue("datetime", "2026-02-28T22:00:00+00:00")).toBe("2026-03-01");
+  });
+
+  it("carries other values as Calibre holds them", () => {
+    expect(wireValue("series", "Classics", 2)).toBe("Classics");
+    expect(wireValue("rating", 3)).toBe(3);
+  });
+
+  it("carries a rating of 0 stars as null: it means none", () => {
+    expect(wireValue("rating", 0)).toBeNull();
+  });
+
+  it.each([null, "", []])("carries an empty value %j in Calibre's form", (value) => {
+    expect(wireValue("composite", value)).toEqual(value);
   });
 });

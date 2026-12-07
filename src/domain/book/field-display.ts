@@ -67,7 +67,7 @@ const displayOf = (datatype: string): Display | null => (isCalibreDatatype(datat
 export const isShown = (datatype: string): boolean => displayOf(datatype) !== null;
 
 /** Calibre writes an empty Field as null, "" or []. */
-export const isEmptyValue = (value: FieldValue): value is null | "" | [] =>
+const isEmptyValue = (value: FieldValue): value is null | "" | [] =>
   value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
 /**
@@ -80,4 +80,14 @@ export function shownValue(datatype: string, value: FieldValue, index?: number):
   const text = display.text(value, index);
   if (text === null) return null;
   return { text, value: display.valueIsText ? text : value };
+}
+
+/**
+ * What a structured result carries for `value`: the shown value, null for one the table counts as
+ * none (a rating of 0 stars), and an empty one in Calibre's form.
+ */
+export function wireValue(datatype: string, value: FieldValue, index?: number): FieldValue {
+  const shown = shownValue(datatype, value, index);
+  if (shown !== null) return shown.value;
+  return isEmptyValue(value) ? value : null;
 }

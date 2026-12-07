@@ -26,8 +26,8 @@ export interface SortKey {
 
 /** How one kind of Field shows its key. */
 interface SortKeyRule {
-  /** The display table's row the value shows by. */
-  datatype: string;
+  /** The display table's row the value shows by (field-display.ts). */
+  row: string;
   /** The words a Book with no value shows. */
   none: string;
   /** The word before the key in the Book's line, for a key that does not say which date it is. */
@@ -46,7 +46,7 @@ const NONE: Record<CalibreDatatype, string> = {
   int: "no value",
   float: "no value",
   text: "no value",
-  comments: "no value",
+  comments: "no value", // never shown: a long-text column gives no sort key
   enumeration: "no value",
   composite: "no value",
 };
@@ -58,11 +58,11 @@ const noneOf = (datatype: string): string => (isCalibreDatatype(datatype) ? NONE
  * A date Calibre stamps itself is a moment in time (GLOSSARY, Field), not a day: it shows by the
  * `text` row, as Calibre stores it, and its label says which date it is.
  */
-const instant = (label: string): SortKeyRule => ({ datatype: "text", none: NONE.datetime, label });
+const instant = (label: string): SortKeyRule => ({ row: "text", none: NONE.datetime, label });
 
 // null: the Book line already shows the value.
 const NAMED: Record<NamedField, SortKeyRule | null> = {
-  pubdate: { datatype: "datetime", none: NONE.datetime },
+  pubdate: { row: "datetime", none: NONE.datetime },
   timestamp: instant("added"),
   last_modified: instant("modified"),
   authors: null,
@@ -75,14 +75,14 @@ const isNamed = (key: string): key is NamedField => NAMED_FIELDS.some((named) =>
 function ruleFor(field: SortField): SortKeyRule | null {
   if (isNamed(field.key)) return NAMED[field.key];
   if (!isShown(field.datatype)) return null;
-  return { datatype: field.datatype, none: noneOf(field.datatype) };
+  return { row: field.datatype, none: noneOf(field.datatype) };
 }
 
 /** The key a Book shows for `field`; null when its Book line already shows the value, or none ever does. */
 export function sortKeyOf(field: SortField, value: SortValue): SortKey | null {
   const rule = ruleFor(field);
   if (rule === null) return null;
-  const shown = shownValue(rule.datatype, value.value, value.index);
+  const shown = shownValue(rule.row, value.value, value.index);
   if (shown === null) return { key: rule.none };
   const key = cut(oneLine(shown.text), MAX_KEY_CHARS);
   return rule.label === undefined ? { key } : { key, label: rule.label };

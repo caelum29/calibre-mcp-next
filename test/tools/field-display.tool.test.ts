@@ -8,6 +8,7 @@ import { createContentServer } from "../../src/adapters/content-server/content-s
 import type { Book } from "../../src/domain/book/book.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aLibrary } from "../fakes/builders.js";
+import { aBook } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
@@ -137,5 +138,36 @@ describe("each Calibre datatype shows one way in both Read tools (#429)", () => 
     expect(lines).toEqual(expect.arrayContaining(["Read (#read): —", "My rating (#my_rating): —"]));
     const page = await findBooks(client, "#read");
     expect(sortKeys.parse(page.structuredContent).books).toContainEqual({ book_id: 4, sort_key: "no date" });
+  });
+});
+
+/** calibre_get_book on one Book holding `customFields`, over a FakeContentServer. */
+async function getOne(customFields: Book["customFields"]) {
+  const book = aBook({ title: "Shelved", customFields });
+  const server = new FakeContentServer({
+    info: { libraries: [aLibrary({ id: LIBRARY })], defaultLibraryId: LIBRARY },
+    books: { [LIBRARY]: [book] },
+  });
+  const connected = await connectStdio({ pin: "2026-07-28" }, [], { server });
+  open.push(connected);
+  const result = await getBook(connected.client, book.id);
+  return { result, lines: textOf(result).split("\n") };
+}
+
+describe("calibre_get_book shows a value the table counts as none like an empty one (#429)", () => {
+  it("shows a custom rating of 0 stars as a dash and null, as the Book's own Rating", async () => {
+    const { result, lines } = await getOne([{ key: "#my_rating", name: "My rating", datatype: "rating", value: 0 }]);
+    expect(lines).toContain("My rating (#my_rating): —");
+    expect(result.structuredContent).toMatchObject({
+      book: { custom_fields: [{ key: "#my_rating", name: "My rating", value: null }] },
+    });
+  });
+
+  it("shows an empty composite value as a dash, carrying Calibre's empty string", async () => {
+    const { result, lines } = await getOne([{ key: "#label", name: "Label", datatype: "composite", value: "" }]);
+    expect(lines).toContain("Label (#label): —");
+    expect(result.structuredContent).toMatchObject({
+      book: { custom_fields: [{ key: "#label", name: "Label", value: "" }] },
+    });
   });
 });

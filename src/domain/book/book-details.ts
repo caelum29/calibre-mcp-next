@@ -1,7 +1,7 @@
 // One Book's details, as `calibre_get_book` reports them. Pure: the use-case in app/get-book.ts
 // gathers the facts. The tool maps it to its structuredContent.
 import type { Book, CustomField, FieldValue } from "./book.js";
-import { isEmptyValue, isShown, shownValue } from "./field-display.js";
+import { isShown, shownValue, wireValue } from "./field-display.js";
 import { oneLine } from "../kernel/one-line.js";
 
 /**
@@ -81,13 +81,18 @@ export interface BookNotFound {
 
 /** A custom value as the display table shows it; a long-text column never reaches here (see bookFields). */
 function shownField({ key, name, datatype, value, index }: CustomField): ShownField {
-  const shown = shownValue(datatype, value, index);
-  // an empty value keeps Calibre's form on the wire; one the table counts as none (0 stars) is null
-  const wire = shown?.value ?? (isEmptyValue(value) ? value : null);
-  return { key, name, value: wire, ...(index !== undefined && { index }), text: shown?.text ?? null };
+  return {
+    key,
+    name,
+    value: wireValue(datatype, value, index),
+    ...(index !== undefined && { index }),
+    text: shownValue(datatype, value, index)?.text ?? null,
+  };
 }
 
 export function bookFields(book: Book): BookFields {
+  const rating = wireValue("rating", book.rating);
+  const published = book.published === undefined ? null : wireValue("datetime", book.published);
   return {
     id: book.id,
     uuid: book.uuid,
@@ -96,12 +101,11 @@ export function bookFields(book: Book): BookFields {
     formats: book.formats,
     series: book.series ?? null,
     tags: book.tags,
-    // null when the table counts it as none: Calibre keeps an unrated Book's rating as 0 stars
-    rating: shownValue("rating", book.rating) === null ? null : book.rating,
+    rating: typeof rating === "number" ? rating : null,
     identifiers: book.identifiers,
     languages: book.languages,
     publisher: book.publisher ?? null,
-    published: book.published === undefined ? null : (shownValue("datetime", book.published)?.text ?? book.published),
+    published: typeof published === "string" ? published : null,
     lastModified: book.lastModified,
     // Calibre's long-text columns are free HTML from the web and from files, so they are left out.
     customFields: book.customFields.filter((field) => isShown(field.datatype)).map((field) => shownField(field)),
