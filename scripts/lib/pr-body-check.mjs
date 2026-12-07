@@ -1,7 +1,9 @@
 // GitHub closes an issue on any closing keyword in a PR body (`close #N`), negated or not: PR #208's
 // "It does not close #31 yet" closed #31 at merge (#213). This finds such keywords before the merge,
 // and a closing body that hides what it left undone: PR #220 closed #32 with a criterion unmet (#228),
-// and PR #231 decided a Deviation and deferred work with no issue (#247).
+// and PR #231 decided a Deviation and deferred work with no issue (#247). PR #373's Frozen-test exception
+// approval had no colon after the date, and only CI's frozen check said so (#408).
+import { basename } from "node:path";
 
 const REFERENCE = String.raw`((?:[\w.-]+\/[\w.-]+)?#\d+)`;
 // GitHub's closing keywords, then an optional colon, then an issue reference
@@ -159,6 +161,54 @@ function deferredProblems(text, closed) {
     .map(({ bullet }) => deferredAdvice(bullet));
 }
 
+/** The PR body section that explains a changed RED line (ADR-0014). */
+export const FROZEN_EXCEPTION = /^##[ \t]+Frozen-test exception\b.*$/im;
+/** The files whose lines a RED commit freezes. */
+export const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
+const APPROVAL = signedByArtem("Approved");
+// a word of the section that may be a path: markdown and punctuation around it are not part of it
+const WORD = /[^\s`'"()[\]{},;:*<>|]+/g;
+
+/** Whether `text` names `path`; a bare file name is enough while no other of `files` shares it. */
+export function named(text, path, files) {
+  const name = basename(path);
+  const unique = files.filter((other) => basename(other) === name).length === 1;
+  return text.includes(path) || (unique && text.includes(name));
+}
+
+/**
+ * Whether Artem approved `path` in every list item that names it, and at least one does: PR #340's
+ * exception sat in a paragraph outside the decisions he answered (#345).
+ */
+export function approved(items, path, files) {
+  const naming = items.filter(({ text }) => named(text, path, files));
+  return naming.length > 0 && naming.every(({ text }) => APPROVAL.test(text));
+}
+
+/** The test files `text` names, each once, in the order it names them. */
+const testFilesIn = (text) =>
+  [...new Set((text.match(WORD) ?? []).map((word) => word.replace(/\.+$/, "")))].filter((word) => TEST_FILE.test(word));
+
+const NO_TEST_FILE =
+  "`## Frozen-test exception` names no test file: write one list item per changed test file, with its path, why it changed and `Approved by Artem <YYYY-MM-DD>: …`, or drop the section when no RED test line changed.";
+
+const noApprovalAdvice = (files) =>
+  `\`## Frozen-test exception\` has no approval for ${files.join(", ")}: write \`Approved by Artem <YYYY-MM-DD>: …\`, with a colon right after the date, into the list item that names each file, once Artem has approved it.`;
+
+/**
+ * What the `## Frozen-test exception` section's format lacks: a test file it names, and Artem's approval
+ * in the list items that name each. Whether those are the changed RED lines is the frozen check's to say.
+ */
+function frozenExceptionProblems(text) {
+  if (!FROZEN_EXCEPTION.test(text)) return [];
+  const lines = sectionLines(text, FROZEN_EXCEPTION);
+  const files = testFilesIn(lines.join("\n"));
+  if (files.length === 0) return [NO_TEST_FILE];
+  const items = listItems(lines);
+  const unapproved = files.filter((path) => !approved(items, path, files));
+  return unapproved.length === 0 ? [] : [noApprovalAdvice(unapproved)];
+}
+
 /** The closing references of `text`, split into those that close against what the body says and the rest. */
 export function closingReferences(text) {
   const partOf = references(text, PART_OF);
@@ -180,7 +230,8 @@ export function closingReferences(text) {
 /**
  * Checks a PR body for a closing keyword that closes an issue the body says it does not close, and, when
  * the body closes an issue, for a `## Left undone` section whose every bullet names its follow-up issue,
- * a `## Deviations` section, and an issue on every list item that says "deferred".
+ * a `## Deviations` section, and an issue on every list item that says "deferred"; and, in any body, for
+ * a `## Frozen-test exception` section that names its test files with Artem's approval in each.
  */
 export function checkPrBody(body) {
   const text = body ?? "";
@@ -190,6 +241,7 @@ export function checkPrBody(body) {
     ...offending.map(partialPrAdvice),
     ...sectionProblems(prose, closed),
     ...deferredProblems(prose, closed),
+    ...frozenExceptionProblems(prose),
   ];
   return problems.length === 0 ? { ok: true } : { ok: false, problems };
 }

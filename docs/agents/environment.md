@@ -20,7 +20,9 @@
   of its plain words outside code are Cyrillic; status checklists and short acks pass), refuse a
   `gh pr create` or `gh pr edit` whose body (`--body-file`/`-F`, its `$VAR`s expanded from the same
   command or the hook's environment, or a heredoc or quoted `--body`, or a body file the same
-  command writes from a quoted heredoc, as below) fails CI's PR body check
+  command writes from a quoted heredoc, as below) fails CI's PR body check, a `## Frozen-test exception`
+  section that names no test file or lacks `Approved by Artem <YYYY-MM-DD>: …` in each list item naming one
+  included (its format only: whether those are the changed RED lines stays with `frozen-red-tests`)
   (`node scripts/pr-body-check.mjs <file>` runs it yourself; both read the closed issues through `gh`
   for the Old code verdicts, and when `gh` cannot, they print one line and skip that part, while CI
   fails), or that the hook cannot read before the command runs (the command writes the file first in any
@@ -75,8 +77,8 @@
   amending the RED commit is checked too. For a real exception, commit with
   `CALIBRE_MCP_FROZEN_EXCEPTION=<file>[,<file>…]` (`--no-verify` is refused) and add a
   `## Frozen-test exception` section to the PR body: one bullet per file, with why and
-  `Approved by Artem <YYYY-MM-DD>: …`. Ask Artem first; `pnpm frozen:check --pr-body <file>` and the
-  `frozen-red-tests` job fail a bullet without it.
+  `Approved by Artem <YYYY-MM-DD>: …`. Ask Artem first; guard-git refuses `gh pr create`/`gh pr edit`
+  with a bullet without it, and `pnpm frozen:check --pr-body <file>` and the `frozen-red-tests` job fail it.
 - **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
   it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
   predates it) on that worktree's staged files with its `node_modules`.

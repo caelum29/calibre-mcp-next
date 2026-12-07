@@ -379,18 +379,22 @@ describe("checkPrBody: Deviations (#247)", () => {
 });
 
 describe("checkPrBody: a deferred item names its issue (#247)", () => {
+  // PR #231 predates the approval in its Frozen-test exception (#345), which the body check reads since #408
   it("fails PR #231's body on its Deferred item and its missing Deviations, not on its deferred items with a follow-up", () => {
     expect(checkPrBody(PR_231)).toEqual({
       ok: false,
-      problems: [missingDeviations("#33"), deferredWithoutIssue(PORTED_MODULES)],
+      problems: [
+        missingDeviations("#33"),
+        deferredWithoutIssue(PORTED_MODULES),
+        noApproval("test/domain/book/file-probe.test.ts"),
+      ],
     });
   });
 
   it("passes PR #231's body once the item names an issue and the Deviations are listed", () => {
-    const fixed = PR_231.replace("adapt those modules.", "adapt those modules (#250).").replace(
-      "## Left undone",
-      "## Deviations\n\n- a fourth outcome, `unconfirmed`\n\n## Left undone",
-    );
+    const fixed = PR_231.replace("adapt those modules.", "adapt those modules (#250).")
+      .replace("## Left undone", "## Deviations\n\n- a fourth outcome, `unconfirmed`\n\n## Left undone")
+      .replace("is left as it is.", "is left as it is. Approved by Artem 2026-11-29: yes");
     expect(checkPrBody(fixed)).toEqual({ ok: true });
   });
 
@@ -593,5 +597,45 @@ describe("checkPrBody: the Frozen-test exception format (#408)", () => {
 
   it("gives a body without the section the verdict it gave before", () => {
     expect(checkPrBody("## Summary\n\nRefs #5.\n\n## Test plan\n\n- a.test.ts runs\n")).toEqual({ ok: true });
+  });
+});
+
+describe("checkPrBody: Frozen-test exception edges (#408)", () => {
+  const APPROVED = "Approved by Artem 2026-12-05: yes";
+
+  it.each([
+    ["in backticks with a line number", `- \`test/a.test.ts:42\` (RED dc59b34): x. ${APPROVED}`],
+    ["in bold, ending a sentence", `- The fixture of **a.test.ts**. ${APPROVED}`],
+    ["in a link", `- [the test](test/a.test.ts): x. ${APPROVED}`],
+    ["as a .test.mjs file", `- a.test.mjs: x. ${APPROVED}`],
+    ["by path and bare name in one item", `- test/read/a.test.ts (a.test.ts): x. ${APPROVED}`],
+  ])("passes a test file named %s", (_label, items) => {
+    expect(checkPrBody(`${FROZEN_BODY}${items}\n`)).toEqual({ ok: true });
+  });
+
+  it("fails a test file named only in prose, as the frozen check does", () => {
+    expect(checkPrBody(`${FROZEN_BODY}a.test.ts: the fixture. ${APPROVED}\n`)).toEqual({
+      ok: false,
+      problems: [noApproval("a.test.ts")],
+    });
+  });
+
+  it.each([
+    ["no line", "## Summary\n\nRefs #5.\n\n## Frozen-test exception\n\n## Test plan\n\n- a.test.ts runs\n"],
+    ["only a comment", `${FROZEN_BODY}<!-- a.test.ts: ${APPROVED} -->\n`],
+    ["a source file", `${FROZEN_BODY}- src/a.ts: x. ${APPROVED}\n`],
+  ])("fails a section with %s as naming no test file", (_label, body) => {
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [NO_TEST_FILE] });
+  });
+
+  it("does not read a section quoted in a fenced block", () => {
+    expect(checkPrBody("## Summary\n\n```md\n## Frozen-test exception\n\n- a.test.ts: x.\n```\n")).toEqual({
+      ok: true,
+    });
+  });
+
+  it("reads the section in a body that also closes an issue, after its other problems", () => {
+    const body = `## Summary\n\nCloses #5.\n\n## Left undone\n\nnone\n\n## Frozen-test exception\n\n- a.test.ts: x.\n`;
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [missingDeviations("#5"), noApproval("a.test.ts")] });
   });
 });

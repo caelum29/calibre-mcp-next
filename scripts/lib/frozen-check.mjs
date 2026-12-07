@@ -4,17 +4,14 @@
 // approval of it (#345). The pre-commit hook checks the staged index the same way, before the edit
 // lands (#247).
 import { spawnSync } from "node:child_process";
-import { basename } from "node:path";
-import { listItems, proseOf, sectionLines, signedByArtem } from "./pr-body-check.mjs";
+import { approved, FROZEN_EXCEPTION, listItems, named, proseOf, sectionLines, TEST_FILE } from "./pr-body-check.mjs";
+
+export { TEST_FILE };
 
 const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;
-/** The files whose lines a RED commit freezes. */
-export const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
 const HUNK = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/;
 /** The PR body section that explains a changed RED line, as the reports quote it. */
 export const HEADING = '"## Frozen-test exception"';
-const SECTION = /^##[ \t]+Frozen-test exception\b.*$/im;
-const APPROVAL = signedByArtem("Approved");
 const FIX = `Restore it, or ask Artem and add a ${HEADING} section to the PR body that names each file, why, and his approval (ADR-0014).`;
 // #34 added a name to a RED commit's import line; a second import line leaves the RED one intact
 const IMPORT_HINT =
@@ -148,20 +145,6 @@ function countLines(text) {
   return counts;
 }
 
-// a bare file name is enough while no other changed file shares it
-function named(text, path, files) {
-  const name = basename(path);
-  const unique = files.filter((other) => basename(other) === name).length === 1;
-  return text.includes(path) || (unique && text.includes(name));
-}
-
-// a changed test needs a word from Artem in every list item that names it: PR #340's exception sat in a
-// paragraph outside the decisions he answered (#345)
-function approved(items, path, files) {
-  const naming = items.filter(({ text }) => named(text, path, files));
-  return naming.length > 0 && naming.every(({ text }) => APPROVAL.test(text));
-}
-
 /** What the exception section lacks for the changed `files`, or undefined when it names and approves each. */
 function exceptionProblem(lines, files) {
   const section = lines.join("\n");
@@ -176,7 +159,7 @@ function exceptionProblem(lines, files) {
 // a section that names each changed file makes the reviewer see which tests moved, and read why
 function verdict(missing, total, body) {
   const counted = `${missing.length} of ${total} RED test lines changed or removed`;
-  const lines = sectionLines(proseOf(body ?? ""), SECTION);
+  const lines = sectionLines(proseOf(body ?? ""), FROZEN_EXCEPTION);
   if (lines.length === 0) return { code: 1, summary: `${counted}. ${FIX}` };
   const problem = exceptionProblem(lines, [...new Set(missing.map(({ path }) => path))]);
   if (problem !== undefined) return { code: 1, summary: `the PR body's ${HEADING} section ${problem}` };
