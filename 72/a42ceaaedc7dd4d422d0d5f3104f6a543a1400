@@ -1,0 +1,22 @@
+test/type-signatures.ts
+  s_b972b663960511::t_2743869d9762e4 15
+  s_b972b663960511::t_8f2737842fb2e1 35,37-38,42,48-53,55
+test/architecture.test.ts
+  s_b972b663960511::t_b489cdb528fbbd 817-818
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "72a42ceaaedc7dd4d422d0d5f3104f6a543a1400",
+  "prompts": {},
+  "sessions": {
+    "s_b972b663960511": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "022aaad4-85ae-4344-9348-015c2e48af8b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
