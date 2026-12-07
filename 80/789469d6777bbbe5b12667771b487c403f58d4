@@ -1,0 +1,100 @@
+test/contracts/content-server.contract.ts
+  s_641f4fdf26eba2::t_115f66a4e5bec4 7,645-655
+  s_641f4fdf26eba2::t_36d476f5a6b259 656-657
+src/adapters/content-server/content-server.ts
+  s_641f4fdf26eba2::t_3e9d21e82399ff 10,125-129
+test/fakes/record-targets.ts
+  s_641f4fdf26eba2::t_ad2c7d76d18a46 180-182,185
+  s_641f4fdf26eba2::t_f2478bc25adb3d 183-184
+test/fixtures/content-server/interface-data-book-metadata-9-library-id-test-library-f113ba9b.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-52
+test/fixtures/content-server/ajax-search-test-library-query-id-3A11-20and-20cover-3Afalse-num-0-26ab0eef.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/interface-data-book-metadata-5-library-id-test-library-cd8cede7.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-54
+test/fixtures/content-server/interface-data-book-metadata-4-library-id-test-library-271450d8.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-54
+docs/content-server-coverage.md
+  s_641f4fdf26eba2::t_336330bd6997de 39,111
+  s_641f4fdf26eba2::t_11a225a16c6b6c 37-38,40-53,107-110,112-118
+src/domain/book/book-files.ts
+  s_641f4fdf26eba2::t_2f3e2c7cb75ffd 4-5,45-53,57-68,72-77
+test/fixtures/content-server/interface-data-book-metadata-11-library-id-test-library-bc87eb68.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-55
+test/fixtures/content-server/interface-data-book-metadata-10-library-id-test-library-879f83b7.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-62
+docs/test-library.md
+  s_641f4fdf26eba2::t_33a712a3f0d044 235-236
+test/fixtures/content-server/ajax-search-test-library-query-id-3A8-20and-20cover-3Afalse-num-0-0e502dc5.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/ajax-search-test-library-query-id-3A4-20and-20cover-3Afalse-num-0-80b58e71.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/interface-data-book-metadata-14-library-id-test-library-9f88bb93.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-70
+test/fixtures/content-server/interface-data-book-metadata-15-library-id-test-library-b4cbc6c4.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-61
+test/fixtures/content-server/ajax-search-test-library-query-id-3A13-20and-20cover-3Afalse-num-0-54e8a3dd.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+GLOSSARY.md
+  s_641f4fdf26eba2::t_336330bd6997de 45-49
+src/adapters/content-server/book-json.ts
+  s_641f4fdf26eba2::t_aeb135d4b25620 4-5
+  s_641f4fdf26eba2::t_056d6c7caf7caa 7,160-179
+  s_641f4fdf26eba2::t_91f728dcd280df 180
+test/fixtures/content-server/interface-data-book-metadata-13-library-id-test-library-03bc9016.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-50
+test/catalog/catalog-lint.ts
+  s_641f4fdf26eba2::t_6d0ffa2c1972ec 40,42
+test/fixtures/content-server/ajax-search-test-library-query-id-3A9-20and-20cover-3Afalse-num-0-2eef865a.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/ajax-search-test-library-query-id-3A14-20and-20cover-3Afalse-num-0-e7b3fcc0.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+src/app/get-book.ts
+  s_641f4fdf26eba2::t_aeb135d4b25620 1-2,4-13,72-102
+test/tools/get-book.tool.test.ts
+  s_641f4fdf26eba2::t_c0b3f1b96238cc 65-68
+src/tools/get-book.tool.ts
+  s_641f4fdf26eba2::t_6bb906f1a2e1ac 2,9,35-37,61-62,66-69,112-113
+test/fixtures/content-server/ajax-search-test-library-query-id-3A15-20and-20cover-3Afalse-num-0-1e949193.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+src/domain/book/book-details.ts
+  s_641f4fdf26eba2::t_2f3e2c7cb75ffd 41-50,56,61,67
+  s_641f4fdf26eba2::t_a94ad4e411504f 40
+test/fixtures/content-server/ajax-search-test-library-query-id-3A12-20and-20cover-3Afalse-num-0-b421e352.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/ajax-search-test-library-query-id-3A3-20and-20cover-3Afalse-num-0-25f7420c.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/ajax-search-test-library-query-id-3A5-20and-20cover-3Afalse-num-0-a67a1976.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/interface-data-book-metadata-3-library-id-test-library-d2ce2771.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-71
+src/domain/widget/widget-text.ts
+  s_641f4fdf26eba2::t_ac339eb1dc7c7f 6,54,67-73
+test/fixtures/content-server/interface-data-book-metadata-7-library-id-test-library-1220a855.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-53
+test/fixtures/content-server/ajax-search-test-library-query-id-3A7-20and-20cover-3Afalse-num-0-43d2faa0.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fixtures/content-server/ajax-search-test-library-query-id-3A10-20and-20cover-3Afalse-num-0-076fd3ac.json
+  s_641f4fdf26eba2::t_eb765eb794f783 1-23
+test/fakes/fake-content-server.test.ts
+  s_641f4fdf26eba2::t_bfe515d00608cb 4
+  s_641f4fdf26eba2::t_115f66a4e5bec4 361-362
+README.md
+  s_641f4fdf26eba2::t_12afb4503961c8 18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80789469d6777bbbe5b12667771b487c403f58d4",
+  "prompts": {},
+  "sessions": {
+    "s_641f4fdf26eba2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3a304ade-f276-437f-82f6-00c5661861b3",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
