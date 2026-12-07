@@ -65,7 +65,7 @@ function wireOf(details: BookDetailsWithFiles, widgetHandle: string | null): z.i
     link,
     download_links: details.downloads.map(({ format, url }) => ({ format, url })),
     cover_link: details.cover,
-    // null: Calibre could not list them, older than 7.23 or the request refused (#183)
+    // null: Calibre could not list them, older than 9.18 or the request refused (#183)
     data_files: details.dataFiles?.map(({ name, size }) => ({ name, size })) ?? null,
     book: {
       book_id: book.id,

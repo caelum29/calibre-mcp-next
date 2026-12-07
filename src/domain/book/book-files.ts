@@ -42,8 +42,12 @@ export interface LinkSource extends DownloadSource {
   hasCover: boolean;
 }
 
-/** Calibre 7.23 put `data_files` in `/interface-data/book-metadata` (#177, calibre commit 0177afafe6). */
-export const DATA_FILES_SINCE = "7.23";
+/**
+ * The oldest Calibre asked for Data files. `/interface-data/book-metadata` has listed them since 7.23
+ * (#177, calibre commit 0177afafe6), but the gate is 9.18, as the ticket set it: decided with Artem on
+ * 2026-12-07 in #183.
+ */
+export const DATA_FILES_SINCE = "9.18";
 
 /** A download link per Format, which the Book card and calibre_get_book share (#183). */
 export function formatDownloads(serverUrl: string, { libraryId, bookId, formats }: DownloadSource): FormatDownload[] {

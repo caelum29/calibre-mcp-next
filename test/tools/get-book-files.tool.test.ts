@@ -86,6 +86,13 @@ describe("calibre_get_book: download links and Data files (#183)", () => {
     expect(result.structuredContent).toMatchObject({ book: { book_id: 12 }, data_files: null });
   });
 
+  it("gives the details without a Data files section and without an error on Calibre 9.17", async () => {
+    const result = await call(await connect(testLibrary("9.17")), 12);
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).not.toContain("Data files");
+    expect(result.structuredContent).toMatchObject({ book: { book_id: 12 }, data_files: null });
+  });
+
   it("gives the details without a Data files section when Calibre refuses to list them", async () => {
     const server = testLibrary();
     server.failDataFilesWith({ code: "login_required", retryable: false, url: fakeSettings.serverUrl });

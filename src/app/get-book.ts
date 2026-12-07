@@ -93,7 +93,7 @@ async function filesOf(
 
 /**
  * The Book's Data files; null when Calibre cannot list them. They are extra to the details, so a
- * Calibre older than 7.23 is never asked, and a failed request leaves them out rather than failing
+ * Calibre older than 9.18 is never asked, and a failed request leaves them out rather than failing
  * the call (#183).
  */
 async function dataFilesOf(server: ContentServer, libraryId: string, id: number): Promise<DataFile[] | null> {

@@ -82,7 +82,7 @@ describe("getBook: Data files", () => {
     expect(result).toMatchObject({ ok: true, value: { dataFiles: [] } });
   });
 
-  it.each(["7.23", "7.23.1", "9.17"])("lists them on Calibre %s", async (version) => {
+  it.each(["9.18", "9.18.1", "9.20.0"])("lists them on Calibre %s", async (version) => {
     const result = await getBook(over(testLibrary(version)), { id: 12 });
     expect(result).toMatchObject({ ok: true, value: { dataFiles: [{ name: "errata.txt" }] } });
   });
@@ -91,6 +91,14 @@ describe("getBook: Data files", () => {
     const server = testLibrary(version);
     const result = await getBook(over(server), { id: 12 });
     expect(result).toMatchObject({ ok: true, value: { book: { id: 12 }, dataFiles: null } });
+    expect(server.dataFileCalls).toEqual([]);
+  });
+
+  // the ticket's Example 2: the gate is 9.18, though Calibre 7.23 can list them (decided with Artem, 2026-12-07)
+  it("leaves them out on Calibre 9.17 without asking for them", async () => {
+    const server = testLibrary("9.17");
+    const result = await getBook(over(server), { id: 12 });
+    expect(result).toMatchObject({ ok: true, value: { dataFiles: null } });
     expect(server.dataFileCalls).toEqual([]);
   });
 
