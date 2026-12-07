@@ -49,7 +49,9 @@ _Avoid_: extra file, attachment
 
 **Field**:
 A named piece of Book metadata: a built-in one (title, authors, tags, identifiers, …) or a
-[Custom column](#custom-column) (`#rating`). The set of Fields can differ between Libraries.
+[Custom column](#custom-column) (`#rating`). The set of Fields can differ between Libraries. A date the
+human sets (published, a custom date such as `#read`) means a calendar day; the dates Calibre stamps
+itself (added, last modified) are moments in time.
 _Avoid_: column (except for custom column)
 
 **Custom column**:
