@@ -168,3 +168,6 @@ export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => s
   }
   return lines.join("\n");
 }
+
+/** RED stub (#404). */
+export const MAX_FILES = Number.NaN;
