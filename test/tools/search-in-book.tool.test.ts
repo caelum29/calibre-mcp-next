@@ -150,6 +150,22 @@ describe("calibre_search_in_book", () => {
     expect(textOf(result)).toContain("Showing Passages 1–10 of more than 1000.");
   });
 
+  it.each(["keyword", "regex"])("stops the total at the cap in %s mode, as in literal mode (#387)", async (mode) => {
+    const client = await connect();
+    const result = await client.callTool({
+      name: "calibre_search_in_book",
+      arguments: { book_id: 4, query: "x", mode },
+    });
+    expect(z.object({ total: z.number(), total_capped: z.boolean() }).parse(result.structuredContent)).toEqual({
+      total: 1000,
+      total_capped: true,
+    });
+    expect(textOf(result).split("\n")[0]).toBe(
+      `More than 1000 Passages matching "x" in Book 4 (txt), Library My_Books (${mode} match).`,
+    );
+    expect(textOf(result)).toContain("Showing Passages 1–10 of more than 1000.");
+  });
+
   it("says on a capped search's last page that the Passages after the first 1000 are not listed", async () => {
     const client = await connect();
     const page = (cursor: string | undefined) =>

@@ -24,6 +24,17 @@ export const MAX_MATCHES = 1000;
 /** How close together, in characters, a keyword query's words must be. */
 export const KEYWORD_SPAN = 200;
 
+/** The first MAX_MATCHES matches of a search, and whether another match follows them. */
+export interface PassageMatches {
+  matches: TextMatch[];
+  more: boolean;
+}
+
+/** A literal or keyword query's matches in a Book text, capped at MAX_MATCHES. */
+export function findPassages(text: string, query: string, mode: Exclude<PassageMode, "regex">): PassageMatches {
+  throw new Error(`findPassages: not implemented (${mode} ${query} in ${text.length} chars)`);
+}
+
 /** Context an excerpt keeps before and after its match. */
 const BEFORE = 60;
 const AFTER = 140;

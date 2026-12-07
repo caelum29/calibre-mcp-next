@@ -1,7 +1,9 @@
 // The RegexScanner adapter (#23, calibre-mcp #637): matches in text order with their offsets, a
-// cap on how many, and a time limit that stops a pattern the guard let through.
+// cap on how many, and a time limit that stops a pattern the guard let through. The cap is the
+// rule findPassages applies to literal and keyword matches (#387).
 import { describe, expect, it } from "vitest";
 import { createVmRegexScanner } from "../../../src/adapters/matching/vm-regex-scanner.js";
+import { MAX_MATCHES, findPassages } from "../../../src/domain/passages/passages.js";
 
 describe("createVmRegexScanner", () => {
   it("gives each match's offset and length, skipping empty matches", () => {
@@ -31,4 +33,15 @@ describe("createVmRegexScanner", () => {
     expect(result).toEqual({ ok: false, error: { code: "pattern_timeout", pattern: ".*.*.*x", seconds: 0.1 } });
     expect(Date.now() - started).toBeLessThan(900);
   });
+
+  it.each([MAX_MATCHES - 1, MAX_MATCHES, MAX_MATCHES + 1, MAX_MATCHES * 2])(
+    "caps %i matches by the rule findPassages uses",
+    (n) => {
+      const text = "x ".repeat(n);
+      expect(createVmRegexScanner().scan({ source: "x", flags: "gi" }, text, MAX_MATCHES)).toEqual({
+        ok: true,
+        value: findPassages(text, "x", "literal"),
+      });
+    },
+  );
 });
