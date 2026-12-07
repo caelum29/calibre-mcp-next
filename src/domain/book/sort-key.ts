@@ -3,7 +3,7 @@
 // own words for no value, a label for the dates Calibre stamps and its cut. Text and wire read it. Pure.
 import { cut, oneLine } from "../kernel/one-line.js";
 import type { CustomField } from "./book.js";
-import { isShown, shownValue } from "./field-display.js";
+import { isCalibreDatatype, isShown, shownValue, type CalibreDatatype } from "./field-display.js";
 
 /** Standard Fields shown by their lookup name: dates that share `datetime`, and those a Book line shows. */
 const NAMED_FIELDS = ["pubdate", "timestamp", "last_modified", "authors", "title"] as const;
@@ -37,24 +37,37 @@ interface SortKeyRule {
 /** Longest key a Book shows: a page of 50 stays inside the result budget (ADR-0010). */
 const MAX_KEY_CHARS = 100;
 
-/** A date Calibre stamps itself is a moment in time (GLOSSARY, Field): shown as Calibre stores it. */
-const instant = (label: string): SortKeyRule => ({ datatype: "text", none: "no date", label });
+// The words for no value, by datatype: a new datatype fails typecheck until it has them.
+const NONE: Record<CalibreDatatype, string> = {
+  datetime: "no date",
+  rating: "not rated",
+  series: "no series",
+  bool: "no value",
+  int: "no value",
+  float: "no value",
+  text: "no value",
+  comments: "no value",
+  enumeration: "no value",
+  composite: "no value",
+};
+
+/** The words for no value of `datatype`; one Calibre may add later says no value. */
+const noneOf = (datatype: string): string => (isCalibreDatatype(datatype) ? NONE[datatype] : "no value");
+
+/**
+ * A date Calibre stamps itself is a moment in time (GLOSSARY, Field), not a day: it shows by the
+ * `text` row, as Calibre stores it, and its label says which date it is.
+ */
+const instant = (label: string): SortKeyRule => ({ datatype: "text", none: NONE.datetime, label });
 
 // null: the Book line already shows the value.
 const NAMED: Record<NamedField, SortKeyRule | null> = {
-  pubdate: { datatype: "datetime", none: "no date" },
+  pubdate: { datatype: "datetime", none: NONE.datetime },
   timestamp: instant("added"),
   last_modified: instant("modified"),
   authors: null,
   title: null,
 };
-
-/** The words for no value, by datatype; any other says no value. */
-const NONE: ReadonlyMap<string, string> = new Map([
-  ["datetime", "no date"],
-  ["rating", "not rated"],
-  ["series", "no series"],
-]);
 
 const isNamed = (key: string): key is NamedField => NAMED_FIELDS.some((named) => named === key);
 
@@ -62,7 +75,7 @@ const isNamed = (key: string): key is NamedField => NAMED_FIELDS.some((named) =>
 function ruleFor(field: SortField): SortKeyRule | null {
   if (isNamed(field.key)) return NAMED[field.key];
   if (!isShown(field.datatype)) return null;
-  return { datatype: field.datatype, none: NONE.get(field.datatype) ?? "no value" };
+  return { datatype: field.datatype, none: noneOf(field.datatype) };
 }
 
 /** The key a Book shows for `field`; null when its Book line already shows the value, or none ever does. */

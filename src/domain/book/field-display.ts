@@ -17,7 +17,7 @@ export const CALIBRE_DATATYPES = [
   "datetime",
   "composite",
 ] as const;
-type CalibreDatatype = (typeof CALIBRE_DATATYPES)[number];
+export type CalibreDatatype = (typeof CALIBRE_DATATYPES)[number];
 
 /** A value that is there: Calibre writes an empty Field as null, "" or []. */
 type Present = Exclude<FieldValue, null>;
@@ -33,7 +33,7 @@ interface Display {
   /** The words for `value`; null when the value means none. */
   text: (value: Present, index: number | undefined) => string | null;
   /** A structured result carries the words, not Calibre's value: a date as the day the human set. */
-  carriesText?: true;
+  valueIsText?: true;
 }
 
 const raw = (value: Present): string => (Array.isArray(value) ? value.join(", ") : String(value));
@@ -43,7 +43,7 @@ const asIs: Display = { text: raw };
 const DISPLAY: Record<CalibreDatatype, Display | null> = {
   // Untrusted HTML from the web and from files: no tool shows it until one wraps it in the fence (#21).
   comments: null,
-  datetime: { text: (value) => calendarDay(String(value)), carriesText: true },
+  datetime: { text: (value) => calendarDay(String(value)), valueIsText: true },
   // Calibre keeps an unrated Book's rating as 0 stars.
   rating: { text: (stars) => (stars === 0 ? null : `${raw(stars)} of 5 stars`) },
   // As Calibre's own book list writes a series and its number.
@@ -56,15 +56,18 @@ const DISPLAY: Record<CalibreDatatype, Display | null> = {
   composite: asIs,
 };
 
-const isDatatype = (datatype: string): datatype is CalibreDatatype => CALIBRE_DATATYPES.some((d) => d === datatype);
+/** Whether `datatype` is one Calibre gives a column today. */
+export const isCalibreDatatype = (datatype: string): datatype is CalibreDatatype =>
+  CALIBRE_DATATYPES.some((d) => d === datatype);
 
 /** The row for `datatype`; a datatype Calibre may add later shows as its value. */
-const displayOf = (datatype: string): Display | null => (isDatatype(datatype) ? DISPLAY[datatype] : asIs);
+const displayOf = (datatype: string): Display | null => (isCalibreDatatype(datatype) ? DISPLAY[datatype] : asIs);
 
 /** Whether a Field of `datatype` is ever shown: a long-text column is not. */
 export const isShown = (datatype: string): boolean => displayOf(datatype) !== null;
 
-const isEmpty = (value: FieldValue): value is null | "" | [] =>
+/** Calibre writes an empty Field as null, "" or []. */
+export const isEmptyValue = (value: FieldValue): value is null | "" | [] =>
   value === null || value === "" || (Array.isArray(value) && value.length === 0);
 
 /**
@@ -73,8 +76,8 @@ const isEmpty = (value: FieldValue): value is null | "" | [] =>
  */
 export function shownValue(datatype: string, value: FieldValue, index?: number): ShownValue | null {
   const display = displayOf(datatype);
-  if (display === null || isEmpty(value)) return null;
+  if (display === null || isEmptyValue(value)) return null;
   const text = display.text(value, index);
   if (text === null) return null;
-  return { text, value: display.carriesText ? text : value };
+  return { text, value: display.valueIsText ? text : value };
 }

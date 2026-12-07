@@ -1,5 +1,5 @@
-// The display Record (#391): what a Book shows for the value its page is sorted by, one rule per
-// Calibre datatype, standard Fields by their lookup name where two share a datatype.
+// The sort key (#391): what a Book shows for the value its page is sorted by, its value by the
+// display table (#429), standard Fields by their lookup name where two share a datatype.
 import { describe, expect, it } from "vitest";
 import { CALIBRE_DATATYPES } from "../../../src/domain/book/field-display.js";
 import { sortKeyOf, type SortField } from "../../../src/domain/book/sort-key.js";

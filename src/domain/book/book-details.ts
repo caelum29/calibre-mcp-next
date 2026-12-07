@@ -1,7 +1,7 @@
 // One Book's details, as `calibre_get_book` reports them. Pure: the use-case in app/get-book.ts
 // gathers the facts. The tool maps it to its structuredContent.
 import type { Book, CustomField, FieldValue } from "./book.js";
-import { isShown, shownValue } from "./field-display.js";
+import { isEmptyValue, isShown, shownValue } from "./field-display.js";
 import { oneLine } from "../kernel/one-line.js";
 
 /**
@@ -82,7 +82,9 @@ export interface BookNotFound {
 /** A custom value as the display table shows it; a long-text column never reaches here (see bookFields). */
 function shownField({ key, name, datatype, value, index }: CustomField): ShownField {
   const shown = shownValue(datatype, value, index);
-  return { key, name, value: shown?.value ?? null, ...(index !== undefined && { index }), text: shown?.text ?? null };
+  // an empty value keeps Calibre's form on the wire; one the table counts as none (0 stars) is null
+  const wire = shown?.value ?? (isEmptyValue(value) ? value : null);
+  return { key, name, value: wire, ...(index !== undefined && { index }), text: shown?.text ?? null };
 }
 
 export function bookFields(book: Book): BookFields {
@@ -94,11 +96,12 @@ export function bookFields(book: Book): BookFields {
     formats: book.formats,
     series: book.series ?? null,
     tags: book.tags,
+    // null when the table counts it as none: Calibre keeps an unrated Book's rating as 0 stars
     rating: shownValue("rating", book.rating) === null ? null : book.rating,
     identifiers: book.identifiers,
     languages: book.languages,
     publisher: book.publisher ?? null,
-    published: shownValue("datetime", book.published ?? null)?.text ?? null,
+    published: book.published === undefined ? null : (shownValue("datetime", book.published)?.text ?? book.published),
     lastModified: book.lastModified,
     // Calibre's long-text columns are free HTML from the web and from files, so they are left out.
     customFields: book.customFields.filter((field) => isShown(field.datatype)).map((field) => shownField(field)),
@@ -109,28 +112,28 @@ export function bookFields(book: Book): BookFields {
 export const DASH = "—";
 
 /** A value after its label: its words on one line, or the dash when it has none. */
-function line(text: string | null): string {
+function orDash(text: string | null): string {
   const one = text === null ? "" : oneLine(text);
   return one === "" ? DASH : one;
 }
 
 /** A standard Field's value, by the display table row of its Calibre datatype (#429). */
-const shown = (datatype: string, value: FieldValue, index?: number): string =>
-  line(shownValue(datatype, value, index)?.text ?? null);
+const standardValue = (datatype: string, value: FieldValue, index?: number): string =>
+  orDash(shownValue(datatype, value, index)?.text ?? null);
 
 function fieldLines(book: BookFields): string[] {
   const identifiers = Object.entries(book.identifiers).map(([scheme, value]) => `${scheme}:${value}`);
   return [
-    `Authors: ${shown("text", book.authors)}`,
-    `Formats: ${shown("text", book.formats)}`,
-    `Series: ${shown("series", book.series?.name ?? null, book.series?.index)}`,
-    `Tags: ${shown("text", book.tags)}`,
-    `Rating: ${shown("rating", book.rating)}`,
-    `Publisher: ${shown("text", book.publisher)}`,
-    `Published: ${shown("datetime", book.published)}`,
-    `Languages: ${shown("text", book.languages)}`,
-    `Identifiers: ${shown("text", identifiers)}`,
-    ...book.customFields.map((field) => `${oneLine(field.name)} (${field.key}): ${line(field.text)}`),
+    `Authors: ${standardValue("text", book.authors)}`,
+    `Formats: ${standardValue("text", book.formats)}`,
+    `Series: ${standardValue("series", book.series?.name ?? null, book.series?.index)}`,
+    `Tags: ${standardValue("text", book.tags)}`,
+    `Rating: ${standardValue("rating", book.rating)}`,
+    `Publisher: ${standardValue("text", book.publisher)}`,
+    `Published: ${standardValue("datetime", book.published)}`,
+    `Languages: ${standardValue("text", book.languages)}`,
+    `Identifiers: ${standardValue("text", identifiers)}`,
+    ...book.customFields.map((field) => `${oneLine(field.name)} (${field.key}): ${orDash(field.text)}`),
   ];
 }
 
