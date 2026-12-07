@@ -6,12 +6,17 @@ export interface SearchPage {
   bookIds: number[];
 }
 
-/** The orders a Book search can list in: Calibre's default by title, or newest added first (#179). */
+/** The shortcuts a Sort may be (#179): Calibre's default order by title, and newest added first. */
 export const BOOK_SORTS = ["title", "newest"] as const;
-export type BookSort = (typeof BOOK_SORTS)[number];
+
+/**
+ * A Sort (GLOSSARY) in its parsed form (sort.ts, #392): a shortcut, or Calibre lookup names joined
+ * by commas, each with a leading `-` when descending (`-pubdate`, `series,-rating`).
+ */
+export type BookSort = string;
 
 /** Calibre's default order: what a search without a sort, and a Cursor from before #179, list in. */
-export const DEFAULT_BOOK_SORT: BookSort = "title";
+export const DEFAULT_BOOK_SORT: BookSort = BOOK_SORTS[0];
 
 /** Which page of a search to fetch: skip `offset` matches, return at most `limit` ids. */
 export interface PageRequest {

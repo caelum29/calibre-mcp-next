@@ -50,10 +50,13 @@ export interface ContentServer {
   customColumns(libraryId: string): Promise<Result<CustomColumn[], ContentServerError>>;
   /**
    * The Books a Calibre search expression matches, one page of their ids, plus the total. The
-   * expression goes to Calibre unchanged; an empty one matches every Book. The page's `sort` orders
-   * them: `title` (the default) is Calibre's default order, by title; `newest` is by the date each
-   * Book was added (Calibre's `timestamp`), newest first. As #177 recorded on Calibre 9.20, Books
-   * added in the same second keep ascending id order (14 before 15).
+   * expression goes to Calibre unchanged; an empty one matches every Book. The page's Sort orders
+   * them as Calibre does (#392), ties by title unless it names title: `title` (the default) is
+   * Calibre's default order; `newest` is by the date each Book was added (Calibre's `timestamp`),
+   * newest first, where, as #177 recorded on Calibre 9.20, Books added in the same second keep
+   * ascending id order (14 before 15). As recorded on 9.20, a Book with no value for a Field sorts
+   * as Calibre stores it: an undated one as year 101, an unrated one or unset number as 0, no series
+   * before any. A Sort naming a Field Calibre cannot sort by (its 404) is `invalid_query` with `sort`.
    */
   search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>>;
   /**
@@ -91,9 +94,10 @@ export interface ContentServer {
    * The Annotations Calibre's `annotations` command finds (`POST /cdb/cmd/annotations/1`, Calibre 9.18
    * and newer; an older one is `calibre_too_old`). A read sent as POST, on this port (ADR-0025).
    * Without a query, `get`: every Annotation of the Books found, newest first. With one, `search`:
-   * Calibre's full-text search over highlighted text, notes and bookmark titles, best first. Calibre
-   * leaves removed ones out. As #177 recorded on Calibre 9.20: the command is not `readonly`, so a
-   * login without write access gets 403 `write_access_denied` even to read; a query Calibre cannot
+   * Calibre's full-text search over highlighted text, notes and bookmark titles, best first. A
+   * removed Annotation comes back as a skeleton (`removed: true`), which the domain drops. As #177
+   * recorded on Calibre 9.20: the command is not `readonly`, so a login without write access gets
+   * 403 `write_access_denied` even to read; a query Calibre cannot
    * parse is `invalid_query` with its reason. An Annotation belongs to one Format, and a highlight
    * may hold empty text.
    */

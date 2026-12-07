@@ -38,9 +38,10 @@ describe("search cursor", () => {
     expect(decodeSearchCursor(token)).toEqual(UNREADABLE);
   });
 
+  // #392: any Field name is a Sort (Calibre says which exist), so only a malformed one is refused here.
   it("refuses a Cursor whose sort this server does not have", () => {
     const token = Buffer.from(
-      JSON.stringify({ k: "calibre_find_books", l: "My_Books", q: "", o: 0, s: "oldest" }),
+      JSON.stringify({ k: "calibre_find_books", l: "My_Books", q: "", o: 0, s: "pubdate,,title" }),
     ).toString("base64url");
     expect(decodeSearchCursor(token)).toEqual(UNREADABLE);
   });

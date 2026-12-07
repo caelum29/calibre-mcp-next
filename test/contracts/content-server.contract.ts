@@ -138,6 +138,31 @@ export function describeContentServerContract(
       expect(result).toEqual({ ok: true, value: { total: 12, bookIds: [14, 15, 12, 8, 9, 10, 11, 3, 4, 5, 7, 13] } });
     });
 
+    // #392, from its recordings on 9.20: ties by title; no value sorts as Calibre stores it.
+    it.each([
+      // undated 11, 13, 9 last, by title
+      ["-pubdate", [12, 7, 15, 5, 4, 8, 10, 14, 3, 11, 13, 9]],
+      // unrated 4, 15, 13, 14, 9 as 0 stars, last
+      ["-rating", [3, 7, 12, 10, 8, 5, 11, 4, 15, 13, 14, 9]],
+      // no series first, then Sherlock Holmes #1 and #2
+      ["series", [11, 7, 12, 4, 15, 13, 8, 14, 9, 5, 3, 10]],
+      // an unset custom date first, as year 101
+      ["#read", [11, 7, 4, 15, 13, 10, 14, 9, 5, 8, 3, 12]],
+      // an unset custom number as 0, among Book 12's own 0
+      ["#progress", [11, 7, 12, 4, 15, 13, 10, 14, 9, 5, 8, 3]],
+    ])("lists every Book sorted by %s as Calibre does", async (sort, bookIds) => {
+      const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 20, sort });
+      expect(result).toEqual({ ok: true, value: { total: 12, bookIds } });
+    });
+
+    it("refuses a Sort that names a Field Calibre cannot sort by, naming the Sort", async () => {
+      const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 20, sort: "nosuch" });
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: "invalid_query", retryable: false, sort: "nosuch" },
+      });
+    });
+
     it("answers a search that matches nothing with a zero total, not a failure", async () => {
       const result = await (await makeServer()).search("test-library", "title:nosuchbook", { offset: 0, limit: 100 });
       expect(result).toEqual({ ok: true, value: { total: 0, bookIds: [] } });

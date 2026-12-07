@@ -16,11 +16,16 @@ import { parseCustomColumns } from "./field-metadata-json.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import { classifyWriteProbe, probeFailed } from "../../domain/content-server/write-access.js";
-import { templateSearchRefused, type ContentServerError } from "../../domain/content-server/content-server-error.js";
+import {
+  templateSearchRefused,
+  unknownSortField,
+  type ContentServerError,
+} from "../../domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import type { AuthScheme, Library, LibraryInfo } from "../../domain/library/library.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
-import { DEFAULT_BOOK_SORT, type BookSort, type PageRequest, type SearchPage } from "../../domain/book/search.js";
+import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../domain/book/search.js";
+import { sortTerms, type SortTerm } from "../../domain/book/sort.js";
 import { isTemplateSearch } from "../../domain/book/search-expression.js";
 import {
   createTransport,
@@ -165,6 +170,10 @@ export function contentServerOver(transport: Transport): ContentServer {
       if (outcome.value.status === 400) {
         return invalidQuery(query, reasonOf(outcome.value.text));
       }
+      // Calibre answers 404 `"<sort> is not a valid sort field"` to a Field it cannot sort by (#392).
+      if (outcome.value.status === 404 && outcome.value.text.endsWith(UNKNOWN_SORT_FIELD)) {
+        return err(unknownSortField(base, query, page.sort ?? DEFAULT_BOOK_SORT));
+      }
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
       const parsed = parseSearchPage(res.value.json);
@@ -262,11 +271,22 @@ function parseBookSummaries(json: unknown, ids: readonly number[]): BookSnapshot
   return summaries;
 }
 
-/** Calibre's `sort` and `sort_order` for each order; none for its default, by title. */
-const CALIBRE_SORT: Readonly<Record<BookSort, string[]>> = {
-  title: [],
-  newest: ["sort=timestamp", "sort_order=desc"],
-};
+/** The end of Calibre's 404 text for a Sort that names a Field it cannot sort by. */
+const UNKNOWN_SORT_FIELD = "is not a valid sort field";
+
+const isDefaultOrder = (terms: readonly SortTerm[]): boolean =>
+  terms.length === 1 && terms[0]?.field === "title" && !terms[0].descending;
+
+/**
+ * Calibre's `sort` and `sort_order` as its comma lists, one entry per Field (#392); none for its
+ * default, by title, as Calibre's own client sends it. A custom column's `#` is percent-encoded.
+ */
+function calibreSort(terms: readonly SortTerm[]): string[] {
+  if (isDefaultOrder(terms)) return [];
+  const fields = terms.map((term) => encodeURIComponent(term.field)).join(",");
+  const orders = terms.map((term) => (term.descending ? "desc" : "asc")).join(",");
+  return [`sort=${fields}`, `sort_order=${orders}`];
+}
 
 /**
  * `/ajax/search/<library>?query=…&num=…&offset=…&sort=…`. The expression is percent-encoded as it
@@ -278,7 +298,7 @@ function searchTarget(libraryId: string, query: string, page: PageRequest): stri
     ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),
     `num=${page.limit}`,
     ...(page.offset > 0 ? [`offset=${page.offset}`] : []),
-    ...CALIBRE_SORT[page.sort ?? DEFAULT_BOOK_SORT],
+    ...calibreSort(sortTerms(page.sort ?? DEFAULT_BOOK_SORT)),
   ];
   return `/ajax/search/${encodeURIComponent(libraryId)}?${params.join("&")}`;
 }

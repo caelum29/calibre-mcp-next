@@ -17,7 +17,10 @@ import { coverKey, FakeContentServer, type FakeCategory, type FakeNote } from ".
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
 const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 
-/** The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. Each `added` is its recorded `timestamp`. */
+/**
+ * The Test library's Books (docs/test-library.md), in Calibre's default order: by sort title. Each
+ * `added` is its recorded `timestamp`; rating and publication date as recorded, which a Sort reads (#392).
+ */
 const TEST_LIBRARY_BOOKS = [
   aBook({
     id: 3,
@@ -36,6 +39,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 11,
+    rating: 4,
     added: "2026-11-26T07:49:51+00:00",
     title: "Alice's Adventures in Wonderland",
     authors: ["Lewis Carroll"],
@@ -44,6 +48,8 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 7,
+    rating: 5,
+    published: "2004-08-10T21:00:00+00:00",
     added: "2026-11-26T07:39:59+00:00",
     title: "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
     authors: ["Charles Dickens"],
@@ -62,6 +68,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 4,
+    published: "1998-06-30T21:00:00+00:00",
     added: "2026-11-26T07:39:59+00:00",
     title: "The Federalist Papers",
     authors: ["Alexander Hamilton", "John Jay", "James Madison"],
@@ -70,6 +77,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 15,
+    published: "2004-05-02T00:00:00+00:00",
     added: "2026-11-26T08:19:49+00:00",
     title: "Free as in Freedom: Richard Stallman's Crusade for Free Software",
     authors: ["Sam Williams"],
@@ -87,6 +95,8 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 10,
+    rating: 5,
+    published: "1997-02-28T22:00:00+00:00",
     added: "2026-11-26T07:49:51+00:00",
     title: "The Memoirs of Sherlock Holmes",
     authors: ["Arthur Conan Doyle"],
@@ -97,6 +107,8 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 8,
+    rating: 5,
+    published: "1998-05-31T21:00:00+00:00",
     added: "2026-11-26T07:49:51+00:00",
     title: "Pride and Prejudice",
     authors: ["Jane Austen"],
@@ -106,6 +118,7 @@ const TEST_LIBRARY_BOOKS = [
   }),
   aBook({
     id: 14,
+    published: "1996-09-01T21:00:00+00:00",
     added: "2026-11-26T08:19:49+00:00",
     title: "Structure and Interpretation of Computer Programs - 2nd Edition",
     authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
