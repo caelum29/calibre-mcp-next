@@ -3,6 +3,7 @@
 // a recorded column keeps its own datatype and writes none.
 import { afterEach, describe, expect, it } from "vitest";
 import { createContentServer } from "../../../src/adapters/content-server/content-server.js";
+import { parseCustomColumns } from "../../../src/adapters/content-server/field-metadata-json.js";
 import { FakeServerLog } from "../../fakes/fake-server-log.js";
 import { startReplayServer, type ReplayOptions, type ReplayServer } from "../../fakes/replay-server.js";
 import { fakeSettings } from "../../helpers.js";
@@ -73,6 +74,38 @@ describe("a custom column of a datatype Calibre does not have today", () => {
     await server.bookSummaries("test-library", [7, 8]);
     await server.customColumns("test-library");
     expect(log.unknownDatatypes).toEqual([unknownPlace]);
+  });
+});
+
+describe("unknown datatypes in more than one column or Library", () => {
+  const two: ReplayOptions = {
+    intercept: (target) => {
+      if (!target.startsWith("/interface-data/init")) return undefined;
+      const metadata = {
+        "#place": { ...place, is_custom: true },
+        "#route": { name: "Route", datatype: "track", is_custom: true },
+      };
+      return { body: JSON.stringify({ field_metadata: metadata }) };
+    },
+  };
+
+  it("writes one warning per column and per Library", async () => {
+    const { server, log } = await adapter(two);
+    await server.customColumns("test-library");
+    await server.customColumns("other");
+    expect(log.unknownDatatypes).toEqual([
+      unknownPlace,
+      { libraryId: "test-library", column: "#route", datatype: "track" },
+      { ...unknownPlace, libraryId: "other" },
+      { libraryId: "other", column: "#route", datatype: "track" },
+    ]);
+  });
+});
+
+describe("the field metadata read alone, with no log to name it in", () => {
+  it("still reads a datatype Calibre does not have today as text", () => {
+    const json = { field_metadata: { "#place": { ...place, is_custom: true } } };
+    expect(parseCustomColumns(json)).toEqual([{ key: "#place", datatype: "text", name: "Place" }]);
   });
 });
 
