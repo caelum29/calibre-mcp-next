@@ -1,6 +1,6 @@
 // The value a page of Books is sorted by, as each Book shows it (#391): one rule per Calibre
 // datatype, standard Fields by their lookup name where two share a datatype. Text and wire read
-// it, so a new Sort only adds its Fields here. Pure.
+// it, so no Sort needs a check of its own. Pure.
 import { cut, oneLine } from "../kernel/one-line.js";
 import type { CustomField, FieldValue } from "./book.js";
 import { calendarDay } from "./calendar-day.js";

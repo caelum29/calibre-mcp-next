@@ -94,11 +94,13 @@ export function foundSortKey(book: FoundBook, sort: BookSort): string | null {
   return shownSortKey(book, sort)?.key ?? null;
 }
 
+/** A sort key as the text shows it: after its label when it has one (`added 2026-11-26T…`). */
+const labelled = (shown: SortKey): string => (shown.label === undefined ? shown.key : `${shown.label} ${shown.key}`);
+
 /** One Book's line, ending with the value it is sorted by (`added …` on a newest-first page, #179). */
 function foundBookLine(book: FoundBook, sort: BookSort): string {
   const shown = shownSortKey(book, sort);
-  if (shown === null) return bookLine(book);
-  return `${bookLine(book)} — ${shown.label === undefined ? shown.key : `${shown.label} ${shown.key}`}`;
+  return shown === null ? bookLine(book) : `${bookLine(book)} — ${labelled(shown)}`;
 }
 
 /** ` matching <query> in Library <id>`, or ` in Library <id>` for the empty expression. */
