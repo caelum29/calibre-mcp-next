@@ -12,7 +12,8 @@ import { resolve } from "node:path";
 import { checkClosedOldCode } from "../../scripts/lib/old-code-lookup.mjs";
 import { checkPrBody } from "../../scripts/lib/pr-body-check.mjs";
 import { prBodyArgument } from "./lib/pr-body-arg.mjs";
-import { autoMergeRefusal, mergeVerdict } from "./lib/pr-merge.mjs";
+import { autoMergeRefusal } from "./lib/auto-merge.mjs";
+import { mergeVerdict } from "./lib/pr-merge.mjs";
 import { finishedPrRefusal } from "./lib/pr-state.mjs";
 
 const WHOLE_TREE =

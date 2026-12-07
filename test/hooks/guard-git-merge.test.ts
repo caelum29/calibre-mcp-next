@@ -381,6 +381,7 @@ describe("guard-git hook: auto-merge (#409)", () => {
     ["in --raw-field query=", `gh api graphql --raw-field query='${MUTATION}'`],
     ["in a variable the command sets", `Q='${MUTATION}'; gh api graphql -f "query=$Q"`],
     ["in a heredoc read from stdin", `gh api graphql -F query=@- <<'EOF'\n${MUTATION}\nEOF`],
+    ["piped to stdin", `echo '${MUTATION}' | gh api graphql -F query=@-`],
   ])("refuses a GraphQL enablePullRequestAutoMerge %s", (_label, command) => {
     const { root, pr } = unreviewed();
     expect(guard(root, pr, { command })).toMatchObject({ status: 2, stderr: expect.stringContaining("auto-merge") });
@@ -390,10 +391,13 @@ describe("guard-git hook: auto-merge (#409)", () => {
     ["-F query=@<file>", "gh api graphql -F query=@q.graphql"],
     ["--field=query=@<file>", "gh api graphql --field=query=@q.graphql"],
     ["--input <file>", "gh api graphql --input q.json"],
+    ["a redirect to stdin", "gh api graphql -F query=@- < q.graphql"],
+    ["a file after a cd", "cd sub && gh api graphql -F query=@r.graphql"],
   ])("refuses a GraphQL enablePullRequestAutoMerge read from a file by %s", (_label, command) => {
     const { root, pr } = unreviewed();
     write(root, "q.graphql", MUTATION);
     write(root, "q.json", JSON.stringify({ query: MUTATION }));
+    write(root, "sub/r.graphql", MUTATION);
     expect(guard(root, pr, { command })).toMatchObject({ status: 2, stderr: expect.stringContaining("auto-merge") });
   });
 
@@ -403,8 +407,24 @@ describe("guard-git hook: auto-merge (#409)", () => {
     ["a query file it cannot open", "gh api graphql -F query=@no-such-409.graphql"],
     ["a commit message that names the mutation", 'git commit -m "docs: enablePullRequestAutoMerge"'],
     ["another API call that names it", "gh api repos/o/r/issues -f title=enablePullRequestAutoMerge"],
+    [
+      "a GraphQL field other than the query",
+      "gh api graphql -f query='{ viewer { login } }' -f note=enablePullRequestAutoMerge",
+    ],
+    ["a -f query that names a file, sent as text", "gh api graphql -f query=@q.graphql"],
   ])("passes %s", (_label, command) => {
     const { root, pr } = unreviewed();
     expect(guard(root, pr, { command })).toEqual({ ...PASSES, ghCalls: [] });
+  });
+});
+
+describe("guard-git hook: --auto as a flag's value (#409 review)", () => {
+  it.each([
+    ["the body", 'gh pr merge 7 --body "--auto"'],
+    ["the subject", "gh pr merge 7 --subject --auto"],
+  ])("checks the merge as today when --auto is %s", (_label, command) => {
+    const { root, pr } = unreviewed();
+    const result = guard(root, pr, { command });
+    expect([result.status, result.ghCalls]).toEqual([2, ["pr view 7"]]);
   });
 });
