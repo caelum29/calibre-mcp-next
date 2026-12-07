@@ -1,10 +1,10 @@
 // The Cursor of calibre_search_in_book (GLOSSARY: Cursor, #148): an opaque token for the next page
 // of one search inside one Book text. Like the read Cursor it is bound to the Library, Book,
 // Format and the text's length, and also to the query and its mode, so it cannot page another
-// search, and a re-converted Book is refused instead of paged from shifted matches. Not signed: a
-// checksum catches edited and hand-made tokens. Pure: base64url over JSON.
-import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
+// search, and a re-converted Book is refused instead of paged from shifted matches. Unsigned by
+// choice: a checksum catches edited and hand-made tokens. The token format is the kernel's (#389).
 import { fnv1a } from "../kernel/checksum.js";
+import { decodePosition, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
 import { PASSAGE_MODES, type PassageMode } from "./passages.js";
 
@@ -22,40 +22,29 @@ export interface PassagePosition {
   next: number;
 }
 
-/** Bump when the token's shape changes: older tokens are then refused, never misread. */
-const VERSION = 1;
-
 const checksum = (p: PassagePosition): string =>
   fnv1a(JSON.stringify([p.libraryId, p.bookId, p.format, p.mode, p.query, p.textLength, p.next]));
 
 /** The token for `position`. */
 export function encodePassageCursor(position: PassagePosition): string {
   const { libraryId: l, bookId: b, format: f, mode: m, query: q, textLength: n, next: i } = position;
-  return toBase64Url(JSON.stringify({ v: VERSION, l, b, f, m, q, n, i, c: checksum(position) }));
+  return encodeCursor("calibre_search_in_book", { l, b, f, m, q, n, i, c: checksum(position) });
 }
 
-/** The position a token names, or undefined for anything this server did not issue as it is. */
-export function decodePassageCursor(token: string): PassagePosition | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fromBase64Url(token));
-  } catch {
-    return undefined;
-  }
-  const position = positionOf(parsed);
-  return position && isRecord(parsed) && parsed["c"] === checksum(position) ? position : undefined;
+/** The position a token names, or why it was refused: edited and hand-made tokens are `unreadable`. */
+export function decodePassageCursor(token: string): PassagePosition | InvalidCursor {
+  return decodePosition(token, "calibre_search_in_book", checkedPositionOf);
 }
-
-const isRecord = (value: unknown): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const isCount = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
 const isMode = (value: unknown): value is PassageMode => PASSAGE_MODES.some((mode) => mode === value);
 
-function positionOf(value: unknown): PassagePosition | undefined {
-  if (!isRecord(value) || value["v"] !== VERSION) return undefined;
-  const { l, b, f, m, q, n, i } = value;
+/** The position the fields name, when their checksum is the one issued with them. */
+function checkedPositionOf(fields: JsonObject): PassagePosition | undefined {
+  const position = positionOf(fields);
+  return position && fields["c"] === checksum(position) ? position : undefined;
+}
+
+function positionOf({ l, b, f, m, q, n, i }: JsonObject): PassagePosition | undefined {
   if (typeof l !== "string" || typeof f !== "string" || f === "" || typeof q !== "string" || !isMode(m)) {
     return undefined;
   }

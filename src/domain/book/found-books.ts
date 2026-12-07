@@ -1,6 +1,7 @@
 // One page of a Book search, as `calibre_find_books` reports it. Pure: the use-case in
 // app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
 import type { Book, BookSummary } from "./book.js";
+import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
 import { sendsBothForms } from "./isbn-search.js";
@@ -48,16 +49,19 @@ export function searchHint(query: string, total: number): string | null {
   return `The expression has an unclosed quote ("), so Calibre searched the rest of it literally. Closed at the end, it reads ${oneLine(query)}"`;
 }
 
-/** Why a cursor was refused: `unreadable` = not one this server issued, `other_search` = it continues another. */
-export interface InvalidCursor {
-  code: "invalid_cursor";
-  reason: "unreadable" | "other_search";
-}
+/** Why calibre_find_books refused a cursor: also `other_search`, a cursor of another search. */
+export type InvalidSearchCursor = InvalidCursor<"other_search">;
 
-export function describeInvalidCursor(error: InvalidCursor): string {
-  return error.reason === "unreadable"
-    ? "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one."
-    : "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.";
+/** What the model reads when calibre_find_books refused a cursor: why, and how to go on. */
+export function describeInvalidCursor(error: InvalidSearchCursor): string {
+  switch (error.reason) {
+    case "unreadable":
+      return "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one.";
+    case "other_search":
+      return "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.";
+    case "other_tool":
+      return describeOtherToolCursor(error.tool, "calibre_find_books");
+  }
 }
 
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;

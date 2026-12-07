@@ -2,7 +2,7 @@
 // calibre_find_books query that lists its Books. The Category is named by lookup name or display name;
 // an unknown one answers with the Library's Categories and their item counts. The Cursor carries the
 // offset, bound to the Library, Category and sort. Domain + ports only.
-import type { InvalidCursor } from "../domain/book/found-books.js";
+import { isInvalidCursor, type InvalidCursor } from "../domain/kernel/cursor.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
@@ -48,7 +48,7 @@ export interface ListCategoryItemsRequest {
 export type ListCategoryItemsError =
   | ContentServerError
   | LibraryNotFound
-  | InvalidCursor
+  | InvalidCursor<"other_search">
   | CategoryNotFound
   | InLibrary<ContentServerError>;
 
@@ -89,10 +89,12 @@ export async function listCategoryItems(
 }
 
 /** The cursor's position, checked against the sort the call repeats; none without a cursor. */
-function cursorOf(request: ListCategoryItemsRequest): Result<CategoryItemsPosition | undefined, InvalidCursor> {
+function cursorOf(
+  request: ListCategoryItemsRequest,
+): Result<CategoryItemsPosition | undefined, InvalidCursor<"other_search">> {
   if (request.cursor === undefined) return ok(undefined);
   const position = decodeCategoryCursor(request.cursor);
-  if (!position) return err({ code: "invalid_cursor", reason: "unreadable" });
+  if (isInvalidCursor(position)) return err(position);
   return request.sort !== undefined && request.sort !== position.sort
     ? err({ code: "invalid_cursor", reason: "other_search" })
     : ok(position);

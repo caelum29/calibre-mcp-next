@@ -4,11 +4,12 @@
 // `sort: newest` lists the Books added last first (#179). A Cursor continues the search it came
 // from, in its sort, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import { searchHint, type FoundBooks, type InvalidCursor } from "../domain/book/found-books.js";
+import { searchHint, type FoundBooks, type InvalidSearchCursor } from "../domain/book/found-books.js";
 import { expandIsbns } from "../domain/book/isbn-search.js";
 import { DEFAULT_BOOK_SORT, type BookSort } from "../domain/book/search.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
+import { isInvalidCursor } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/book/search-cursor.js";
 import type { ContentServer } from "./ports/content-server.js";
@@ -32,13 +33,13 @@ export interface FindBooksRequest {
 }
 
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
-export type FindBooksError = ContentServerError | LibraryNotFound | InvalidCursor | InLibrary<ContentServerError>;
+export type FindBooksError = ContentServerError | LibraryNotFound | InvalidSearchCursor | InLibrary<ContentServerError>;
 
 /** The cursor's position, checked against the query and sort the call repeats; none without a cursor. */
-function positionOf(request: FindBooksRequest): Result<SearchPosition | undefined, InvalidCursor> {
+function positionOf(request: FindBooksRequest): Result<SearchPosition | undefined, InvalidSearchCursor> {
   if (request.cursor === undefined) return ok(undefined);
   const position = decodeSearchCursor(request.cursor);
-  if (!position) return err({ code: "invalid_cursor", reason: "unreadable" });
+  if (isInvalidCursor(position)) return err(position);
   const otherQuery = request.query !== undefined && request.query !== position.query;
   // A page in another order would repeat or skip Books of the list the Cursor continues.
   const otherSort = request.sort !== undefined && request.sort !== position.sort;

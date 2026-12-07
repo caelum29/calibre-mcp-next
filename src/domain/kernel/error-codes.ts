@@ -26,7 +26,7 @@ export type ErrorCode =
   | "fts_disabled"
   /** The call names a Library the Content Server does not serve, or none when there is no default. */
   | "library_not_found"
-  /** A cursor this server did not issue, or one for a different search, Book, Format or text. */
+  /** A cursor this server did not issue, one of another tool, or one for a different search, Book, Format or text. */
   | "invalid_cursor"
   /** A widget_handle this server did not issue, one changed since, or a Book card's naming more than one Book (#24). */
   | "invalid_handle"

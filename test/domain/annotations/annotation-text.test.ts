@@ -62,9 +62,14 @@ describe("formatFoundAnnotations", () => {
   });
 });
 
+const refusal = (reason: "unreadable" | "other_search") => ({ code: "invalid_cursor", reason }) as const;
+
 describe("describeAnnotationCursor", () => {
   it("tells a cursor this tool never issued from one of another search", () => {
-    expect([describeAnnotationCursor("unreadable"), describeAnnotationCursor("other_search")]).toEqual([
+    expect([
+      describeAnnotationCursor(refusal("unreadable")),
+      describeAnnotationCursor(refusal("other_search")),
+    ]).toEqual([
       expect.stringContaining("not issued by calibre_search_annotations"),
       expect.stringContaining("continues a different search"),
     ]);

@@ -4,6 +4,7 @@
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { MAX_TITLE_CHARS } from "../book/book-line.js";
 import { cut, oneLine } from "../kernel/one-line.js";
+import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { Annotation, AnnotationReader, AnnotationType } from "./annotation.js";
 import type { FoundAnnotations } from "./found-annotations.js";
 
@@ -70,11 +71,16 @@ export function formatFoundAnnotations(found: FoundAnnotations, fence: Untrusted
 export const NO_ANNOTATION_SCOPE =
   "Name what to search: a query (words in the highlighted text, notes and bookmark titles), a book_id (that Book's full list), or both. Without either the call would list every Annotation of the Library.";
 
-/** A cursor that continues another search. */
-export function describeAnnotationCursor(reason: "unreadable" | "other_search"): string {
-  return reason === "unreadable"
-    ? "This cursor was not issued by calibre_search_annotations of this server. Pass the cursor exactly as the last result gave it, or search again without one."
-    : "This cursor continues a different search (another query, book_id, type or library_id). Pass only the cursor, or the same values it came from, or search again without one.";
+/** Why calibre_search_annotations refused a cursor, and how to go on. */
+export function describeAnnotationCursor(error: InvalidCursor<"other_search">): string {
+  switch (error.reason) {
+    case "unreadable":
+      return "This cursor was not issued by calibre_search_annotations of this server. Pass the cursor exactly as the last result gave it, or search again without one.";
+    case "other_search":
+      return "This cursor continues a different search (another query, book_id, type or library_id). Pass only the cursor, or the same values it came from, or search again without one.";
+    case "other_tool":
+      return describeOtherToolCursor(error.tool, "calibre_search_annotations");
+  }
 }
 
 /** Calibre could not parse the query (its `[false, reason]`). */

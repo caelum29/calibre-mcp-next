@@ -3,6 +3,7 @@
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { oneLine } from "../kernel/one-line.js";
+import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import type { InLibrary } from "../library/in-library.js";
 import { ONE_NOTE_SINCE, type FoundNotes, type NoteItemNotFound, type NoteRouteTooOld } from "./found-notes.js";
 import type { Note, NoteRef } from "./note.js";
@@ -85,11 +86,16 @@ export function describeNoteSearchTooOld(error: Extract<ContentServerError, { co
   return `The Calibre at ${error.url} has no Note search: it needs Calibre ${error.needed} or newer. Ask the user to update Calibre. One item's whole Note works from Calibre ${ONE_NOTE_SINCE}: pass category and item instead of query.`;
 }
 
-/** A cursor that continues another search. */
-export function describeNoteCursor(reason: "unreadable" | "other_search"): string {
-  return reason === "unreadable"
-    ? "This cursor was not issued by calibre_search_notes of this server. Pass the cursor exactly as the last result gave it, or search again without one."
-    : "This cursor continues a different search (another query or library_id), or the call also names a category or item. Pass only the cursor, or the same query and library_id it came from, or search again without one.";
+/** Why calibre_search_notes refused a cursor, and how to go on. */
+export function describeNoteCursor(error: InvalidCursor<"other_search">): string {
+  switch (error.reason) {
+    case "unreadable":
+      return "This cursor was not issued by calibre_search_notes of this server. Pass the cursor exactly as the last result gave it, or search again without one.";
+    case "other_search":
+      return "This cursor continues a different search (another query or library_id), or the call also names a category or item. Pass only the cursor, or the same query and library_id it came from, or search again without one.";
+    case "other_tool":
+      return describeOtherToolCursor(error.tool, "calibre_search_notes");
+  }
 }
 
 /** Calibre could not parse the query (its `[false, reason]`). */

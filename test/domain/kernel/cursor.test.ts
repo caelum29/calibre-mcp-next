@@ -1,0 +1,149 @@
+// The one Cursor token format (#389): base64url over JSON tagged with the issuing tool's wire name.
+// A tool reads only its own tokens, and names the tool another one belongs to.
+import { describe, expect, it } from "vitest";
+import { decodeAnnotationCursor, encodeAnnotationCursor } from "../../../src/domain/annotations/annotation-cursor.js";
+import { describeAnnotationCursor } from "../../../src/domain/annotations/annotation-text.js";
+import { describeInvalidCursor } from "../../../src/domain/book/found-books.js";
+import { decodeSearchCursor, encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
+import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
+import {
+  CURSOR_KINDS,
+  decodeCursor,
+  describeOtherToolCursor,
+  encodeCursor,
+  type CursorKind,
+} from "../../../src/domain/kernel/cursor.js";
+import { decodeCategoryCursor, encodeCategoryCursor } from "../../../src/domain/library/category-cursor.js";
+import { describeCategoryCursor } from "../../../src/domain/library/category-items-text.js";
+import { decodeNoteCursor, encodeNoteCursor } from "../../../src/domain/notes/note-cursor.js";
+import { describeNoteCursor } from "../../../src/domain/notes/note-text.js";
+import { describeInvalidPassageCursor } from "../../../src/domain/passages/book-passages.js";
+import { decodePassageCursor, encodePassageCursor } from "../../../src/domain/passages/passage-cursor.js";
+import { describeInvalidReadCursor } from "../../../src/domain/reading/book-window.js";
+import { decodeReadCursor, encodeReadCursor } from "../../../src/domain/reading/read-cursor.js";
+
+const UNREADABLE = { ok: false, error: { code: "invalid_cursor", reason: "unreadable" } };
+
+describe("the Cursor token", () => {
+  it("gives back the fields it was made from, without its kind", () => {
+    const token = encodeCursor("calibre_search_notes", { l: "My_Books", q: "Мої", o: 20, n: null });
+    expect(decodeCursor(token, "calibre_search_notes")).toEqual({
+      ok: true,
+      value: { l: "My_Books", q: "Мої", o: 20, n: null },
+    });
+  });
+
+  it("is URL-safe, so a client cannot mangle it in transit", () => {
+    expect(encodeCursor("calibre_find_books", { q: 'tags:"питон" ??>>' })).toMatch(/^[A-Za-z0-9_-]+$/);
+  });
+
+  it("keeps the kind it was issued for over a field of the same name", () => {
+    const token = encodeCursor("calibre_find_books", { k: "calibre_search_notes" });
+    expect(decodeCursor(token, "calibre_find_books")).toEqual({ ok: true, value: {} });
+  });
+
+  it.each<[string, string]>([
+    ["not base64url", "%%%"],
+    ["empty", ""],
+    ["base64url of no UTF-8", "_w"],
+    ["not JSON", toBase64Url("k=calibre_find_books")],
+    ["JSON that is not an object", toBase64Url('["calibre_find_books"]')],
+    ["null", toBase64Url("null")],
+    ["without a kind", toBase64Url(JSON.stringify({ v: 1, l: "My_Books", q: "", o: 0 }))],
+    ["a kind no tool has", toBase64Url(JSON.stringify({ k: "notes", l: "My_Books" }))],
+    ["a kind that is not a string", toBase64Url(JSON.stringify({ k: 1 }))],
+  ])("refuses a token %s as unreadable", (_title, token) => {
+    expect(decodeCursor(token, "calibre_find_books")).toEqual(UNREADABLE);
+  });
+
+  it("refuses another tool's token by naming that tool", () => {
+    const token = encodeCursor("calibre_read_book", { o: 0 });
+    expect(decodeCursor(token, "calibre_find_books")).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "other_tool", tool: "calibre_read_book" },
+    });
+  });
+
+  it("tells the model where another tool's cursor belongs and how to go on", () => {
+    expect(describeOtherToolCursor("calibre_search_notes", "calibre_find_books")).toBe(
+      "This cursor continues calibre_search_notes: pass it there, or call calibre_find_books without a cursor.",
+    );
+  });
+});
+
+/** Each tool's encoder over a valid position, and its decoder. */
+interface Tool {
+  token: string;
+  decode: (token: string) => object;
+  /** The tool's text for a Cursor of `issuer`. */
+  describe: (issuer: CursorKind) => string;
+}
+
+const TOOLS: Record<CursorKind, Tool> = {
+  calibre_find_books: {
+    token: encodeSearchCursor({ libraryId: "My_Books", query: "tags:python", offset: 20, sort: "title" }),
+    decode: decodeSearchCursor,
+    describe: (tool) => describeInvalidCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_search_annotations: {
+    token: encodeAnnotationCursor({ libraryId: "My_Books", query: "irony", bookId: 8, type: null, offset: 20 }),
+    decode: decodeAnnotationCursor,
+    describe: (tool) => describeAnnotationCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_search_notes: {
+    token: encodeNoteCursor({ libraryId: "My_Books", query: "rust", offset: 20 }),
+    decode: decodeNoteCursor,
+    describe: (tool) => describeNoteCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_list_category_items: {
+    token: encodeCategoryCursor({ libraryId: "My_Books", category: "tags", sort: "name", offset: 50 }),
+    decode: decodeCategoryCursor,
+    describe: (tool) => describeCategoryCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_read_book: {
+    token: encodeReadCursor({ libraryId: "My_Books", bookId: 8, format: "epub", textLength: 9000, offset: 8000 }),
+    decode: decodeReadCursor,
+    describe: (tool) => describeInvalidReadCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_search_in_book: {
+    token: encodePassageCursor({
+      libraryId: "My_Books",
+      bookId: 8,
+      format: "epub",
+      mode: "literal",
+      query: "pemberley",
+      textLength: 9000,
+      next: 3,
+    }),
+    decode: decodePassageCursor,
+    describe: (tool) => describeInvalidPassageCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+};
+
+const FOREIGN = CURSOR_KINDS.flatMap((issuer) =>
+  CURSOR_KINDS.filter((reader) => reader !== issuer).map((reader) => [issuer, reader] as const),
+);
+
+describe("each tool's Cursor in each tool", () => {
+  it("covers every tool that issues a Cursor", () => {
+    expect(Object.keys(TOOLS).toSorted()).toEqual([...CURSOR_KINDS].toSorted());
+  });
+
+  it.each(CURSOR_KINDS)("%s reads its own Cursor", (kind) => {
+    expect(TOOLS[kind].decode(TOOLS[kind].token)).not.toHaveProperty("code");
+  });
+
+  it.each(FOREIGN)("%s's Cursor given to %s is refused with a text that sends it back there", (issuer, reader) => {
+    expect(TOOLS[reader].describe(issuer)).toBe(
+      `This cursor continues ${issuer}: pass it there, or call ${reader} without a cursor.`,
+    );
+  });
+
+  it.each(FOREIGN)("a %s Cursor given to %s is refused, naming its tool", (issuer, reader) => {
+    expect(TOOLS[reader].decode(TOOLS[issuer].token)).toEqual({
+      code: "invalid_cursor",
+      reason: "other_tool",
+      tool: issuer,
+    });
+  });
+});
