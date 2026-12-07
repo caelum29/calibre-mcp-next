@@ -559,3 +559,39 @@ describe("checkPrBody: `none`, then prose, then bullets (#266 mutants)", () => {
     });
   });
 });
+
+// PR #373 wrote `Approved by Artem 2026-12-05 ("2 a").` and learnt the approval form from a red
+// `frozen-red-tests` run; the body check reads the section's format before the PR is opened (#408)
+const FROZEN_BODY = "## Summary\n\nRefs #5.\n\n## Frozen-test exception\n\n";
+
+const noApproval = (files: string) =>
+  `\`## Frozen-test exception\` has no approval for ${files}: write \`Approved by Artem <YYYY-MM-DD>: …\`, with a colon right after the date, into the list item that names each file, once Artem has approved it.`;
+
+const NO_TEST_FILE =
+  "`## Frozen-test exception` names no test file: write one list item per changed test file, with its path, why it changed and `Approved by Artem <YYYY-MM-DD>: …`, or drop the section when no RED test line changed.";
+
+describe("checkPrBody: the Frozen-test exception format (#408)", () => {
+  it("fails PR #373's approval, which has no colon after the date, quoting the expected form", () => {
+    const body = `${FROZEN_BODY}- \`test/read/a.test.ts\`: the RED guessed the fixture wrong. Approved by Artem 2026-12-05 ("2 a").\n`;
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [noApproval("test/read/a.test.ts")] });
+  });
+
+  it("passes an approval with a colon after the date in the list item of each named file", () => {
+    const body = `${FROZEN_BODY}- test/read/a.test.ts: the fixture. Approved by Artem 2026-12-05: "2 a".\n- test/write/b.test.ts: the fixture.\n  Approved by Artem 2026-12-05: "2 a".\n`;
+    expect(checkPrBody(body)).toEqual({ ok: true });
+  });
+
+  it("names only the files whose list item has no approval", () => {
+    const body = `${FROZEN_BODY}- a.test.ts: x. Approved by Artem 2026-12-05: yes\n- b.test.ts: y.\n- c.contract.ts: z. Approved by Artem\n`;
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [noApproval("b.test.ts, c.contract.ts")] });
+  });
+
+  it("fails a section that names no test file, with the fix", () => {
+    const body = `${FROZEN_BODY}- the fixture was wrong. Approved by Artem 2026-12-05: yes\n`;
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [NO_TEST_FILE] });
+  });
+
+  it("gives a body without the section the verdict it gave before", () => {
+    expect(checkPrBody("## Summary\n\nRefs #5.\n\n## Test plan\n\n- a.test.ts runs\n")).toEqual({ ok: true });
+  });
+});
