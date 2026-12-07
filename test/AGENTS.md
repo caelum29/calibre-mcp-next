@@ -17,6 +17,16 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
   `unicorn/consistent-function-scoping`. Behaviour waits for the GREEN commit, so only the tests
   fail. The pre-commit hook formats the staged files, so the commit needs no formatter run first.
   The pre-commit hook refuses a staged edit to a RED line and names the fix.
+- **Check each expected value the ticket gives before the RED commit**, because a wrong one is
+  frozen with it (#395, PR #417). A value the ticket does not change (an escaping rule, a query
+  form, a line format the code already produces) is checked against an existing test, a recording
+  or the existing function's output for the same input: #395 gave `tags:"~^\.net$"`, while
+  `domain/library/category-item.test.ts` pins `tags:"~^\\.NET$"`. A value for the behaviour the
+  ticket changes is checked against a recording or the fact the ticket rests on, since the code
+  under change gives another value on purpose: #431's Book 12 has `#read` recorded as
+  `2026-02-28T22:00:00+00:00`, already 2026-03-01 at UTC+2. When a check disagrees with the
+  ticket, the RED test uses the checked value, and the PR lists it under `## Deviations` with the
+  ticket's value and where the checked one came from.
 - **Content Server adapter tests replay recorded responses** from the Test library, committed
   under `fixtures/content-server/`
   ([ADR-0015](../docs/adr/0015-content-server-tests-replay-recorded-responses.md)).
