@@ -381,3 +381,29 @@ describe("prBodyArgument: what may change a heredoc body, or keep it from being 
     expect(parse(command)).toEqual(unchecked("writes", "before gh runs"));
   });
 });
+
+// #421: a two-character literal read as a special parameter, so a short path or body went unchecked
+describe("prBodyArgument: two-character words (#421)", () => {
+  it.each([
+    ["gh pr create --body-file ab", "ab"],
+    ["gh pr create -F ab", "ab"],
+    ['gh pr create --body-file "ab"', "ab"],
+    ['D=/tmp/x; gh pr create --body-file "$D/b"', "/tmp/x/b"],
+    ["gh pr create --body-file ~/b", "/home/artem/b"],
+    ["D=/tmp/x; gh pr create --body-file ab$D", "ab/tmp/x"],
+  ])("checks the body file in %j", (command, file) => {
+    expect(parse(command)).toEqual({ file });
+  });
+
+  it('reads a two-character body in "gh pr create --body "ab""', () => {
+    expect(parse('gh pr create --body "ab"')).toEqual({ text: "ab" });
+  });
+
+  it.each([
+    ['gh pr create --body-file "$1"', "$1"],
+    ['gh pr create --body-file "$?"', "$?"],
+    ["gh pr create --body-file $NO_SUCH", "$NO_SUCH"],
+  ])("still leaves %j unchecked", (command, unknown) => {
+    expect(parse(command)).toEqual(unchecked(`uses ${unknown}`, "cannot expand"));
+  });
+});
