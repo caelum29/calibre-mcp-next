@@ -1,0 +1,26 @@
+test/domain/write/book-update.test.ts
+  s_8e7c4057073c24::t_379855de01577a 25,29,33,37,42,47,51-53,58-59,64-65,70,74-75,79,83
+  s_8e7c4057073c24::t_b0b863a4eff430 84-86,90,94,98,103-104
+test/tools/custom-date-writes.tool.test.ts
+  s_8e7c4057073c24::t_134e134653d431 145-168
+src/domain/write/book-update.ts
+  s_8e7c4057073c24::t_a970355b0cadaa 72-73
+  s_8e7c4057073c24::t_379855de01577a 224,233
+  s_8e7c4057073c24::t_9e5862783712b8 245
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dac8a6b8cd1330b55c12f9deb16c976889fd0478",
+  "prompts": {},
+  "sessions": {
+    "s_8e7c4057073c24": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ea29d8b-5f50-4f65-8409-a98775def846",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
