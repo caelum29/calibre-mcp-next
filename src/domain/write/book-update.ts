@@ -3,11 +3,13 @@
 // them (ADR-0027), and the diff of only the Fields that changed (#202). Pure: the use-case in
 // app/update-book.ts reads the Book and sends the write.
 import type { Book, CustomField, SettableFields } from "../book/book.js";
+import { calendarDay } from "../book/calendar-day.js";
 import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { LibrarySpelling } from "../library/category-item.js";
 import {
+  holdsDay,
   matchesIntended,
   sameFieldValue,
   type ChangeValue,
@@ -15,7 +17,12 @@ import {
   type FieldValue,
   type StoredFields,
 } from "./field-values.js";
-import { customRatingToWrite, type RatingOffHalfStep } from "./field-edit-rules.js";
+import {
+  customDateToWrite,
+  customRatingToWrite,
+  type MalformedCustomDate,
+  type RatingOffHalfStep,
+} from "./field-edit-rules.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { spellingLine } from "./spelling-text.js";
 
@@ -46,11 +53,12 @@ export interface FieldEdits {
 
 /**
  * Why the call's Field edits cannot be written: it sets none, a custom column the Book lacks, or a
- * custom rating Calibre would not store as asked.
+ * custom rating or custom date Calibre would not store as asked.
  */
 export type InvalidInput =
   | { code: "invalid_input"; reason: "no_fields" }
   | RatingOffHalfStep
+  | MalformedCustomDate
   | {
       code: "invalid_input";
       reason: "unknown_custom_field";
@@ -60,7 +68,10 @@ export type InvalidInput =
       known: string[];
     };
 
-/** One Field the write changed: its value before and after, as stored. The tool reports it in structuredContent as it is. */
+/**
+ * One Field the write changed: its value before and after as stored, except a date the human set,
+ * which shows as its day (#431). The tool reports it in structuredContent as it is.
+ */
 export type FieldDiff = {
   field: string;
   before: JsonValue;
@@ -116,6 +127,20 @@ const settableColumns = (columns: readonly CustomField[]): string[] =>
 export const ratingColumnsOf = (columns: readonly CustomField[]): string[] =>
   columns.flatMap((field) => (field.datatype === "rating" ? [field.key] : []));
 
+/** The custom date columns of a Book: each holds a day the human set (GLOSSARY, Field; #431). */
+export const dateColumnsOf = (columns: readonly CustomField[]): string[] =>
+  columns.flatMap((field) => (field.datatype === "datetime" ? [field.key] : []));
+
+/** A custom column value as set-fields takes it, under its column's Field edit rule, or why not. */
+function customToWrite(
+  column: CustomField | undefined,
+  value: CustomValue,
+): Result<ChangeValue, RatingOffHalfStep | MalformedCustomDate> {
+  if (column?.datatype === "rating") return customRatingToWrite(column.key, value);
+  if (column?.datatype === "datetime") return customDateToWrite(column.key, value);
+  return ok(value);
+}
+
 /**
  * The set-fields changes `edits` become on a Book with these custom `columns`, or why a custom
  * column cannot be written. `edits` already passed the Field edit rules (#278). Also
@@ -131,9 +156,9 @@ export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdit
   const known = settableColumns(columns);
   const unknown = custom.map(([key]) => key).filter((key) => !known.includes(key));
   if (unknown.length > 0) return err({ code: "invalid_input", reason: "unknown_custom_field", unknown, known });
-  const ratings = ratingColumnsOf(columns);
   for (const [key, value] of custom) {
-    const written = ratings.includes(key) ? customRatingToWrite(key, value) : ok(value);
+    const column = columns.find((field) => field.key === key);
+    const written = customToWrite(column, value);
     if (!written.ok) return written;
     changes[key] = written.value;
   }
@@ -175,27 +200,55 @@ export function settableFieldsOf(book: SettableFields & Pick<Book, "authors" | "
   };
 }
 
-/** Whether `stored` holds every value `changes` asked for, allowing for how Calibre stores it. */
-export function changesHeld(stored: StoredFields, changes: FieldChanges): boolean {
-  return Object.entries(changes).every(([field, value]) => matchesIntended(field, stored[field], value));
+/**
+ * Whether a stored value holds the one asked for, allowing for how Calibre stores it: one of the
+ * custom `dateColumns` by its calendar day (#431).
+ */
+const holdsIn =
+  (dateColumns: readonly string[]) =>
+  (field: string, stored: FieldValue, intended: ChangeValue): boolean =>
+    dateColumns.includes(field) ? holdsDay(stored, intended) : matchesIntended(field, stored, intended);
+
+/** A Field value as a diff shows it: a date the human set as its day (#431), an empty one as is; else as JSON. */
+const shownIn =
+  (dateColumns: readonly string[]) =>
+  (field: string, value: FieldValue): JsonValue =>
+    (field === "pubdate" || dateColumns.includes(field)) && typeof value === "string" && value !== ""
+      ? calendarDay(value)
+      : jsonOf(value);
+
+/**
+ * Whether `stored` holds every value `changes` asked for, allowing for how Calibre stores it;
+ * `dateColumns` names the custom date columns (#431).
+ */
+export function changesHeld(stored: StoredFields, changes: FieldChanges, dateColumns: readonly string[]): boolean {
+  const holds = holdsIn(dateColumns);
+  return Object.entries(changes).every(([field, value]) => holds(field, stored[field], value));
 }
 
-/** The Fields `changes` names whose stored value differs between `before` and `after`. */
-export function fieldDiff(before: StoredFields, after: StoredFields, changes: FieldChanges): FieldDiff[] {
+/** The Fields `changes` names whose stored value differs between `before` and `after`, a date as its day. */
+export function fieldDiff(
+  { before, after }: { before: StoredFields; after: StoredFields },
+  changes: FieldChanges,
+  dateColumns: readonly string[],
+): FieldDiff[] {
+  const show = shownIn(dateColumns);
   return Object.keys(changes)
     .filter((field) => !sameFieldValue(before[field], after[field]))
-    .map((field) => ({ field, before: jsonOf(before[field]), after: jsonOf(after[field]) }));
+    .map((field) => ({ field, before: show(field, before[field]), after: show(field, after[field]) }));
 }
 
 /**
  * The Fields of `changes` whose stored value does not hold the one asked for yet, before and after:
- * a Preview's diff, with no change shown where Calibre would store the same value (#202, #246).
+ * a Preview's diff, with no change shown where Calibre would store the same value (#202, #246, #431).
  */
-export function pendingDiff(stored: StoredFields, changes: FieldChanges): FieldDiff[] {
+export function pendingDiff(stored: StoredFields, changes: FieldChanges, dateColumns: readonly string[]): FieldDiff[] {
+  const holds = holdsIn(dateColumns);
+  const show = shownIn(dateColumns);
   return Object.entries(changes).flatMap(([field, value]) =>
-    matchesIntended(field, stored[field], value)
+    holds(field, stored[field], value)
       ? []
-      : [{ field, before: jsonOf(stored[field]), after: jsonOf(value) }],
+      : [{ field, before: show(field, stored[field]), after: show(field, value) }],
   );
 }
 
@@ -241,7 +294,7 @@ export function formatBookUpdate(update: BookUpdate): string {
 }
 
 /** What the model reads when the Field edits cannot be written, and what it may pass instead. */
-export function describeInvalidInput(error: Exclude<InvalidInput, RatingOffHalfStep>): string {
+export function describeInvalidInput(error: Exclude<InvalidInput, RatingOffHalfStep | MalformedCustomDate>): string {
   if (error.reason === "no_fields") {
     return "The call sets no Field. Pass at least one Field to set, such as tags or identifiers.";
   }

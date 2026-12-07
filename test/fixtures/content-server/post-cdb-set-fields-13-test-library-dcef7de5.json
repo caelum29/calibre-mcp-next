@@ -1,0 +1,67 @@
+{
+  "method": "POST",
+  "target": "/cdb/set-fields/13/test-library",
+  "request": {
+    "json": {
+      "changes": {
+        "#read": "2026-03-01"
+      },
+      "loaded_book_ids": [
+        13
+      ]
+    }
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "calibre-uncompressed-length": "1048",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "13": {
+      "formats": [
+        "PDF"
+      ],
+      "format_sizes": {
+        "PDF": 56247252
+      },
+      "format_mtimes": {
+        "PDF": "2026-12-07T16:39:15.502582+00:00"
+      },
+      "authors": [
+        "Mine Çetinkaya-Rundel",
+        "Johanna Hardin",
+        "Julie Sussman"
+      ],
+      "languages": [
+        "eng"
+      ],
+      "publisher": "OpenIntro",
+      "tags": [
+        "mathematics",
+        "Statistics",
+        "Open licence"
+      ],
+      "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna & Sussman, Julie",
+      "comments": "<p class=\"description\">Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.</p>",
+      "pages": 510,
+      "last_modified": "2026-12-07T16:39:18.654327+00:00",
+      "series_index": 1,
+      "sort": "Introduction to Modern Statistics (2e)",
+      "size": 56247252,
+      "timestamp": "2024-02-11T22:43:18+00:00",
+      "title": "Introduction to Modern Statistics (2e)",
+      "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
+      "#label": "Introduction to Modern Statistics (2e) ()",
+      "#read": "2026-02-28T22:00:00+00:00",
+      "lang_names": {
+        "eng": "English"
+      }
+    }
+  }
+}

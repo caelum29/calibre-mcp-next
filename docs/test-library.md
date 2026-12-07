@@ -244,7 +244,10 @@ in each Book's `user_metadata`, empty ones included, as `{datatype, name, displa
 
 - a custom **rating** is Calibre's 0–10, not halved as the standard `rating` is: 4½ stars is `9`;
 - an unset **date** is the string `"None"`, a set one an ISO time in UTC: a date entered as
-  2026-01-15 in the GUI's time zone (UTC+2) is `2026-01-14T22:00:00+00:00`;
+  2026-01-15 in the GUI's time zone (UTC+2) is `2026-01-14T22:00:00+00:00`, and a day written through
+  set-fields is stored the same way (#431): `{"#read": "2026-03-01"}` on Book 13 answers and reads
+  back as `2026-02-28T22:00:00+00:00`, local midnight of that day, with no shift of the 1st as
+  pubdate has;
 - a **series-like** column gives its name in `#value#` and the Book's index in `#extra#` (`1`);
 - a **composite** column is computed for every Book, so a Book with no `#status` still has a
   `#label` (`The Federalist Papers ()`);

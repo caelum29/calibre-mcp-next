@@ -1,6 +1,7 @@
 // Field value rules of a write, ported from the Old server's src/domain/book-fields.ts (ADR-0017):
 // whether two values of one Field are the same (the diff, #202), and whether a value read back is
 // the one a write asked for, allowing for how Calibre stores it (the re-read check, ADR-0027). Pure.
+import { calendarDay } from "../book/calendar-day.js";
 
 /**
  * Accepted shapes for one field's new value; a `null` identifier scheme removes it (#563). A
@@ -61,6 +62,16 @@ const has = (list: readonly FieldValue[], x: FieldValue): boolean => list.some((
 function sameNameSet(a: FieldValue, b: FieldValue): boolean {
   if (!isList(a) || !isList(b)) return false;
   return a.every((x) => has(b, x)) && b.every((x) => has(a, x));
+}
+
+/**
+ * Whether a custom date column holds the day asked for (#431): Calibre stores a day as local midnight
+ * in UTC, so the calendar day of the stored instant (#393) must be that day exactly. Cleared holds
+ * cleared.
+ */
+export function holdsDay(stored: FieldValue, intended: ChangeValue): boolean {
+  if (isEmptyValue(stored) || isEmptyValue(intended)) return isEmptyValue(stored) && isEmptyValue(intended);
+  return typeof stored === "string" && typeof intended === "string" && calendarDay(stored) === calendarDay(intended);
 }
 
 const DAY_MS = 86_400_000;

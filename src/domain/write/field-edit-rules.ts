@@ -1,7 +1,7 @@
 // Field edit rules (#278, decided on #286): one pure step from a Write call's Field edits to the
 // values Calibre stores, or one refusal, run before anything is read, so a Preview shows and a
-// Confirmation signs what will be written. Built-in Fields, and the one custom column rule that needs
-// only a value: a custom rating's half step (#398); the rest of custom columns needs the Library.
+// Confirmation signs what will be written. Built-in Fields, and the custom column rules that need
+// only a value once the Book's columns are read: a custom rating's half step (#398), a custom date's day (#431).
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CustomValue, FieldEdits } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
@@ -16,12 +16,21 @@ export interface RatingOffHalfStep {
   field?: string;
 }
 
+/** A custom date column value that is not a day, a year or a year-month, nor a clear (#431). */
+export interface MalformedCustomDate {
+  code: "invalid_input";
+  reason: "malformed_custom_date";
+  field: string;
+  value: CustomValue;
+}
+
 /** Why a call's Field edits cannot be written as given: the same refusal in both update tools. */
 export type FieldRefusal =
   | { code: "invalid_input"; reason: "comma_in_tag"; tags: string[] }
   | { code: "invalid_input"; reason: "empty_tags" }
   | { code: "invalid_input"; reason: "ampersand_in_author"; authors: string[] }
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
+  | MalformedCustomDate
   | RatingOffHalfStep
   | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] };
 
@@ -30,6 +39,7 @@ const FIELD_REFUSAL_REASONS: readonly string[] = [
   "empty_tags",
   "ampersand_in_author",
   "malformed_pubdate",
+  "malformed_custom_date",
   "rating_off_half_step",
   "unknown_language",
 ] satisfies FieldRefusal["reason"][];
@@ -79,6 +89,26 @@ export function customRatingToWrite(field: string, value: CustomValue): Result<n
   const stars = numericStars(value);
   if (stars !== undefined && onHalfStep(stars)) return ok(stars === 0 ? null : stars);
   return err({ code: "invalid_input", reason: "rating_off_half_step", value, field });
+}
+
+/** A trimmed custom date as the day to write: null clears it; undefined when it is none of the forms taken. */
+function customDayOf(value: string): string | null | undefined {
+  if (value === "") return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return isFullDate(value) ? value : undefined;
+  // a year or a real year-month is pinned to its first day; anything else comes back as typed
+  const pinned = normalisePubdate(value);
+  return pinned === value ? undefined : pinned;
+}
+
+/**
+ * The day to write in a custom date column (#431), or the refusal: a real day as it is, a year or a
+ * year-month pinned to its first day, "" or null to clear it. Calibre reads a custom date as a local
+ * time, so a time of day would land on whatever day it falls in there; a partial date it fills from
+ * today, and any other string it reads by a locale's rule. Unlike pubdate, it does not move the 1st.
+ */
+export function customDateToWrite(field: string, value: CustomValue): Result<string | null, MalformedCustomDate> {
+  const day = value === null ? null : typeof value === "string" ? customDayOf(value.trim()) : undefined;
+  return day === undefined ? err({ code: "invalid_input", reason: "malformed_custom_date", field, value }) : ok(day);
 }
 
 /** A whole tag list to write, tidied, or why it is refused. */
@@ -182,6 +212,8 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
     }
     case "malformed_pubdate":
       return `pubdate "${refusal.value}" is not a date this tool takes. Pass a year (2020), a year-month (2020-05), a day (2020-05-17), an ISO date-time (2020-05-17T10:00:00Z), or "" to clear it.`;
+    case "malformed_custom_date":
+      return `${refusal.field} ${JSON.stringify(refusal.value)} is not a date a custom date column takes. Pass a day (2026-03-01), a year (2026) or a year-month (2026-03), with no time of day, or "" or null to clear it.`;
     case "rating_off_half_step":
       return `${refusal.field ?? "rating"} ${JSON.stringify(refusal.value)} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
     case "unknown_language":
