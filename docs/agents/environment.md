@@ -20,15 +20,15 @@
   of its plain words outside code are Cyrillic; status checklists and short acks pass), refuse a
   `gh pr create` or `gh pr edit` whose body (`--body-file`/`-F`, its `$VAR`s expanded from the same
   command or the hook's environment, or a heredoc or quoted `--body`, or a body file the same
-  command writes from a quoted heredoc, as below) fails CI's PR body check, a `## Frozen-test exception`
-  section that names no test file or lacks `Approved by Artem <YYYY-MM-DD>: …` in each list item naming one
-  included (its format only: whether those are the changed RED lines stays with `frozen-red-tests`)
+  command writes from a quoted heredoc, as below) fails CI's PR body check
   (`node scripts/pr-body-check.mjs <file>` runs it yourself; both read the closed issues through `gh`
   for the Old code verdicts, and when `gh` cannot, they print one line and skip that part, while CI
   fails), or that the hook cannot read before the command runs (the command writes the file first in any
   other way, an unknown variable, `--body "$B"`, stdin, a missing file: write the body to a file,
-  then run gh on its absolute path as a command of its own),
-  refuse a `git push` or `gh pr edit` whose PR is
+  then run gh on its absolute path as a command of its own). That check includes the format of a
+  `## Frozen-test exception` section: it names a test file, and each list item that names one holds
+  `Approved by Artem <YYYY-MM-DD>: …`; whether those are the changed RED lines stays with `frozen-red-tests`.
+  The hooks also refuse a `git push` or `gh pr edit` whose PR is
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
   the command through with a note), refuse a merge (`gh pr merge`, or a `gh api` PUT to
   `…/pulls/<N>/merge`) whose PR body has no `Code review: <sha>` line under `## Test plan`, whose

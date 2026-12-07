@@ -6,6 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { approved, FROZEN_EXCEPTION, listItems, named, proseOf, sectionLines, TEST_FILE } from "./pr-body-check.mjs";
 
+// the pre-commit hook reads which staged files are tests from here
 export { TEST_FILE };
 
 const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;

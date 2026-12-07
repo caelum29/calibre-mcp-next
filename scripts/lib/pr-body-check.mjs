@@ -189,7 +189,7 @@ export function approved(items, path, files) {
 const testFilesIn = (text) =>
   [...new Set((text.match(WORD) ?? []).map((word) => word.replace(/\.+$/, "")))].filter((word) => TEST_FILE.test(word));
 
-const NO_TEST_FILE =
+const NO_TEST_FILE_ADVICE =
   "`## Frozen-test exception` names no test file: write one list item per changed test file, with its path, why it changed and `Approved by Artem <YYYY-MM-DD>: …`, or drop the section when no RED test line changed.";
 
 const noApprovalAdvice = (files) =>
@@ -203,7 +203,7 @@ function frozenExceptionProblems(text) {
   if (!FROZEN_EXCEPTION.test(text)) return [];
   const lines = sectionLines(text, FROZEN_EXCEPTION);
   const files = testFilesIn(lines.join("\n"));
-  if (files.length === 0) return [NO_TEST_FILE];
+  if (files.length === 0) return [NO_TEST_FILE_ADVICE];
   const items = listItems(lines);
   const unapproved = files.filter((path) => !approved(items, path, files));
   return unapproved.length === 0 ? [] : [noApprovalAdvice(unapproved)];
