@@ -1,0 +1,29 @@
+src/domain/book/field-display.ts
+  s_9cfa73200cb6d0::t_408eda637c58b0 20,36,46,69-70,79,82
+  s_9cfa73200cb6d0::t_7f9cb14be7fbc7 60-61
+  s_9cfa73200cb6d0::t_96f231acde1cd3 59,64
+src/domain/book/book-details.ts
+  s_9cfa73200cb6d0::t_96f231acde1cd3 4,85-87,99,104,115,121-122,127-136
+test/domain/book/sort-key.test.ts
+  s_9cfa73200cb6d0::t_96f231acde1cd3 1-2
+src/domain/book/sort-key.ts
+  s_9cfa73200cb6d0::t_408eda637c58b0 40-54,78
+  s_9cfa73200cb6d0::t_7f9cb14be7fbc7 55
+  s_9cfa73200cb6d0::t_96f231acde1cd3 6,56-61,65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "51ed15409ae6a75b23b4a99ea16247baafa451c1",
+  "prompts": {},
+  "sessions": {
+    "s_9cfa73200cb6d0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3b102b92-1a09-4377-b7ec-013c314f8369",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
