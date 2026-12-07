@@ -4,6 +4,7 @@ import { z } from "zod";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
+import { encodeNoteCursor } from "../../src/domain/notes/note-cursor.js";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -114,6 +115,14 @@ describe("calibre_find_books", () => {
     const result = await client.callTool({ name: "calibre_find_books", arguments: { cursor: "garbage" } });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[invalid_cursor\] .*search again without one/);
+  });
+
+  it("refuses a calibre_search_notes cursor by naming the tool it continues (#389)", async () => {
+    const client = await connect(pythonShelf());
+    const cursor = encodeNoteCursor({ libraryId: myBooks.id, query: "python", offset: 20 });
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { cursor } });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/^\[invalid_cursor\] .*calibre_search_notes/);
   });
 
   it("keeps a Book's untrusted title on its own line, so it cannot forge another entry", async () => {
