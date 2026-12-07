@@ -34,7 +34,7 @@ export interface BookOutlineRequest {
 }
 
 /** The Outline as a result shows it: down to `maxLevel`, capped, with `totalSections` counting all. */
-export type ShownBookOutline = BookOutlineView & { totalSections: number };
+export type ShownBookOutline = ReturnType<typeof limitOutline<BookOutlineView>>;
 
 /** Every way getting an Outline can fail, each a value with its ErrorCode. */
 export type BookOutlineError = BookTextError | LibraryNotFound | InLibrary<BookTextError>;
