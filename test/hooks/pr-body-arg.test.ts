@@ -407,3 +407,19 @@ describe("prBodyArgument: two-character words (#421)", () => {
     expect(parse(command)).toEqual(unchecked(`uses ${unknown}`, "cannot expand"));
   });
 });
+
+describe("prBodyArgument: what stays unknown after two-character words expand (#421 review)", () => {
+  it.each([
+    ['"$$"', "$$"],
+    ['"$#"', "$#"],
+    ['"$@"', "$@"],
+    ['"$*"', "$*"],
+    ['"$!"', "$!"],
+    ['"$-"', "$-"],
+    ['"$0"', "$0"],
+    ['"${D:-x}"', "${"],
+    ["`pwd`", "a command substitution"],
+  ])("leaves --body-file %s unchecked", (word, unknown) => {
+    expect(parse(`gh pr create --body-file ${word}`)).toEqual(unchecked(`uses ${unknown}`, "cannot expand"));
+  });
+});

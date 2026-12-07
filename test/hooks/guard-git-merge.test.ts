@@ -471,3 +471,12 @@ describe("guard-git hook: two-character words (#421)", () => {
     expect(result.stderr).toContain("name the PR by its number");
   });
 });
+
+describe("guard-git hook: auto-merge after a cd into a two-character directory (#421 review)", () => {
+  it("refuses a GraphQL enablePullRequestAutoMerge read from a file there", () => {
+    const { root, pr } = unreviewed();
+    write(root, "ab/r.graphql", MUTATION);
+    const command = "cd ab && gh api graphql -F query=@r.graphql";
+    expect(guard(root, pr, { command })).toMatchObject({ status: 2, stderr: expect.stringContaining("auto-merge") });
+  });
+});
