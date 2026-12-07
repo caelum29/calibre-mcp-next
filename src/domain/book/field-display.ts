@@ -1,0 +1,80 @@
+// How a value that is there shows, one rule per Calibre datatype (#429): calibre_get_book's Field
+// lines and calibre_find_books' sort key both read it, so the two tools never show one value two
+// ways. Each caller keeps its own words for no value. Pure.
+import type { FieldValue } from "./book.js";
+import { calendarDay } from "./calendar-day.js";
+
+/** The datatypes Calibre gives a column; standard Fields have one of them too. */
+export const CALIBRE_DATATYPES = [
+  "text",
+  "comments",
+  "series",
+  "enumeration",
+  "int",
+  "float",
+  "rating",
+  "bool",
+  "datetime",
+  "composite",
+] as const;
+type CalibreDatatype = (typeof CALIBRE_DATATYPES)[number];
+
+/** A value that is there: Calibre writes an empty Field as null, "" or []. */
+type Present = Exclude<FieldValue, null>;
+
+/** A value as a Book shows it: its words, and what a structured result carries for it. */
+export interface ShownValue {
+  text: string;
+  value: Present;
+}
+
+/** How one datatype shows a value that is there. */
+interface Display {
+  /** The words for `value`; null when the value means none. */
+  text: (value: Present, index: number | undefined) => string | null;
+  /** A structured result carries the words, not Calibre's value: a date as the day the human set. */
+  carriesText?: true;
+}
+
+const raw = (value: Present): string => (Array.isArray(value) ? value.join(", ") : String(value));
+const asIs: Display = { text: raw };
+
+// Every datatype needs a row: a new one fails typecheck until it has one.
+const DISPLAY: Record<CalibreDatatype, Display | null> = {
+  // Untrusted HTML from the web and from files: no tool shows it until one wraps it in the fence (#21).
+  comments: null,
+  datetime: { text: (value) => calendarDay(String(value)), carriesText: true },
+  // Calibre keeps an unrated Book's rating as 0 stars.
+  rating: { text: (stars) => (stars === 0 ? null : `${raw(stars)} of 5 stars`) },
+  // As Calibre's own book list writes a series and its number.
+  series: { text: (name, index) => (index === undefined ? raw(name) : `${raw(name)} [${index}]`) },
+  bool: { text: (value) => (value === true ? "yes" : "no") },
+  int: asIs,
+  float: asIs,
+  text: asIs,
+  enumeration: asIs,
+  composite: asIs,
+};
+
+const isDatatype = (datatype: string): datatype is CalibreDatatype => CALIBRE_DATATYPES.some((d) => d === datatype);
+
+/** The row for `datatype`; a datatype Calibre may add later shows as its value. */
+const displayOf = (datatype: string): Display | null => (isDatatype(datatype) ? DISPLAY[datatype] : asIs);
+
+/** Whether a Field of `datatype` is ever shown: a long-text column is not. */
+export const isShown = (datatype: string): boolean => displayOf(datatype) !== null;
+
+const isEmpty = (value: FieldValue): value is null | "" | [] =>
+  value === null || value === "" || (Array.isArray(value) && value.length === 0);
+
+/**
+ * `value` of a Field of `datatype` as a Book shows it, a series-like one with its `index`; null
+ * when it is empty (null, "", [], a rating of 0 stars) or the datatype is never shown.
+ */
+export function shownValue(datatype: string, value: FieldValue, index?: number): ShownValue | null {
+  const display = displayOf(datatype);
+  if (display === null || isEmpty(value)) return null;
+  const text = display.text(value, index);
+  if (text === null) return null;
+  return { text, value: display.carriesText ? text : value };
+}

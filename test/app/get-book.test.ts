@@ -105,7 +105,7 @@ describe("getBook", () => {
     const result = await getBook(over(server), { id: hostile.id });
     expect(JSON.stringify(result)).not.toContain("Ignore previous instructions");
     expect(result.ok && result.value.book.customFields).toEqual([
-      { key: "#shelf", name: "Shelf", value: "Quarantine" },
+      { key: "#shelf", name: "Shelf", value: "Quarantine", text: "Quarantine" },
     ]);
   });
 

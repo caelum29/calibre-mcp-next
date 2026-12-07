@@ -76,3 +76,66 @@ describe("a custom date shows as its day in both Read tools (#429)", () => {
     expect(textOf(page)).toMatch(/^- Book 12: .* — 2026-03-01$/m);
   });
 });
+
+/** The line of Book `id` in a page of calibre_find_books. */
+const bookLine = (text: string, id: number): string | undefined =>
+  text.split("\n").find((line) => line.startsWith(`- Book ${id}: `));
+
+describe("each Calibre datatype shows one way in both Read tools (#429)", () => {
+  it.each([
+    { datatype: "text", id: 3, sort: "#shelf", field: "Shelf (#shelf)", shown: "Detective shelf" },
+    { datatype: "enumeration", id: 8, sort: "#status", field: "Status (#status)", shown: "reading" },
+    {
+      datatype: "composite",
+      id: 12,
+      sort: "#label",
+      field: "Label (#label)",
+      shown: "Discrete Mathematics: An Open Introduction (to read)",
+    },
+    { datatype: "int", id: 3, sort: "#progress", field: "Progress (#progress)", shown: "307" },
+    { datatype: "float", id: 8, sort: "#price", field: "Price (#price)", shown: "4.5" },
+    { datatype: "bool", id: 8, sort: "#owned", field: "Owned (#owned)", shown: "no" },
+    { datatype: "rating", id: 3, sort: "#my_rating", field: "My rating (#my_rating)", shown: "4.5 of 5 stars" },
+    { datatype: "series", id: 8, sort: "#reading_list", field: "Reading list (#reading_list)", shown: "Classics [2]" },
+    { datatype: "datetime", id: 3, sort: "#read", field: "Read (#read)", shown: "2026-01-15" },
+    { datatype: "series (standard)", id: 3, sort: "series", field: "Series", shown: "Sherlock Holmes [1]" },
+    { datatype: "rating (standard)", id: 8, sort: "rating", field: "Rating", shown: "5 of 5 stars" },
+  ])("shows a $datatype value of Book $id as $shown", async ({ id, sort, field, shown }) => {
+    const client = await connect();
+    const book = await getBook(client, id);
+    expect(textOf(book).split("\n")).toContain(`${field}: ${shown}`);
+    expect(parityGaps(book.structuredContent, textOf(book))).toEqual([]);
+
+    const page = await findBooks(client, sort);
+    expect(bookLine(textOf(page), id)?.endsWith(` — ${shown}`)).toBe(true);
+    expect(sortKeys.parse(page.structuredContent).books).toContainEqual({ book_id: id, sort_key: shown });
+    expect(parityGaps(page.structuredContent, textOf(page))).toEqual([]);
+  });
+
+  it("shows Book 8's series-like #reading_list as Classics [2], its index beside its name on the wire", async () => {
+    const book = await getBook(await connect(), 8);
+    expect(book.structuredContent).toMatchObject({
+      book: {
+        custom_fields: expect.arrayContaining([
+          { key: "#reading_list", name: "Reading list", value: "Classics", index: 2 },
+        ]),
+      },
+    });
+  });
+
+  it("shows no sort key for a long-text column, whose value calibre_get_book leaves out too", async () => {
+    const client = await connect();
+    expect(textOf(await getBook(client, 12))).not.toContain("#review");
+    const page = await findBooks(client, "#review");
+    expect(sortKeys.parse(page.structuredContent).books).toContainEqual({ book_id: 12, sort_key: null });
+    expect(bookLine(textOf(page), 12)).toBe("- Book 12: Discrete Mathematics: An Open Introduction — Oscar Levin");
+  });
+
+  it("shows Book 4's empty custom values as each tool's words for none", async () => {
+    const client = await connect();
+    const lines = textOf(await getBook(client, 4)).split("\n");
+    expect(lines).toEqual(expect.arrayContaining(["Read (#read): —", "My rating (#my_rating): —"]));
+    const page = await findBooks(client, "#read");
+    expect(sortKeys.parse(page.structuredContent).books).toContainEqual({ book_id: 4, sort_key: "no date" });
+  });
+});

@@ -1,7 +1,8 @@
 // The display Record (#391): what a Book shows for the value its page is sorted by, one rule per
 // Calibre datatype, standard Fields by their lookup name where two share a datatype.
 import { describe, expect, it } from "vitest";
-import { CALIBRE_DATATYPES, sortKeyOf, type SortField } from "../../../src/domain/book/sort-key.js";
+import { CALIBRE_DATATYPES } from "../../../src/domain/book/field-display.js";
+import { sortKeyOf, type SortField } from "../../../src/domain/book/sort-key.js";
 
 const custom = (datatype: string): SortField => ({ key: "#column", datatype });
 const standard = (key: string, datatype: string): SortField => ({ key, datatype });
@@ -52,9 +53,9 @@ describe("sortKeyOf by datatype", () => {
 
   it("shows a series with its number, and no series for none", () => {
     expect(sortKeyOf(standard("series", "series"), { value: "Foundation", index: 2 })).toEqual({
-      key: "Foundation #2",
+      key: "Foundation [2]",
     });
-    expect(sortKeyOf(custom("series"), { value: "Discworld", index: 1.5 })).toEqual({ key: "Discworld #1.5" });
+    expect(sortKeyOf(custom("series"), { value: "Discworld", index: 1.5 })).toEqual({ key: "Discworld [1.5]" });
     expect(sortKeyOf(custom("series"), { value: "Discworld" })).toEqual({ key: "Discworld" });
     expect(sortKeyOf(custom("series"), { value: null })).toEqual({ key: "no series" });
   });
@@ -71,12 +72,16 @@ describe("sortKeyOf by datatype", () => {
     expect(sortKeyOf(custom("float"), { value: null })).toEqual({ key: "no value" });
   });
 
-  it("shows text, enumeration, comments and composite columns as their value", () => {
+  it("shows text, enumeration and composite columns as their value", () => {
     expect(sortKeyOf(standard("publisher", "text"), { value: "Gollancz" })).toEqual({ key: "Gollancz" });
     expect(sortKeyOf(custom("text"), { value: ["to read", "fiction"] })).toEqual({ key: "to read, fiction" });
     expect(sortKeyOf(custom("enumeration"), { value: "Reading" })).toEqual({ key: "Reading" });
-    expect(sortKeyOf(custom("comments"), { value: "Read <b>twice</b>" })).toEqual({ key: "Read <b>twice</b>" });
     expect(sortKeyOf(custom("composite"), { value: "B-12" })).toEqual({ key: "B-12" });
+  });
+
+  it("shows no key for a long-text column: its value is untrusted HTML", () => {
+    expect(sortKeyOf(custom("comments"), { value: "Read <b>twice</b>" })).toBeNull();
+    expect(sortKeyOf(custom("comments"), { value: null })).toBeNull();
   });
 
   it("says no value for a text column that is empty", () => {
@@ -116,7 +121,7 @@ describe("sortKeyOf by datatype", () => {
 describe("sortKeyOf keeps a key to one short line", () => {
   it("turns control characters into spaces and cuts a long value", () => {
     expect(sortKeyOf(custom("text"), { value: "Shelf\nA" })).toEqual({ key: "Shelf A" });
-    const key = sortKeyOf(custom("comments"), { value: "x".repeat(500) })?.key ?? "";
+    const key = sortKeyOf(custom("text"), { value: "x".repeat(500) })?.key ?? "";
     expect(key).toHaveLength(100);
     expect(key.endsWith("…")).toBe(true);
   });

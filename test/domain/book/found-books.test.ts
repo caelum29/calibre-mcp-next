@@ -108,7 +108,7 @@ describe("formatFoundBooks sorted by a Calibre Field", () => {
   it.each([
     ["-rating", foundation, "Foundation and Empire — Isaac Asimov — 4.5 of 5 stars"],
     ["-rating", bare, "Bare — not rated"],
-    ["series,-rating", foundation, "Foundation and Empire — Isaac Asimov — Foundation #2"],
+    ["series,-rating", foundation, "Foundation and Empire — Isaac Asimov — Foundation [2]"],
     ["series", bare, "Bare — no series"],
     ["PubDate", foundation, "Foundation and Empire — Isaac Asimov — 1952-01-01"],
     ["#read", foundation, "Foundation and Empire — Isaac Asimov — 2026-01-15"],
