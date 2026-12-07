@@ -66,9 +66,9 @@ export interface FakeContentServerOptions {
    */
   files?: Record<string, Uint8Array>;
   /** Cover thumbnails per {@link coverKey}; a Book not named here has no cover. */
+  covers?: Record<string, BookCover>;
   /** Data files per Library ID then book id (#183); a Book not named here has none. */
   dataFiles?: Record<string, Record<number, DataFile[]>>;
-  covers?: Record<string, BookCover>;
   /**
    * Title and authors Calibre reads from an uploaded file, by file name, and the identifiers it
    * stores from the file's embedded metadata. A file not named here is read as Calibre reads one

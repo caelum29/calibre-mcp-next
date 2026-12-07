@@ -113,7 +113,7 @@ export function bookFields(book: Book): BookFields {
 }
 
 /** What an empty Field shows, so the model never reads "undefined" or a blank. */
-const DASH = "—";
+export const DASH = "—";
 
 const list = (values: readonly string[]): string => (values.length > 0 ? oneLine(values.join(", ")) : DASH);
 const single = (value: string | null): string => (value === null || value.trim() === "" ? DASH : oneLine(value));

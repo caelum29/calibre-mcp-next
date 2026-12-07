@@ -7,7 +7,8 @@
 // every failure is part of its answer.
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookSnapshot } from "../../domain/book/book.js";
-import { parseBookJson, parseDataFiles, parseSettableFields } from "./book-json.js";
+import { parseBookJson, parseSettableFields } from "./book-json.js";
+import { parseDataFiles } from "./book-metadata-json.js";
 import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
 import { categoriesTarget, categoryTarget, parseCategories, parseCategoryPage } from "./category-json.js";

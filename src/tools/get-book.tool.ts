@@ -1,6 +1,6 @@
-// calibre_get_book: every Field and Format of one Book, by its id or uuid, with a link to the
-// Book in Calibre's web UI, a download link per Format and for the cover, and its Data files (#183). Always loaded (ADR-0008): after finding a Book, its details are the
-// next step of most tasks. Comments and long-text columns are left out (see bookFields).
+// calibre_get_book: every Field and Format of one Book, by id or uuid, with its web UI link, download
+// links per Format and for the cover, and its Data files (#183). Always loaded (ADR-0008): details are
+// the next step of most tasks. Comments and long-text columns are left out (see bookFields).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
@@ -63,10 +63,10 @@ function wireOf(details: BookDetailsWithFiles, widgetHandle: string | null): z.i
   return {
     library_id: libraryId,
     link,
-    download_links: details.downloads,
+    download_links: details.downloads.map(({ format, url }) => ({ format, url })),
     cover_link: details.cover,
     // null: Calibre could not list them, older than 7.23 or the request refused (#183)
-    data_files: details.dataFiles,
+    data_files: details.dataFiles?.map(({ name, size }) => ({ name, size })) ?? null,
     book: {
       book_id: book.id,
       uuid: book.uuid,

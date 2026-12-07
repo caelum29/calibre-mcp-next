@@ -2,7 +2,7 @@
 // one for the cover, never carrying the login, and the Data files Calibre keeps beside its Formats.
 // Pure: the use-case asks Calibre whether the Book has a cover and lists its Data files.
 import { oneLine } from "../kernel/one-line.js";
-import { downloadLink, serverBase, type BookDetails } from "./book-details.js";
+import { DASH, downloadLink, serverBase, type BookDetails } from "./book-details.js";
 
 /** A link that downloads one Format from the Content Server. */
 export interface FormatDownload {
@@ -30,24 +30,34 @@ export interface BookFiles extends BookLinks {
 /** What calibre_get_book gives of one Book: its details, its download links and its Data files. */
 export interface BookDetailsWithFiles extends BookDetails, BookFiles {}
 
-/** The facts the links are built from. */
-export interface LinkedBook {
+/** The Book a download link names: its Library, its id and the Formats it has. */
+export interface DownloadSource {
   libraryId: string;
   bookId: number;
   formats: readonly string[];
+}
+
+/** What the links are built from: the Book and whether Calibre says it has a cover. */
+export interface LinkSource extends DownloadSource {
   hasCover: boolean;
 }
 
 /** Calibre 7.23 put `data_files` in `/interface-data/book-metadata` (#177, calibre commit 0177afafe6). */
 export const DATA_FILES_SINCE = "7.23";
 
+/** A download link per Format, which the Book card and calibre_get_book share (#183). */
+export function formatDownloads(serverUrl: string, { libraryId, bookId, formats }: DownloadSource): FormatDownload[] {
+  return formats.map((format) => ({
+    format: format.toUpperCase(),
+    url: downloadLink(serverUrl, { libraryId, bookId, format }),
+  }));
+}
+
 /** The download links of one Book, from the Content Server URL without its login. */
-export function bookLinks(serverUrl: string, { libraryId, bookId, formats, hasCover }: LinkedBook): BookLinks {
+export function bookLinks(serverUrl: string, source: LinkSource): BookLinks {
+  const { libraryId, bookId, hasCover } = source;
   return {
-    downloads: formats.map((format) => ({
-      format: format.toUpperCase(),
-      url: downloadLink(serverUrl, { libraryId, bookId, format }),
-    })),
+    downloads: formatDownloads(serverUrl, source),
     // `/get/cover` answers a Book without a cover with a generated image (#177), so none is offered
     cover: hasCover ? `${serverBase(serverUrl)}/get/cover/${bookId}/${encodeURIComponent(libraryId)}` : null,
   };
@@ -55,9 +65,6 @@ export function bookLinks(serverUrl: string, { libraryId, bookId, formats, hasCo
 
 /** The Calibre search that finds the Book only when it has no cover. */
 export const withoutCoverQuery = (bookId: number): string => `id:${bookId} and cover:false`;
-
-/** What an empty line shows, as for the Book's Fields. */
-const DASH = "—";
 
 /** One download line per Format, as the Book card writes them too. */
 export const downloadLines = (downloads: readonly FormatDownload[]): string[] =>

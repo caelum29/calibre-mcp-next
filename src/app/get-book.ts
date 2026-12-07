@@ -80,12 +80,13 @@ async function filesOf(
   libraryId: string,
   book: Book,
 ): Promise<Result<BookFiles, ContentServerError>> {
-  const [withoutCover, dataFiles] = await Promise.all([
+  const [coverless, dataFiles] = await Promise.all([
     ports.server.search(libraryId, withoutCoverQuery(book.id), { offset: 0, limit: 0 }),
     dataFilesOf(ports.server, libraryId, book.id),
   ]);
-  if (!withoutCover.ok) return withoutCover;
-  const hasCover = withoutCover.value.total === 0;
+  if (!coverless.ok) return coverless;
+  // Calibre has no "has a cover" Field to read; it finds the Book among those without one (#177)
+  const hasCover = coverless.value.total === 0;
   const links = bookLinks(ports.settings.serverUrl, { libraryId, bookId: book.id, formats: book.formats, hasCover });
   return ok({ ...links, dataFiles });
 }

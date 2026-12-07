@@ -1,7 +1,7 @@
 // The Data files of /interface-data/book-metadata (#183): how the parser names them and which bodies
 // it refuses (the adapter turns those into bad_response). The recorded ones are in the contract.
 import { describe, expect, it } from "vitest";
-import { parseDataFiles } from "../../../src/adapters/content-server/book-json.js";
+import { parseDataFiles } from "../../../src/adapters/content-server/book-metadata-json.js";
 
 const errata = { size: 111, mtime_ns: 1_796_587_083_861_657_900 };
 
@@ -25,6 +25,7 @@ describe("parseDataFiles", () => {
   it.each([
     ["a list in place of the Book", [{ data_files: {} }]],
     ["no object at all", null],
+    ["a string", "Pride and Prejudice"],
     ["data_files as a list", { data_files: [["data/errata.txt", errata]] }],
     ["data_files as an empty list", { data_files: [] }],
     ["data_files as null", { data_files: null }],
