@@ -1,0 +1,24 @@
+test/catalog/limit-params.test.ts
+  s_43a693d4384750::t_d29afe8555c3a0 1-15,21-27,29,31-35,37,41-63
+  s_43a693d4384750::t_050eab6d817c3b 16-20
+  s_43a693d4384750::t_5bd06930a6272d 28
+  s_43a693d4384750::t_ebcaac9ed8edc9 30
+  s_43a693d4384750::t_6c31ef552f0b79 36
+  s_43a693d4384750::t_affba51f3910fc 38-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a2568e8d682fa615e93517fdade3dd2f9b70c97b",
+  "prompts": {},
+  "sessions": {
+    "s_43a693d4384750": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7f3b8223-5752-4742-800d-5d44b0514425",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
