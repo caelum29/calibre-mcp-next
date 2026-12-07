@@ -393,6 +393,19 @@ export const AUTHOR_TARGETS: readonly WriteTarget[] = [
   booksAfter(11, 13, 14),
 ];
 
+/** A set-fields write of one custom column value on Book 13, which holds no `#read`. */
+const setRead = (value: string | null): WriteTarget => ({
+  method: "POST",
+  target: `/cdb/set-fields/13/${LIBRARY}`,
+  body: { json: { changes: { "#read": value }, loaded_book_ids: [13] } },
+});
+
+/**
+ * What Calibre stores of a day written into a custom date column (#431): `#read` set to 2026-03-01 on
+ * Book 13, read back alone, then cleared again, so a target added after them reads the Book as before.
+ */
+export const CUSTOM_DATE_TARGETS: readonly WriteTarget[] = [setRead("2026-03-01"), booksAfter(13), setRead(null)];
+
 const ANNOTATIONS = `/cdb/cmd/annotations/1?library_id=${LIBRARY}`;
 const NOTES = `/cdb/cmd/notes/0?library_id=${LIBRARY}`;
 const command = (target: string, ...args: (string | boolean | null)[]): WriteTarget => ({
@@ -441,8 +454,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
  * local-write server sees one story: the Annotations and Notes read first (#177), a tag set on Book 3, the probe EPUB added as Book 16 and again
  * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
- * Calibre stores of a respelled series and of a mixed languages value (#290), and the authors renamed
- * with `items` (#360).
+ * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
+ * with `items` (#360), and a day written into a custom date column (#431).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...ANNOTATION_NOTE_TARGETS,
@@ -485,6 +498,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...ITEM_TARGETS,
   ...STORAGE_RULE_TARGETS,
   ...AUTHOR_TARGETS,
+  ...CUSTOM_DATE_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */
