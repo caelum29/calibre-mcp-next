@@ -73,7 +73,7 @@ export function createContentServer(
  */
 export function contentServerOver(transport: Transport, log: Pick<ServerLog, "unknownDatatype">): ContentServer {
   const base = transport.url;
-  const datatypeIn = datatypeReader((event) => log.unknownDatatype(event));
+  const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
   /** A 200 whose body does not have the shape this adapter reads. */
   const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status: 200 });
 
@@ -173,7 +173,7 @@ export function contentServerOver(transport: Transport, log: Pick<ServerLog, "un
       // num=0: the field metadata without the first page of Books Calibre adds otherwise (#399)
       const res = await getJson(`/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`);
       if (!res.ok) return res;
-      const columns = parseCustomColumns(res.value.json, datatypeIn(libraryId));
+      const columns = parseCustomColumns(res.value.json, readDatatypeIn(libraryId));
       return columns ? ok(columns) : unreadable();
     },
     async search(libraryId, query, page) {
@@ -203,7 +203,7 @@ export function contentServerOver(transport: Transport, log: Pick<ServerLog, "un
       if (ids.length === 0) return ok([]);
       const res = await getJson(`/ajax/books/${encodeURIComponent(libraryId)}?ids=${ids.join(",")}`);
       if (!res.ok) return res;
-      const parsed = parseBookSummaries(res.value.json, ids, datatypeIn(libraryId));
+      const parsed = parseBookSummaries(res.value.json, ids, readDatatypeIn(libraryId));
       return parsed ? ok(parsed) : unreadable();
     },
     async book(libraryId, id) {
@@ -213,7 +213,7 @@ export function contentServerOver(transport: Transport, log: Pick<ServerLog, "un
       if (outcome.value.status === 404 && outcome.value.text.startsWith("No book with id")) return ok(undefined);
       const res = jsonOf(outcome.value);
       if (!res.ok) return res;
-      const parsed = parseBookJson(res.value.json, id, datatypeIn(libraryId));
+      const parsed = parseBookJson(res.value.json, id, readDatatypeIn(libraryId));
       return parsed ? ok(parsed) : unreadable();
     },
     async ftsSearch(libraryId, query) {

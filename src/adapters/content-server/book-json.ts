@@ -6,7 +6,7 @@
 import type { Book, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
 import type { CalibreDatatype } from "../../domain/book/field-display.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
-import { asTextIfUnknown, type ReadDatatype } from "./datatype.js";
+import type { ReadDatatype } from "./datatype.js";
 
 type Field = JsonValue | undefined;
 
@@ -55,10 +55,10 @@ function customFields(json: Field, readDatatype: ReadDatatype): CustomField[] | 
   const fields: CustomField[] = [];
   for (const [key, column] of Object.entries(json)) {
     if (!isObject(column)) return undefined;
-    const { name, datatype: calibres } = column;
+    const { name, datatype: calibreName } = column;
     const raw = customValue(column["#value#"]);
-    if (typeof name !== "string" || typeof calibres !== "string" || raw === undefined) return undefined;
-    const datatype = readDatatype(key, calibres);
+    if (typeof name !== "string" || typeof calibreName !== "string" || raw === undefined) return undefined;
+    const datatype = readDatatype(key, calibreName);
     const value = asCalibreMeansIt(datatype, raw);
     const separator = separatorOf(column["is_multiple2"]);
     const index = seriesIndexOf(datatype, value, column["#extra#"]);
@@ -129,11 +129,7 @@ function requiredFields(json: JsonObject) {
   return { title, uuid, lastModified, added, rating, authors, formats: upper, tags, languages };
 }
 
-export function parseBookJson(
-  json: unknown,
-  id: number,
-  readDatatype: ReadDatatype = asTextIfUnknown,
-): Book | undefined {
+export function parseBookJson(json: unknown, id: number, readDatatype: ReadDatatype): Book | undefined {
   if (!isRecord(json)) return undefined;
   const required = requiredFields(json);
   const optional = optionalFields(json);
@@ -147,10 +143,7 @@ export function parseBookJson(
  * The Fields calibre_update_books sets besides tags, from one Book's JSON in `/ajax/book` or
  * `/ajax/books` (#246); undefined when one has the wrong type. Absent values as in {@link parseBookJson}.
  */
-export function parseSettableFields(
-  json: JsonObject,
-  readDatatype: ReadDatatype = asTextIfUnknown,
-): SettableFields | undefined {
+export function parseSettableFields(json: JsonObject, readDatatype: ReadDatatype): SettableFields | undefined {
   const optional = optionalFields(json);
   const columns = customFields(json["user_metadata"], readDatatype);
   const languages = json["languages"] ?? [];

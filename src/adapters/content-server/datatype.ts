@@ -17,12 +17,11 @@ export const asTextIfUnknown: ReadDatatype = (_column, datatype) => (isCalibreDa
 export function datatypeReader(report: (event: UnknownDatatype) => void): (libraryId: string) => ReadDatatype {
   const reported = new Set<string>();
   return (libraryId) => (column, datatype) => {
-    if (isCalibreDatatype(datatype)) return datatype;
     const key = JSON.stringify([libraryId, column, datatype]);
-    if (!reported.has(key)) {
+    if (!isCalibreDatatype(datatype) && !reported.has(key)) {
       reported.add(key);
       report({ libraryId, column, datatype });
     }
-    return "text";
+    return asTextIfUnknown(column, datatype);
   };
 }
