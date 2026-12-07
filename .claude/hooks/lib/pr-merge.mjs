@@ -1,12 +1,16 @@
 // Decides whether a command may merge its PR (#280): reads the PR's body and head through `gh`, and asks
 // the check the merge-ready CI job runs too (#345). A failed `gh` lookup lets the merge through with a
-// note; a merge it checked and allows leaves a line that shows the hook ran.
-import { existsSync } from "node:fs";
+// note; a merge it checked and allows leaves a line that shows the hook ran. Auto-merge it refuses with no
+// lookup: GitHub would merge later, when no hook looks at the PR (#409).
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { gh, repoArgs } from "../../../scripts/lib/gh-json.mjs";
 import { mergeReadiness } from "../../../scripts/lib/merge-readiness.mjs";
 import { mergeRecord } from "../../../scripts/lib/pr-merge-check.mjs";
-import { mergedPrs } from "./merge-target.mjs";
+import { AUTO_MERGE_MUTATION, autoMerges, mergedPrs } from "./merge-target.mjs";
+
+const AUTO_MERGE =
+  "auto-merge hands the merge to GitHub, which merges once the required checks pass, with no look at the PR by this hook then. Instead wait for CI in the background (`gh pr checks <N> --watch` with run_in_background), then run `gh pr merge <N>` without --auto.";
 
 /** Where the shell is after `cd` through `dirs`: one that does not exist leaves it where it was. */
 function directoryAfter(cwd, dirs) {
@@ -42,4 +46,21 @@ export function mergeVerdict(command, { cwd, env }) {
   const refused = verdicts.find(({ refusal }) => refusal !== undefined);
   if (refused !== undefined || verdicts.length === 0) return refused ?? {};
   return { note: verdicts.map(({ note }) => note).join("\n") };
+}
+
+/** Whether the file at `path` holds the auto-merge mutation; one the hook cannot read does not. */
+function holdsAutoMerge(path) {
+  try {
+    return readFileSync(path, "utf8").includes(AUTO_MERGE_MUTATION);
+  } catch {
+    return false;
+  }
+}
+
+/** The refusal guard-git gives a `command` that turns auto-merge on, else undefined. It calls no `gh`. */
+export function autoMergeRefusal(command, { cwd, env }) {
+  const turnsOn = autoMerges(command, env).some(
+    ({ file, dirs }) => file === undefined || holdsAutoMerge(resolve(directoryAfter(cwd, dirs), file)),
+  );
+  return turnsOn ? AUTO_MERGE : undefined;
 }
