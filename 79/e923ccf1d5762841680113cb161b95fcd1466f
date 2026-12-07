@@ -1,0 +1,21 @@
+src/domain/book/book-details.ts
+  s_bd940359b221ca::t_08f86da2669357 4,27,92
+src/domain/book/calendar-day.ts
+  s_bd940359b221ca::t_08f86da2669357 4-10,12-14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "79e923ccf1d5762841680113cb161b95fcd1466f",
+  "prompts": {},
+  "sessions": {
+    "s_bd940359b221ca": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "67924c36-aff8-4d53-ad0e-8fe67bbb3fcf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
