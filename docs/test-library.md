@@ -297,6 +297,14 @@ with that guard stubbed for this throwaway library only. Never point them at a p
    `RECORD_DIGEST_URL` (a second server started with `--enable-auth`) and `RECORD_BASIC_URL`
    (`--auth-mode basic`) it also records the 401 challenges. The script refuses a server that serves
    anything but `test-library`, and scrubs the local path Calibre reports for Format files.
+   To record only some targets, give `--only <substring>`, as often as needed: a target is recorded
+   when its file name (without `.json`) contains one of the substrings, case-sensitively, and no other
+   fixture is deleted or rewritten. For the sorted searches of #392:
+   `pnpm record:fixtures --only ajax-search-test-library-num-20-sort-`. A substring that matches no
+   target stops the run before it records anything. A selected write target replays its whole write
+   session (step 6) on a fresh copy, in order, and only the selected recordings are saved, so it is
+   recorded after the writes it reads. `CALIBRE_MCP_SERVER_URL` is needed only when a read or
+   challenge target is selected.
 6. Writes ([ADR-0025](adr/0025-content-server-writes-own-port-sent-once.md)): the same run sends
    each write target (`WRITE_TARGETS` in `test/fakes/record-targets.ts`, in its order) to a
    Content Server it starts itself, one per server the targets name (`WRITE_SERVER_FLAGS`: local
@@ -313,5 +321,4 @@ with that guard stubbed for this throwaway library only. Never point them at a p
 7. The Calibre binaries live in `/Applications/calibre.app/Contents/MacOS/`, which is not on `PATH`
    (a shell alias is not seen by `spawn`): give the wrapper and `RECORD_CALIBRE_SERVER` full paths.
    A full run rewrites every read recording too (mtimes, and Format paths when the read server
-   serves a copy); when only the write targets changed, `git restore` the read recordings and keep
-   the new write ones.
+   serves a copy); when only some targets changed, record them with `--only` (step 5).

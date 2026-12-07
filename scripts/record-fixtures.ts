@@ -6,8 +6,10 @@
 //   CALIBRE_MCP_SERVER_URL=http://localhost:8099 \
 //   RECORD_DIGEST_URL=http://localhost:8098 \   # optional: server with --enable-auth (digest)
 //   RECORD_BASIC_URL=http://localhost:8097 \    # optional: server with --auth-mode basic
-//   pnpm record:fixtures
+//   pnpm record:fixtures [--only <substring>]...
 //
+// `--only` (repeatable, #435) records only the targets whose recording file name contains one of the
+// substrings and deletes no fixture; a selected write replays its whole write session.
 // Write targets (ADR-0025) are sent to Content Servers this script starts itself, one per
 // WRITE_SERVER_FLAGS entry the targets name (local writes, read-only, a small body limit), each on
 // a fresh copy of assets/test-library in a temp directory it deletes after.
@@ -24,11 +26,14 @@ import {
   CHALLENGE_TARGETS,
   LIBRARY,
   OPEN_TARGETS,
+  parseRecordArgs,
+  type ReadJob,
   recordingFileName,
+  recordPlan,
   WRITE_TARGETS,
+  type WriteSessionJob,
   type WriteTarget,
   writeRecordingName,
-  writeSessions,
 } from "../test/fakes/record-targets.js";
 import { toRecording } from "../test/fakes/recording.js";
 import { type RunningServer, type ServerSpawner, withWriteSession } from "../test/fakes/write-session.js";
@@ -136,18 +141,20 @@ function calibreServer(command: string): ServerSpawner {
 }
 
 /**
- * Records the write targets in their fixed order on one fresh copy of the Test library. Runs after
- * the reads, which the fixture directory was emptied for: if it fails, `git restore` the fixtures.
+ * Runs each write session in its fixed order on one fresh copy of the Test library, saving the
+ * selected writes. Runs after the reads: if it fails, `git restore` the fixtures.
  */
-async function recordWrites(): Promise<void> {
+async function recordWrites(sessions: readonly WriteSessionJob[]): Promise<void> {
   const port = Number(process.env["RECORD_WRITE_PORT"] ?? "8096");
   const spawner = calibreServer(process.env["RECORD_CALIBRE_SERVER"] ?? "calibre-server");
   // one server at a time, each on its own fresh copy, so each starts from the same Library
-  for (const { server, flags, writes } of writeSessions(WRITE_TARGETS)) {
+  for (const { server, flags, writes, save } of sessions) {
     await withWriteSession({ source: TEST_LIBRARY, tmpRoot: tmpdir(), port, spawner, flags }, async (base) => {
       await assertTestLibrary(base);
+      // every write is sent, as later ones read what earlier ones wrote; only the selected are saved
       for (const write of writes) {
         const { recording, name } = await fetchWriteRecording(base, write);
+        if (!save.includes(write)) continue;
         await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
         process.stderr.write(`${recording.status} write ${write.method} ${write.target} (${server})\n`);
       }
@@ -155,26 +162,59 @@ async function recordWrites(): Promise<void> {
   }
 }
 
-async function main(): Promise<void> {
-  const open = process.env["CALIBRE_MCP_SERVER_URL"];
-  if (!open) fail("set CALIBRE_MCP_SERVER_URL to a Content Server serving assets/test-library");
-  await assertTestLibrary(open);
-  await mkdir(OUT_DIR, { recursive: true });
-  for (const file of await readdir(OUT_DIR)) if (file.endsWith(".json")) await rm(join(OUT_DIR, file));
-
-  const jobs: { base: string; target: string; tag?: string }[] = OPEN_TARGETS.map((target) => ({ base: open, target }));
-  // One Content Server per login scheme: RECORD_DIGEST_URL, RECORD_BASIC_URL.
-  for (const tag of CHALLENGE_TAGS) {
-    const base = process.env[`RECORD_${tag.toUpperCase()}_URL`];
-    if (base) jobs.push(...CHALLENGE_TARGETS.map((target) => ({ base, target, tag })));
-  }
-
-  for (const { base, target, tag } of jobs) {
+/** Records the reads: open targets on `open`, each challenge on its login scheme's server. */
+async function recordReads(reads: readonly ReadJob[], open: string, challengeUrls: Map<string, string>) {
+  for (const { target, tag } of reads) {
+    const base = tag ? challengeUrls.get(tag) : open;
+    if (!base) fail(`no server for ${tag ?? "open"} target ${target}`);
     const { recording, name } = await fetchRecording(base, target, tag);
     await writeFile(join(OUT_DIR, `${name}.json`), `${JSON.stringify(recording, null, 2)}\n`);
     process.stderr.write(`${recording.status} ${tag ?? "open"} ${target}\n`);
   }
-  await recordWrites();
+}
+
+/** CALIBRE_MCP_SERVER_URL, once it is known to serve only the Test library. */
+async function readServer(): Promise<string> {
+  const open = process.env["CALIBRE_MCP_SERVER_URL"];
+  if (!open) fail("set CALIBRE_MCP_SERVER_URL to a Content Server serving assets/test-library");
+  await assertTestLibrary(open);
+  return open;
+}
+
+async function main(): Promise<void> {
+  const args = parseRecordArgs(process.argv.slice(2));
+  if ("error" in args) fail(args.error);
+  // One Content Server per login scheme: RECORD_DIGEST_URL, RECORD_BASIC_URL; a challenge is recorded when it is set.
+  const challengeUrls = new Map<string, string>();
+  for (const tag of CHALLENGE_TAGS) {
+    const base = process.env[`RECORD_${tag.toUpperCase()}_URL`];
+    if (base) challengeUrls.set(tag, base);
+  }
+  const targets = {
+    open: OPEN_TARGETS,
+    challenge: CHALLENGE_TARGETS,
+    tags: [...challengeUrls.keys()],
+    write: WRITE_TARGETS,
+  };
+  const { reads, sessions, unmatched } = recordPlan(targets, args.only);
+  // nothing is recorded when one substring matched nothing: a typo must not pass as a smaller run
+  if (unmatched.length > 0) {
+    const unset = CHALLENGE_TAGS.filter((tag) => !challengeUrls.has(tag)).map(
+      (tag) => `RECORD_${tag.toUpperCase()}_URL`,
+    );
+    const hint = unset.length > 0 ? ` (a challenge target needs ${unset.join(" or ")}, which is not set)` : "";
+    fail(`--only ${unmatched.map((substring) => JSON.stringify(substring)).join(", ")} matched no target${hint}`);
+  }
+
+  // the read server is checked before a full run empties the fixture directory
+  const open = reads.length > 0 ? await readServer() : "";
+  await mkdir(OUT_DIR, { recursive: true });
+  // a selection keeps every other fixture as it is; a full run starts from an empty directory
+  if (args.only.length === 0) {
+    for (const file of await readdir(OUT_DIR)) if (file.endsWith(".json")) await rm(join(OUT_DIR, file));
+  }
+  await recordReads(reads, open, challengeUrls);
+  await recordWrites(sessions);
 }
 
 await main();
