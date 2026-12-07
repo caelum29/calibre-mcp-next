@@ -1,12 +1,12 @@
-// calibre_get_book: every Field and Format of one Book, by its id or uuid, with a link to the
-// Book in Calibre's web UI. Always loaded (ADR-0008): after finding a Book, its details are the
-// next step of most tasks. Comments and long-text columns are left out (see bookFields).
+// calibre_get_book: every Field and Format of one Book, by id or uuid, with its web UI link, download
+// links per Format and for the cover, and its Data files (#183). Always loaded (ADR-0008): details are
+// the next step of most tasks. Comments and long-text columns are left out (see bookFields).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { GET_BOOK, type GetBook } from "../app/get-book.js";
 import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
-import type { BookDetails } from "../domain/book/book-details.js";
+import type { BookDetailsWithFiles } from "../domain/book/book-files.js";
 import { parseBookRef } from "../domain/book/book-ref.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatBookDetailsWithHandle } from "../domain/widget/widget-text.js";
@@ -32,6 +32,9 @@ const fieldValue = z.union([z.string(), z.number(), z.boolean(), z.array(z.strin
 const getBookOutput = z.object({
   library_id: z.string(),
   link: z.string(),
+  download_links: z.array(z.object({ format: z.string(), url: z.string() })),
+  cover_link: z.string().nullable(),
+  data_files: z.array(z.object({ name: z.string(), size: z.number() })).nullable(),
   book: z.object({
     // Not .int(): its safe-integer bounds would push the schema over the ADR-0010 budget.
     book_id: z.number(),
@@ -55,10 +58,15 @@ const getBookOutput = z.object({
 });
 
 /** The details under their wire names (ADR-0008, *Wire names*); custom-column keys are data. */
-function wireOf({ libraryId, link, book }: BookDetails, widgetHandle: string | null): z.infer<typeof getBookOutput> {
+function wireOf(details: BookDetailsWithFiles, widgetHandle: string | null): z.infer<typeof getBookOutput> {
+  const { libraryId, link, book } = details;
   return {
     library_id: libraryId,
     link,
+    download_links: details.downloads.map(({ format, url }) => ({ format, url })),
+    cover_link: details.cover,
+    // null: Calibre could not list them, older than 9.18 or the request refused (#183)
+    data_files: details.dataFiles?.map(({ name, size }) => ({ name, size })) ?? null,
     book: {
       book_id: book.id,
       uuid: book.uuid,
@@ -101,7 +109,8 @@ export class GetBookTool {
       "Show the details of one book in my Calibre library: authors, series, tags, rating, publisher, " +
       "identifiers such as ISBN, custom columns and which formats (EPUB, PDF, …) it has. Use it when you " +
       "know the Book's book_id, from calibre_find_books or from the user, or its uuid. Empty Fields show a dash. " +
-      "The result ends with a link that opens the Book in Calibre's web UI, for the user to check. " +
+      "The result ends with a link that opens the Book in Calibre's web UI, for the user to check, a download " +
+      "link per format and for the cover, and the extra files Calibre keeps with the Book (data files). " +
       "Not for finding a Book by title or author: use calibre_find_books instead. A book_id the Library has no " +
       "Book for comes back as a book_not_found error that says how to find the right one.",
     inputSchema: getBookInput,

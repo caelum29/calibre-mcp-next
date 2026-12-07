@@ -1,7 +1,8 @@
 // Use-case: the Book card of a Widget handle (ADR-0012): the details calibre_get_book gives of the one
 // Book the handle names, a download link per Format (never carrying the login) and the cover thumbnail.
 // A handle that names more than one Book is not a card's.
-import { bookFields, downloadLink, webUiLink } from "../domain/book/book-details.js";
+import { bookFields, webUiLink } from "../domain/book/book-details.js";
+import { formatDownloads } from "../domain/book/book-files.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { readWidgetHandle, type InvalidHandle } from "../domain/widget/widget-handle.js";
 import type { BookCardView } from "../domain/widget/widget-text.js";
@@ -51,10 +52,7 @@ export async function bookCard(
   const cover = await ports.server.coverThumbnail(libraryId, id);
   return ok({
     details: { libraryId, link, book },
-    downloads: book.formats.map((format) => ({
-      format,
-      url: downloadLink(ports.settings.serverUrl, { libraryId, bookId: id, format }),
-    })),
+    downloads: formatDownloads(ports.settings.serverUrl, { libraryId, bookId: id, formats: book.formats }),
     cover: (cover.ok && cover.value) || null,
   });
 }

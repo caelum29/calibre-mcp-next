@@ -6,6 +6,7 @@ import type { ContentServer, ContentServerWrites, SetFieldsCall } from "../../sr
 import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { ItemNote, Note, NoteRef } from "../../src/domain/notes/note.js";
 import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
+import type { DataFile } from "../../src/domain/book/book-files.js";
 import {
   templateSearchRefused,
   unknownSortField,
@@ -66,6 +67,8 @@ export interface FakeContentServerOptions {
   files?: Record<string, Uint8Array>;
   /** Cover thumbnails per {@link coverKey}; a Book not named here has no cover. */
   covers?: Record<string, BookCover>;
+  /** Data files per Library ID then book id (#183); a Book not named here has none. */
+  dataFiles?: Record<string, Record<number, DataFile[]>>;
   /**
    * Title and authors Calibre reads from an uploaded file, by file name, and the identifiers it
    * stores from the file's embedded metadata. A file not named here is read as Calibre reads one
@@ -163,6 +166,10 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   #summariesFailure: ContentServerError | undefined;
   /** Every `coverThumbnail` call, as its {@link coverKey}, in order. */
   readonly coverCalls: string[] = [];
+  readonly #dataFiles: Map<string, Record<number, DataFile[]>>;
+  #dataFilesFailure: ContentServerError | undefined;
+  /** Every `dataFiles` call, as its {@link coverKey}, in order. */
+  readonly dataFileCalls: string[] = [];
   #ftsFailure: ContentServerError | undefined;
   #searchFailure: ContentServerError | undefined;
   #downloadFailure: ContentServerError | undefined;
@@ -222,6 +229,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#writeAccess = options.writeAccess ?? { access: "allowed" };
     this.#now = options.now ?? steppingNow();
     this.#categories = mapOf(options.categories);
+    this.#dataFiles = mapOf(options.dataFiles);
   }
 
   /** Make only `categories` fail, as a request that times out does. */
@@ -272,6 +280,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Make only one item's Note fail, as a request that times out does. */
   failNoteWith(error: ContentServerError): void {
     this.#noteFailure = error;
+  }
+
+  /** Make only `dataFiles` fail, as a Calibre that refuses the request does. */
+  failDataFilesWith(error: ContentServerError): void {
+    this.#dataFilesFailure = error;
   }
 
   /** Make only `formatFile` fail, as a download that times out does. */
@@ -326,6 +339,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#ftsFailure = undefined;
     this.#searchFailure = undefined;
     this.#downloadFailure = undefined;
+    this.#dataFilesFailure = undefined;
     this.#coverFailure = undefined;
     this.#summariesFailure = undefined;
     this.#bookFailure = undefined;
@@ -418,6 +432,15 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (failure) return Promise.resolve(err(failure));
     this.coverCalls.push(coverKey(libraryId, id));
     return Promise.resolve(ok(this.#covers.get(coverKey(libraryId, id))));
+  }
+
+  dataFiles(libraryId: string, id: number): Promise<Result<DataFile[], ContentServerError>> {
+    this.dataFileCalls.push(coverKey(libraryId, id));
+    const failure = this.#failure ?? this.#dataFilesFailure;
+    if (failure) return Promise.resolve(err(failure));
+    const held = this.#books.get(libraryId)?.some((book) => book.id === id);
+    if (!this.#serves(libraryId) || !held) return Promise.resolve(this.#notFound());
+    return Promise.resolve(ok(structuredClone(this.#dataFiles.get(libraryId)?.[id] ?? [])));
   }
 
   formatFile(libraryId: string, id: number, format: string) {

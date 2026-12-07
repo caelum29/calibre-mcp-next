@@ -62,6 +62,10 @@ describe("calibre_get_book", () => {
         "UUID: 0d6f0a3e-8a0e-4c1b-9a37-1f2e3d4c5b6a",
         "Last modified: 2026-03-01T10:00:00+00:00",
         "Open in Calibre: http://localhost:8080/#book_id=42&library_id=My_Books&panel=book_details",
+        "Download EPUB: http://localhost:8080/get/EPUB/42/My_Books",
+        "Download PDF: http://localhost:8080/get/PDF/42/My_Books",
+        "Cover: http://localhost:8080/get/cover/42/My_Books",
+        "Data files: —",
         `Widget handle: ${z.object({ widget_handle: z.string() }).parse(result.structuredContent).widget_handle}`,
       ].join("\n"),
     );

@@ -38,24 +38,33 @@ export type BookDetails = {
 };
 
 /**
+ * The Content Server URL a link starts with: without a login, even one the URL was given with, as a
+ * link is shown to the model and the human (#183), and without trailing slashes.
+ */
+export function serverBase(serverUrl: string): string {
+  const url = new URL(serverUrl);
+  url.username = "";
+  url.password = "";
+  return url.href.replace(/\/+$/, "");
+}
+
+/**
  * `<server>/#book_id=…&library_id=…&panel=book_details`: the web UI keeps its state in the URL
  * fragment, keys sorted (Calibre's src/pyj/book_list/router.pyj and ajax.pyj `encode_query`).
  */
 export function webUiLink(serverUrl: string, libraryId: string, bookId: number): string {
-  const base = serverUrl.replace(/\/+$/, "");
-  return `${base}/#book_id=${bookId}&library_id=${encodeURIComponent(libraryId)}&panel=book_details`;
+  return `${serverBase(serverUrl)}/#book_id=${bookId}&library_id=${encodeURIComponent(libraryId)}&panel=book_details`;
 }
 
 /**
  * `<server>/get/<FORMAT>/<id>/<library>`: downloads one Format file from the Content Server. It never
- * carries the login: the browser that opens it asks for its own (#183 reuses it for calibre_get_book).
+ * carries the login: the browser that opens it asks for its own. The Book card and calibre_get_book share it (#183).
  */
 export function downloadLink(
   serverUrl: string,
   { libraryId, bookId, format }: { libraryId: string; bookId: number; format: string },
 ): string {
-  const base = serverUrl.replace(/\/+$/, "");
-  return `${base}/get/${encodeURIComponent(format.toUpperCase())}/${bookId}/${encodeURIComponent(libraryId)}`;
+  return `${serverBase(serverUrl)}/get/${encodeURIComponent(format.toUpperCase())}/${bookId}/${encodeURIComponent(libraryId)}`;
 }
 
 /** `calibre://view-book/<library>/<id>/<FORMAT>`: opens a Book in the local Calibre viewer (#24). */
@@ -104,7 +113,7 @@ export function bookFields(book: Book): BookFields {
 }
 
 /** What an empty Field shows, so the model never reads "undefined" or a blank. */
-const DASH = "—";
+export const DASH = "—";
 
 const list = (values: readonly string[]): string => (values.length > 0 ? oneLine(values.join(", ")) : DASH);
 const single = (value: string | null): string => (value === null || value.trim() === "" ? DASH : oneLine(value));

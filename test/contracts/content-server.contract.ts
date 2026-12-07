@@ -4,6 +4,7 @@
 // needs two Calibres: one that takes local writes and one that refuses them.
 import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
+import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
 import { browsableCategories, type CategoryPageRequest } from "../../src/domain/library/category.js";
 import { browsedItemQuery } from "../../src/domain/library/category-item.js";
 import { testLibraryColumns } from "../fakes/test-library-columns.js";
@@ -632,6 +633,30 @@ export function describeContentServerContract(
         ok: true,
         value: { found: "no_item" },
       });
+    });
+
+    // #183: `/interface-data/book-metadata` needs no write access, as #177 recorded on Calibre 9.20
+    it("lists a Book's Data files by name and size, where Calibre refuses writes too", async () => {
+      const errata = { ok: true, value: [{ name: "errata.txt", size: 111 }] };
+      expect(await (await makeServer()).dataFiles("test-library", 12)).toEqual(errata);
+      expect(await (await makeServer("refused")).dataFiles("test-library", 12)).toEqual(errata);
+    });
+
+    it("finds Book 9, and not Book 8, among the Books without a cover, counting them only", async () => {
+      const server = await makeServer();
+      const count = { offset: 0, limit: 0 };
+      expect(await server.search("test-library", withoutCoverQuery(9), count)).toEqual({
+        ok: true,
+        value: { total: 1, bookIds: [] },
+      });
+      expect(await server.search("test-library", withoutCoverQuery(8), count)).toEqual({
+        ok: true,
+        value: { total: 0, bookIds: [] },
+      });
+    });
+
+    it("lists no Data file for a Book without any", async () => {
+      expect(await (await makeServer()).dataFiles("test-library", 8)).toEqual({ ok: true, value: [] });
     });
 
     // #182: Category browsing, as #177 recorded it on Calibre 9.20; #397's rating, series-like and

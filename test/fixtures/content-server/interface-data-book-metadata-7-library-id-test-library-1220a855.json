@@ -1,0 +1,53 @@
+{
+  "target": "/interface-data/book-metadata/7?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "922",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "formats": [
+      "EPUB"
+    ],
+    "format_sizes": {
+      "EPUB": 148017
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-07T09:12:34.481134+00:00"
+    },
+    "authors": [
+      "Charles Dickens"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "rating": 10,
+    "tags": [
+      "Fiction",
+      "Christmas",
+      "Classic"
+    ],
+    "identifiers": {
+      "gutenberg": "46"
+    },
+    "author_sort": "Dickens, Charles",
+    "comments": "<p class=\"description\">A ghost story of Christmas. Rating 5 stars, no series.</p>",
+    "pages": 75,
+    "last_modified": "2026-12-06T21:44:58+00:00",
+    "pubdate": "2004-08-10T21:00:00+00:00",
+    "series_index": 1,
+    "sort": "Christmas Carol in Prose; Being a Ghost Story of Christmas, A",
+    "size": 148017,
+    "timestamp": "2026-11-26T07:39:59+00:00",
+    "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
+    "uuid": "e56778c1-1f00-45b6-b93e-d5ccbf26b1bf",
+    "#label": "A Christmas Carol in Prose; Being a Ghost Story of Christmas ()",
+    "urls_from_identifiers": [],
+    "lang_names": {
+      "eng": "English"
+    },
+    "id": 7
+  }
+}

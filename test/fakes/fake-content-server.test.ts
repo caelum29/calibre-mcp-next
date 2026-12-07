@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Annotation } from "../../src/domain/annotations/annotation.js";
 import type { Book } from "../../src/domain/book/book.js";
+import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
 import { ok } from "../../src/domain/kernel/result.js";
 import { storedFieldsOf } from "../../src/domain/write/book-update.js";
 import { describeContentServerContract } from "../contracts/content-server.contract.js";
@@ -357,6 +358,8 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
         'series:"=Sherlock Holmes"': [3, 10],
         "title:nosuchbook": [],
         "id:12": [12],
+        // #183: the one Book of the Test library without a cover
+        [withoutCoverQuery(9)]: [9],
         "id:3": [3],
         "id:10": [10],
         "id:14": [14],
@@ -382,6 +385,8 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
     annotationSearches: { [library.id]: { irony: [6, 2] } },
     notes: { [library.id]: TEST_LIBRARY_NOTES },
     categories: { [library.id]: TEST_LIBRARY_CATEGORIES },
+    // #177 recorded Book 12's Data file on Calibre 9.20
+    dataFiles: { [library.id]: { 12: [{ name: "errata.txt", size: 111 }] } },
     covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
   });
 }

@@ -1,6 +1,16 @@
-// Use-case: every Field and Format of one Book, named by its numeric id or its uuid. A uuid is
-// looked up with a Calibre search first. Domain + ports only.
-import { bookFields, webUiLink, type BookDetails, type BookNotFound } from "../domain/book/book-details.js";
+// Use-case: every Field and Format of one Book, named by its numeric id or its uuid, with its download
+// links and Data files (#183). A uuid is looked up with a Calibre search first. Domain + ports only.
+import { bookFields, webUiLink, type BookNotFound } from "../domain/book/book-details.js";
+import {
+  bookLinks,
+  DATA_FILES_SINCE,
+  withoutCoverQuery,
+  type BookDetailsWithFiles,
+  type BookFiles,
+  type DataFile,
+} from "../domain/book/book-files.js";
+import type { Book } from "../domain/book/book.js";
+import { isKnownOlder } from "../domain/content-server/calibre-version.js";
 import { parseBookRef, uuidQuery } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -27,14 +37,14 @@ export type GetBookError = ContentServerError | LibraryNotFound | InLibrary<Cont
 export async function getBook(
   ports: GetBookPorts,
   request: GetBookRequest,
-): Promise<Result<BookDetails, GetBookError>> {
+): Promise<Result<BookDetailsWithFiles, GetBookError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   return inLibrary(library.value, await bookIn(ports, library.value, request.id));
 }
 
 /** getBook bound to its ports: what the tool injects (ADR-0021). */
-export type GetBook = (request: GetBookRequest) => Promise<Result<BookDetails, GetBookError>>;
+export type GetBook = (request: GetBookRequest) => Promise<Result<BookDetailsWithFiles, GetBookError>>;
 
 /** Binds getBook to its ports; the Slice module calls it through provideOverPorts. */
 export const createGetBook =
@@ -50,7 +60,7 @@ async function bookIn(
   ports: GetBookPorts,
   libraryId: string,
   id: number | string,
-): Promise<Result<BookDetails, ContentServerError | BookNotFound>> {
+): Promise<Result<BookDetailsWithFiles, ContentServerError | BookNotFound>> {
   const notFound = err<BookNotFound>({ code: "book_not_found", id: String(id), libraryId });
   const bookId = await numericId(ports.server, libraryId, id);
   if (!bookId.ok) return bookId;
@@ -59,7 +69,38 @@ async function bookIn(
   if (!book.ok) return book;
   if (!book.value) return notFound;
   const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
-  return ok({ libraryId, link, book: bookFields(book.value) });
+  const files = await filesOf(ports, libraryId, book.value);
+  if (!files.ok) return files;
+  return ok({ libraryId, link, book: bookFields(book.value), ...files.value });
+}
+
+/** The Book's download links, the cover's only when Calibre says it has one, and its Data files. */
+async function filesOf(
+  ports: GetBookPorts,
+  libraryId: string,
+  book: Book,
+): Promise<Result<BookFiles, ContentServerError>> {
+  const [coverless, dataFiles] = await Promise.all([
+    ports.server.search(libraryId, withoutCoverQuery(book.id), { offset: 0, limit: 0 }),
+    dataFilesOf(ports.server, libraryId, book.id),
+  ]);
+  if (!coverless.ok) return coverless;
+  // Calibre has no "has a cover" Field to read; it finds the Book among those without one (#177)
+  const hasCover = coverless.value.total === 0;
+  const links = bookLinks(ports.settings.serverUrl, { libraryId, bookId: book.id, formats: book.formats, hasCover });
+  return ok({ ...links, dataFiles });
+}
+
+/**
+ * The Book's Data files; null when Calibre cannot list them. They are extra to the details, so a
+ * Calibre older than 9.18 is never asked, and a failed request leaves them out rather than failing
+ * the call (#183).
+ */
+async function dataFilesOf(server: ContentServer, libraryId: string, id: number): Promise<DataFile[] | null> {
+  const info = await server.libraryInfo();
+  if (!info.ok || isKnownOlder(info.value.calibreVersion, DATA_FILES_SINCE)) return null;
+  const listed = await server.dataFiles(libraryId, id);
+  return listed.ok ? listed.value : null;
 }
 
 /** The numeric book id the call means; undefined when it names no Book of the Library. */

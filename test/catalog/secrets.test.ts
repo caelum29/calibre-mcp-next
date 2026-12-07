@@ -78,6 +78,11 @@ function salted(server: ContentServer): ContentServer {
     search: (l, q, p) => server.search(l, q, p),
     formatFile: (l, id, f) => server.formatFile(l, id, f),
     coverThumbnail: (l, id) => server.coverThumbnail(l, id),
+    // a Data file's name is the owner's own, as Book metadata is (#183)
+    dataFiles: async (l, id) => {
+      const r = await server.dataFiles(l, id);
+      return r.ok ? { ...r, value: r.value.map((f) => ({ ...f, name: salt(f.name) })) } : r;
+    },
     ftsSearch: (l, q) => server.ftsSearch(l, q),
     writeAccess: (l) => server.writeAccess(l),
     notes: (l, q) => server.notes(l, q),

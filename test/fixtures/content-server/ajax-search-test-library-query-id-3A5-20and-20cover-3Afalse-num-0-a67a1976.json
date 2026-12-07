@@ -1,0 +1,23 @@
+{
+  "target": "/ajax/search/test-library?query=id%3A5%20and%20cover%3Afalse&num=0",
+  "status": 200,
+  "headers": {
+    "content-length": "239",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "total_num": 0,
+    "sort_order": "asc",
+    "num_books_without_search": 12,
+    "offset": 0,
+    "num": 0,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": "id:5 and cover:false",
+    "library_id": "test-library",
+    "book_ids": [],
+    "vl": ""
+  }
+}

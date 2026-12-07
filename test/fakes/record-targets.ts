@@ -177,6 +177,12 @@ export const OPEN_TARGETS: readonly string[] = [
   // calibre_get_book (#18): a Book found by its uuid (Book 3).
   `/ajax/search/${LIBRARY}?query=${q('uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"')}&num=1`,
   `/ajax/book/99/${LIBRARY}`,
+  // calibre_get_book (#183): whether each Book has a cover, as the adapter asks, and the Data files of
+  // the Books #177 did not read
+  ...BOOK_IDS.map((id) => `/ajax/search/${LIBRARY}?query=${q(`id:${id} and cover:false`)}&num=0`),
+  ...BOOK_IDS.flatMap((id) =>
+    id === 8 || id === 12 ? [] : [`/interface-data/book-metadata/${id}?library_id=${LIBRARY}`],
+  ),
   "/ajax/search/nolib?num=1",
   "/ajax/search/nolib?num=0",
   `/ajax/categories/${LIBRARY}`,

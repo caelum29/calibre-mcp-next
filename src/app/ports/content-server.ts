@@ -2,6 +2,7 @@
 // Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
 import type { AnnotationSearch, StoredAnnotation } from "../../domain/annotations/annotation.js";
 import type { Book, BookCover, BookSnapshot } from "../../domain/book/book.js";
+import type { DataFile } from "../../domain/book/book-files.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
@@ -71,6 +72,12 @@ export interface ContentServer {
    * Book has none. Sent with the login, so a remote Library's covers reach a Widget through this server.
    */
   coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>>;
+  /**
+   * The Data files of one Book, by name inside its data folder, in Calibre's order; an empty list when
+   * it has none (`GET /interface-data/book-metadata`, Calibre 7.23 and newer). As #177 recorded on
+   * Calibre 9.20, it needs no write access.
+   */
+  dataFiles(libraryId: string, id: number): Promise<Result<DataFile[], ContentServerError>>;
   /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
   formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
   /**
