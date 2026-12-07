@@ -8,10 +8,10 @@ import type { BookPassages, InvalidPassageCursor } from "../domain/passages/book
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import {
-  findKeywords,
-  findLiteral,
+  findPassages,
   MAX_MATCHES,
   passageAt,
+  type PassageMatches,
   type PassageMode,
   type TextMatch,
 } from "../domain/passages/passages.js";
@@ -25,7 +25,7 @@ import {
 } from "../domain/passages/safe-regex.js";
 import type { BookTextError, BookTextSource } from "./ports/book-text.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
-import type { RegexScan, RegexScanner } from "./ports/matching.js";
+import type { RegexScanner } from "./ports/matching.js";
 
 export interface SearchInBookPorts {
   libraries: LibraryResolver;
@@ -101,7 +101,7 @@ async function passagesIn(
   ports: SearchInBookPorts,
   search: InBookSearch,
 ): Promise<Result<BookPassages, InLibrary<PassagesError> | InvalidPassageCursor>> {
-  const { libraryId, request, regex, position } = search;
+  const { libraryId, request, position } = search;
   const format = position?.format ?? request.format;
   const book = inLibrary(
     libraryId,
@@ -113,10 +113,7 @@ async function passagesIn(
   if (position && (book.value.format !== position.format || text.length !== position.textLength)) {
     return refuse("text_changed");
   }
-  const scan: Result<RegexScan, InvalidPattern | PatternTimeout> = regex
-    ? ports.scanner.scan(regex, text, MAX_MATCHES)
-    : textMatches(text, request);
-  const found = inLibrary(libraryId, scan);
+  const found = inLibrary(libraryId, matchesIn(ports.scanner, text, search));
   if (!found.ok) return found;
   const { matches, more: capped } = found.value;
   // Every issued cursor names a match: none there means the text is not the one it was issued for.
@@ -175,10 +172,17 @@ export const createSearchInBook =
 /** DI token for {@link SearchInBook}. */
 export const SEARCH_IN_BOOK = Symbol("SearchInBook");
 
-/** Literal or keyword matches, capped at MAX_MATCHES like the RegexScanner's. */
-function textMatches(text: string, { query, mode }: SearchInBookRequest): Result<RegexScan, InvalidPattern> {
-  const words = query.split(/\s+/).filter(Boolean);
-  if (words.length === 0) return err({ code: "invalid_pattern", pattern: query, reason: "it has no words" });
-  const all = mode === "keyword" ? findKeywords(text, words) : findLiteral(text, query.trim());
-  return ok({ matches: all.slice(0, MAX_MATCHES), more: all.length > MAX_MATCHES });
+/**
+ * The matches of the search, capped at MAX_MATCHES where they are found: a regex by the
+ * RegexScanner, literal and keyword by findPassages.
+ */
+function matchesIn(
+  scanner: RegexScanner,
+  text: string,
+  { request, regex }: InBookSearch,
+): Result<PassageMatches, InvalidPattern | PatternTimeout> {
+  if (regex) return scanner.scan(regex, text, MAX_MATCHES);
+  const { query, mode } = request;
+  if (query.trim() === "") return err({ code: "invalid_pattern", pattern: query, reason: "it has no words" });
+  return ok(findPassages(text, query, mode === "keyword" ? "keyword" : "literal"));
 }

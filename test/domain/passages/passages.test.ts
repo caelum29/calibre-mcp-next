@@ -1,12 +1,16 @@
 // Passages inside one Book text (#23, calibre-mcp #637): literal and keyword matching without the
 // regex engine, each match at the character offset calibre_read_book takes, with a short excerpt.
+// findPassages caps them at MAX_MATCHES by the RegexScanner's rule (#387).
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { KEYWORD_SPAN, findKeywords, findLiteral, passageAt } from "../../../src/domain/passages/passages.js";
+import { KEYWORD_SPAN, MAX_MATCHES, findPassages, passageAt } from "../../../src/domain/passages/passages.js";
 
 const TEXT = "…the event store keeps every event. Event sourcing is a way to persist state as events.";
 
-describe("findLiteral", () => {
+const findLiteral = (text: string, phrase: string) => findPassages(text, phrase, "literal").matches;
+const findKeywords = (text: string, words: string[]) => findPassages(text, words.join(" "), "keyword").matches;
+
+describe("findPassages literal", () => {
   it("finds a phrase case-insensitively at its character offset", () => {
     expect(findLiteral(TEXT, "event sourcing")).toEqual([{ index: TEXT.indexOf("Event sourcing"), length: 14 }]);
   });
@@ -41,7 +45,9 @@ describe("findLiteral", () => {
           }),
         ),
         ({ text, span: [start, end] }) => {
-          const piece = text.slice(start, end);
+          // A phrase is matched without the blanks around it.
+          const piece = text.slice(start, end).trim();
+          fc.pre(piece !== "");
           const matches = findLiteral(text, piece);
           expect(matches.length).toBeGreaterThan(0);
           for (const m of matches) {
@@ -53,7 +59,7 @@ describe("findLiteral", () => {
   });
 });
 
-describe("findKeywords", () => {
+describe("findPassages keyword", () => {
   it("finds each spot where every word occurs close together, from its first word, without overlaps", () => {
     const text = `${"filler ".repeat(100)}Sourcing every event is what we call event sourcing.`;
     const first = text.indexOf("Sourcing");
@@ -67,6 +73,57 @@ describe("findKeywords", () => {
   it("finds nothing when the words are far apart or one is missing", () => {
     expect(findKeywords(`event ${"x ".repeat(400)} sourcing`, ["event", "sourcing"])).toEqual([]);
     expect(findKeywords(TEXT, ["event", "kafka"])).toEqual([]);
+  });
+});
+
+/** How many matches findPassages keeps, and whether it says there are more. */
+function capped(text: string, query: string, mode: "literal" | "keyword"): [number, boolean] {
+  const found = findPassages(text, query, mode);
+  return [found.matches.length, found.more];
+}
+
+describe("findPassages keyword span", () => {
+  it("finds words that end exactly KEYWORD_SPAN characters after the first starts, and not one more", () => {
+    const within = `event${" ".repeat(KEYWORD_SPAN - 13)}sourcing`;
+    expect([within.length, findKeywords(within, ["event", "sourcing"])]).toEqual([
+      KEYWORD_SPAN,
+      [{ index: 0, length: KEYWORD_SPAN }],
+    ]);
+    expect(findKeywords(`event ${within.slice(5)}`, ["event", "sourcing"])).toEqual([]);
+  });
+});
+
+describe("findPassages cap (#387)", () => {
+  it.each<["literal" | "keyword", string, string]>([
+    ["literal", "x", "x "],
+    ["keyword", "x", "x "],
+    ["keyword", "a b", "a b "],
+  ])("%s %j: all matches below and at MAX_MATCHES, the first MAX_MATCHES and more above it", (mode, query, unit) => {
+    const at = (n: number) => capped(unit.repeat(n), query, mode);
+    expect([at(MAX_MATCHES - 1), at(MAX_MATCHES), at(MAX_MATCHES + 1), at(MAX_MATCHES * 5)]).toEqual([
+      [MAX_MATCHES - 1, false],
+      [MAX_MATCHES, false],
+      [MAX_MATCHES, true],
+      [MAX_MATCHES, true],
+    ]);
+  });
+
+  it("keeps the first MAX_MATCHES matches in text order", () => {
+    const text = "a b ".repeat(MAX_MATCHES + 1);
+    const { matches } = findPassages(text, "b a", "keyword");
+    expect([matches[0], matches.at(-1)]).toEqual([
+      { index: 0, length: 3 },
+      { index: (MAX_MATCHES - 1) * 4, length: 3 },
+    ]);
+  });
+
+  it("finds nothing, and no more, for a query with no words", () => {
+    expect(findPassages(TEXT, "  ", "literal")).toEqual({ matches: [], more: false });
+    expect(findPassages(TEXT, "  ", "keyword")).toEqual({ matches: [], more: false });
+  });
+
+  it("matches a literal phrase without the blanks around it", () => {
+    expect(findLiteral(TEXT, "  event sourcing \n")).toEqual([{ index: TEXT.indexOf("Event sourcing"), length: 14 }]);
   });
 });
 

@@ -1,14 +1,11 @@
 // Ports of the matching adapters (src/adapters/matching/): a time-limited regex scanner and a
 // stemmer, the text matching that needs something outside the pure domain.
 import type { Result } from "../../domain/kernel/result.js";
-import type { TextMatch } from "../../domain/passages/passages.js";
+import type { PassageMatches } from "../../domain/passages/passages.js";
 import type { PatternTimeout, SafeRegex } from "../../domain/passages/safe-regex.js";
 
-/** Up to `maxMatches` matches of a regex in a text, and whether there were more. */
-export interface RegexScan {
-  matches: TextMatch[];
-  more: boolean;
-}
+/** Up to `maxMatches` matches of a regex in a text, and whether there were more: findPassages' rule. */
+export type RegexScan = PassageMatches;
 
 /**
  * Runs a user's regex over a Book text under a time limit, so no pattern can stall the server
