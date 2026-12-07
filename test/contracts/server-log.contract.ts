@@ -92,6 +92,13 @@ export function describeServerLogContract(name: string, makeTarget: () => Server
       ]);
     });
 
+    // #386: the interceptor always ends calls inside withCall, but a stray end must not break the log.
+    it("keeps a call ended outside withCall out of Recent errors, without throwing", () => {
+      const { log, ended } = makeTarget();
+      log.toolCallEnded({ durationMs: 1, isError: true, errorCode: "unreachable", libraryId: "L" });
+      expect([ended().map((e) => e.tool), log.snapshot().recentErrors]).toEqual([[undefined], []]);
+    });
+
     it("rethrows what the call threw", async () => {
       const { log } = makeTarget();
       const boom = new Error("boom");
