@@ -326,6 +326,18 @@ describe("search", () => {
   });
 
   // #392: Calibre's comma lists; only its default order, title ascending alone, is left out.
+  it("reads Calibre's 404 for a Field it cannot sort by as the Sort refused, a trailing newline too", async () => {
+    const server = await replay({
+      intercept: () => ({ status: 404, body: "nosuch,title is not a valid sort field\n" }),
+    });
+    const result = await createContentServer(settings(server.url)).search("test-library", "", {
+      offset: 0,
+      limit: 20,
+      sort: "nosuch",
+    });
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_query", sort: "nosuch" } });
+  });
+
   it.each([
     ["-title", "/ajax/search/test-library?num=20&sort=title&sort_order=desc"],
     ["title,-rating", "/ajax/search/test-library?num=20&sort=title,rating&sort_order=asc,desc"],
