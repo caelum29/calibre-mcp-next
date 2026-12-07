@@ -5,8 +5,7 @@ import { chunkText } from "../domain/reading/content-chunk.js";
 import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import { isInvalidCursor } from "../domain/kernel/cursor.js";
-import { decodeReadCursor, encodeReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
+import { continueReadCursor, nextReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
@@ -55,6 +54,7 @@ export async function readBook(
     boundLibraryId: position?.libraryId,
     purpose: "read",
   });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere names another Book here.
   if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_book") : err(library.error);
   const libraryId = library.value;
   const format = position?.format ?? request.format;
@@ -97,7 +97,13 @@ function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Res
     return err({ code: "invalid_position", reason: "out_of_range", offset, totalChars: text.length });
   }
   const window = chunkText(text, { offset, maxChars: request.maxChars, sentenceAware: true });
-  const next: ReadPosition = { libraryId, bookId: request.id, format, textLength: text.length, offset: window.end };
+  const shownFrom: ReadPosition = {
+    libraryId,
+    bookId: request.id,
+    format,
+    textLength: text.length,
+    offset: window.start,
+  };
   return ok({
     libraryId,
     bookId: request.id,
@@ -106,19 +112,16 @@ function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Res
     end: window.end,
     totalChars: text.length,
     text: window.slice,
-    nextCursor: window.hasMore ? encodeReadCursor(next) : null,
+    nextCursor: nextReadCursor(shownFrom, window.end - window.start, text.length),
   });
 }
 
-/** The request's cursor, checked against the Book and Format the call names; none without one. */
+/** The request's cursor, when the call continues its text; none without one. */
 function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, InvalidReadCursor | InvalidPosition> {
   if (request.cursor === undefined) return ok(undefined);
+  // Stays here: two places to start is the request's form, not a value the Cursor holds.
   if (request.offset !== undefined) {
     return err({ code: "invalid_position", reason: "cursor_and_offset" });
   }
-  const position = decodeReadCursor(request.cursor);
-  if (isInvalidCursor(position)) return err(position);
-  const otherFormat = request.format !== undefined && request.format.toLowerCase() !== position.format;
-  if (position.bookId !== request.id || otherFormat) return refuse("other_book");
-  return ok(position);
+  return continueReadCursor(request.cursor, { bookId: request.id, format: request.format });
 }

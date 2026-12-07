@@ -3,10 +3,21 @@
 // so it cannot be replayed on another Book, and a Book re-converted to a different text is
 // refused instead of read from a shifted offset. Unsigned by choice, though a Signer port exists:
 // a checksum catches edited and hand-made tokens, and a forged offset could only read the same
-// Book anyway. The token format is the kernel's (#389).
+// Book anyway. The token format is the kernel's (#389); whether a call continues the text, and the
+// next window's token, are decided here (#390).
 import { fnv1a } from "../kernel/checksum.js";
-import { decodePosition, encodeCursor, isCount, type InvalidCursor } from "../kernel/cursor.js";
+import {
+  continuePosition,
+  decodePosition,
+  differs,
+  encodeCursor,
+  givenText,
+  isCount,
+  nextOffset,
+  type InvalidCursor,
+} from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
+import type { Result } from "../kernel/result.js";
 
 /** Where the next window of one Book text starts, and which text it belongs to. */
 export interface ReadPosition {
@@ -32,6 +43,29 @@ export function encodeReadCursor(position: ReadPosition): string {
 /** The position a token names, or why it was refused: edited and hand-made tokens are `unreadable`. */
 export function decodeReadCursor(token: string): ReadPosition | InvalidCursor {
   return decodePosition(token, "calibre_read_book", checkedPositionOf);
+}
+
+/** What a call repeats of the text its Cursor continues: always the Book; a Format omitted or blank = the Cursor's. */
+export interface ReadRepeated {
+  bookId: number;
+  format?: string | undefined;
+}
+
+/** The position a token names, unless it was refused or the call names another Book or Format. */
+export function continueReadCursor(
+  token: string,
+  repeated: ReadRepeated,
+): Result<ReadPosition, InvalidCursor<"other_book">> {
+  // Formats are named in any case (EPUB, epub); the Cursor holds BookTextSource's lower case.
+  const repeatsOther = (position: ReadPosition) =>
+    repeated.bookId !== position.bookId || differs(givenText(repeated.format)?.toLowerCase(), position.format);
+  return continuePosition(decodeReadCursor(token), repeatsOther, "other_book");
+}
+
+/** The token for the window after `shown` characters from `position`, or null at the end of the text. */
+export function nextReadCursor(position: ReadPosition, shown: number, total: number): string | null {
+  const offset = nextOffset(position.offset, shown, total);
+  return offset === null ? null : encodeReadCursor({ ...position, offset });
 }
 
 /** The position the fields name, when their checksum is the one issued with them. */

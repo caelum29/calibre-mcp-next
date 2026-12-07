@@ -2,9 +2,12 @@
 // refuses every token this server did not issue as it is.
 import { describe, expect, it } from "vitest";
 import {
+  continueAnnotationCursor,
   decodeAnnotationCursor,
   encodeAnnotationCursor,
+  nextAnnotationCursor,
   type AnnotationPosition,
+  type AnnotationRepeated,
 } from "../../../src/domain/annotations/annotation-cursor.js";
 import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 import type { JsonObject } from "../../../src/domain/kernel/json.js";
@@ -44,5 +47,49 @@ describe("the Annotations cursor", () => {
     ["an unknown type", token({ t: "note" })],
   ])("refuses %s", (_title, given) => {
     expect(decodeAnnotationCursor(given)).toEqual(UNREADABLE);
+  });
+});
+
+// Whether a call continues the Cursor's search, and the next page's Cursor (#390).
+describe("a search_annotations call with a Cursor", () => {
+  const cursor = encodeAnnotationCursor(POSITION);
+
+  it.each<[string, AnnotationRepeated]>([
+    ["nothing", {}],
+    ["the same query, Book and type", { query: "irony", bookId: 8, type: "bookmark" }],
+    ["a blank query", { query: "" }],
+    ["a query of spaces and the same Book", { query: "  ", bookId: 8 }],
+  ])("continues its search when it repeats %s", (_title, repeated) => {
+    expect(continueAnnotationCursor(cursor, repeated)).toEqual({ ok: true, value: POSITION });
+  });
+
+  it.each<[string, AnnotationRepeated]>([
+    ["another query", { query: "satire" }],
+    ["another Book", { bookId: 9 }],
+    ["another type", { type: "highlight" }],
+    ["a blank query and another Book", { query: "", bookId: 9 }],
+  ])("is refused as another search when it repeats %s", (_title, repeated) => {
+    expect(continueAnnotationCursor(cursor, repeated)).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "other_search" },
+    });
+  });
+
+  it("is refused as unreadable for a token this server did not issue", () => {
+    expect(continueAnnotationCursor("%%%", {})).toEqual({ ok: false, error: UNREADABLE });
+  });
+});
+
+describe("the next search_annotations Cursor", () => {
+  it("continues a middle page after the Annotations it showed", () => {
+    const next = nextAnnotationCursor(POSITION, 10, 50);
+    expect(next && decodeAnnotationCursor(next)).toEqual({ ...POSITION, offset: 30 });
+  });
+
+  it.each<[string, number, number]>([
+    ["the last page", 5, 25],
+    ["an empty page", 0, 50],
+  ])("is none after %s", (_title, shown, total) => {
+    expect(nextAnnotationCursor(POSITION, shown, total)).toBeNull();
   });
 });

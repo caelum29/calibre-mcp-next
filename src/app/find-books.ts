@@ -9,9 +9,8 @@ import { expandIsbns } from "../domain/book/isbn-search.js";
 import { DEFAULT_BOOK_SORT, type BookSort } from "../domain/book/search.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import { isInvalidCursor } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { decodeSearchCursor, encodeSearchCursor, type SearchPosition } from "../domain/book/search-cursor.js";
+import { continueSearchCursor, nextSearchCursor, type SearchPosition } from "../domain/book/search-cursor.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
@@ -35,22 +34,11 @@ export interface FindBooksRequest {
 /** A refused Cursor names no Library, even after the Library is resolved (#120). */
 export type FindBooksError = ContentServerError | LibraryNotFound | InvalidSearchCursor | InLibrary<ContentServerError>;
 
-/** The cursor's position, checked against the query and sort the call repeats; none without a cursor. */
-function positionOf(request: FindBooksRequest): Result<SearchPosition | undefined, InvalidSearchCursor> {
-  if (request.cursor === undefined) return ok(undefined);
-  const position = decodeSearchCursor(request.cursor);
-  if (isInvalidCursor(position)) return err(position);
-  const otherQuery = request.query !== undefined && request.query !== position.query;
-  // A page in another order would repeat or skip Books of the list the Cursor continues.
-  const otherSort = request.sort !== undefined && request.sort !== position.sort;
-  return otherQuery || otherSort ? err({ code: "invalid_cursor", reason: "other_search" }) : ok(position);
-}
-
 export async function findBooks(
   ports: FindBooksPorts,
   request: FindBooksRequest,
 ): Promise<Result<FoundBooks, FindBooksError>> {
-  const position = positionOf(request);
+  const position = request.cursor === undefined ? ok(undefined) : continueSearchCursor(request.cursor, request);
   if (!position.ok) return position;
   const cursor = position.value;
   const library = await ports.libraries.resolve({
@@ -58,6 +46,7 @@ export async function findBooks(
     boundLibraryId: cursor?.libraryId,
     purpose: "read",
   });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
   if (!library.ok) {
     return library.error.code === "bound_to_other_library"
       ? err({ code: "invalid_cursor", reason: "other_search" })
@@ -100,8 +89,6 @@ async function pageAt(
   const { total, bookIds } = page.value;
   const books = bookIds.length === 0 ? ok([]) : await server.bookSummaries(libraryId, bookIds);
   if (!books.ok) return books;
-  const next = offset + bookIds.length;
-  const nextCursor = bookIds.length > 0 && next < total ? encodeSearchCursor({ ...start, offset: next }) : null;
   return ok({
     libraryId,
     query,
@@ -109,7 +96,7 @@ async function pageAt(
     total,
     offset,
     books: books.value,
-    nextCursor,
+    nextCursor: nextSearchCursor(start, bookIds.length, total),
     hint: searchHint(query, total),
     sentQuery: sent.expanded ? sent.query : null,
   });

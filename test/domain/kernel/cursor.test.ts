@@ -11,6 +11,7 @@ import {
   decodeCursor,
   describeOtherToolCursor,
   encodeCursor,
+  nextOffset,
   type CursorKind,
 } from "../../../src/domain/kernel/cursor.js";
 import { decodeCategoryCursor, encodeCategoryCursor } from "../../../src/domain/library/category-cursor.js";
@@ -145,5 +146,20 @@ describe("each tool's Cursor in each tool", () => {
       reason: "other_tool",
       tool: issuer,
     });
+  });
+});
+
+// One rule for where the next page starts, whatever the list (#390).
+describe("the next offset", () => {
+  it.each<[string, [offset: number, shown: number, total: number], number | null]>([
+    ["a middle page: the item after it", [20, 20, 212], 40],
+    ["the first page", [0, 20, 212], 20],
+    ["the last page, ending at the total", [200, 12, 212], null],
+    ["a page past the total", [210, 5, 212], null],
+    ["an empty page, which names no next page", [20, 0, 212], null],
+    ["an empty list", [0, 0, 0], null],
+    ["one item short of the end", [0, 211, 212], 211],
+  ])("of %s", (_title, [offset, shown, total], expected) => {
+    expect(nextOffset(offset, shown, total)).toBe(expected);
   });
 });

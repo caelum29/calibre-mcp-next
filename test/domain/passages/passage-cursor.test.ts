@@ -5,9 +5,12 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
+  continuePassageCursor,
   decodePassageCursor,
   encodePassageCursor,
+  nextPassageCursor,
   type PassagePosition,
+  type PassageRepeated,
 } from "../../../src/domain/passages/passage-cursor.js";
 import { PASSAGE_MODES } from "../../../src/domain/passages/passages.js";
 import { fnv1a } from "../../../src/domain/kernel/checksum.js";
@@ -137,5 +140,50 @@ describe("Passage Cursor", () => {
     ["an index past the text length", { i: 700_001 }],
   ])("refuses a token forged with the right checksum and %s", (_, bad) => {
     expect(decodePassageCursor(forged({ ...good, ...bad }))).toEqual(UNREADABLE);
+  });
+});
+
+// Whether a call continues the Cursor's search, and the next page's Cursor (#390).
+describe("a search_in_book call with a Cursor", () => {
+  const cursor = encodePassageCursor(position);
+
+  it.each<[string, PassageRepeated]>([
+    ["the same Book and nothing else", { bookId: 8 }],
+    ["the same Format, query and mode", { bookId: 8, format: "epub", query: "pemberley", mode: "literal" }],
+    ["the same Format in upper case", { bookId: 8, format: "EPUB" }],
+    ["a blank query", { bookId: 8, query: "", mode: "literal" }],
+    ["a query of spaces and a blank Format", { bookId: 8, query: "  ", format: " " }],
+  ])("continues its search when it repeats %s", (_title, repeated) => {
+    expect(continuePassageCursor(cursor, repeated)).toEqual({ ok: true, value: position });
+  });
+
+  it.each<[string, PassageRepeated]>([
+    ["another Book", { bookId: 9 }],
+    ["another Format", { bookId: 8, format: "pdf" }],
+    ["another query", { bookId: 8, query: "netherfield" }],
+    ["the query in another case", { bookId: 8, query: "Pemberley" }],
+    ["another mode", { bookId: 8, mode: "keyword" }],
+    ["a blank query and another mode", { bookId: 8, query: "", mode: "regex" }],
+  ])("is refused as another search when it repeats %s", (_title, repeated) => {
+    expect(continuePassageCursor(cursor, repeated)).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "other_search" },
+    });
+  });
+
+  it("is refused as unreadable for a token this server did not issue", () => {
+    expect(continuePassageCursor("garbage", { bookId: 8 })).toEqual({ ok: false, error: UNREADABLE });
+  });
+
+  it("continues a middle page after the Passages it showed", () => {
+    const next = nextPassageCursor(position, 5, 40);
+    expect(next && decodePassageCursor(next)).toEqual({ ...position, next: 8 });
+  });
+
+  it.each<[string, number, number]>([
+    ["the last page", 2, 5],
+    ["an empty page", 0, 40],
+  ])("gives no next Cursor after %s", (_title, shown, total) => {
+    expect(nextPassageCursor(position, shown, total)).toBeNull();
   });
 });

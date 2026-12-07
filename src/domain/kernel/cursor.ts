@@ -64,6 +64,35 @@ export const isInvalidCursor = <P extends object, R extends string>(
   decoded: P | InvalidCursor<R>,
 ): decoded is InvalidCursor<R> => "code" in decoded;
 
+/**
+ * The position a decoder gave, unless the call repeats another search than the Cursor's: `repeatsOther`
+ * compares what the call repeats, and its yes is refused as `reason`.
+ */
+export function continuePosition<P extends object, R extends string>(
+  decoded: P | InvalidCursor,
+  repeatsOther: (position: P) => boolean,
+  reason: R,
+): Result<P, InvalidCursor<R>> {
+  if (isInvalidCursor(decoded)) return err(decoded);
+  return repeatsOther(decoded) ? err({ code: "invalid_cursor", reason }) : ok(decoded);
+}
+
+/** A text value a call repeats with its Cursor: a blank one counts as not given (#390). */
+export const givenText = (value: string | undefined): string | undefined =>
+  value === undefined || value.trim() === "" ? undefined : value;
+
+/** Whether a value a call repeats names another one than its Cursor holds; not given names none. */
+export const differs = <T>(given: T | undefined, held: T): boolean => given !== undefined && given !== held;
+
+/**
+ * Where the page after one of `shown` items from `offset` starts, or null when none follows: the
+ * list ends at `total`, and an empty page ends it too, so a Cursor never names the page it came from.
+ */
+export function nextOffset(offset: number, shown: number, total: number): number | null {
+  const next = offset + shown;
+  return shown > 0 && next < total ? next : null;
+}
+
 /** What the model reads when a tool was given another tool's Cursor: where it belongs, and how to go on here. */
 export function describeOtherToolCursor(issuer: CursorKind, tool: CursorKind): string {
   return `This cursor continues ${issuer}: pass it there, or call ${tool} without a cursor.`;

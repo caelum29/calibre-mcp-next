@@ -233,6 +233,13 @@ describe("listCategoryItems paging", () => {
     expect(namesOf(next)).toEqual(["Quarantine"]);
   });
 
+  it("continues the cursor's Category when the call repeats it blank, as not given (#390)", async () => {
+    const server = shelf();
+    const cursor = await cursorOf(server, { category: "#shelf", sort: "name", limit: 1 });
+    const next = await list(server, { cursor, category: " ", limit: 1 });
+    expect(namesOf(next)).toEqual(["Quarantine"]);
+  });
+
   it.each<[string, Partial<ListCategoryItemsRequest>]>([
     ["another Category", { category: "authors" }],
     ["another sort", { sort: "name" }],

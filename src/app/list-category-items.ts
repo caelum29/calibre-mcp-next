@@ -2,7 +2,7 @@
 // calibre_find_books query that lists its Books. The Category is named by lookup name or display name;
 // an unknown one answers with the Library's Categories and their item counts. The Cursor carries the
 // offset, bound to the Library, Category and sort. Domain + ports only.
-import { isInvalidCursor, type InvalidCursor } from "../domain/kernel/cursor.js";
+import { givenText, type InvalidCursor } from "../domain/kernel/cursor.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
@@ -14,8 +14,8 @@ import {
   type CategoryWithCount,
 } from "../domain/library/category.js";
 import {
-  decodeCategoryCursor,
-  encodeCategoryCursor,
+  continueCategoryCursor,
+  nextCategoryCursor,
   type CategoryItemsPosition,
 } from "../domain/library/category-cursor.js";
 import { browsedItemQuery } from "../domain/library/category-item.js";
@@ -57,13 +57,14 @@ export async function listCategoryItems(
   ports: ListCategoryItemsPorts,
   request: ListCategoryItemsRequest,
 ): Promise<Result<FoundCategoryItems, ListCategoryItemsError>> {
-  const cursor = cursorOf(request);
+  const cursor = request.cursor === undefined ? ok(undefined) : continueCategoryCursor(request.cursor, request);
   if (!cursor.ok) return cursor;
   const library = await ports.libraries.resolve({
     requested: request.library,
     boundLibraryId: cursor.value?.libraryId,
     purpose: "read",
   });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
   if (!library.ok) {
     return library.error.code === "bound_to_other_library"
       ? err({ code: "invalid_cursor", reason: "other_search" })
@@ -73,9 +74,11 @@ export async function listCategoryItems(
   const listed = await ports.server.categories(libraryId);
   if (!listed.ok) return inLibrary(libraryId, listed);
   const categories = browsableCategories(listed.value);
-  const category = chooseCategory(categories, request.category);
-  if (!category) return categoryNotFound(ports.server, libraryId, { requested: request.category, categories });
-  // Checked by lookup name, so `Shelf` continues a `#shelf` list.
+  const requested = categoryNamed(request, cursor.value);
+  const category = chooseCategory(categories, requested);
+  if (!category) return categoryNotFound(ports.server, libraryId, { requested, categories });
+  // Stays here, not in the Cursor module: only the Library's Category list resolves a name, and it
+  // compares lookup names, so `Shelf` continues a `#shelf` list.
   if (cursor.value && cursor.value.category !== category.key) {
     return err({ code: "invalid_cursor", reason: "other_search" });
   }
@@ -88,16 +91,9 @@ export async function listCategoryItems(
   return inLibrary(libraryId, await pageAt(ports.server, start, { category, limit: request.limit }));
 }
 
-/** The cursor's position, checked against the sort the call repeats; none without a cursor. */
-function cursorOf(
-  request: ListCategoryItemsRequest,
-): Result<CategoryItemsPosition | undefined, InvalidCursor<"other_search">> {
-  if (request.cursor === undefined) return ok(undefined);
-  const position = decodeCategoryCursor(request.cursor);
-  if (isInvalidCursor(position)) return err(position);
-  return request.sort !== undefined && request.sort !== position.sort
-    ? err({ code: "invalid_cursor", reason: "other_search" })
-    : ok(position);
+/** The Category the call names; with a cursor, a blank one counts as not given (#390), so the Cursor's goes on. */
+function categoryNamed(request: ListCategoryItemsRequest, cursor: CategoryItemsPosition | undefined): string {
+  return cursor && givenText(request.category) === undefined ? cursor.category : request.category;
 }
 
 /** The page of `limit` items from the position on, each with its query; limit 0 gives only the total. */
@@ -111,8 +107,7 @@ async function pageAt(
   if (!page.ok) return page;
   const { total, topLevelOnly } = page.value;
   const items = page.value.items.map((item) => ({ ...item, query: browsedItemQuery(category.key, item.name) }));
-  const next = offset + items.length;
-  const nextCursor = items.length > 0 && next < total ? encodeCategoryCursor({ ...start, offset: next }) : null;
+  const nextCursor = nextCategoryCursor(start, items.length, total);
   return ok({ libraryId, category, sort, total, offset, items, topLevelOnly, nextCursor });
 }
 
