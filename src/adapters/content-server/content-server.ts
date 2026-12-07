@@ -171,7 +171,7 @@ export function contentServerOver(transport: Transport): ContentServer {
         return invalidQuery(query, reasonOf(outcome.value.text));
       }
       // Calibre answers 404 `"<sort> is not a valid sort field"` to a Field it cannot sort by (#392).
-      if (outcome.value.status === 404 && outcome.value.text.endsWith(UNKNOWN_SORT_FIELD)) {
+      if (outcome.value.status === 404 && outcome.value.text.trim().endsWith(UNKNOWN_SORT_FIELD)) {
         return err(unknownSortField(base, query, page.sort ?? DEFAULT_BOOK_SORT));
       }
       const res = jsonOf(outcome.value);

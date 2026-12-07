@@ -125,8 +125,8 @@ export class FindBooksTool {
       'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s own search language ' +
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
       "as ISBN-10 and ISBN-13; the result then names the expression sent to Calibre. " +
-      'For "what did I add recently?" pass sort "newest": the Books added last come first, each with the date it ' +
-      "was added. " +
+      'sort orders by Calibre Fields ("-pubdate", "-rating"), or "newest" for those added last; each Book ' +
+      "shows its value. " +
       "When more Books match than fit on a page, the result ends with a cursor: pass it back for the next page. " +
       "Searches metadata only, not the words inside a Book's text. Not for choosing a Library or seeing how " +
       "many Books each one holds: use calibre_list_libraries instead. An expression Calibre cannot parse, or " +
