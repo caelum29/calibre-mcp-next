@@ -93,7 +93,7 @@ export class FakeServerLog implements ServerLog {
     this.wire.push(["invalid frame", event]);
   }
 
-  /** The given process facts, with Recent errors and retry counts from the Process record. */
+  /** The `process` constructor argument, plus Recent errors and retry counts from the ProcessRecord. */
   snapshot(): ServerSnapshot {
     return { ...this.process, ...this.#record.snapshot() };
   }

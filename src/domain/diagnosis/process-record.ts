@@ -1,4 +1,4 @@
-// The Process record (ADR-0020): what one server process has seen that calibre_status reports, its
+// ProcessRecord (#386): what one server process has seen that calibre_status reports (ADR-0020), its
 // Recent errors and Content Server retry counts. Kept once here; the JSON-lines Server log and its
 // fake each own one and forward every event to it.
 import type { RetryCounts } from "../content-server/content-server-retry.js";
