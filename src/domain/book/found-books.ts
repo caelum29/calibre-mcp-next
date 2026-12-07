@@ -6,7 +6,7 @@ import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
 import { sendsBothForms } from "./isbn-search.js";
 import type { BookSort } from "./search.js";
-import { sortTerms } from "./sort.js";
+import { describeSortOrder, sortTerms } from "./sort.js";
 import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
 
 /** The Fields of a Book a page can be sorted by, beyond its summary, as the Book summaries read gives them. */
@@ -86,7 +86,7 @@ interface ShownField {
 const text = (value: string | string[] | undefined): SortValue => ({ value: value ?? null });
 
 /** The standard Fields a FoundBook carries, by lookup name; a custom column brings its own datatype. */
-const STANDARD_FIELDS: ReadonlyMap<string, ShownField> = new Map([
+const SHOWN_FIELDS: ReadonlyMap<string, ShownField> = new Map([
   ["title", { datatype: "text", value: (book: FoundBook) => text(book.title) }],
   ["authors", { datatype: "text", value: (book: FoundBook) => text(book.authors) }],
   ["pubdate", { datatype: "datetime", value: (book: FoundBook) => text(book.published) }],
@@ -112,7 +112,7 @@ const STANDARD_FIELDS: ReadonlyMap<string, ShownField> = new Map([
  */
 function sortedField(book: FoundBook, sort: BookSort): { field: SortField; value: SortValue } | undefined {
   const key = (sortTerms(sort)[0]?.field ?? "").toLowerCase();
-  const standard = STANDARD_FIELDS.get(key);
+  const standard = SHOWN_FIELDS.get(key);
   if (standard !== undefined) return { field: { key, datatype: standard.datatype }, value: standard.value(book) };
   const custom = book.customFields?.find((field) => field.key === key);
   return custom === undefined ? undefined : { field: { key, datatype: custom.datatype }, value: custom };
@@ -123,15 +123,6 @@ function shownSortKey(book: FoundBook, sort: BookSort): SortKey | null {
   const shown = sortedField(book, sort);
   return shown === undefined ? null : sortKeyOf(shown.field, shown.value);
 }
-
-/** How the summary line names a shortcut's order: nothing for Calibre's default, by title. */
-const SHORTCUT_ORDERS: ReadonlyMap<BookSort, string> = new Map([
-  ["title", ""],
-  ["newest", ", newest added first"],
-]);
-
-/** How the summary line names a page's order: a shortcut's words, else the Sort as given. */
-const orderPhrase = (sort: BookSort): string => SHORTCUT_ORDERS.get(sort) ?? `, sorted by ${oneLine(sort)}`;
 
 /** A Book's sort key on the wire: the same value its line shows (#391). */
 export function foundSortKey(book: FoundBook, sort: BookSort): string | null {
@@ -187,7 +178,7 @@ function pageLines(found: FoundBooks, limit: number): string[] {
   }
   const where = `offset ${offset}, Books ${offset + 1}–${offset + books.length}`;
   const lines = [
-    `Showing ${books.length} of ${plural(total)}${search}${orderPhrase(found.sort)} (${where}):`,
+    `Showing ${books.length} of ${plural(total)}${search}${describeSortOrder(found.sort)} (${where}):`,
     ...books.map((book) => foundBookLine(book, found.sort)),
   ];
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);

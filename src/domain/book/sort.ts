@@ -3,7 +3,7 @@
 // shortcuts of #179. Which Fields exist is Calibre's to say: an unknown one comes back from it. Pure.
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
-import type { BookSort } from "./search.js";
+import { BOOK_SORTS, type BookSort } from "./search.js";
 
 /** One Field a Sort orders by, by its lookup name (`pubdate`, `#read`). */
 export interface SortTerm {
@@ -32,13 +32,20 @@ export type InvalidSort = MalformedSort | UnknownSortField;
 
 const TITLE: SortTerm = { field: "title", descending: false };
 
+/** A shortcut (#179): the Fields it sorts by, and how a page's summary line names its order. */
+interface Shortcut {
+  terms: readonly SortTerm[];
+  order: string;
+}
+
 /**
- * The shortcuts' Fields. `newest` sorts as it did before #392, with no title tie-break: Books
- * added in the same second keep Calibre's order of ids (#177), so its Cursors and pages stay as they were.
+ * The shortcuts, keyed by BOOK_SORTS. `newest` sorts as it did before #392, with no title tie-break:
+ * Books added in the same second keep Calibre's order of ids (#177), so its Cursors and pages stay as
+ * they were. `title` is Calibre's default order, which the summary line does not name.
  */
-const SHORTCUTS: ReadonlyMap<string, readonly SortTerm[]> = new Map([
-  ["title", [TITLE]],
-  ["newest", [{ field: "timestamp", descending: true }]],
+const SHORTCUTS: ReadonlyMap<BookSort, Shortcut> = new Map([
+  [BOOK_SORTS[0], { terms: [TITLE], order: "" }],
+  [BOOK_SORTS[1], { terms: [{ field: "timestamp", descending: true }], order: ", newest added first" }],
 ]);
 
 /** One Field as written: a leading `-` for descending, spaces around the name dropped. */
@@ -69,13 +76,18 @@ const namesTitle = (terms: readonly SortTerm[]): boolean => terms.some((term) =>
  */
 export function sortTerms(sort: BookSort): readonly SortTerm[] {
   const shortcut = SHORTCUTS.get(sort);
-  if (shortcut !== undefined) return shortcut;
+  if (shortcut !== undefined) return shortcut.terms;
   const terms = sort.split(",").map(termOf);
   return namesTitle(terms) ? terms : [...terms, TITLE];
 }
 
-/** The Fields Calibre sorts by that need no `#`: what the error for an unknown Field lists. */
-const STANDARD_FIELDS =
+/** How a page's summary line names its order: a shortcut's words, else the Sort as given. */
+export function describeSortOrder(sort: BookSort): string {
+  return SHORTCUTS.get(sort)?.order ?? `, sorted by ${oneLine(sort)}`;
+}
+
+/** The Fields Calibre sorts by that need no `#`, as the error for an unknown Field lists them. */
+const SORTABLE_FIELDS_TEXT =
   "title, authors, series, rating, pubdate, timestamp (added), last_modified, publisher, tags, size";
 
 const EXAMPLES = '"-pubdate" (newest published first) or "series,-rating"';
@@ -89,6 +101,6 @@ export function describeInvalidSort(error: InvalidSort): string {
     case "too_many_fields":
       return `The sort "${sort}" names more than ${MAX_SORT_FIELDS} Fields. Keep the ${MAX_SORT_FIELDS} that matter most, e.g. ${EXAMPLES}.`;
     case "unknown_field":
-      return `Calibre cannot sort by "${sort}": it names a Field this Library does not have. Standard Fields: ${STANDARD_FIELDS}. A custom column is written #name, as calibre_list_libraries lists them. A leading - sorts descending.`;
+      return `Calibre cannot sort by "${sort}": it names a Field this Library does not have. Standard Fields: ${SORTABLE_FIELDS_TEXT}. A custom column is written #name, as calibre_list_libraries lists them. A leading - sorts descending.`;
   }
 }

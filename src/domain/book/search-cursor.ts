@@ -1,8 +1,8 @@
 // The Cursor of a search (GLOSSARY: Cursor, Handle): an opaque token that names where the next
 // page of one search starts, bound to its Library, expression and sort. It carries everything needed
 // to continue, so no server-side state is kept. Its `s` is the Sort in its parsed form (#392): `title`
-// and `newest` mean what they did, so a Cursor from before #392 still continues. Unsigned by choice: a forged offset only pages the
-// same search, which the caller could ask for anyway. The token format is the kernel's (#389); whether
+// and `newest` mean what they did, so a Cursor from before #392 still continues. Unsigned by choice:
+// a forged offset only pages the same search, which the caller could ask for anyway. The token format is the kernel's (#389); whether
 // a call continues the search, and the next page's token, are decided here (#390).
 import {
   continuePosition,

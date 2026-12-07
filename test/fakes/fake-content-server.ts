@@ -634,7 +634,6 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#books.set(libraryId, stampChanged(this.#books.get(libraryId) ?? [], books, this.#now()));
   }
 
-  /** The ids by date added, newest first; Books added at the same time in ascending id order, as Calibre (#179). */
   /** A Library's Books and the datatypes of its custom columns, from its options and its Books' Fields. */
   #held(libraryId: string): HeldLibrary {
     const books = this.#books.get(libraryId) ?? [];
