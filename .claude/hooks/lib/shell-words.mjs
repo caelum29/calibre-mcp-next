@@ -20,8 +20,8 @@ export function blankQuoted(command) {
 // a word's pieces: quoted text, a substitution without nested parentheses, an escape, a bare character
 const WORD = /(?:'[^']*'|"(?:[^"\\]|\\[\s\S])*"|\$\([^()]*\)|`[^`]*`|\\[\s\S]|[^\s;&|()<>'"\\`])+/y;
 const PIECE = /'([^']*)'|"((?:[^"\\]|\\.)*)"|\\(.)|([^'"\\]+)/gs;
-// inside double quotes or bare text: an escape, a variable, a special parameter or substitution, literal text
-const TOKEN = /\\([$`"\\\n])|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|\$[\d$?!#@*({-]|`|[^\\$`]+|[\\$]/g;
+// inside double quotes or bare text: an escape, a variable, a special parameter or substitution (captured), literal text
+const TOKEN = /\\([$`"\\\n])|\$\{([A-Za-z_]\w*)\}|\$([A-Za-z_]\w*)|(\$[\d$?!#@*({-]|`)|[^\\$`]+|[\\$]/g;
 const SUBSTITUTION = /^(?:\$\(|`)$/;
 // a bare ~ that starts a word and ends it or a path's first part is $HOME
 const TILDE = /^~(?=\/|$)/;
@@ -47,16 +47,17 @@ export function wordsAt(text, index) {
 /** The value of `text` (double-quoted or bare), or `{ unknown }` naming what the hook cannot expand. */
 function expandText(text, lookup) {
   let value = "";
-  for (const [token, escaped, braced, name] of text.matchAll(TOKEN)) {
+  for (const [token, escaped, braced, name, special] of text.matchAll(TOKEN)) {
     const variable = braced ?? name;
     if (escaped !== undefined) value += escaped === "\n" ? "" : escaped;
     else if (variable !== undefined) {
       const known = lookup(variable);
       if (known === undefined) return { unknown: token };
       value += known;
-    } else if (SUBSTITUTION.test(token)) return { unknown: "a command substitution" };
-    else if (token.length === 2) return { unknown: token };
-    else value += token;
+    } else if (special === undefined) value += token;
+    // a literal run of any length is itself (#421); only a `$` form or a backtick is unknown
+    else if (SUBSTITUTION.test(special)) return { unknown: "a command substitution" };
+    else return { unknown: special };
   }
   return value;
 }
