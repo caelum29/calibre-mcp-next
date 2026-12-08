@@ -75,6 +75,18 @@ a write to some Books uses it, so that it renames nothing on the others.
 
 ### Library filtering
 
+**Search expression**:
+A query in Calibre's own search language (`tags:"=Python" and pubdate:>2020`) that a tool passes to
+Calibre to name a set of Books. A `word:` names a [Field](#field) only when the word is one of the
+Library's search terms; any other word, colon included, is searched as plain text in every Field.
+_Avoid_: search query (alone), filter
+
+**Search hint**:
+A line a result adds when its Search expression probably does not mean what the agent intended (an
+unclosed quote, a word that names no Field, filler words in a Field-less expression). The expression is
+still sent and answered: a Search hint explains a result, it never refuses one.
+_Avoid_: warning, did-you-mean (that is one kind of Search hint)
+
 **Saved search** _(from calibre-mcp)_:
 A Calibre-native named, reusable search expression stored in library preferences. One saved search can
 reference another via `search:"=Name"`.
