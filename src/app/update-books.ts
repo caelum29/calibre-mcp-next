@@ -6,6 +6,7 @@
 // in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
 import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
+import { escapeRegexParens } from "../domain/book/search-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { ratingColumnsOf, type FieldEdits, type InvalidInput } from "../domain/write/book-update.js";
@@ -316,11 +317,15 @@ async function readSearch(
   return books.ok ? ok({ total, books: books.value }) : books;
 }
 
-/** The ids a search finds, every page of them, unless it finds more than MAX_QUERY_BOOKS. */
+/**
+ * The ids a search finds, every page of them, unless it finds more than MAX_QUERY_BOOKS. The query
+ * goes with its regexes escaped again, as in calibre_find_books (#465); its ISBNs go as written.
+ */
 async function searchAll(
   { ports, libraryId }: Scope,
-  query: string,
+  written: string,
 ): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
+  const query = escapeRegexParens(written);
   const first = await ports.server.search(libraryId, query, { offset: 0, limit: MAX_QUERY_BOOKS });
   if (!first.ok) return first;
   const { total } = first.value;

@@ -238,3 +238,62 @@ describe("calibre_update_books with a query that names no Field (#464)", () => {
     expect(forms.join("").split("\n")[1]).toMatch(hint);
   });
 });
+
+// #465: a query reaches Calibre with the regex rewrite of calibre_find_books (ADR-0042, R2-Q2).
+describe("calibre_update_books with a regex written as Python writes it (#465)", () => {
+  const REGEX = String.raw`tags:"~^scanned \(no text\)$"`;
+  const SENT = String.raw`tags:"~^scanned \\(no text\\)$"`;
+  /** The search for the Library's spelling of the tag no Book carries yet (ADR-0039). */
+  const SPELLING = 'tags:"=to-check"';
+
+  /** Two scanned Books, which only the expression with the parentheses escaped again finds. */
+  const scannedShelf = (): FakeContentServer =>
+    new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: range(2).map((id) => aBook({ id, title: `Scan ${id}`, tags: ["scanned (no text)"] })) },
+      matches: { [LIB]: { [SENT]: range(2) } },
+    });
+
+  it("searches the expression sent and names it in the Preview, keeping the agent's query", async () => {
+    const server = scannedShelf();
+    const client = await connect(server);
+    const preview = await update(client, { query: REGEX, add_tags: ["to-check"] });
+    expect(server.searches.map((s) => s.query)).toEqual([SENT, SPELLING]);
+    expect(preview.structuredContent).toMatchObject({ outcome: "preview", query: REGEX, found: 2 });
+    expect(textOf(preview).split("\n")[1]).toBe(
+      String.raw`Sent to Calibre as ${SENT}, so a regex keeps the backslash Calibre's parser takes from \( and \).`,
+    );
+  });
+
+  it("searches the expression sent again on the confirmation, and writes the Books it finds", async () => {
+    const server = scannedShelf();
+    const client = await connect(server);
+    const args = { query: REGEX, add_tags: ["to-check"] };
+    const preview = await update(client, args);
+    const applied = await update(client, { ...args, confirmation: confirmationOf(preview.structuredContent) });
+    expect(applied.structuredContent).toMatchObject({ outcome: "updated", query: REGEX, applied: range(2) });
+    expect(server.searches.map((s) => s.query)).toEqual([SENT, SPELLING, SENT, SPELLING]);
+  });
+
+  it("names no sent expression for a query it sends as written", async () => {
+    const server = scannedShelf();
+    const client = await connect(server);
+    const preview = await update(client, { query: SENT, add_tags: ["to-check"] });
+    expect(textOf(preview)).not.toContain("Sent to Calibre");
+  });
+
+  // Added after the #465 mutation run: calibre_update_books sends an ISBN as written, so its line names no ISBN forms.
+  it("names only the regex escape for a query that holds an ISBN too", async () => {
+    const query = String.raw`isbn:0321127420 and tags:"~\(x\)"`;
+    const sent = String.raw`isbn:0321127420 and tags:"~\\(x\\)"`;
+    const server = new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: [aBook({ id: 1, title: "Scan 1" })] },
+      matches: { [LIB]: { [sent]: [1] } },
+    });
+    const preview = await update(await connect(server), { query, add_tags: ["to-check"] });
+    expect(textOf(preview).split("\n")[1]).toBe(
+      String.raw`Sent to Calibre as ${sent}, so a regex keeps the backslash Calibre's parser takes from \( and \).`,
+    );
+  });
+});

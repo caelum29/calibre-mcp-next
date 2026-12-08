@@ -60,6 +60,8 @@ export interface IdsPreview extends PreviewBase {
 /** The Preview of a search Selection: the first changing Books, and the rest counted. */
 export interface SearchPreview extends PreviewBase {
   query: string;
+  /** The expression sent to Calibre when it is not `query`: its regexes escaped again (#465). */
+  sentQuery?: string;
   /** How many Books the search found. */
   found: number;
   /** Changing Books past the ones `books` lists: the Preview counts them, never lists them (#148's lesson: say what it holds). */

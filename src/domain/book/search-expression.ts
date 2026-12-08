@@ -1,7 +1,7 @@
 // A Calibre search expression read the way Calibre's own parser reads it (#172): a `template:`
 // search can run code inside Calibre before 9.2.1, so the Content Server adapter refuses one
 // before it sends anything; find_books finds ISBN terms in it (#237) and the words it reads as
-// Fields (#464). Pure: strings in and out.
+// Fields (#464), and the server escapes a regex's \( and \) again for it (#465). Pure: strings in and out.
 
 // Calibre replaces these escapes before it splits the text, so none of them ends a word or a quote.
 // Two characters stand in for each, so a token's place is its place in the query.
@@ -92,4 +92,65 @@ export function isWholeExpression(query: string): boolean {
     if (open < 0) return false;
   }
   return open === 0;
+}
+
+/** The text inside each super-quoted value of `query` (`"""…"""`), which Calibre reads unchanged. */
+export function superQuotedValues(query: string): string[] {
+  return [...query.matchAll(SUPER_QUOTED)].map(([quoted]) => quoted.slice(3, -3));
+}
+
+/** Where the text of a `~` (regex) value starts and ends in the query, and whether it is in quotes. */
+interface RegexValue {
+  start: number;
+  end: number;
+  quoted: boolean;
+}
+
+/** The regex value a token holds: a quoted word that starts with `~`, or a word whose value does. */
+function regexValueOf({ text, start }: ExpressionToken): RegexValue | undefined {
+  const end = start + text.length;
+  if (text.startsWith('"')) return text.startsWith('"~') ? { start: start + 2, end: end - 1, quoted: true } : undefined;
+  // The value follows the first colon, or is the whole word; `tags:~"…"` leaves `~` alone, and Calibre drops it.
+  const value = text.indexOf(":") + 1;
+  return text[value] === "~" ? { start: start + value + 1, end, quoted: false } : undefined;
+}
+
+// Calibre's parser takes the backslash of each \( and \) before the regex sees it. In quotes one more
+// gives the regex its escape back; outside them it takes two, since `\\(` there ends the word at `(`.
+const BACKSLASHES_ADDED = { quoted: "\\", unquoted: String.raw`\\` } as const;
+
+/** The value's text with each \( and \) escaped again, its escapes paired left to right as Calibre pairs them. */
+function escapedAgain(query: string, masked: string, { start, end, quoted }: RegexValue): string {
+  let text = "";
+  let from = start;
+  // A super-quoted part is masked, so it holds no escape.
+  for (const { 0: escape, index } of masked.slice(start, end).matchAll(ESCAPE)) {
+    // \\ and \" escape no parenthesis; they are matched only to pair the escapes as Calibre does.
+    if (!"()".includes(escape.charAt(1))) continue;
+    text += query.slice(from, start + index) + (quoted ? BACKSLASHES_ADDED.quoted : BACKSLASHES_ADDED.unquoted);
+    from = start + index;
+  }
+  return text + query.slice(from, end);
+}
+
+/**
+ * `query` with each `\(` and `\)` that Calibre's parser would unescape inside a `~` (regex) value
+ * escaped again, so the regex engine gets the escape the agent wrote (#465, ADR-0042). A `\\(`, as
+ * Calibre's manual writes it, already reaches the regex as `\(` and stays; so does every other
+ * escape, every value that is no regex, every super-quoted value and anything after an unclosed quote.
+ */
+export function escapeRegexParens(query: string): string {
+  // Same length, so a place in the masked query is its place in the query.
+  const masked = query.replaceAll(SUPER_QUOTED, (quoted) => "_".repeat(quoted.length));
+  const tokens = expressionTokens(masked);
+  const unclosed = tokens.findIndex(({ text }) => text === UNCLOSED_QUOTE);
+  let escaped = "";
+  let from = 0;
+  for (const token of unclosed === -1 ? tokens : tokens.slice(0, unclosed)) {
+    const value = regexValueOf(token);
+    if (value === undefined) continue;
+    escaped += query.slice(from, value.start) + escapedAgain(query, masked, value);
+    from = value.end;
+  }
+  return escaped + query.slice(from);
 }

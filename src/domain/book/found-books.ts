@@ -4,7 +4,7 @@ import type { Book, BookSnapshot, BookSummary } from "./book.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
-import { sendsBothForms } from "./isbn-search.js";
+import { sentExpressionLine } from "./sent-expression.js";
 import type { BookSort } from "./search.js";
 import { describeSortOrder, sortTerms } from "./sort.js";
 import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
@@ -38,7 +38,7 @@ export type FoundBooks = {
   nextCursor: string | null;
   /** The Search hints of the expression, in their fixed order; empty when nothing looks wrong. */
   hints: string[];
-  /** The expression sent to Calibre when it differs from `query`: its ISBNs in both forms (#237). */
+  /** The expression sent to Calibre when it differs from `query`: ISBNs in both forms (#237), regexes escaped again (#465). */
   sentQuery: string | null;
 };
 
@@ -106,17 +106,9 @@ function searchPhrase(found: FoundBooks): string {
   return `${matching} in Library ${found.libraryId}`;
 }
 
-/**
- * The line naming the expression sent to Calibre, when the ISBNs in the query were expanded (#237).
- * It says "both forms" only when one was sent: a `979` ISBN-13 has no ISBN-10.
- */
-function sentLine(found: FoundBooks): string[] {
-  if (found.sentQuery === null) return [];
-  const sent = `Sent to Calibre as ${oneLine(found.sentQuery)}`;
-  return [
-    sendsBothForms(found.query) ? `${sent}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).` : `${sent}.`,
-  ];
-}
+/** The line naming the expression sent to Calibre, when it is not the query (#237, #465). */
+const sentLine = (found: FoundBooks): string[] =>
+  found.sentQuery === null ? [] : [sentExpressionLine(found.query, found.sentQuery)];
 
 /**
  * The page as text: a summary line with the total and the offset, the expression sent when it is
