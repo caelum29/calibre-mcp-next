@@ -24,8 +24,8 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
      the eval as they were: it lists the tools of this checkout and of the merge-base (a throwaway
      worktree, as `pnpm red` builds) and compares them, since tool descriptions import text from
      `src/domain/`. A change outside `src/` skips without that comparison; a change to the eval or
-     `patches/` always runs, as the base shares this checkout's `node_modules`. So does a dependency
-     bump, which the filter cannot see: run the eval by hand after one
+     `patches/` always runs, as the base shares this checkout's `node_modules`. The filter cannot see a
+     dependency bump: run the eval by hand after one
      (`scripts/lib/tool-eval/path-filter.mts`).
 
 The runner starts this server from `src/` with the Write gate on, so write tools are listed and a
