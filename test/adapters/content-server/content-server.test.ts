@@ -852,6 +852,15 @@ describe("ftsSearch within a Search expression (#467)", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "server_error", status: 503 } });
   });
 
+  it("calls a 200 it cannot read bad_response, not retryable", async () => {
+    const server = await replay({ intercept: () => ({ body: "[]" }) });
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy", "tags:detective");
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 200 },
+    });
+  });
+
   it("keeps HTTP 422 about the full-text query, not about the expression", async () => {
     const server = await replay({ intercept: () => ({ status: 422, body: 'fts5: syntax error near "AND"' }) });
     const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "a AND", "tags:detective");
