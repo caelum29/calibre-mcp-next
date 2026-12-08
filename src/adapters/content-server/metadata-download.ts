@@ -30,8 +30,8 @@ const route = (path: string, libraryId: string): string =>
 export function lookupMetadataOver(transport: Transport, clock: Clock): ContentServer["lookupMetadata"] {
   const { url } = transport;
 
-  /** One POST that changes nothing in the Library; a 5xx comes back as an answer only from `start`. */
-  const post = (target: string, retry5xx = true) => transport.read({ method: "POST", target }, retry5xx);
+  /** A status POST: it changes nothing in the Library, so it is retried as any read. */
+  const post = (target: string) => transport.read({ method: "POST", target });
 
   async function start(
     libraryId: string,
@@ -78,7 +78,7 @@ function requestOf({ title, authors, identifiers }: LookupQuery): JsonObject {
 }
 
 /** A refusal both routes share: 403 without write access. */
-const refusal = (url: string, answer: Answer): ContentServerError | undefined =>
+const refusalOf = (url: string, answer: Answer): ContentServerError | undefined =>
   answer.status === 403
     ? { code: "write_access_denied", retryable: false, url, reason: reasonOf(answer.text) }
     : undefined;
@@ -86,7 +86,7 @@ const refusal = (url: string, answer: Answer): ContentServerError | undefined =>
 /** The job id of a started lookup, or why Calibre started none. */
 function readStart(url: string, answer: Answer): Result<number, ContentServerError> {
   const { status, text } = answer;
-  const refused = refusal(url, answer);
+  const refused = refusalOf(url, answer);
   if (refused) return err(refused);
   // A Calibre before 9.19 has no such route: its router answers 404 with an empty body, where a
   // missing Book or Library is a 404 that says so.
@@ -104,7 +104,7 @@ function readStart(url: string, answer: Answer): Result<number, ContentServerErr
 /** What a status answer says: still running, the lookup's results, or why there are none. */
 function readStatus(url: string, answer: Answer): Result<MetadataLookup | "running", ContentServerError> {
   const { status, text } = answer;
-  const refused = refusal(url, answer);
+  const refused = refusalOf(url, answer);
   if (refused) return err(refused);
   const json = status === 200 ? objectOf(text) : undefined;
   const bad = err<ContentServerError>({ code: "bad_response", retryable: false, url, status });
