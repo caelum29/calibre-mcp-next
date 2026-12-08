@@ -3,7 +3,7 @@
 // batches, runs the checks and gives one page of the Metadata issues with the counts over the whole
 // run. A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
-import { expandIsbns } from "../domain/book/isbn-search.js";
+import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import {
   continueCheckCursor,
@@ -107,11 +107,12 @@ function runPage(
 ): MetadataCheckRun {
   const issues = runMetadataChecks(books, start.checks);
   const page = issues.slice(start.offset, start.offset + limit);
+  const sent = sentExpression(start.query);
   return {
     libraryId: start.libraryId,
     // a run names Books one way (selection_both), so a query and book_ids never meet here
     query: start.query === "" ? null : start.query,
-    sentQuery: null,
+    sentQuery: sent.rewritten ? sent.query : null,
     bookIds: start.bookIds.length === 0 ? null : start.bookIds,
     checks: start.checks,
     matched,
@@ -162,8 +163,8 @@ async function searchUpToCap(
   libraryId: string,
   query: string,
 ): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
-  // The query goes to Calibre with its ISBNs in both forms, as calibre_find_books sends it (#237).
-  const sent = expandIsbns(query).query;
+  // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
+  const sent = sentExpression(query).query;
   const first = await server.search(libraryId, sent, { offset: 0, limit: FIRST_SEARCH_PAGE });
   if (!first.ok) return first;
   const { total } = first.value;

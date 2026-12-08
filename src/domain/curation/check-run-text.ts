@@ -1,6 +1,7 @@
 // The text of a check run (ADR-0010): what calibre_check_metadata shows the model, every fact of its
 // structuredContent included, since some clients show only the text. Each issue line carries its fix,
 // the ready change included, so a text-only client can apply it. Pure.
+import { sentExpressionLine } from "../book/sent-expression.js";
 import type { MetadataCheckRun } from "./check-run.js";
 import { MAX_CHECKED_BOOKS } from "./check-run.js";
 import type { MetadataIssue } from "./metadata-check.js";
@@ -17,6 +18,7 @@ export function formatCheckRun(run: MetadataCheckRun): string {
   const shown = run.issues.length;
   return [
     `Checked ${run.booksRead} of ${plural(run.matched, "Book")} matched by ${selectionWords(run)} in Library ${run.libraryId}: ${plural(run.total, "issue")}.`,
+    ...sentLine(run),
     `Counts: ${run.counts.map(({ check, count }) => `${check} ${count}`).join(", ")}.`,
     ...cappedLine(run),
     ...notFoundLine(run),
@@ -25,6 +27,11 @@ export function formatCheckRun(run: MetadataCheckRun): string {
     ...(run.writesOff ? [WRITES_OFF_NOTE] : []),
     ...(run.nextCursor === null ? [] : [`Next: cursor ${run.nextCursor}`]),
   ].join("\n");
+}
+
+/** Names the expression Calibre got, when the query was rewritten for it. */
+function sentLine({ query, sentQuery }: MetadataCheckRun): string[] {
+  return query === null || sentQuery === null ? [] : [sentExpressionLine(query, sentQuery)];
 }
 
 /** One issue, its fix and, when the fix is ready, the call that applies it. */
