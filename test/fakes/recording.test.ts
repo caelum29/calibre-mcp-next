@@ -2,7 +2,15 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { bodyBytes, bodyHash, isTextual, recordingName, scrubLocalPaths, toRecording } from "./recording.js";
+import {
+  bodyBytes,
+  bodyHash,
+  isTextual,
+  recordingName,
+  SCRUBBED_LOOKUP_LOG,
+  scrubLocalPaths,
+  toRecording,
+} from "./recording.js";
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const MAX_LINE = 500;
@@ -103,6 +111,24 @@ describe("recording format", () => {
   it("replaces the temp path of the copy a write session serves too", () => {
     const raw = '{"path": "/var/folders/ab/xyz/T/calibre-mcp-record-Ab12/test-library/A (8)/A.epub"}';
     expect(scrubLocalPaths(raw)).toBe('{"path": "/test-library/A (8)/A.epub"}');
+  });
+
+  // #457: the log quotes search pages in the machine's language; a blurb is one long line
+  it("keeps a metadata lookup's log out and shortens each result's comments", () => {
+    const long = `<p>${"x".repeat(300)}</p>`;
+    const raw = JSON.stringify({ running: false, log: "Căutare Google", results: [{ title: "T", comments: long }] });
+    const recording = toRecording({
+      method: "POST",
+      target: "/metadata-download/status/0/test-library",
+      status: 200,
+      headers: { "content-type": "application/json; charset=UTF-8" },
+      body: new TextEncoder().encode(raw),
+    });
+    expect("json" in recording && recording.json).toStrictEqual({
+      running: false,
+      log: SCRUBBED_LOOKUP_LOG,
+      results: [{ title: "T", comments: `<p>${"x".repeat(197)}… (shortened by the recorder)` }],
+    });
   });
 
   it("leaves no local path in a committed recording", () => {

@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "target": "/metadata-download/start/10/test-library",
+  "request": {
+    "json": {
+      "title": "The Memoirs of Sherlock Holmes",
+      "authors": [
+        "Arthur Conan Doyle"
+      ]
+    }
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "13",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "job_id": 3
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "method": "POST",
+  "target": "/metadata-download/status/1/test-library",
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "calibre-uncompressed-length": "16780",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "running": false,
+    "ok": true,
+    "was_aborted": false,
+    "results": [
+      {
+        "title": "Discrete Mathematics: An Open Introduction",
+        "authors": [
+          "Oscar Levin"
+        ],
+        "publisher": "Independently published",
+        "pubdate": "2018-12-31",
+        "rating": 8,
+        "identifiers": {
+          "amazon": "1792901690",
+          "isbn": "9781792901690"
+        },
+        "languages": [
+          "English"
+        ],
+        "comments": "<p><strong>Note: This is the 3rd edition</strong>. If you need the 2nd edition for a course you are taking, it can be found as a \"other format\" on amazon, or by searching its isbn: 1534970746</p>\n<p>T… (shortened by the recorder)"
+      },
+      {
+        "title": "An Introduction to Discrete Mathematics",
+        "authors": [
+          "Dalton Kozak"
+        ],
+        "pubdate": "2025-03-20",
+        "identifiers": {
+          "amazon": "B0F24TR6SJ"
+        },
+        "languages": [
+          "English"
+        ],
+        "comments": "<p>Discrete mathematics forms the backbone of modern computer science, cryptography, combinatorics, and logic. Whether you're a student, educator, or professional seeking a deeper understanding of the… (shortened by the recorder)"
+      },
+      {
+        "title": "Discrete Mathematics: An Open Introduction for Teachers",
+        "authors": [
+          "Oscar Levin"
+        ],
+        "publisher": "CreateSpace Independent Publishing Platform",
+        "pubdate": "2018-07-30",
+        "rating": 10,
+        "identifiers": {
+          "amazon": "1724572636",
+          "isbn": "9781724572639"
+        },
+        "languages": [
+          "English"
+        ],
+        "comments": "<p>Note: This is a custom edition of Levin's full Discrete Mathematics text, arranged specifically for use in a discrete math course for future elementary and middle school teachers. (It is NOT a new … (shortened by the recorder)"
+      },
+      {
+        "title": "Discrete Mathematics",
+        "authors": [
+          "Oscar Levin"
+        ],
+        "publisher": "Chapman and Hall/CRC",
+        "pubdate": "2025-03-05",
+        "rating": 8,
+        "identifiers": {
+          "amazon": "1032966165",
+          "isbn": "9781032966168"
+        },
+        "languages": [
+          "English"
+        ],
+        "comments": "<p>Discrete Mathematics: An Open Introduction, Fourth Edition aims to provide an introduction to select topics in discrete mathematics at a level appropriate for first or second year undergraduate mat… (shortened by the recorder)"
+      }
+    ],
+    "ignore_fields": [
+      "tags"
+    ],
+    "log": "(left out by the recorder: it names the recording machine's locale)"
+  }
+}

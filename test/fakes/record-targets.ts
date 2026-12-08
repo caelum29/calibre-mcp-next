@@ -220,10 +220,11 @@ export const PENDING_RECORDINGS: readonly PendingRecording[] = [
 
 /**
  * The Content Server a write target is sent to. The recorder starts each on its own fresh copy of
- * the Test library: `local-write` takes anonymous local writes, `read-only` refuses them, and
- * `small-body-limit` refuses any body over 1048 bytes with a 413.
+ * the Test library: `local-write` takes anonymous local writes, `read-only` refuses them,
+ * `small-body-limit` refuses any body over 1048 bytes with a 413, and `metadata-download` takes local
+ * writes too, for the metadata lookups of #457 alone: Calibre numbers its jobs from 0 per process.
  */
-export type WriteServer = "local-write" | "read-only" | "small-body-limit";
+export type WriteServer = "local-write" | "read-only" | "small-body-limit" | "metadata-download";
 
 /**
  * The flags each write server starts with, before the Library. Local writes are off by default; the
@@ -234,6 +235,7 @@ export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>
   "read-only": ["--disable-local-write"],
   // in MB: 0.001 is 1048 bytes, so a small body gets its 413 before the server drops the connection
   "small-body-limit": ["--enable-local-write", "--max-request-body-size", "0.001"],
+  "metadata-download": ["--enable-local-write"],
 };
 
 /**
@@ -265,6 +267,11 @@ export interface WriteTarget {
    * servers; the replay server answers it with the recording of the server a test names (#223).
    */
   taggedByServer?: true;
+  /**
+   * A metadata-download status (#457): sent again every second while Calibre answers
+   * `{"running": true}`, and only its last answer recorded.
+   */
+  pollWhileRunning?: true;
 }
 
 /** Book 10's tags with only the case of Classic changed (#245). */
@@ -450,13 +457,68 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
   readWithoutWriteAccess(`/interface-data/book-metadata/8?library_id=${LIBRARY}`),
 ];
 
+/** A metadata lookup by ISBN alone, for Book 14 (SICP), whose ISBN the Test library holds (#457). */
+export const LOOKUP_BY_ISBN = { identifiers: { isbn: "9780262510875" } };
+/** A metadata lookup by title and author, for Book 12 (#457). */
+export const LOOKUP_BY_TITLE = { title: "Discrete Mathematics: An Open Introduction", authors: ["Oscar Levin"] };
+/** A metadata lookup no source can answer, for Book 9 (#457). */
+export const LOOKUP_NOTHING = { title: "Qzxv Wplkj Nonexistent Volume", authors: ["Xyzzy Plughson"] };
+/** A fourth lookup while three run: Calibre refuses it with 429 (#457). */
+export const LOOKUP_TOO_MANY = { title: "Pride and Prejudice", authors: ["Jane Austen"] };
+/** A lookup aborted at once, for Book 10 (#457). */
+export const LOOKUP_ABORTED = { title: "The Memoirs of Sherlock Holmes", authors: ["Arthur Conan Doyle"] };
+/** A lookup where Calibre refuses writes, for Book 4 (#457). */
+export const LOOKUP_REFUSED = { title: "The Federalist Papers", authors: ["Alexander Hamilton"] };
+
+/** What a metadata lookup asks Calibre's sources for, as the recorder sends it. */
+interface LookupBody {
+  title?: string;
+  authors?: string[];
+  identifiers?: Record<string, string>;
+}
+
+const startLookup = (bookId: number, query: LookupBody, server?: WriteServer): WriteTarget => ({
+  method: "POST",
+  target: `/metadata-download/start/${bookId}/${LIBRARY}`,
+  body: { json: query },
+  ...(server && { server }),
+});
+const lookupStatus = (jobId: number, query = ""): WriteTarget => ({
+  method: "POST",
+  target: `/metadata-download/status/${jobId}/${LIBRARY}${query}`,
+  server: "metadata-download",
+});
+
+/**
+ * Calibre's metadata lookups (#457, Calibre 9.19+) on a server of their own, so its jobs are numbered
+ * 0, 1, 2 and 3 in this order: three lookups started together, a fourth refused while they run, each
+ * read until it ends, one aborted at once and asked for again, and one for a Book the Library lacks.
+ * Calibre forgets a lookup once its results are read. The refusal without write access runs on the
+ * read-only server.
+ */
+export const LOOKUP_TARGETS: readonly WriteTarget[] = [
+  startLookup(14, LOOKUP_BY_ISBN, "metadata-download"),
+  startLookup(12, LOOKUP_BY_TITLE, "metadata-download"),
+  startLookup(9, LOOKUP_NOTHING, "metadata-download"),
+  startLookup(8, LOOKUP_TOO_MANY, "metadata-download"),
+  { ...lookupStatus(0), pollWhileRunning: true },
+  { ...lookupStatus(1), pollWhileRunning: true },
+  { ...lookupStatus(2), pollWhileRunning: true },
+  startLookup(10, LOOKUP_ABORTED, "metadata-download"),
+  lookupStatus(3, "?abort=1"),
+  lookupStatus(3),
+  startLookup(99, LOOKUP_BY_TITLE, "metadata-download"),
+  startLookup(4, LOOKUP_REFUSED, "read-only"),
+];
+
 /**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
  * local-write server sees one story: the Annotations and Notes read first (#177), a tag set on Book 3, the probe EPUB added as Book 16 and again
  * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
  * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
- * with `items` (#360), and a day written into a custom date column (#431).
+ * with `items` (#360), and a day written into a custom date column (#431). Calibre's metadata lookups
+ * (#457) run last, on their own server.
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...ANNOTATION_NOTE_TARGETS,
@@ -500,6 +562,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...STORAGE_RULE_TARGETS,
   ...AUTHOR_TARGETS,
   ...CUSTOM_DATE_TARGETS,
+  ...LOOKUP_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */
