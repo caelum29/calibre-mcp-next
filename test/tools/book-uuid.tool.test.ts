@@ -180,3 +180,10 @@ describe("the book_id parameter", () => {
     );
   });
 });
+
+describe("a book_id that is no whole number", () => {
+  it("names no Book, so 1.5 as a string is book_not_found", async () => {
+    const result = await call("calibre_open_book", { book_id: "1.5" });
+    expect(JSON.stringify(result.content)).toContain("[book_not_found] Library test-library has no Book with id 1.5.");
+  });
+});
