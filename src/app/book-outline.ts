@@ -12,11 +12,11 @@ import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { BookTextError, BookTextSource } from "./ports/book-text.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 
 /** The ports the outline use-case composes: which Library, then its Book text. */
 export interface BookOutlinePorts {
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   texts: BookTextSource;
 }
 
@@ -24,7 +24,8 @@ export interface BookOutlinePorts {
 export interface BookOutlineRequest {
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
-  id: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  id: number | string;
   /** A Format to prefer; when the Book lacks it, the usual preference order decides. */
   format?: string | undefined;
   /** Deepest section level shown, 1 = top level only. */
@@ -47,15 +48,18 @@ export async function getBookOutline(
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   const libraryId = library.value;
+  const found = inLibrary(libraryId, await ports.libraries.bookId(libraryId, request.id));
+  if (!found.ok) return found;
+  const bookId = found.value;
   const text = inLibrary(
     libraryId,
-    await ports.texts.bookText({ libraryId, bookId: request.id, format: request.format, signal: request.signal }),
+    await ports.texts.bookText({ libraryId, bookId, format: request.format, signal: request.signal }),
   );
   if (!text.ok) return text;
   const outline = buildOutline(text.value.text, text.value.outlineSources);
   const view: BookOutlineView = {
     libraryId,
-    bookId: request.id,
+    bookId,
     format: text.value.format,
     totalChars: text.value.text.length,
     ...outline,

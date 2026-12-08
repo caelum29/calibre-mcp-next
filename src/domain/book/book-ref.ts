@@ -13,6 +13,12 @@ export function parseBookRef(id: number | string): BookRef | undefined {
   return UUID.test(bare) ? { kind: "uuid", uuid: bare.toLowerCase() } : undefined;
 }
 
+/** The numeric book id a ref states itself; undefined for a uuid, which needs a search, and for no ref. */
+export function numericBookRef(id: number | string): number | undefined {
+  const ref = parseBookRef(id);
+  return ref?.kind === "id" ? ref.id : undefined;
+}
+
 /**
  * The Calibre search expression that matches exactly the Book with this uuid. Safe to build by
  * hand: a parsed uuid holds only hex digits and dashes.

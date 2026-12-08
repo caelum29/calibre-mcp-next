@@ -9,10 +9,9 @@ import { GET_BOOK, type GetBook } from "../app/get-book.js";
 import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import type { BookDetailsWithFiles } from "../domain/book/book-files.js";
-import { parseBookRef } from "../domain/book/book-ref.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatBookDetailsWithHandle } from "../domain/widget/widget-text.js";
-import { CoercedInt } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -20,9 +19,7 @@ import { BOOK_CARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const getBookInput = z.object({
-  book_id: z
-    .union([CoercedInt(), z.string().min(1)])
-    .describe("The Book's book_id, as calibre_find_books gives it (42). Its uuid works too, bare or as uuid:…"),
+  book_id: bookIdParam(),
   library_id: z
     .string()
     .optional()
@@ -147,8 +144,7 @@ export class GetBookTool {
     const found = await this.run({ id: input.book_id, library: input.library_id });
     if (!found.ok) {
       // A uuid that matched no Book names no Book id.
-      const ref = parseBookRef(input.book_id);
-      const facts = { libraryId: failedLibraryId(found.error), bookIds: ref?.kind === "id" ? [ref.id] : [] };
+      const facts = { libraryId: failedLibraryId(found.error), bookIds: namedBookIds(input.book_id) };
       return toolError(found.error.code, describeSharedError(found.error), facts);
     }
     const { libraryId, book } = found.value;

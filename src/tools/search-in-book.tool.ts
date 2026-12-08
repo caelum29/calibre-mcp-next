@@ -16,14 +16,15 @@ import {
 } from "../domain/passages/book-passages.js";
 import { KEYWORD_SPAN, PASSAGE_MODES } from "../domain/passages/passages.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { CoercedInt, limitParam } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
+import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const searchInBookInput = z.object({
-  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
+  book_id: bookIdParam(),
   query: z
     .string()
     .min(1)
@@ -134,16 +135,15 @@ export class SearchInBookTool {
     const { book_id: id, library_id: library, format, query, mode, limit, cursor } = input;
     // a cancelled call stops the conversion it started (#151)
     const found = await this.run({ id, library, format, query, mode, limit, cursor, signal: ctx.signal });
-    const bookIds = [id];
     if (!found.ok) {
-      const facts = { libraryId: failedLibraryId(found.error), bookIds };
+      const facts = { libraryId: failedLibraryId(found.error), bookIds: namedBookIds(id) };
       return toolError(found.error.code, describeError(found.error), facts);
     }
     return fencedToolOk(this.nonces, {
       text: (fence) => formatBookPassages(found.value, fence),
       data: found.value,
       fenceData: wireOf,
-      facts: { libraryId: found.value.libraryId, bookIds },
+      facts: { libraryId: found.value.libraryId, bookIds: [found.value.bookId] },
     });
   }
 }

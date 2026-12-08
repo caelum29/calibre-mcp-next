@@ -9,14 +9,15 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { formatOutline, outlineTitles } from "../domain/outline/book-outline.js";
 import { SECTION_LEVEL_LIMIT } from "../domain/outline/section-depth.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { CoercedInt, limitParam } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
+import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const getBookOutlineInput = z.object({
-  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
+  book_id: bookIdParam(),
   library_id: z
     .string()
     .optional()
@@ -108,9 +109,8 @@ export class GetBookOutlineTool {
     const { book_id: id, library_id: library, format, max_level: maxLevel } = input;
     // a cancelled call stops the conversion it started (#151)
     const outline = await this.run({ id, library, format, maxLevel, signal: ctx.signal });
-    const bookIds = [id];
     if (!outline.ok) {
-      const facts = { libraryId: failedLibraryId(outline.error), bookIds };
+      const facts = { libraryId: failedLibraryId(outline.error), bookIds: namedBookIds(id) };
       return toolError(outline.error.code, describeSharedError(outline.error), facts);
     }
     const view = outline.value;
@@ -118,7 +118,7 @@ export class GetBookOutlineTool {
       text: (fence) => formatOutline(view, fence),
       data: view,
       fenceData: wireOf,
-      facts: { libraryId: view.libraryId, bookIds },
+      facts: { libraryId: view.libraryId, bookIds: [view.bookId] },
     });
   }
 }

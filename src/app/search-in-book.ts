@@ -4,6 +4,7 @@
 // goes through compileSafeRegex and runs on the RegexScanner port, under its time limit. A
 // Passage Cursor continues the page before it and is refused, never restarted, when it belongs to
 // another search or an older text (#148). Domain + ports only.
+import { numericBookRef } from "../domain/book/book-ref.js";
 import type { BookPassages, InvalidPassageCursor } from "../domain/passages/book-passages.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
@@ -24,11 +25,11 @@ import {
   type SafeRegex,
 } from "../domain/passages/safe-regex.js";
 import type { BookTextError, BookTextSource } from "./ports/book-text.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 import type { RegexScanner } from "./ports/matching.js";
 
 export interface SearchInBookPorts {
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   texts: BookTextSource;
   scanner: RegexScanner;
 }
@@ -36,7 +37,8 @@ export interface SearchInBookPorts {
 export interface SearchInBookRequest {
   /** Library ID or display name; omitted = the cursor's Library, else the default one. */
   library?: string | undefined;
-  id: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  id: number | string;
   /** A Format to search; omitted = the cursor's, else BookTextSource's choice. */
   format?: string | undefined;
   query: string;
@@ -66,7 +68,8 @@ export async function searchInBook(
   ports: SearchInBookPorts,
   request: SearchInBookRequest,
 ): Promise<Result<BookPassages, SearchInBookError>> {
-  const { cursor: token, id: bookId, format, query, mode } = request;
+  const { cursor: token, id, format, query, mode } = request;
+  const bookId = numericBookRef(id);
   const cursor = token === undefined ? ok(undefined) : continuePassageCursor(token, { bookId, format, query, mode });
   if (!cursor.ok) return cursor;
   const position = cursor.value;
@@ -82,12 +85,18 @@ export async function searchInBook(
   });
   // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
   if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_search") : err(library.error);
-  return passagesIn(ports, { libraryId: library.value, request: asked, regex: safeRegex?.value, position });
+  const libraryId = library.value;
+  const found = inLibrary(libraryId, await ports.libraries.bookId(libraryId, id));
+  if (!found.ok) return found;
+  // a uuid names its Book only now, so its Cursor is checked here
+  if (position && position.bookId !== found.value) return refuse("other_search");
+  return passagesIn(ports, { libraryId, bookId: found.value, request: asked, regex: safeRegex?.value, position });
 }
 
 /** One search inside a Book: the Library already chosen, the request, its regex and cursor if any. */
 interface InBookSearch {
   libraryId: string;
+  bookId: number;
   request: SearchInBookRequest;
   regex: SafeRegex | undefined;
   position: PassagePosition | undefined;
@@ -101,12 +110,9 @@ async function passagesIn(
   ports: SearchInBookPorts,
   search: InBookSearch,
 ): Promise<Result<BookPassages, InLibrary<PassagesError> | InvalidPassageCursor>> {
-  const { libraryId, request, position } = search;
+  const { libraryId, bookId, request, position } = search;
   const format = position?.format ?? request.format;
-  const book = inLibrary(
-    libraryId,
-    await ports.texts.bookText({ libraryId, bookId: request.id, format, signal: request.signal }),
-  );
+  const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId, format, signal: request.signal }));
   if (!book.ok) return book;
   const { text } = book.value;
   // A re-converted Book has another text: the cursor's index would name another Passage in it.
@@ -130,14 +136,14 @@ interface BookMatches {
 }
 
 /** The page the request names out of everything found, and the Cursor that continues it. */
-function pageOf({ libraryId, request, position }: InBookSearch, found: BookMatches): BookPassages {
+function pageOf({ libraryId, bookId, request, position }: InBookSearch, found: BookMatches): BookPassages {
   const { text, format, matches } = found;
   const start = position?.next ?? 0;
   const shown = matches.slice(start, start + request.limit);
   const { query, mode } = request;
   const shownFrom: PassagePosition = {
     libraryId,
-    bookId: request.id,
+    bookId,
     format,
     mode,
     query,
@@ -146,7 +152,7 @@ function pageOf({ libraryId, request, position }: InBookSearch, found: BookMatch
   };
   return {
     libraryId,
-    bookId: request.id,
+    bookId,
     format,
     query,
     mode,

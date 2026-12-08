@@ -1,6 +1,8 @@
 // Use-case: the human's Annotations in one Library (#180), a text search, one Book's full list, or
 // both, one page at a time. Calibre gives every match at once, so the page is cut here and the
 // Cursor carries the offset, bound to the query, Book, type and Library. Domain + ports only.
+import { numericBookRef } from "../domain/book/book-ref.js";
+import type { BookNotFound } from "../domain/book/book-details.js";
 import { visibleAnnotations, type AnnotationType } from "../domain/annotations/annotation.js";
 import {
   continueAnnotationCursor,
@@ -14,12 +16,12 @@ import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 
 /** The ports searchAnnotations runs over. */
 export interface SearchAnnotationsPorts {
   server: ContentServer;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
 }
 
 /** What one call asks for: a query, a Book or both, unless its cursor carries them. */
@@ -28,8 +30,8 @@ export interface SearchAnnotationsRequest {
   library?: string | undefined;
   /** Calibre full-text query over highlighted text, notes and bookmark titles; omitted = all in scope. */
   query?: string | undefined;
-  /** One Book's Annotations only. */
-  bookId?: number | undefined;
+  /** One Book's Annotations only: its numeric book id, or its uuid, bare or as `uuid:…`. */
+  bookId?: number | string | undefined;
   /** One type only; omitted = both. */
   type?: AnnotationType | undefined;
   /** Annotations per page. */
@@ -43,7 +45,7 @@ export type SearchAnnotationsError =
   | LibraryNotFound
   | InvalidCursor<"other_search">
   | NoAnnotationScope
-  | InLibrary<ContentServerError>;
+  | InLibrary<ContentServerError | BookNotFound>;
 
 /** What one search asks for, before its Library is resolved. */
 type Scope = Omit<AnnotationPosition, "libraryId">;
@@ -53,11 +55,16 @@ export async function searchAnnotations(
   ports: SearchAnnotationsPorts,
   request: SearchAnnotationsRequest,
 ): Promise<Result<FoundAnnotations, SearchAnnotationsError>> {
-  const cursor = request.cursor === undefined ? ok(undefined) : continueAnnotationCursor(request.cursor, request);
+  const { bookId: ref } = request;
+  const bookId = ref === undefined ? undefined : numericBookRef(ref);
+  const cursor =
+    request.cursor === undefined ? ok(undefined) : continueAnnotationCursor(request.cursor, { ...request, bookId });
   if (!cursor.ok) return cursor;
   const scope = cursor.value ?? scopeOf(request);
   // A Library's every Annotation is never listed unasked: a query or a Book narrows it.
-  if (scope.query === null && scope.bookId === null) return err({ code: "invalid_input", reason: "no_scope" });
+  if (scope.query === null && scope.bookId === null && ref === undefined) {
+    return err({ code: "invalid_input", reason: "no_scope" });
+  }
   const library = await ports.libraries.resolve({
     requested: request.library,
     boundLibraryId: cursor.value?.libraryId,
@@ -69,14 +76,26 @@ export async function searchAnnotations(
       ? err({ code: "invalid_cursor", reason: "other_search" })
       : err(library.error);
   }
-  return inLibrary(library.value, await pageAt(ports.server, { ...scope, libraryId: library.value }, request.limit));
+  const libraryId = library.value;
+  const position = { ...scope, libraryId };
+  if (ref !== undefined) {
+    const found = inLibrary(libraryId, await ports.libraries.bookId(libraryId, ref));
+    if (!found.ok) return found;
+    // a uuid names its Book only now, so its Cursor is checked here
+    if (cursor.value && cursor.value.bookId !== found.value) {
+      return err({ code: "invalid_cursor", reason: "other_search" });
+    }
+    position.bookId = found.value;
+  }
+  return inLibrary(libraryId, await pageAt(ports.server, position, request.limit));
 }
 
 /** What the call asks for without a cursor; a query of blanks asks for nothing, so it counts as none. */
 function scopeOf(request: SearchAnnotationsRequest): Scope {
   return {
     query: givenText(request.query) ?? null,
-    bookId: request.bookId ?? null,
+    // the Book the call names is set once it is resolved
+    bookId: null,
     type: request.type ?? null,
     offset: 0,
   };

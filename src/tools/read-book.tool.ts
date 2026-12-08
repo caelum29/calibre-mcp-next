@@ -14,6 +14,7 @@ import {
   type BookWindow,
 } from "../domain/reading/book-window.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
@@ -21,7 +22,7 @@ import type { ToolResult } from "./kit/types.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const readBookInput = z.object({
-  book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
+  book_id: bookIdParam(),
   library_id: z
     .string()
     .optional()
@@ -115,16 +116,15 @@ export class ReadBookTool {
     const { book_id: id, library_id: library, format, cursor, offset, max_chars: maxChars } = input;
     // a cancelled call stops the conversion it started (#151)
     const window = await this.run({ id, library, format, cursor, offset, maxChars, signal: ctx.signal });
-    const bookIds = [id];
     if (!window.ok) {
-      const facts = { libraryId: failedLibraryId(window.error), bookIds };
+      const facts = { libraryId: failedLibraryId(window.error), bookIds: namedBookIds(id) };
       return toolError(window.error.code, describeError(window.error), facts);
     }
     return fencedToolOk(this.nonces, {
       text: (fence) => formatBookWindow(window.value, fence),
       data: window.value,
       fenceData: wireOf,
-      facts: { libraryId: window.value.libraryId, bookIds },
+      facts: { libraryId: window.value.libraryId, bookIds: [window.value.bookId] },
     });
   }
 }

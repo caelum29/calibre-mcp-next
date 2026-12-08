@@ -1,6 +1,7 @@
 // Use-case: one window of a Book text (ADR-0004 text, ADR-0010 budget). The text comes from the
 // BookTextSource port; a Cursor continues the window before it and is refused, never restarted
 // at 0, when it is foreign, hand-made or older than the text. Domain + ports only.
+import { numericBookRef } from "../domain/book/book-ref.js";
 import { chunkText } from "../domain/reading/content-chunk.js";
 import type { BookWindow, InvalidPosition, InvalidReadCursor } from "../domain/reading/book-window.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -8,17 +9,18 @@ import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { continueReadCursor, nextReadCursor, type ReadPosition } from "../domain/reading/read-cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 
 export interface ReadBookPorts {
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   texts: BookTextSource;
 }
 
 export interface ReadBookRequest {
   /** Library ID or display name; omitted = the cursor's Library, else the default one. */
   library?: string | undefined;
-  id: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  id: number | string;
   /** A Format to read; omitted = the cursor's, else BookTextSource's choice. */
   format?: string | undefined;
   cursor?: string | undefined;
@@ -57,17 +59,19 @@ export async function readBook(
   // The LibraryResolver answers in its own terms; a Cursor bound elsewhere names another Book here.
   if (!library.ok) return library.error.code === "bound_to_other_library" ? refuse("other_book") : err(library.error);
   const libraryId = library.value;
+  const found = inLibrary(libraryId, await ports.libraries.bookId(libraryId, request.id));
+  if (!found.ok) return found;
+  const bookId = found.value;
+  // a uuid names its Book only now, so its Cursor is checked here
+  if (position && position.bookId !== bookId) return refuse("other_book");
   const format = position?.format ?? request.format;
-  const book = inLibrary(
-    libraryId,
-    await ports.texts.bookText({ libraryId, bookId: request.id, format, signal: request.signal }),
-  );
+  const book = inLibrary(libraryId, await ports.texts.bookText({ libraryId, bookId, format, signal: request.signal }));
   if (!book.ok) return book;
   // A re-converted Book has another text: the old offset would point somewhere else in it.
   if (position && (book.value.format !== position.format || book.value.text.length !== position.textLength)) {
     return refuse("text_changed");
   }
-  return inLibrary(libraryId, windowOf({ libraryId, request, position }, book.value));
+  return inLibrary(libraryId, windowOf({ libraryId, bookId, request, position }, book.value));
 }
 
 /** readBook bound to its ports: what the tool injects (ADR-0021). */
@@ -85,12 +89,16 @@ export const READ_BOOK = Symbol("ReadBook");
 /** Where a window is read: the Library chosen, the request, and the cursor's position if any. */
 interface ReadAt {
   libraryId: string;
+  bookId: number;
   request: ReadBookRequest;
   position: ReadPosition | undefined;
 }
 
 /** The window of `book` the request names, and the Cursor that continues it. */
-function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Result<BookWindow, InvalidPosition> {
+function windowOf(
+  { libraryId, bookId, request, position }: ReadAt,
+  book: BookText,
+): Result<BookWindow, InvalidPosition> {
   const { text, format } = book;
   const offset = position?.offset ?? request.offset ?? 0;
   if (offset < 0 || offset >= text.length) {
@@ -99,14 +107,14 @@ function windowOf({ libraryId, request, position }: ReadAt, book: BookText): Res
   const window = chunkText(text, { offset, maxChars: request.maxChars, sentenceAware: true });
   const shownFrom: ReadPosition = {
     libraryId,
-    bookId: request.id,
+    bookId,
     format,
     textLength: text.length,
     offset: window.start,
   };
   return ok({
     libraryId,
-    bookId: request.id,
+    bookId,
     format,
     start: window.start,
     end: window.end,
@@ -123,5 +131,5 @@ function cursorOf(request: ReadBookRequest): Result<ReadPosition | undefined, In
   if (request.offset !== undefined) {
     return err({ code: "invalid_position", reason: "cursor_and_offset" });
   }
-  return continueReadCursor(request.cursor, { bookId: request.id, format: request.format });
+  return continueReadCursor(request.cursor, { bookId: numericBookRef(request.id), format: request.format });
 }

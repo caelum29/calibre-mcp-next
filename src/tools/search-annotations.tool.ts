@@ -18,7 +18,8 @@ import {
 } from "../domain/annotations/annotation-text.js";
 import type { FoundAnnotations } from "../domain/annotations/found-annotations.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
-import { CoercedInt, limitParam } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
+import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -36,9 +37,9 @@ const searchAnnotationsInput = z.object({
         'bare words match any form, "a phrase" in double quotes, word* a prefix, AND/OR/NOT between terms). ' +
         "Omit to list every Annotation of the book_id. Give a query, a book_id, or both.",
     ),
-  book_id: CoercedInt()
-    .optional()
-    .describe("Only this Book's Annotations, by its book_id from calibre_find_books (42). Alone, lists them all."),
+  book_id: bookIdParam(
+    "Only this Book's Annotations, by its book_id from calibre_find_books (42). Alone, lists them all.",
+  ).optional(),
   type: annotationType().optional().describe("Only highlights or only bookmarks. Omit for both."),
   library_id: z
     .string()
@@ -122,8 +123,11 @@ function describeError(error: SearchAnnotationsError): string {
 }
 
 /** The Book ids a call acted on, for the Server log: the one it named, else those it found. */
-const bookIdsOf = (input: SearchAnnotationsInput, found?: FoundAnnotations): number[] =>
-  input.book_id === undefined ? [...new Set(found?.annotations.map((a) => a.bookId))] : [input.book_id];
+function bookIdsOf(input: SearchAnnotationsInput, found?: FoundAnnotations): number[] {
+  if (input.book_id === undefined) return [...new Set(found?.annotations.map((a) => a.bookId))];
+  // the result names the Book a uuid was resolved to
+  return found && found.bookId !== null ? [found.bookId] : namedBookIds(input.book_id);
+}
 
 /** `calibre_search_annotations`: the human's highlights and bookmarks, fenced. */
 @Injectable()
