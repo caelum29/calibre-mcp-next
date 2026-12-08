@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { CURSOR_KINDS } from "../../src/domain/kernel/cursor.js";
 import { EMPTY_TOOLSETS } from "../../src/domain/kernel/toolset.js";
-import { toolProviders, writeToolProviders } from "../../src/tools/pipeline/registry.js";
+import { curationToolProviders, toolProviders, writeToolProviders } from "../../src/tools/pipeline/registry.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 import { toolIdentityGaps, toolsetMembers, type ToolClass } from "./tool-identity.js";
 import { emptyToolsetGaps } from "./tool-identity.js";
@@ -16,7 +16,7 @@ afterEach(async () => {
   await Promise.all(open.splice(0).map((c) => c.close()));
 });
 
-const SHIPPED: readonly ToolClass[] = [...toolProviders, ...writeToolProviders];
+const SHIPPED: readonly ToolClass[] = [...toolProviders, ...curationToolProviders, ...writeToolProviders];
 
 async function served(extra: Parameters<typeof connectStdio>[1] = []) {
   const connected = await connectStdio({ pin: "2026-07-28" }, extra, {
@@ -78,6 +78,7 @@ describe("the shipped catalog's tool identity", () => {
       reading: ["calibre_search_full_text", "calibre_search_in_book", "calibre_get_book_outline"],
       browse: ["calibre_list_category_items"],
       annotations: ["calibre_search_annotations", "calibre_search_notes"],
+      curation: ["calibre_check_metadata"],
       write: [
         "calibre_add_books",
         "calibre_remove_books",

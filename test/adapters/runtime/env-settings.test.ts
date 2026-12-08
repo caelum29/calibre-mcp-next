@@ -13,7 +13,7 @@ describe("loadSettings", () => {
       retryBaseDelayMs: 250,
       totalDeadlineMs: 25_000,
       addRoots: [join(homedir(), "Documents"), join(homedir(), "Downloads")],
-      toolsets: ["core", "reading", "browse", "annotations", "trash", "write"],
+      toolsets: ["core", "reading", "browse", "annotations", "curation", "trash", "write"],
     });
   });
 
@@ -97,7 +97,7 @@ describe("loadSettings", () => {
 
   // #178: CALIBRE_MCP_TOOLSETS, read once at startup like the other settings
   describe("CALIBRE_MCP_TOOLSETS", () => {
-    const ALL = ["core", "reading", "browse", "annotations", "trash", "write"];
+    const ALL = ["core", "reading", "browse", "annotations", "curation", "trash", "write"];
 
     it.each([[""], ["  "], [" , ,"]])("turns every Toolset on for %j", (value) => {
       expect(loadSettings({ CALIBRE_MCP_TOOLSETS: value }).toolsets).toEqual(ALL);
@@ -122,7 +122,7 @@ describe("loadSettings", () => {
     it("refuses an unknown name at startup, naming it and every valid name", () => {
       expect(() => loadSettings({ CALIBRE_MCP_TOOLSETS: "core,raeding" })).toThrow(
         new Error(
-          'CALIBRE_MCP_TOOLSETS names an unknown Toolset: "raeding". Valid names: core, reading, browse, annotations, trash, write.',
+          'CALIBRE_MCP_TOOLSETS names an unknown Toolset: "raeding". Valid names: core, reading, browse, annotations, curation, trash, write.',
         ),
       );
     });

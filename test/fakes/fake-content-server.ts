@@ -432,6 +432,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
               lastModified: book.lastModified,
               added: book.added,
               tags: [...book.tags],
+              identifiers: { ...book.identifiers },
               ...settableOf(structuredClone(book)),
             },
           ]

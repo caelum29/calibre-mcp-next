@@ -8,8 +8,12 @@ import type { MetadataCheck, MetadataIssue } from "./metadata-check.js";
 /** Most Books one run reads (Spec #455, Q5): a run past it says so and asks to narrow. */
 export const MAX_CHECKED_BOOKS = 2000;
 
-/** Issue lines per page: within the ADR-0010 budget of about 8K tokens over both channels. */
-export const CHECK_ISSUES_LIMIT = { max: 100, default: 50, min: 1 } as const satisfies Limit;
+/**
+ * Issue lines per page, within the ADR-0010 budget of about 8K tokens over both channels: measured
+ * on #456, 50 lines with 60-character titles are 6.1K (no_isbn) to 7.6K (isbn_not_13) tokens, and
+ * 100 lines are 12K to 15K, so the default is also the maximum.
+ */
+export const CHECK_ISSUES_LIMIT = { max: 50, default: 50, min: 1 } as const satisfies Limit;
 
 /** How many issues one check found over the whole run. */
 export interface CheckCount {

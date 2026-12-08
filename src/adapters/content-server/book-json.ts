@@ -80,7 +80,8 @@ function separatorOf(isMultiple: Field): string | undefined {
   return typeof separator === "string" ? separator : undefined;
 }
 
-function identifiersOf(json: Field): Record<string, string> | undefined {
+/** A Book's identifiers by scheme, as `/ajax/book` and `/ajax/books` give them; none is `{}`. */
+export function identifiersOf(json: Field): Record<string, string> | undefined {
   if (json === undefined || json === null) return {};
   if (!isObject(json)) return undefined;
   const identifiers: Record<string, string> = {};

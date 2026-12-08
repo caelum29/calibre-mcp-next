@@ -6,8 +6,8 @@
 // returned as ContentServerError values (ADR-0016), apart from the Write access probe (#223), whose
 // every failure is part of its answer.
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
-import type { BookSnapshot } from "../../domain/book/book.js";
-import { parseBookJson, parseSettableFields } from "./book-json.js";
+import type { BookSummaryRecord } from "../../domain/book/book.js";
+import { identifiersOf, parseBookJson, parseSettableFields } from "./book-json.js";
 import { parseDataFiles } from "./book-metadata-json.js";
 import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
@@ -281,9 +281,9 @@ function parseBookSummaries(
   json: unknown,
   ids: readonly number[],
   readDatatype: ReadDatatype,
-): BookSnapshot[] | undefined {
+): BookSummaryRecord[] | undefined {
   if (!isRecord(json)) return undefined;
-  const summaries: BookSnapshot[] = [];
+  const summaries: BookSummaryRecord[] = [];
   for (const id of ids) {
     const entry = json[String(id)];
     if (entry === undefined || entry === null) continue;
@@ -297,7 +297,10 @@ function parseBookSummaries(
     // The Fields a bulk update sets: its Preview diffs against them, so an unreadable one is unreadable (#246).
     const fields = parseSettableFields(entry, readDatatype);
     if (!fields) return undefined;
-    summaries.push({ id, title, authors, lastModified, added, tags, ...fields });
+    // The Metadata checks read each Book's ISBN from its summary (#456).
+    const identifiers = identifiersOf(entry["identifiers"]);
+    if (!identifiers) return undefined;
+    summaries.push({ id, title, authors, lastModified, added, tags, identifiers, ...fields });
   }
   return summaries;
 }

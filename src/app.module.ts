@@ -1,7 +1,7 @@
 // Composition root: imports the Slice modules, registers the tool safety net, the tool call line and
 // the tool schemas, configures the MCP server and its extensions (ADR-0038), and wires the stdio wire
 // tap (#72) for main.ts. Slice modules bind adapters to the ports' DI tokens (ADR-0019); the Write
-// module joins only with writes on and the write Toolset listed (#178).
+// module joins only with writes on and the write Toolset listed (#178); the Curation module always.
 import { Module, type DynamicModule, type INestApplicationContext } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule, type McpExtension, type McpModuleOptions } from "@nestjs/mcp";
@@ -11,6 +11,7 @@ import type { Settings } from "./app/ports/runtime.js";
 import { createWireWatcher } from "./domain/diagnosis/wire-frames.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
+import { CurationModule } from "./curation.module.js";
 import { ReadModule } from "./read.module.js";
 import { WriteModule } from "./write.module.js";
 import { loadSettings } from "./adapters/runtime/env-settings.js";
@@ -50,6 +51,8 @@ export class AppModule {
         }),
         CalibreCoreModule.forRoot(settings),
         ReadModule.forRoot(settings),
+        // read-only proposals: registered whatever the Write gate says (ADR-0041)
+        CurationModule.forRoot(settings),
         // write tools need the Write gate and the write Toolset both (#178)
         ...(settings.writeEnabled && settings.toolsets.includes("write") ? [WriteModule] : []),
       ],

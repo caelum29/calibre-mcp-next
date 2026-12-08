@@ -365,6 +365,8 @@ describe("bookSummaries", () => {
           lastModified: "2026-11-26T07:50:17+00:00",
           added: "2026-11-26T07:39:59+00:00",
           tags: [],
+          // #456: a summary without identifiers has none
+          identifiers: {},
           rating: 0,
           languages: [],
           customFields: [],

@@ -165,9 +165,9 @@ describe("calibre_status, Toolsets", () => {
 
   it("names every Toolset when CALIBRE_MCP_TOOLSETS leaves them all on", async () => {
     const result = await callStatus(new FakeContentServer());
-    expect(textOf(result)).toMatch(/^Toolsets on: core, reading, browse, annotations, trash, write\b/m);
+    expect(textOf(result)).toMatch(/^Toolsets on: core, reading, browse, annotations, curation, trash, write\b/m);
     expect(result.structuredContent).toMatchObject({
-      toolsets: ["core", "reading", "browse", "annotations", "trash", "write"],
+      toolsets: ["core", "reading", "browse", "annotations", "curation", "trash", "write"],
     });
   });
 

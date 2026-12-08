@@ -48,7 +48,7 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/app\//, "app"],
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
-  [/^src\/(?:app|calibre-core|read|write)\.module\.ts$/, "root"],
+  [/^src\/(?:app|calibre-core|read|write|curation)\.module\.ts$/, "root"],
   // the binding helper of the Slice modules (ADR-0021): root, so app/ and tools/ never see a Nest provider
   [/^src\/provide-over-ports\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
@@ -146,18 +146,18 @@ function useCaseViolations(files: readonly SourceFile[]): string[] {
     );
 }
 
-/** ADR-0019: the Read and Write Slice modules never import each other; shared things are ports in the core module. */
+/** ADR-0019, ADR-0041: the Read, Write and Curation Slice modules never import each other; shared things are ports in the core module. */
 function sliceViolations(files: readonly SourceFile[]): string[] {
-  const slices = ["read", "write"];
+  const slices = ["read", "write", "curation"];
   return files.flatMap((f) => {
     const own = slices.find((slice) => f.path === `src/${slice}.module.ts`);
     if (!own) return [];
-    const other = slices.find((slice) => slice !== own);
+    const others = new Set(slices.flatMap((slice) => (slice === own ? [] : [`src/${slice}.module.ts`])));
     return importsOf(f)
-      .filter((target) => target === `src/${other}.module.ts`)
+      .filter((target) => others.has(target))
       .map(
         (target) =>
-          `${f.path} → ${target}: Read and Write never import each other (ADR-0019). Put what they share behind a port in src/calibre-core.module.ts.`,
+          `${f.path} → ${target}: the Slice modules (Read, Write, Curation) never import each other (ADR-0019). Put what they share behind a port in src/calibre-core.module.ts.`,
       );
   });
 }
@@ -214,7 +214,7 @@ function splitParams(list: string): string[] {
 // ── use-cases in tools (ADR-0021) ──────────────────────────────────────────────────
 
 const USE_CASE_PATTERN =
-  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, or WriteModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
+  "Bind the use-case over its ports with provideOverPorts (src/provide-over-ports.ts) in its Slice module (ReadModule in src/read.module.ts, WriteModule or CurationModule), and inject the bound use-case into the tool's field `run` (ADR-0021).";
 
 /** A tool never wires providers: a use-case is bound over its ports in its Slice module. */
 function toolProviderViolations(files: readonly SourceFile[]): string[] {
@@ -426,7 +426,7 @@ describe("architecture", () => {
     expect(useCaseViolations(files)).toEqual([]);
   });
 
-  it("the Read and Write modules never import each other", () => {
+  it("the Read, Write and Curation modules never import each other", () => {
     expect(sliceViolations(files)).toEqual([]);
   });
 
@@ -593,6 +593,18 @@ describe("architecture detectors", () => {
     expect(
       sliceViolations([file("src/read.module.ts", `import { CalibreCoreModule } from "./calibre-core.module.js";`)]),
     ).toEqual([]);
+  });
+
+  it("flags Curation importing Read or Write, and Read importing Curation", () => {
+    expect(
+      sliceViolations([file("src/curation.module.ts", `import { ReadModule } from "./read.module.js";`)]),
+    ).toHaveLength(1);
+    expect(
+      sliceViolations([file("src/curation.module.ts", `import { WriteModule } from "./write.module.js";`)]),
+    ).toHaveLength(1);
+    expect(
+      sliceViolations([file("src/read.module.ts", `import { CurationModule } from "./curation.module.js";`)]),
+    ).toHaveLength(1);
   });
 
   it("flags constructor parameters without @Inject", () => {

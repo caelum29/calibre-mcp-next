@@ -3,7 +3,7 @@
 // own; `core` is never switched off. Pure.
 
 /** Every Toolset, in the order calibre_status names them. */
-export const TOOLSETS = ["core", "reading", "browse", "annotations", "trash", "write"] as const;
+export const TOOLSETS = ["core", "reading", "browse", "annotations", "curation", "trash", "write"] as const;
 
 export type Toolset = (typeof TOOLSETS)[number];
 

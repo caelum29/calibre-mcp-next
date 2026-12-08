@@ -1,5 +1,10 @@
 // The one Cursor token format (#389): base64url over JSON tagged with the issuing tool's wire name.
 // A tool reads only its own tokens, and names the tool another one belongs to.
+import {
+  decodeCheckCursor,
+  describeInvalidCheckCursor,
+  encodeCheckCursor,
+} from "../../../src/domain/curation/check-cursor.js";
 import { describe, expect, it } from "vitest";
 import { decodeAnnotationCursor, encodeAnnotationCursor } from "../../../src/domain/annotations/annotation-cursor.js";
 import { describeAnnotationCursor } from "../../../src/domain/annotations/annotation-text.js";
@@ -118,6 +123,11 @@ const TOOLS: Record<CursorKind, Tool> = {
     }),
     decode: decodePassageCursor,
     describe: (tool) => describeInvalidPassageCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_check_metadata: {
+    token: encodeCheckCursor({ libraryId: "My_Books", query: "", bookIds: [], checks: ["no_isbn"], offset: 50 }),
+    decode: decodeCheckCursor,
+    describe: (tool) => describeInvalidCheckCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
 };
 

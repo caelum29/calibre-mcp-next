@@ -2,9 +2,11 @@
 // which follows these arrays, so tools/list is deterministic across connections (MCP 2026-07-28
 // expects it). A new tool class goes here, and nowhere else: a Read tool into toolProviders, a
 // Write tool into writeToolProviders, which only the Write module lists (ADR-0009). Each class
-// declares its own Toolset (#178), and CALIBRE_MCP_TOOLSETS picks the classes the Read module lists.
+// declares its own Toolset (#178), and CALIBRE_MCP_TOOLSETS picks the classes the Read and Curation
+// modules list. A Curation tool goes into curationToolProviders (ADR-0041).
 import type { Toolset } from "../../domain/kernel/toolset.js";
 import { BookCardTool } from "../book-card.tool.js";
+import { CheckMetadataTool } from "../check-metadata.tool.js";
 import { CoverBoardTool } from "../cover-board.tool.js";
 import { FindBooksTool } from "../find-books.tool.js";
 import { GetBookOutlineTool } from "../get-book-outline.tool.js";
@@ -48,7 +50,10 @@ export const toolProviders = [
   WidgetViews,
 ] as const satisfies readonly ToolProvider[];
 
-/** The Write tools, listed after the Read tools and only with the Write gate on. */
+/** The Curation tools (ADR-0041), listed after the Read tools whatever the Write gate says: they only propose. */
+export const curationToolProviders = [CheckMetadataTool] as const satisfies readonly ToolProvider[];
+
+/** The Write tools, listed after the Read and Curation tools and only with the Write gate on. */
 export const writeToolProviders = [
   AddBooksTool,
   RemoveBooksTool,
@@ -61,3 +66,7 @@ export const writeToolProviders = [
 /** The Read tool providers of the Toolsets that are on, in tools/list order. */
 export const readToolProviders = (toolsets: readonly Toolset[]): (typeof toolProviders)[number][] =>
   toolProviders.filter((provider) => toolsets.includes(provider.toolset));
+
+/** The Curation tool providers of the Toolsets that are on, in tools/list order. */
+export const listedCurationTools = (toolsets: readonly Toolset[]): (typeof curationToolProviders)[number][] =>
+  curationToolProviders.filter((provider) => toolsets.includes(provider.toolset));
