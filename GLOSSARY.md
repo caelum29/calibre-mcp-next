@@ -59,6 +59,13 @@ A Field the Library's owner added in Calibre, written `#` and its lookup name (`
 heading and an optional description. The set differs between Libraries.
 _Avoid_: custom field, user column
 
+**Comments**:
+The Book's description as Calibre keeps it, under the Field name `comments`: the blurb from a metadata
+download or from the file, which the human may edit. Text from outside the Library, so it is shown only
+inside the [Untrusted fence](#untrusted-fence). A [Custom column](#custom-column) can hold long text of
+the same kind.
+_Avoid_: description (a Custom column's description is its own help text), blurb, summary
+
 **Category**:
 A Field whose values Calibre groups across the Library and counts (authors, tags, series, publisher,
 languages, rating, formats, a custom column). It answers "which tags do I have?", not "which Books

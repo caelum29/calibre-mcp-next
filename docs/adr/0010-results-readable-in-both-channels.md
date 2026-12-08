@@ -30,4 +30,25 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
 - **No `_meta["anthropic/maxResultSizeChars"]`**: results are kept small instead of raising the host's
   limit.
 - **No `response_format` parameter** for now. It is added only if the eval shows the model needs a
-  concise and a detailed form of the same result.
+  concise and a detailed form of the same result. Decided with Artem on 2026-12-08, in the grilling of
+  [#406](https://github.com/caelum29/calibre-mcp-next/issues/406) and
+  [#443](https://github.com/caelum29/calibre-mcp-next/issues/443):
+  - **The default result carries what the next step most often needs**, since a missing group costs a
+    whole call: `calibre_get_book` shows the Book's Comments (GLOSSARY), whole up to a cap, fenced in
+    both channels. A group that is large and rarely needed is opt-in through a named argument of its
+    own tool: `calibre_get_book`'s `include_cover` (`thumbnail`, or `large` when small print matters)
+    adds the cover as an image block, for reading a title and author that the Fields got wrong.
+  - **When the eval asks for more**, the detail parameter is a per-tool `include` list over a closed
+    enum of named groups, not one `response_format` axis: this server's ids are small and every next
+    call needs them, and its bulky parts are a few known groups. A group not asked for is absent from
+    `structuredContent` (optional properties of the one `outputSchema`), the result says in both
+    channels what it left out and how to get it, and a Cursor carries the chosen groups so page 2
+    matches page 1.
+  - **No GraphQL or other query language over Book fields**, for the model or for code. Model-written
+    GraphQL is right in about a third to a half of cases on real schemas (NL2GraphQL benchmarks), the
+    schema would spend the catalog budget, its errors are hard to make actionable
+    ([ADR-0016](0016-expected-failures-are-result-values.md)), and it turns task tools into a query
+    endpoint ([ADR-0008](0008-narrow-tools-for-host-tool-search.md)).
+  - **The Untrusted fence stays inside the strings**, in both channels. No `untrusted` key beside a
+    value in `structuredContent`: the model has no evidence behind such a key, and code reads trust
+    from `_meta` (MCP trust annotations), which a result gets once a client reads it.

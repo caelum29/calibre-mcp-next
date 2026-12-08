@@ -75,8 +75,10 @@ read from the source at `v9.19.0` on 2026-11-27.
 `calibre_move_books` asks no one. `/cdb/copy-to-library` with `move` deletes the source Book
 permanently, not to the trash, which [ADR-0003](0003-confirm-destructive-writes-with-the-human.md)
 would treat as destructive. But nothing is lost. The copy carries the Formats, metadata, data files
-and Annotations, and keeps the dates. Only the book id and uuid are new, and Notes stay behind because
-they belong to authors and tags, not to the Book. Moving the Book back restores it.
+and Annotations, and keeps the dates. Only the book id is new (a move keeps the uuid, a copy gets a
+new one: Calibre passes `preserve_uuid=move` in `srv/cdb.py`, checked on 2026-12-08 for #443), and
+Notes stay behind because they belong to authors and tags, not to the Book. Moving the Book back
+restores it.
 
 So the tool takes `ids` only, never a `query`, and moves up to about 50 Books per call. A Book that
 already exists in the target is returned as data rather than moved, as `calibre_add_books` does; a
