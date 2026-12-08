@@ -1,0 +1,55 @@
+test/fakes/recording.ts
+  s_c0c9cd06e51507::t_ebb05241766ddf 5,115-134,142-144,165-166
+  s_c0c9cd06e51507::t_898575917c059f 112-114,135-136,138-140
+  s_c0c9cd06e51507::t_09c6b331cdf887 109-111,137,141,145-146
+scripts/record-fixtures.ts
+  s_c0c9cd06e51507::t_56e278954fd442 45-56,95-104
+test/fixtures/content-server/post-metadata-download-status-3-test-library-b59f6df6.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-11
+test/fixtures/content-server/post-metadata-download-status-2-test-library-847279a9.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-25
+test/fixtures/content-server/post-metadata-download-start-4-test-library-482ad179.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-20
+test/fixtures/content-server/post-metadata-download-start-12-test-library-8af92fe7.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-25
+test/fixtures/content-server/post-metadata-download-status-3-test-library-abort-1-b2540dab.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-19
+test/fixtures/content-server/post-metadata-download-start-10-test-library-13138a90.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-25
+test/fixtures/content-server/post-metadata-download-start-99-test-library-63d0251e.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-19
+test/fixtures/content-server/post-metadata-download-start-9-test-library-21f821e9.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-25
+test/fakes/record-targets.ts
+  s_c0c9cd06e51507::t_09c6b331cdf887 520-521
+  s_c0c9cd06e51507::t_3e1bea974c6d54 223-225,227,238,270-274,460-472,481-511,565
+  s_c0c9cd06e51507::t_ebb05241766ddf 473-480
+  s_c0c9cd06e51507::t_ba30b21e8aadf4 512-513
+test/fixtures/content-server/post-metadata-download-status-0-test-library-83dc0523.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-65
+test/fixtures/content-server/post-metadata-download-status-1-test-library-f149d210.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-91
+test/fakes/recording.test.ts
+  s_c0c9cd06e51507::t_898575917c059f 5-13,116-131
+  s_c0c9cd06e51507::t_8672c454e9971c 132-133
+test/fixtures/content-server/post-metadata-download-start-14-test-library-79d4c40c.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-24
+test/fixtures/content-server/post-metadata-download-start-8-test-library-c58bf4ce.json
+  s_c0c9cd06e51507::t_731ec0b7d42b8d 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77c8cea1219557e8d87195e1ed44915868cb2c8d",
+  "prompts": {},
+  "sessions": {
+    "s_c0c9cd06e51507": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7441ca9e-4644-436f-9fe6-24a1d1186aaf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
