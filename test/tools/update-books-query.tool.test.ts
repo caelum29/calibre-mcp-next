@@ -206,11 +206,12 @@ const yearShelf = (): FakeContentServer =>
 
 describe("calibre_update_books with a query that names no Field (#464)", () => {
   const hint = /^`year:` is not a Field .* Nearest: pubdate:\.$/;
-  it("puts the hint after the first line of the Preview, not in structuredContent", async () => {
+  it("puts the hint after the first line of the Preview and in structuredContent", async () => {
     const preview = await update(await connect(yearShelf()), { query: "year:2020", add_tags: ["to-check"] });
     expect(preview.structuredContent).toMatchObject({ outcome: "preview", found: 1 });
-    expect(preview.structuredContent).not.toHaveProperty("hints");
-    expect(textOf(preview).split("\n")[1]).toMatch(hint);
+    const line = textOf(preview).split("\n")[1];
+    expect(line).toMatch(hint);
+    expect(preview.structuredContent).toMatchObject({ hints: [line] });
   });
 
   it("adds the hint to the refusal of a query that finds no Book", async () => {
