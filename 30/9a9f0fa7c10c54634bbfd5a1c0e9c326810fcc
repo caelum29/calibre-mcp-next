@@ -1,0 +1,21 @@
+GLOSSARY.md
+  s_69c29518ee7343::t_b6b81168b36146 279-280
+README.md
+  s_69c29518ee7343::t_1fffff789aa1b3 56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "309a9f0fa7c10c54634bbfd5a1c0e9c326810fcc",
+  "prompts": {},
+  "sessions": {
+    "s_69c29518ee7343": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64594bb8-64b2-400f-9fa3-9d614849fc64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
