@@ -68,5 +68,26 @@
       ],
       "budget": 4
     }
+  },
+  {
+    "id": "uk-categories-which-tags",
+    "request": "Які в мене є теги?",
+    "tags": { "intent": "list-category-items", "difficulty": "easy", "language": "uk", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_list_category_items", "arguments": { "category": { "$one_of": ["tags", "Tags"] } } }]
+    }
+  },
+  {
+    "id": "ru-categories-languages",
+    "request": "На каких языках книги в моей библиотеке и сколько книг на каждом?",
+    "tags": { "intent": "list-category-items", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_category_items",
+          "arguments": { "category": { "$one_of": ["languages", "Languages"] } }
+        }
+      ]
+    }
   }
 ]

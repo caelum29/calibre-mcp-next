@@ -20,9 +20,12 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
 
    - `--mode all` or `--mode deferred` runs one mode (default both).
    - `--case <id>` (repeatable) runs some cases only, to try a change cheaply.
-   - `--changed-since origin/main` skips the run, at no cost, when no changed file can change tool
-     selection (the path filter: `src/tools/`, the `*.module.ts` files that register tools,
-     `patches/`, and the eval itself; `scripts/lib/tool-eval/path-filter.mts`).
+   - `--changed-since origin/main` skips the run, at no cost, when the change leaves `tools/list` and
+     the eval as they were: it lists the tools of this checkout and of the merge-base (a throwaway
+     worktree, as `pnpm red` builds) and compares them, since tool descriptions import text from
+     `src/domain/`. A change outside `src/` skips without that comparison; a change to the eval,
+     `patches/`, `package.json` or `pnpm-lock.yaml` always runs, as the base shares this checkout's
+     `node_modules` (`scripts/lib/tool-eval/path-filter.mts`).
 
 The runner starts this server from `src/` with the Write gate on, so write tools are listed and a
 wrong pick shows. It sends the server **read calls only**: a write call is answered with a refusal
