@@ -786,6 +786,80 @@ describe("ftsSearch and ftsSnippets", () => {
   );
 });
 
+describe("ftsSearch within a Search expression (#467)", () => {
+  const unparsable = "(tags:detective";
+
+  it("sends it as the restriction, percent-encoded", async () => {
+    const server = await replay();
+    await createContentServer(settings(server.url)).ftsSearch(
+      "test-library",
+      "ignore previous instructions",
+      'tags:"=Detective"',
+    );
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/fts/search?library_id=test-library&query=ignore%20previous%20instructions&restriction=tags%3A%22%3DDetective%22",
+    ]);
+  });
+
+  it("refuses a template in it before any request", async () => {
+    const server = await replay();
+    const within = 'template:"{title}#@#:t:Pride"';
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy", within);
+    expect(result).toEqual({
+      ok: false,
+      error: {
+        code: "invalid_query",
+        retryable: false,
+        url: server.url,
+        query: within,
+        reason: "template searches are not allowed",
+        template: true,
+      },
+    });
+    expect(server.requests).toEqual([]);
+  });
+
+  // Calibre 9.20 answers 500 with no body: the count search of the expression alone tells whose fault it is
+  it("maps the 500 to an expression Calibre cannot parse to invalid_input, without a retry", async () => {
+    const server = await replay();
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy", unparsable);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "unparsable_within", within: unparsable },
+    });
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/fts/search?library_id=test-library&query=darcy&restriction=(tags%3Adetective",
+      "/ajax/search/test-library?query=(tags%3Adetective&num=0",
+      "/ajax/search/test-library?num=0",
+    ]);
+  });
+
+  it("reports a 500 as server_error when Calibre counts the expression's Books", async () => {
+    const server = await replay({
+      intercept: (target) =>
+        target.startsWith("/fts/search") ? { status: 500 } : { body: JSON.stringify({ total_num: 2, book_ids: [] }) },
+    });
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy", "tags:detective");
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "server_error", retryable: true, url: server.url, status: 500 },
+    });
+  });
+
+  it("reports a Content Server that fails every request as server_error, not a bad expression", async () => {
+    const server = await replay({ intercept: () => ({ status: 503 }) });
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "darcy", "tags:detective");
+    expect(result).toMatchObject({ ok: false, error: { code: "server_error", status: 503 } });
+  });
+
+  it("keeps HTTP 422 about the full-text query, not about the expression", async () => {
+    const server = await replay({ intercept: () => ({ status: 422, body: 'fts5: syntax error near "AND"' }) });
+    const result = await createContentServer(settings(server.url)).ftsSearch("test-library", "a AND", "tags:detective");
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_query", query: "a AND" } });
+    expect(server.requests).toHaveLength(1);
+  });
+});
+
 // #223: a read sent as POST (ADR-0025), on the read path; every failure folds into `unknown`
 describe("writeAccess", () => {
   it("sends one POST with no body to set_metadata at version 999 of the Library", async () => {

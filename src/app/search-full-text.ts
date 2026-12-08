@@ -6,7 +6,7 @@ import type { ContentServerError } from "../domain/content-server/content-server
 import type { ErrorCode } from "../domain/kernel/error-codes.js";
 import { repairSnippets } from "../domain/full-text/fts-highlight.js";
 import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hits.js";
-import { CALIBRE_HIGHLIGHT } from "../domain/full-text/full-text-matches.js";
+import { CALIBRE_HIGHLIGHT, type InvalidWithin } from "../domain/full-text/full-text-matches.js";
 import type { BookSummary } from "../domain/book/book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
@@ -26,11 +26,13 @@ export interface SearchFullTextRequest {
   library?: string | undefined;
   /** FTS5 query, sent to Calibre unchanged. */
   query: string;
+  /** Calibre Search expression that limits the Books searched; omitted or blank = every Book. */
+  within?: string | undefined;
   /** How many of the best-matching Books to give, with snippets. */
   limit: number;
 }
 
-export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError>;
+export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | InvalidWithin>;
 
 /** One full-text search: the Library it runs in and its query. */
 interface FtsQuery {
@@ -66,7 +68,7 @@ async function hitsIn(
   ports: SearchFullTextPorts,
   search: FtsQuery,
   limit: number,
-): Promise<Result<FullTextHits, ContentServerError>> {
+): Promise<Result<FullTextHits, ContentServerError | InvalidWithin>> {
   const matches = await ports.server.ftsSearch(search.libraryId, search.query);
   if (!matches.ok) return matches;
   const { books, indexing } = matches.value;

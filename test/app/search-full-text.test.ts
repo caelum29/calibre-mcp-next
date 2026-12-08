@@ -4,8 +4,12 @@ import { describe, expect, it } from "vitest";
 import { createSnowballStemmer } from "../../src/adapters/matching/snowball-stemmer.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { searchFullText, type SearchFullTextRequest } from "../../src/app/search-full-text.js";
+import { untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
+import { formatFullTextHits } from "../../src/domain/full-text/full-text-hits.js";
+import { templateSearchRefused } from "../../src/domain/content-server/content-server-error.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { fakeNonce } from "../fakes/fake-nonce-source.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const work = aLibrary({ id: "Work", name: "Work" });
@@ -34,6 +38,7 @@ function architectureShelf(): FakeContentServer {
     info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
     ftsLibraryIds: [myBooks.id],
     books: { [myBooks.id]: books },
+    matches: { [myBooks.id]: { "tags:ddd": [12, 755, 99], "tags:cooking": [] } },
     fullText: {
       [myBooks.id]: {
         [QUERY]: {
@@ -167,5 +172,71 @@ describe("searchFullText", () => {
   it("fails with library_not_found for a Library the server does not serve", async () => {
     const result = await search(architectureShelf(), { library: "Nope" });
     expect(result).toMatchObject({ ok: false, error: { code: "library_not_found" } });
+  });
+});
+
+/** The text of a successful search, line by line. */
+function linesOf(result: Awaited<ReturnType<typeof search>>): string[] {
+  return result.ok ? formatFullTextHits(result.value, untrustedFence(fakeNonce(1))).split("\n") : [];
+}
+
+describe("searchFullText within a Search expression (#467)", () => {
+  it("searches only the Books it selects, best first, with no count search", async () => {
+    const server = architectureShelf();
+    const result = await search(server, { within: "tags:ddd" });
+    expect(result.ok && [result.value.total, result.value.books.map((b) => b.id)]).toEqual([2, [755, 12]]);
+    expect(linesOf(result)[0]).toBe(
+      '2 Books matching "event sourcing" within tags:ddd in Library My_Books (Calibre full-text search).',
+    );
+    expect(server.searches).toEqual([]);
+  });
+
+  it("says it selects no Book, after one count search", async () => {
+    const server = architectureShelf();
+    const result = await search(server, { within: "tags:cooking" });
+    expect(server.searches).toEqual([{ libraryId: "My_Books", query: "tags:cooking", offset: 0, limit: 0 }]);
+    expect(linesOf(result)).toContain(
+      "`within` selects 0 Books in Library My_Books: check it with calibre_find_books.",
+    );
+  });
+
+  it("says how many Books it searched when it selects some and none matches", async () => {
+    const server = architectureShelf();
+    const result = await search(server, { query: "zzzznomatchzzzz", within: "tags:ddd" });
+    expect(server.searches).toEqual([{ libraryId: "My_Books", query: "tags:ddd", offset: 0, limit: 0 }]);
+    expect(linesOf(result)).toContain("3 Books searched; none mentions zzzznomatchzzzz.");
+    expect(linesOf(result).join("\n")).not.toContain("selects 0 Books");
+  });
+
+  it("makes no count search for no match without it", async () => {
+    const server = architectureShelf();
+    await search(server, { query: "zzzznomatchzzzz" });
+    expect(server.searches).toEqual([]);
+  });
+
+  it("takes a blank one as not given", async () => {
+    const server = architectureShelf();
+    const result = await search(server, { within: "  " });
+    expect(result.ok && [result.value.total, result.value.within]).toEqual([3, undefined]);
+    expect(linesOf(result)[0]).not.toContain("within");
+  });
+
+  it("refuses template: in it with the refusal of a search, and no search", async () => {
+    const server = architectureShelf();
+    const within = "template:x";
+    const result = await search(server, { within });
+    expect(result).toEqual({
+      ok: false,
+      error: { ...templateSearchRefused("http://localhost:8080", within), libraryId: "My_Books" },
+    });
+    expect(server.searches).toEqual([]);
+  });
+
+  it("keeps the empty result, with neither line, when the count search fails", async () => {
+    const server = architectureShelf();
+    server.failSearchWith({ code: "timeout", retryable: true, url: "http://x", attempts: 3 });
+    const result = await search(server, { within: "tags:cooking" });
+    expect(result.ok && [result.value.total, result.value.within]).toEqual([0, "tags:cooking"]);
+    expect(linesOf(result).join("\n")).not.toMatch(/selects|searched/);
   });
 });

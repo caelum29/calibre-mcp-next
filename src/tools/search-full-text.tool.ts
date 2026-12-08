@@ -79,6 +79,8 @@ function describeError(error: SearchFullTextError): string {
   switch (error.code) {
     case "invalid_query":
       return describeFtsQueryError(error.query, error.reason);
+    case "invalid_input":
+      throw new Error(`not implemented: within ${error.within}`);
     default:
       return describeSharedError(error);
   }

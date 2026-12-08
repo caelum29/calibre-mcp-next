@@ -471,6 +471,36 @@ export function describeContentServerContract(
       });
     });
 
+    // #467: Calibre applies the restriction before it ranks
+    it("searches only the Books a restriction selects, best first", async () => {
+      const server = await makeServer();
+      const result = await server.ftsSearch("test-library", "ignore previous instructions", 'tags:"=Detective"');
+      expect(result.ok && result.value.books.map((b) => b.id)).toEqual([3, 10]);
+    });
+
+    it("finds no Book within a restriction that selects none", async () => {
+      expect(await (await makeServer()).ftsSearch("test-library", "darcy", "title:nosuchbook")).toEqual({
+        ok: true,
+        value: { books: [], indexing: { left: 0, total: 13 } },
+      });
+    });
+
+    it("refuses a restriction Calibre cannot parse as invalid_input, naming it", async () => {
+      expect(await (await makeServer()).ftsSearch("test-library", "darcy", "(tags:detective")).toEqual({
+        ok: false,
+        error: { code: "invalid_input", reason: "unparsable_within", within: "(tags:detective" },
+      });
+    });
+
+    it("refuses a template restriction as it refuses a template search", async () => {
+      const within = "tags:detective and (not TEMPLATE:x)";
+      const result = await (await makeServer()).ftsSearch("test-library", "darcy", within);
+      expect(result).toMatchObject({
+        ok: false,
+        error: { code: "invalid_query", retryable: false, query: within, template: true },
+      });
+    });
+
     it("gives the snippets of one Book with the matches between Calibre's highlight markers", async () => {
       expect(await (await makeServer()).ftsSnippets("test-library", 8, "darcy")).toEqual({
         ok: true,

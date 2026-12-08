@@ -20,6 +20,10 @@ export type FullTextHit = {
 export type FullTextHits = {
   libraryId: string;
   query: string;
+  /** The Search expression that limited the Books searched; absent when none did. */
+  within?: string;
+  /** How many Books `within` selects, counted only when none of them matched. */
+  withinSelects?: number;
   /** How many Books match in all. */
   total: number;
   /** The best `limit` of them, best first. */

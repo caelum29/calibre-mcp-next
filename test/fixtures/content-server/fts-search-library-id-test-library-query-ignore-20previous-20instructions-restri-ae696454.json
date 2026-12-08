@@ -1,0 +1,36 @@
+{
+  "target": "/fts/search?library_id=test-library&query=ignore%20previous%20instructions&restriction=tags%3A%22%3DDetective%22",
+  "status": 200,
+  "headers": {
+    "content-length": "310",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "metadata": {
+      "3": {
+        "title": "The Adventures of Sherlock Holmes",
+        "authors": "Arthur Conan Doyle"
+      },
+      "10": {
+        "title": "The Memoirs of Sherlock Holmes",
+        "authors": "Arthur Conan Doyle"
+      }
+    },
+    "indexing_status": {
+      "left": 0,
+      "total": 13
+    },
+    "results": [
+      {
+        "book_id": 3,
+        "format": "EPUB"
+      },
+      {
+        "book_id": 10,
+        "format": "PDF"
+      }
+    ]
+  }
+}
