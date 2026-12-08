@@ -258,6 +258,23 @@ and the ISBN-13 made from it are the same ISBN) or the same work: the same title
 matcher of `find_duplicates` folds case, accents, punctuation and a filename slug, with no conflicting
 edition. A Duplicate is not uploaded unless the call allows it. Calibre's own check, the same title and authors, runs after this server's.
 
+### Curation
+
+**Metadata check**:
+One rule a Book's Fields should meet (an ISBN passes its checksum and is stored as ISBN-13, a title is
+not a raw file name, a series has no gap), run over the Books of a Library or a part of it.
+_Avoid_: quality check, lint
+
+**Metadata issue**:
+A Book that fails a **Metadata check**, with what fails and the fix, when the fix is known.
+_Avoid_: problem, warning (alone)
+
+**Metadata proposal**:
+The Field changes this server suggests for one Book (from an ISBN found in its text, or metadata
+Calibre looked up online), filling only Fields that are missing or weak. It is never written by the
+tool that makes it: the human or the model applies it as an ordinary update of the Book.
+_Avoid_: recovery, enrichment (for the suggestion itself)
+
 ### Serving
 
 **Handle**:
@@ -314,7 +331,7 @@ often it recurred, as `calibre_status` shows them.
 
 **Slice**:
 One end-to-end step of the rewrite that is usable on its own: Read, Write, Semantic search, in that
-order.
+order, and Curation (metadata checks, duplicates, Bundles) after Write.
 _Avoid_: phase, milestone (for one slice)
 
 **Old server**:
