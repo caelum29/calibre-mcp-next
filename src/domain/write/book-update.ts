@@ -119,7 +119,7 @@ const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits
   identifiers: "identifiers",
 };
 
-/** Custom columns a call may set: not long-text ones, whose HTML no tool shows (see bookFields). */
+/** Custom columns a call may set: not long-text ones, which only calibre_get_book shows, fenced (#472). */
 const settableColumns = (columns: readonly CustomField[]): string[] =>
   columns.flatMap((field) => (field.datatype === "comments" ? [] : [field.key]));
 

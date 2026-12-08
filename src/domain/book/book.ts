@@ -1,6 +1,7 @@
 // A Book as the Read slice's tools describe it: the metadata of one entry in a Library, as
 // `/ajax/book` gives it. Later tickets extend this type.
 import type { CalibreDatatype } from "./field-display.js";
+import type { LongTextForm } from "./long-text.js";
 
 /** What a custom column holds for one Book: Calibre's own JSON value, null when empty. */
 export type FieldValue = string | number | boolean | string[] | null;
@@ -18,6 +19,8 @@ export interface CustomField {
   separator?: string;
   /** A series-like column's number for this Book, as the Book's series index (`Classics [2]`); absent when unset. */
   index?: number;
+  /** How Calibre interprets a long-text column's value (#472); absent for any other datatype. */
+  interpretAs?: LongTextForm;
 }
 
 export interface Book {

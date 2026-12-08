@@ -41,7 +41,7 @@ const asIs: Display = { text: raw };
 
 // Every datatype needs a row: a new one fails typecheck until it has one.
 const DISPLAY: Record<CalibreDatatype, Display | null> = {
-  // Untrusted HTML from the web and from files: no tool shows it until one wraps it in the fence (#21).
+  // Untrusted HTML from the web and from files: never shown bare, only fenced, by the long-text rule (#472).
   comments: null,
   datetime: { text: (value) => calendarDay(String(value)), valueIsText: true },
   // Calibre keeps an unrated Book's rating as 0 stars.
@@ -63,7 +63,7 @@ export const isCalibreDatatype = (datatype: string): datatype is CalibreDatatype
 /** The row for `datatype`; a datatype Calibre may add later shows as its value. */
 const displayOf = (datatype: string): Display | null => (isCalibreDatatype(datatype) ? DISPLAY[datatype] : asIs);
 
-/** Whether a Field of `datatype` is ever shown: a long-text column is not. */
+/** Whether a Field of `datatype` is shown bare: a long-text column shows only inside the fence (long-text.ts). */
 export const isShown = (datatype: string): boolean => displayOf(datatype) !== null;
 
 /** Calibre writes an empty Field as null, "" or []. */

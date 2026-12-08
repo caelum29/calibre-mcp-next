@@ -37,9 +37,9 @@ export const DESCRIPTION_EXCEPTIONS = {
  */
 export const OUTPUT_SCHEMA_EXCEPTIONS = {
   calibre_get_book: {
-    max: 2050,
+    max: 2100,
     reason:
-      "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent, null when the Signer cannot sign (1550); #398 declared a series-like custom column's index beside its value, as the Book's series has one (1576); #183 asks for download_links, cover_link and data_files in structuredContent too (2047)",
+      "1495 chars before #24 added widget_handle, the Book card's Widget handle the ticket puts in structuredContent, null when the Signer cannot sign (1550); #398 declared a series-like custom column's index beside its value, as the Book's series has one (1576); #183 asks for download_links, cover_link and data_files in structuredContent too (2047); #472 adds book.comments, the Book's description, decided with Artem in #443 row 10 (2096)",
   },
   calibre_status: {
     max: 1910,

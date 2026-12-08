@@ -1,6 +1,7 @@
 // The Test library's custom columns (#397, docs/test-library.md "Custom columns"), as the HTTP
 // adapter reads them from /ajax/book (#398): every Book carries every column, in lookup-name order,
-// with null for an unset one, a custom rating in stars and a series-like column with its number.
+// with null for an unset one, a custom rating in stars, a series-like column with its number and a
+// long-text one with how Calibre interprets it (#472).
 import type { CustomField } from "../../src/domain/book/book.js";
 import type { CustomColumn } from "../../src/domain/library/custom-column.js";
 
@@ -87,6 +88,8 @@ export function testLibraryColumns(id: number, title: string): CustomField[] {
     datatype,
     value: key === "#label" ? label : (values[key] ?? null),
     ...(key === "#reading_list" && index !== undefined && { index }),
+    // the Test library's one long-text column keeps Calibre's default, HTML
+    ...(datatype === "comments" && { interpretAs: "html" as const }),
   }));
 }
 
