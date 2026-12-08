@@ -350,6 +350,24 @@ describe("search", () => {
 });
 
 describe("bookSummaries", () => {
+  // #456: the Metadata checks read each Book's ISBN from its summary.
+  it("gives each Book's identifiers, and refuses a summary whose identifiers are not text", async () => {
+    const entry =
+      '"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []';
+    const good = await replay({
+      intercept: () => ({ body: `{"3": {${entry}, "identifiers": {"isbn": "0132350882"}}}` }),
+    });
+    expect(await createContentServer(settings(good.url)).bookSummaries("test-library", [3])).toMatchObject({
+      ok: true,
+      value: [{ id: 3, identifiers: { isbn: "0132350882" } }],
+    });
+    const bad = await replay({ intercept: () => ({ body: `{"3": {${entry}, "identifiers": {"isbn": 132350882}}}` }) });
+    expect(await createContentServer(settings(bad.url)).bookSummaries("test-library", [3])).toMatchObject({
+      ok: false,
+      error: { code: "bad_response" },
+    });
+  });
+
   it("leaves out an id no Book has, as Calibre answers it with null", async () => {
     const body =
       '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}, "99": null}';

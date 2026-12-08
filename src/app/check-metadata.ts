@@ -106,7 +106,8 @@ function pageOf(
   const page = issues.slice(start.offset, start.offset + limit);
   return {
     libraryId: start.libraryId,
-    query: start.bookIds.length === 0 && start.query !== "" ? start.query : null,
+    // a run names Books one way (selection_both), so a query and book_ids never meet here
+    query: start.query === "" ? null : start.query,
     bookIds: start.bookIds.length === 0 ? null : start.bookIds,
     checks: start.checks,
     matched,
@@ -161,7 +162,7 @@ async function searchUpToCap(
   const ids = [...first.value.bookIds];
   const wanted = Math.min(total, MAX_CHECKED_BOOKS);
   // One more page for the rest: Calibre answers a page of up to the cap in one request.
-  if (ids.length > 0 && ids.length < wanted) {
+  if (ids.length < wanted) {
     const rest = await server.search(libraryId, sent, { offset: ids.length, limit: wanted - ids.length });
     if (!rest.ok) return rest;
     ids.push(...rest.value.bookIds);
