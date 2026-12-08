@@ -319,7 +319,7 @@ async function readSearch(
 
 /**
  * The ids a search finds, every page of them, unless it finds more than MAX_QUERY_BOOKS. The query
- * goes with its regexes escaped again, as calibre_find_books sends it (#465).
+ * goes with its regexes escaped again, as in calibre_find_books (#465); its ISBNs go as written.
  */
 async function searchAll(
   { ports, libraryId }: Scope,

@@ -1,7 +1,7 @@
 // A Calibre search expression read the way Calibre's own parser reads it (#172): a `template:`
 // search can run code inside Calibre before 9.2.1, so the Content Server adapter refuses one
 // before it sends anything; find_books finds ISBN terms in it (#237) and the words it reads as
-// Fields (#464). Pure: strings in and out.
+// Fields (#464), and the server escapes a regex's \( and \) again for it (#465). Pure: strings in and out.
 
 // Calibre replaces these escapes before it splits the text, so none of them ends a word or a quote.
 // Two characters stand in for each, so a token's place is its place in the query.
@@ -117,7 +117,7 @@ function regexValueOf({ text, start }: ExpressionToken): RegexValue | undefined 
 
 // Calibre's parser takes the backslash of each \( and \) before the regex sees it. In quotes one more
 // gives the regex its escape back; outside them it takes two, since `\\(` there ends the word at `(`.
-const ADDED = { quoted: "\\", unquoted: String.raw`\\` } as const;
+const BACKSLASHES_ADDED = { quoted: "\\", unquoted: String.raw`\\` } as const;
 
 /** The value's text with each \( and \) escaped again, its escapes paired left to right as Calibre pairs them. */
 function escapedAgain(query: string, masked: string, { start, end, quoted }: RegexValue): string {
@@ -127,7 +127,7 @@ function escapedAgain(query: string, masked: string, { start, end, quoted }: Reg
   for (const { 0: escape, index } of masked.slice(start, end).matchAll(ESCAPE)) {
     // \\ and \" escape no parenthesis; they are matched only to pair the escapes as Calibre does.
     if (!"()".includes(escape.charAt(1))) continue;
-    text += query.slice(from, start + index) + (quoted ? ADDED.quoted : ADDED.unquoted);
+    text += query.slice(from, start + index) + (quoted ? BACKSLASHES_ADDED.quoted : BACKSLASHES_ADDED.unquoted);
     from = start + index;
   }
   return text + query.slice(from, end);
@@ -144,13 +144,13 @@ export function escapeRegexParens(query: string): string {
   const masked = query.replaceAll(SUPER_QUOTED, (quoted) => "_".repeat(quoted.length));
   const tokens = expressionTokens(masked);
   const unclosed = tokens.findIndex(({ text }) => text === UNCLOSED_QUOTE);
-  let sent = "";
+  let escaped = "";
   let from = 0;
   for (const token of unclosed === -1 ? tokens : tokens.slice(0, unclosed)) {
     const value = regexValueOf(token);
     if (value === undefined) continue;
-    sent += query.slice(from, value.start) + escapedAgain(query, masked, value);
+    escaped += query.slice(from, value.start) + escapedAgain(query, masked, value);
     from = value.end;
   }
-  return sent + query.slice(from);
+  return escaped + query.slice(from);
 }
