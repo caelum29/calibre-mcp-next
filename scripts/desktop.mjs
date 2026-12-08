@@ -1,0 +1,62 @@
+// `pnpm desktop [<ref>]`: builds the Claude Desktop server in the main checkout from any checkout (#313).
+// Desktop's `calibre-next` entry runs the main checkout's dist/main.js, so only this command changes what
+// it runs; the checkout it runs from is never touched. Default ref: origin/main.
+import { spawnSync } from "node:child_process";
+import { rmSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { desktopRef, dirtyRefusal } from "./lib/desktop-build.mjs";
+
+/** A failed step: printed as one line without a stack. */
+class StepError extends Error {}
+
+/**
+ * Runs `[command, ...args]` in `cwd` and returns its output, or shows it in the terminal when `show`;
+ * throws a StepError that names `step` and the reason.
+ */
+function run(step, [command, ...args], { cwd, show = false }) {
+  const stdio = show ? "inherit" : "pipe";
+  const result = spawnSync(command, args, { cwd, encoding: "utf8", stdio: ["ignore", stdio, stdio] });
+  if (result.status === 0) return (result.stdout ?? "").trim();
+  const reason = result.error?.message ?? (result.stderr ?? "").trim().split("\n")[0];
+  throw new StepError(`pnpm desktop: ${step} failed${reason ? `: ${reason}` : ` (exit ${result.status})`}`);
+}
+
+/** The main checkout: the parent of the git dir every worktree of this repository shares. */
+function mainCheckout() {
+  const argv = ["git", "rev-parse", "--path-format=absolute", "--git-common-dir"];
+  const common = run("find the main checkout", argv, { cwd: import.meta.dirname });
+  return dirname(common);
+}
+
+function build(ref) {
+  const main = mainCheckout();
+  // gitignored files (node_modules, dist, .env, worktrees) do not count
+  const status = run("git status", ["git", "status", "--porcelain", "--untracked-files=normal"], { cwd: main });
+  const refusal = dirtyRefusal(status, main);
+  if (refusal !== undefined) throw new StepError(refusal);
+  run("git fetch origin", ["git", "fetch", "--quiet", "origin"], { cwd: main });
+  // git leaves the checkout where it was when it cannot switch
+  run(`git switch --detach ${ref}`, ["git", "switch", "--quiet", "--detach", ref], { cwd: main });
+  // dist/ holds only this ref's build: a file the ref no longer has must not stay behind
+  rmSync(join(main, "dist"), { recursive: true, force: true });
+  run("pnpm install", ["pnpm", "install", "--frozen-lockfile"], { cwd: main, show: true });
+  run("pnpm build", ["pnpm", "build"], { cwd: main, show: true });
+  const sha = run("git rev-parse", ["git", "rev-parse", "--short", "HEAD"], { cwd: main });
+  process.stdout.write(
+    `Built ${sha} (${ref}) in ${main}.\nRestart Claude Desktop (or turn the calibre-next connector off and on) to load the new build.\n`,
+  );
+}
+
+const parsed = desktopRef(process.argv.slice(2));
+if ("usage" in parsed) {
+  process.stderr.write(`${parsed.usage}\n`);
+  process.exitCode = 2;
+} else {
+  try {
+    build(parsed.ref);
+  } catch (error) {
+    if (!(error instanceof StepError)) throw error;
+    process.stderr.write(`${error.message}\n`);
+    process.exitCode = 1;
+  }
+}

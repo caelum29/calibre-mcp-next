@@ -36,6 +36,7 @@
     "tool:eval": "tsx scripts/tool-eval.mts",
     "worktree:setup": "node scripts/worktree-setup.mjs",
     "worktree:clean": "node scripts/worktree-clean.mjs",
+    "desktop": "node scripts/desktop.mjs",
     "test": "node scripts/test.mjs",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
