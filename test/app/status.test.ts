@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { getStatus } from "../../src/app/status.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { formatStatus } from "../../src/domain/diagnosis/status.js";
+import { TOOLSETS } from "../../src/domain/kernel/toolset.js";
 import { aCalibreVersion, aLibrary, aLibraryInfo } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeConverterLookup } from "../fakes/fake-converter-lookup.js";
@@ -17,6 +18,7 @@ function settings(over: Partial<Settings> = {}): Settings {
     retryBaseDelayMs: 1,
     totalDeadlineMs: 5000,
     addRoots: [],
+    toolsets: TOOLSETS,
     ...over,
   };
 }

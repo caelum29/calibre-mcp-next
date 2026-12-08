@@ -10,7 +10,12 @@ import type { LibraryInfo } from "../domain/library/library.js";
 import { converterWarnings } from "../domain/diagnosis/converters.js";
 import { confirmationPath, type ClientCapabilities } from "../domain/diagnosis/client-capabilities.js";
 import type { ProtocolEra } from "../domain/diagnosis/protocol-era.js";
-import type { FullTextSearch, LibraryStatus, StatusReport } from "../domain/diagnosis/status.js";
+import {
+  emptyToolsetsOf,
+  type FullTextSearch,
+  type LibraryStatus,
+  type StatusReport,
+} from "../domain/diagnosis/status.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { ConverterLookup } from "./ports/converters.js";
 import type { ServerLog } from "./ports/log.js";
@@ -85,6 +90,8 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     server: { name: runtime.serverName(), version: runtime.serverVersion() },
     protocolEra: request.era,
     writeGate: settings.writeEnabled ? ("on" as const) : ("off" as const),
+    toolsets: settings.toolsets,
+    emptyToolsets: emptyToolsetsOf(settings.toolsets),
     clientCapabilities:
       request.clientCapabilities === "unknown" ? ("unknown" as const) : request.clientCapabilities.names,
     confirmationPath: confirmationPath(request.clientCapabilities),

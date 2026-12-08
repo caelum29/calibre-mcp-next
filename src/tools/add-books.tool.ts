@@ -20,6 +20,7 @@ import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const addBooksInput = z.object({
   paths: jsonArray(z.string().min(1), { min: 1, max: MAX_FILES }).describe(
@@ -92,6 +93,9 @@ const wireOf = (report: AddBooksReport, wrap: WrapBookText): JsonObject => ({
 /** `calibre_add_books`: add local files as Books, each checked for a duplicate before it is uploaded. */
 @Injectable()
 export class AddBooksTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "write";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(ADD_BOOKS) private readonly run: AddBooks,

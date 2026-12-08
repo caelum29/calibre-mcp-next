@@ -5,10 +5,14 @@ import { Injectable } from "@nestjs/common";
 import { Resource } from "@nestjs/mcp";
 import { BOOK_CARD_URI, COVER_BOARD_URI, WIDGET_MIME_TYPE } from "./kit/widgets.js";
 import { BOOK_CARD_HTML, COVER_BOARD_HTML } from "./widgets/views.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 /** The `ui://` resources of the Cover board and the Book card. */
 @Injectable()
 export class WidgetViews {
+  /** Served with core: only the Widgets of core tools draw these views (#178). */
+  static readonly toolset: Toolset = "core";
+
   @Resource({
     uri: COVER_BOARD_URI,
     name: "cover_board",

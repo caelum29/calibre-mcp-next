@@ -154,3 +154,55 @@ describe("calibre_status, converters", () => {
     expect(status?.description).toMatch(/text converters/);
   });
 });
+
+// #178: the Toolsets that are on, in the text and in structuredContent alike
+describe("calibre_status, Toolsets", () => {
+  it("names the Toolsets that are on in the text and in structuredContent", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "reading"] });
+    expect(textOf(result)).toMatch(/^Toolsets on: core, reading\b/m);
+    expect(result.structuredContent).toMatchObject({ toolsets: ["core", "reading"] });
+  });
+
+  it("names every Toolset when CALIBRE_MCP_TOOLSETS leaves them all on", async () => {
+    const result = await callStatus(new FakeContentServer());
+    expect(textOf(result)).toMatch(/^Toolsets on: core, reading, browse, annotations, trash, write\b/m);
+    expect(result.structuredContent).toMatchObject({
+      toolsets: ["core", "reading", "browse", "annotations", "trash", "write"],
+    });
+  });
+
+  it("says the write Toolset lists no tool while the Write gate is off", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "write"] });
+    expect(textOf(result)).toContain("The write Toolset lists no tool while the Write gate is off.");
+  });
+
+  it("says nothing of the Write gate in the Toolsets line when write is not on", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core"] });
+    expect(textOf(result)).not.toContain("The write Toolset");
+  });
+
+  it("says nothing of the Write gate in the Toolsets line when write is on and the gate too", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, writeEnabled: true });
+    expect(textOf(result)).not.toContain("The write Toolset");
+  });
+
+  // Decided by Artem on 2026-12-08: an empty Toolset shows as on, marked as having no tools yet
+  it("marks trash as having no tools yet, in the text and in structuredContent", async () => {
+    const result = await callStatus(new FakeContentServer());
+    expect(textOf(result)).toContain("The trash Toolset has no tools yet.");
+    expect(result.structuredContent).toMatchObject({ empty_toolsets: ["trash"] });
+  });
+
+  it("marks no Toolset empty when trash is off", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "reading"] });
+    expect(textOf(result)).not.toContain("has no tools yet");
+    expect(result.structuredContent).toMatchObject({ empty_toolsets: [] });
+  });
+
+  it("reads as one line of sentences when trash and write are on and the Write gate off", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "trash", "write"] });
+    expect(textOf(result).split("\n")).toContain(
+      "Toolsets on: core, trash, write (CALIBRE_MCP_TOOLSETS). The trash Toolset has no tools yet. The write Toolset lists no tool while the Write gate is off.",
+    );
+  });
+});

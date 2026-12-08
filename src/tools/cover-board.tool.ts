@@ -9,6 +9,7 @@ import { describeWidgetError, formatCoverBoard } from "../domain/widget/widget-t
 import { failedLibraryId, toolError, toolOkWithImages } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { APP_ONLY, imageOf } from "./kit/widgets.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const coverBoardInput = z.object({
   handle: z.string().describe("The widget_handle a calibre_find_books result gives."),
@@ -31,6 +32,9 @@ const coverBoardOutput = z.object({
 /** `calibre_cover_board`: the Books and covers a Cover board's handle names, for the Widget only. */
 @Injectable()
 export class CoverBoardTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "core";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(@Inject(COVER_BOARD) private readonly run: CoverBoard) {}
 

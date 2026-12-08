@@ -2,7 +2,7 @@
 // and the module graph the Write gate picks.
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { Test } from "@nestjs/testing";
 import { createJsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { AppModule } from "../src/app.module.js";
@@ -13,6 +13,7 @@ import { ADD_BOOKS, type AddBooks } from "../src/app/add-books.js";
 import { METADATA_READER } from "../src/app/ports/converters.js";
 import { LOCAL_FILES, type LocalFiles } from "../src/app/ports/local-files.js";
 import { WriteModule } from "../src/write.module.js";
+import { loadSettings } from "../src/adapters/runtime/env-settings.js";
 import { connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
 
 const open: Connected[] = [];
@@ -147,5 +148,94 @@ describe("Write gate (ADR-0009)", () => {
     expect(typeof moduleRef.get<UpdateBook>(UPDATE_BOOK)).toBe("function");
     expect(typeof moduleRef.get<ContentServerWrites>(CONTENT_SERVER_WRITES).setFields).toBe("function");
     await moduleRef.close();
+  });
+});
+
+/** The tool names listed with CALIBRE_MCP_TOOLSETS set to `raw` (unset when undefined). */
+async function listed(raw: string | undefined, writeEnabled = false): Promise<string[]> {
+  const env = raw === undefined ? {} : { CALIBRE_MCP_TOOLSETS: raw };
+  const settings = { ...fakeSettings, writeEnabled, toolsets: loadSettings(env).toolsets };
+  const connected = await connectStdio({ pin: "2026-07-28" }, [], { settings });
+  open.push(connected);
+  return (await connected.client.listTools()).tools.map((t) => t.name);
+}
+
+// #178: CALIBRE_MCP_TOOLSETS picks which tool providers the Slice modules register, once per process.
+describe("Toolsets (#178)", () => {
+  const CORE = [
+    "calibre_status",
+    "calibre_list_libraries",
+    "calibre_find_books",
+    "calibre_get_book",
+    "calibre_read_book",
+  ];
+  const APP_ONLY = ["calibre_cover_board", "calibre_book_card", "calibre_open_book"];
+  const WRITE = [
+    "calibre_add_books",
+    "calibre_remove_books",
+    "calibre_rename_category_item",
+    "calibre_remove_category_item",
+    "calibre_update_books",
+    "calibre_update_book",
+  ];
+
+  it("lists all 11 model-facing Read tools, the 3 app-only ones and the 6 Write tools when unset", async () => {
+    const names = await listed(undefined, true);
+    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([20, 6]);
+  });
+
+  it("lists only the 5 core tools and the 3 app-only ones for core", async () => {
+    expect((await listed("core")).toSorted()).toEqual([...CORE, ...APP_ONLY].toSorted());
+  });
+
+  it("lists the 8 core and reading tools and the 3 app-only ones for core,reading, in registry order", async () => {
+    expect(await listed("core,reading")).toEqual([
+      "calibre_status",
+      "calibre_list_libraries",
+      "calibre_find_books",
+      "calibre_get_book",
+      "calibre_search_full_text",
+      "calibre_read_book",
+      "calibre_search_in_book",
+      "calibre_get_book_outline",
+      ...APP_ONLY,
+    ]);
+  });
+
+  it("still lists the 5 core tools for reading alone", async () => {
+    expect(await listed("reading")).toEqual(expect.arrayContaining(CORE));
+  });
+
+  it("lists the core tools, calibre_list_category_items and the app-only ones for browse", async () => {
+    expect((await listed("browse")).toSorted()).toEqual(
+      [...CORE, "calibre_list_category_items", ...APP_ONLY].toSorted(),
+    );
+  });
+
+  it("lists the annotations tools for annotations", async () => {
+    expect(await listed("annotations")).toEqual(
+      expect.arrayContaining(["calibre_search_annotations", "calibre_search_notes"]),
+    );
+  });
+
+  it("lists no write tool with the Write gate on but write left out", async () => {
+    expect((await listed("core,reading", true)).filter((n) => WRITE.includes(n))).toEqual([]);
+  });
+
+  it("lists the write tools for write with the Write gate on", async () => {
+    expect((await listed("write", true)).filter((n) => WRITE.includes(n))).toEqual(WRITE);
+  });
+
+  it("lists no write tool for write with the Write gate off", async () => {
+    expect((await listed("write")).filter((n) => WRITE.includes(n))).toEqual([]);
+  });
+
+  it("stops startup for an unknown name, naming the valid ones", () => {
+    vi.stubEnv("CALIBRE_MCP_TOOLSETS", "core,raeding");
+    try {
+      expect(() => AppModule.forRoot()).toThrow(/"raeding"\. Valid names: core, reading, browse/);
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 });

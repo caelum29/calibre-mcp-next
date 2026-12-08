@@ -3,6 +3,7 @@
 // every fact in the report (ADR-0010).
 import type { WriteAccess } from "../content-server/write-access.js";
 import type { ErrorCode } from "../kernel/error-codes.js";
+import { EMPTY_TOOLSETS, type Toolset } from "../kernel/toolset.js";
 import type { AuthScheme } from "../library/library.js";
 import type { ConfirmationPath } from "./client-capabilities.js";
 import { renderConverters, type ConverterStatus } from "./converters.js";
@@ -31,6 +32,10 @@ export type StatusReport = {
   /** The login scheme that worked; `unknown` when the Content Server could not be asked. */
   login: AuthScheme | "unknown";
   writeGate: "on" | "off";
+  /** The Toolsets CALIBRE_MCP_TOOLSETS turns on (#178), in TOOLSETS order. */
+  toolsets: readonly Toolset[];
+  /** The Toolsets of `toolsets` that hold no tool yet, shown on but marked (decided with Artem on 2026-12-08). */
+  emptyToolsets: readonly Toolset[];
   /** Whether Calibre accepts writes from this login, whatever the Write gate says (#223). */
   writeAccess: WriteAccess;
   /** The capability names the connection's client declared; `unknown` on a legacy connection (ADR-0003 point 4). */
@@ -61,6 +66,7 @@ export function formatStatus(report: StatusReport): string {
     `Write gate: ${report.writeGate} (write tools are ${report.writeGate === "on" ? "listed" : "not listed"}).`,
     renderWriteAccess(report.writeAccess),
     ...renderConfirmation(report),
+    renderToolsets(report),
   ];
   if (report.libraries !== "unknown") {
     lines.push(`Libraries (${report.libraries.length}):`, ...report.libraries.map(renderLibrary));
@@ -81,6 +87,23 @@ function renderWriteAccess(writeAccess: WriteAccess): string {
     case "unknown":
       return `Write access: unknown (${writeAccess.reason}): this server could not tell whether Calibre accepts writes.`;
   }
+}
+
+/** The Toolsets that are on, and why write lists nothing when the Write gate is off (#178). */
+function renderToolsets({ toolsets, emptyToolsets, writeGate }: StatusReport): string {
+  const notes = [
+    `Toolsets on: ${toolsets.join(", ")} (CALIBRE_MCP_TOOLSETS).`,
+    ...emptyToolsets.map((toolset) => `The ${toolset} Toolset has no tools yet.`),
+  ];
+  if (toolsets.includes("write") && writeGate === "off") {
+    notes.push("The write Toolset lists no tool while the Write gate is off.");
+  }
+  return notes.join(" ");
+}
+
+/** The Toolsets that are on but hold no tool yet (decided with Artem on 2026-12-08). */
+export function emptyToolsetsOf(toolsets: readonly Toolset[]): Toolset[] {
+  return toolsets.filter((toolset) => EMPTY_TOOLSETS.includes(toolset));
 }
 
 /** Which capabilities the client declared, and so who confirms a destructive write (ADR-0003 points 3, 4). */

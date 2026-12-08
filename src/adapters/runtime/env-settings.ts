@@ -3,6 +3,7 @@
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import type { Settings } from "../../app/ports/runtime.js";
+import { isToolset, TOOLSETS, type Toolset } from "../../domain/kernel/toolset.js";
 
 const DEFAULT_URL = "http://localhost:8080";
 
@@ -50,6 +51,28 @@ function addRoots(raw: string | undefined): string[] {
     .map((root) => resolve(root));
 }
 
+/**
+ * The Toolsets CALIBRE_MCP_TOOLSETS turns on (#178): comma-separated, trimmed, any case, empty
+ * entries dropped. Unset or empty turns every one on; `core` is on whatever the list says (ADR-0024).
+ */
+function toolsets(raw: string | undefined): readonly Toolset[] {
+  const entries = (raw ?? "")
+    .split(",")
+    .map((name) => name.trim())
+    .filter(Boolean);
+  if (entries.length === 0) return TOOLSETS;
+  const unknown = entries.filter((name) => !isToolset(name.toLowerCase()));
+  if (unknown.length > 0) {
+    // A typo would silently hide tools: stop at startup, as a malformed URL does.
+    const quoted = unknown.map((name) => `"${name}"`).join(", ");
+    throw new Error(
+      `CALIBRE_MCP_TOOLSETS names ${unknown.length === 1 ? "an unknown Toolset" : "unknown Toolsets"}: ${quoted}. Valid names: ${TOOLSETS.join(", ")}.`,
+    );
+  }
+  const names = new Set(entries.map((name) => name.toLowerCase()));
+  return TOOLSETS.filter((toolset) => toolset === "core" || names.has(toolset));
+}
+
 export function loadSettings(env: NodeJS.ProcessEnv): Settings {
   const settings: Settings = {
     serverUrl: serverUrl(env["CALIBRE_MCP_SERVER_URL"]),
@@ -61,6 +84,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): Settings {
     retryBaseDelayMs: 250,
     totalDeadlineMs: 25_000,
     addRoots: addRoots(env["CALIBRE_MCP_ADD_ROOTS"]),
+    toolsets: toolsets(env["CALIBRE_MCP_TOOLSETS"]),
   };
   const username = text(env["CALIBRE_MCP_USERNAME"]);
   // A password is kept as typed (spaces can be part of it); only an all-blank one counts as unset.

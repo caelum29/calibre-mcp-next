@@ -41,7 +41,10 @@ The Widget views are browser HTML/CSS/JS in `widgets/views/`, ported from calibr
 
 1. List its class in `toolProviders` (`pipeline/registry.ts`), or a Write tool in
    `writeToolProviders`, which only the Write module lists. `tools/list` order is that order,
-   identical on every connection.
+   identical on every connection. The class declares its Toolset beside its `@Tool`
+   (`static readonly toolset: Toolset = "reading";`), and the README's Toolsets table lists it;
+   a tool with a `cursor` parameter adds its name to `CURSOR_KINDS`. `test/catalog/tool-identity.test.ts`
+   fails a tool that misses either (#178).
 2. Add its calls to `test/catalog/scenarios.ts` (a Write tool's with `writeEnabled` settings).
    `test/catalog/` checks every listed tool: catalog lint, channel parity, read-only hints against
    `WRITE_PORTS`, string-form arguments, one fast-check property.

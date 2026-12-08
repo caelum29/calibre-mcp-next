@@ -2,6 +2,7 @@
 // from the environment, and fresh nonces. Tokens are plain symbols, so app/ stays free of the framework.
 import type { ConfirmationSigner } from "../../domain/write/confirmation.js";
 import type { Result } from "../../domain/kernel/result.js";
+import type { Toolset } from "../../domain/kernel/toolset.js";
 import type { ContentServerSettings } from "./content-server.js";
 
 /** Facts about the running server process. */
@@ -19,6 +20,11 @@ export interface Settings extends ContentServerSettings {
   writeEnabled: boolean;
   /** Absolute folders calibre_add_books may read files from (CALIBRE_MCP_ADD_ROOTS, #33). */
   addRoots: string[];
+  /**
+   * The Toolsets whose tools are listed (CALIBRE_MCP_TOOLSETS, #178), in TOOLSETS order, `core`
+   * always among them; every Toolset when the variable is unset or empty.
+   */
+  toolsets: readonly Toolset[];
 }
 
 /** DI token for {@link Settings}. */

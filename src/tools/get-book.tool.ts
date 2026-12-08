@@ -14,6 +14,7 @@ import { CoercedInt } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { BOOK_CARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const getBookInput = z.object({
   book_id: z
@@ -96,6 +97,9 @@ function wireOf(details: BookDetailsWithFiles, widgetHandle: string | null): z.i
 /** `calibre_get_book`: every Field and Format of one Book, by id or uuid. */
 @Injectable()
 export class GetBookTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "core";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(GET_BOOK) private readonly run: GetBook,
