@@ -107,6 +107,15 @@ describe("searchHints: a word that names no Field", () => {
     expect(hints("#abc:x", 0, terms)).toEqual([unknown("#abc", "#abc:x", "Nearest: #abcd:, #abxy:.")]);
   });
 
+  it("keeps two columns of the Library that differ by an s", () => {
+    const terms = [...LIBRARY_TERMS, "#note", "#notes"];
+    expect(hints("#nots:x", 0, terms)).toEqual([unknown("#nots", "#nots:x", "Nearest: #note:, #notes:.")]);
+  });
+
+  it("shows a super-quoted value as the text Calibre searched", () => {
+    expect(hints('genre:"""sci fi"""')).toEqual([unknown("genre", "genre:sci fi", "Nearest: tags:.")]);
+  });
+
   it("knows a custom column the Library has", () => {
     expect(hints("#shelf:read")).toEqual([]);
   });

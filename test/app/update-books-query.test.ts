@@ -288,3 +288,17 @@ class HundredAPage extends FakeContentServer {
     return this.inner.search(libraryId, query, { ...page, limit: Math.min(page.limit, 100) });
   }
 }
+
+describe("updateBooks over a query over the cap (#464)", () => {
+  it("reads no search terms for a refusal that carries no hint", async () => {
+    const books = range(1, 501).map((id) => book(id));
+    const server = new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: books },
+      matches: { [LIB]: { "genre:x": range(1, 501) } },
+    });
+    const result = await run(server, { query: "genre:x", addTags: ["to-check"] });
+    expect(result).toMatchObject({ ok: false, error: { reason: "too_many_matches" } });
+    expect(server.searchTermCalls).toEqual([]);
+  });
+});

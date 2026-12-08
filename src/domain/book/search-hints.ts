@@ -84,8 +84,8 @@ function nearestTerms(word: string, terms: ReadonlySet<string>): string[] {
     .toSorted((a, b) => a.edits - b.edits)
     .map(({ term }) => term);
   const names = [...new Set(alias === undefined ? spelled : [alias, ...spelled])];
-  // `author` beside `authors` names one Field twice.
-  return names.filter((name) => !names.includes(`${name}s`)).slice(0, NEAREST);
+  // `author` beside `authors` names one built-in Field twice; two columns of the Library are two.
+  return names.filter((name) => !(STANDARD.has(name) && names.includes(`${name}s`))).slice(0, NEAREST);
 }
 
 const asTerms = (names: readonly string[]): string => names.map((name) => `${oneLine(name)}:`).join(", ");
@@ -93,7 +93,9 @@ const asTerms = (names: readonly string[]): string => names.map((name) => `${one
 function unknownFieldHint({ word, term }: LocationTerm, terms: ReadonlySet<string>): string {
   const near = nearestTerms(word.toLowerCase(), terms);
   const advice = near.length > 0 ? `Nearest: ${asTerms(near)}.` : `The main Fields are ${asTerms(MAIN_FIELDS)}.`;
-  return `\`${oneLine(word)}:\` is not a Field this server can see, so Calibre searched "${oneLine(term)}" as text in every Field. ${advice}`;
+  // Calibre drops the triple quotes of a super-quoted value before it searches.
+  const searched = oneLine(term.replaceAll('"""', ""));
+  return `\`${oneLine(word)}:\` is not a Field this server can see, so Calibre searched "${searched}" as text in every Field. ${advice}`;
 }
 
 /** Whether `query` names a word that only the Library can say is a Field. */

@@ -327,15 +327,15 @@ function calibreSort(terms: readonly SortTerm[]): string[] {
   return [`sort=${fields}`, `sort_order=${orders}`];
 }
 
+/** num=0: the field metadata without the first page of Books Calibre adds otherwise (#399). */
+const fieldMetadataTarget = (libraryId: string): string =>
+  `/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`;
+
 /**
  * `/ajax/search/<library>?query=…&num=…&offset=…&sort=…`. The expression is percent-encoded as it
  * is, never rewritten; an empty one, a zero offset and the default order are left out, as Calibre's
  * own client does.
  */
-/** num=0: the field metadata without the first page of Books Calibre adds otherwise (#399). */
-const fieldMetadataTarget = (libraryId: string): string =>
-  `/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`;
-
 function searchTarget(libraryId: string, query: string, page: PageRequest): string {
   const params = [
     ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),

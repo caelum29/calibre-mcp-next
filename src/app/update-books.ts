@@ -174,7 +174,9 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
   }
   const read = await readSearch(scope, plan.query);
   if (!read.ok) return read;
-  const hints = await hintsOf(scope, plan.query, read.value.total);
+  const { total } = read.value;
+  // The refusal over the cap carries no hint, so it costs no read.
+  const hints = total > MAX_QUERY_BOOKS ? [] : await hintsOf(scope, plan.query, total);
   return searchSelection(plan.query, { ...read.value, hints });
 }
 
