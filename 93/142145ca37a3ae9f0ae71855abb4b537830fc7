@@ -1,0 +1,27 @@
+test/catalog/catalog-lint.ts
+  s_bbdf8046eac60b::t_58e8b28e6e60f8 55,57
+docs/adr/0010-results-readable-in-both-channels.md
+  s_bbdf8046eac60b::t_58e8b28e6e60f8 27-28
+test/tools/update-books-query.tool.test.ts
+  s_bbdf8046eac60b::t_e2d08d5bb60176 209,212-214
+src/domain/write/bulk-update-report.ts
+  s_bbdf8046eac60b::t_e2d08d5bb60176 69
+src/tools/kit/bulk-update-wire.ts
+  s_bbdf8046eac60b::t_e2d08d5bb60176 54-55,95,104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "93142145ca37a3ae9f0ae71855abb4b537830fc7",
+  "prompts": {},
+  "sessions": {
+    "s_bbdf8046eac60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b5399fa-d1d6-4271-b840-150851b6bb2e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
