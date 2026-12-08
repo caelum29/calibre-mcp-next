@@ -2,7 +2,7 @@
 // from outside its @Tool (its Toolset, a CursorKind) must be names the server registers. A renamed tool
 // or a typo in CURSOR_KINDS compiles, so this check runs over the served catalog and the tool classes.
 import { z } from "zod";
-import { isToolset, type Toolset } from "../../src/domain/kernel/toolset.js";
+import { isToolset, TOOLSETS, type Toolset } from "../../src/domain/kernel/toolset.js";
 import type { ListedTool } from "./catalog-lint.js";
 
 /** A tool provider class; its Toolset is a static `toolset` beside its @Tool. */
@@ -71,5 +71,15 @@ export function toolIdentityGaps({ classes, listed, cursorKinds }: ToolIdentity)
 
 /** Where EMPTY_TOOLSETS disagrees with the Toolsets the classes declare; empty when it agrees. */
 export function emptyToolsetGaps(classes: readonly ToolClass[], empty: readonly Toolset[]): string[] {
-  throw new Error(`not implemented: emptyToolsetGaps of ${classes.length} classes, ${empty.length} empty`);
+  const members = toolsetMembers(classes);
+  return TOOLSETS.flatMap((toolset) => {
+    const names = members[toolset] ?? [];
+    if (empty.includes(toolset) && names.length > 0) {
+      return [`${toolset}: in EMPTY_TOOLSETS but holds ${names.join(", ")}`];
+    }
+    if (!empty.includes(toolset) && names.length === 0) {
+      return [`${toolset}: holds no tool but is not in EMPTY_TOOLSETS`];
+    }
+    return [];
+  });
 }

@@ -17,8 +17,9 @@ import type { ToolResult } from "./kit/types.js";
 const fullTextSearch = z.enum(["enabled", "disabled", "unknown"]);
 
 // Loose at the top: client_capabilities (string[] or "unknown"), confirmation_path ("elicitation" or
-// "in_band", ADR-0003 point 4) and toolsets (the Toolsets that are on, #178) ride undeclared to stay
-// inside the ADR-0010 schema budget; StatusWire types them, and the text carries all three.
+// "in_band", ADR-0003 point 4), toolsets and empty_toolsets (the Toolsets that are on, and those of
+// them with no tools yet, #178) ride undeclared to stay inside the ADR-0010 schema budget; StatusWire
+// types them, and the text carries them all.
 const declaredStatus = z.object({
   server: z.object({ name: z.string(), version: z.string() }),
   protocol_era: z.enum(["modern", "legacy"]),
@@ -76,6 +77,7 @@ type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log" | "write_acc
   client_capabilities: string[] | "unknown";
   confirmation_path: "elicitation" | "in_band";
   toolsets: Toolset[];
+  empty_toolsets: Toolset[];
 };
 
 function serverLogWire(log: ServerSnapshot): ServerLogWire {
@@ -124,6 +126,7 @@ function wireOf(report: StatusReport): StatusWire {
     login: report.login,
     write_gate: report.writeGate,
     toolsets: [...report.toolsets],
+    empty_toolsets: [...report.emptyToolsets],
     write_access: report.writeAccess,
     client_capabilities: report.clientCapabilities,
     confirmation_path: report.confirmationPath,

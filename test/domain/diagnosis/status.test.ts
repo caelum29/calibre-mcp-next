@@ -11,6 +11,7 @@ const report: StatusReport = {
   login: "none",
   writeGate: "off",
   toolsets: ["core"],
+  emptyToolsets: [],
   writeAccess: { access: "allowed" },
   clientCapabilities: "unknown",
   confirmationPath: "in_band",
