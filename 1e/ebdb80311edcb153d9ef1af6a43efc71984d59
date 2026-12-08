@@ -1,0 +1,33 @@
+README.md
+  s_c97e856424836e::t_d33cee2e4015e8 50-54
+scripts/lib/desktop-build.mjs
+  s_c97e856424836e::t_5374b888f5daad 3-8,12-16,21-23,28,33-34
+.claude/hooks/session-start.mjs
+  s_c97e856424836e::t_6d65ba3ed32ba0 4-5,10,22,26
+.claude/hooks/lib/main-checkout.mjs
+  s_c97e856424836e::t_1786b25206466a 1-32
+docs/agents/environment.md
+  s_c97e856424836e::t_d33cee2e4015e8 64-70
+scripts/desktop.mjs
+  s_c97e856424836e::t_86c5e7112761f2 12-17,26-27,34,37,39,42-44
+  s_c97e856424836e::t_893ed2cea64f2e 18-19
+  s_c97e856424836e::t_5105781c939250 1-11,20-25,28-33,35-36,38,40-41,45-62
+package.json
+  s_c97e856424836e::t_445d751acf0981 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1eebdb80311edcb153d9ef1af6a43efc71984d59",
+  "prompts": {},
+  "sessions": {
+    "s_c97e856424836e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a2068e6-00dc-4a67-a236-0bc49d8da8dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
