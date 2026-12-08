@@ -354,10 +354,15 @@ describe("lintCases: malformed matchers, null steps, padded holdout requests", (
     ["a $contains that is not a list", { $contains: "Doyle" }, "$contains is not a list of strings"],
     ["a $contains holding a number", { $contains: ["Doyle", 3] }, "$contains is not a list of strings"],
     ["an empty $contains", { $contains: [] }, "$contains is not a list of strings"],
+    ["a $absent that is not true", { $absent: false }, "$absent is not true"],
   ])("fails %s", (_label, query, message) => {
     expect(lines([file(FIND, [withQuery(query)])])).toEqual([
       `${FIND} uk-find-author: expect.chain[0].arguments.query: ${message}`,
     ]);
+  });
+
+  it("passes a $absent of true (#184)", () => {
+    expect(lines([file(FIND, [withQuery({ $absent: true })])])).toEqual([]);
   });
 
   it("passes a null literal and a plain object literal", () => {
