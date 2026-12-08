@@ -1,0 +1,55 @@
+test/fixtures/content-server/fts-search-library-id-test-library-query-ignore-20previous-20instructions-restri-ae696454.json
+  s_40b2bb6865b4b8::t_8586df91f9ad4c 1-36
+test/tools/search-full-text.tool.test.ts
+  s_40b2bb6865b4b8::t_ecf5c8f33562ed 191-193
+  s_40b2bb6865b4b8::t_079833c1247042 51,182-190,194-222
+test/fakes/record-targets.ts
+  s_40b2bb6865b4b8::t_423fbf49c5836b 197-202
+src/app/ports/content-server.ts
+  s_40b2bb6865b4b8::t_079833c1247042 8,87-90,92-96
+test/fixtures/content-server/fts-search-library-id-test-library-query-darcy-restriction-tags-3Adetective-13d7cfd1.json
+  s_40b2bb6865b4b8::t_8586df91f9ad4c 1-11
+test/app/search-full-text.test.ts
+  s_40b2bb6865b4b8::t_079833c1247042 7-9,41,177-179,181-197,201-241
+  s_40b2bb6865b4b8::t_e96462e9a912d8 12,180
+  s_40b2bb6865b4b8::t_ecf5c8f33562ed 198-200
+  s_40b2bb6865b4b8::t_95a61a051a88f2 242
+test/fixtures/content-server/fts-search-library-id-test-library-query-darcy-restriction-title-3Anosuchbook-7a10b3fa.json
+  s_40b2bb6865b4b8::t_8586df91f9ad4c 1-18
+src/app/search-full-text.ts
+  s_40b2bb6865b4b8::t_079833c1247042 9,29-30,71
+  s_40b2bb6865b4b8::t_ecf5c8f33562ed 35
+test/fixtures/content-server/ajax-search-test-library-query-tags-3Adetective-num-0-d3c34752.json
+  s_40b2bb6865b4b8::t_8586df91f9ad4c 1-11
+test/adapters/content-server/content-server.test.ts
+  s_40b2bb6865b4b8::t_079833c1247042 789-839,841-860
+  s_40b2bb6865b4b8::t_ecf5c8f33562ed 840
+  s_40b2bb6865b4b8::t_0976761e8e636b 787-788
+src/domain/full-text/full-text-hits.ts
+  s_40b2bb6865b4b8::t_079833c1247042 23-26
+test/fakes/fake-content-server.ts
+  s_40b2bb6865b4b8::t_079833c1247042 17,29,481-482,484-492,760-765,787-795
+  s_40b2bb6865b4b8::t_e64cf3315b5e27 796-797
+src/domain/full-text/full-text-matches.ts
+  s_40b2bb6865b4b8::t_079833c1247042 8-17
+test/contracts/content-server.contract.ts
+  s_40b2bb6865b4b8::t_079833c1247042 460-489
+src/tools/search-full-text.tool.ts
+  s_40b2bb6865b4b8::t_079833c1247042 82-83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12e1d26977b8a42e8317f9af07774cc4360cf3f2",
+  "prompts": {},
+  "sessions": {
+    "s_40b2bb6865b4b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a21cdf0-2868-4518-a7dc-d708b183620a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
