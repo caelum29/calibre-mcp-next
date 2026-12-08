@@ -12,6 +12,8 @@ export default defineConfig({
     "coverage/**",
     "assets/**",
     ".claude/worktrees/**",
+    // throwaway research spikes: run by hand, outside tsconfig, never part of `pnpm check`
+    "spike/**",
     // browser JS of the Widget views, ported from calibre-mcp and run in the host's iframe, not in Node (#24)
     "src/tools/widgets/views/**",
   ],
