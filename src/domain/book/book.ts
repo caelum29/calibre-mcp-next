@@ -63,9 +63,12 @@ export type SettableFields = Pick<Book, "series" | "rating" | "publisher" | "pub
 
 /**
  * A Book's version with the Fields a bulk update sets (#246) and the date it was added, which a
- * newest-first list shows (#179): what the Book summaries read gives.
+ * newest-first list shows (#179).
  */
 export interface BookSnapshot extends BookVersion, SettableFields, Pick<Book, "added"> {}
+
+/** What the Book summaries read gives: a snapshot with the Book's identifiers, which the Metadata checks read (#456). */
+export interface BookSummaryRecord extends BookSnapshot, Pick<Book, "identifiers"> {}
 
 /** A Book's cover image as Calibre serves it: the bytes and their media type (`image/jpeg`). */
 export interface BookCover {

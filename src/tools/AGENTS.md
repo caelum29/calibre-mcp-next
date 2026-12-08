@@ -39,7 +39,8 @@ The Widget views are browser HTML/CSS/JS in `widgets/views/`, ported from calibr
 
 ## Adding a tool
 
-1. List its class in `toolProviders` (`pipeline/registry.ts`), or a Write tool in
+1. List its class in `toolProviders` (`pipeline/registry.ts`), a Curation tool in
+   `curationToolProviders`, which only the Curation module lists, or a Write tool in
    `writeToolProviders`, which only the Write module lists. `tools/list` order is that order,
    identical on every connection. The class declares its Toolset beside its `@Tool`
    (`static readonly toolset: Toolset = "reading";`), and the README's Toolsets table lists it;

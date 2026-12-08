@@ -1,7 +1,7 @@
 // Ports of the Content Server adapter (src/adapters/content-server/), bound in CalibreCoreModule.
 // Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
 import type { AnnotationSearch, StoredAnnotation } from "../../domain/annotations/annotation.js";
-import type { Book, BookCover, BookSnapshot } from "../../domain/book/book.js";
+import type { Book, BookCover, BookSummaryRecord } from "../../domain/book/book.js";
 import type { DataFile } from "../../domain/book/book-files.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -62,10 +62,10 @@ export interface ContentServer {
    */
   search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>>;
   /**
-   * Title, authors, last_modified, the date added, tags and the other Fields a bulk update sets of
+   * Title, authors, last_modified, the date added, tags, identifiers and the other Fields a bulk update sets of
    * the Books with these ids, in the order given; an id no Book has is left out.
    */
-  bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSnapshot[], ContentServerError>>;
+  bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummaryRecord[], ContentServerError>>;
   /** Every Field and Format of one Book; undefined when the Library has no Book with that id. */
   book(libraryId: string, id: number): Promise<Result<Book | undefined, ContentServerError>>;
   /**

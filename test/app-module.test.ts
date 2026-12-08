@@ -54,6 +54,7 @@ describe.each([
       "calibre_cover_board",
       "calibre_book_card",
       "calibre_open_book",
+      "calibre_check_metadata",
     ]);
   });
 
@@ -179,9 +180,9 @@ describe("Toolsets (#178)", () => {
     "calibre_update_book",
   ];
 
-  it("lists all 11 model-facing Read tools, the 3 app-only ones and the 6 Write tools when unset", async () => {
+  it("lists all 11 model-facing Read tools, the 3 app-only ones, the Curation tool and the 6 Write tools when unset", async () => {
     const names = await listed(undefined, true);
-    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([20, 6]);
+    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([21, 6]);
   });
 
   it("lists only the 5 core tools and the 3 app-only ones for core", async () => {

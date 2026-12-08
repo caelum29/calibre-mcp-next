@@ -6,6 +6,7 @@ import { METADATA_READER, TEXT_EXTRACTOR } from "../../src/app/ports/converters.
 import { LOCAL_FILES } from "../../src/app/ports/local-files.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { encodeSearchCursor } from "../../src/domain/book/search-cursor.js";
+import { encodeCheckCursor } from "../../src/domain/curation/check-cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { encodePassageCursor } from "../../src/domain/passages/passage-cursor.js";
 import { encodeReadCursor } from "../../src/domain/reading/read-cursor.js";
@@ -86,6 +87,19 @@ const pythonShelf = () => {
     info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
     books: { [myBooks.id]: books },
     matches: { [myBooks.id]: { 'tags:"python"': books.slice(0, 25).map((b) => b.id) } },
+  });
+};
+
+/** My_Books holds 5 Books (ids 201 to 205) with every ISBN case: ISBN-10, none, a bad checksum, ISBN-13 (#456). */
+const isbnShelf = () => {
+  const isbns = ["0132350882", undefined, "0132350883", "9780132350884", undefined];
+  const books = isbns.map((isbn, i) =>
+    aBook({ id: 201 + i, title: `ISBN case ${i + 1}`, identifiers: isbn === undefined ? {} : { isbn } }),
+  );
+  return new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: books },
+    matches: { [myBooks.id]: { 'tags:"python"': [201, 202] } },
   });
 };
 
@@ -335,6 +349,13 @@ const NOTHING = {};
 
 // Server-issued cursors into My_Books: a call that carries one names its Library even when it fails.
 const findCursor = encodeSearchCursor({ libraryId: myBooks.id, query: 'tags:"python"', offset: 10, sort: "title" });
+const checkCursor = encodeCheckCursor({
+  libraryId: myBooks.id,
+  query: "",
+  bookIds: [],
+  checks: ["no_isbn", "isbn_invalid", "isbn_not_13"],
+  offset: 2,
+});
 const readCursor = encodeReadCursor({
   libraryId: myBooks.id,
   bookId: 42,
@@ -457,6 +478,70 @@ export const SCENARIOS: Scenario[] = [
     tool: "calibre_find_books",
     args: { cursor: findCursor, sort: "newest" },
     server: pythonShelf,
+    logged: NOTHING,
+  },
+  {
+    title: "a page with a cursor, writes off",
+    tool: "calibre_check_metadata",
+    args: { limit: 2 },
+    server: isbnShelf,
+    logged: { ...MY, bookIds: [202, 205] },
+  },
+  {
+    title: "the ISBN-10 fix, writes on",
+    tool: "calibre_check_metadata",
+    args: { checks: ["isbn_not_13"] },
+    server: isbnShelf,
+    settings: { ...fakeSettings, writeEnabled: true },
+    logged: { ...MY, bookIds: [201] },
+  },
+  {
+    title: "book_ids with one no Book has",
+    tool: "calibre_check_metadata",
+    args: { book_ids: [203, 999] },
+    server: isbnShelf,
+    logged: { ...MY, bookIds: [203] },
+  },
+  {
+    title: "a query",
+    tool: "calibre_check_metadata",
+    args: { query: 'tags:"python"', library_id: "My Books" },
+    server: isbnShelf,
+    logged: { ...MY, bookIds: [202, 201] },
+  },
+  {
+    title: "the next page",
+    tool: "calibre_check_metadata",
+    args: { cursor: checkCursor },
+    server: isbnShelf,
+    logged: { ...MY, bookIds: [203, 201] },
+  },
+  {
+    title: "both query and book_ids",
+    tool: "calibre_check_metadata",
+    args: { query: "tags:x", book_ids: [201] },
+    server: isbnShelf,
+    logged: { bookIds: [201] },
+  },
+  {
+    title: "cursor from another run",
+    tool: "calibre_check_metadata",
+    args: { cursor: checkCursor, checks: ["no_isbn"] },
+    server: isbnShelf,
+    logged: NOTHING,
+  },
+  {
+    title: "unknown Library",
+    tool: "calibre_check_metadata",
+    args: { library_id: "Nope" },
+    server: isbnShelf,
+    logged: NOTHING,
+  },
+  {
+    title: "Content Server unreachable",
+    tool: "calibre_check_metadata",
+    args: {},
+    server: unreachable,
     logged: NOTHING,
   },
   { title: "every Field set", tool: "calibre_get_book", args: { book_id: 42 }, server: oneBookShelf, logged: BOOK_42 },
