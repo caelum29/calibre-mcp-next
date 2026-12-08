@@ -1,7 +1,8 @@
 // What `pnpm record:fixtures` records from the Test library (ADR-0015), shared by the recorder and
 // the test that holds test/fixtures/content-server/ to it: reads, login challenges and, on a copy
-// of the Library, writes and the reads that need a server of their own (ADR-0025, #177). A target is added here in any session; recording it needs the
-// Mac, so until then it sits on PENDING_RECORDINGS with the issue it serves.
+// of the Library, writes and the reads that need a server of their own (ADR-0025, #177), and the plan
+// of which of them one run records (`--only`, #435). A target not yet recorded sits on PENDING_RECORDINGS.
+import { parseArgs } from "node:util";
 import { buildEpub } from "../fixtures/books/epub.js";
 import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
 
@@ -675,4 +676,55 @@ export function recordingProblems(input: {
     .map(unknownPendingProblem);
   const stale = input.files.filter((file) => !produced.has(file)).map(staleProblem);
   return [...duplicateProblems(expected), ...perRecording, ...unknownPending, ...stale];
+}
+
+/** One read the recorder makes: a target on the read server, or a login challenge under its tag. */
+export interface ReadJob {
+  target: string;
+  tag?: string;
+}
+
+/** A write session to run whole, in order, saving the recordings of `save` only. */
+export interface WriteSessionJob extends WriteSessionPlan {
+  save: WriteTarget[];
+}
+
+/** What one `pnpm record:fixtures` run records, and each `--only` substring that matched nothing. */
+export interface RecordPlan {
+  reads: ReadJob[];
+  sessions: WriteSessionJob[];
+  unmatched: string[];
+}
+
+/** The targets whose recording name contains one of `only`, or every target when it is empty (#435). */
+export function recordPlan(targets: RecordTargets, only: readonly string[]): RecordPlan {
+  // a plain, case-sensitive substring test on the file name without `.json`
+  const selects = (name: string): boolean => only.length === 0 || only.some((substring) => name.includes(substring));
+  const open: ReadJob[] = targets.open.map((target) => ({ target }));
+  const challenge = targets.tags.flatMap((tag) => targets.challenge.map((target) => ({ target, tag })));
+  const allReads = [...open, ...challenge];
+  const reads = allReads.filter(({ target, tag }) => selects(recordingFileName(target, tag)));
+  // #435: a session is one story, so it replays whole on its fresh copy and saves the selected writes
+  const sessions = writeSessions(targets.write ?? [])
+    .map((session) => ({ ...session, save: session.writes.filter((write) => selects(writeRecordingName(write))) }))
+    .filter(({ save }) => save.length > 0);
+  const names = [
+    ...allReads.map(({ target, tag }) => recordingFileName(target, tag)),
+    ...(targets.write ?? []).map(writeRecordingName),
+  ];
+  const unmatched = only.filter((substring) => !names.some((name) => name.includes(substring)));
+  return { reads, sessions, unmatched };
+}
+
+const USAGE = "usage: pnpm record:fixtures [--only <substring>]...";
+
+/** The `--only` substrings of the recorder's arguments, or the usage line for anything else. */
+export function parseRecordArgs(argv: readonly string[]): { only: string[] } | { error: string } {
+  try {
+    const { values } = parseArgs({ args: [...argv], options: { only: { type: "string", multiple: true } } });
+    return { only: values.only ?? [] };
+  } catch (error) {
+    // a typo such as --onyl must not fall back to a full run that rewrites every fixture
+    return { error: `${error instanceof Error ? error.message : String(error)}\n${USAGE}` };
+  }
 }
