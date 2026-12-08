@@ -42,6 +42,14 @@ describe("changeNeedsEval: the --changed-since decision", () => {
     expect(await changeNeedsEval({ files: ["src/tools/search-notes.tool.ts"], toolsList })).toBe(false);
   });
 
+  it("compares the tools/list of the base with the head's", async () => {
+    const { read, toolsList } = served([searchNotes(50)], [searchNotes(50)]);
+
+    await changeNeedsEval({ files: ["src/domain/notes/note-text.ts"], toolsList });
+
+    expect(read.toSorted()).toEqual(["base", "head"]);
+  });
+
   it("runs the eval when a tool is added", async () => {
     const added = { ...searchNotes(50), name: "calibre_list_category_items" };
     const { toolsList } = served([searchNotes(50)], [searchNotes(50), added]);
