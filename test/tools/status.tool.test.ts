@@ -198,4 +198,11 @@ describe("calibre_status, Toolsets", () => {
     expect(textOf(result)).not.toContain("has no tools yet");
     expect(result.structuredContent).toMatchObject({ empty_toolsets: [] });
   });
+
+  it("reads as one line of sentences when trash and write are on and the Write gate off", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "trash", "write"] });
+    expect(textOf(result).split("\n")).toContain(
+      "Toolsets on: core, trash, write (CALIBRE_MCP_TOOLSETS). The trash Toolset has no tools yet. The write Toolset lists no tool while the Write gate is off.",
+    );
+  });
 });
