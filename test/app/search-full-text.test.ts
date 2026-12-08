@@ -240,3 +240,31 @@ describe("searchFullText within a Search expression (#467)", () => {
     expect(linesOf(result).join("\n")).not.toMatch(/selects|searched/);
   });
 });
+
+// #237: Calibre matches an identifier as text, so an ISBN goes in both forms, as calibre_find_books sends it.
+describe("searchFullText within an ISBN (#467)", () => {
+  const BOTH = "(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)";
+
+  /** The fake cannot evaluate Calibre's search: only the expression with both forms selects Book 755. */
+  function isbnShelf(): FakeContentServer {
+    return new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      ftsLibraryIds: [myBooks.id],
+      books: { [myBooks.id]: books },
+      matches: { [myBooks.id]: { [BOTH]: [755] } },
+      fullText: { [myBooks.id]: { [QUERY]: { bookIds: [560, 755] } } },
+    });
+  }
+
+  it("selects by both forms and shows it as written", async () => {
+    const result = await search(isbnShelf(), { within: "isbn:0321127420" });
+    expect(result.ok && [result.value.within, result.value.books.map((b) => b.id)]).toEqual(["isbn:0321127420", [755]]);
+  });
+
+  it("counts by both forms when nothing matches", async () => {
+    const server = isbnShelf();
+    const result = await search(server, { query: "zzzznomatchzzzz", within: "isbn:0321127420" });
+    expect(server.searches.map((s) => s.query)).toEqual([BOTH]);
+    expect(linesOf(result)).toContain("1 Book searched; none mentions zzzznomatchzzzz.");
+  });
+});

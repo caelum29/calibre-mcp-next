@@ -58,7 +58,7 @@ function summaryLine(hits: FullTextHits): string {
 }
 
 /** For no match within an expression: whether it selects no Book, or its Books do not match (#467). */
-function emptyWithinLines({ withinSelects, libraryId, query }: FullTextHits): string[] {
+function noMatchWithinLines({ withinSelects, libraryId, query }: FullTextHits): string[] {
   if (withinSelects === undefined) return [];
   if (withinSelects === 0) {
     return [`\`within\` selects 0 Books in Library ${libraryId}: check it with calibre_find_books.`];
@@ -90,7 +90,7 @@ function notes(hits: FullTextHits): string[] {
  * snippets inside `fence`, then notes on what may be missing.
  */
 export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence): string {
-  if (hits.total === 0) return [summaryLine(hits), ...emptyWithinLines(hits), ...notes(hits)].join("\n");
+  if (hits.total === 0) return [summaryLine(hits), ...noMatchWithinLines(hits), ...notes(hits)].join("\n");
   const fenced = hits.books.some((b) => b.snippets !== null && b.snippets.length > 0);
   const legend = fenced ? [LEGEND_AND_HINT] : [];
   return [summaryLine(hits), ...legend, ...hits.books.map((b) => hitText(b, fence)), ...notes(hits)].join("\n");

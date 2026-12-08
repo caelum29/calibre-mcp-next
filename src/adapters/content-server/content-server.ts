@@ -82,7 +82,8 @@ export function contentServerOver(
   const base = transport.url;
   const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
   /** A 200 whose body does not have the shape this adapter reads. */
-  const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status: 200 });
+  const unreadable = (): Result<never, ContentServerError> =>
+    err({ code: "bad_response", retryable: false, url: base, status: 200 });
 
   /** A GET read; `retry5xx: false` hands a 5xx back as an answer, for the caller to classify. */
   const get = (target: string, retry5xx = true): Promise<Outcome> =>
@@ -99,8 +100,8 @@ export function contentServerOver(
     return invalidQuery(query, unparsedReason(answer.status));
   }
 
-  const invalidQuery = (query: string, reason: string) =>
-    err<ContentServerError>({ code: "invalid_query", retryable: false, url: base, query, reason });
+  const invalidQuery = (query: string, reason: string): Result<never, ContentServerError> =>
+    err({ code: "invalid_query", retryable: false, url: base, query, reason });
 
   async function getJson(target: string): Promise<Result<{ json: unknown; headers: Headers }, ContentServerError>> {
     const outcome = await get(target);
@@ -120,7 +121,7 @@ export function contentServerOver(
 
   const server: ContentServer = {
     // its count of an expression's Books is the adapter's own search, refusals and all
-    ...fullTextOver(transport, { search: (...args) => server.search(...args), jsonOf }),
+    ...fullTextOver(transport, { search: (...args) => server.search(...args), jsonOf, unreadable, invalidQuery }),
     lookupMetadata: lookupMetadataOver(transport, clock),
     async coverThumbnail(libraryId, id) {
       // 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for

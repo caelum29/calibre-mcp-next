@@ -10,10 +10,12 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { reasonOf, serverError, type Answer, type Transport } from "./http/transport.js";
 
-/** What these endpoints borrow from the adapter: its search, and how it reads a 200's JSON. */
+/** What these endpoints borrow from the adapter: its search, and how it reads and refuses answers. */
 interface AdapterReads {
   search: ContentServer["search"];
   jsonOf: (answer: Answer) => Result<{ json: unknown }, ContentServerError>;
+  unreadable: () => Result<never, ContentServerError>;
+  invalidQuery: (query: string, reason: string) => Result<never, ContentServerError>;
 }
 
 const targetOf = (path: string, libraryId: string, query: string): string =>
@@ -22,16 +24,15 @@ const targetOf = (path: string, libraryId: string, query: string): string =>
 /** The port's full-text calls, sent through `transport`. */
 export function fullTextOver(
   transport: Transport,
-  { search, jsonOf }: AdapterReads,
+  { search, jsonOf, unreadable, invalidQuery }: AdapterReads,
 ): Pick<ContentServer, "ftsSearch" | "ftsSnippets"> {
   const url = transport.url;
-  const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url, status: 200 });
 
   /** The JSON of an answered full-text GET, or what its status says. */
   function answered(libraryId: string, query: string, answer: Answer): Result<unknown, ContentServerError> {
     const { status, text } = answer;
     if (status === 428) return err({ code: "fts_disabled", retryable: false, url, libraryId });
-    if (status === 422) return err({ code: "invalid_query", retryable: false, url, query, reason: reasonOf(text) });
+    if (status === 422) return invalidQuery(query, reasonOf(text));
     const res = jsonOf(answer);
     return res.ok ? ok(res.value.json) : res;
   }
