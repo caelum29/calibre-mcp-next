@@ -5,6 +5,9 @@ date: 2026-12-08
 
 # Curation tools propose and never write; metadata lookup goes through Calibre's `/metadata-download`
 
+Amended by [ADR-0043](0043-book-merge-rebuilds-calibres-gui-merge-from-content-server-steps.md): `calibre_merge_books`, the Curation
+Slice's one write, sits in the `write` Toolset and `WriteModule`, so the rule here has no exception.
+
 Decided with Artem on 2026-12-08, grilling
 [#238](https://github.com/caelum29/calibre-mcp-next/issues/238#issuecomment-7521222649) (Q1–Q3, Q8,
 Q9, Q12, Q19).

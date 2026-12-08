@@ -271,12 +271,6 @@ only by its real location, links resolved, and a path outside every Add root is 
 the file is read.
 _Avoid_: import root, whitelist
 
-**Duplicate** _(of a file being added)_:
-A Book of the Library, or one an earlier file of the same call added, with the file's ISBN (an ISBN-10
-and the ISBN-13 made from it are the same ISBN) or the same work: the same title and authors after the
-matcher of `find_duplicates` folds case, accents, punctuation and a filename slug, with no conflicting
-edition. A Duplicate is not uploaded unless the call allows it. Calibre's own check, the same title and authors, runs after this server's.
-
 ### Curation
 
 **Metadata check**:
@@ -293,6 +287,33 @@ The Field changes this server suggests for one Book (from an ISBN found in its t
 Calibre looked up online), filling only Fields that are missing or weak. It is never written by the
 tool that makes it: the human or the model applies it as an ordinary update of the Book.
 _Avoid_: recovery, enrichment (for the suggestion itself)
+
+**Duplicate**:
+A Book that has the same ISBN as another Book or as a file being added (an ISBN-10 and the ISBN-13
+made from it are the same ISBN), or the same work: the same title and authors once case, accents,
+punctuation and a filename slug are folded, with no conflicting edition; a Book without authors is
+compared by its title. `calibre_add_books` does not upload a file that has a Duplicate unless the call
+allows it; Calibre's own check, the same title and authors, runs after this server's.
+
+**Duplicate group**:
+The Books of one Library that are Duplicates of one another, with a verdict (the same work, maybe
+another edition, or not the same work), what they share and where they differ, and the Book
+recommended as the **Target Book**.
+_Avoid_: merge safety, cluster
+
+**Book merge**:
+Moving what one or more **Source Books** have into a **Target Book** of the same Library, as Calibre's
+own merge does: the Formats the Target Book lacks, Field values that fill what it leaves empty or
+add to its tags, identifiers and comments, and the Data files; then the Source Books go to Calibre's
+trash. A bare "merge" is the merge of two Category items.
+_Avoid_: dedupe, survivor
+
+**Target Book**:
+The Book a Book merge keeps; where it already has a Format or a Field value, its own wins.
+
+**Source Book**:
+A Book a Book merge empties into the Target Book and then sends to Calibre's trash, with its
+Annotations.
 
 ### Serving
 

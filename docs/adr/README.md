@@ -56,3 +56,4 @@ names in an ADR are pointers, not the decision: fix them in place when the code 
 | [0040](0040-calibre-find-books-sorts-by-calibre-field-names-as-its-query-does.md)        | calibre_find_books sorts by Calibre Field names, as its query does                                                  | accepted |
 | [0041](0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md)          | Curation tools propose and never write; metadata lookup goes through Calibre's `/metadata-download`                 | accepted |
 | [0042](0042-search-expressions-go-to-calibre-as-written-with-search-hints.md)            | Search expressions go to Calibre as written, with Search hints; only ISBN forms and regex parentheses are rewritten | accepted |
+| [0043](0043-book-merge-rebuilds-calibres-gui-merge-from-content-server-steps.md)         | A Book merge rebuilds Calibre's GUI merge from Content Server steps, with the trash last                            | accepted |
