@@ -5,9 +5,11 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createContentServer } from "../../../src/adapters/content-server/content-server.js";
 import type { LookupQuery } from "../../../src/domain/curation/metadata-lookup.js";
+import type { JsonObject } from "../../../src/domain/kernel/json.js";
 import { ManualClock } from "../../fakes/manual-clock.js";
 import { LOOKUP_ABORTED, LOOKUP_BY_ISBN, LOOKUP_TOO_MANY } from "../../fakes/record-targets.js";
 import { startReplayServer, type ReplayOptions, type ReplayServer } from "../../fakes/replay-server.js";
+import type { Canned } from "../../fakes/replay-server.js";
 
 const started: ReplayServer[] = [];
 afterEach(async () => {
@@ -94,5 +96,130 @@ describe("a metadata lookup Calibre does not answer with results", () => {
       target.startsWith("/metadata-download/status/") ? { body: JSON.stringify(reply) } : undefined,
     );
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 200 } });
+  });
+});
+
+/** The adapter's answer when the start and status routes answer `start` and `status`; one retry of a read. */
+async function answered(start: Canned, status: Canned = { body: '{"running": true}' }) {
+  const replay = await startReplayServer({
+    intercept: (target) => (target.startsWith("/metadata-download/start/") ? start : status),
+  });
+  started.push(replay);
+  const settings = { serverUrl: replay.url, requestTimeoutMs: 1000, maxRetries: 1, retryBaseDelayMs: 1 };
+  const server = createContentServer({ ...settings, totalDeadlineMs: 5000 }, undefined, new ManualClock());
+  const result = await server.lookupMetadata("test-library", 14, { title: "T" });
+  return { result, targets: replay.requests.map((r) => r.target) };
+}
+
+const JOB = { body: '{"job_id": 7}' };
+
+/** A finished lookup's answer holding `results`. */
+const finished = (...results: unknown[]): Canned => ({
+  body: JSON.stringify({ running: false, ok: true, was_aborted: false, ignore_fields: [], results }),
+});
+
+describe("reading Calibre's answers to a metadata lookup (#457 survivors)", () => {
+  it("sends only the parts of the query it has, as JSON", async () => {
+    const replay = await startReplayServer({ intercept: () => ({ status: 404, body: "" }) });
+    started.push(replay);
+    const settings = { serverUrl: replay.url, requestTimeoutMs: 1000, maxRetries: 0, retryBaseDelayMs: 1 };
+    await createContentServer({ ...settings, totalDeadlineMs: 5000 }).lookupMetadata("My Books", 3, {
+      authors: ["A. Author"],
+    });
+    expect(replay.requests.map((r) => [r.method, r.target, new TextDecoder().decode(r.body)])).toEqual([
+      ["POST", "/metadata-download/start/3/My%20Books", '{"authors":["A. Author"]}'],
+    ]);
+  });
+
+  it("does not send a start again after a 5xx: Calibre may have started the job", async () => {
+    const { result, targets } = await answered({ status: 503, body: "" });
+    expect(result).toMatchObject({ ok: false, error: { code: "server_error", retryable: true, status: 503 } });
+    expect(targets).toHaveLength(1);
+  });
+
+  it("asks for a status again after a 5xx, as any read", async () => {
+    let polls = 0;
+    const replay = await startReplayServer({
+      intercept: (target) => {
+        if (target.startsWith("/metadata-download/start/")) return JOB;
+        polls += 1;
+        return polls === 1 ? { status: 503, body: "" } : finished({ title: "T" });
+      },
+    });
+    started.push(replay);
+    const settings = { serverUrl: replay.url, requestTimeoutMs: 1000, maxRetries: 1, retryBaseDelayMs: 1 };
+    const server = createContentServer({ ...settings, totalDeadlineMs: 5000 }, undefined, new ManualClock());
+    const result = await server.lookupMetadata("test-library", 14, { title: "T" });
+    expect(result).toEqual({ ok: true, value: { candidates: [{ title: "T" }], ignoredFields: [] } });
+  });
+
+  it.each<[string, Canned]>([
+    ["an empty body", { status: 200, body: "" }],
+    ["no JSON", { body: "job 7" }],
+    ["JSON null", { body: "null" }],
+    ["a JSON list", { body: "[7]" }],
+    ["a job id that is text", { body: '{"job_id": "7"}' }],
+    ["a job id that is no integer", { body: '{"job_id": 7.5}' }],
+    ["a job id with another status", { status: 202, body: '{"job_id": 7}' }],
+  ])("is a bad_response when the start answers %s", async (_title, start) => {
+    const { result } = await answered(start);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false } });
+  });
+
+  it("is calibre_too_old for a 404 whose body is only white space", async () => {
+    const { result } = await answered({ status: 404, body: "\n" });
+    expect(result).toMatchObject({ ok: false, error: { code: "calibre_too_old" } });
+  });
+
+  it("is a retryable server_error 500 when the start fails in Calibre", async () => {
+    const { result } = await answered({ status: 500, body: "" });
+    expect(result).toMatchObject({ ok: false, error: { code: "server_error", retryable: true, status: 500 } });
+  });
+
+  it("is write_access_denied when the status is refused", async () => {
+    const { result } = await answered(JOB, { status: 403, body: "No permission" });
+    expect(result).toMatchObject({ ok: false, error: { code: "write_access_denied", reason: "No permission" } });
+  });
+
+  it("is a bad_response for a status with results under another HTTP status", async () => {
+    const { result } = await answered(JOB, { ...finished({ title: "T" }), status: 202 });
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 202 } });
+  });
+
+  it.each<[string, JsonObject, string]>([
+    ["Calibre aborted it", { was_aborted: true }, "Calibre aborted the metadata lookup"],
+    ["it failed without a traceback", { was_aborted: false }, "the metadata lookup failed"],
+    ["its traceback ends in blank lines", { traceback: "Traceback\nOSError: offline\n  \n" }, "OSError: offline"],
+  ])("is a server_error naming why when %s", async (_title, fields, reason) => {
+    const { result } = await answered(JOB, { body: JSON.stringify({ running: false, ok: false, ...fields }) });
+    expect(result).toMatchObject({ ok: false, error: { code: "server_error", retryable: false, reason } });
+  });
+
+  it("gives a candidate only the Fields Calibre sent, no key for the others", async () => {
+    const { result } = await answered(JOB, finished({ title: "T" }));
+    expect(result.ok && result.value.candidates).toStrictEqual([{ title: "T" }]);
+  });
+
+  it("reads a series with its number, and number 1 when a source gave none", async () => {
+    const { result } = await answered(
+      JOB,
+      finished({ series: "Sherlock Holmes", series_index: 2.5 }, { series: "Sherlock Holmes" }),
+    );
+    expect(result.ok && result.value.candidates).toEqual([
+      { series: { name: "Sherlock Holmes", index: 2.5 } },
+      { series: { name: "Sherlock Holmes", index: 1 } },
+    ]);
+  });
+
+  it.each<[string, unknown]>([
+    ["null", null],
+    ["a series number that is text", { series: "S", series_index: "2" }],
+    ["authors that are one string", { authors: "A. Author" }],
+    ["an author that is no string", { authors: ["A. Author", 1] }],
+    ["identifiers that are a list", { identifiers: ["isbn"] }],
+    ["an identifier that is no string", { identifiers: { isbn: 9_780_262_510_875 } }],
+  ])("is a bad_response for a result that is %s", async (_title, result) => {
+    const { result: lookup } = await answered(JOB, finished(result));
+    expect(lookup).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 });
