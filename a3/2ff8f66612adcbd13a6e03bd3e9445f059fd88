@@ -1,0 +1,97 @@
+eval/tool-selection/cases/curation.json
+  s_21b9faae98f7d4::t_78090a11a5903c 1-42
+test/fakes/fake-content-server.ts
+  s_21b9faae98f7d4::t_f524aec127a2e9 414
+test/domain/kernel/cursor.test.ts
+  s_21b9faae98f7d4::t_bb389ab8ff3944 3-7,127-130
+  s_21b9faae98f7d4::t_16370d429ed418 131
+src/app.module.ts
+  s_21b9faae98f7d4::t_1c1287d3539b9c 4,14,54-55
+src/domain/kernel/cursor.ts
+  s_21b9faae98f7d4::t_1647e9153b3d73 18
+src/domain/book/book.ts
+  s_21b9faae98f7d4::t_34ea3f1522d91a 66,70-71
+  s_21b9faae98f7d4::t_03ae023fef37e4 72
+src/tools/AGENTS.md
+  s_21b9faae98f7d4::t_c5b997e9eeb164 42-43
+test/catalog/scenarios.ts
+  s_21b9faae98f7d4::t_2a4d6fbd02c967 9,93-105,352-358,483-546
+src/app/ports/content-server.ts
+  s_21b9faae98f7d4::t_a4487c78074e52 4,64,67
+README.md
+  s_21b9faae98f7d4::t_7abd6a69b48f9e 29,68
+src/domain/AGENTS.md
+  s_21b9faae98f7d4::t_a1409008316a12 4
+AGENTS.md
+  s_21b9faae98f7d4::t_c5b997e9eeb164 15,70-71,73-74
+src/curation.module.ts
+  s_21b9faae98f7d4::t_1c1287d3539b9c 1-31
+src/domain/kernel/toolset.ts
+  s_21b9faae98f7d4::t_16c842473d38b3 6
+src/domain/curation/check-run.ts
+  s_21b9faae98f7d4::t_07062bcc425a4b 11-16
+src/adapters/content-server/book-json.ts
+  s_21b9faae98f7d4::t_f524aec127a2e9 83-84
+src/adapters/content-server/content-server.ts
+  s_21b9faae98f7d4::t_a4487c78074e52 9,277,279
+  s_21b9faae98f7d4::t_f524aec127a2e9 10,293-296
+test/adapters/content-server/content-server.test.ts
+  s_21b9faae98f7d4::t_8e1725459059ea 368-369
+test/tools/status.tool.test.ts
+  s_21b9faae98f7d4::t_a88c2d24115864 168
+  s_21b9faae98f7d4::t_b31f2e0023bc26 170
+src/app/check-metadata.ts
+  s_21b9faae98f7d4::t_2d0f7718416f33 5-6,8,15-23,61-138,144-185
+  s_21b9faae98f7d4::t_9b012ea47d29df 9-14,139-143
+src/tools/pipeline/registry.ts
+  s_21b9faae98f7d4::t_b482ab7cce0933 5-6,9,53-56,69-70,72
+  s_21b9faae98f7d4::t_1c1287d3539b9c 71
+test/adapters/runtime/env-settings.test.ts
+  s_21b9faae98f7d4::t_1af60a6389498b 125
+  s_21b9faae98f7d4::t_b31f2e0023bc26 16,100
+.env.example
+  s_21b9faae98f7d4::t_a1409008316a12 15-16
+src/tools/check-metadata.tool.ts
+  s_21b9faae98f7d4::t_aacfa041007658 71-72
+  s_21b9faae98f7d4::t_52f9d505025778 1-48,50-52,56,61-62,64-70,73-80,87-88,99-100,102-148,150-173
+  s_21b9faae98f7d4::t_08d6019c98dd3b 81-86
+  s_21b9faae98f7d4::t_5a5db14d679313 49,53-55,57-60,63,89-96,149
+  s_21b9faae98f7d4::t_7dc3237828ed6b 101
+  s_21b9faae98f7d4::t_37fa62f1474731 97-98
+src/domain/curation/check-run-text.ts
+  s_21b9faae98f7d4::t_d8663df26909a2 1-57
+src/domain/curation/check-cursor.ts
+  s_21b9faae98f7d4::t_bb389ab8ff3944 8,47-51,67-79
+  s_21b9faae98f7d4::t_ea1e0a3ce3a2d2 1-7,9-46,52-66,80-94
+src/domain/curation/metadata-check.ts
+  s_21b9faae98f7d4::t_fde93a0f4ff28e 63-69,82-84
+  s_21b9faae98f7d4::t_7234819df12a84 79,85-88,95-101,110-116
+  s_21b9faae98f7d4::t_9b012ea47d29df 122
+  s_21b9faae98f7d4::t_a4487c78074e52 4,16
+  s_21b9faae98f7d4::t_504bb0f3e807f2 45-46,51-52,54-62,70-78,80-81,89-94,102-109,117-121
+  s_21b9faae98f7d4::t_faf373f635f61c 5
+test/app-module.test.ts
+  s_21b9faae98f7d4::t_2888a733093069 57,183,185
+test/catalog/tool-identity.test.ts
+  s_21b9faae98f7d4::t_b31f2e0023bc26 9,19,81
+test/architecture.test.ts
+  s_21b9faae98f7d4::t_8ff106d2206367 51,149,151,157,160,217,429,598-607
+  s_21b9faae98f7d4::t_7234819df12a84 155
+  s_21b9faae98f7d4::t_5c977dcf3a4e1e 608-609
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a32ff8f66612adcbd13a6e03bd3e9445f059fd88",
+  "prompts": {},
+  "sessions": {
+    "s_21b9faae98f7d4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ab153dae-f59e-4f40-bcc9-4a9e779cbfc8",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
