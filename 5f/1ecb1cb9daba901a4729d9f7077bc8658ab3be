@@ -1,0 +1,19 @@
+test/adapters/content-server/metadata-download.test.ts
+  s_c0c9cd06e51507::t_d5f0d1248cff36 208,220
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5f1ecb1cb9daba901a4729d9f7077bc8658ab3be",
+  "prompts": {},
+  "sessions": {
+    "s_c0c9cd06e51507": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7441ca9e-4644-436f-9fe6-24a1d1186aaf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
