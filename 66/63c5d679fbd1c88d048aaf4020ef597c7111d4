@@ -1,0 +1,19 @@
+src/app/search-notes.ts
+  s_1cc30afd9aaed4::t_c964e3974bc4b7 181-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6663c5d679fbd1c88d048aaf4020ef597c7111d4",
+  "prompts": {},
+  "sessions": {
+    "s_1cc30afd9aaed4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8153af8b-1422-4d04-9ad4-e6ca3f141d52",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
