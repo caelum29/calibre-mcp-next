@@ -243,3 +243,35 @@ export function compareBooks(books: Book[]): ComparisonReport {
     keep: keep?.id ?? 0,
   };
 }
+
+/** How alike the Books of a Duplicate pair or group are (GLOSSARY: Duplicate group). */
+export type DuplicateVerdict = "same" | "edition?" | "different";
+
+/** Why two Books are Duplicates: the same ISBN, or the same work. */
+export type DuplicateReason = "isbn" | "title";
+
+/** A Duplicate group: its Books by id, and its worst pairwise verdict. */
+export interface DuplicateGroup<T extends CandidateBook> {
+  books: T[];
+  verdict: DuplicateVerdict;
+}
+
+/** Why `a` and `b` are Duplicates; undefined when they are not. */
+export function duplicateReason(a: CandidateBook, b: CandidateBook): DuplicateReason | undefined {
+  throw new Error(`not implemented: duplicateReason ${a.id} ${b.id}`);
+}
+
+/** The verdict on one pair of Books. */
+export function pairVerdict(a: CandidateBook, b: CandidateBook): DuplicateVerdict {
+  throw new Error(`not implemented: pairVerdict ${a.id} ${b.id}`);
+}
+
+/** The worst pairwise verdict of a set of Books; a one-Book set is `same`. */
+export function groupVerdict(books: readonly CandidateBook[]): DuplicateVerdict {
+  throw new Error(`not implemented: groupVerdict ${books.length}`);
+}
+
+/** The Duplicate groups among `books`, ordered by their lowest Book id. */
+export function duplicateGroups<T extends CandidateBook>(books: readonly T[]): DuplicateGroup<T>[] {
+  throw new Error(`not implemented: duplicateGroups ${books.length}`);
+}

@@ -1,47 +1,52 @@
+// The Duplicate rule (#487, Spec #483): which Books form Duplicate groups, after the edition split.
+// Ported from calibre-mcp test/domain/curation/duplicates.test.ts (ADR-0017); the identical mode,
+// mergeSafety, compareBooks and the least-safe-first order are gone (Spec Q1, Q2, Q3).
 import { describe, expect, it } from "vitest";
-import { compareBooks, findDuplicateGroups, mergeSafety, type Book } from "../../../src/domain/curation/duplicates.js";
+import type { CandidateBook } from "../../../src/domain/book/normalize.js";
+import { duplicateGroups, duplicateReason } from "../../../src/domain/curation/duplicates.js";
+
+type Book = CandidateBook;
 
 function book(over: Partial<Book> = {}): Book {
-  return { id: 1, title: "", authors: [], identifiers: {}, formats: [], tags: [], languages: [], ...over };
+  return { id: 1, title: "", authors: [], identifiers: {}, ...over };
 }
 
-describe("findDuplicateGroups", () => {
-  it("groups books that share an identical key and ignores singletons", () => {
+describe("duplicateGroups", () => {
+  it("groups books whose titles differ only in case and ignores singletons", () => {
     const books = [
-      book({ id: 1, title: "Rust", authors: ["A"], formats: ["pdf"] }),
-      book({ id: 2, title: "rust", authors: ["a"], formats: ["epub"] }),
+      book({ id: 1, title: "Rust", authors: ["A"] }),
+      book({ id: 2, title: "rust", authors: ["a"] }),
       book({ id: 3, title: "Go", authors: ["B"] }),
     ];
-    const groups = findDuplicateGroups(books, "identical");
+    const groups = duplicateGroups(books);
     expect(groups).toHaveLength(1);
     expect(groups[0]!.books.map((b) => b.id).sort((a, b) => a - b)).toEqual([1, 2]);
   });
 
-  it("groups fuzzily in similar mode", () => {
+  it("groups fuzzily", () => {
     const books = [
       book({ id: 1, title: "The Rust Programming Language", authors: ["A"] }),
       book({ id: 2, title: "Rust Programming Language: 2nd Ed", authors: ["A"] }),
     ];
-    expect(findDuplicateGroups(books, "identical")).toHaveLength(0);
-    expect(findDuplicateGroups(books, "similar")).toHaveLength(1);
+    expect(duplicateGroups(books)).toHaveLength(1);
   });
 
-  it("sorts least-safe groups first", () => {
-    const safe = [
-      book({ id: 1, title: "Safe", authors: ["A"], formats: ["pdf"] }),
-      book({ id: 2, title: "Safe", authors: ["A"], formats: ["epub"] }),
+  it("should_order_groups_by_their_lowest_id_and_books_inside_by_id", () => {
+    const books = [
+      book({ id: 9, title: "Safe", authors: ["A"] }),
+      book({ id: 4, title: "Risky", authors: ["B"], identifiers: { isbn: "111" } }),
+      book({ id: 2, title: "Safe", authors: ["A"] }),
+      book({ id: 3, title: "Risky", authors: ["B"], identifiers: { isbn: "222" } }),
     ];
-    const risky = [
-      book({ id: 3, title: "Risky", authors: ["B"], identifiers: { isbn: "111" } }),
-      book({ id: 4, title: "Risky", authors: ["B"], identifiers: { isbn: "222" } }),
-    ];
-    const groups = findDuplicateGroups([...safe, ...risky], "identical");
-    expect(groups[0]!.books[0]!.title).toBe("Risky");
+    expect(duplicateGroups(books).map((g) => g.books.map((b) => b.id))).toEqual([
+      [2, 9],
+      [3, 4],
+    ]);
   });
 });
 
 // #241 repro (live library, 2026-10-30): non-Latin keys used to collapse to "|" / "|unknown".
-describe("findDuplicateGroups similar mode with non-Latin metadata (#241)", () => {
+describe("duplicateGroups with non-Latin metadata (#241)", () => {
   it("should_not_group_unrelated_russian_books", () => {
     const books = [
       book({ id: 1116, title: "Векторные базы данных: разработка и применение", authors: ["Ло Юнь"] }),
@@ -51,7 +56,7 @@ describe("findDuplicateGroups similar mode with non-Latin metadata (#241)", () =
       book({ id: 1177, title: "Совершенный код", authors: ["Стив Макконнелл"] }),
       book({ id: 1053, title: "Паттерны проектирования", authors: ["Эрих Гамма"] }),
     ];
-    expect(findDuplicateGroups(books, "similar")).toEqual([]);
+    expect(duplicateGroups(books)).toEqual([]);
   });
 
   it("should_not_group_different_cyrillic_titles_on_an_unknown_author", () => {
@@ -61,7 +66,7 @@ describe("findDuplicateGroups similar mode with non-Latin metadata (#241)", () =
       book({ id: 1120, title: "Высоконагруженные приложения", authors: ["Unknown"] }),
       book({ id: 1060, title: "Изучаем Rust", authors: ["Unknown"] }),
     ];
-    expect(findDuplicateGroups(books, "similar")).toEqual([]);
+    expect(duplicateGroups(books)).toEqual([]);
   });
 
   it("should_group_only_the_true_duplicate_volume_of_you_dont_know_js", () => {
@@ -71,7 +76,7 @@ describe("findDuplicateGroups similar mode with non-Latin metadata (#241)", () =
       book({ id: 1154, title: "Вы не знаете JS. Замыкания и объекты", authors: ["Kyle Simpson"] }),
       book({ id: 1153, title: "Вы не знаете JS: Типы и грамматические конструкции", authors: ["Kyle Simpson"] }),
     ];
-    const groups = findDuplicateGroups(books, "similar");
+    const groups = duplicateGroups(books);
     const withClosures = groups.find((g) => g.books.some((b) => b.id === 682));
     expect(withClosures?.books.map((b) => b.id).sort()).toEqual([1154, 682]);
   });
@@ -84,21 +89,21 @@ describe("findDuplicateGroups similar mode with non-Latin metadata (#241)", () =
       book({ id: 4, title: "", authors: [] }),
       book({ id: 5, title: "—", authors: [] }),
     ];
-    expect(findDuplicateGroups(books, "similar")).toEqual([]);
+    expect(duplicateGroups(books)).toEqual([]);
   });
 });
 
 // #242: edition-aware similar grouping. A signal (edition number, title year, subtitle,
 // pubdate year) only separates two books when BOTH carry it and the values differ.
 const ids = (books: Book[]) =>
-  findDuplicateGroups(books, "similar")
+  duplicateGroups(books)
     .map((g) => g.books.map((b) => b.id).sort((x, y) => x - y))
     .sort((x, y) => x[0]! - y[0]!);
 
 const pair = (a: string, b: string, authors = ["Robert Martin"]) =>
   ids([book({ id: 1, title: a, authors }), book({ id: 2, title: b, authors })]);
 
-describe("findDuplicateGroups similar mode with editions (#242)", () => {
+describe("duplicateGroups with editions (#242)", () => {
   it("should_group_a_title_with_an_edition_and_year_suffix_with_the_bare_title", () => {
     const authors = ["Mario Casciaro", "Luciano Mammino"];
     const books = [
@@ -269,64 +274,101 @@ describe("findDuplicateGroups similar mode with editions (#242)", () => {
   });
 });
 
-describe("mergeSafety", () => {
-  it("is 1 for consistent records with distinct formats", () => {
-    const books = [book({ formats: ["pdf"] }), book({ formats: ["epub"] })];
-    expect(mergeSafety(books)).toBe(1);
-  });
-
-  it("deducts for conflicting ISBNs", () => {
-    const books = [book({ identifiers: { isbn: "111" } }), book({ identifiers: { isbn: "222" } })];
-    expect(mergeSafety(books)).toBeCloseTo(0.5);
-  });
-
-  it("deducts for a shared format", () => {
-    const books = [book({ formats: ["pdf"] }), book({ formats: ["pdf"] })];
-    expect(mergeSafety(books)).toBeCloseTo(0.8);
-  });
-
-  it("caps a differing-language pair below the safe-merge range", () => {
-    const books = [book({ languages: ["eng"], formats: ["pdf"] }), book({ languages: ["rus"], formats: ["epub"] })];
-    expect(mergeSafety(books)).toBeLessThanOrEqual(0.3);
-  });
-
-  it("clamps to 0 when many signals conflict", () => {
+// #487: the one Duplicate rule also groups by ISBN and keeps the add-time check's signals.
+describe("duplicateGroups by the add-time rule (#487)", () => {
+  it("should_group_an_isbn_10_and_its_isbn_13_with_different_titles_as_same", () => {
     const books = [
-      book({ identifiers: { isbn: "111" }, languages: ["en"], formats: ["pdf"] }),
-      book({ identifiers: { isbn: "222" }, languages: ["ru"], formats: ["pdf"] }),
+      book({ id: 327, title: "Clean Code", authors: ["Robert C. Martin"], identifiers: { isbn: "0306406152" } }),
+      book({
+        id: 1429,
+        title: "Agile Craftsmanship",
+        authors: ["Bob Martin"],
+        identifiers: { isbn: "978-0-306-40615-7" },
+      }),
     ];
-    expect(mergeSafety(books)).toBe(0);
+    expect(duplicateGroups(books).map((g) => [g.books.map((b) => b.id), g.verdict])).toEqual([[[327, 1429], "same"]]);
+  });
+
+  it("should_group_a_book_without_authors_by_its_title_and_drop_its_pubdate", () => {
+    const books = [
+      book({ id: 1, title: "Clean Code", authors: ["Robert C. Martin"], pubdate: "2008-08-01T00:00:00+00:00" }),
+      book({ id: 2, title: "Clean Code", authors: [], pubdate: "2024-01-01T00:00:00+00:00" }),
+    ];
+    expect(ids(books)).toEqual([[1, 2]]);
+  });
+
+  it("should_read_a_filename_slug_as_spaces", () => {
+    const books = [
+      book({ id: 210, title: "Learning Go, 2nd Edition", authors: ["Jon Bodner"] }),
+      book({ id: 1270, title: "learning-go-2nd-edition" }),
+    ];
+    expect(ids(books)).toEqual([[210, 1270]]);
+  });
+
+  it("should_not_let_a_book_without_authors_bridge_two_authors_works", () => {
+    const books = [
+      book({ id: 1, title: "Patterns", authors: ["A"] }),
+      book({ id: 2, title: "Patterns", authors: [] }),
+      book({ id: 3, title: "Patterns", authors: ["B"] }),
+    ];
+    expect(ids(books)).toEqual([[1, 2]]);
+  });
+
+  it("should_not_let_an_isbn_copy_bridge_two_named_editions", () => {
+    const books = [
+      book({ id: 1, title: "Go 3rd Edition", authors: ["A"] }),
+      book({ id: 2, title: "Go", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      book({ id: 3, title: "Go 2nd Edition", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+    ];
+    const both = ids(books).some((g) => g.includes(1) && g.includes(3));
+    expect(both).toBe(false);
+  });
+
+  it("should_read_a_group_joined_through_a_retitled_isbn_copy_as_different", () => {
+    const books = [
+      book({ id: 1, title: "Foo", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      book({ id: 2, title: "Bar", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      book({ id: 3, title: "Foo", authors: ["A"] }),
+    ];
+    expect(duplicateGroups(books).map((g) => [g.books.map((b) => b.id), g.verdict])).toEqual([
+      [[1, 2, 3], "different"],
+    ]);
+  });
+
+  it("should_find_no_groups_among_no_books", () => {
+    expect(duplicateGroups([])).toEqual([]);
   });
 });
 
-describe("compareBooks", () => {
-  it("diffs fields and recommends the most complete record", () => {
-    const books = [
-      book({ id: 1, title: "T", authors: ["A"], formats: ["pdf"] }),
-      book({
-        id: 2,
-        title: "T",
-        authors: ["A"],
-        formats: ["pdf", "epub"],
-        identifiers: { isbn: "9780306406157" },
-        publisher: "P",
-      }),
-    ];
-    const r = compareBooks(books);
-    expect(r.keep).toBe(2);
-    const title = r.diffs.find((d) => d.field === "title")!;
-    expect(title.agree).toBe(true);
-    const formats = r.diffs.find((d) => d.field === "formats")!;
-    expect(formats.agree).toBe(false);
+describe("duplicateReason (#487)", () => {
+  it("should_name_the_isbn_for_an_isbn_10_and_its_isbn_13", () => {
+    const a = book({ id: 1, title: "X", identifiers: { isbn: "0-306-40615-2" } });
+    const b = book({ id: 2, title: "Y", identifiers: { isbn: "9780306406157" } });
+    expect(duplicateReason(a, b)).toBe("isbn");
   });
 
-  it("diffs languages so a translation is not mistaken for a duplicate", () => {
-    const books = [
-      book({ id: 1, title: "T", authors: ["A"], languages: ["eng"], formats: ["pdf"] }),
-      book({ id: 2, title: "T", authors: ["A"], languages: ["rus"], formats: ["pdf"] }),
-    ];
-    const languages = compareBooks(books).diffs.find((d) => d.field === "languages")!;
-    expect(languages.agree).toBe(false);
-    expect(languages.values).toEqual(["eng", "rus"]);
+  it("should_name_the_isbn_before_the_title", () => {
+    const a = book({ id: 1, title: "Dune", authors: ["F"], identifiers: { isbn: "9780306406157" } });
+    expect(duplicateReason(a, { ...a, id: 2 })).toBe("isbn");
+  });
+
+  it("should_name_the_title_for_the_same_work", () => {
+    expect(
+      duplicateReason(book({ id: 1, title: "Dune", authors: ["F"] }), book({ id: 2, title: "DUNE", authors: ["F"] })),
+    ).toBe("title");
+  });
+
+  it("should_not_match_two_empty_isbns", () => {
+    const a = book({ id: 1, title: "X", identifiers: { isbn: "" } });
+    expect(duplicateReason(a, book({ id: 2, title: "Y", identifiers: { isbn: " " } }))).toBeUndefined();
+  });
+
+  it("should_keep_two_named_editions_apart", () => {
+    expect(
+      duplicateReason(
+        book({ id: 1, title: "Go 2nd Edition", authors: ["A"] }),
+        book({ id: 2, title: "Go 3rd Edition", authors: ["A"] }),
+      ),
+    ).toBeUndefined();
   });
 });

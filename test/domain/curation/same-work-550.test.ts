@@ -1,12 +1,15 @@
-// #550: one "same work?" judgement shared by similar scoring, compare and the merge preview.
+// #550: one "same work?" judgement shared by the Duplicate groups and the merge Preview (#487).
 // An unmarked title vs an Nth-edition title (N ≥ 2) is a likely edition pair, not a clean duplicate.
+// Ported from calibre-mcp (ADR-0017); its mergeSafety numbers are gone (Spec Q3).
 import { describe, expect, it } from "vitest";
-import { compareBooks, findDuplicateGroups, type Book } from "../../../src/domain/curation/duplicates.js";
 import { splitEdition } from "../../../src/domain/book/edition.js";
-import { workMatch } from "../../../src/domain/book/normalize.js";
+import type { CandidateBook } from "../../../src/domain/book/normalize.js";
+import { duplicateGroups, groupVerdict, pairVerdict } from "../../../src/domain/curation/duplicates.js";
+
+type Book = CandidateBook;
 
 function book(over: Partial<Book> = {}): Book {
-  return { id: 1, title: "", authors: [], identifiers: {}, formats: [], tags: [], languages: [], ...over };
+  return { id: 1, title: "", authors: [], identifiers: {}, ...over };
 }
 
 // The pairs from the issue (Programming Books, 2026-11-11 acceptance pass).
@@ -15,7 +18,6 @@ const ansible990 = book({
   title: "Learn Ansible",
   authors: ["Russ McKendrick"],
   pubdate: "2024-05-08T00:00:00+00:00",
-  formats: ["PDF"],
 });
 const ansible543 = book({
   id: 543,
@@ -23,22 +25,19 @@ const ansible543 = book({
   authors: ["Russ McKendrick"],
   pubdate: "2024-05-30T00:00:00+00:00",
   identifiers: { isbn: "9781835088913" },
-  formats: ["PDF"],
 });
 const matlab1028 = book({
   id: 1028,
   title: "MATLAB for Machine Learning",
   authors: ["Giuseppe Ciaburro"],
-  formats: ["PDF"],
 });
 const matlab394 = book({
   id: 394,
   title: "MATLAB for Machine Learning - Second Edition: Unlock the power of deep learning",
   authors: ["Giuseppe Ciaburro"],
-  formats: ["PDF"],
 });
-const scratchA = book({ id: 1377, title: "zz-v1-check A", authors: ["Test Author"], formats: ["EPUB"] });
-const scratchB = book({ id: 1378, title: "zz-v1-check B", authors: ["Test Author"], formats: ["EPUB"] });
+const scratchA = book({ id: 1377, title: "zz-v1-check A", authors: ["Test Author"] });
+const scratchB = book({ id: 1378, title: "zz-v1-check B", authors: ["Test Author"] });
 
 describe("spelled-out edition ordinals (#550)", () => {
   const words = ["second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
@@ -49,30 +48,30 @@ describe("spelled-out edition ordinals (#550)", () => {
   }
 });
 
-describe("workMatch (#550)", () => {
+describe("pairVerdict (#550)", () => {
   it("flags an unmarked title vs a Second Edition title as a likely edition pair", () => {
-    expect(workMatch(ansible990, ansible543)).toBe("edition?");
+    expect(pairVerdict(ansible990, ansible543)).toBe("edition?");
   });
 
   it("flags the MATLAB pair as a likely edition pair", () => {
-    expect(workMatch(matlab1028, matlab394)).toBe("edition?");
+    expect(pairVerdict(matlab1028, matlab394)).toBe("edition?");
   });
 
   it("is symmetric", () => {
-    expect(workMatch(ansible543, ansible990)).toBe("edition?");
+    expect(pairVerdict(ansible543, ansible990)).toBe("edition?");
   });
 
   it("calls two different titles by one author different works", () => {
-    expect(workMatch(scratchA, scratchB)).toBe("different");
+    expect(pairVerdict(scratchA, scratchB)).toBe("different");
   });
 
   it("keeps two copies of one unmarked title the same work", () => {
-    expect(workMatch(ansible990, { ...ansible990, id: 991 })).toBe("same");
+    expect(pairVerdict(ansible990, { ...ansible990, id: 991 })).toBe("same");
   });
 
   it("treats an unmarked title as the first edition", () => {
     expect(
-      workMatch(
+      pairVerdict(
         book({ title: "Clean Code", authors: ["Robert Martin"] }),
         book({ title: "Clean Code 1st Edition", authors: ["Robert Martin"] }),
       ),
@@ -81,54 +80,71 @@ describe("workMatch (#550)", () => {
 
   it("matches a spelled-out and a numeric marker of the same edition", () => {
     expect(
-      workMatch(book({ title: "Go - Second Edition", authors: ["A"] }), book({ title: "Go 2nd ed.", authors: ["A"] })),
+      pairVerdict(
+        book({ title: "Go - Second Edition", authors: ["A"] }),
+        book({ title: "Go 2nd ed.", authors: ["A"] }),
+      ),
     ).toBe("same");
   });
 
   it("calls two different numbered editions different works", () => {
     expect(
-      workMatch(book({ title: "Go 2nd Edition", authors: ["A"] }), book({ title: "Go 3rd Edition", authors: ["A"] })),
+      pairVerdict(book({ title: "Go 2nd Edition", authors: ["A"] }), book({ title: "Go 3rd Edition", authors: ["A"] })),
     ).toBe("different");
   });
 });
 
-describe("similar scoring uses the same judgement (#550)", () => {
-  it("scores the Ansible edition pair as REVIEW, not as a clean duplicate", () => {
-    const groups = findDuplicateGroups([ansible990, ansible543], "similar");
-    expect(groups.map((g) => [g.books.map((b) => b.id), g.mergeSafety, g.workMatch])).toEqual([
-      [[990, 543], 0.3, "edition?"],
-    ]);
+describe("Duplicate groups use the same judgement (#550)", () => {
+  it("reads the Ansible edition pair as edition?, not as a clean duplicate", () => {
+    const groups = duplicateGroups([ansible990, ansible543]);
+    expect(groups.map((g) => [g.books.map((b) => b.id), g.verdict])).toEqual([[[543, 990], "edition?"]]);
   });
 
-  it("scores the MATLAB edition pair as REVIEW", () => {
-    const groups = findDuplicateGroups([matlab1028, matlab394], "similar");
-    expect(groups.map((g) => [g.mergeSafety, g.workMatch])).toEqual([[0.3, "edition?"]]);
+  it("reads the MATLAB edition pair as edition?", () => {
+    const groups = duplicateGroups([matlab1028, matlab394]);
+    expect(groups.map((g) => g.verdict)).toEqual(["edition?"]);
   });
 
-  it("keeps a true duplicate's score", () => {
-    const groups = findDuplicateGroups([ansible990, { ...ansible990, id: 991 }], "similar");
-    expect(groups.map((g) => [g.mergeSafety, g.workMatch])).toEqual([[0.8, "same"]]);
+  it("keeps a true duplicate same", () => {
+    const groups = duplicateGroups([ansible990, { ...ansible990, id: 991 }]);
+    expect(groups.map((g) => g.verdict)).toEqual(["same"]);
   });
 });
 
-describe("compare uses the same judgement (#550)", () => {
-  it("scores the Ansible pair as REVIEW and names the edition doubt", () => {
-    const r = compareBooks([ansible990, ansible543]);
-    expect([r.mergeSafety, r.workMatch]).toEqual([0.3, "edition?"]);
+describe("groupVerdict (#550)", () => {
+  it("reads the Ansible pair as edition?", () => {
+    expect(groupVerdict([ansible990, ansible543])).toBe("edition?");
   });
 
-  it("scores two different works as REVIEW", () => {
-    const r = compareBooks([scratchA, scratchB]);
-    expect([r.mergeSafety, r.workMatch]).toEqual([0.3, "different"]);
+  it("reads two different works as different", () => {
+    expect(groupVerdict([scratchA, scratchB])).toBe("different");
   });
 
-  it("keeps a true duplicate's score", () => {
-    const r = compareBooks([ansible990, { ...ansible990, id: 991 }]);
-    expect([r.mergeSafety, r.workMatch]).toEqual([0.8, "same"]);
+  it("keeps a true duplicate same", () => {
+    expect(groupVerdict([ansible990, { ...ansible990, id: 991 }])).toBe("same");
   });
 
   it("takes the worst pair of a 3-book set", () => {
-    const r = compareBooks([ansible990, { ...ansible990, id: 991 }, ansible543]);
-    expect(r.workMatch).toBe("edition?");
+    expect(groupVerdict([ansible990, { ...ansible990, id: 991 }, ansible543])).toBe("edition?");
+  });
+
+  it("reads a one-book set as same", () => {
+    expect(groupVerdict([ansible990])).toBe("same");
+  });
+});
+
+// #487 (Spec #483, Further Notes): a pair with the same ISBN reads `same` whatever its titles.
+describe("pairVerdict on an ISBN pair (#487)", () => {
+  it("should_read_an_isbn_10_and_its_isbn_13_as_same_across_titles", () => {
+    expect(
+      pairVerdict(
+        book({ id: 327, title: "Clean Code", authors: ["A"], identifiers: { isbn: "0306406152" } }),
+        book({ id: 1429, title: "Clean Code 2nd Edition", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      ),
+    ).toBe("same");
+  });
+
+  it("should_read_a_book_without_authors_like_its_titled_copy_as_same", () => {
+    expect(pairVerdict(book({ title: "Clean Code", authors: ["A"] }), book({ title: "clean-code" }))).toBe("same");
   });
 });
