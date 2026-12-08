@@ -1,0 +1,22 @@
+test/scripts/tool-eval/path-filter.test.ts
+  s_1cc30afd9aaed4::t_00efb4d2425b21 1-74
+scripts/lib/tool-eval/path-filter.mts
+  s_1cc30afd9aaed4::t_c0d4a6cd8f6bfa 19-32
+  s_1cc30afd9aaed4::t_f2d55ea50886a1 4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "103c905eb269f5adff708f041b1e87452ac1f55d",
+  "prompts": {},
+  "sessions": {
+    "s_1cc30afd9aaed4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8153af8b-1422-4d04-9ad4-e6ca3f141d52",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
