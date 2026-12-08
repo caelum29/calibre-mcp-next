@@ -180,4 +180,9 @@ describe("calibre_status, Toolsets", () => {
     const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core"] });
     expect(textOf(result)).not.toContain("The write Toolset");
   });
+
+  it("says nothing of the Write gate in the Toolsets line when write is on and the gate too", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, writeEnabled: true });
+    expect(textOf(result)).not.toContain("The write Toolset");
+  });
 });
