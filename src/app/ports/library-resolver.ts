@@ -1,6 +1,7 @@
 // The LibraryResolver port: a port over the Content Server, implemented in app/library-resolver.ts and
 // bound in CalibreCoreModule (ADR-0019), so every Slice decides which Library a call means the same
 // way (ADR-0026). Its file takes the port's name rather than an adapter group's, like book-text.ts.
+import type { BookNotFound } from "../../domain/book/book-details.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { InLibrary } from "../../domain/library/in-library.js";
@@ -26,6 +27,19 @@ export type UnboundResolutionError = ContentServerError | LibraryNotFound;
 export interface LibraryResolver {
   resolve(request: UnboundLibraryRequest): Promise<Result<string, UnboundResolutionError>>;
   resolve(request: LibraryRequest): Promise<Result<string, LibraryResolutionError>>;
+}
+
+/**
+ * What a call names: its Library, and a Book in it by number or uuid (#473). One object answers both,
+ * so every use-case that takes a Book by uuid already holds the port.
+ */
+export interface BookResolver extends LibraryResolver {
+  /**
+   * The numeric book id `ref` names in the Library: a number or numeric string as it is, with no
+   * request; a uuid, bare or as `uuid:…`, by one search. `book_not_found` for a uuid with no Book and
+   * for any other string.
+   */
+  bookId(libraryId: string, ref: number | string): Promise<Result<number, ContentServerError | BookNotFound>>;
 }
 
 /** DI token for {@link LibraryResolver}. */
