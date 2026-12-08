@@ -205,7 +205,7 @@ describe("reading Calibre's answers to a metadata lookup (#457 survivors)", () =
       JOB,
       finished({ series: "Sherlock Holmes", series_index: 2.5 }, { series: "Sherlock Holmes" }),
     );
-    expect(result.ok && result.value.candidates).toEqual([
+    expect(result.ok && result.value.candidates).toStrictEqual([
       { series: { name: "Sherlock Holmes", index: 2.5 } },
       { series: { name: "Sherlock Holmes", index: 1 } },
     ]);
@@ -217,7 +217,7 @@ describe("reading Calibre's answers to a metadata lookup (#457 survivors)", () =
     ["authors that are one string", { authors: "A. Author" }],
     ["an author that is no string", { authors: ["A. Author", 1] }],
     ["identifiers that are a list", { identifiers: ["isbn"] }],
-    ["an identifier that is no string", { identifiers: { isbn: 9_780_262_510_875 } }],
+    ["an identifier that is no string", { identifiers: { amazon: "0262510871", isbn: 9_780_262_510_875 } }],
   ])("is a bad_response for a result that is %s", async (_title, result) => {
     const { result: lookup } = await answered(JOB, finished(result));
     expect(lookup).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
