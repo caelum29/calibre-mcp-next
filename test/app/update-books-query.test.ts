@@ -289,14 +289,22 @@ class HundredAPage extends FakeContentServer {
   }
 }
 
-describe("updateBooks over a query over the cap (#464)", () => {
+/** A Library whose `genre:x`, a word that names no Field, finds `count` Books. */
+const genreShelf = (count: number): FakeContentServer =>
+  new FakeContentServer({
+    info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+    books: { [LIB]: range(1, count).map((id) => book(id)) },
+    matches: { [LIB]: { "genre:x": range(1, count) } },
+  });
+
+describe("updateBooks over a query at the cap (#464)", () => {
+  it("hints the Preview of exactly 500 Books", async () => {
+    const result = await run(genreShelf(500), { query: "genre:x", addTags: ["to-check"] });
+    expect(result).toMatchObject({ ok: true, value: { hints: [expect.stringMatching(/^`genre:`/)] } });
+  });
+
   it("reads no search terms for a refusal that carries no hint", async () => {
-    const books = range(1, 501).map((id) => book(id));
-    const server = new FakeContentServer({
-      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
-      books: { [LIB]: books },
-      matches: { [LIB]: { "genre:x": range(1, 501) } },
-    });
+    const server = genreShelf(501);
     const result = await run(server, { query: "genre:x", addTags: ["to-check"] });
     expect(result).toMatchObject({ ok: false, error: { reason: "too_many_matches" } });
     expect(server.searchTermCalls).toEqual([]);
