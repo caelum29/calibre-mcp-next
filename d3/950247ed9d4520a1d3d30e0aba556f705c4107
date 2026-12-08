@@ -1,0 +1,19 @@
+test/app/update-books-query.test.ts
+  s_bbdf8046eac60b::t_96a658e7e2a132 292-305,307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3950247ed9d4520a1d3d30e0aba556f705c4107",
+  "prompts": {},
+  "sessions": {
+    "s_bbdf8046eac60b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b5399fa-d1d6-4271-b840-150851b6bb2e",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
