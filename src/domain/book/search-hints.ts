@@ -1,9 +1,38 @@
 // The Search hints of an expression (GLOSSARY, ADR-0042): lines a result adds when the expression
 // probably does not mean what the agent intended. It is still sent and answered. Pure.
 import { oneLine } from "../kernel/one-line.js";
+import { locationTerms, type LocationTerm } from "./search-expression.js";
 
-/** The search terms every Library has: those of Calibre's built-in Fields, and its own. */
-export const STANDARD_SEARCH_TERMS: readonly string[] = [];
+/**
+ * The search terms every Library has: those of Calibre's built-in Fields, and `all`, `search`, `vl`
+ * and `template`, which Calibre adds itself (9.20).
+ */
+export const STANDARD_SEARCH_TERMS: readonly string[] = [
+  ..."title title_sort authors author author_sort tags tag series series_index series_sort".split(" "),
+  ..."publisher pubdate date last_modified rating languages language identifiers identifier isbn".split(" "),
+  ..."comments comment formats format cover id uuid size pages marked ondevice in_tag_browser".split(" "),
+  ..."all search vl template".split(" "),
+];
+const STANDARD = new Set(STANDARD_SEARCH_TERMS);
+
+/** Words an agent writes that Calibre lacks, and the Field each means. `date` is when a Book was added. */
+const ALIASES = new Map([
+  ["year", "pubdate"],
+  ["published", "pubdate"],
+  ["publication", "pubdate"],
+  ["genre", "tags"],
+  ["subject", "tags"],
+  ["topic", "tags"],
+  ["added", "date"],
+  ["lang", "languages"],
+]);
+
+/** What a hint lists when no name is near the word. */
+const MAIN_FIELDS = "title authors tags series publisher pubdate date rating languages identifiers comments".split(" ");
+
+/** The most edits between a word and the term it was probably meant to be. */
+const TYPO_EDITS = 2;
+const NEAREST = 3;
 
 /** An odd number of `"` not escaped with a backslash: one quote is never closed. */
 function hasUnclosedQuote(query: string): boolean {
@@ -19,12 +48,71 @@ export function searchHint(query: string, total: number): string | null {
   return `The expression has an unclosed quote ("), so Calibre searched the rest of it literally. Closed at the end, it reads ${oneLine(query)}"`;
 }
 
-/** Whether `query` names a word that only the Library can say is a Field. */
-export function needsLibraryTerms(query: string): boolean {
-  throw new Error(`not implemented: needsLibraryTerms(${query})`);
+/** The terms of `query` whose word is not among `known`, each word once, in any case as Calibre compares. */
+function unknownTerms(query: string, known: ReadonlySet<string>): LocationTerm[] {
+  const unknown = new Map<string, LocationTerm>();
+  for (const found of locationTerms(query)) {
+    const word = found.word.toLowerCase();
+    if (!known.has(word) && !unknown.has(word)) unknown.set(word, found);
+  }
+  return [...unknown.values()];
 }
 
-/** The Search hints of an expression that matched `total` Books, in their fixed order. */
-export function searchHints(search: { query: string; total: number }, libraryTerms?: readonly string[]): string[] {
-  throw new Error(`not implemented: searchHints(${search.query}, ${libraryTerms?.length})`);
+/** The single-letter changes between two words (Levenshtein). */
+function editsBetween(a: string, b: string): number {
+  let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i += 1) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j += 1) {
+      const substituted = (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
+      row.push(Math.min(substituted, (previous[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1));
+    }
+    previous = row;
+  }
+  return previous[b.length] ?? 0;
+}
+
+/** Up to NEAREST terms the word may have meant: its alias, then the closest spellings. */
+function nearestTerms(word: string, terms: ReadonlySet<string>): string[] {
+  const alias = ALIASES.get(word);
+  const spelled = [...terms]
+    .flatMap((term) => {
+      // This server refuses a template search, so it never points at one.
+      const edits = term === "template" ? Infinity : editsBetween(word, term);
+      return edits <= TYPO_EDITS ? [{ term, edits }] : [];
+    })
+    .toSorted((a, b) => a.edits - b.edits)
+    .map(({ term }) => term);
+  const names = [...new Set(alias === undefined ? spelled : [alias, ...spelled])];
+  // `author` beside `authors` names one Field twice.
+  return names.filter((name) => !names.includes(`${name}s`)).slice(0, NEAREST);
+}
+
+const asTerms = (names: readonly string[]): string => names.map((name) => `${oneLine(name)}:`).join(", ");
+
+function unknownFieldHint({ word, term }: LocationTerm, terms: ReadonlySet<string>): string {
+  const near = nearestTerms(word.toLowerCase(), terms);
+  const advice = near.length > 0 ? `Nearest: ${asTerms(near)}.` : `The main Fields are ${asTerms(MAIN_FIELDS)}.`;
+  return `\`${oneLine(word)}:\` is not a Field this server can see, so Calibre searched "${oneLine(term)}" as text in every Field. ${advice}`;
+}
+
+/** Whether `query` names a word that only the Library can say is a Field. */
+export function needsLibraryTerms(query: string): boolean {
+  return unknownTerms(query, STANDARD).length > 0;
+}
+
+/**
+ * The Search hints of an expression that matched `total` Books, in their fixed order: the unclosed
+ * quote, then each word that names no Field. Without `libraryTerms` (not needed, or their read
+ * failed) no word is hinted: it may be a custom column or a user category.
+ */
+export function searchHints(
+  { query, total }: { query: string; total: number },
+  libraryTerms?: readonly string[],
+): string[] {
+  const unclosed = searchHint(query, total);
+  const hints = unclosed === null ? [] : [unclosed];
+  if (libraryTerms === undefined) return hints;
+  const terms = new Set([...STANDARD_SEARCH_TERMS, ...libraryTerms].map((term) => term.toLowerCase()));
+  return [...hints, ...unknownTerms(query, terms).map((found) => unknownFieldHint(found, terms))];
 }

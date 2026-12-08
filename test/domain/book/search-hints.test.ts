@@ -92,6 +92,21 @@ describe("searchHints: a word that names no Field", () => {
     expect(hints(query)).toEqual([]);
   });
 
+  it("hints a word of one letter too", () => {
+    expect(hints("q:x")).toEqual([expect.stringMatching(/^`q:` is not a Field/)]);
+  });
+
+  it("shows the term after a super-quoted value as written", () => {
+    expect(hints('comments:"""a longer value""" year:2020')).toEqual([
+      unknown("year", "year:2020", "Nearest: pubdate:."),
+    ]);
+  });
+
+  it("puts a closer spelling before a farther one, whatever the Library's order", () => {
+    const terms = [...LIBRARY_TERMS, "#abxy", "#abcd"];
+    expect(hints("#abc:x", 0, terms)).toEqual([unknown("#abc", "#abc:x", "Nearest: #abcd:, #abxy:.")]);
+  });
+
   it("knows a custom column the Library has", () => {
     expect(hints("#shelf:read")).toEqual([]);
   });

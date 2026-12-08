@@ -86,6 +86,7 @@ function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string
   const changing = preview.books.length + preview.unlistedCount;
   return [
     `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the ${touched(preview.books)} of ${bookCount(changing)} would change.`,
+    ...(preview.hints ?? []),
     ...replaceLine(preview),
     ...spellingLines(preview),
     ...preview.books.map(previewLine),
@@ -101,6 +102,7 @@ export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
   if (isSearchPreview(preview)) {
     return [
       `Change the ${touched(preview.books)} of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
+      ...(preview.hints ?? []),
       ...replaceLine(preview),
       ...spellingLines(preview),
       ...preview.books.map(questionLine),

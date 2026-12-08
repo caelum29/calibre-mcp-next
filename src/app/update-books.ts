@@ -5,6 +5,7 @@
 // call with an accepted one reads the Selection again, writes each changed Book with its own set-fields
 // in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
+import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import { ratingColumnsOf, type FieldEdits, type InvalidInput } from "../domain/write/book-update.js";
@@ -172,7 +173,16 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
     return found.ok ? idsSelection(plan.ids, found.value) : found;
   }
   const read = await readSearch(scope, plan.query);
-  return read.ok ? searchSelection(plan.query, read.value) : read;
+  if (!read.ok) return read;
+  const hints = await hintsOf(scope, plan.query, read.value.total);
+  return searchSelection(plan.query, { ...read.value, hints });
+}
+
+/** The Search hints of a query, as calibre_find_books gives them (#464). */
+async function hintsOf({ ports, libraryId }: Scope, query: string, total: number): Promise<string[]> {
+  // A failed read costs the hint, not the Preview.
+  const terms = needsLibraryTerms(query) ? await ports.server.searchTerms(libraryId) : undefined;
+  return searchHints({ query, total }, terms?.ok ? terms.value : undefined);
 }
 
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */

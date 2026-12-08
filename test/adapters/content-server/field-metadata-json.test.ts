@@ -1,7 +1,7 @@
 // The field metadata of /interface-data/init (#399): which entries the parser reads as Custom
 // columns, which it skips, and which bodies it refuses (the adapter turns those into bad_response).
 import { describe, expect, it } from "vitest";
-import { parseCustomColumns } from "../../../src/adapters/content-server/field-metadata-json.js";
+import { parseCustomColumns, parseSearchTerms } from "../../../src/adapters/content-server/field-metadata-json.js";
 
 const progress = { is_custom: true, datatype: "int", name: "Progress", display: { description: "Pages read" } };
 
@@ -44,4 +44,21 @@ describe("parseCustomColumns", () => {
       expect(parseCustomColumns(json)).toBeUndefined();
     },
   );
+});
+
+describe("parseSearchTerms (#464)", () => {
+  it("gives every term of every entry that is text, and none for an entry without a list of them", () => {
+    const fieldMetadata = {
+      authors: { search_terms: ["authors", "author", 7] },
+      news: { search_terms: [] },
+      odd: { search_terms: "odd" },
+      bare: {},
+      broken: null,
+    };
+    expect(parseSearchTerms({ field_metadata: fieldMetadata })).toEqual(["authors", "author"]);
+  });
+
+  it("refuses a body without field metadata", () => {
+    expect(parseSearchTerms({})).toBeUndefined();
+  });
 });

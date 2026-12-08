@@ -14,7 +14,7 @@ import { cdbTarget } from "./cdb-command.js";
 import { categoriesTarget, categoryTarget, parseCategories, parseCategoryPage } from "./category-json.js";
 import { lookupMetadataOver } from "./metadata-download.js";
 import { noteTarget, notesSearchRequest, parseNoteAnswer, parseNotesAnswer } from "./notes-command.js";
-import { parseCustomColumns } from "./field-metadata-json.js";
+import { parseCustomColumns, parseSearchTerms } from "./field-metadata-json.js";
 import { datatypeReader, type ReadDatatype } from "./datatype.js";
 import type { ServerLog } from "../../app/ports/log.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
@@ -177,14 +177,16 @@ export function contentServerOver(
       return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
     async customColumns(libraryId) {
-      // num=0: the field metadata without the first page of Books Calibre adds otherwise (#399)
-      const res = await getJson(`/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`);
+      const res = await getJson(fieldMetadataTarget(libraryId));
       if (!res.ok) return res;
       const columns = parseCustomColumns(res.value.json, readDatatypeIn(libraryId));
       return columns ? ok(columns) : unreadable();
     },
-    searchTerms(libraryId) {
-      throw new Error(`not implemented: searchTerms(${libraryId}) over ${base}`);
+    async searchTerms(libraryId) {
+      const res = await getJson(fieldMetadataTarget(libraryId));
+      if (!res.ok) return res;
+      const terms = parseSearchTerms(res.value.json);
+      return terms ? ok(terms) : unreadable();
     },
     async search(libraryId, query, page) {
       // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent
@@ -330,6 +332,10 @@ function calibreSort(terms: readonly SortTerm[]): string[] {
  * is, never rewritten; an empty one, a zero offset and the default order are left out, as Calibre's
  * own client does.
  */
+/** num=0: the field metadata without the first page of Books Calibre adds otherwise (#399). */
+const fieldMetadataTarget = (libraryId: string): string =>
+  `/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`;
+
 function searchTarget(libraryId: string, query: string, page: PageRequest): string {
   const params = [
     ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),

@@ -66,6 +66,8 @@ export interface SearchPreview extends PreviewBase {
   unlistedCount: number;
   /** How many Books the change leaves as they are. */
   unchangedCount: number;
+  /** The Search hints of the query (#464), in the text only; absent when there are none. */
+  hints?: string[];
 }
 
 /** What the change would do, shown before anything changes, with the Confirmation that applies it. */

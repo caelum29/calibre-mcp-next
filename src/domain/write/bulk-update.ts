@@ -67,6 +67,8 @@ export type BulkUpdatePlan = SelectionPlan & { change: BulkChange };
 export interface NoBookMatches {
   code: "book_not_found";
   query: string;
+  /** The Search hints of the query (#464); absent when there are none. */
+  hints?: string[];
 }
 
 /** A refusal that needs nothing but its reason to be acted on. */
@@ -283,5 +285,6 @@ export function canonicalChange(change: BulkChange): string {
 
 /** What the model reads for a search that found no Book. */
 export function describeNoBookMatches(error: NoBookMatches & { libraryId: string }): string {
-  return `The query "${error.query}" finds no Book in Library ${error.libraryId}. Try the search with calibre_find_books, then call again with a query that finds the Books.`;
+  const refusal = `The query "${error.query}" finds no Book in Library ${error.libraryId}. Try the search with calibre_find_books, then call again with a query that finds the Books.`;
+  return [refusal, ...(error.hints ?? [])].join("\n");
 }

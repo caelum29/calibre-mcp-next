@@ -122,6 +122,11 @@ export function describeContentServerContract(
       expect(result.value).not.toContain("genre");
     });
 
+    it("fails the search terms as a value, not a throw, for a Library it does not serve (#464)", async () => {
+      const result = await (await makeServer()).searchTerms("no-such-library");
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false } });
+    });
+
     it("finds the Books a Calibre search expression matches, with the total", async () => {
       const result = await (await makeServer()).search("test-library", "tags:detective", { offset: 0, limit: 100 });
       expect(result).toEqual({ ok: true, value: { total: 2, bookIds: [3, 10] } });
