@@ -124,9 +124,9 @@ describe("each Calibre datatype shows one way in both Read tools (#429)", () => 
     });
   });
 
-  it("shows no sort key for a long-text column, whose value calibre_get_book leaves out too", async () => {
+  it("shows no sort key for a long-text column, which only calibre_get_book shows, inside the fence (#472)", async () => {
     const client = await connect();
-    expect(textOf(await getBook(client, 12))).not.toContain("#review");
+    expect(textOf(await getBook(client, 12))).toMatch(/^Review \(#review\):\n\[untrusted [0-9a-f]+\]\n/m);
     const page = await findBooks(client, "#review");
     expect(sortKeys.parse(page.structuredContent).books).toContainEqual({ book_id: 12, sort_key: null });
     expect(bookLine(textOf(page), 12)).toBe("- Book 12: Discrete Mathematics: An Open Introduction — Oscar Levin");

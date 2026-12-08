@@ -1,6 +1,6 @@
 // Use-case: every Field and Format of one Book, named by its numeric id or its uuid, with its download
-// links and Data files (#183). A uuid is looked up with a Calibre search first. Domain + ports only.
-import { bookFields, webUiLink, type BookNotFound } from "../domain/book/book-details.js";
+// links, Data files (#183) and long text: Comments and long-text columns as Markdown (#472). A uuid is looked up with a Calibre search first. Domain + ports only.
+import { bookFields, longTextsOf, webUiLink, type BookNotFound } from "../domain/book/book-details.js";
 import {
   bookLinks,
   DATA_FILES_SINCE,
@@ -71,7 +71,13 @@ async function bookIn(
   const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
   const files = await filesOf(ports, libraryId, book.value);
   if (!files.ok) return files;
-  return ok({ libraryId, link, book: bookFields(book.value), ...files.value });
+  return ok({
+    libraryId,
+    link,
+    book: bookFields(book.value),
+    ...files.value,
+    longTexts: longTextsOf(book.value, link),
+  });
 }
 
 /** The Book's download links, the cover's only when Calibre says it has one, and its Data files. */

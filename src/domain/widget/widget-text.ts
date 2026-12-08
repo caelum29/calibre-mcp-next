@@ -2,7 +2,8 @@
 // Cover board's Books, the Book card's details with its download links, and the find and get results
 // with the widget_handle line a Widget reads. A client that shows only text still gets every fact. Pure.
 import type { BookCover } from "../book/book.js";
-import { formatBookDetails, type BookDetails } from "../book/book-details.js";
+import { formatBookDetails, longTextsLines, type BookDetails } from "../book/book-details.js";
+import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { bookFilesLines, downloadLines, type BookDetailsWithFiles, type FormatDownload } from "../book/book-files.js";
 import { formatFoundBooks, type FoundBooks } from "../book/found-books.js";
 import { describeSharedError, type SharedError } from "../diagnosis/shared-error.js";
@@ -65,12 +66,20 @@ export function formatFoundBooksWithHandle(found: FoundBooks, limit: number, han
 }
 
 /**
- * calibre_get_book's text: the details, the download links and the Data files (#183), then the Book
- * card's handle last; none when no handle could be signed.
+ * calibre_get_book's text: the details, the download links and the Data files (#183), the Book card's
+ * handle (none when no handle could be signed), then the Book's long text, fenced, last (#472).
  */
-export function formatBookDetailsWithHandle(details: BookDetailsWithFiles, handle: string | null): string {
-  const lines = [formatBookDetails(details), ...bookFilesLines(details)];
-  return [...lines, ...(handle === null ? [] : [widgetHandleLine(handle)])].join("\n");
+export function formatBookDetailsWithHandle(
+  details: BookDetailsWithFiles,
+  handle: string | null,
+  fence: UntrustedFence,
+): string {
+  return [
+    formatBookDetails(details),
+    ...bookFilesLines(details),
+    ...(handle === null ? [] : [widgetHandleLine(handle)]),
+    ...longTextsLines(details.longTexts, fence),
+  ].join("\n");
 }
 
 /** What a Widget tool's failure tells: a handle to get again, or a shared failure. */

@@ -2,7 +2,7 @@
 // one for the cover, never carrying the login, and the Data files Calibre keeps beside its Formats.
 // Pure: the use-case asks Calibre whether the Book has a cover and lists its Data files.
 import { oneLine } from "../kernel/one-line.js";
-import { DASH, downloadLink, serverBase, type BookDetails } from "./book-details.js";
+import { DASH, downloadLink, serverBase, type BookDetails, type LongTexts } from "./book-details.js";
 
 /** A link that downloads one Format from the Content Server. */
 export interface FormatDownload {
@@ -27,8 +27,10 @@ export interface BookFiles extends BookLinks {
   dataFiles: DataFile[] | null;
 }
 
-/** What calibre_get_book gives of one Book: its details, its download links and its Data files. */
-export interface BookDetailsWithFiles extends BookDetails, BookFiles {}
+/** What calibre_get_book gives of one Book: its details, its download links, its Data files and its long text. */
+export interface BookDetailsWithFiles extends BookDetails, BookFiles {
+  longTexts: LongTexts;
+}
 
 /** The Book a download link names: its Library, its id and the Formats it has. */
 export interface DownloadSource {

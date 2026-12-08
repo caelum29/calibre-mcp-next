@@ -1,7 +1,9 @@
 // One Book's details, as `calibre_get_book` reports them. Pure: the use-case in app/get-book.ts
 // gathers the facts. The tool maps it to its structuredContent.
+import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Book, CustomField, FieldValue } from "./book.js";
 import { isShown, shownValue, wireValue, type CalibreDatatype } from "./field-display.js";
+import { shownLongText } from "./long-text.js";
 import { oneLine } from "../kernel/one-line.js";
 
 /**
@@ -29,6 +31,22 @@ export type BookFields = {
   lastModified: string;
   customFields: ShownField[];
 };
+
+/** A custom column of datatype comments as calibre_get_book shows it (#472): its text, null when it has none. */
+export interface LongTextColumn {
+  key: string;
+  name: string;
+  text: string | null;
+}
+
+/**
+ * A Book's long text, by the long-text display rule (#472): its Comments and its custom columns of
+ * datatype comments, in Calibre's column order. Text from outside the Library: shown only fenced.
+ */
+export interface LongTexts {
+  comments: string | null;
+  columns: LongTextColumn[];
+}
 
 export type BookDetails = {
   libraryId: string;
@@ -79,7 +97,7 @@ export interface BookNotFound {
   libraryId: string;
 }
 
-/** A custom value as the display table shows it; a long-text column never reaches here (see bookFields). */
+/** A custom value as the display table shows it; a long-text column never reaches here (see longTextsOf). */
 function shownField({ key, name, datatype, value, index }: CustomField): ShownField {
   return {
     key,
@@ -107,9 +125,19 @@ export function bookFields(book: Book): BookFields {
     publisher: book.publisher ?? null,
     published: typeof published === "string" ? published : null,
     lastModified: book.lastModified,
-    // Calibre's long-text columns are free HTML from the web and from files, so they are left out.
+    // Long-text columns are text from outside the Library: only longTextsOf shows them, to be fenced (#472).
     customFields: book.customFields.filter((field) => isShown(field.datatype)).map((field) => shownField(field)),
   };
+}
+
+/** The Book's long text, each cut past the cap with `link`, the Book's web UI page, in its mark. */
+export function longTextsOf(book: Book, link: string): LongTexts {
+  const columns = book.customFields.flatMap(({ key, name, datatype, value, interpretAs = "html" }) =>
+    datatype === "comments"
+      ? [{ key, name, text: typeof value === "string" ? shownLongText(value, interpretAs, link) : null }]
+      : [],
+  );
+  return { comments: shownLongText(book.comments ?? "", "html", link), columns };
 }
 
 /** What an empty Field shows, so the model never reads "undefined" or a blank. */
@@ -151,6 +179,24 @@ export function formatBookDetails(details: BookDetails): string {
     `Last modified: ${book.lastModified}`,
     `Open in Calibre: ${details.link}`,
   ].join("\n");
+}
+
+/** A long text under its label: the fenced text on the lines after it, or a dash on the label's line. */
+const longTextLines = (label: string, text: string | null, fence: UntrustedFence): string[] =>
+  text === null ? [`${label} ${DASH}`] : [label, fence.wrap(text)];
+
+/**
+ * The Book's long text, last in calibre_get_book's text: the fence legend when any is there, each
+ * long-text column, then the Comments under their label (#443, row 9).
+ */
+export function longTextsLines(texts: LongTexts, fence: UntrustedFence): string[] {
+  const { comments, columns } = texts;
+  const any = comments !== null || columns.some((column) => column.text !== null);
+  return [
+    ...(any ? [UNTRUSTED_FENCE_LEGEND] : []),
+    ...columns.flatMap(({ key, name, text }) => longTextLines(`${oneLine(name)} (${key}):`, text, fence)),
+    ...longTextLines("Comments (the Book's description):", comments, fence),
+  ];
 }
 
 export function describeBookNotFound(error: BookNotFound): string {

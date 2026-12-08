@@ -5,6 +5,7 @@
 // does not have that shape.
 import type { Book, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
 import type { CalibreDatatype } from "../../domain/book/field-display.js";
+import { LONG_TEXT_FORMS, type LongTextForm } from "../../domain/book/long-text.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
 import type { ReadDatatype } from "./datatype.js";
 
@@ -49,6 +50,16 @@ function seriesIndexOf(datatype: CalibreDatatype, value: FieldValue, extra: Fiel
   return datatype === "series" && value !== null && typeof extra === "number" ? extra : undefined;
 }
 
+/**
+ * How Calibre interprets a long-text column's value: its `display.interpret_as`, HTML (Calibre's
+ * default) when it gives none or one added later; undefined for any other datatype (#472).
+ */
+function interpretAsOf(datatype: CalibreDatatype, display: Field): LongTextForm | undefined {
+  if (datatype !== "comments") return undefined;
+  const form = isObject(display) ? display["interpret_as"] : undefined;
+  return LONG_TEXT_FORMS.find((known) => known === form) ?? "html";
+}
+
 function customFields(json: Field, readDatatype: ReadDatatype): CustomField[] | undefined {
   if (json === undefined || json === null) return [];
   if (!isObject(json)) return undefined;
@@ -62,6 +73,7 @@ function customFields(json: Field, readDatatype: ReadDatatype): CustomField[] | 
     const value = asCalibreMeansIt(datatype, raw);
     const separator = separatorOf(column["is_multiple2"]);
     const index = seriesIndexOf(datatype, value, column["#extra#"]);
+    const interpretAs = interpretAsOf(datatype, column["display"]);
     fields.push({
       key,
       name,
@@ -69,6 +81,7 @@ function customFields(json: Field, readDatatype: ReadDatatype): CustomField[] | 
       value,
       ...(separator !== undefined && { separator }),
       ...(index !== undefined && { index }),
+      ...(interpretAs !== undefined && { interpretAs }),
     });
   }
   return fields;

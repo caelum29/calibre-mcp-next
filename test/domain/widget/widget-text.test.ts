@@ -11,6 +11,7 @@ import {
 } from "../../../src/domain/widget/widget-text.js";
 import { aBook } from "../../fakes/builders.js";
 import { bookFields } from "../../../src/domain/book/book-details.js";
+import { untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
 
 const JPEG = { mimeType: "image/jpeg", bytes: new Uint8Array([0xff, 0xd8]) };
 const link = (id: number) => `http://localhost:8080/#book_id=${id}&library_id=My_Books&panel=book_details`;
@@ -73,20 +74,26 @@ describe("formatBookDetailsWithHandle", () => {
     downloads: [{ format: "EPUB", url: "http://localhost:8080/get/EPUB/42/My_Books" }],
     cover: null,
     dataFiles: [{ name: "errata.txt", size: 111 }],
+    longTexts: { comments: null, columns: [] },
   };
+  const fence = untrustedFence("0123abcd");
 
-  it("ends with the download links and the Data files, then the handle (#183)", () => {
-    expect(formatBookDetailsWithHandle(details, "h.1").split("\n").slice(-5)).toEqual([
+  it("gives the download links and the Data files, then the handle, then the Comments (#183, #472)", () => {
+    expect(formatBookDetailsWithHandle(details, "h.1", fence).split("\n").slice(-6)).toEqual([
       `Open in Calibre: ${link(42)}`,
       "Download EPUB: http://localhost:8080/get/EPUB/42/My_Books",
       "Cover: —",
       "Data files: errata.txt (111 bytes)",
       "Widget handle: h.1",
+      "Comments (the Book's description): —",
     ]);
   });
 
-  it("ends with the Data files when no handle could be signed", () => {
-    expect(formatBookDetailsWithHandle(details, null).split("\n").at(-1)).toBe("Data files: errata.txt (111 bytes)");
+  it("gives the Comments right after the Data files when no handle could be signed", () => {
+    expect(formatBookDetailsWithHandle(details, null, fence).split("\n").slice(-2)).toEqual([
+      "Data files: errata.txt (111 bytes)",
+      "Comments (the Book's description): —",
+    ]);
   });
 });
 
