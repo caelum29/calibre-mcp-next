@@ -1,0 +1,56 @@
+// A check run of calibre_check_metadata (GLOSSARY: Metadata check): the Books one call selects (the
+// whole Library, a Calibre query or book_ids, capped), the counts per check over all of them, and
+// one page of the Metadata issues, continued by a Cursor. Its limits and its text live here. Pure.
+import type { Limit } from "../kernel/limit.js";
+import type { InvalidCursor } from "../kernel/cursor.js";
+import type { MetadataCheck, MetadataIssue } from "./metadata-check.js";
+
+/** Most Books one run reads (Spec #455, Q5): a run past it says so and asks to narrow. */
+export const MAX_CHECKED_BOOKS = 2000;
+
+/** Issue lines per page: within the ADR-0010 budget of about 8K tokens over both channels. */
+export const CHECK_ISSUES_LIMIT = { max: 100, default: 50, min: 1 } as const satisfies Limit;
+
+/** How many issues one check found over the whole run. */
+export interface CheckCount {
+  check: MetadataCheck;
+  count: number;
+}
+
+/** One page of a check run. */
+export interface MetadataCheckRun {
+  libraryId: string;
+  /** The Calibre query that selected the Books; null when it was not a query. */
+  query: string | null;
+  /** The book_ids that selected the Books; null when it was not book_ids. */
+  bookIds: number[] | null;
+  /** The checks run, in METADATA_CHECKS order. */
+  checks: MetadataCheck[];
+  /** How many Books the selection names: the query's matches, or the distinct book_ids. */
+  matched: number;
+  /** How many Books were read and checked. */
+  booksRead: number;
+  /** Whether the selection named more than MAX_CHECKED_BOOKS, so only that many were read. */
+  capped: boolean;
+  /** book_ids no Book of the Library has. */
+  notFound: number[];
+  /** Issues per check over the whole run, every check of the run, in its order. */
+  counts: CheckCount[];
+  /** Issues over the whole run. */
+  total: number;
+  /** Where this page starts in the run's issue list. */
+  offset: number;
+  issues: MetadataIssue[];
+  nextCursor: string | null;
+  /** Whether the Write gate is off, so calibre_update_book is not listed (Q18). */
+  writesOff: boolean;
+}
+
+/** A Cursor this run cannot continue: another tool's, unreadable, or another selection or checks. */
+export type InvalidCheckCursor = InvalidCursor<"other_run">;
+
+/** The call names Books both by query and by book_ids. */
+export interface SelectionBoth {
+  code: "invalid_input";
+  reason: "selection_both";
+}
