@@ -10,6 +10,7 @@ import type { Result } from "../../domain/kernel/result.js";
 import type { WriteAccess } from "../../domain/content-server/write-access.js";
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../domain/library/category.js";
 import type { CustomColumn } from "../../domain/library/custom-column.js";
+import type { LookupQuery, MetadataLookup } from "../../domain/curation/metadata-lookup.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
 import type { ItemNote, Note, NoteRef } from "../../domain/notes/note.js";
 import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
@@ -141,6 +142,20 @@ export interface ContentServer {
     category: string,
     page: CategoryPageRequest,
   ): Promise<Result<CategoryItemsPage, ContentServerError>>;
+  /**
+   * Calibre's metadata sources asked about one Book (`/metadata-download`, Calibre 9.19 and newer; an
+   * older one is `calibre_too_old`), waited for and read once: Calibre forgets a lookup once read. It
+   * runs the sources the Library's owner configured and writes nothing, yet, as #457 recorded on
+   * Calibre 9.20, it needs write access (403 `write_access_denied` without) and a Book the Library
+   * has (404 `bad_response` for one it lacks). A lookup takes tens of seconds; one still running after
+   * 50 s is aborted and fails as `timeout`. Calibre runs three lookups per login at once and answers a
+   * fourth 429, a retryable `server_error`.
+   */
+  lookupMetadata(
+    libraryId: string,
+    bookId: number,
+    query: LookupQuery,
+  ): Promise<Result<MetadataLookup, ContentServerError>>;
 }
 
 /** DI token for {@link ContentServer}. */

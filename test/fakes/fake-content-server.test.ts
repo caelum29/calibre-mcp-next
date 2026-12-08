@@ -13,6 +13,7 @@ import {
 } from "../contracts/content-server-writes.contract.js";
 import { aBook, aCalibreVersion, aLibrary } from "./builders.js";
 import { TEST_LIBRARY_CUSTOM_COLUMNS, testLibraryColumns } from "./test-library-columns.js";
+import { TEST_LIBRARY_LOOKUPS } from "./test-library-lookups.js";
 import { coverKey, FakeContentServer, type FakeCategory, type FakeNote } from "./fake-content-server.js";
 
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
@@ -388,10 +389,33 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
     // #177 recorded Book 12's Data file on Calibre 9.20
     dataFiles: { [library.id]: { 12: [{ name: "errata.txt", size: 111 }] } },
     covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
+    lookups: { [library.id]: [...TEST_LIBRARY_LOOKUPS] },
   });
 }
 
 describeContentServerContract("FakeContentServer", (writes) => Promise.resolve(testLibraryFake(writes)));
+
+describe("FakeContentServer metadata lookup (#457)", () => {
+  const book = aBook({ id: 14 });
+  const query = { identifiers: { isbn: "9780262510875" } };
+  const libraries = [aLibrary({ id: "My_Books" })];
+
+  it("is calibre_too_old, naming 9.19, on a Calibre older than 9.19", async () => {
+    const fake = new FakeContentServer({
+      info: { libraries, calibreVersion: aCalibreVersion("9.18.0") },
+      books: { My_Books: [book] },
+    });
+    expect(await fake.lookupMetadata("My_Books", 14, query)).toMatchObject({
+      ok: false,
+      error: { code: "calibre_too_old", retryable: false, needed: "9.19" },
+    });
+  });
+
+  it("finds nothing for a lookup it was not given, with no Field kept from downloads", async () => {
+    const fake = new FakeContentServer({ info: { libraries }, books: { My_Books: [book] } });
+    expect(await fake.lookupMetadata("My_Books", 14, query)).toEqual(ok({ candidates: [], ignoredFields: [] }));
+  });
+});
 
 describe("FakeContentServer", () => {
   it("fails every call with the given error until it recovers", async () => {

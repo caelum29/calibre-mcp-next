@@ -9,6 +9,7 @@ import { browsableCategories, type CategoryPageRequest } from "../../src/domain/
 import { browsedItemQuery } from "../../src/domain/library/category-item.js";
 import { testLibraryColumns } from "../fakes/test-library-columns.js";
 import { REFUSAL_REASON } from "./content-server-writes.contract.js";
+import { describeMetadataLookupContract } from "./metadata-lookup.contract.js";
 
 /** Whether the Calibre a target stands for takes writes: the recorder's local-write or read-only server. */
 export type CalibreWrites = "allowed" | "refused";
@@ -786,5 +787,7 @@ export function describeContentServerContract(
       expect(wrong).toEqual([]);
       expect(checked).toHaveLength(50);
     });
+
+    describeMetadataLookupContract(makeServer);
   });
 }

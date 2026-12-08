@@ -16,6 +16,7 @@ import { probeFailed, type WriteAccess } from "../../src/domain/content-server/w
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../src/domain/library/category.js";
 import type { CustomColumn } from "../../src/domain/library/custom-column.js";
+import type { LookupQuery, MetadataLookup } from "../../src/domain/curation/metadata-lookup.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../src/domain/book/search.js";
 import { sortTerms } from "../../src/domain/book/sort.js";
@@ -97,6 +98,11 @@ export interface FakeContentServerOptions {
    * for `formats`.
    */
   categories?: Record<string, FakeCategory[]>;
+  /**
+   * What Calibre's metadata sources find per Library ID (#457), each for one Book and query. A lookup
+   * not named here finds nothing.
+   */
+  lookups?: Record<string, FakeLookup[]>;
   /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
   writeAccess?: WriteAccess;
   /**
@@ -104,6 +110,13 @@ export interface FakeContentServerOptions {
    * that sets it keeps it later than its Books'. By default each write is one second after the last.
    */
   now?: () => number;
+}
+
+/** One metadata lookup the fake answers (#457): the Book, the query exactly as sent, and what it finds. */
+export interface FakeLookup {
+  bookId: number;
+  query: LookupQuery;
+  found: MetadataLookup;
 }
 
 /** What Calibre reads from an uploaded file: its answer's title and authors, plus stored identifiers. */
@@ -472,6 +485,16 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const refused = this.#refuseFullText(libraryId) ?? errOf(this.#snippetFailures.get(bookId));
     if (refused) return Promise.resolve(refused);
     return Promise.resolve(ok([...(this.#fullText.get(libraryId)?.[query]?.snippets?.[bookId] ?? [])]));
+  }
+
+  lookupMetadata(
+    libraryId: string,
+    bookId: number,
+    query: LookupQuery,
+  ): Promise<Result<MetadataLookup, ContentServerError>> {
+    throw new Error(
+      `not implemented: lookupMetadata of ${libraryId}/${bookId} ${JSON.stringify(query)} at ${this.#url}`,
+    );
   }
 
   writeAccess(libraryId: string): Promise<WriteAccess> {
