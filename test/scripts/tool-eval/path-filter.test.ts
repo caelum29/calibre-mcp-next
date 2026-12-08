@@ -72,8 +72,6 @@ describe("changeNeedsEval: the --changed-since decision", () => {
     "scripts/lib/tool-eval/score.mts",
     "scripts/tool-eval.mts",
     "patches/@nestjs__mcp@0.0.5.patch",
-    "package.json",
-    "pnpm-lock.yaml",
   ])("runs the eval when %s changed, even with tools/list as it was", async (path) => {
     const { toolsList } = served([searchNotes(50)], [searchNotes(50)]);
 

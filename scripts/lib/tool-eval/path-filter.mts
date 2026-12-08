@@ -10,11 +10,10 @@ const ALWAYS_RUN: readonly RegExp[] = [
   /^eval\/tool-selection\//,
   /^scripts\/lib\/tool-eval\//,
   /^scripts\/tool-eval\.mts$/,
-  // the base runs on this checkout's node_modules, so a dependency or a patch of one (the patched
-  // @nestjs/mcp builds tools/list) would show the same on both sides
+  // the base runs on this checkout's node_modules, so a patch of a dependency (the patched
+  // @nestjs/mcp builds tools/list) would show the same on both sides; a dependency bump runs the
+  // eval by hand (Artem, 2026-12-08: not on every package.json or lockfile change)
   /^patches\//,
-  /^package\.json$/,
-  /^pnpm-lock\.yaml$/,
 ];
 
 /** The server's own code: outside it, tools/list cannot change. */
