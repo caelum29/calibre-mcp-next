@@ -62,7 +62,8 @@ function numberingProblem(volumes: readonly Volume[], narrowed: boolean): string
 
 /** One issue per series with a numbering problem, on its first Book of `byId`, in Book id order. */
 export function seriesGaps(byId: readonly CheckedBook[], narrowed: boolean): MetadataIssue[] {
-  const issues = [...bySeries(byId)].flatMap(([name, volumes]) => {
+  // the series come out in the order of their first Books, so in Book id order
+  return [...bySeries(byId)].flatMap(([name, volumes]) => {
     const problem = numberingProblem(volumes, narrowed);
     if (problem === undefined) return [];
     return issueOf(volumes[0], "series_gaps", {
@@ -71,5 +72,4 @@ export function seriesGaps(byId: readonly CheckedBook[], narrowed: boolean): Met
       fix: adviceOnly("Check the series_index of the series' Books, or add the missing volume."),
     });
   });
-  return issues.toSorted((a, b) => a.bookId - b.bookId);
 }
