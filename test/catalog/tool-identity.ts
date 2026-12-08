@@ -68,3 +68,8 @@ export function toolIdentityGaps({ classes, listed, cursorKinds }: ToolIdentity)
       .map((t) => `${t.name}: has a cursor input but no CursorKind`),
   ];
 }
+
+/** Where EMPTY_TOOLSETS disagrees with the Toolsets the classes declare; empty when it agrees. */
+export function emptyToolsetGaps(classes: readonly ToolClass[], empty: readonly Toolset[]): string[] {
+  throw new Error(`not implemented: emptyToolsetGaps of ${classes.length} classes, ${empty.length} empty`);
+}

@@ -185,4 +185,17 @@ describe("calibre_status, Toolsets", () => {
     const result = await callStatus(new FakeContentServer(), { ...fakeSettings, writeEnabled: true });
     expect(textOf(result)).not.toContain("The write Toolset");
   });
+
+  // Decided by Artem on 2026-12-08: an empty Toolset shows as on, marked as having no tools yet
+  it("marks trash as having no tools yet, in the text and in structuredContent", async () => {
+    const result = await callStatus(new FakeContentServer());
+    expect(textOf(result)).toContain("The trash Toolset has no tools yet.");
+    expect(result.structuredContent).toMatchObject({ empty_toolsets: ["trash"] });
+  });
+
+  it("marks no Toolset empty when trash is off", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "reading"] });
+    expect(textOf(result)).not.toContain("has no tools yet");
+    expect(result.structuredContent).toMatchObject({ empty_toolsets: [] });
+  });
 });

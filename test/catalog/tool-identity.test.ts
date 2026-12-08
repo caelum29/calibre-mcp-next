@@ -5,9 +5,11 @@ import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { CURSOR_KINDS } from "../../src/domain/kernel/cursor.js";
+import { EMPTY_TOOLSETS } from "../../src/domain/kernel/toolset.js";
 import { toolProviders, writeToolProviders } from "../../src/tools/pipeline/registry.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 import { toolIdentityGaps, toolsetMembers, type ToolClass } from "./tool-identity.js";
+import { emptyToolsetGaps } from "./tool-identity.js";
 
 const open: Connected[] = [];
 afterEach(async () => {
@@ -132,5 +134,32 @@ describe("the tool identity check over fixture tools", () => {
       cursorKinds: CURSOR_KINDS,
     });
     expect(gaps).toEqual(["calibre_fixture_paged: has a cursor input but no CursorKind"]);
+  });
+});
+
+@Injectable()
+class TrashTool {
+  static readonly toolset = "trash";
+
+  @Tool({ name: "calibre_fixture_trash", description: "Fixture." })
+  run(): string {
+    return "fixture";
+  }
+}
+
+// calibre_status marks the Toolsets of EMPTY_TOOLSETS as having no tools yet (decided by Artem on 2026-12-08)
+describe("the empty Toolsets", () => {
+  it("are exactly the Toolsets no shipped tool declares", () => {
+    expect(emptyToolsetGaps(SHIPPED, EMPTY_TOOLSETS)).toEqual([]);
+  });
+
+  it("fail a Toolset marked empty that a tool declares", () => {
+    expect(emptyToolsetGaps([...SHIPPED, TrashTool], EMPTY_TOOLSETS)).toEqual([
+      "trash: in EMPTY_TOOLSETS but holds calibre_fixture_trash",
+    ]);
+  });
+
+  it("fail a Toolset no tool declares that is not marked empty", () => {
+    expect(emptyToolsetGaps(SHIPPED, [])).toEqual(["trash: holds no tool but is not in EMPTY_TOOLSETS"]);
   });
 });
