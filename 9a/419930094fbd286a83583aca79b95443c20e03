@@ -1,0 +1,26 @@
+test/tools/status.tool.test.ts
+  s_69c29518ee7343::t_cb80057b01e7ca 188-200
+src/domain/kernel/toolset.ts
+  s_69c29518ee7343::t_cb80057b01e7ca 10-12
+test/catalog/tool-identity.ts
+  s_69c29518ee7343::t_cb80057b01e7ca 71-75
+test/catalog/tool-identity.test.ts
+  s_69c29518ee7343::t_cb80057b01e7ca 8,12,139-161,163
+  s_69c29518ee7343::t_7bb120219a5688 162,164-165
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9a419930094fbd286a83583aca79b95443c20e03",
+  "prompts": {},
+  "sessions": {
+    "s_69c29518ee7343": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64594bb8-64b2-400f-9fa3-9d614849fc64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
