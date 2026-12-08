@@ -102,7 +102,17 @@ It passes when all four do.
 
 ## Size
 
-82 cases: 61 dev and 21 holdout. Baseline of dataset `a97f82577023`: one run of Haiku 5.5 in both modes on
+113 cases: 92 dev and 21 holdout, dataset `bee1ec463547`
+([#184](https://github.com/caelum29/calibre-mcp-next/issues/184) added the cases for Categories, Annotations,
+Notes and `sort`). Its deferred baseline, 2026-12-08, the server at the commit that merged #184, is two runs
+in one: the second full run of #184, and its 12 failures run again on the final descriptions (the full run
+still had a `calibre_get_book` sentence that #184 then took out). Mode "all" was not run on it.
+
+| model            | mode     | pass          | dev   | holdout | margin at 95% |
+| ---------------- | -------- | ------------- | ----- | ------- | ------------- |
+| claude-haiku-5-5 | deferred | 109/113 (96%) | 88/92 | 21/21   | ±3.4%         |
+
+The earlier baseline, 82 cases (61 dev and 21 holdout) of dataset `a97f82577023`: one run of Haiku 5.5 in both modes on
 2026-12-04, the server at `30c2e43` (the branch of
 [#350](https://github.com/caelum29/calibre-mcp-next/issues/350)). Haiku is the only baseline model; Artem
 decided that on 2026-12-03.
@@ -139,7 +149,13 @@ For a PR that adds cases for new tools
   run and now fails is run twice more with `--case`. It is a regression when it fails at least 2 of those
   3 runs, the first failure included.
 
-Reference run: the deferred Haiku row of the table in "Size", 74/82. It failed `en-find-recent`,
+Reference run: the deferred baseline of dataset `bee1ec463547` in "Size", 109/113. It failed
+`uk-annotations-habits` and `en-in-book-not-annotations` (each over its call budget), `uk-outline-compare` and
+`uk-in-book-translate`; every other case passed. `uk-outline-compare`, `en-read-chapter` and `uk-remove-publisher`
+fail often on `main`'s descriptions as well ([#444](https://github.com/caelum29/calibre-mcp-next/issues/444)):
+one failure of theirs is weak evidence of a regression.
+
+The reference of dataset `a97f82577023` was its deferred Haiku row, 74/82. It failed `en-find-recent`,
 `ru-in-book-keyword`, `uk-in-book-translate`, `ru-update-books-query`, `uk-add-file`, `uk-copy-shelf`,
 `en-remove-shelf-value` and `ru-holdout-read`; every other case passed.
 
@@ -153,5 +169,11 @@ All 82 cases, dataset `a97f82577023`, 2026-12-04, from the report's Cost table (
 | claude-haiku-5-5 | all      | 578          | 51937         | 1478313    | 880399      | $0.1509 |
 | claude-haiku-5-5 | deferred | 664          | 61057         | 823739     | 545752      | $0.1071 |
 
-Both modes together: $0.2579. Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5
-was never run.
+Both modes together: $0.2579. All 113 cases of dataset `bee1ec463547`, deferred only, 2026-12-08 (#184's
+second full run):
+
+| model                                                                          | mode     | input tokens | output tokens | cache read | cache write | USD     |
+| ------------------------------------------------------------------------------ | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
+| claude-haiku-5-5                                                               | deferred | 914          | 78271         | 1275387    | 819996      | $0.1545 |
+| Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5 |
+| was never run.                                                                 |
