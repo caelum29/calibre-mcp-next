@@ -66,6 +66,13 @@ describe("changeNeedsEval: the --changed-since decision", () => {
     },
   );
 
+  // a dependency bump is run by hand: the base shares the head's node_modules, so neither side shows it
+  it.each(["package.json", "pnpm-lock.yaml"])("skips a change to %s alone", async (path) => {
+    const { read, toolsList } = served([searchNotes(50)], [searchNotes(50)]);
+
+    expect([await changeNeedsEval({ files: [path], toolsList }), read]).toEqual([false, []]);
+  });
+
   // the eval itself, and what the base shares with the head (node_modules) so a comparison cannot see it
   it.each([
     "eval/tool-selection/cases/notes.json",

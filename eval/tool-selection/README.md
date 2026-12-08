@@ -105,7 +105,7 @@ It passes when all four do.
 
 113 cases: 92 dev and 21 holdout, dataset `bee1ec463547`
 ([#184](https://github.com/caelum29/calibre-mcp-next/issues/184) added the cases for Categories, Annotations,
-Notes and `sort`). Its deferred baseline, 2026-12-08, the server at the commit that merged #184, is two runs
+Notes and `sort`). Its deferred baseline, 2026-12-08, the server at `1b7e56e`, is two runs
 in one: the second full run of #184, and its 12 failures run again on the final descriptions (the full run
 still had a `calibre_get_book` sentence that #184 then took out). Mode "all" was not run on it.
 
@@ -170,11 +170,11 @@ All 82 cases, dataset `a97f82577023`, 2026-12-04, from the report's Cost table (
 | claude-haiku-5-5 | all      | 578          | 51937         | 1478313    | 880399      | $0.1509 |
 | claude-haiku-5-5 | deferred | 664          | 61057         | 823739     | 545752      | $0.1071 |
 
-Both modes together: $0.2579. All 113 cases of dataset `bee1ec463547`, deferred only, 2026-12-08 (#184's
-second full run):
+Both modes together: $0.2579. Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5
+was never run.
 
-| model                                                                          | mode     | input tokens | output tokens | cache read | cache write | USD     |
-| ------------------------------------------------------------------------------ | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
-| claude-haiku-5-5                                                               | deferred | 914          | 78271         | 1275387    | 819996      | $0.1545 |
-| Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5 |
-| was never run.                                                                 |
+All 113 cases of dataset `bee1ec463547`, deferred only, 2026-12-08 (#184's second full run):
+
+| model            | mode     | input tokens | output tokens | cache read | cache write | USD     |
+| ---------------- | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
+| claude-haiku-5-5 | deferred | 914          | 78271         | 1275387    | 819996      | $0.1545 |
