@@ -53,7 +53,17 @@ function hitText(book: FullTextHit, fence: UntrustedFence): string {
 
 function summaryLine(hits: FullTextHits): string {
   const shown = hits.books.length < hits.total ? `; showing the best ${hits.books.length}` : "";
-  return `${plural(hits.total)} matching ${oneLine(hits.query)} in Library ${hits.libraryId} (Calibre full-text search)${shown}.`;
+  const scope = hits.within === undefined ? "" : ` within ${oneLine(hits.within)}`;
+  return `${plural(hits.total)} matching ${oneLine(hits.query)}${scope} in Library ${hits.libraryId} (Calibre full-text search)${shown}.`;
+}
+
+/** For no match within an expression: whether it selects no Book, or its Books do not match (#467). */
+function emptyWithinLines({ withinSelects, libraryId, query }: FullTextHits): string[] {
+  if (withinSelects === undefined) return [];
+  if (withinSelects === 0) {
+    return [`\`within\` selects 0 Books in Library ${libraryId}: check it with calibre_find_books.`];
+  }
+  return [`${plural(withinSelects)} searched; none mentions ${oneLine(query)}.`];
 }
 
 /** What may be missing: unindexed Book files, Books past the limit, snippets not fetched. */
@@ -80,7 +90,7 @@ function notes(hits: FullTextHits): string[] {
  * snippets inside `fence`, then notes on what may be missing.
  */
 export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence): string {
-  if (hits.total === 0) return [summaryLine(hits), ...notes(hits)].join("\n");
+  if (hits.total === 0) return [summaryLine(hits), ...emptyWithinLines(hits), ...notes(hits)].join("\n");
   const fenced = hits.books.some((b) => b.snippets !== null && b.snippets.length > 0);
   const legend = fenced ? [LEGEND_AND_HINT] : [];
   return [summaryLine(hits), ...legend, ...hits.books.map((b) => hitText(b, fence)), ...notes(hits)].join("\n");
@@ -99,4 +109,9 @@ export function describeFtsQueryError(query: string, reason: string): string {
     return `${head} Column filters such as title: are not supported: full-text search searches Book text only. To find Books by title, author or tag, use calibre_find_books.`;
   }
   return `${head} Full-text search works; the syntax is the problem. Wrap a phrase in double quotes, or drop - and : from bare words; AND/OR/NOT go between terms (a NOT b), never first or last.`;
+}
+
+/** What the model reads when Calibre could not parse \`within\` (#467): the full-text query is not at fault. */
+export function describeInvalidWithin(within: string): string {
+  return `Calibre could not parse \`within\` ${JSON.stringify(within)}, a Calibre search expression as calibre_find_books' query takes. Check its quotes and parentheses, and that every vl: or search: name in it exists in the Library.`;
 }

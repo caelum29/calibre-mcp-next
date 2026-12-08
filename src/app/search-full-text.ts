@@ -1,7 +1,9 @@
 // Use-case: Calibre full-text search over one Library. One `/fts/search` ranks the matching Books;
 // then snippets are fetched one shown Book at a time (Calibre holds the Library's lock while it
 // builds them) and their highlights repaired (calibre-mcp #308). Snippets are a nicety on top of
-// the matches: the first snippet failure stops the loop and keeps the matches. Domain + ports only.
+// the matches: the first snippet failure stops the loop and keeps the matches. `within` goes to
+// Calibre as the search's restriction (#467); only no match costs one count of the Books it selects.
+// Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { ErrorCode } from "../domain/kernel/error-codes.js";
 import { repairSnippets } from "../domain/full-text/fts-highlight.js";
@@ -34,10 +36,11 @@ export interface SearchFullTextRequest {
 
 export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | InvalidWithin>;
 
-/** One full-text search: the Library it runs in and its query. */
+/** One full-text search: the Library it runs in, its query and the expression that limits it. */
 interface FtsQuery {
   libraryId: string;
   query: string;
+  within?: string;
 }
 
 /** The best `limit` Books matching `query`, with their repaired snippets, and the total. */
@@ -47,7 +50,9 @@ export async function searchFullText(
 ): Promise<Result<FullTextHits, SearchFullTextError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
-  const search = { libraryId: library.value, query: request.query };
+  // a blank `within` limits nothing
+  const within = request.within?.trim() ? request.within : undefined;
+  const search = { libraryId: library.value, query: request.query, ...(within !== undefined && { within }) };
   return inLibrary(search.libraryId, await hitsIn(ports, search, request.limit));
 }
 
@@ -69,12 +74,30 @@ async function hitsIn(
   search: FtsQuery,
   limit: number,
 ): Promise<Result<FullTextHits, ContentServerError | InvalidWithin>> {
-  const matches = await ports.server.ftsSearch(search.libraryId, search.query);
+  const matches = await ports.server.ftsSearch(search.libraryId, search.query, search.within);
   if (!matches.ok) return matches;
   const { books, indexing } = matches.value;
   const hits = await withSnippets(ports, search, books.slice(0, limit));
   if (!hits.ok) return hits;
-  return ok({ ...search, total: books.length, books: hits.value.books, indexing, snippetsStoppedBy: hits.value.stop });
+  const withinSelects = books.length === 0 ? await selectedByWithin(ports.server, search) : undefined;
+  return ok({
+    ...search,
+    ...(withinSelects !== undefined && { withinSelects }),
+    total: books.length,
+    books: hits.value.books,
+    indexing,
+    snippetsStoppedBy: hits.value.stop,
+  });
+}
+
+/**
+ * How many Books `within` selects, which tells an expression that selects none from Books that do not
+ * match; undefined without one, or when the count fails: the empty result still stands.
+ */
+async function selectedByWithin(server: ContentServer, search: FtsQuery): Promise<number | undefined> {
+  if (search.within === undefined) return undefined;
+  const counted = await server.search(search.libraryId, search.within, { offset: 0, limit: 0 });
+  return counted.ok ? counted.value.total : undefined;
 }
 
 /**
