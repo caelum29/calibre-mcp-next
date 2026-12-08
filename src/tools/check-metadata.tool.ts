@@ -29,8 +29,12 @@ const checkMetadataInput = z.object({
   checks: jsonArray(z.enum(METADATA_CHECKS))
     .optional()
     .describe(
-      "Which checks to run; omit for all. no_isbn: no isbn identifier. isbn_invalid: the ISBN fails its checksum. " +
-        "isbn_not_13: a valid ISBN stored as ISBN-10 or with hyphens or spaces. With a cursor, omit them or repeat them.",
+      "Which checks to run; omit for all. missing_metadata: no real author, publication date, publisher or tags. " +
+        "no_isbn: no isbn identifier. isbn_invalid: the ISBN fails its checksum. isbn_not_13: a valid ISBN stored " +
+        "as ISBN-10 or with hyphens or spaces. raw_filename_title: the title is a raw file name. authors_suspect: " +
+        "an author with no letters, a ; or a comma. author_sort_mismatch: the author sort differs from what the " +
+        "authors give (info). series_gaps: a missing or repeated number in a series (info). With a cursor, omit " +
+        "them or repeat them.",
     ),
   library_id: z
     .string()
@@ -149,9 +153,11 @@ export class CheckMetadataTool {
     name: "calibre_check_metadata",
     title: "Check Calibre metadata",
     description:
-      "Check the metadata of my Calibre library for problems and list each one with its fix: Books with no ISBN, " +
-      "an ISBN that fails its checksum, or an ISBN stored as ISBN-10 or with hyphens. Use it when the user wants " +
-      "to clean up or audit their library's metadata. Checks the whole Library, or the Books a Calibre query or " +
+      "Check the metadata of my Calibre library for problems (ISBN, missing Fields, titles, authors, series gaps) " +
+      "and list each one with its fix. It finds Books with no ISBN, an ISBN that fails its checksum, or one stored " +
+      "as ISBN-10 or with hyphens; missing authors, publication date, publisher or tags; a title that is a raw file " +
+      "name; suspect authors; an author sort that does not match the authors; and gaps in a series. Use it when the " +
+      "user wants to clean up or audit their library's metadata. Checks the whole Library, or the Books a Calibre query or " +
       `book_ids name, up to ${MAX_CHECKED_BOOKS} Books; a run past that says so. Every page gives the counts per ` +
       "check over the whole run, then issue lines sorted by check and book_id; a line whose fix is known carries " +
       "the ready change of the Book's Fields. Changes nothing itself. When more issues remain, the result " +

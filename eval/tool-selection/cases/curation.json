@@ -38,5 +38,23 @@
     "expect": {
       "chain": [{ "tool": "calibre_check_metadata", "arguments": { "book_ids": [3, 8, 10] } }]
     }
+  },
+  {
+    "id": "en-curation-series-gaps",
+    "request": "Am I missing any volumes in the book series I collect?",
+    "tags": { "intent": "check-metadata", "difficulty": "medium", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_check_metadata", "arguments": { "checks": { "$contains": ["series_gaps"] } } }]
+    }
+  },
+  {
+    "id": "uk-curation-file-name-titles",
+    "request": "Знайди книжки, у яких замість назви залишилось ім'я файлу",
+    "tags": { "intent": "check-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        { "tool": "calibre_check_metadata", "arguments": { "checks": { "$contains": ["raw_filename_title"] } } }
+      ]
+    }
   }
 ]

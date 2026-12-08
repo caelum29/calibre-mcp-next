@@ -22,6 +22,16 @@ export function authorSuspectReason(name: string): AuthorSuspectReason | undefin
   return undefined;
 }
 
+/**
+ * Whether a Book has an author that is a person: Calibre's "Unknown" is a placeholder, and a value
+ * with no letters (a year, "2007") came from the file name (old #201).
+ */
+export function hasRealAuthor(authors: readonly string[]): boolean {
+  return authors.some(
+    (author) => author.trim().toLowerCase() !== "unknown" && authorSuspectReason(author) !== "no-letters",
+  );
+}
+
 /** Trailing author-name suffixes kept after the surname in author-sort form. */
 const SUFFIXES = new Set(["jr", "sr", "ii", "iii", "iv", "phd", "md"]);
 
