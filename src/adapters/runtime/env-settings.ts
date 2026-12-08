@@ -3,6 +3,7 @@
 import { homedir } from "node:os";
 import { delimiter, join, resolve } from "node:path";
 import type { Settings } from "../../app/ports/runtime.js";
+import { TOOLSETS } from "../../domain/kernel/toolset.js";
 
 const DEFAULT_URL = "http://localhost:8080";
 
@@ -61,6 +62,7 @@ export function loadSettings(env: NodeJS.ProcessEnv): Settings {
     retryBaseDelayMs: 250,
     totalDeadlineMs: 25_000,
     addRoots: addRoots(env["CALIBRE_MCP_ADD_ROOTS"]),
+    toolsets: TOOLSETS,
   };
   const username = text(env["CALIBRE_MCP_USERNAME"]);
   // A password is kept as typed (spaces can be part of it); only an all-blank one counts as unset.

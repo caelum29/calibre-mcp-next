@@ -154,3 +154,30 @@ describe("calibre_status, converters", () => {
     expect(status?.description).toMatch(/text converters/);
   });
 });
+
+// #178: the Toolsets that are on, in the text and in structuredContent alike
+describe("calibre_status, Toolsets", () => {
+  it("names the Toolsets that are on in the text and in structuredContent", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "reading"] });
+    expect(textOf(result)).toMatch(/^Toolsets on: core, reading\b/m);
+    expect(result.structuredContent).toMatchObject({ toolsets: ["core", "reading"] });
+  });
+
+  it("names every Toolset when CALIBRE_MCP_TOOLSETS leaves them all on", async () => {
+    const result = await callStatus(new FakeContentServer());
+    expect(textOf(result)).toMatch(/^Toolsets on: core, reading, browse, annotations, trash, write\b/m);
+    expect(result.structuredContent).toMatchObject({
+      toolsets: ["core", "reading", "browse", "annotations", "trash", "write"],
+    });
+  });
+
+  it("says the write Toolset lists no tool while the Write gate is off", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core", "write"] });
+    expect(textOf(result)).toContain("The write Toolset lists no tool while the Write gate is off.");
+  });
+
+  it("says nothing of the Write gate in the Toolsets line when write is not on", async () => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, toolsets: ["core"] });
+    expect(textOf(result)).not.toContain("The write Toolset");
+  });
+});

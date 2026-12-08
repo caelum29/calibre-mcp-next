@@ -24,6 +24,7 @@ import {
   type Settings,
 } from "../src/app/ports/runtime.js";
 import { MCP_EXTENSIONS } from "../src/tools/extensions/registry.js";
+import { TOOLSETS } from "../src/domain/kernel/toolset.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
 import { FakeBookViewer } from "./fakes/fake-book-viewer.js";
 import { FakeConverterLookup } from "./fakes/fake-converter-lookup.js";
@@ -42,6 +43,7 @@ export const fakeSettings: Settings = {
   retryBaseDelayMs: 1,
   totalDeadlineMs: 5000,
   addRoots: [],
+  toolsets: TOOLSETS,
 };
 
 /** Ports a test replaces; anything not given is a fake, never the real adapter (no network in tests). */
