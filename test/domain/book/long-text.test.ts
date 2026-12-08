@@ -35,7 +35,7 @@ describe("shownLongText", () => {
   });
 
   it("counts the Markdown, not the HTML it came from", () => {
-    expect(shownLongText(`<p><b></b>${"a".repeat(6000)}</p>`, "html", link)).toBe("a".repeat(6000));
+    expect(shownLongText(`<p><span class="x"></span>${"a".repeat(6000)}</p>`, "html", link)).toBe("a".repeat(6000));
   });
 
   it("cuts a longer text at 6,000 chars, the mark with its whole length and the web UI link inside the value", () => {

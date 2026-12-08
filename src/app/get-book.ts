@@ -1,5 +1,6 @@
 // Use-case: every Field and Format of one Book, named by its numeric id or its uuid, with its download
-// links, Data files (#183) and long text: Comments and long-text columns as Markdown (#472). A uuid is looked up with a Calibre search first. Domain + ports only.
+// links, Data files (#183) and long text: Comments and long-text columns as Markdown (#472). A uuid is
+// looked up with a Calibre search first. Domain + ports only.
 import { bookFields, longTextsOf, webUiLink, type BookNotFound } from "../domain/book/book-details.js";
 import {
   bookLinks,
