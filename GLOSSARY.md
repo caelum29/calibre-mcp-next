@@ -95,21 +95,17 @@ still sent and answered: a Search hint explains a result, it never refuses one.
 _Avoid_: warning, did-you-mean (that is one kind of Search hint)
 
 **Saved search** _(from calibre-mcp)_:
-A Calibre-native named, reusable search expression stored in library preferences. One saved search can
-reference another via `search:"=Name"`.
+A Calibre-native named, reusable **Search expression** stored in the Library's preferences. Any
+expression uses it as `search:"=Name"`, so one Saved search can reference another. This server lists,
+creates, replaces and removes them; Calibre has no rename for them.
+_Avoid_: Bundle (the Old server's name for both kinds)
 
 **Virtual library** _(from calibre-mcp)_:
-A Calibre-native named filter that scopes the whole GUI view to a subset of books. Read-only for this
-server: usable as a Bundle, never created or edited by tools.
-
-**Bundle** _(from calibre-mcp)_:
-A named topical filter, backed by a Saved search or a Virtual library, that scopes a search to a themed
-subset of the Library.
-_Avoid_: collection, shelf
-
-**Exclusion marker** _(from calibre-mcp)_:
-A Saved search whose name starts with `-` (`-outdated`). Every discovery search subtracts all exclusion
-markers unless the caller opts out; maintenance and write tools see the whole Library.
+A Calibre-native named **Search expression** that, chosen in the GUI, scopes the whole view to its
+Books. Over the Content Server it scopes a search only when the expression names it, `vl:"Name"`; the
+one chosen in the GUI is invisible there. This server lists, creates, replaces, renames and removes
+them.
+_Avoid_: Bundle, shelf, collection
 
 ### Reading a book
 
@@ -371,7 +367,7 @@ often it recurred, as `calibre_status` shows them.
 
 **Slice**:
 One end-to-end step of the rewrite that is usable on its own: Read, Write, Semantic search, in that
-order, and Curation (metadata checks, duplicates, Bundles) after Write.
+order, and Curation (metadata checks, duplicates, Saved searches and Virtual libraries) after Write.
 _Avoid_: phase, milestone (for one slice)
 
 **Old server**:

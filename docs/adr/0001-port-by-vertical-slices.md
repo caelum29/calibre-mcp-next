@@ -7,6 +7,8 @@ date: 2026-11-25
 
 Amended by [ADR-0041](0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md):
 metadata checks and lookup, duplicates and Bundles form a fourth Slice, Curation.
+Amended by [ADR-0044](0044-saved-searches-and-virtual-libraries-replace-bundles.md): Bundles are not
+ported; Curation writes Saved searches and Virtual libraries instead.
 
 The old server's main problem is its core architecture, not its tool surface: the read paths
 (search, reading a book, figures, annotations) live in large tool modules with no use-case behind
