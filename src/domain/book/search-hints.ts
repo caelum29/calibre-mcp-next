@@ -1,7 +1,7 @@
 // The Search hints of an expression (GLOSSARY, ADR-0042): lines a result adds when the expression
 // probably does not mean what the agent intended. It is still sent and answered. Pure.
 import { oneLine } from "../kernel/one-line.js";
-import { locationTerms, type LocationTerm } from "./search-expression.js";
+import { locationTerms, superQuotedValues, type LocationTerm } from "./search-expression.js";
 
 /**
  * The search terms every Library has: those of Calibre's built-in Fields, and `all`, `search`, `vl`
@@ -104,17 +104,32 @@ export function needsLibraryTerms(query: string): boolean {
 }
 
 /**
+ * A hint for a search that found no Book with `\\` in a super-quoted regex (#465): Calibre reads the
+ * value unchanged, so the regex gets both backslashes, where a quoted value would have lost one.
+ */
+function superQuotedHint(query: string, total: number): string | null {
+  if (total > 0) return null;
+  const doubled = superQuotedValues(query).some((value) => value.startsWith("~") && value.includes(String.raw`\\`));
+  if (!doubled) return null;
+  return String.raw`Inside """…""" one backslash is enough: Calibre reads the value unchanged, so \\ there matches a backslash. Write \( there, not \\(.`;
+}
+
+/** The hint of each word of `query` that names none of `libraryTerms` or the standard terms. */
+function unknownFieldHints(query: string, libraryTerms: readonly string[]): string[] {
+  const terms = new Set([...STANDARD_SEARCH_TERMS, ...libraryTerms].map((term) => term.toLowerCase()));
+  return unknownTerms(query, terms).map((found) => unknownFieldHint(found, terms));
+}
+
+/**
  * The Search hints of an expression that matched `total` Books, in their fixed order: the unclosed
- * quote, then each word that names no Field. Without `libraryTerms` (not needed, or their read
- * failed) no word is hinted: it may be a custom column or a user category.
+ * quote, each word that names no Field, then a doubled backslash in a super-quoted regex. Without
+ * `libraryTerms` (not needed, or their read failed) no word is hinted: it may be a custom column or
+ * a user category.
  */
 export function searchHints(
   { query, total }: { query: string; total: number },
   libraryTerms?: readonly string[],
 ): string[] {
-  const unclosed = searchHint(query, total);
-  const hints = unclosed === null ? [] : [unclosed];
-  if (libraryTerms === undefined) return hints;
-  const terms = new Set([...STANDARD_SEARCH_TERMS, ...libraryTerms].map((term) => term.toLowerCase()));
-  return [...hints, ...unknownTerms(query, terms).map((found) => unknownFieldHint(found, terms))];
+  const unknown = libraryTerms === undefined ? [] : unknownFieldHints(query, libraryTerms);
+  return [searchHint(query, total), ...unknown, superQuotedHint(query, total)].filter((hint) => hint !== null);
 }

@@ -3,6 +3,7 @@
 // human answers, the per-Book outcomes of an applied change with the ids to retry, and the call that
 // had nothing to change. Every fact of structuredContent is in it too (ADR-0010); titles and authors
 // are fenced. A result over the ~8K-token budget lists only the Books that failed one by one. Pure.
+import { sentExpressionLine } from "../book/sent-expression.js";
 import { describeContentServerError } from "../content-server/content-server-error.js";
 import type { JsonValue } from "../kernel/json.js";
 import {
@@ -81,11 +82,16 @@ export function formatBulkUpdatePreview(preview: BulkUpdatePreview, wrap: WrapMe
   ].join("\n");
 }
 
+/** The line naming the expression a search Preview's query was sent as, when it differs (#465). */
+const sentLine = ({ query, sentQuery }: SearchPreview): string[] =>
+  sentQuery === undefined ? [] : [sentExpressionLine(query, sentQuery)];
+
 /** A search's Preview: the query, the count, the first changing Books and the rest counted (ADR-0035). */
 function formatSearchPreview(preview: SearchPreview, wrap: WrapMetadata): string {
   const changing = preview.books.length + preview.unlistedCount;
   return [
     `This is a preview, nothing changed yet: ${namedQuery(preview.query)} finds ${bookCount(preview.found)} of Library ${preview.libraryId}, and the ${touched(preview.books)} of ${bookCount(changing)} would change.`,
+    ...sentLine(preview),
     ...(preview.hints ?? []),
     ...replaceLine(preview),
     ...spellingLines(preview),
@@ -102,6 +108,7 @@ export function formatBulkUpdateQuestion(preview: BulkUpdatePreview): string {
   if (isSearchPreview(preview)) {
     return [
       `Change the ${touched(preview.books)} of ${bookCount(preview.books.length + preview.unlistedCount)} that ${namedQuery(preview.query)} finds in Library ${preview.libraryId}?`,
+      ...sentLine(preview),
       ...(preview.hints ?? []),
       ...replaceLine(preview),
       ...spellingLines(preview),

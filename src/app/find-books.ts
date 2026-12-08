@@ -1,13 +1,13 @@
 // Use-case: the Books a Calibre search expression matches in one Library, one page at a time,
-// with the total. The expression goes to Calibre with its ISBNs in both forms (#237); `limit: 0`
-// asks for the count alone.
+// with the total. The expression goes to Calibre with its ISBNs in both forms (#237) and its regex
+// parentheses escaped again (#465); `limit: 0` asks for the count alone.
 // Its Sort names Calibre Fields as the query does (#392), `newest` the Books added last first (#179);
 // a malformed one is refused before any request. A Cursor continues the search it came from, in its
 // Sort, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { FoundBooks, InvalidSearchCursor } from "../domain/book/found-books.js";
 import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
-import { expandIsbns } from "../domain/book/isbn-search.js";
+import { sentExpression } from "../domain/book/sent-expression.js";
 import { DEFAULT_BOOK_SORT } from "../domain/book/search.js";
 import { parseSort, type InvalidSort, type UnknownSortField } from "../domain/book/sort.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -86,7 +86,7 @@ export const FIND_BOOKS = Symbol("FindBooks");
 
 /**
  * One page of the search from `start`: the ids, then their titles and authors, the next cursor and
- * the Search hints. Every page sends the query with its ISBNs expanded; the Cursor keeps the model's.
+ * the Search hints. Every page sends the query rewritten (sentExpression); the Cursor keeps the model's.
  */
 async function pageAt(
   server: ContentServer,
@@ -94,7 +94,7 @@ async function pageAt(
   limit: number,
 ): Promise<Result<FoundBooks, ContentServerError | UnknownSortField>> {
   const { libraryId, query, offset, sort } = start;
-  const sent = expandIsbns(query);
+  const sent = sentExpression(query);
   const page = await server.search(libraryId, sent.query, { offset, limit, sort });
   // Calibre refused the Sort, not the expression: the model fixes the sort.
   if (!page.ok && page.error.code === "invalid_query" && page.error.sort !== undefined) {
@@ -115,6 +115,6 @@ async function pageAt(
     books: books.value,
     nextCursor: nextSearchCursor(start, bookIds.length, total),
     hints: searchHints({ query, total }, terms?.ok ? terms.value : undefined),
-    sentQuery: sent.expanded ? sent.query : null,
+    sentQuery: sent.rewritten ? sent.query : null,
   });
 }

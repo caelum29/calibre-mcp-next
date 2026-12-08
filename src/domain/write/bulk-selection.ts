@@ -5,6 +5,7 @@
 // Preview built over them: a search's lists its first changing Books and counts the rest. Pure.
 import type { BookSnapshot, BookVersion } from "../book/book.js";
 import { webUiLink } from "../book/book-details.js";
+import { escapeRegexParens } from "../book/search-expression.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { LibrarySpelling } from "../library/category-item.js";
 import {
@@ -183,9 +184,11 @@ export function previewOf(
     ...(plan.change?.replaceTags !== undefined && ({ replacesTags: true } as const)),
   } as const;
   if ("ids" in plan) return { ...base, books: changed, unchanged, notFound: selected.notFound };
+  const sent = escapeRegexParens(plan.query);
   return {
     ...base,
     query: plan.query,
+    ...(sent !== plan.query && { sentQuery: sent }),
     found: selected.books.length,
     books: changed.slice(0, PREVIEW_BOOKS),
     unlistedCount: Math.max(0, changed.length - PREVIEW_BOOKS),
