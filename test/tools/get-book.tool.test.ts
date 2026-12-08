@@ -67,6 +67,7 @@ describe("calibre_get_book", () => {
         "Cover: http://localhost:8080/get/cover/42/My_Books",
         "Data files: —",
         `Widget handle: ${z.object({ widget_handle: z.string() }).parse(result.structuredContent).widget_handle}`,
+        "Comments (the Book's description): —",
       ].join("\n"),
     );
     expect(text).not.toContain("undefined");
