@@ -4,9 +4,9 @@ import {
   FOUND_BOOKS_LIMIT,
   describeInvalidCursor,
   formatFoundBooks,
-  searchHint,
   type FoundBooks,
 } from "../../../src/domain/book/found-books.js";
+import { searchHint } from "../../../src/domain/book/search-hints.js";
 
 const page = (over: Partial<FoundBooks> = {}): FoundBooks => ({
   libraryId: "My_Books",
@@ -16,7 +16,7 @@ const page = (over: Partial<FoundBooks> = {}): FoundBooks => ({
   offset: 0,
   books: [{ id: 1, title: "Fluent Python", authors: ["Luciano Ramalho"], added: "2026-11-26T07:39:59+00:00" }],
   nextCursor: null,
-  hint: null,
+  hints: [],
   sentQuery: null,
   ...over,
 });
@@ -157,7 +157,7 @@ describe("formatFoundBooks with an ISBN expanded (#237)", () => {
   });
 
   it("names it for a search that found nothing, before any hint", () => {
-    const text = formatFoundBooks(isbnPage({ total: 0, books: [], hint: "A hint." }), 20);
+    const text = formatFoundBooks(isbnPage({ total: 0, books: [], hints: ["A hint."] }), 20);
     expect(text).toBe(`0 Books matching isbn:0321127420 in Library My_Books.\n${sentLine}\nA hint.`);
   });
 
@@ -172,6 +172,21 @@ describe("formatFoundBooks with an ISBN expanded (#237)", () => {
     const text = formatFoundBooks(page({ query, sentQuery: `identifiers:isbn:9791090636071 or ${sent}` }), 20);
     expect(text.split("\n")[1]).toBe(
       `Sent to Calibre as identifiers:isbn:9791090636071 or ${sent}, so an ISBN matches in both forms (ISBN-10 and ISBN-13).`,
+    );
+  });
+
+  it("puts each hint on its own line after the expression sent, with Books found too", () => {
+    expect(
+      formatFoundBooks(isbnPage({ hints: ["One.", "Two."] }), 20)
+        .split("\n")
+        .slice(1, 5),
+    ).toEqual([sentLine, "One.", "Two.", "- Book 1: Fluent Python — Luciano Ramalho"]);
+  });
+
+  it("puts the hints after the summary line of a count and of an empty later page", () => {
+    expect(formatFoundBooks(page({ total: 2, books: [], hints: ["One."] }), 0).split("\n")[1]).toBe("One.");
+    expect(formatFoundBooks(page({ total: 2, offset: 40, books: [], hints: ["One."] }), 20).split("\n")[1]).toBe(
+      "One.",
     );
   });
 
@@ -201,7 +216,7 @@ describe("searchHint", () => {
   });
 
   it("adds the hint as its own line after the empty result", () => {
-    const text = formatFoundBooks(page({ query: 'tags:"detective', total: 0, books: [], hint: unclosed }), 20);
+    const text = formatFoundBooks(page({ query: 'tags:"detective', total: 0, books: [], hints: [unclosed] }), 20);
     expect(text).toBe(`0 Books matching tags:"detective in Library My_Books.\n${unclosed}`);
   });
 });

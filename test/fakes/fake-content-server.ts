@@ -27,6 +27,7 @@ import type { LibraryInfo } from "../../src/domain/library/library.js";
 import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../src/domain/book/search.js";
 import { sortTerms } from "../../src/domain/book/sort.js";
 import { isTemplateSearch } from "../../src/domain/book/search-expression.js";
+import { STANDARD_SEARCH_TERMS } from "../../src/domain/book/search-hints.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
 import type { FieldChanges } from "../../src/domain/write/field-values.js";
@@ -197,6 +198,9 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly downloads: string[] = [];
   readonly #countFailures = new Map<string, ContentServerError>();
   readonly #customColumns: Map<string, CustomColumn[]>;
+  #searchTermsFailure: ContentServerError | undefined;
+  /** Every `searchTerms` call, as its Library ID, in order. */
+  readonly searchTermCalls: string[] = [];
   readonly #columnFailures = new Map<string, ContentServerError>();
   /** Every write, in order. */
   readonly writes: WriteCall[] = [];
@@ -328,6 +332,11 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#columnFailures.set(libraryId, error);
   }
 
+  /** Make `searchTerms` fail, while searches still answer. */
+  failSearchTermsWith(error: ContentServerError): void {
+    this.#searchTermsFailure = error;
+  }
+
   /** Make `ftsSearch` and `ftsSnippets` fail, as Calibre does for a query it cannot parse. */
   failFullTextWith(error: ContentServerError): void {
     this.#fullTextFailure = error;
@@ -398,6 +407,17 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     return Promise.resolve(ok(structuredClone(this.#customColumns.get(libraryId) ?? [])));
+  }
+
+  searchTerms(libraryId: string) {
+    this.searchTermCalls.push(libraryId);
+    const failure = this.#failure ?? this.#searchTermsFailure;
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
+    const columns = this.#customColumns.get(libraryId) ?? [];
+    // Calibre also lets a search name a series column's index.
+    const custom = columns.flatMap(({ key, datatype }) => (datatype === "series" ? [key, `${key}_index`] : [key]));
+    return Promise.resolve(ok([...STANDARD_SEARCH_TERMS, ...custom]));
   }
 
   search(libraryId: string, query: string, page: PageRequest): Promise<Result<SearchPage, ContentServerError>> {

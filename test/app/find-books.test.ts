@@ -53,7 +53,7 @@ describe("findBooks", () => {
         offset: 0,
         books: [],
         nextCursor: null,
-        hint: null,
+        hints: [],
         sentQuery: null,
       },
     });
@@ -66,7 +66,7 @@ describe("findBooks", () => {
 
   it("points out an unclosed quote in an expression that matched nothing", async () => {
     const result = await findBooks(over(pythonShelf()), { query: 'tags:"detective', limit: 20 });
-    expect(result).toMatchObject({ ok: true, value: { total: 0, hint: expect.stringMatching(/unclosed quote/) } });
+    expect(result).toMatchObject({ ok: true, value: { total: 0, hints: [expect.stringMatching(/unclosed quote/)] } });
   });
 
   it("hands the Calibre expression to the Content Server unchanged", async () => {
@@ -345,5 +345,49 @@ describe("findBooks sorted by a Calibre Field", () => {
     const newestCursor = (newest.ok && newest.value.nextCursor) || "";
     expect(await findBooks(over(server), { sort: "rating", limit: 2, cursor: ratingCursor })).toEqual(refused);
     expect(await findBooks(over(server), { sort: "-timestamp", limit: 2, cursor: newestCursor })).toEqual(refused);
+  });
+});
+
+const fantasyShelf = (): FakeContentServer =>
+  new FakeContentServer({
+    info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: [aBook({ id: 1 })] },
+    matches: { [myBooks.id]: { "genre:fantasy or tags:fantasy": [1] } },
+    customColumns: { [myBooks.id]: [{ key: "#shelf", datatype: "text", name: "Shelf" }] },
+  });
+
+const findAll = async (server: FakeContentServer, query: string) => {
+  const result = await findBooks(over(server), { query, limit: 20 });
+  if (!result.ok) throw new Error(JSON.stringify(result.error));
+  return result.value;
+};
+
+describe("findBooks: a word that names no Field (#464)", () => {
+  it("reads no search terms for an expression of standard terms only", async () => {
+    const server = fantasyShelf();
+    expect((await findAll(server, "tags:fantasy and pubdate:>2020")).hints).toEqual([]);
+    expect(server.searchTermCalls).toEqual([]);
+  });
+
+  it("reads the Library's search terms once for #shelf, and knows the custom column", async () => {
+    const server = fantasyShelf();
+    expect((await findAll(server, "#shelf:read or #shelf:owned")).hints).toEqual([]);
+    expect(server.searchTermCalls).toEqual(["My_Books"]);
+  });
+
+  it("hints a word that names no Field, beside the Books found", async () => {
+    const server = fantasyShelf();
+    const found = await findAll(server, "genre:fantasy or tags:fantasy");
+    expect(found.total).toBe(1);
+    expect(found.hints).toEqual([expect.stringMatching(/^`genre:` is not a Field .* Nearest: tags:\.$/)]);
+    expect(server.searches.map((s) => s.query)).toEqual(["genre:fantasy or tags:fantasy"]);
+  });
+
+  it("gives the page without the hint when the read of the search terms fails", async () => {
+    const server = fantasyShelf();
+    server.failSearchTermsWith({ code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 1 });
+    const found = await findAll(server, "genre:fantasy or tags:fantasy");
+    expect(found).toMatchObject({ total: 1, hints: [] });
+    expect(found.books).toHaveLength(1);
   });
 });

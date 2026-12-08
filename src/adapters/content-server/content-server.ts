@@ -183,6 +183,9 @@ export function contentServerOver(
       const columns = parseCustomColumns(res.value.json, readDatatypeIn(libraryId));
       return columns ? ok(columns) : unreadable();
     },
+    searchTerms(libraryId) {
+      throw new Error(`not implemented: searchTerms(${libraryId}) over ${base}`);
+    },
     async search(libraryId, query, page) {
       // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent
       // on any version; this is where every search leaves, a hand-made cursor's included.

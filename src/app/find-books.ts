@@ -5,7 +5,8 @@
 // a malformed one is refused before any request. A Cursor continues the search it came from, in its
 // Sort, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import { searchHint, type FoundBooks, type InvalidSearchCursor } from "../domain/book/found-books.js";
+import type { FoundBooks, InvalidSearchCursor } from "../domain/book/found-books.js";
+import { searchHint } from "../domain/book/search-hints.js";
 import { expandIsbns } from "../domain/book/isbn-search.js";
 import { DEFAULT_BOOK_SORT } from "../domain/book/search.js";
 import { parseSort, type InvalidSort, type UnknownSortField } from "../domain/book/sort.js";
@@ -111,7 +112,7 @@ async function pageAt(
     offset,
     books: books.value,
     nextCursor: nextSearchCursor(start, bookIds.length, total),
-    hint: searchHint(query, total),
+    hints: [searchHint(query, total) ?? []].flat(),
     sentQuery: sent.expanded ? sent.query : null,
   });
 }
