@@ -1,0 +1,23 @@
+test/catalog/catalog-lint.ts
+  s_8379195320cc7a::t_834082e91aba20 40,42
+test/domain/book/long-text.test.ts
+  s_8379195320cc7a::t_834082e91aba20 38
+src/app/get-book.ts
+  s_8379195320cc7a::t_9fedfc5f218100 2-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3cf70c64bc957c33dbcd1e84b0f6d41da9ecf92f",
+  "prompts": {},
+  "sessions": {
+    "s_8379195320cc7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6fcf07b2-dcdc-45d5-93d8-f5f5b508cd6e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
