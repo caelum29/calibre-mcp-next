@@ -12,5 +12,8 @@ export function dirtyRefusal(porcelain: string, main: string): string | undefine
 /** Whether the working tree at `toplevel` is the main checkout of the git dir `commonDir`. */
 export function isMainCheckout(toplevel: string, commonDir: string): boolean;
 
+/** The SessionStart line for a session whose working tree is the main checkout itself. */
+export const MAIN_CHECKOUT_WARNING: string;
+
 /** The warning for a main checkout `count` commits behind origin/main at `sha`, or undefined. */
 export function behindWarning(count: number, sha: string): string | undefined;

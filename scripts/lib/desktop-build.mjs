@@ -28,6 +28,9 @@ export function isMainCheckout(toplevel, commonDir) {
   return resolve(toplevel) === dirname(resolve(commonDir));
 }
 
+/** The SessionStart line for a session whose working tree is the main checkout itself. */
+export const MAIN_CHECKOUT_WARNING = "This folder is Claude Desktop's build; work in a worktree.";
+
 /** The warning for a main checkout `count` commits behind origin/main at `sha`, or undefined. */
 export function behindWarning(count, sha) {
   if (count === 0) return undefined;
