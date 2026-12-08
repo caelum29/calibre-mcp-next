@@ -1,0 +1,23 @@
+scripts/lib/desktop-build.d.mts
+  s_c97e856424836e::t_f0bf9dab999d4a 15-17
+.claude/hooks/lib/main-checkout.mjs
+  s_c97e856424836e::t_f0bf9dab999d4a 3,6,15,22-28
+scripts/lib/desktop-build.mjs
+  s_c97e856424836e::t_f0bf9dab999d4a 31-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5a879edc69b70ddcb8c43722f0c7031048e76341",
+  "prompts": {},
+  "sessions": {
+    "s_c97e856424836e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a2068e6-00dc-4a67-a236-0bc49d8da8dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
