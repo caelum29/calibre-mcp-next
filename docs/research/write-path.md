@@ -50,7 +50,9 @@ restrictions.
 
 The 9.19 feature ("Content server: Allow downloading metadata and covers in the book metadata
 editor", `Changelog.txt` 9.19.0, commit `bd52a6d` on 2026-11-09) is the `/metadata-download/*`
-group. It downloads; it does not save. Saving from the web editor was already `set-fields`, which
+group. Its live probe (#457, Calibre 9.20, 2026-12-08) is in
+[metadata-download.md](metadata-download.md): a lookup is a job for one Book, polled, needing write
+access, and taking tens of seconds. It downloads; it does not save. Saving from the web editor was already `set-fields`, which
 predates 9.19 (it is older than the 2026-10 history we fetched; its first version is unconfirmed).
 
 Not covered by any typed route, only by `/cdb/cmd`: saved searches, notes, virtual libraries,
