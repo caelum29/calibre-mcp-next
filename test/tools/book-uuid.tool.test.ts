@@ -160,3 +160,23 @@ describe("what a call by uuid says besides its result", () => {
     expect(lines.find((line) => line.includes('"tool call"'))).toContain('"bookIds":[8]');
   });
 });
+
+describe("the book_id parameter", () => {
+  // calibre_search_annotations is left out: its book_id is optional
+  it.each([
+    "calibre_get_book",
+    "calibre_read_book",
+    "calibre_search_in_book",
+    "calibre_get_book_outline",
+    "calibre_open_book",
+  ])("%s lists it as required", async (name) => {
+    const { tools } = await (await connect()).listTools();
+    expect(tools.find((t) => t.name === name)?.inputSchema.required).toContain("book_id");
+  });
+
+  it("still reads a numeric string such as 3.0 as the number", async () => {
+    expect(await call("calibre_open_book", { book_id: "3.0" })).toEqual(
+      await call("calibre_open_book", { book_id: 3 }),
+    );
+  });
+});

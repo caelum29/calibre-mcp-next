@@ -31,6 +31,17 @@ const fromNumericString = (value: unknown) => {
  */
 export const CoercedInt = (): z.ZodType<number> => z.preprocess(fromNumericString, z.number().int());
 
+/**
+ * A number or a name: an integer, in either form, as the number (as {@link CoercedInt} reads it), any
+ * other non-empty string as it is. Converted after validation: a preprocess inside a union drops the
+ * parameter from the listed `required`.
+ */
+export const CoercedIntOrString = () =>
+  z.union([z.number().int(), z.string().min(1)]).transform((value) => {
+    const n = fromNumericString(value);
+    return typeof n === "number" && Number.isInteger(n) ? n : value;
+  });
+
 /** Number that may arrive as a numeric string (`"4.5"` → 4.5), converted as {@link CoercedInt} is. */
 export const CoercedNumber = (): z.ZodType<number> => z.preprocess(fromNumericString, z.number());
 

@@ -1,6 +1,6 @@
 // The LibraryResolver port: a port over the Content Server, implemented in app/library-resolver.ts and
 // bound in CalibreCoreModule (ADR-0019), so every Slice decides which Library a call means the same
-// way (ADR-0026). Its file takes the port's name rather than an adapter group's, like book-text.ts.
+// way (ADR-0026). The same object resolves the Book a call names ({@link BookResolver}, #473). Its file takes the port's name rather than an adapter group's, like book-text.ts.
 import type { BookNotFound } from "../../domain/book/book-details.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { Result } from "../../domain/kernel/result.js";
@@ -42,5 +42,5 @@ export interface BookResolver extends LibraryResolver {
   bookId(libraryId: string, ref: number | string): Promise<Result<number, ContentServerError | BookNotFound>>;
 }
 
-/** DI token for {@link LibraryResolver}. */
+/** DI token for {@link LibraryResolver}; what is bound to it is a {@link BookResolver}. */
 export const LIBRARY_RESOLVER = Symbol("LibraryResolver");
