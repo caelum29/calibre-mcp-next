@@ -134,8 +134,9 @@ export class FindBooksTool {
       "When more Books match than fit, the page ends with a cursor for the next one. " +
       "Searches metadata, not a Book's text. Not for which tags, authors or series I have: use " +
       "calibre_list_category_items instead; my highlights: calibre_search_annotations; my Notes on authors, " +
-      "series, tags: calibre_search_notes; Libraries and how many Books each holds: calibre_list_libraries. " +
-      "An expression Calibre cannot parse, or an unknown Library, is an error that says what to fix.",
+      "series, tags: calibre_search_notes; bad or missing ISBNs: calibre_check_metadata; " +
+      "Book counts per Library: calibre_list_libraries. " +
+      "An expression Calibre cannot parse or an unknown Library is an error that says what to fix.",
     inputSchema: findBooksInput,
     outputSchema: findBooksOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
