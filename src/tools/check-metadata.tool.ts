@@ -50,6 +50,7 @@ const checkMetadataInput = z.object({
 const checkMetadataOutput = z.object({
   library_id: z.string(),
   query: z.string().nullable(),
+  sent_query: z.string().nullable(),
   book_ids: z.array(z.number()).nullable(),
   matched: z.number(),
   books_read: z.number(),
@@ -103,6 +104,7 @@ function wireOf(run: MetadataCheckRun): CheckMetadataWire {
   return {
     library_id: run.libraryId,
     query: run.query,
+    sent_query: run.sentQuery,
     book_ids: run.bookIds,
     matched: run.matched,
     books_read: run.booksRead,
