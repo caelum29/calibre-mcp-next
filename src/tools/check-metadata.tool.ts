@@ -73,7 +73,7 @@ const checkMetadataOutput = z.object({
       fix: z.object({
         advice: z.string(),
         tool: z.string().nullable(),
-        // the Fields calibre_update_book takes, by wire name; later checks add Fields beside identifiers
+        // by wire name: identifiers as calibre_update_book takes them, or author_sort, which it does not (#458)
         changes: z.record(z.string(), z.unknown()).nullable(),
       }),
     }),
@@ -154,13 +154,13 @@ export class CheckMetadataTool {
     title: "Check Calibre metadata",
     description:
       "Check the metadata of my Calibre library for problems (ISBN, missing Fields, titles, authors, series gaps) " +
-      "and list each one with its fix. It finds Books with no ISBN, an ISBN that fails its checksum, or one stored " +
+      "and list each one with its fix. It finds Books with no ISBN, an ISBN that fails its checksum or is stored " +
       "as ISBN-10 or with hyphens; missing authors, publication date, publisher or tags; a title that is a raw file " +
       "name; suspect authors; an author sort that does not match the authors; and gaps in a series. Use it when the " +
       "user wants to clean up or audit their library's metadata. Checks the whole Library, or the Books a Calibre query or " +
       `book_ids name, up to ${MAX_CHECKED_BOOKS} Books; a run past that says so. Every page gives the counts per ` +
       "check over the whole run, then issue lines sorted by check and book_id; a line whose fix is known carries " +
-      "the ready change of the Book's Fields. Changes nothing itself. When more issues remain, the result " +
+      "the ready change of the Book's Fields (set an author_sort one in Calibre). Changes nothing itself. When more issues remain, the result " +
       "ends with a cursor: pass it back for the next page. Not for finding Books by their Fields: use " +
       "calibre_find_books instead.",
     inputSchema: checkMetadataInput,

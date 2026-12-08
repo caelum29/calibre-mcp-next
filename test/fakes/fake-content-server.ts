@@ -819,10 +819,10 @@ function parenthesesClose(expression: string): boolean {
   return open === 0;
 }
 
-/** The Fields a bulk update sets, as `/ajax/books` gives them with a Book's summary (#246). */
 /** A held Book as `/ajax/book` is read: without the author sort. */
 const bookOf = ({ authorSort: _authorSort, ...book }: FakeBook): Book => book;
 
+/** The Fields a bulk update sets, as `/ajax/books` gives them with a Book's summary (#246). */
 const settableOf = ({ series, publisher, published, rating, languages, customFields }: Book): SettableFields => ({
   ...(series && { series }),
   ...(publisher !== undefined && { publisher }),
