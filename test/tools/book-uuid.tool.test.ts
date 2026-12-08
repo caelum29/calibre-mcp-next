@@ -136,3 +136,27 @@ describe("a Cursor of a call made with a uuid", () => {
     expect(JSON.stringify(refused.content)).toContain("[invalid_cursor]");
   });
 });
+
+describe("what a call by uuid says besides its result", () => {
+  it.each([
+    { name: "calibre_read_book", args: {}, words: "continues another Book, Format or Library" },
+    { name: "calibre_search_in_book", args: { query: "xxx", limit: 5 }, words: "continues another search" },
+    { name: "calibre_search_annotations", args: { limit: 1 }, words: "continues a different search" },
+  ])("$name says why it refused another Book's uuid", async ({ name, args, words }) => {
+    const annotations = name === "calibre_search_annotations";
+    const [own, other] = annotations ? [BOOK_8, BOOK_3] : [BOOK_3, BOOK_8];
+    const cursor = cursorOf(await call(name, { ...args, book_id: own }));
+    const refused = await call(name, { ...args, book_id: other, cursor });
+    expect(JSON.stringify(refused.content)).toContain(words);
+  });
+
+  it("logs the Book id calibre_search_annotations resolved the uuid to", async () => {
+    const lines: string[] = [];
+    const client = await connect(lines);
+    await client.callTool({
+      name: "calibre_search_annotations",
+      arguments: { library_id: "test-library", book_id: BOOK_8, limit: 1 },
+    });
+    expect(lines.find((line) => line.includes('"tool call"'))).toContain('"bookIds":[8]');
+  });
+});
