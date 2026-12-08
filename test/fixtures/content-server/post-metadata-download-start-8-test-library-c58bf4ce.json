@@ -1,0 +1,19 @@
+{
+  "method": "POST",
+  "target": "/metadata-download/start/8/test-library",
+  "request": {
+    "json": {
+      "title": "Pride and Prejudice",
+      "authors": [
+        "Jane Austen"
+      ]
+    }
+  },
+  "status": 429,
+  "headers": {
+    "content-length": "81",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "Too many downloads of metadata or covers are in progress, wait for them to finish"
+}

@@ -1,0 +1,11 @@
+{
+  "method": "POST",
+  "target": "/metadata-download/status/3/test-library",
+  "status": 404,
+  "headers": {
+    "content-length": "31",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "No metadata download with id: 3"
+}

@@ -2,6 +2,7 @@
 // the contract suites in test/contracts/ keep it behaving like the real adapter over the replay
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
+import { isDeepStrictEqual } from "node:util";
 import type { ContentServer, ContentServerWrites, SetFieldsCall } from "../../src/app/ports/content-server.js";
 import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { ItemNote, Note, NoteRef } from "../../src/domain/notes/note.js";
@@ -16,6 +17,12 @@ import { probeFailed, type WriteAccess } from "../../src/domain/content-server/w
 import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../src/domain/library/category.js";
 import type { CustomColumn } from "../../src/domain/library/custom-column.js";
+import {
+  METADATA_LOOKUP_SINCE,
+  type LookupQuery,
+  type MetadataLookup,
+} from "../../src/domain/curation/metadata-lookup.js";
+import { isKnownOlder } from "../../src/domain/content-server/calibre-version.js";
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../src/domain/book/search.js";
 import { sortTerms } from "../../src/domain/book/sort.js";
@@ -97,6 +104,11 @@ export interface FakeContentServerOptions {
    * for `formats`.
    */
   categories?: Record<string, FakeCategory[]>;
+  /**
+   * What Calibre's metadata sources find per Library ID (#457), each for one Book and query. A lookup
+   * not named here finds nothing.
+   */
+  lookups?: Record<string, FakeLookup[]>;
   /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
   writeAccess?: WriteAccess;
   /**
@@ -104,6 +116,13 @@ export interface FakeContentServerOptions {
    * that sets it keeps it later than its Books'. By default each write is one second after the last.
    */
   now?: () => number;
+}
+
+/** One metadata lookup the fake answers (#457): the Book, the query exactly as sent, and what it finds. */
+export interface FakeLookup {
+  bookId: number;
+  query: LookupQuery;
+  found: MetadataLookup;
 }
 
 /** What Calibre reads from an uploaded file: its answer's title and authors, plus stored identifiers. */
@@ -201,6 +220,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   /** Every `annotations` call, in order. */
   readonly annotationCalls: ({ libraryId: string } & AnnotationSearch)[] = [];
   readonly #writeAccess: WriteAccess;
+  readonly #lookups: Map<string, FakeLookup[]>;
   readonly #now: () => number;
   readonly #categories: Map<string, FakeCategory[]>;
   #categoriesFailure: ContentServerError | undefined;
@@ -227,6 +247,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     this.#annotationSearches = mapOf(options.annotationSearches);
     this.#notes = mapOf(options.notes);
     this.#writeAccess = options.writeAccess ?? { access: "allowed" };
+    this.#lookups = mapOf(options.lookups);
     this.#now = options.now ?? steppingNow();
     this.#categories = mapOf(options.categories);
     this.#dataFiles = mapOf(options.dataFiles);
@@ -472,6 +493,45 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     const refused = this.#refuseFullText(libraryId) ?? errOf(this.#snippetFailures.get(bookId));
     if (refused) return Promise.resolve(refused);
     return Promise.resolve(ok([...(this.#fullText.get(libraryId)?.[query]?.snippets?.[bookId] ?? [])]));
+  }
+
+  lookupMetadata(
+    libraryId: string,
+    bookId: number,
+    query: LookupQuery,
+  ): Promise<Result<MetadataLookup, ContentServerError>> {
+    return Promise.resolve(this.#refuseLookup(libraryId, bookId) ?? ok(this.#lookedUp(libraryId, bookId, query)));
+  }
+
+  /**
+   * What Calibre answers before its sources run (#457): no route before 9.19, 404 for a Library it
+   * does not serve, 403 without write access, 404 for a Book the Library lacks.
+   */
+  #refuseLookup(libraryId: string, bookId: number) {
+    if (this.#failure) return err(this.#failure);
+    if (isKnownOlder(this.#info.calibreVersion, METADATA_LOOKUP_SINCE)) {
+      return err<ContentServerError>({
+        code: "calibre_too_old",
+        retryable: false,
+        url: this.#url,
+        needed: METADATA_LOOKUP_SINCE,
+      });
+    }
+    if (!this.#serves(libraryId)) return this.#notFound();
+    if (this.#writeAccess.access === "refused") {
+      const reason = this.#writeAccess.reason;
+      return err<ContentServerError>({ code: "write_access_denied", retryable: false, url: this.#url, reason });
+    }
+    const held = this.#books.get(libraryId) ?? [];
+    return held.some((book) => book.id === bookId) ? undefined : this.#notFound();
+  }
+
+  /** What the sources find for the Book and query, exactly as given; nothing for a lookup not named. */
+  #lookedUp(libraryId: string, bookId: number, query: LookupQuery): MetadataLookup {
+    const named = (this.#lookups.get(libraryId) ?? []).find(
+      (lookup) => lookup.bookId === bookId && isDeepStrictEqual(lookup.query, query),
+    );
+    return named ? structuredClone(named.found) : { candidates: [], ignoredFields: [] };
   }
 
   writeAccess(libraryId: string): Promise<WriteAccess> {

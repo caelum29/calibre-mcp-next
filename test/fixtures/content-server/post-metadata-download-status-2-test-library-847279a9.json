@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "target": "/metadata-download/status/2/test-library",
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "calibre-uncompressed-length": "2371",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "running": false,
+    "ok": true,
+    "was_aborted": false,
+    "results": [],
+    "ignore_fields": [
+      "tags"
+    ],
+    "log": "(left out by the recorder: it names the recording machine's locale)"
+  }
+}

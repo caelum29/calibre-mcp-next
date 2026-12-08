@@ -2,6 +2,7 @@
 // `pnpm record:fixtures` (ADR-0015) and replayed by test/fakes/replay-server.ts.
 // Shared by the recorder and the replay server so both agree on the file format.
 import { createHash } from "node:crypto";
+import { z } from "zod";
 
 export type Recording = RecordedResponse & (JsonBody | EncodedBody);
 
@@ -105,6 +106,44 @@ export function scrubLocalPaths(text: string): string {
   return text.replaceAll(/\/[^"\s\\]*?\/(?:assets|calibre-mcp-record-[^/"\s\\]+)\/test-library/g, "/test-library");
 }
 
+/** What the recorder stores of a metadata lookup's log (#457). */
+export const SCRUBBED_LOOKUP_LOG = "(left out by the recorder: it names the recording machine's locale)";
+
+/** How much of a looked-up comment the recorder keeps: a recording line stays under 500 characters. */
+const LOOKUP_COMMENT_CHARS = 200;
+
+/** The parts of a metadata lookup's answer the recorder changes; the rest passes through. */
+const LookupAnswer = z.looseObject({
+  log: z.string().optional(),
+  results: z
+    .array(z.looseObject({ comments: z.string().optional(), merged_comments: z.string().optional() }))
+    .optional(),
+});
+type LookupAnswer = z.infer<typeof LookupAnswer>;
+type LookupResult = NonNullable<LookupAnswer["results"]>[number];
+
+const shortened = (text: string): string =>
+  text.length > LOOKUP_COMMENT_CHARS ? `${text.slice(0, LOOKUP_COMMENT_CHARS)}… (shortened by the recorder)` : text;
+
+function shortenComments(result: LookupResult): LookupResult {
+  const { comments, merged_comments: merged } = result;
+  return {
+    ...result,
+    ...(comments !== undefined && { comments: shortened(comments) }),
+    ...(merged !== undefined && { merged_comments: shortened(merged) }),
+  };
+}
+
+/**
+ * A metadata lookup's answer (#457) without its `log`, which quotes the web pages the sources
+ * searched in the recording machine's language and which this server never reads, and with each
+ * result's comments shortened: a source's blurb is one long HTML line.
+ */
+function scrubLookupAnswer(answer: LookupAnswer): LookupAnswer {
+  const scrubbed = { ...answer, ...(answer.log !== undefined && { log: SCRUBBED_LOOKUP_LOG }) };
+  return answer.results ? { ...scrubbed, results: answer.results.map(shortenComments) } : scrubbed;
+}
+
 /** Build a {@link Recording} from raw response parts. Throws if a JSON response does not parse. */
 export function toRecording(raw: {
   method?: string;
@@ -123,7 +162,8 @@ export function toRecording(raw: {
   const text = scrubLocalPaths(new TextDecoder().decode(body));
   if (!contentType?.startsWith("application/json")) return { ...response, encoding: "utf8", body: text };
   const json: unknown = JSON.parse(text);
-  return { ...response, json };
+  const lookup = target.startsWith("/metadata-download/status/") ? LookupAnswer.safeParse(json) : undefined;
+  return { ...response, json: lookup?.success ? scrubLookupAnswer(lookup.data) : json };
 }
 
 /** The method, target and stored body of a recording, in that order; a GET leaves out the method. */

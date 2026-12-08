@@ -42,6 +42,18 @@ const OUT_DIR = join(import.meta.dirname, "..", "test", "fixtures", "content-ser
 const TEST_LIBRARY = join(import.meta.dirname, "..", "assets", "test-library");
 const START_TIMEOUT_MS = 60_000;
 const STOP_TIMEOUT_MS = 10_000;
+const LOOKUP_POLL_MS = 1000;
+const LOOKUP_TIMEOUT_MS = 180_000;
+
+/** Whether a metadata-download status says the lookup still runs: `{"running": true}`. */
+function stillRunning(bytes: Uint8Array): boolean {
+  try {
+    const json: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    return typeof json === "object" && json !== null && "running" in json && json.running === true;
+  } catch {
+    return false;
+  }
+}
 
 function fail(message: string): never {
   process.stderr.write(`record-fixtures: ${message}\n`);
@@ -80,9 +92,17 @@ async function fetchWriteRecording(base: string, write: WriteTarget) {
     init.headers = { "content-type": "application/octet-stream" };
     init.body = body.bytes;
   }
-  const response = await fetch(new URL(target, base), init);
+  let response = await fetch(new URL(target, base), init);
+  let bytes = new Uint8Array(await response.arrayBuffer());
+  // #457: a metadata lookup runs for tens of seconds; only the answer that ends it is recorded
+  const deadline = Date.now() + LOOKUP_TIMEOUT_MS;
+  while (write.pollWhileRunning && stillRunning(bytes)) {
+    if (Date.now() > deadline) throw new Error(`${target} still runs after ${LOOKUP_TIMEOUT_MS} ms`);
+    await sleep(LOOKUP_POLL_MS);
+    response = await fetch(new URL(target, base), init);
+    bytes = new Uint8Array(await response.arrayBuffer());
+  }
   const headers = Object.fromEntries(response.headers.entries());
-  const bytes = new Uint8Array(await response.arrayBuffer());
   const recording = toRecording({ method, target, requestBody: body, status: response.status, headers, body: bytes });
   return { recording, name: writeRecordingName(write) };
 }

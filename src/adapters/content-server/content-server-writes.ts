@@ -41,7 +41,7 @@ export function createContentServerPorts(
   clock: Clock = realClock,
 ): ContentServerPorts {
   const transport = createTransport(settings, log, clock);
-  return { server: contentServerOver(transport, log), writes: writesOver(transport) };
+  return { server: contentServerOver(transport, log, clock), writes: writesOver(transport) };
 }
 
 const isRecord = (value: unknown): value is JsonObject =>

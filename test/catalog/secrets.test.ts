@@ -68,6 +68,8 @@ function salted(server: ContentServer): ContentServer {
     libraryInfo: () => server.libraryInfo(),
     ftsEnabled: (l) => server.ftsEnabled(l),
     bookCount: (l) => server.bookCount(l),
+    // #457: no tool looks metadata up yet
+    lookupMetadata: (l, id, q) => server.lookupMetadata(l, id, q),
     // a Custom column's heading and description are the owner's free text, as Book metadata is (#399)
     customColumns: async (l) => {
       const r = await server.customColumns(l);

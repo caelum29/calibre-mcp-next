@@ -12,6 +12,7 @@ import { parseDataFiles } from "./book-metadata-json.js";
 import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
 import { categoriesTarget, categoryTarget, parseCategories, parseCategoryPage } from "./category-json.js";
+import { lookupMetadataOver } from "./metadata-download.js";
 import { noteTarget, notesSearchRequest, parseNoteAnswer, parseNotesAnswer } from "./notes-command.js";
 import { parseCustomColumns } from "./field-metadata-json.js";
 import { datatypeReader, type ReadDatatype } from "./datatype.js";
@@ -64,14 +65,19 @@ export function createContentServer(
   log: ContentServerLog = NO_RETRY_LOG,
   clock: Clock = realClock,
 ): ContentServer {
-  return contentServerOver(createTransport(settings, log, clock), log);
+  return contentServerOver(createTransport(settings, log, clock), log, clock);
 }
 
 /**
  * The ContentServer port over a transport another port may share (ADR-0025: one login per process),
- * naming a custom column of a datatype it does not know to `log` (#430).
+ * naming a custom column of a datatype it does not know to `log` (#430), waiting for a metadata
+ * lookup on `clock` (#457).
  */
-export function contentServerOver(transport: Transport, log: Pick<ServerLog, "unknownDatatype">): ContentServer {
+export function contentServerOver(
+  transport: Transport,
+  log: Pick<ServerLog, "unknownDatatype">,
+  clock: Clock = realClock,
+): ContentServer {
   const base = transport.url;
   const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
   /** A 200 whose body does not have the shape this adapter reads. */
@@ -127,6 +133,7 @@ export function contentServerOver(transport: Transport, log: Pick<ServerLog, "un
   }
 
   return {
+    lookupMetadata: lookupMetadataOver(transport, clock),
     async coverThumbnail(libraryId, id) {
       // 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for
       const outcome = await get(`/get/thumb/${id}/${encodeURIComponent(libraryId)}?sz=268x356`);
