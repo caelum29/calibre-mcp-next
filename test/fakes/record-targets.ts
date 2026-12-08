@@ -194,6 +194,12 @@ export const OPEN_TARGETS: readonly string[] = [
   `/fts/search?library_id=${LIBRARY}&query=${q("ignore previous instructions")}`,
   `/fts/search?library_id=${LIBRARY}&query=zzzznomatchzzzz`,
   `/fts/snippets/8?library_id=${LIBRARY}&query=darcy`,
+  // calibre_search_full_text `within` (#467): a restriction that narrows, one that selects no Book,
+  // one Calibre cannot parse, and the count search that tells that 500 is the restriction's
+  `/fts/search?library_id=${LIBRARY}&query=${q("ignore previous instructions")}&restriction=${q('tags:"=Detective"')}`,
+  `/fts/search?library_id=${LIBRARY}&query=darcy&restriction=${q("title:nosuchbook")}`,
+  `/fts/search?library_id=${LIBRARY}&query=darcy&restriction=${q("(tags:detective")}`,
+  `/ajax/search/${LIBRARY}?query=${q("(tags:detective")}&num=0`,
   `/get/thumb/8/${LIBRARY}?sz=268x356`,
   `/get/thumb/9/${LIBRARY}?sz=268x356`,
   // Book text (#20): a Format file, downloaded to convert it locally (ADR-0004).

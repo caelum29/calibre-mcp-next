@@ -48,6 +48,7 @@ function shelf(snippet = DARCY): FakeContentServer {
     info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
     ftsLibraryIds: [myBooks.id],
     books: { [myBooks.id]: [PRIDE] },
+    matches: { [myBooks.id]: { 'tags:"=Romance"': [8] } },
     fullText: { [myBooks.id]: { darcy: { bookIds: [8], snippets: { 8: [snippet] } } } },
     ftsIndexing: { left: 0, total: 13 },
   });
@@ -177,5 +178,46 @@ describe("calibre_search_full_text", () => {
     expect(text).toContain('fts5: syntax error near "NOT"');
     expect(text).toContain("AND/OR/NOT go between terms");
     expect(text).not.toContain("searches Book text only");
+  });
+
+  it("searches within a Search expression and names it in the summary line and structuredContent", async () => {
+    const client = await connect(shelf());
+    const result = await client.callTool({
+      name: "calibre_search_full_text",
+      arguments: { query: "darcy", within: 'tags:"=Romance"' },
+    });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text).toMatch(
+      /^1 Book matching darcy within tags:"=Romance" in Library My_Books \(Calibre full-text search\)\./,
+    );
+    expect(result.structuredContent).toMatchObject({ within: 'tags:"=Romance"', total: 1 });
+    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+    const without = await client.callTool({ name: "calibre_search_full_text", arguments: { query: "darcy" } });
+    expect(without.structuredContent).toMatchObject({ within: null });
+  });
+
+  it("names within, not the full-text query, when Calibre cannot parse it", async () => {
+    const client = await connect(shelf());
+    const result = await client.callTool({
+      name: "calibre_search_full_text",
+      arguments: { query: "darcy", within: "(tags:romance" },
+    });
+    expect(result.isError).toBe(true);
+    const text = textOf(result);
+    expect(text).toMatch(/^\[invalid_input\] Calibre could not parse `within` "\(tags:romance"/);
+    expect(text).not.toContain("darcy");
+  });
+
+  it("refuses template: in within as calibre_find_books refuses it", async () => {
+    const client = await connect(shelf());
+    const result = await client.callTool({
+      name: "calibre_search_full_text",
+      arguments: { query: "darcy", within: "template:x" },
+    });
+    const text = textOf(result);
+    expect(text).toMatch(/^\[invalid_query\] /);
+    expect(text).toContain("template searches are not allowed");
+    expect(text).not.toContain("Column filters");
   });
 });

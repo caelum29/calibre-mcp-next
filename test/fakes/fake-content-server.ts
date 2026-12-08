@@ -14,7 +14,7 @@ import {
   type ContentServerError,
 } from "../../src/domain/content-server/content-server-error.js";
 import { probeFailed, type WriteAccess } from "../../src/domain/content-server/write-access.js";
-import type { FtsIndexing } from "../../src/domain/full-text/full-text-matches.js";
+import type { FtsIndexing, InvalidWithin } from "../../src/domain/full-text/full-text-matches.js";
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../src/domain/library/category.js";
 import type { CustomColumn } from "../../src/domain/library/custom-column.js";
 import {
@@ -26,7 +26,7 @@ import { isKnownOlder } from "../../src/domain/content-server/calibre-version.js
 import type { LibraryInfo } from "../../src/domain/library/library.js";
 import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../src/domain/book/search.js";
 import { sortTerms } from "../../src/domain/book/sort.js";
-import { isTemplateSearch } from "../../src/domain/book/search-expression.js";
+import { expressionTokens, isTemplateSearch } from "../../src/domain/book/search-expression.js";
 import { STANDARD_SEARCH_TERMS } from "../../src/domain/book/search-hints.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import type { CategoryItemChange } from "../../src/domain/write/category-item-change.js";
@@ -498,10 +498,18 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     return Promise.resolve(ok(bytes.slice()));
   }
 
-  ftsSearch(libraryId: string, query: string) {
-    const refused = this.#refuseFullText(libraryId);
+  ftsSearch(libraryId: string, query: string, within?: string) {
+    const refused = this.#refuseWithin(within) ?? this.#refuseFullText(libraryId);
     if (refused) return Promise.resolve(refused);
-    const bookIds = this.#fullText.get(libraryId)?.[query]?.bookIds ?? [];
+    // Calibre answers 500 to a restriction it cannot parse; the fake knows unbalanced parentheses only.
+    if (within !== undefined && !parenthesesClose(within)) {
+      const invalid: InvalidWithin = { code: "invalid_input", reason: "unparsable_within", within };
+      return Promise.resolve(err(invalid));
+    }
+    const matched = this.#fullText.get(libraryId)?.[query]?.bookIds ?? [];
+    // Calibre applies the restriction before it ranks, so the order stays the full-text one.
+    const selected = within === undefined ? undefined : new Set(this.#matched(libraryId, within));
+    const bookIds = selected ? matched.filter((id) => selected.has(id)) : matched;
     const books = new Map((this.#books.get(libraryId) ?? []).map((book) => [book.id, book]));
     const summaries = bookIds.map((id) => {
       const book = books.get(id);
@@ -769,6 +777,12 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     return [...this.#books.values()].flatMap((books) => books.map((book) => book.id));
   }
 
+  /** As the adapter: a template in `within` is refused before anything is sent (#172). */
+  #refuseWithin(within: string | undefined) {
+    if (within === undefined || !isTemplateSearch(within)) return undefined;
+    return err(templateSearchRefused(this.#url, within));
+  }
+
   /** What Calibre answers before any full-text work: a failure, 404, or 428 when it is off. */
   #refuseFullText(libraryId: string) {
     const failure = this.#failure ?? this.#fullTextFailure;
@@ -788,6 +802,17 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   #notFound() {
     return err<ContentServerError>({ code: "bad_response", retryable: false, url: this.#url, status: 404 });
   }
+}
+
+/** Whether every parenthesis of a Search expression closes, as Calibre's parser needs. */
+function parenthesesClose(expression: string): boolean {
+  let open = 0;
+  for (const { text } of expressionTokens(expression)) {
+    if (text === "(") open += 1;
+    if (text === ")") open -= 1;
+    if (open < 0) return false;
+  }
+  return open === 0;
 }
 
 /** The Fields a bulk update sets, as `/ajax/books` gives them with a Book's summary (#246). */

@@ -5,7 +5,7 @@ import type { Book, BookCover, BookSummaryRecord } from "../../domain/book/book.
 import type { DataFile } from "../../domain/book/book-files.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
-import type { FtsMatches } from "../../domain/full-text/full-text-matches.js";
+import type { FtsMatches, InvalidWithin } from "../../domain/full-text/full-text-matches.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { WriteAccess } from "../../domain/content-server/write-access.js";
 import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../domain/library/category.js";
@@ -90,9 +90,16 @@ export interface ContentServer {
   /**
    * Calibre full-text search: the Books whose text matches an FTS5 query, best first, each once.
    * Fails with `fts_disabled` when the Library has full-text search off, `invalid_query` when
-   * Calibre cannot parse the query.
+   * Calibre cannot parse the query. `within` is a Search expression Calibre applies before it ranks
+   * (its `restriction`, #467): only the Books it selects are searched, none when it selects none. A
+   * `template:` in it is refused as `invalid_query` before anything is sent; one Calibre cannot parse
+   * is `invalid_input`.
    */
-  ftsSearch(libraryId: string, query: string): Promise<Result<FtsMatches, ContentServerError>>;
+  ftsSearch(
+    libraryId: string,
+    query: string,
+    within?: string,
+  ): Promise<Result<FtsMatches, ContentServerError | InvalidWithin>>;
   /**
    * Snippets of one Book's text around the matches of the same query, each match between the
    * CALIBRE_HIGHLIGHT markers; an empty list when the Book has none.

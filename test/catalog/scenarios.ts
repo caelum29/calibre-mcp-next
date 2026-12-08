@@ -596,6 +596,13 @@ export const SCENARIOS: Scenario[] = [
   },
   { title: "no match", tool: "calibre_search_full_text", args: { query: "zzzz" }, server: darcyShelf, logged: MY },
   {
+    title: "no match within a Search expression",
+    tool: "calibre_search_full_text",
+    args: { query: "darcy", within: "tags:cooking" },
+    server: darcyShelf,
+    logged: MY,
+  },
+  {
     title: "full-text search off",
     tool: "calibre_search_full_text",
     args: { query: "darcy", library_id: "Work" },

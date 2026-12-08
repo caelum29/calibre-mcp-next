@@ -1,16 +1,19 @@
 // Use-case: Calibre full-text search over one Library. One `/fts/search` ranks the matching Books;
 // then snippets are fetched one shown Book at a time (Calibre holds the Library's lock while it
 // builds them) and their highlights repaired (calibre-mcp #308). Snippets are a nicety on top of
-// the matches: the first snippet failure stops the loop and keeps the matches. Domain + ports only.
+// the matches: the first snippet failure stops the loop and keeps the matches. `within` goes to
+// Calibre as the search's restriction (#467), its ISBNs in both forms as a search sends them (#237);
+// only no match costs one count of the Books it selects. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { ErrorCode } from "../domain/kernel/error-codes.js";
+import { expandIsbns } from "../domain/book/isbn-search.js";
 import { repairSnippets } from "../domain/full-text/fts-highlight.js";
 import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hits.js";
-import { CALIBRE_HIGHLIGHT } from "../domain/full-text/full-text-matches.js";
+import { CALIBRE_HIGHLIGHT, type InvalidWithin } from "../domain/full-text/full-text-matches.js";
 import type { BookSummary } from "../domain/book/book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import { ok, type Result } from "../domain/kernel/result.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Stemmer } from "./ports/matching.js";
@@ -26,16 +29,19 @@ export interface SearchFullTextRequest {
   library?: string | undefined;
   /** FTS5 query, sent to Calibre unchanged. */
   query: string;
+  /** Calibre Search expression that limits the Books searched; omitted or blank = every Book. */
+  within?: string | undefined;
   /** How many of the best-matching Books to give, with snippets. */
   limit: number;
 }
 
-export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError>;
+export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | InvalidWithin>;
 
-/** One full-text search: the Library it runs in and its query. */
+/** One full-text search: the Library it runs in, its query and the expression that limits it. */
 interface FtsQuery {
   libraryId: string;
   query: string;
+  within?: string;
 }
 
 /** The best `limit` Books matching `query`, with their repaired snippets, and the total. */
@@ -45,7 +51,9 @@ export async function searchFullText(
 ): Promise<Result<FullTextHits, SearchFullTextError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
-  const search = { libraryId: library.value, query: request.query };
+  // a blank `within` limits nothing
+  const within = request.within?.trim() ? request.within : undefined;
+  const search = { libraryId: library.value, query: request.query, ...(within !== undefined && { within }) };
   return inLibrary(search.libraryId, await hitsIn(ports, search, request.limit));
 }
 
@@ -66,13 +74,42 @@ async function hitsIn(
   ports: SearchFullTextPorts,
   search: FtsQuery,
   limit: number,
-): Promise<Result<FullTextHits, ContentServerError>> {
-  const matches = await ports.server.ftsSearch(search.libraryId, search.query);
-  if (!matches.ok) return matches;
+): Promise<Result<FullTextHits, ContentServerError | InvalidWithin>> {
+  const matches = await ports.server.ftsSearch(search.libraryId, search.query, restrictionOf(search));
+  if (!matches.ok) {
+    // Calibre was sent the expanded form; the model is told what it wrote
+    return matches.error.code === "invalid_input"
+      ? err({ ...matches.error, within: search.within ?? matches.error.within })
+      : matches;
+  }
   const { books, indexing } = matches.value;
   const hits = await withSnippets(ports, search, books.slice(0, limit));
   if (!hits.ok) return hits;
-  return ok({ ...search, total: books.length, books: hits.value.books, indexing, snippetsStoppedBy: hits.value.stop });
+  const withinSelects = books.length === 0 ? await selectedByWithin(ports.server, search) : undefined;
+  return ok({
+    ...search,
+    ...(withinSelects !== undefined && { withinSelects }),
+    total: books.length,
+    books: hits.value.books,
+    indexing,
+    snippetsStoppedBy: hits.value.stop,
+  });
+}
+
+/**
+ * How many Books `within` selects, which tells an expression that selects none from Books that do not
+ * match; undefined without one, or when the count fails: the empty result still stands.
+ */
+async function selectedByWithin(server: ContentServer, search: FtsQuery): Promise<number | undefined> {
+  const restriction = restrictionOf(search);
+  if (restriction === undefined) return undefined;
+  const counted = await server.search(search.libraryId, restriction, { offset: 0, limit: 0 });
+  return counted.ok ? counted.value.total : undefined;
+}
+
+/** The expression Calibre gets for `within`; the result keeps it as the model wrote it. */
+function restrictionOf({ within }: FtsQuery): string | undefined {
+  return within === undefined ? undefined : expandIsbns(within).query;
 }
 
 /**

@@ -2,7 +2,8 @@
 // answers mean, sent through the one transport in http/ (ADR-0025), which owns the login, timeouts
 // and retries. One exception to plain retries: a 5xx to a search with a non-empty expression is not
 // retried but probed once with the empty expression, because Calibre answers 500 to an expression it
-// cannot parse. A template search is refused before any request (#172). Expected failures are
+// cannot parse. A template search is refused before any request (#172). The full-text calls are in
+// fts-search.ts, whose restricted search follows the same two rules. Expected failures are
 // returned as ContentServerError values (ADR-0016), apart from the Write access probe (#223), whose
 // every failure is part of its answer.
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
@@ -17,7 +18,7 @@ import { noteTarget, notesSearchRequest, parseNoteAnswer, parseNotesAnswer } fro
 import { parseCustomColumns, parseSearchTerms } from "./field-metadata-json.js";
 import { datatypeReader, type ReadDatatype } from "./datatype.js";
 import type { ServerLog } from "../../app/ports/log.js";
-import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
+import { fullTextOver } from "./fts-search.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
 import { classifyWriteProbe, probeFailed } from "../../domain/content-server/write-access.js";
 import {
@@ -81,7 +82,8 @@ export function contentServerOver(
   const base = transport.url;
   const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
   /** A 200 whose body does not have the shape this adapter reads. */
-  const unreadable = () => err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status: 200 });
+  const unreadable = (): Result<never, ContentServerError> =>
+    err({ code: "bad_response", retryable: false, url: base, status: 200 });
 
   /** A GET read; `retry5xx: false` hands a 5xx back as an answer, for the caller to classify. */
   const get = (target: string, retry5xx = true): Promise<Outcome> =>
@@ -98,23 +100,8 @@ export function contentServerOver(
     return invalidQuery(query, unparsedReason(answer.status));
   }
 
-  const invalidQuery = (query: string, reason: string) =>
-    err<ContentServerError>({ code: "invalid_query", retryable: false, url: base, query, reason });
-
-  /**
-   * A full-text search GET. Calibre answers 428 when the Library has full-text search off and 422
-   * to a query FTS5 cannot parse; neither is retried. Markers and snippet size stay Calibre's
-   * defaults.
-   */
-  async function ftsGet(libraryId: string, query: string, path: string): Promise<Result<unknown, ContentServerError>> {
-    const outcome = await get(`${path}?library_id=${encodeURIComponent(libraryId)}&query=${encodeURIComponent(query)}`);
-    if (!outcome.ok) return outcome;
-    const { status, text } = outcome.value;
-    if (status === 428) return err({ code: "fts_disabled", retryable: false, url: base, libraryId });
-    if (status === 422) return invalidQuery(query, reasonOf(text));
-    const res = jsonOf(outcome.value);
-    return res.ok ? ok(res.value.json) : res;
-  }
+  const invalidQuery = (query: string, reason: string): Result<never, ContentServerError> =>
+    err({ code: "invalid_query", retryable: false, url: base, query, reason });
 
   async function getJson(target: string): Promise<Result<{ json: unknown; headers: Headers }, ContentServerError>> {
     const outcome = await get(target);
@@ -132,7 +119,9 @@ export function contentServerOver(
     }
   }
 
-  return {
+  const server: ContentServer = {
+    // its count of an expression's Books is the adapter's own search, refusals and all
+    ...fullTextOver(transport, { search: (...args) => server.search(...args), jsonOf, unreadable, invalidQuery }),
     lookupMetadata: lookupMetadataOver(transport, clock),
     async coverThumbnail(libraryId, id) {
       // 268x356: twice the cover board's 134x178 tile, sharp on a Retina screen, as calibre-mcp asked for
@@ -228,12 +217,6 @@ export function contentServerOver(
       const parsed = parseBookJson(res.value.json, id, readDatatypeIn(libraryId));
       return parsed ? ok(parsed) : unreadable();
     },
-    async ftsSearch(libraryId, query) {
-      const res = await ftsGet(libraryId, query, "/fts/search");
-      if (!res.ok) return res;
-      const parsed = parseFtsMatches(res.value);
-      return parsed ? ok(parsed) : unreadable();
-    },
     async writeAccess(libraryId) {
       // A version no module has: Calibre refuses a login without write access before it reads the
       // version, and answers 404 for the version otherwise, so set_metadata never runs.
@@ -268,14 +251,8 @@ export function contentServerOver(
       const parsed = parseCategoryPage(res.value.json);
       return parsed ? ok(parsed) : unreadable();
     },
-    async ftsSnippets(libraryId, bookId, query) {
-      // One Book per call: Calibre holds the Library's lock while it builds snippets.
-      const res = await ftsGet(libraryId, query, `/fts/snippets/${bookId}`);
-      if (!res.ok) return res;
-      const parsed = parseFtsSnippets(res.value, bookId);
-      return parsed ? ok(parsed) : unreadable();
-    },
   };
+  return server;
 }
 
 const isStringList = (value: unknown): value is string[] =>

@@ -5,6 +5,16 @@ import type { BookSummary } from "../book/book.js";
 /** How many Book files Calibre has still to index for full-text search, of how many. */
 export type FtsIndexing = { left: number; total: number };
 
+/**
+ * Calibre could not parse `within`, the Search expression that limits a full-text search (#467): the
+ * expression is wrong, not the full-text query.
+ */
+export type InvalidWithin = {
+  code: "invalid_input";
+  reason: "unparsable_within";
+  within: string;
+};
+
 export type FtsMatches = {
   /** Each matching Book once, at the rank of its best-matching Format. */
   books: BookSummary[];
