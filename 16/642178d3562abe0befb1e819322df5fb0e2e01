@@ -1,0 +1,26 @@
+scripts/lib/desktop-build.mjs
+  s_c97e856424836e::t_c2f4fb73eafdd3 1-22
+scripts/lib/desktop-build.d.mts
+  s_c97e856424836e::t_8611a2d6adcff1 1-16
+test/hooks/session-start.test.ts
+  s_c97e856424836e::t_645cd424883d06 4,9,49-50,52-57,62,71,80-93,141,159-196
+  s_c97e856424836e::t_cb03bd9f593f2b 197
+test/scripts/desktop-build.test.ts
+  s_c97e856424836e::t_c1a6d30a113f2e 1-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "16642178d3562abe0befb1e819322df5fb0e2e01",
+  "prompts": {},
+  "sessions": {
+    "s_c97e856424836e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a2068e6-00dc-4a67-a236-0bc49d8da8dd",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
