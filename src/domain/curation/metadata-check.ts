@@ -7,6 +7,7 @@ import { isbnToWrite, isValidIsbn, normalizeIsbn } from "../book/isbn.js";
 /** Every Metadata check, in the order a run lists its issues. */
 export const METADATA_CHECKS = ["no_isbn", "isbn_invalid", "isbn_not_13"] as const;
 
+/** One Metadata check, by the name a call and an issue line give it. */
 export type MetadataCheck = (typeof METADATA_CHECKS)[number];
 
 /** `warn` asks for a fix; `info` is worth a look (a heuristic, a gap the narrowed run may show). */
@@ -46,10 +47,10 @@ export function checksOf(named: readonly MetadataCheck[] | undefined): MetadataC
   return METADATA_CHECKS.filter((check) => named.includes(check));
 }
 
-/** The Metadata issues of `books` under `checks`, sorted by check, then Book id. */
+/** The Metadata issues of `books` under `checks` (in METADATA_CHECKS order, as checksOf gives them), by check, then Book id. */
 export function runMetadataChecks(books: readonly CheckedBook[], checks: readonly MetadataCheck[]): MetadataIssue[] {
   const byId = books.toSorted((a, b) => a.id - b.id);
-  return checksOf(checks).flatMap((check) => byId.flatMap((book) => RULES[check](book) ?? []));
+  return checks.flatMap((check) => byId.flatMap((book) => RULES[check](book) ?? []));
 }
 
 type Rule = (book: CheckedBook) => MetadataIssue | undefined;

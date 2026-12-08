@@ -54,4 +54,9 @@ function notFoundLine({ notFound }: MetadataCheckRun): string[] {
   return notFound.length === 0 ? [] : [`No Book has book_ids ${notFound.join(", ")}.`];
 }
 
+/** What the model reads when a call names Books both by query and by book_ids. */
+export function describeSelectionBoth(): string {
+  return "The call names Books both by query and by book_ids. Name them one way: pass query, or book_ids alone.";
+}
+
 const plural = (n: number, noun: string): string => `${n} ${n === 1 ? noun : `${noun}s`}`;

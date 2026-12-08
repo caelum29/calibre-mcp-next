@@ -26,12 +26,14 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
+/** What checkMetadata reads through: the Content Server, the Library choice and the Write gate. */
 export interface CheckMetadataPorts {
   server: ContentServer;
   libraries: LibraryResolver;
   settings: Pick<Settings, "writeEnabled">;
 }
 
+/** One call of calibre_check_metadata, in camelCase; a Cursor continues the run it came from. */
 export interface CheckMetadataRequest {
   /** Library ID or display name; omitted = the cursor's Library, else the default one. */
   library?: string | undefined;
@@ -54,6 +56,7 @@ export type CheckMetadataError =
   | SelectionBoth
   | InLibrary<ContentServerError>;
 
+/** One page of a check run over the Books the request selects, or why the call is refused. */
 export async function checkMetadata(
   ports: CheckMetadataPorts,
   request: CheckMetadataRequest,
@@ -86,20 +89,20 @@ export async function checkMetadata(
   };
   const selected = await selectBooks(ports.server, start);
   if (!selected.ok) return inLibrary(library.value, selected);
-  return ok(pageOf(start, selected.value, { limit: request.limit, writesOff: !ports.settings.writeEnabled }));
+  return ok(runPage(start, selected.value, { limit: request.limit, writesOff: !ports.settings.writeEnabled }));
 }
 
 /** The Books a run checks, read, with how many its selection names. */
-interface Selected {
+interface SelectedBooks {
   books: BookSummaryRecord[];
   matched: number;
   notFound: number[];
 }
 
-/** One page of the run over the Books it read, with the counts over all of them. */
-function pageOf(
+/** Runs the checks over the Books read: the counts over all of them and the page from the run's offset. */
+function runPage(
   start: CheckPosition,
-  { books, matched, notFound }: Selected,
+  { books, matched, notFound }: SelectedBooks,
   { limit, writesOff }: { limit: number; writesOff: boolean },
 ): MetadataCheckRun {
   const issues = runMetadataChecks(books, start.checks);
@@ -127,12 +130,13 @@ function pageOf(
 async function selectBooks(
   server: ContentServer,
   { libraryId, query, bookIds }: CheckPosition,
-): Promise<Result<Selected, ContentServerError>> {
+): Promise<Result<SelectedBooks, ContentServerError>> {
   if (bookIds.length > 0) {
-    const read = await summariesOf(server, libraryId, bookIds.slice(0, MAX_CHECKED_BOOKS));
+    const asked = bookIds.slice(0, MAX_CHECKED_BOOKS);
+    const read = await summariesOf(server, libraryId, asked);
     if (!read.ok) return read;
     const found = new Set(read.value.map((book) => book.id));
-    const notFound = bookIds.slice(0, MAX_CHECKED_BOOKS).filter((id) => !found.has(id));
+    const notFound = asked.filter((id) => !found.has(id));
     return ok({ books: read.value, matched: bookIds.length, notFound });
   }
   const matched = await searchUpToCap(server, libraryId, query);
@@ -145,8 +149,11 @@ async function selectBooks(
   return read.ok ? ok({ books: read.value, matched: matched.value.total, notFound: [] }) : read;
 }
 
-/** Ids per search page and per Book summaries read: keeps each request's URL and answer small. */
-const BATCH = 100;
+/** The first search page: it gives the total, so the rest comes in one more request. */
+const FIRST_SEARCH_PAGE = 100;
+
+/** Ids per Book summaries read: keeps each request's URL short. */
+const SUMMARY_BATCH = 100;
 
 /** The ids a query finds, up to MAX_CHECKED_BOOKS, and how many it finds in all. */
 async function searchUpToCap(
@@ -156,7 +163,7 @@ async function searchUpToCap(
 ): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
   // The query goes to Calibre with its ISBNs in both forms, as calibre_find_books sends it (#237).
   const sent = expandIsbns(query).query;
-  const first = await server.search(libraryId, sent, { offset: 0, limit: BATCH });
+  const first = await server.search(libraryId, sent, { offset: 0, limit: FIRST_SEARCH_PAGE });
   if (!first.ok) return first;
   const { total } = first.value;
   const ids = [...first.value.bookIds];
@@ -177,9 +184,9 @@ async function summariesOf(
   ids: readonly number[],
 ): Promise<Result<BookSummaryRecord[], ContentServerError>> {
   const books: BookSummaryRecord[] = [];
-  for (let at = 0; at < ids.length; at += BATCH) {
+  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
     // Sequential on purpose: one request at a time on the Content Server.
-    const batch = await server.bookSummaries(libraryId, ids.slice(at, at + BATCH));
+    const batch = await server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
     if (!batch.ok) return batch;
     books.push(...batch.value);
   }

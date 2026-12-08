@@ -39,6 +39,7 @@ export interface CheckRepeated {
 /** book_ids as a run holds them: ascending, without repeats. */
 export const distinctIds = (ids: readonly number[]): number[] => [...new Set(ids)].toSorted((a, b) => a - b);
 
+/** The token of a check run's position. */
 export function encodeCheckCursor(position: CheckPosition): string {
   const { libraryId: l, query: q, bookIds: b, checks: c, offset: o } = position;
   return encodeCursor("calibre_check_metadata", { l, q, b, c, o });

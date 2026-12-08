@@ -7,7 +7,7 @@ import { z } from "zod";
 import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../app/check-metadata.js";
 import { describeInvalidCheckCursor } from "../domain/curation/check-cursor.js";
 import { CHECK_ISSUES_LIMIT, MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../domain/curation/check-run.js";
-import { formatCheckRun, WRITES_OFF_NOTE } from "../domain/curation/check-run-text.js";
+import { describeSelectionBoth, formatCheckRun, WRITES_OFF_NOTE } from "../domain/curation/check-run-text.js";
 import { METADATA_CHECKS, type MetadataIssue } from "../domain/curation/metadata-check.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
@@ -122,7 +122,7 @@ function describeError(error: CheckMetadataError): string {
     case "invalid_cursor":
       return describeInvalidCheckCursor(error);
     case "invalid_input":
-      return "The call names Books both by query and by book_ids. Name them one way: pass query, or book_ids alone.";
+      return describeSelectionBoth();
     default:
       return describeSharedError(error);
   }
