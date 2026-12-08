@@ -51,6 +51,15 @@ describe("sentExpression: regex parentheses", () => {
   });
 });
 
+// Added after the #465 mutation run: a super-quoted value before a regex keeps the regex's place.
+describe("sentExpression: a regex after a super-quoted value", () => {
+  it("escapes again the regex that follows it", () => {
+    expect(sentExpression(String.raw`comments:"""a "b" c""" and tags:"~\(x"`)).toEqual(
+      rewritten(String.raw`comments:"""a "b" c""" and tags:"~\\(x"`),
+    );
+  });
+});
+
 describe("sentExpression: ISBN forms and regex parentheses together", () => {
   it("expands the ISBN and escapes the regex in one expression", () => {
     expect(sentExpression(String.raw`isbn:0321127420 and tags:"~\(x\)"`)).toEqual(

@@ -281,4 +281,19 @@ describe("calibre_update_books with a regex written as Python writes it (#465)",
     const preview = await update(client, { query: SENT, add_tags: ["to-check"] });
     expect(textOf(preview)).not.toContain("Sent to Calibre");
   });
+
+  // Added after the #465 mutation run: calibre_update_books sends an ISBN as written, so its line names no ISBN forms.
+  it("names only the regex escape for a query that holds an ISBN too", async () => {
+    const query = String.raw`isbn:0321127420 and tags:"~\(x\)"`;
+    const sent = String.raw`isbn:0321127420 and tags:"~\\(x\\)"`;
+    const server = new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: [aBook({ id: 1, title: "Scan 1" })] },
+      matches: { [LIB]: { [sent]: [1] } },
+    });
+    const preview = await update(await connect(server), { query, add_tags: ["to-check"] });
+    expect(textOf(preview).split("\n")[1]).toBe(
+      String.raw`Sent to Calibre as ${sent}, so a regex keeps the backslash Calibre's parser takes from \( and \).`,
+    );
+  });
 });
