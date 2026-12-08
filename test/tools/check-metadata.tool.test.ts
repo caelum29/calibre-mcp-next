@@ -6,6 +6,7 @@ import { z } from "zod";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import { toolParityGaps } from "../catalog/channel-parity.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
@@ -149,5 +150,28 @@ describe("calibre_check_metadata over the recorded Test library", () => {
     });
     expect(refused.isError).toBe(true);
     expect(textOf(refused)).toMatch(/^\[invalid_cursor\] /);
+  });
+});
+
+// #509: a rewritten query is named in both channels, as calibre_find_books names it.
+describe("calibre_check_metadata with a Python-style regex (#509)", () => {
+  it("names the expression sent to Calibre in the text and in sent_query", async () => {
+    const query = String.raw`tags:"~^scanned \(no text\)$"`;
+    const sent = String.raw`tags:"~^scanned \\(no text\\)$"`;
+    const scan = aBook({ title: "Scan" });
+    const library = aLibrary({ id: "My_Books", name: "My Books" });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { [library.id]: [scan] },
+      matches: { [library.id]: { [sent]: [scan.id] } },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server });
+    open.push(connected);
+    const result = await connected.client.callTool({ name: "calibre_check_metadata", arguments: { query } });
+    expect(result.structuredContent).toMatchObject({ query, sent_query: sent, books_read: 1 });
+    expect(textOf(result).split("\n")[1]).toBe(
+      String.raw`Sent to Calibre as tags:"~^scanned \\(no text\\)$", so a regex keeps the backslash Calibre's parser takes from \( and \).`,
+    );
+    expect(toolParityGaps("calibre_check_metadata", result.structuredContent, textOf(result))).toEqual([]);
   });
 });

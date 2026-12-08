@@ -276,3 +276,50 @@ describe("checkMetadata: the Write gate", () => {
     expect(off.ok && off.value.issues[0]?.fix.changes).toEqual({ identifiers: { isbn: "9780132350884" } });
   });
 });
+
+// #509: the query reaches Calibre as calibre_find_books sends it (ADR-0042), and the run names it.
+describe("checkMetadata: the expression sent to Calibre (#509)", () => {
+  const REGEX = String.raw`tags:"~^scanned \(no text\)$"`;
+  const REGEX_SENT = String.raw`tags:"~^scanned \\(no text\\)$"`;
+  const ISBN_SENT = "(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)";
+  const scanned = [aBook(), aBook()];
+
+  it.each([
+    ["a Python-style regex", REGEX, REGEX_SENT],
+    ["an ISBN", "isbn:0321127420", ISBN_SENT],
+    ["both", `${REGEX} or isbn:0321127420`, `${REGEX_SENT} or ${ISBN_SENT}`],
+  ])("sends %s rewritten, keeps the agent's query and names the one sent", async (_what, query, sent) => {
+    const server = serving(scanned, { [sent]: scanned.map((b) => b.id) });
+    const result = await run(server, { query });
+    expect(server.searches.map((s) => s.query)).toEqual([sent]);
+    expect(result).toMatchObject({ query, sentQuery: sent, matched: 2, booksRead: 2 });
+  });
+
+  it("sends the same expression on a continued run, through a Cursor for the agent's query only", async () => {
+    const server = serving(scanned, { [REGEX_SENT]: scanned.map((b) => b.id) });
+    const first = await run(server, { query: REGEX, limit: 1 });
+    const cursor = first.nextCursor ?? "";
+    const second = await run(server, { query: REGEX, limit: 1, cursor });
+    expect(second).toMatchObject({ offset: 1, query: REGEX, sentQuery: REGEX_SENT });
+    expect(server.searches.map((s) => s.query)).toEqual([REGEX_SENT, REGEX_SENT]);
+    const other = await checkMetadata(over(server), { query: REGEX_SENT, limit: 1, cursor });
+    expect(other).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "other_run" } });
+  });
+
+  it("sends both search requests of a run past the first page with the same expression", async () => {
+    const many = Array.from({ length: 101 }, () => aBook());
+    const server = serving(many, { [REGEX_SENT]: many.map((b) => b.id) });
+    const result = await run(server, { query: REGEX, limit: 1 });
+    expect(server.searches.map((s) => s.query)).toEqual([REGEX_SENT, REGEX_SENT]);
+    expect(result.booksRead).toBe(101);
+  });
+
+  it.each([
+    ["a query sent as written", { query: 'tags:"python"' }],
+    ["a book_ids run", { bookIds: [scanned[0]?.id ?? 0] }],
+    ["the whole Library", {}],
+  ])("names no sent expression for %s", async (_what, request) => {
+    const result = await run(serving(scanned), request);
+    expect(result.sentQuery).toBeNull();
+  });
+});

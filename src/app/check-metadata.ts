@@ -111,6 +111,7 @@ function runPage(
     libraryId: start.libraryId,
     // a run names Books one way (selection_both), so a query and book_ids never meet here
     query: start.query === "" ? null : start.query,
+    sentQuery: null,
     bookIds: start.bookIds.length === 0 ? null : start.bookIds,
     checks: start.checks,
     matched,

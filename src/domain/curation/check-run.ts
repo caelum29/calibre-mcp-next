@@ -26,6 +26,8 @@ export interface MetadataCheckRun {
   libraryId: string;
   /** The Calibre query that selected the Books; null when it was not a query. */
   query: string | null;
+  /** The expression sent to Calibre for `query` when it differs from it; null otherwise. */
+  sentQuery: string | null;
   /** The book_ids that selected the Books; null when it was not book_ids. */
   bookIds: number[] | null;
   /** The checks run, in METADATA_CHECKS order. */
