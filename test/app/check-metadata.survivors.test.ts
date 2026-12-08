@@ -8,6 +8,7 @@ import type { PageRequest } from "../../src/domain/book/search.js";
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../../src/domain/curation/check-run.js";
+import { METADATA_CHECKS } from "../../src/domain/curation/metadata-check.js";
 import { encodeCursor } from "../../src/domain/kernel/cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { err } from "../../src/domain/kernel/result.js";
@@ -102,7 +103,7 @@ describe("checkMetadata: the cap and the selection", () => {
 
   it("runs every check when the call's checks are empty", async () => {
     const result = await run(serving([aBook()]), { checks: [] });
-    expect(result.checks).toEqual(["no_isbn", "isbn_invalid", "isbn_not_13"]);
+    expect(result.checks).toEqual(METADATA_CHECKS);
   });
 
   it("answers a Library the Content Server does not serve with library_not_found, not a refused Cursor", async () => {

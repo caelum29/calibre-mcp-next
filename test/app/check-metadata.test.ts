@@ -11,6 +11,7 @@ import { MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../../src/domain/curat
 import type { MetadataIssue } from "../../src/domain/curation/metadata-check.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { ISBN_CHECKS } from "../fakes/field-shelf.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const work = aLibrary({ id: "Work", name: "Work" });
@@ -31,7 +32,9 @@ function serving(books: Book[], matches: Record<string, number[]> = {}): FakeCon
 }
 
 async function run(server: FakeContentServer, request: Partial<CheckMetadataRequest> = {}): Promise<MetadataCheckRun> {
-  const result = await checkMetadata(over(server), { limit: 50, ...request });
+  // #458: these bare Books fail the checks of plain Fields too, so a new run asks for the ISBN ones
+  const checks = request.cursor === undefined ? ISBN_CHECKS : undefined;
+  const result = await checkMetadata(over(server), { limit: 50, checks, ...request });
   if (!result.ok) throw new Error(JSON.stringify(result.error));
   return result.value;
 }
@@ -107,7 +110,8 @@ describe("checkMetadata: the ISBN checks", () => {
       fc.asyncProperty(isbn10, async (isbn) => {
         const book = aBook({ identifiers: { isbn } });
         const result = await run(serving([book]), { checks: ["isbn_not_13"] });
-        const written = result.issues[0]?.fix.changes?.identifiers["isbn"] ?? "";
+        const changes = result.issues[0]?.fix.changes;
+        const written = changes && "identifiers" in changes ? (changes.identifiers["isbn"] ?? "") : "";
         expect(isValidIsbn13(written)).toBe(true);
         expect(toIsbn10(written)).toBe(isbn);
       }),
@@ -269,8 +273,8 @@ describe("checkMetadata: pages", () => {
 describe("checkMetadata: the Write gate", () => {
   it("says whether writes are off, so the fixes come with how to apply them", async () => {
     const book = aBook({ identifiers: { isbn: "0132350882" } });
-    const off = await checkMetadata(over(serving([book]), false), { limit: 50 });
-    const on = await checkMetadata(over(serving([book]), true), { limit: 50 });
+    const off = await checkMetadata(over(serving([book]), false), { limit: 50, checks: ISBN_CHECKS });
+    const on = await checkMetadata(over(serving([book]), true), { limit: 50, checks: ISBN_CHECKS });
     expect(off.ok && off.value.writesOff).toBe(true);
     expect(on.ok && on.value.writesOff).toBe(false);
     expect(off.ok && off.value.issues[0]?.fix.changes).toEqual({ identifiers: { isbn: "9780132350884" } });

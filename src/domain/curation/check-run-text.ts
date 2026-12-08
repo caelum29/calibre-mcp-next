@@ -36,8 +36,9 @@ function sentLine({ query, sentQuery }: MetadataCheckRun): string[] {
 
 /** One issue, its fix and, when the fix is ready, the call that applies it. */
 function issueLine({ bookId, title, check, severity, message, fix }: MetadataIssue): string {
+  // only the identifiers change has a tool; the message of the other one already names its value
   const apply =
-    fix.tool === null || fix.changes === null
+    fix.tool === null || fix.changes === null || !("identifiers" in fix.changes)
       ? ""
       : ` Apply: ${fix.tool} with book_id ${bookId}, identifiers ${JSON.stringify(fix.changes.identifiers)}.`;
   return `- Book ${bookId}: ${title} — ${check} (${severity}): ${message} Fix: ${fix.advice}${apply}`;

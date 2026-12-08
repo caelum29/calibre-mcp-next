@@ -6,7 +6,7 @@ import { isDeepStrictEqual } from "node:util";
 import type { ContentServer, ContentServerWrites, SetFieldsCall } from "../../src/app/ports/content-server.js";
 import type { AnnotationSearch, StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { ItemNote, Note, NoteRef } from "../../src/domain/notes/note.js";
-import type { Book, BookCover, SettableFields } from "../../src/domain/book/book.js";
+import type { Book, BookCover, SettableFields, BookSummaryRecord } from "../../src/domain/book/book.js";
 import type { DataFile } from "../../src/domain/book/book-files.js";
 import {
   templateSearchRefused,
@@ -39,6 +39,9 @@ import { changeItem, itemSearch, respellItems } from "./category-items.js";
 import { stampChanged, steppingNow } from "./last-modified.js";
 import { sortedIds, type HeldLibrary } from "./sort-books.js";
 
+/** A Book the fake holds: Calibre's `author_sort` besides, which only the summaries give (#458). */
+export type FakeBook = Book & Pick<BookSummaryRecord, "authorSort">;
+
 export interface FakeContentServerOptions {
   info?: Partial<LibraryInfo>;
   /** Library IDs with Calibre full-text search enabled. */
@@ -51,7 +54,7 @@ export interface FakeContentServerOptions {
    * Books per Library ID, in Calibre's default order (by title): the fake does not sort them by title.
    * A search sorts them as Calibre does by any Field they hold (#392, sort-books.ts).
    */
-  books?: Record<string, Book[]>;
+  books?: Record<string, FakeBook[]>;
   /**
    * The book ids a search expression matches, per Library ID then expression. The fake cannot
    * evaluate Calibre's search language: an expression not named here matches nothing, except the
@@ -170,7 +173,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
   readonly #info: LibraryInfo;
   readonly #fts: Set<string>;
   readonly #counts: Map<string, number>;
-  readonly #books: Map<string, Book[]>;
+  readonly #books: Map<string, FakeBook[]>;
   readonly #matches: Map<string, Record<string, number[]>>;
   readonly #url: string;
   readonly #files: Map<string, Uint8Array>;
@@ -453,6 +456,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
               added: book.added,
               tags: [...book.tags],
               identifiers: { ...book.identifiers },
+              ...(book.authorSort !== undefined && { authorSort: book.authorSort }),
               ...settableOf(structuredClone(book)),
             },
           ]
@@ -466,7 +470,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
     if (failure) return Promise.resolve(err(failure));
     if (!this.#serves(libraryId)) return Promise.resolve(this.#notFound());
     const found = this.#books.get(libraryId)?.find((book) => book.id === id);
-    return Promise.resolve(ok(found && structuredClone(found)));
+    return Promise.resolve(ok(found && bookOf(structuredClone(found))));
   }
 
   coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>> {
@@ -816,6 +820,9 @@ function parenthesesClose(expression: string): boolean {
 }
 
 /** The Fields a bulk update sets, as `/ajax/books` gives them with a Book's summary (#246). */
+/** A held Book as `/ajax/book` is read: without the author sort. */
+const bookOf = ({ authorSort: _authorSort, ...book }: FakeBook): Book => book;
+
 const settableOf = ({ series, publisher, published, rating, languages, customFields }: Book): SettableFields => ({
   ...(series && { series }),
   ...(publisher !== undefined && { publisher }),

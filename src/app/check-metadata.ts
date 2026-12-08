@@ -105,7 +105,7 @@ function runPage(
   { books, matched, notFound }: SelectedBooks,
   { limit, writesOff }: { limit: number; writesOff: boolean },
 ): MetadataCheckRun {
-  const issues = runMetadataChecks(books, start.checks);
+  const issues = runMetadataChecks(books, { checks: start.checks, narrowed: false });
   const page = issues.slice(start.offset, start.offset + limit);
   const sent = sentExpression(start.query);
   return {

@@ -8,7 +8,7 @@ import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../
 import { describeInvalidCheckCursor } from "../domain/curation/check-cursor.js";
 import { CHECK_ISSUES_LIMIT, MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../domain/curation/check-run.js";
 import { describeSelectionBoth, formatCheckRun, WRITES_OFF_NOTE } from "../domain/curation/check-run-text.js";
-import { METADATA_CHECKS, type MetadataIssue } from "../domain/curation/metadata-check.js";
+import { METADATA_CHECKS, type FixChanges, type MetadataIssue } from "../domain/curation/metadata-check.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
@@ -81,10 +81,16 @@ const checkMetadataOutput = z.object({
 type CheckMetadataInput = z.infer<typeof checkMetadataInput>;
 type DeclaredWire = z.infer<typeof checkMetadataOutput>;
 // The schema declares `changes` loose to stay within budget; the issue's own fix has its shape.
+type ChangesWire = { identifiers: Record<string, string> } | { author_sort: string };
 type IssueWire = Omit<DeclaredWire["issues"][number], "fix"> & {
-  fix: { advice: string; tool: string | null; changes: { identifiers: Record<string, string> } | null };
+  fix: { advice: string; tool: string | null; changes: ChangesWire | null };
 };
 type CheckMetadataWire = Omit<DeclaredWire, "issues"> & { issues: IssueWire[] };
+
+/** A fix's change under its wire name. */
+function changesWire(changes: FixChanges): ChangesWire {
+  return "authorSort" in changes ? { author_sort: changes.authorSort } : { identifiers: changes.identifiers };
+}
 
 /** One issue under its wire names. */
 function issueWire({
@@ -95,7 +101,7 @@ function issueWire({
   message,
   fix,
 }: MetadataIssue): CheckMetadataWire["issues"][number] {
-  const changes = fix.changes === null ? null : { identifiers: fix.changes.identifiers };
+  const changes = fix.changes === null ? null : changesWire(fix.changes);
   return { book_id: bookId, title, check, severity, message, fix: { advice: fix.advice, tool: fix.tool, changes } };
 }
 
