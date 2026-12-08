@@ -35,15 +35,13 @@ async function play(turns: Turn[], mode: Mode = "deferred") {
     turn += 1;
     return { ...now, usage: ZERO_USAGE };
   };
-  const outcome = await runToolEval(
+  return runToolEval(
     {
       model: { id: "claude-haiku-5-5", start: () => ({ next }) },
       tools: { call: async () => ({ text: "", isError: false }) },
     },
     { cases: [CHAPTER], catalog: CATALOG, modes: [mode], datasetVersion: "abc123def456" },
   );
-  if (outcome.status !== "ran") throw new Error(outcome.reason);
-  return outcome.run;
 }
 
 const READ_AFTER_SEARCH: Turn[] = [

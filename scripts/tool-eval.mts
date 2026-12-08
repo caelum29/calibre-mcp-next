@@ -6,8 +6,8 @@
 //   ANTHROPIC_API_KEY=… CALIBRE_MCP_SERVER_URL=http://127.0.0.1:8099 \
 //   pnpm tool:eval [--model claude-opus-5-5] [--mode all|deferred] [--case <id>]… [--changed-since origin/main]
 //
-// The report goes to stdout, progress to stderr. With --changed-since, a change that touches no tool
-// name, description or schema (the path filter) skips the run before anything starts.
+// The report goes to stdout, progress to stderr. With --changed-since, a change that leaves tools/list
+// and the eval as they were (the change filter, path-filter.mts) skips the run before the API is called.
 import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,10 +15,11 @@ import { parseArgs } from "node:util";
 import { anthropicModel } from "./lib/tool-eval/anthropic-model.mjs";
 import { datasetVersion, lintCases, parseCases, type CaseFile } from "./lib/tool-eval/case.mjs";
 import { PRICED_MODELS } from "./lib/tool-eval/cost.mjs";
-import { touchesToolSurface } from "./lib/tool-eval/path-filter.mjs";
+import { changeNeedsEval } from "./lib/tool-eval/path-filter.mjs";
 import { renderReport } from "./lib/tool-eval/report.mjs";
 import { runToolEval, type Mode } from "./lib/tool-eval/run.mjs";
 import { connectServer, servesOnlyTestLibrary } from "./lib/tool-eval/server-tools.mjs";
+import { toolsListAt } from "./lib/tool-eval/tools-list-at.mjs";
 
 const REPO_ROOT = join(import.meta.dirname, "..");
 const EVAL_DIR = join("eval", "tool-selection");
@@ -75,10 +76,12 @@ function changedSince(ref: string): string[] {
 
 async function main(): Promise<void> {
   const { model, modes, caseIds, changedSince: ref } = options();
-  const changedFiles = ref === undefined ? undefined : changedSince(ref);
-  // before the server or the API: a skipped run costs nothing
-  if (changedFiles !== undefined && !touchesToolSurface(changedFiles)) {
-    process.stdout.write(`skipped: no change to tool names, descriptions or schemas since ${ref}\n`);
+  // before the Content Server or the API: a skipped run costs nothing
+  if (
+    ref !== undefined &&
+    !(await changeNeedsEval({ files: changedSince(ref), toolsList: toolsListAt(REPO_ROOT, ref) }))
+  ) {
+    process.stdout.write(`skipped: no change to tools/list or the eval since ${ref}\n`);
     return;
   }
   const serverUrl = process.env["CALIBRE_MCP_SERVER_URL"];
@@ -92,12 +95,12 @@ async function main(): Promise<void> {
     if (findings.length > 0) fail(findings.map((f) => `${f.file} ${f.caseId ?? ""}: ${f.message}`).join("\n"));
     const all = parseCases(files);
     const cases = caseIds === undefined ? all : all.filter((c) => caseIds.includes(c.id));
-    const outcome = await runToolEval(
+    const run = await runToolEval(
       { model: anthropicModel(model, server.alwaysLoaded), tools: server.runner },
-      { cases, catalog: server.catalog, modes, datasetVersion: datasetVersion(files), changedFiles, onProgress },
+      { cases, catalog: server.catalog, modes, datasetVersion: datasetVersion(files), onProgress },
     );
     process.stderr.write("\n");
-    process.stdout.write(outcome.status === "ran" ? renderReport(outcome.run) : `skipped: ${outcome.reason}\n`);
+    process.stdout.write(renderReport(run));
   } finally {
     await server.close();
   }
