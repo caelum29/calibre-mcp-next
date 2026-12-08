@@ -1,0 +1,19 @@
+test/tools/status.tool.test.ts
+  s_69c29518ee7343::t_4077ceb33857cb 201-207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9df86c37d5b9eabc87b0c14886199997f4c576a8",
+  "prompts": {},
+  "sessions": {
+    "s_69c29518ee7343": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "64594bb8-64b2-400f-9fa3-9d614849fc64",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
