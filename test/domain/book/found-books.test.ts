@@ -240,3 +240,22 @@ describe("FOUND_BOOKS_LIMIT (#385)", () => {
     expect(FOUND_BOOKS_LIMIT).toEqual({ max: 50, default: 20, min: 0 });
   });
 });
+
+describe("formatFoundBooks with a regex escaped again (#465)", () => {
+  const regexReason = String.raw`a regex keeps the backslash Calibre's parser takes from \( and \).`;
+
+  it("names the expression sent and why, on the line after the summary", () => {
+    const sent = String.raw`tags:"~\\(x\\)"`;
+    const text = formatFoundBooks(page({ query: String.raw`tags:"~\(x\)"`, sentQuery: sent }), 20);
+    expect(text.split("\n")[1]).toBe(`Sent to Calibre as ${sent}, so ${regexReason}`);
+  });
+
+  it("shares one line with the ISBN forms when the query has both", () => {
+    const sent = String.raw`(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420) and tags:"~\\(x\\)"`;
+    const query = String.raw`isbn:0321127420 and tags:"~\(x\)"`;
+    const text = formatFoundBooks(page({ query, sentQuery: sent }), 20);
+    expect(text.split("\n")[1]).toBe(
+      `Sent to Calibre as ${sent}, so an ISBN matches in both forms (ISBN-10 and ISBN-13) and ${regexReason}`,
+    );
+  });
+});

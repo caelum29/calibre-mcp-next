@@ -93,3 +93,11 @@ export function isWholeExpression(query: string): boolean {
   }
   return open === 0;
 }
+
+/**
+ * `query` with each `\(` and `\)` that Calibre's parser would unescape inside a `~` (regex) value
+ * escaped again, so the regex engine gets the escape the agent wrote (#465, ADR-0042).
+ */
+export function escapeRegexParens(query: string): string {
+  throw new Error(`not implemented: escapeRegexParens(${query})`);
+}

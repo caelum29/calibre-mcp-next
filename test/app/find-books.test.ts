@@ -391,3 +391,79 @@ describe("findBooks: a word that names no Field (#464)", () => {
     expect(found.books).toHaveLength(1);
   });
 });
+
+// #465: Calibre's parser takes the backslash of \( and \) before a regex sees them, so a regex written
+// as Python writes it is sent with them escaped again (ADR-0042).
+describe("findBooks with a regex written as Python writes it (#465)", () => {
+  const QUERY = String.raw`tags:"~^scanned \(no text\)$"`;
+  const SENT = String.raw`tags:"~^scanned \\(no text\\)$"`;
+  const scanned = [aBook({ title: "Scan 1" }), aBook({ title: "Scan 2" })];
+
+  /** Only the expression with the parentheses escaped again finds the two scanned Books. */
+  const scannedShelf = (): FakeContentServer =>
+    new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: scanned },
+      matches: { [myBooks.id]: { [SENT]: idsOf(scanned) } },
+    });
+
+  it("sends the regex with its parentheses escaped again, keeps the agent's query and names the one sent", async () => {
+    const server = scannedShelf();
+    const result = await findBooks(over(server), { query: QUERY, limit: 20 });
+    expect(result).toMatchObject({ ok: true, value: { query: QUERY, sentQuery: SENT, total: 2 } });
+    expect(server.searches.map((s) => s.query)).toEqual([SENT]);
+  });
+
+  it("sends the same expression for the next page, through a Cursor for the agent's query", async () => {
+    const server = scannedShelf();
+    const first = await findBooks(over(server), { query: QUERY, limit: 1 });
+    const cursor = (first.ok && first.value.nextCursor) || "";
+    const second = await findBooks(over(server), { query: QUERY, limit: 1, cursor });
+    expect(second).toMatchObject({ ok: true, value: { offset: 1, query: QUERY, sentQuery: SENT } });
+    expect(server.searches.map((s) => s.query)).toEqual([SENT, SENT]);
+  });
+
+  it("sends a regex written as Calibre's manual writes it unchanged", async () => {
+    const server = scannedShelf();
+    const result = await findBooks(over(server), { query: SENT, limit: 20 });
+    expect(result).toMatchObject({ ok: true, value: { query: SENT, sentQuery: null, total: 2 } });
+  });
+});
+
+describe("findBooks: a doubled backslash inside a super-quoted regex (#465)", () => {
+  const SUPER_QUOTED = String.raw`tags:"""~^scanned \\(no text\\)$"""`;
+  const ONE_BACKSLASH = /one backslash is enough/;
+
+  it("hints that one backslash is enough when it finds no Book, and sends the value unchanged", async () => {
+    const server = fantasyShelf();
+    const found = await findAll(server, SUPER_QUOTED);
+    expect(found).toMatchObject({ total: 0, sentQuery: null, hints: [expect.stringMatching(ONE_BACKSLASH)] });
+    expect(server.searches.map((s) => s.query)).toEqual([SUPER_QUOTED]);
+  });
+
+  it("gives no such hint when the search finds Books", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [aBook({ id: 1 })] },
+      matches: { [myBooks.id]: { [SUPER_QUOTED]: [1] } },
+    });
+    expect((await findAll(server, SUPER_QUOTED)).hints).toEqual([]);
+  });
+
+  it.each([
+    ["a super-quoted value that is no regex", String.raw`comments:"""a \\ b"""`],
+    ["a super-quoted regex with one backslash", String.raw`tags:"""~^scanned \(no text\)$"""`],
+    ["a quoted regex with a doubled backslash", String.raw`tags:"~^\\(x\\)$"`],
+  ])("gives no such hint for %s", async (_, query) => {
+    expect((await findAll(fantasyShelf(), query)).hints).toEqual([]);
+  });
+
+  it("puts it third, after the unclosed quote and the word that names no Field", async () => {
+    const found = await findAll(fantasyShelf(), String.raw`genre:x or tags:"""~\\(a\\)""" or "b`);
+    expect(found.hints).toEqual([
+      expect.stringMatching(/unclosed quote/),
+      expect.stringMatching(/^`genre:` is not a Field/),
+      expect.stringMatching(ONE_BACKSLASH),
+    ]);
+  });
+});
