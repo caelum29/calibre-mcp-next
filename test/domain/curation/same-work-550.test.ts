@@ -148,3 +148,9 @@ describe("pairVerdict on an ISBN pair (#487)", () => {
     expect(pairVerdict(book({ title: "Clean Code", authors: ["A"] }), book({ title: "clean-code" }))).toBe("same");
   });
 });
+
+describe("groupVerdict of any pair order (#487)", () => {
+  it("should_take_the_worst_pair_when_it_is_not_the_last", () => {
+    expect(groupVerdict([ansible543, ansible990, { ...ansible990, id: 991 }])).toBe("edition?");
+  });
+});

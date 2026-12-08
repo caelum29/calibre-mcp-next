@@ -78,6 +78,6 @@ const PROBE_ID = 0;
 export function findDuplicates(probe: FileProbe, candidates: readonly CandidateBook[]): DuplicateMatch | undefined {
   const identifiers = probe.isbn === undefined ? {} : { isbn: probe.isbn };
   const added = { id: PROBE_ID, title: probe.title, authors: probe.authors, identifiers };
-  const match = matchAddedBook(added, [...candidates]);
+  const match = matchAddedBook(added, candidates);
   return match && { of: match.of, reason: match.reason };
 }

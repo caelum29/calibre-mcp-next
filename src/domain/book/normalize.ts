@@ -100,7 +100,7 @@ export function similarParts(book: CandidateBook): SimilarParts | undefined {
 /**
  * Aggressive fuzzy grouping key: the {@link similarParts} key (main title + authors).
  * Deliberately lossy — "The Rust Programming Language" and "Rust Programming Language:
- * 2nd Edition" share it. The Duplicate rule (src/domain/curation/duplicates.ts) also respects edition signals.
+ * 2nd Edition" share it. The Duplicate rule (GLOSSARY: Duplicate) also respects edition signals.
  */
 export function similarKey(book: CandidateBook): string | undefined {
   return similarParts(book)?.key;

@@ -372,3 +372,91 @@ describe("duplicateReason (#487)", () => {
     ).toBeUndefined();
   });
 });
+
+// #487 (mutation run): the edition split's seeding and the ISBN units, pinned on their own.
+describe("duplicateGroups edition split and ISBN units (#487)", () => {
+  it("should_never_match_a_title_without_words", () => {
+    expect(
+      duplicateReason(book({ id: 1, title: "Go", authors: ["A"] }), book({ id: 2, title: "???", authors: ["A"] })),
+    ).toBeUndefined();
+  });
+
+  it("should_group_a_book_without_authors_that_comes_first", () => {
+    const books = [
+      book({ id: 1, title: "Clean Code" }),
+      book({ id: 2, title: "Clean Code", authors: ["Robert C. Martin"] }),
+    ];
+    expect(ids(books)).toEqual([[1, 2]]);
+  });
+
+  it("should_keep_a_wordless_title_in_the_group_of_its_isbn", () => {
+    const books = [
+      book({ id: 1, title: "Go", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      book({ id: 2, title: "???", identifiers: { isbn: "9780306406157" } }),
+      book({ id: 3, title: "Go", authors: ["A"] }),
+    ];
+    expect(ids(books)).toEqual([[1, 2, 3]]);
+  });
+
+  it("should_join_a_book_through_one_isbn_twin_whatever_the_other_twins_pubdate", () => {
+    const books = [
+      book({ id: 1, title: "Foo", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      book({
+        id: 2,
+        title: "Bar",
+        authors: ["A"],
+        identifiers: { isbn: "9780306406157" },
+        pubdate: "2010-01-01T00:00:00+00:00",
+      }),
+      book({ id: 3, title: "Foo", authors: ["A"], pubdate: "2020-01-01T00:00:00+00:00" }),
+    ];
+    expect(ids(books)).toEqual([[1, 2, 3]]);
+  });
+
+  it("should_join_a_unit_when_only_one_of_its_books_is_the_same_work", () => {
+    const books = [
+      book({ id: 1, title: "Foo", authors: ["A"] }),
+      book({ id: 2, title: "Foo", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      book({ id: 3, title: "Bar", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+    ];
+    expect(ids(books)).toEqual([[1, 2, 3]]);
+  });
+
+  it("should_seed_clusters_with_the_most_specific_books", () => {
+    const books = [
+      book({ id: 1, title: "Go", authors: ["A"], pubdate: "2010-01-01T00:00:00+00:00" }),
+      book({ id: 2, title: "Go 2nd Edition", authors: ["A"] }),
+      book({ id: 3, title: "Go 2nd Edition", authors: ["A"], pubdate: "2020-01-01T00:00:00+00:00" }),
+    ];
+    expect(ids(books)).toEqual([[2, 3]]);
+  });
+
+  it("should_seed_an_isbn_unit_by_its_most_specific_book", () => {
+    const books = [
+      book({ id: 1, title: "Go", authors: ["A"], pubdate: "2010-01-01T00:00:00+00:00" }),
+      book({ id: 2, title: "Go 2nd Edition", authors: ["A"] }),
+      book({
+        id: 3,
+        title: "Go 2nd Edition",
+        authors: ["A"],
+        identifiers: { isbn: "9780306406157" },
+        pubdate: "2020-01-01T00:00:00+00:00",
+      }),
+      book({ id: 5, title: "Go", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+    ];
+    expect(duplicateGroups(books).map((g) => [g.books.map((b) => b.id), g.verdict])).toEqual([[[2, 3, 5], "edition?"]]);
+  });
+
+  it("should_order_groups_by_lowest_id_when_a_later_group_seeds_first", () => {
+    const books = [
+      book({ id: 5, title: "Go 2nd Edition", authors: ["A"] }),
+      book({ id: 6, title: "Go 2nd Edition", authors: ["A"] }),
+      book({ id: 1, title: "Rust", authors: ["B"] }),
+      book({ id: 2, title: "Rust", authors: ["B"] }),
+    ];
+    expect(duplicateGroups(books).map((g) => g.books.map((b) => b.id))).toEqual([
+      [1, 2],
+      [5, 6],
+    ]);
+  });
+});

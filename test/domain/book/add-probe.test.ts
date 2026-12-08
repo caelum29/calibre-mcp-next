@@ -33,3 +33,10 @@ describe("matchAddedBook — filename slugs (PR #352 review)", () => {
     expect(matchAddedBook(book({ id: 6, title: "Node.js Design Patterns" }), [node])?.of).toEqual([5]);
   });
 });
+
+describe("matchAddedBook — the book itself (#341)", () => {
+  it("should_not_match_the_book_against_itself", () => {
+    const dune = book({ id: 5, title: "Dune", authors: ["Frank Herbert"] });
+    expect(matchAddedBook(dune, [dune])).toBeUndefined();
+  });
+});

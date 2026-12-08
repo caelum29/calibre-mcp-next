@@ -1,8 +1,6 @@
-// The one Duplicate rule (GLOSSARY: Duplicate, Duplicate group; Spec #483 Q2): whether two Books are
-// Duplicates and with which verdict, and the Duplicate groups of a set of Books. calibre_add_books
-// calls it before an upload and calibre_find_duplicates over a Library, so the two never disagree.
-// Pure. Verdicts and the edition split ported from calibre-mcp's duplicates.ts and normalize.ts
-// (workMatch, groupWorkMatch, splitByEdition; ADR-0017), same work as its add-time probe (#341, #370).
+// The one Duplicate rule (GLOSSARY: Duplicate, Duplicate group; Spec #483 Q2): pair verdicts and Duplicate
+// groups, called by calibre_add_books and calibre_find_duplicates alike so they never disagree. Pure;
+// ported from calibre-mcp's workMatch, groupWorkMatch, splitByEdition and add-time probe (ADR-0017).
 import { toIsbn13 } from "../book/isbn.js";
 import { editionsCompatible, similarParts, type CandidateBook, type SimilarParts } from "../book/normalize.js";
 
@@ -22,14 +20,19 @@ export interface DuplicateGroup<T extends CandidateBook> {
 }
 
 /** What the rule reads of one Book, worked out once per Book. */
-interface Profile<T extends CandidateBook> {
+interface Profile<T extends CandidateBook = CandidateBook> {
   book: T;
   /** ISBN-13 form, so an ISBN-10 and its ISBN-13 are one ISBN. */
   isbn?: string | undefined;
-  /** Fuzzy parts with authors; undefined for a title without letters or digits (#241). */
-  parts?: SimilarParts | undefined;
-  /** Fuzzy parts of the title alone, without the pubdate (#370). */
-  titleParts?: SimilarParts | undefined;
+  /** Undefined for a title without letters or digits: such a Book is never the same work (#241). */
+  fuzzy?: Fuzzy | undefined;
+}
+
+/** A Book's fuzzy parts with its authors, and of its title alone. */
+interface Fuzzy {
+  withAuthors: SimilarParts;
+  /** Without the pubdate either (#370). */
+  titleOnly: SimilarParts;
 }
 
 // A title with no whitespace is a filename slug ("learning-go-2nd-edition"): its separators
@@ -49,52 +52,50 @@ function titleOnly({ pubdate: _pubdate, ...b }: CandidateBook): CandidateBook {
 function profileOf<T extends CandidateBook>(book: T): Profile<T> {
   const isbn = toIsbn13(book.identifiers.isbn ?? "");
   const unslugged = unslug(book);
+  const withAuthors = similarParts(unslugged);
+  const bare = similarParts(titleOnly(unslugged));
   return {
     book,
     isbn: isbn || undefined,
-    parts: similarParts(unslugged),
-    titleParts: similarParts(titleOnly(unslugged)),
+    fuzzy: withAuthors && bare && { withAuthors, titleOnly: bare },
   };
 }
 
 /** The parts a pair is compared by: the titles alone when either Book has no authors. */
-function pairParts(a: Profile<CandidateBook>, b: Profile<CandidateBook>): [SimilarParts, SimilarParts] | undefined {
+function pairParts(a: Profile, b: Profile): [SimilarParts, SimilarParts] | undefined {
+  if (a.fuzzy === undefined || b.fuzzy === undefined) return undefined;
   const byTitle = a.book.authors.length === 0 || b.book.authors.length === 0;
-  const [pa, pb] = byTitle ? [a.titleParts, b.titleParts] : [a.parts, b.parts];
-  return pa && pb ? [pa, pb] : undefined;
+  return byTitle ? [a.fuzzy.titleOnly, b.fuzzy.titleOnly] : [a.fuzzy.withAuthors, b.fuzzy.withAuthors];
 }
 
-const sameIsbn = (a: Profile<CandidateBook>, b: Profile<CandidateBook>): boolean =>
-  a.isbn !== undefined && a.isbn === b.isbn;
+const sameIsbn = (a: Profile, b: Profile): boolean => a.isbn !== undefined && a.isbn === b.isbn;
 
-/** The same work with no conflicting edition. */
-function sameWork(a: Profile<CandidateBook>, b: Profile<CandidateBook>): boolean {
+/** The pair's parts when it is the same work with no conflicting edition; undefined otherwise. */
+function sameWorkParts(a: Profile, b: Profile): [SimilarParts, SimilarParts] | undefined {
   const parts = pairParts(a, b);
-  return parts !== undefined && parts[0].key === parts[1].key && editionsCompatible(...parts);
+  return parts && parts[0].key === parts[1].key && editionsCompatible(...parts) ? parts : undefined;
 }
 
-// The same title under other authors is another work: a Book without authors, like both, must not join them.
-function otherAuthors(a: Profile<CandidateBook>, b: Profile<CandidateBook>): boolean {
-  const byAuthors = a.book.authors.length > 0 && b.book.authors.length > 0;
-  return byAuthors && a.titleParts?.key === b.titleParts?.key && a.parts?.key !== b.parts?.key;
-}
+const sameWork = (a: Profile, b: Profile): boolean => sameWorkParts(a, b) !== undefined;
 
 /**
- * Kept apart in any group: both name different editions, the same work with conflicting edition
- * signals, or the same title under other authors.
+ * Kept apart in any group: the same work with conflicting edition signals, or the same title under
+ * other authors, which is another work: a Book without authors, like both, must not join them.
  */
-function apart(a: Profile<CandidateBook>, b: Profile<CandidateBook>): boolean {
+function keptApart(a: Profile, b: Profile): boolean {
   const parts = pairParts(a, b);
   if (parts === undefined) return false;
-  const [pa, pb] = parts;
-  const namedEditions = pa.edition !== undefined && pb.edition !== undefined && pa.edition !== pb.edition;
-  return namedEditions || (pa.key === pb.key && !editionsCompatible(pa, pb)) || otherAuthors(a, b);
+  const editionConflict = parts[0].key === parts[1].key && !editionsCompatible(...parts);
+  const byAuthors = a.book.authors.length > 0 && b.book.authors.length > 0;
+  const otherAuthors = a.fuzzy?.titleOnly.key === b.fuzzy?.titleOnly.key && parts[0].key !== parts[1].key;
+  return editionConflict || (byAuthors && otherAuthors);
 }
 
-function verdictOf(a: Profile<CandidateBook>, b: Profile<CandidateBook>): DuplicateVerdict {
+function verdictOf(a: Profile, b: Profile): DuplicateVerdict {
   if (sameIsbn(a, b)) return "same";
-  const parts = pairParts(a, b);
-  if (parts === undefined || !sameWork(a, b)) return "different";
+  const parts = sameWorkParts(a, b);
+  if (parts === undefined) return "different";
+  // An unmarked title reads as the 1st edition: "X" vs "X 1st Edition" stays the same work.
   return (parts[0].edition ?? 1) === (parts[1].edition ?? 1) ? "same" : "edition?";
 }
 
@@ -112,15 +113,13 @@ export function pairVerdict(a: CandidateBook, b: CandidateBook): DuplicateVerdic
 
 const VERDICT_RANK: Record<DuplicateVerdict, number> = { same: 0, "edition?": 1, different: 2 };
 
-function worstVerdict(profiles: readonly Profile<CandidateBook>[]): DuplicateVerdict {
-  let worst: DuplicateVerdict = "same";
-  for (const [i, a] of profiles.entries()) {
-    for (const b of profiles.slice(i + 1)) {
-      const verdict = verdictOf(a, b);
-      if (VERDICT_RANK[verdict] > VERDICT_RANK[worst]) worst = verdict;
-    }
-  }
-  return worst;
+function worstVerdict(profiles: readonly Profile[]): DuplicateVerdict {
+  return profiles
+    .flatMap((a) => profiles.map((b) => verdictOf(a, b)))
+    .reduce<DuplicateVerdict>(
+      (worst, verdict) => (VERDICT_RANK[verdict] > VERDICT_RANK[worst] ? verdict : worst),
+      "same",
+    );
 }
 
 /** The worst pairwise verdict of a set of Books; a one-Book set is `same`. */
@@ -128,58 +127,43 @@ export function groupVerdict(books: readonly CandidateBook[]): DuplicateVerdict 
   return worstVerdict(books.map((book) => profileOf(book)));
 }
 
-/** Number of edition signals a Book carries: the most specific Books seed clusters. */
-function specificity({ parts }: Profile<CandidateBook>): number {
-  if (parts === undefined) return 0;
-  return [parts.subtitle, parts.edition, parts.titleYear, parts.pubYear].filter((v) => v !== undefined).length;
+// The more edition signals a Book carries, the earlier it seeds a cluster (#242).
+function specificity({ fuzzy }: Profile): number {
+  const parts = fuzzy?.withAuthors;
+  return [parts?.subtitle, parts?.edition, parts?.titleYear, parts?.pubYear].filter((v) => v !== undefined).length;
 }
 
 /** The Books sharing one ISBN, which always stay together; a Book without an ISBN is a unit alone. */
-function isbnUnits<T extends CandidateBook>(profiles: readonly Profile<T>[]): Profile<T>[][] {
-  const byIsbn = new Map<string, Profile<T>[]>();
-  const units: Profile<T>[][] = [];
-  for (const profile of profiles) {
-    const unit = profile.isbn === undefined ? undefined : byIsbn.get(profile.isbn);
-    if (unit) unit.push(profile);
-    else {
-      units.push([profile]);
-      if (profile.isbn !== undefined) byIsbn.set(profile.isbn, units.at(-1) ?? []);
-    }
-  }
-  return units;
+function isbnUnits<P extends Profile>(profiles: readonly P[]): P[][] {
+  const byIsbn = new Map<string, P[]>();
+  for (const p of profiles) if (p.isbn !== undefined) byIsbn.set(p.isbn, [...(byIsbn.get(p.isbn) ?? []), p]);
+  return [...byIsbn.values(), ...profiles.flatMap((p) => (p.isbn === undefined ? [[p]] : []))];
 }
 
-const lowestId = (unit: readonly Profile<CandidateBook>[]): number => Math.min(...unit.map((p) => p.book.id));
+const lowestId = (unit: readonly Profile[]): number => Math.min(...unit.map((p) => p.book.id));
+const mostSpecific = (unit: readonly Profile[]): number => Math.max(...unit.map((p) => specificity(p)));
 
 /** Most specific first, then by lowest id, so the groups never depend on the order Books come in. */
-function seedOrder(x: readonly Profile<CandidateBook>[], y: readonly Profile<CandidateBook>[]): number {
-  const most = (unit: readonly Profile<CandidateBook>[]) => Math.max(...unit.map((p) => specificity(p)));
-  return most(y) - most(x) || lowestId(x) - lowestId(y);
-}
+const seedOrder = (x: readonly Profile[], y: readonly Profile[]): number =>
+  mostSpecific(y) - mostSpecific(x) || lowestId(x) - lowestId(y);
 
 /** A unit joins a cluster when one of its Books is the same work as one there, and none is kept apart. */
-function fits(unit: readonly Profile<CandidateBook>[], cluster: readonly Profile<CandidateBook>[]): boolean {
-  return unit.some((u) => cluster.some((c) => sameWork(u, c))) && unit.every((u) => cluster.every((c) => !apart(u, c)));
+function fits(unit: readonly Profile[], cluster: readonly Profile[]): boolean {
+  return (
+    unit.some((u) => cluster.some((c) => sameWork(u, c))) && unit.every((u) => cluster.every((c) => !keptApart(u, c)))
+  );
 }
-
-/** Where a Book can find the same work: the main title, since the same work has the same one. */
-const titleKey = (p: Profile<CandidateBook>): string | undefined => p.titleParts?.key;
 
 /**
  * The edition split (#242): units join the first cluster they fit, most specific first, so an
  * unmarked Book never bridges two editions and a Book without authors never bridges two authors' works.
  */
-function clusters<T extends CandidateBook>(units: Profile<T>[][]): Profile<T>[][] {
-  const all: Profile<T>[][] = [];
-  const byTitle = new Map<string, Profile<T>[][]>();
+function clusters<P extends Profile>(units: readonly P[][]): P[][] {
+  const all: P[][] = [];
   for (const unit of units.toSorted(seedOrder)) {
-    const keys = [...new Set(unit.flatMap((p) => titleKey(p) ?? []))];
-    const candidates = new Set(keys.flatMap((key) => byTitle.get(key) ?? []));
-    const home = all.find((cluster) => candidates.has(cluster) && fits(unit, cluster));
-    const cluster = home ?? [];
-    if (!home) all.push(cluster);
-    cluster.push(...unit);
-    for (const key of keys) byTitle.set(key, [...new Set([...(byTitle.get(key) ?? []), cluster])]);
+    const home = all.find((cluster) => fits(unit, cluster));
+    if (home) home.push(...unit);
+    else all.push([...unit]);
   }
   return all;
 }

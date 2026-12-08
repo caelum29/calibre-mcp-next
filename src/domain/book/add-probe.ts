@@ -29,7 +29,10 @@ export function mainTitle(title: string): string | undefined {
  * the same work. Only the book itself is excluded, so a copy added in the same call is a candidate
  * too (#341). Undefined when nothing matches.
  */
-export function matchAddedBook(added: CandidateBook, candidates: CandidateBook[]): PossibleDuplicate | undefined {
+export function matchAddedBook(
+  added: CandidateBook,
+  candidates: readonly CandidateBook[],
+): PossibleDuplicate | undefined {
   const reasons = candidates
     .filter((c) => c.id !== added.id)
     .flatMap((c) => {
