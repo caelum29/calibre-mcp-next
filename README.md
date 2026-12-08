@@ -53,7 +53,7 @@ Write tools are listed only when `CALIBRE_MCP_ENABLE_WRITE` is on.
 `CALIBRE_MCP_TOOLSETS` narrows `tools/list` for a client that loads every tool up front: a
 comma-separated list of Toolsets (`CALIBRE_MCP_TOOLSETS=core,reading`). Unset or empty lists every
 Toolset; `core` is always on; an unknown name stops the server at startup. `calibre_status` names the
-Toolsets that are on.
+Toolsets that are on, and marks one with no tools yet.
 
 - `core`: `calibre_status`, `calibre_list_libraries`, `calibre_find_books`, `calibre_get_book`, `calibre_read_book`, and the app-only `calibre_cover_board`, `calibre_book_card`, `calibre_open_book`.
 - `reading`: `calibre_search_full_text`, `calibre_search_in_book`, `calibre_get_book_outline`.

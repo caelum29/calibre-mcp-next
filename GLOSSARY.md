@@ -276,7 +276,8 @@ _Avoid_: cache dir, index dir (each is only part of it)
 A named group of tools that `CALIBRE_MCP_TOOLSETS` narrows `tools/list` to, for clients that load
 every tool up front ([ADR-0008](docs/adr/0008-narrow-tools-for-host-tool-search.md)). Each tool
 declares its own; `core` is never switched off, and the `write` Toolset lists nothing without the
-Write gate (#178).
+Write gate (#178). A Toolset no tool declares yet (`trash`) is still on, and `calibre_status` marks it
+as having no tools yet.
 
 **Widget**:
 An MCP Apps view a client draws beside a tool result. Its data comes through app-only tools that
