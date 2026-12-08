@@ -5,7 +5,8 @@
 // a malformed one is refused before any request. A Cursor continues the search it came from, in its
 // Sort, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import { searchHint, type FoundBooks, type InvalidSearchCursor } from "../domain/book/found-books.js";
+import type { FoundBooks, InvalidSearchCursor } from "../domain/book/found-books.js";
+import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
 import { expandIsbns } from "../domain/book/isbn-search.js";
 import { DEFAULT_BOOK_SORT } from "../domain/book/search.js";
 import { parseSort, type InvalidSort, type UnknownSortField } from "../domain/book/sort.js";
@@ -85,7 +86,7 @@ export const FIND_BOOKS = Symbol("FindBooks");
 
 /**
  * One page of the search from `start`: the ids, then their titles and authors, the next cursor and
- * any hint. Every page sends the query with its ISBNs expanded; the Cursor keeps the model's.
+ * the Search hints. Every page sends the query with its ISBNs expanded; the Cursor keeps the model's.
  */
 async function pageAt(
   server: ContentServer,
@@ -103,6 +104,8 @@ async function pageAt(
   const { total, bookIds } = page.value;
   const books = bookIds.length === 0 ? ok([]) : await server.bookSummaries(libraryId, bookIds);
   if (!books.ok) return books;
+  // Read only for a word no standard term explains; a failed read costs the hint, not the page.
+  const terms = needsLibraryTerms(query) ? await server.searchTerms(libraryId) : undefined;
   return ok({
     libraryId,
     query,
@@ -111,7 +114,7 @@ async function pageAt(
     offset,
     books: books.value,
     nextCursor: nextSearchCursor(start, bookIds.length, total),
-    hint: searchHint(query, total),
+    hints: searchHints({ query, total }, terms?.ok ? terms.value : undefined),
     sentQuery: sent.expanded ? sent.query : null,
   });
 }

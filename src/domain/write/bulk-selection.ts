@@ -47,6 +47,8 @@ export interface SelectedBooks {
   books: BookSnapshot[];
   /** Ids the call asked for that are no Book; none for a search. */
   notFound: number[];
+  /** The Search hints of a search's expression (#464). */
+  hints?: string[];
 }
 
 /** What the Confirmation of a Preview binds: its Library, its Selection and the Books it read, its change. */
@@ -188,6 +190,7 @@ export function previewOf(
     books: changed.slice(0, PREVIEW_BOOKS),
     unlistedCount: Math.max(0, changed.length - PREVIEW_BOOKS),
     unchangedCount: unchanged.length,
+    ...(selected.hints?.length && { hints: selected.hints }),
   };
 }
 
@@ -218,10 +221,12 @@ export const idsSelection = (ids: number[], found: BookSnapshot[]): Result<Selec
 /** The Books a search found, or why they make no Selection: over MAX_QUERY_BOOKS, or none. */
 export function searchSelection(
   query: string,
-  { total, books }: { total: number; books: BookSnapshot[] },
+  { total, books, hints }: { total: number; books: BookSnapshot[]; hints: string[] },
 ): Result<SelectedBooks, NoBookMatches | BulkUpdateInvalid> {
   if (total > MAX_QUERY_BOOKS) {
     return err({ code: "invalid_input", reason: "too_many_matches", count: total, max: MAX_QUERY_BOOKS });
   }
-  return books.length === 0 ? err({ code: "book_not_found", query }) : ok({ books, notFound: [] });
+  return books.length === 0
+    ? err({ code: "book_not_found", query, ...(hints.length > 0 && { hints }) })
+    : ok({ books, notFound: [], hints });
 }

@@ -80,7 +80,7 @@ describe("calibre_find_books", () => {
       offset: 0,
       books: [],
       next_cursor: null,
-      hint: null,
+      hints: [],
       sent_query: null,
       widget_handle: null,
     });
@@ -230,7 +230,7 @@ describe("calibre_find_books over the recorded Test library", () => {
       '0 Books matching tags:"detective in Library test-library.',
       expect.stringMatching(/unclosed quote.*tags:"detective"$/),
     ]);
-    expect(result.structuredContent).toMatchObject({ total: 0, hint: text.split("\n")[1] });
+    expect(result.structuredContent).toMatchObject({ total: 0, hints: [text.split("\n")[1]] });
   });
 });
 
@@ -430,5 +430,21 @@ describe("calibre_find_books with a Sort it cannot use", () => {
     expect(result.isError).toBe(true);
     expect(textOf(result)).toMatch(/^\[invalid_input\] The sort "-pubdate,,title" has an empty Field\./);
     expect(server.searches).toEqual([]);
+  });
+});
+
+describe("calibre_find_books Search hints (#464)", () => {
+  it("gives the same hints in structuredContent as the lines after the summary", async () => {
+    const client = await connect(pythonShelf());
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { query: 'year:2020 title:"x' } });
+    expect(result.isError).toBeFalsy();
+    const lines = textOf(result).split("\n");
+    expect(lines).toEqual([
+      '0 Books matching year:2020 title:"x in Library My_Books.',
+      expect.stringMatching(/unclosed quote/),
+      expect.stringMatching(/^`year:` is not a Field .* Nearest: pubdate:\.$/),
+    ]);
+    expect(result.structuredContent).toMatchObject({ total: 0, hints: lines.slice(1) });
+    expect(result.structuredContent).not.toHaveProperty("hint");
   });
 });

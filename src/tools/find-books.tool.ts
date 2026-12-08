@@ -68,7 +68,7 @@ const findBooksOutput = z.object({
     }),
   ),
   next_cursor: z.string().nullable(),
-  hint: z.string().nullable(),
+  hints: z.array(z.string()),
   sent_query: z.string().nullable(),
   widget_handle: z.string().nullable(),
 });
@@ -92,7 +92,7 @@ function wireOf(found: FoundBooks, widgetHandle: string | null): z.infer<typeof 
     offset: found.offset,
     books: found.books.map((book) => bookWire(book, found.sort)),
     next_cursor: found.nextCursor,
-    hint: found.hint,
+    hints: found.hints,
     sent_query: found.sentQuery,
     widget_handle: widgetHandle,
   };

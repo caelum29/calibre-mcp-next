@@ -1,6 +1,7 @@
 // A Calibre search expression read the way Calibre's own parser reads it (#172): a `template:`
 // search can run code inside Calibre before 9.2.1, so the Content Server adapter refuses one
-// before it sends anything; find_books finds ISBN terms in it (#237). Pure: strings in and out.
+// before it sends anything; find_books finds ISBN terms in it (#237) and the words it reads as
+// Fields (#464). Pure: strings in and out.
 
 // Calibre replaces these escapes before it splits the text, so none of them ends a word or a quote.
 // Two characters stand in for each, so a token's place is its place in the query.
@@ -10,6 +11,12 @@ const ESCAPE = /\\[\\"()]/g;
 // word here too.
 // oxlint-disable-next-line no-control-regex -- U+001C-U+001F are separators to Calibre's parser
 const TOKEN = /[()]|"[^"]*"|[^"()\s\u001C-\u001F\u0085]+|"/g;
+// As TOKEN, and as Calibre a word that starts with `@` runs on to its value: a user category's name
+// may hold spaces (`@My Books:dune`).
+// oxlint-disable-next-line no-control-regex -- as in TOKEN
+const CATEGORY_TOKEN = /[()]|@.+?:[^")\s\u001C-\u001F\u0085]+|"[^"]*"|[^"()\s\u001C-\u001F\u0085]+|"/g;
+// Calibre cuts super-quoted text out before it splits, so nothing inside one ends a word or names a Field.
+const SUPER_QUOTED = /""".*?"""/gs;
 
 /** One token of a search expression: its text as written, escapes included, and where it starts. */
 export interface ExpressionToken {
@@ -25,10 +32,39 @@ export const UNCLOSED_QUOTE = '"';
  * After an {@link UNCLOSED_QUOTE} the scan goes on, so a reader can be stricter than Calibre.
  */
 export function expressionTokens(query: string): ExpressionToken[] {
-  return [...query.replaceAll(ESCAPE, "__").matchAll(TOKEN)].map(({ 0: { length }, index: start }) => ({
+  return tokensBy(query, TOKEN);
+}
+
+function tokensBy(query: string, pattern: RegExp): ExpressionToken[] {
+  return [...query.replaceAll(ESCAPE, "__").matchAll(pattern)].map(({ 0: { length }, index: start }) => ({
     text: query.slice(start, start + length),
     start,
   }));
+}
+
+/** A word Calibre reads as the Field of a term when the Library has one by that name, and its term. */
+export interface LocationTerm {
+  /** The part before the term's first colon, as written. */
+  word: string;
+  /** The whole term as written. */
+  term: string;
+}
+
+/**
+ * The `word:` terms of `query` that Calibre reads for a Field, in order: none inside quotes, and none
+ * after an unclosed quote, where Calibre reads no further.
+ */
+export function locationTerms(query: string): LocationTerm[] {
+  // Same length, so a token's place in the masked query is its place in the query.
+  const masked = query.replaceAll(SUPER_QUOTED, (quoted) => "_".repeat(quoted.length));
+  const tokens = tokensBy(masked, CATEGORY_TOKEN);
+  const unclosed = tokens.findIndex(({ text }) => text === UNCLOSED_QUOTE);
+  return tokens.slice(0, unclosed === -1 ? tokens.length : unclosed).flatMap(({ text, start }) => {
+    const colon = text.indexOf(":");
+    if (text.startsWith('"') || colon < 1) return [];
+    const term = query.slice(start, start + text.length);
+    return [{ word: term.slice(0, colon), term }];
+  });
 }
 
 /** True when `query` holds a `template:` search anywhere, as Calibre would read it. */

@@ -1,0 +1,160 @@
+// Domain seam (#464): the Search hints of an expression, as ADR-0042 asks. How Calibre reads each form
+// was checked with its own parser (calibre.utils.search_query_parser, 9.20).
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import { needsLibraryTerms, searchHint, searchHints } from "../../../src/domain/book/search-hints.js";
+import { recordingFileName } from "../../fakes/record-targets.js";
+
+/** The search terms the Test library reports: Calibre's standard ones and its custom columns. */
+const INIT = "/interface-data/init?library_id=test-library&num=0";
+const Recording = z.looseObject({
+  json: z.looseObject({
+    field_metadata: z.record(z.string(), z.looseObject({ search_terms: z.array(z.string()), is_custom: z.boolean() })),
+  }),
+});
+const file = new URL(`../../fixtures/content-server/${recordingFileName(INIT)}.json`, import.meta.url);
+const recorded = Recording.parse(JSON.parse(readFileSync(file, "utf8"))).json.field_metadata;
+const LIBRARY_TERMS = Object.values(recorded).flatMap((field) => field.search_terms);
+
+const MAIN_FIELDS =
+  "The main Fields are title:, authors:, tags:, series:, publisher:, pubdate:, date:, rating:, languages:, identifiers:, comments:.";
+
+const unknown = (word: string, term: string, names: string): string =>
+  `\`${word}:\` is not a Field this server can see, so Calibre searched "${term}" as text in every Field. ${names}`;
+
+/** The hints of an expression that found no Book in the Test library. */
+const hints = (query: string, total = 0, terms: readonly string[] = LIBRARY_TERMS) =>
+  searchHints({ query, total }, terms);
+
+describe("searchHints: a word that names no Field", () => {
+  it("names pubdate for year, never date", () => {
+    expect(hints("year:2020")).toEqual([unknown("year", "year:2020", "Nearest: pubdate:.")]);
+  });
+
+  it("hints at any total, as the other half of an `or` found the Books", () => {
+    expect(hints("genre:fantasy or tags:fantasy", 12)).toEqual([unknown("genre", "genre:fantasy", "Nearest: tags:.")]);
+  });
+
+  it("names the Field a typo meant", () => {
+    expect(hints("autors:Tolkien")).toEqual([unknown("autors", "autors:Tolkien", "Nearest: authors:.")]);
+  });
+
+  it.each([
+    ["published", "pubdate:, publisher:."],
+    ["publication", "pubdate:."],
+    ["subject", "tags:."],
+    ["topic", "tags:."],
+    ["added", "date:."],
+    ["lang", "languages:, tag:."],
+    ["Genre", "tags:."],
+  ])("names the nearest Fields for %s", (word, names) => {
+    expect(hints(`${word}:x`)).toEqual([unknown(word, `${word}:x`, `Nearest: ${names}`)]);
+  });
+
+  it("lists the main Fields when no name is near", () => {
+    expect(hints("doi:10.1000/182")).toEqual([unknown("doi", "doi:10.1000/182", MAIN_FIELDS)]);
+  });
+
+  it("names at most 3 Fields, the closest first", () => {
+    const terms = [...LIBRARY_TERMS, "#abcd", "#abce", "#abcf", "#abcg"];
+    expect(hints("#abc:x", 0, terms)).toEqual([unknown("#abc", "#abc:x", "Nearest: #abcd:, #abce:, #abcf:.")]);
+  });
+
+  it("never offers template, which this server refuses", () => {
+    expect(hints("templat:x")).toEqual([unknown("templat", "templat:x", MAIN_FIELDS)]);
+  });
+
+  it("gives one line per word, each word once", () => {
+    expect(hints("year:2020 or genre:x or YEAR:2021")).toEqual([
+      unknown("year", "year:2020", "Nearest: pubdate:."),
+      unknown("genre", "genre:x", "Nearest: tags:."),
+    ]);
+  });
+
+  it("reads a word inside parentheses and after not", () => {
+    expect(hints("not (year:2020)")).toEqual([unknown("year", "year:2020", "Nearest: pubdate:.")]);
+  });
+
+  it("says Calibre searched the word alone when its value is quoted apart", () => {
+    expect(hints('year:"2020"')).toEqual([unknown("year", "year:", "Nearest: pubdate:.")]);
+  });
+
+  it.each([
+    ['"year:2020"'],
+    ['title:"a: b"'],
+    ['"""year:2020"""'],
+    ['comments:"""a "b: c" d"""'],
+    [":2020"],
+    ["tolkien"],
+    ["Tags:x AND isbn:9780000000002 or vl:Work or search:x or all:y"],
+  ])("says nothing for %s", (query) => {
+    expect(hints(query)).toEqual([]);
+  });
+
+  it("hints a word of one letter too", () => {
+    expect(hints("q:x")).toEqual([expect.stringMatching(/^`q:` is not a Field/)]);
+  });
+
+  it("shows the term after a super-quoted value as written", () => {
+    expect(hints('comments:"""a longer value""" year:2020')).toEqual([
+      unknown("year", "year:2020", "Nearest: pubdate:."),
+    ]);
+  });
+
+  it("puts a closer spelling before a farther one, whatever the Library's order", () => {
+    const terms = [...LIBRARY_TERMS, "#abxy", "#abcd"];
+    expect(hints("#abc:x", 0, terms)).toEqual([unknown("#abc", "#abc:x", "Nearest: #abcd:, #abxy:.")]);
+  });
+
+  it("keeps two columns of the Library that differ by an s", () => {
+    const terms = [...LIBRARY_TERMS, "#note", "#notes"];
+    expect(hints("#nots:x", 0, terms)).toEqual([unknown("#nots", "#nots:x", "Nearest: #note:, #notes:.")]);
+  });
+
+  it("shows a super-quoted value as the text Calibre searched", () => {
+    expect(hints('genre:"""sci fi"""')).toEqual([unknown("genre", "genre:sci fi", "Nearest: tags:.")]);
+  });
+
+  it("knows a custom column the Library has", () => {
+    expect(hints("#shelf:read")).toEqual([]);
+  });
+
+  it("hints a custom column the Library lacks", () => {
+    const without = LIBRARY_TERMS.filter((term) => term !== "#shelf");
+    expect(hints("#shelf:read", 0, without)).toEqual([unknown("#shelf", "#shelf:read", MAIN_FIELDS)]);
+  });
+
+  it("reads a user category with a space in its name as one word, as Calibre does", () => {
+    expect(hints("@My Books:Dune", 0, [...LIBRARY_TERMS, "@My Books", "@my books"])).toEqual([]);
+  });
+
+  it("says nothing without the Library's search terms, as when their read failed", () => {
+    expect(searchHints({ query: "genre:x", total: 0 }, undefined)).toEqual([]);
+  });
+
+  it("gives the unclosed quote first, then the word before it", () => {
+    const query = 'genre:x title:"detective';
+    expect(hints(query)).toEqual([searchHint(query, 0), unknown("genre", "genre:x", "Nearest: tags:.")]);
+    expect(searchHint(query, 0)).toMatch(/unclosed quote/);
+  });
+
+  it("reads no Field after an unclosed quote, as Calibre does", () => {
+    expect(hints('title:"detective genre:x')).toEqual([searchHint('title:"detective genre:x', 0)]);
+  });
+});
+
+describe("needsLibraryTerms", () => {
+  it("answers every standard term Calibre reports without the Library", () => {
+    const standard = Object.values(recorded).flatMap((field) => (field.is_custom ? [] : field.search_terms));
+    // A series column's index is the one custom term Calibre does not mark as custom.
+    const builtIn = standard.filter((term) => !term.startsWith("#"));
+    expect(builtIn.length).toBeGreaterThan(25);
+    expect(needsLibraryTerms(builtIn.map((term) => `${term}:x`).join(" "))).toBe(false);
+    expect(needsLibraryTerms("all:x search:y vl:z")).toBe(false);
+  });
+
+  it.each([["#shelf:read"], ["@Reading:x"], ["genre:x"]])("asks the Library about %s", (query) => {
+    expect(needsLibraryTerms(query)).toBe(true);
+  });
+});

@@ -24,7 +24,8 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
   each entry with its own limit and reason. Decided with Artem on 2026-11-30, for
   `calibre_update_books` (#244); `calibre_status` joined it on 2026-12-01, for Write access (#223), and
   `calibre_get_book` the same day, for the Book card's Widget handle (#24). On 2026-12-03 the
-  `calibre_status` limit rose to 1,910, for its converters (#111).
+  `calibre_status` limit rose to 1,910, for its converters (#111). On 2026-12-08 the
+  `calibre_update_books` limit rose to 1,600, for the Search hints of its Preview (#464).
 - **A result stays under about 8K tokens.** Longer results paginate and say how to get more ("Showing 20
   of 212. Next: cursor …"), with a server-issued Cursor where position matters.
 - **No `_meta["anthropic/maxResultSizeChars"]`**: results are kept small instead of raising the host's

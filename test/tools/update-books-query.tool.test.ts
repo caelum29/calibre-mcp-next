@@ -196,3 +196,45 @@ describe("calibre_update_books with a template search", () => {
     expect(writes.writes).toEqual([]);
   });
 });
+
+const yearShelf = (): FakeContentServer =>
+  new FakeContentServer({
+    info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+    books: { [LIB]: [aBook({ id: 1, tags: ["Python"] })] },
+    matches: { [LIB]: { "year:2020": [1] } },
+  });
+
+describe("calibre_update_books with a query that names no Field (#464)", () => {
+  const hint = /^`year:` is not a Field .* Nearest: pubdate:\.$/;
+  it("puts the hint after the first line of the Preview and in structuredContent", async () => {
+    const preview = await update(await connect(yearShelf()), { query: "year:2020", add_tags: ["to-check"] });
+    expect(preview.structuredContent).toMatchObject({ outcome: "preview", found: 1 });
+    const line = textOf(preview).split("\n")[1];
+    expect(line).toMatch(hint);
+    expect(preview.structuredContent).toMatchObject({ hints: [line] });
+  });
+
+  it("adds the hint to the refusal of a query that finds no Book", async () => {
+    const refused = await update(await connect(yearShelf()), { query: "year:1999", add_tags: ["to-check"] });
+    expect(refused.isError).toBe(true);
+    const lines = textOf(refused).split("\n");
+    expect(lines[0]).toMatch(/^\[book_not_found\] The query "year:1999" finds no Book/);
+    expect(lines[1]).toMatch(hint);
+  });
+
+  it("shows the hint in the form the human answers", async () => {
+    const forms: string[] = [];
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: yearShelf(),
+      settings: { ...fakeSettings, writeEnabled: true },
+      clientCapabilities: { elicitation: { form: {} } },
+    });
+    open.push(connected);
+    connected.client.setRequestHandler("elicitation/create", (request) => {
+      forms.push(request.params.message);
+      return { action: "decline" };
+    });
+    await update(connected.client, { query: "year:2020", add_tags: ["to-check"] });
+    expect(forms.join("").split("\n")[1]).toMatch(hint);
+  });
+});

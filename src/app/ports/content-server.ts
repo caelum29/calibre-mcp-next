@@ -51,6 +51,12 @@ export interface ContentServer {
    */
   customColumns(libraryId: string): Promise<Result<CustomColumn[], ContentServerError>>;
   /**
+   * The words a Library's search expressions read as Fields: the `search_terms` of its field metadata,
+   * custom columns and user categories included (`/interface-data/init`, #464). Grouped search terms
+   * are not among them: Calibre does not expose them.
+   */
+  searchTerms(libraryId: string): Promise<Result<string[], ContentServerError>>;
+  /**
    * The Books a Calibre search expression matches, one page of their ids, plus the total. The
    * expression goes to Calibre unchanged; an empty one matches every Book. The page's Sort orders
    * them as Calibre does (#392), ties by title unless it names title: `title` (the default) is

@@ -51,6 +51,8 @@ export const updateBooksOutput = z.object({
   found: z.number().optional(),
   unlisted_count: z.number().optional(),
   unchanged_count: z.number().optional(),
+  // Its query's Search hints (#464); absent when there are none.
+  hints: z.array(z.string()).optional(),
   // An applied change's: its applied Books, and whether only the failed ones are listed (ADR-0010).
   applied: z.array(z.number()).optional(),
   summarised: z.boolean().optional(),
@@ -90,7 +92,7 @@ function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject 
     expires_at: report.expiresAt,
   };
   if (!isSearchPreview(report)) return { ...base, unchanged: report.unchanged, not_found: report.notFound };
-  const { query, found, unlistedCount, unchangedCount } = report;
+  const { query, found, unlistedCount, unchangedCount, hints } = report;
   return {
     ...base,
     unchanged: [],
@@ -99,6 +101,7 @@ function previewWire(report: BulkUpdatePreview, wrap: WrapBookText): JsonObject 
     found,
     unlisted_count: unlistedCount,
     unchanged_count: unchangedCount,
+    ...(hints && { hints }),
   };
 }
 

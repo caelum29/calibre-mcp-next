@@ -78,6 +78,7 @@ function salted(server: ContentServer): ContentServer {
         : r;
     },
     search: (l, q, p) => server.search(l, q, p),
+    searchTerms: (l) => server.searchTerms(l),
     formatFile: (l, id, f) => server.formatFile(l, id, f),
     coverThumbnail: (l, id) => server.coverThumbnail(l, id),
     // a Data file's name is the owner's own, as Book metadata is (#183)
