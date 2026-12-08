@@ -301,8 +301,8 @@
     }
   },
   {
-    "id": "en-find-new-from-author",
-    "request": "Do I have anything new from Conan Doyle?",
+    "id": "en-find-new-book-plain",
+    "request": "I just heard about a new book, The Time Machine by H. G. Wells. Do I have it?",
     "tags": {
       "intent": "find",
       "difficulty": "medium",
@@ -315,7 +315,32 @@
           "tool": "calibre_find_books",
           "arguments": {
             "query": {
-              "$contains": ["Doyle"]
+              "$contains": ["Time Machine"]
+            },
+            "sort": {
+              "$absent": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-find-oldest-published",
+    "request": "List my books by publication date, oldest first.",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "sort": {
+              "$one_of": ["pubdate", "pubdate,title"]
             }
           }
         }

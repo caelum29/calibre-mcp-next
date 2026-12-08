@@ -59,7 +59,10 @@ function readTags(value: JsonValue | undefined, problems: string[]): CaseTags {
   };
 }
 
-/** A `$one_of` must hold a list, a `$contains` a list of strings; anything else would match nothing. */
+/**
+ * A `$one_of` must hold a list, a `$contains` a list of strings, a `$absent` true; anything else would
+ * match nothing.
+ */
 function matcherProblems(args: JsonObject, where: string): string[] {
   return Object.entries(args).flatMap(([name, expected]) => {
     if (!isObject(expected)) return [];
@@ -70,6 +73,8 @@ function matcherProblems(args: JsonObject, where: string): string[] {
     const strings =
       Array.isArray(contains) && contains.length > 0 && contains.every((part) => typeof part === "string");
     if (contains !== undefined && !strings) problems.push(`${where}.${name}: $contains is not a list of strings`);
+    const absent = expected["$absent"];
+    if (absent !== undefined && absent !== true) problems.push(`${where}.${name}: $absent is not true`);
     return problems;
   });
 }

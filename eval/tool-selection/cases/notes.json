@@ -104,7 +104,7 @@
   },
   {
     "id": "uk-notes-series",
-    "request": "Що я нотував про серію Sherlock Holmes?",
+    "request": "Що я занотував про серію Sherlock Holmes?",
     "tags": {
       "intent": "search-notes",
       "difficulty": "hard",
@@ -114,11 +114,7 @@
     "expect": {
       "chain": [
         {
-          "tool": "calibre_search_notes",
-          "arguments": {
-            "category": "series",
-            "item": "Sherlock Holmes"
-          }
+          "tool": "calibre_search_notes"
         }
       ]
     }

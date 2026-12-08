@@ -67,7 +67,8 @@ never scored and never counts against the budget.
   be called.
 - `arguments`: only the ones listed are checked. A value is matched exactly, `{"$one_of": [...]}`
   matches any of several, `{"$contains": [...]}` matches a string (or string array) containing any
-  of the substrings, ignoring case.
+  of the substrings, ignoring case, and `{"$absent": true}` passes only when the call leaves the
+  argument out (a plain search that should not sort, #184).
 - The scorer reads numbers and arrays as the server's input coercion does (`src/tools/kit/coerce.ts`):
   `"8"` matches an expected `8`, and `"[4]"` or `["4"]` an expected `[4]`, also inside `$one_of`. Nothing
   else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
