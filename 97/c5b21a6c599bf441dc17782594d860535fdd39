@@ -1,0 +1,25 @@
+docs/test-library.md
+  s_c0c9cd06e51507::t_08ed3157851cd0 311
+  s_c0c9cd06e51507::t_39bd64c3f2cfe8 312-313
+  s_c0c9cd06e51507::t_72017fcf154420 314-315
+docs/research/write-path.md
+  s_c0c9cd06e51507::t_0bbcfa0d5f382a 55-57
+src/adapters/content-server/metadata-download.ts
+  s_c0c9cd06e51507::t_4870de4905c1e4 33-34,81,89,107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "97c5b21a6c599bf441dc17782594d860535fdd39",
+  "prompts": {},
+  "sessions": {
+    "s_c0c9cd06e51507": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7441ca9e-4644-436f-9fe6-24a1d1186aaf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
