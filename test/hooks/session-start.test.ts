@@ -1,11 +1,12 @@
 // The SessionStart hook must run the setup script in a checkout with stale dependencies, not only in
 // one without node_modules (#78). The temp checkout's setup script is a stand-in that leaves a marker.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { checkout, write } from "../scripts/checkout.js";
+import { git } from "./temp-repo.js";
 
 const HOOK = join(import.meta.dirname, "../../.claude/hooks/session-start.mjs");
 
@@ -45,15 +46,20 @@ describe("session-start hook", () => {
 });
 
 // #264: a second session started in a worktree where another one was waiting and acted on its
-// files. The lock in the worktree's git dir lists every live session; a newcomer is warned.
-const LOCK = ".git/claude-sessions.json";
+// files. The lock in the worktree's git dir lists every live session; a newcomer is warned. #331: a
+// new session gets a worktree of its own, so the warning no longer sends it to Artem for a free one.
 const OTHER_SINCE = "2026-11-30T16:00:00.000Z";
-const WARNING = `This worktree is in use by session other since ${OTHER_SINCE}: do not switch its branch or edit its files; ask Artem for a free worktree.`;
+const WARNING = `This worktree is in use by session other since ${OTHER_SINCE}: do not switch its branch or edit its files; tell Artem, a new session gets a worktree of its own.`;
+
+/** The lock file in the git dir of the checkout at `root`: its own, also for a linked worktree. */
+function lockFile(root: string): string {
+  return join(git(root, "rev-parse", "--absolute-git-dir").trim(), "claude-sessions.json");
+}
 
 const LOCK_FILE = z.object({ sessions: z.array(z.object({ id: z.string(), pid: z.number() })) });
 
 function lockOf(root: string) {
-  return LOCK_FILE.parse(JSON.parse(readFileSync(join(root, LOCK), "utf8")));
+  return LOCK_FILE.parse(JSON.parse(readFileSync(lockFile(root), "utf8")));
 }
 
 /** A pid no process has: a child that already exited. */
@@ -62,7 +68,7 @@ function deadPid(): number {
 }
 
 function startSession(root: string, lock?: string) {
-  if (lock !== undefined) write(root, LOCK, lock);
+  if (lock !== undefined) writeFileSync(lockFile(root), lock);
   const run = spawnSync("node", [HOOK], {
     input: JSON.stringify({ cwd: root, session_id: "me", hook_event_name: "SessionStart", source: "startup" }),
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
@@ -71,10 +77,20 @@ function startSession(root: string, lock?: string) {
   return { status: run.status, stdout: run.stdout, ids: lockOf(root).sessions.map((entry) => entry.id) };
 }
 
-/** A git checkout with current dependencies, so only the lock step has work to do. */
-function worktree(): string {
-  const root = checkout("same\n", "same\n");
-  execFileSync("git", ["init", "-q", root]);
+/** A main checkout with current dependencies and one commit, so only the hook's warnings have work to do. */
+function mainCheckout(): string {
+  const main = checkout("same\n", "same\n");
+  execFileSync("git", ["init", "-q", main]);
+  git(main, "commit", "-q", "--allow-empty", "-m", "start");
+  return main;
+}
+
+/** A Claude Code worktree under the main checkout's .claude/worktrees/, with current dependencies. */
+function worktree(main = mainCheckout()): string {
+  const root = join(main, ".claude/worktrees/x");
+  git(main, "worktree", "add", "-q", "--detach", root);
+  write(root, "pnpm-lock.yaml", "same\n");
+  write(root, "node_modules/.pnpm/lock.yaml", "same\n");
   return root;
 }
 
@@ -122,7 +138,7 @@ describe("session-start hook: the worktree lock (#264)", () => {
   it("still runs setup when the lock cannot be written, with a note on stderr", () => {
     const root = checkout("lock\n");
     execFileSync("git", ["init", "-q", root]);
-    mkdirSync(join(root, LOCK));
+    mkdirSync(lockFile(root));
     write(
       root,
       "scripts/worktree-setup.mjs",
@@ -138,5 +154,44 @@ describe("session-start hook: the worktree lock (#264)", () => {
       expect.stringContaining("claude-sessions.json"),
       true,
     ]);
+  });
+});
+
+// #313: Claude Desktop runs the main checkout's dist/main.js, and every session starts in the main
+// folder before it gets a worktree of its own: a session that works there changes Desktop's build.
+const MAIN_WARNING = "This folder is Claude Desktop's build; work in a worktree.";
+
+/** `count` commits on top of the main checkout's HEAD, stored as the last fetched origin/main. */
+function originAhead(main: string, count: number): void {
+  let tip = git(main, "rev-parse", "HEAD").trim();
+  for (let n = 1; n <= count; n += 1) {
+    tip = git(main, "commit-tree", "-p", tip, "-m", `feat: ${n}`, `${tip}^{tree}`).trim();
+  }
+  git(main, "update-ref", "refs/remotes/origin/main", tip);
+}
+
+describe("session-start hook: the main checkout (#313)", () => {
+  it("warns a session that works in the main checkout itself", () => {
+    expect(startSession(mainCheckout()).stdout).toBe(`${MAIN_WARNING}\n`);
+  });
+
+  it("does not warn a session in a worktree under .claude/worktrees/", () => {
+    expect(startSession(worktree()).stdout).toBe("");
+  });
+
+  // retro 19: the main checkout sat 13 commits behind origin/main, so a merged hook fix never ran
+  it("warns a session whose main checkout is behind origin/main, with the count and its sha", () => {
+    const main = mainCheckout();
+    originAhead(main, 2);
+    const sha = git(main, "rev-parse", "--short", "HEAD").trim();
+    expect(startSession(worktree(main)).stdout).toBe(
+      `main checkout is 2 commits behind origin/main; hooks run from ${sha}: ask Artem to run \`pnpm desktop\`\n`,
+    );
+  });
+
+  it("does not warn when the main checkout is at origin/main", () => {
+    const main = mainCheckout();
+    originAhead(main, 0);
+    expect(startSession(worktree(main)).stdout).toBe("");
   });
 });
