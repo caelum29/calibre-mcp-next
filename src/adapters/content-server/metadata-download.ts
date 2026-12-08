@@ -30,7 +30,10 @@ const route = (path: string, libraryId: string): string =>
 export function lookupMetadataOver(transport: Transport, clock: Clock): ContentServer["lookupMetadata"] {
   const { url } = transport;
 
-  /** A status POST: it changes nothing in the Library, so it is retried as any read. */
+  /**
+   * A status or abort POST, retried as any read: it changes nothing in the Library. A retry after a
+   * lost answer that carried the results finds the lookup forgotten, a 404 `bad_response`.
+   */
   const post = (target: string) => transport.read({ method: "POST", target });
 
   async function start(

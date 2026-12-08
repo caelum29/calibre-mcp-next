@@ -312,9 +312,9 @@ with that guard stubbed for this throwaway library only. Never point them at a p
    own, whose answers depend on the web and take about a minute), each on its own fresh copy of
    this library at `<tmp>/<random>/test-library`, and deletes each copy afterwards, also when a step
    fails. The copy follows the `assets/test-library` link a worktree has, so the Library itself is
-   never served for writes. Set `RECORD_CALIBRE_SERVER` to the wrapper of step 2 while the GUI runs (default
-   `calibre-server`) and `RECORD_WRITE_PORT` to move it off 8096. A write recording is named by
-   method, target and a hash of its body: a JSON body is stored in the recording, a file body only
+   never served for writes. Set `RECORD_CALIBRE_SERVER` to the wrapper of step 2 while the GUI runs
+   (default `calibre-server`) and `RECORD_WRITE_PORT` to move it off 8096. A write recording is named
+   by method, target and a hash of its body: a JSON body is stored in the recording, a file body only
    as its sha-256. Two targets with one request would share a file, so a refused write has a target
    of its own (Book 4 where the Committed one is Book 3). A request that must be recorded on two
    servers, the Write access probe of #223, sets `taggedByServer` on both targets: its recordings are
