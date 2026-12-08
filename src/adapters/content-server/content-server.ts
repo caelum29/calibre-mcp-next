@@ -2,7 +2,8 @@
 // answers mean, sent through the one transport in http/ (ADR-0025), which owns the login, timeouts
 // and retries. One exception to plain retries: a 5xx to a search with a non-empty expression is not
 // retried but probed once with the empty expression, because Calibre answers 500 to an expression it
-// cannot parse. A template search is refused before any request (#172). Expected failures are
+// cannot parse. A template search is refused before any request (#172). The full-text calls are in
+// fts-search.ts, whose restricted search follows the same two rules. Expected failures are
 // returned as ContentServerError values (ADR-0016), apart from the Write access probe (#223), whose
 // every failure is part of its answer.
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
