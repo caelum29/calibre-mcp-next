@@ -267,4 +267,12 @@ describe("searchFullText within an ISBN (#467)", () => {
     expect(server.searches.map((s) => s.query)).toEqual([BOTH]);
     expect(linesOf(result)).toContain("1 Book searched; none mentions zzzznomatchzzzz.");
   });
+
+  it("quotes it as written when Calibre cannot parse it", async () => {
+    const within = "isbn:0321127420 and (";
+    expect(await search(isbnShelf(), { within })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "unparsable_within", within, libraryId: "My_Books" },
+    });
+  });
 });

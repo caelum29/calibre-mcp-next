@@ -13,7 +13,7 @@ import { CALIBRE_HIGHLIGHT, type InvalidWithin } from "../domain/full-text/full-
 import type { BookSummary } from "../domain/book/book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import { ok, type Result } from "../domain/kernel/result.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Stemmer } from "./ports/matching.js";
@@ -76,7 +76,12 @@ async function hitsIn(
   limit: number,
 ): Promise<Result<FullTextHits, ContentServerError | InvalidWithin>> {
   const matches = await ports.server.ftsSearch(search.libraryId, search.query, restrictionOf(search));
-  if (!matches.ok) return matches;
+  if (!matches.ok) {
+    // Calibre was sent the expanded form; the model is told what it wrote
+    return matches.error.code === "invalid_input"
+      ? err({ ...matches.error, within: search.within ?? matches.error.within })
+      : matches;
+  }
   const { books, indexing } = matches.value;
   const hits = await withSnippets(ports, search, books.slice(0, limit));
   if (!hits.ok) return hits;
