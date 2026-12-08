@@ -1,41 +1,15 @@
 // Match decision for calibre_add_books' duplicate check before upload (#204, #341, #555), ported
-// from calibre-mcp's post-add probe. Uses the same matcher as find_duplicates mode:similar, so they
-// agree on what counts as a duplicate. Pure; the Library searches live in src/app/add-books.ts.
+// from calibre-mcp's post-add probe. It asks the one Duplicate rule (#487) that calibre_find_duplicates
+// uses, so they agree on what counts as a Duplicate. Pure; the searches live in src/app/add-books.ts.
 
-import { normalizeIsbn } from "./isbn.js";
-import { foldAccents, isSimilarMatch, type CandidateBook } from "./normalize.js";
+import { duplicateReason } from "../curation/duplicates.js";
+import { foldAccents, type CandidateBook } from "./normalize.js";
 
 /** A just-added book that looks like it duplicates other books. */
 export interface PossibleDuplicate {
   id: number;
   of: number[];
   reason: "isbn" | "title";
-}
-
-/** The book's ISBN with separators removed, or "" when it has none. */
-export function isbnKey(b: CandidateBook): string {
-  return normalizeIsbn(b.identifiers.isbn ?? "");
-}
-
-// A title with no whitespace is a filename slug ("learning-go-2nd-edition"): its separators
-// stand for spaces, so the edition parser sees "learning go 2nd edition". Titles with spaces
-// keep their dots/dashes ("Node.js", "Sci-Fi"); squash drops them anyway after parsing.
-function unslug(b: CandidateBook): CandidateBook {
-  return /\s/.test(b.title) ? b : { ...b, title: b.title.replaceAll(/[-_.]+/g, " ") };
-}
-
-// A raw import has no authors yet, so its authors are unknown rather than different:
-// compare titles alone (still edition-aware) when either side lacks authors. Its pubdate is
-// the PDF's own metadata date (often the file's creation), not the edition's, so it is
-// dropped too (#370) — the title's edition/year/subtitle signals still split editions.
-function sameWork(a: CandidateBook, b: CandidateBook): boolean {
-  const [ua, ub] = [unslug(a), unslug(b)];
-  if (a.authors.length > 0 && b.authors.length > 0) return isSimilarMatch(ua, ub);
-  return isSimilarMatch(titleOnly(ua), titleOnly(ub));
-}
-
-function titleOnly({ pubdate: _pubdate, ...b }: CandidateBook): CandidateBook {
-  return { ...b, authors: [] };
 }
 
 /**
@@ -51,18 +25,20 @@ export function mainTitle(title: string): string | undefined {
 }
 
 /**
- * Decide which candidates duplicate the just-added book: the same ISBN, or the same work per
- * the find_duplicates `similar` matcher. Only the book itself is excluded, so a copy added in
- * the same call is a candidate too (#341). Undefined when nothing matches.
+ * Decide which candidates duplicate the just-added book under the Duplicate rule: the same ISBN, or
+ * the same work. Only the book itself is excluded, so a copy added in the same call is a candidate
+ * too (#341). Undefined when nothing matches.
  */
 export function matchAddedBook(added: CandidateBook, candidates: CandidateBook[]): PossibleDuplicate | undefined {
-  const others = candidates.filter((c) => c.id !== added.id);
-  const isbn = isbnKey(added);
-  const byIsbn = isbn ? others.flatMap((c) => (isbnKey(c) === isbn ? [c.id] : [])) : [];
-  const byTitle = others.flatMap((c) => (sameWork(added, c) ? [c.id] : []));
-  const of = [...new Set([...byIsbn, ...byTitle])].sort((a, b) => a - b);
+  const reasons = candidates
+    .filter((c) => c.id !== added.id)
+    .flatMap((c) => {
+      const reason = duplicateReason(added, c);
+      return reason === undefined ? [] : [{ id: c.id, reason }];
+    });
+  const of = [...new Set(reasons.map((r) => r.id))].sort((a, b) => a - b);
   if (of.length === 0) return undefined;
-  return { id: added.id, of, reason: byIsbn.length > 0 ? "isbn" : "title" };
+  return { id: added.id, of, reason: reasons.some((r) => r.reason === "isbn") ? "isbn" : "title" };
 }
 
 // Case, accents, punctuation and spacing only: calibredb's own check already matched the

@@ -100,7 +100,7 @@ export function similarParts(book: CandidateBook): SimilarParts | undefined {
 /**
  * Aggressive fuzzy grouping key: the {@link similarParts} key (main title + authors).
  * Deliberately lossy — "The Rust Programming Language" and "Rust Programming Language:
- * 2nd Edition" share it. Use {@link isSimilarMatch} to also respect edition signals.
+ * 2nd Edition" share it. The Duplicate rule (src/domain/curation/duplicates.ts) also respects edition signals.
  */
 export function similarKey(book: CandidateBook): string | undefined {
   return similarParts(book)?.key;
@@ -120,59 +120,4 @@ export function editionsCompatible(a: SimilarParts, b: SimilarParts): boolean {
     return false;
   }
   return a.pubYear === undefined || b.pubYear === undefined || Math.abs(a.pubYear - b.pubYear) < EDITION_YEAR_GAP;
-}
-
-/** Same work AND no conflicting edition signal — the `similar`-mode notion of a duplicate. */
-export function isSimilarMatch(a: CandidateBook, b: CandidateBook): boolean {
-  const pa = similarParts(a);
-  const pb = similarParts(b);
-  return pa !== undefined && pb !== undefined && pa.key === pb.key && editionsCompatible(pa, pb);
-}
-
-/** Lowercase + collapse whitespace — the light-touch normalization. */
-function light(s: string): string {
-  return collapseWs(s.toLowerCase());
-}
-
-/**
- * Exact-ish grouping key: light-normalized title + sorted light-normalized authors.
- * Groups books that are the "same" modulo case/whitespace differences.
- */
-export function identicalKey(book: CandidateBook): string {
-  const title = light(book.title);
-  const authors = book.authors.map(light).filter(Boolean).sort().join(",");
-  return `${title}|${authors}`;
-}
-
-/**
- * The one "same work?" verdict (#550), shared by `similar` scoring, `compare` and the merge
- * preview: `same` = a duplicate; `edition?` = same key, but only one side names a later
- * edition (an unmarked title may be the 1st edition, or a copy that lost its marker);
- * `different` = different key or a conflicting edition/volume signal.
- */
-export type WorkMatch = "same" | "edition?" | "different";
-
-/** Verdict for one pair of books; see {@link WorkMatch}. */
-export function workMatch(a: CandidateBook, b: CandidateBook): WorkMatch {
-  const pa = similarParts(a);
-  const pb = similarParts(b);
-  if (pa === undefined || pb === undefined || !isSimilarMatch(a, b)) return "different";
-  const ea = pa.edition ?? 1;
-  const eb = pb.edition ?? 1;
-  // An unmarked title reads as the 1st edition: "X" vs "X 1st Edition" stays a duplicate.
-  return ea === eb ? "same" : "edition?";
-}
-
-const WORK_MATCH_RANK: Record<WorkMatch, number> = { same: 0, "edition?": 1, different: 2 };
-
-/** Worst pairwise verdict across a set of books (a 1-book set is `same`). */
-export function groupWorkMatch(books: CandidateBook[]): WorkMatch {
-  let worst: WorkMatch = "same";
-  for (const [i, a] of books.entries()) {
-    for (const b of books.slice(i + 1)) {
-      const m = workMatch(a, b);
-      if (WORK_MATCH_RANK[m] > WORK_MATCH_RANK[worst]) worst = m;
-    }
-  }
-  return worst;
 }
