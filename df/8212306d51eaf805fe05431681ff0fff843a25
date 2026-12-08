@@ -1,0 +1,21 @@
+src/tools/check-metadata.tool.ts
+  s_edcd40e1dddbe2::t_cc6aa99c9817ac 76,163-164
+test/fakes/fake-content-server.ts
+  s_edcd40e1dddbe2::t_417330351459e4 825
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "df8212306d51eaf805fe05431681ff0fff843a25",
+  "prompts": {},
+  "sessions": {
+    "s_edcd40e1dddbe2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "50feb9dd-a4eb-49a0-9658-831e73f1100c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
