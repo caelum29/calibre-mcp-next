@@ -34,6 +34,7 @@ import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 /** What a Field one Book holds alone says: the call is refused, and the tool that sets it. */
 const ONE_BOOK_ONLY = "Refused here: one Book's own, never set on many. Use calibre_update_book.";
@@ -115,6 +116,9 @@ function textOf(report: BulkUpdateReport, wrap: WrapBookText): string {
 /** `calibre_update_books`: change tags and set Fields on many Books once the human confirmed the Preview. */
 @Injectable()
 export class UpdateBooksTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "write";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(UPDATE_BOOKS) private readonly run: UpdateBooks,

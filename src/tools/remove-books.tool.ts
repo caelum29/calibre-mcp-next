@@ -30,6 +30,7 @@ import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const removeBooksInput = z.object({
   book_ids: jsonArray(CoercedInt(), { min: 1, max: MAX_BOOK_IDS }).describe(
@@ -123,6 +124,9 @@ function textOf(report: RemovalReport, wrap: WrapBookText): string {
 /** `calibre_remove_books`: move Books to Calibre's trash once the human confirmed the Preview. */
 @Injectable()
 export class RemoveBooksTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "write";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(REMOVE_BOOKS) private readonly run: RemoveBooks,

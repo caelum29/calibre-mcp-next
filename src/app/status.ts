@@ -85,6 +85,7 @@ export async function getStatus(ports: StatusPorts, request: StatusRequest): Pro
     server: { name: runtime.serverName(), version: runtime.serverVersion() },
     protocolEra: request.era,
     writeGate: settings.writeEnabled ? ("on" as const) : ("off" as const),
+    toolsets: settings.toolsets,
     clientCapabilities:
       request.clientCapabilities === "unknown" ? ("unknown" as const) : request.clientCapabilities.names,
     confirmationPath: confirmationPath(request.clientCapabilities),

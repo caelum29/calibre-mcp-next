@@ -6,3 +6,7 @@
 export const TOOLSETS = ["core", "reading", "browse", "annotations", "trash", "write"] as const;
 
 export type Toolset = (typeof TOOLSETS)[number];
+
+/** Whether `value` names a Toolset, exactly as TOOLSETS spells it. */
+export const isToolset = (value: unknown): value is Toolset =>
+  typeof value === "string" && (TOOLSETS as readonly string[]).includes(value);

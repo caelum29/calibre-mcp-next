@@ -8,6 +8,7 @@ import { GET_STATUS, type GetStatus } from "../app/status.js";
 import type { WriteAccess } from "../domain/content-server/write-access.js";
 import type { ConverterStatus } from "../domain/diagnosis/converters.js";
 import type { ServerSnapshot } from "../domain/diagnosis/recent-errors.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 import { formatStatus, type StatusReport } from "../domain/diagnosis/status.js";
 import { clientCapabilitiesOf } from "./kit/elicitation.js";
 import { toolOk } from "./kit/result.js";
@@ -15,9 +16,9 @@ import type { ToolResult } from "./kit/types.js";
 
 const fullTextSearch = z.enum(["enabled", "disabled", "unknown"]);
 
-// Loose at the top: client_capabilities (string[] or "unknown") and confirmation_path ("elicitation" or
-// "in_band", ADR-0003 point 4) ride undeclared to stay inside the ADR-0010 schema budget; StatusWire
-// types them, and the text carries both.
+// Loose at the top: client_capabilities (string[] or "unknown"), confirmation_path ("elicitation" or
+// "in_band", ADR-0003 point 4) and toolsets (the Toolsets that are on, #178) ride undeclared to stay
+// inside the ADR-0010 schema budget; StatusWire types them, and the text carries all three.
 const declaredStatus = z.object({
   server: z.object({ name: z.string(), version: z.string() }),
   protocol_era: z.enum(["modern", "legacy"]),
@@ -74,6 +75,7 @@ type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log" | "write_acc
   server_log: ServerLogWire;
   client_capabilities: string[] | "unknown";
   confirmation_path: "elicitation" | "in_band";
+  toolsets: Toolset[];
 };
 
 function serverLogWire(log: ServerSnapshot): ServerLogWire {
@@ -121,6 +123,7 @@ function wireOf(report: StatusReport): StatusWire {
           })),
     login: report.login,
     write_gate: report.writeGate,
+    toolsets: [...report.toolsets],
     write_access: report.writeAccess,
     client_capabilities: report.clientCapabilities,
     confirmation_path: report.confirmationPath,
@@ -133,6 +136,9 @@ function wireOf(report: StatusReport): StatusWire {
 /** `calibre_status`: Content Server reachability, its Libraries and this server's setup. */
 @Injectable()
 export class StatusTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "core";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(@Inject(GET_STATUS) private readonly run: GetStatus) {}
 
@@ -142,7 +148,7 @@ export class StatusTool {
     description:
       "Check the connection to Calibre. Reports whether the Content Server is reachable, the Calibre " +
       "version, each Library with its Library ID and whether full-text search is enabled, the login " +
-      "in use, the local text converters, whether write tools are enabled and whether Calibre accepts " +
+      "in use, the local text converters, which Toolsets are on, whether write tools are enabled and whether Calibre accepts " +
       "writes from this login, the MCP protocol era of this connection, the capabilities " +
       "its client declared and so whether destructive writes ask the user through elicitation, and this " +
       "server's Recent errors: the Server faults it has seen since it started, grouped by tool, error " +

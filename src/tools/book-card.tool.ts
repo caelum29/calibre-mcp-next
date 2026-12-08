@@ -9,6 +9,7 @@ import { describeWidgetError, formatBookCard } from "../domain/widget/widget-tex
 import { failedLibraryId, toolError, toolOkWithImages } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { APP_ONLY, imageOf } from "./kit/widgets.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const bookCardInput = z.object({
   handle: z.string().describe("The widget_handle a calibre_get_book result gives."),
@@ -37,6 +38,9 @@ const bookCardOutput = z.object({
 /** `calibre_book_card`: one Book's details, downloads and cover, for the Book card Widget only. */
 @Injectable()
 export class BookCardTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "core";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(@Inject(BOOK_CARD) private readonly run: BookCard) {}
 

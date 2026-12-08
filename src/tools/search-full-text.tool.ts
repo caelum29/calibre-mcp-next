@@ -17,6 +17,7 @@ import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const searchFullTextInput = z.object({
   query: z
@@ -86,6 +87,9 @@ function describeError(error: SearchFullTextError): string {
 /** `calibre_search_full_text`: Calibre's full-text search over one Library, snippets fenced. */
 @Injectable()
 export class SearchFullTextTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "reading";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(SEARCH_FULL_TEXT) private readonly run: SearchFullText,

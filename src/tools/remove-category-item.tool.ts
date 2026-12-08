@@ -10,6 +10,7 @@ import { formatItemQuestion } from "../domain/write/category-item-text.js";
 import { itemFacts, itemOutput, itemParams, itemResult } from "./kit/category-item-wire.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const removeItemInput = z.object(itemParams);
 
@@ -23,6 +24,9 @@ const removeItemOutput = z.object({
 /** `calibre_remove_category_item`: remove one Category item from its Books once the human confirmed the Preview. */
 @Injectable()
 export class RemoveCategoryItemTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "write";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(CHANGE_CATEGORY_ITEM) private readonly run: ChangeCategoryItem,

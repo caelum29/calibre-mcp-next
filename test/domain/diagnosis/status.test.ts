@@ -10,6 +10,7 @@ const report: StatusReport = {
   libraries: [{ id: "Main_Books", name: "Main Books", isDefault: true, fullTextSearch: "enabled" }],
   login: "none",
   writeGate: "off",
+  toolsets: ["core"],
   writeAccess: { access: "allowed" },
   clientCapabilities: "unknown",
   confirmationPath: "in_band",

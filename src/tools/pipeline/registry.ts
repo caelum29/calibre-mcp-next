@@ -1,7 +1,9 @@
 // Every tool provider, in tools/list order. @nestjs/mcp lists tools in provider discovery order,
 // which follows these arrays, so tools/list is deterministic across connections (MCP 2026-07-28
 // expects it). A new tool class goes here, and nowhere else: a Read tool into toolProviders, a
-// Write tool into writeToolProviders, which only the Write module lists (ADR-0009).
+// Write tool into writeToolProviders, which only the Write module lists (ADR-0009). Each class
+// declares its own Toolset (#178), and CALIBRE_MCP_TOOLSETS picks the classes the Read module lists.
+import type { Toolset } from "../../domain/kernel/toolset.js";
 import { BookCardTool } from "../book-card.tool.js";
 import { CoverBoardTool } from "../cover-board.tool.js";
 import { FindBooksTool } from "../find-books.tool.js";
@@ -24,6 +26,9 @@ import { RemoveCategoryItemTool } from "../remove-category-item.tool.js";
 import { RenameCategoryItemTool } from "../rename-category-item.tool.js";
 import { UpdateBooksTool } from "../update-books.tool.js";
 
+/** A tool provider class with the Toolset it declares beside its @Tool. */
+type ToolProvider = (abstract new (...args: never[]) => object) & { readonly toolset: Toolset };
+
 export const toolProviders = [
   StatusTool,
   ListLibrariesTool,
@@ -41,7 +46,7 @@ export const toolProviders = [
   BookCardTool,
   OpenBookTool,
   WidgetViews,
-] as const;
+] as const satisfies readonly ToolProvider[];
 
 /** The Write tools, listed after the Read tools and only with the Write gate on. */
 export const writeToolProviders = [
@@ -51,4 +56,8 @@ export const writeToolProviders = [
   RemoveCategoryItemTool,
   UpdateBooksTool,
   UpdateBookTool,
-] as const;
+] as const satisfies readonly ToolProvider[];
+
+/** The Read tool providers of the Toolsets that are on, in tools/list order. */
+export const readToolProviders = (toolsets: readonly Toolset[]): (typeof toolProviders)[number][] =>
+  toolProviders.filter((provider) => toolsets.includes(provider.toolset));

@@ -23,6 +23,7 @@ import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const searchNotesInput = z.object({
   query: z
@@ -121,6 +122,9 @@ function describeError(error: SearchNotesError): string {
 /** `calibre_search_notes`: the human's Notes on Category items, fenced. */
 @Injectable()
 export class SearchNotesTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "annotations";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(SEARCH_NOTES) private readonly run: SearchNotes,

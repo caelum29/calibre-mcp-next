@@ -23,6 +23,7 @@ import { limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 /** One schema per use: a shared zod schema would share its description. */
 const categorySort = () => z.enum(CATEGORY_SORTS);
@@ -102,6 +103,9 @@ function describeError(error: ListCategoryItemsError): string {
 /** `calibre_list_category_items`: a Category's items with their Book counts and queries, names fenced. */
 @Injectable()
 export class ListCategoryItemsTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "browse";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(LIST_CATEGORY_ITEMS) private readonly run: ListCategoryItems,

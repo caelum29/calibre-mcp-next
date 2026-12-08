@@ -18,6 +18,7 @@ import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const readBookInput = z.object({
   book_id: CoercedInt().describe("The Book's book_id, as calibre_find_books gives it (42)."),
@@ -83,6 +84,9 @@ function describeError(error: ReadBookError): string {
 /** `calibre_read_book`: one window of a Book's text inside the Untrusted fence, with the next Cursor. */
 @Injectable()
 export class ReadBookTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "core";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(READ_BOOK) private readonly run: ReadBook,

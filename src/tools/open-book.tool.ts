@@ -11,6 +11,7 @@ import { CoercedInt } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { APP_ONLY } from "./kit/widgets.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const openBookInput = z.object({
   book_id: CoercedInt().describe("The Book's book_id."),
@@ -39,6 +40,9 @@ function describeError(error: OpenInViewerError): string {
 /** `calibre_open_book`: opens one Book in the local Calibre viewer, for the Widgets' Open button only. */
 @Injectable()
 export class OpenBookTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "core";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(@Inject(OPEN_IN_VIEWER) private readonly run: OpenInViewer) {}
 

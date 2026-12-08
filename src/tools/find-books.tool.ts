@@ -21,6 +21,7 @@ import { limitParam } from "./kit/coerce.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { COVER_BOARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
+import type { Toolset } from "../domain/kernel/toolset.js";
 
 const findBooksInput = z.object({
   query: z
@@ -111,6 +112,9 @@ function describeError(error: FindBooksError): string {
 /** `calibre_find_books`: a page of the Books a Calibre search expression matches in one Library. */
 @Injectable()
 export class FindBooksTool {
+  /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
+  static readonly toolset: Toolset = "core";
+
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
   constructor(
     @Inject(FIND_BOOKS) private readonly run: FindBooks,
