@@ -83,5 +83,93 @@
         }
       ]
     }
+  },
+  {
+    "id": "uk-annotations-habits",
+    "request": "Що я підкреслював у книзі про звички?",
+    "tags": {
+      "intent": "search-annotations",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_annotations",
+          "arguments": {
+            "query": {
+              "$contains": ["habit", "звич"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-annotations-not-in-book",
+    "request": "Что я выделял в книге 8 про Дарси?",
+    "tags": {
+      "intent": "search-annotations",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_annotations",
+          "arguments": {
+            "book_id": 8
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-fulltext-not-annotations",
+    "request": "Знайди в моїх книгах цитату «a truth universally acknowledged».",
+    "tags": {
+      "intent": "search-full-text",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_full_text",
+          "arguments": {
+            "query": {
+              "$contains": ["truth universally acknowledged"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-in-book-not-annotations",
+    "request": "In book 8, where does Netherfield come up?",
+    "tags": {
+      "intent": "search-in-book",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_in_book",
+          "arguments": {
+            "book_id": 8,
+            "query": {
+              "$contains": ["Netherfield"]
+            }
+          }
+        }
+      ]
+    }
   }
 ]

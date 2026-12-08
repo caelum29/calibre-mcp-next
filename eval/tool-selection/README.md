@@ -20,9 +20,13 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
 
    - `--mode all` or `--mode deferred` runs one mode (default both).
    - `--case <id>` (repeatable) runs some cases only, to try a change cheaply.
-   - `--changed-since origin/main` skips the run, at no cost, when no changed file can change tool
-     selection (the path filter: `src/tools/`, the `*.module.ts` files that register tools,
-     `patches/`, and the eval itself; `scripts/lib/tool-eval/path-filter.mts`).
+   - `--changed-since origin/main` skips the run, at no cost, when the change leaves `tools/list` and
+     the eval as they were: it lists the tools of this checkout and of the merge-base (a throwaway
+     worktree, as `pnpm red` builds) and compares them, since tool descriptions import text from
+     `src/domain/`. A change outside `src/` skips without that comparison; a change to the eval or
+     `patches/` always runs, as the base shares this checkout's `node_modules`. The filter cannot see a
+     dependency bump: run the eval by hand after one
+     (`scripts/lib/tool-eval/path-filter.mts`).
 
 The runner starts this server from `src/` with the Write gate on, so write tools are listed and a
 wrong pick shows. It sends the server **read calls only**: a write call is answered with a refusal
@@ -64,7 +68,8 @@ never scored and never counts against the budget.
   be called.
 - `arguments`: only the ones listed are checked. A value is matched exactly, `{"$one_of": [...]}`
   matches any of several, `{"$contains": [...]}` matches a string (or string array) containing any
-  of the substrings, ignoring case.
+  of the substrings, ignoring case, and `{"$absent": true}` passes only when the call leaves the
+  argument out (a plain search that should not sort, #184).
 - The scorer reads numbers and arrays as the server's input coercion does (`src/tools/kit/coerce.ts`):
   `"8"` matches an expected `8`, and `"[4]"` or `["4"]` an expected `[4]`, also inside `$one_of`. Nothing
   else is loosened: an expected string needs a string. A failure line shows the value as the model sent it.
@@ -98,7 +103,17 @@ It passes when all four do.
 
 ## Size
 
-82 cases: 61 dev and 21 holdout. Baseline of dataset `a97f82577023`: one run of Haiku 5.5 in both modes on
+113 cases: 92 dev and 21 holdout, dataset `bee1ec463547`
+([#184](https://github.com/caelum29/calibre-mcp-next/issues/184) added the cases for Categories, Annotations,
+Notes and `sort`). Its deferred baseline, 2026-12-08, the server at `1b7e56e`, is two runs
+in one: the second full run of #184, and its 12 failures run again on the final descriptions (the full run
+still had a `calibre_get_book` sentence that #184 then took out). Mode "all" was not run on it.
+
+| model            | mode     | pass          | dev   | holdout | margin at 95% |
+| ---------------- | -------- | ------------- | ----- | ------- | ------------- |
+| claude-haiku-5-5 | deferred | 109/113 (96%) | 88/92 | 21/21   | ±3.4%         |
+
+The earlier baseline, 82 cases (61 dev and 21 holdout) of dataset `a97f82577023`: one run of Haiku 5.5 in both modes on
 2026-12-04, the server at `30c2e43` (the branch of
 [#350](https://github.com/caelum29/calibre-mcp-next/issues/350)). Haiku is the only baseline model; Artem
 decided that on 2026-12-03.
@@ -135,7 +150,13 @@ For a PR that adds cases for new tools
   run and now fails is run twice more with `--case`. It is a regression when it fails at least 2 of those
   3 runs, the first failure included.
 
-Reference run: the deferred Haiku row of the table in "Size", 74/82. It failed `en-find-recent`,
+Reference run: the deferred baseline of dataset `bee1ec463547` in "Size", 109/113. It failed
+`uk-annotations-habits` and `en-in-book-not-annotations` (each over its call budget), `uk-outline-compare` and
+`uk-in-book-translate`; every other case passed. `uk-outline-compare`, `en-read-chapter` and `uk-remove-publisher`
+fail often on `main`'s descriptions as well ([#444](https://github.com/caelum29/calibre-mcp-next/issues/444)):
+one failure of theirs is weak evidence of a regression.
+
+The reference of dataset `a97f82577023` was its deferred Haiku row, 74/82. It failed `en-find-recent`,
 `ru-in-book-keyword`, `uk-in-book-translate`, `ru-update-books-query`, `uk-add-file`, `uk-copy-shelf`,
 `en-remove-shelf-value` and `ru-holdout-read`; every other case passed.
 
@@ -151,3 +172,9 @@ All 82 cases, dataset `a97f82577023`, 2026-12-04, from the report's Cost table (
 
 Both modes together: $0.2579. Sonnet 5.5 was last run on the 39-case pilot, $2.1265 for both modes; Opus 5.5
 was never run.
+
+All 113 cases of dataset `bee1ec463547`, deferred only, 2026-12-08 (#184's second full run):
+
+| model            | mode     | input tokens | output tokens | cache read | cache write | USD     |
+| ---------------- | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
+| claude-haiku-5-5 | deferred | 914          | 78271         | 1275387    | 819996      | $0.1545 |

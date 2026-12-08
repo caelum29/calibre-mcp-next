@@ -236,5 +236,115 @@
         }
       ]
     }
+  },
+  {
+    "id": "ru-find-newest-added",
+    "request": "Какие книги я добавил в библиотеку последними?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "sort": "newest"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-find-newest-five",
+    "request": "Покажи п'ять книжок, які я додав останніми.",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "sort": "newest",
+            "limit": 5
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-find-published-not-added",
+    "request": "Какая из моих книг издана позже всех?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "sort": {
+              "$one_of": ["-pubdate", "-pubdate,title"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-find-new-book-plain",
+    "request": "I just heard about a new book, The Time Machine by H. G. Wells. Do I have it?",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Time Machine"]
+            },
+            "sort": {
+              "$absent": true
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-find-oldest-published",
+    "request": "List my books by publication date, oldest first.",
+    "tags": {
+      "intent": "find",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": {
+            "sort": {
+              "$one_of": ["pubdate", "pubdate,title"]
+            }
+          }
+        }
+      ]
+    }
   }
 ]

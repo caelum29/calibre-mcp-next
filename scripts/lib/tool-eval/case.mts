@@ -36,10 +36,10 @@ export interface CaseTags {
 
 /**
  * What one argument must be: a literal (numbers and arrays as the server's input coercion reads them,
- * objects compared whole), any of several literals, or a string (or string array) containing one of
- * the substrings, in any case.
+ * objects compared whole), any of several literals, a string (or string array) containing one of the
+ * substrings, in any case, or left out of the call.
  */
-export type ArgumentExpectation = JsonValue | { $one_of: JsonValue[] } | { $contains: string[] };
+export type ArgumentExpectation = JsonValue | { $one_of: JsonValue[] } | { $contains: string[] } | { $absent: true };
 
 /** One expected call: the tool, and the arguments checked (others are not). */
 export interface ExpectedCall {

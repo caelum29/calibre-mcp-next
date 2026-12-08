@@ -58,6 +58,13 @@ const isContains = (expected: ArgumentExpectation): expected is { $contains: str
   "$contains" in expected &&
   Array.isArray(expected.$contains);
 
+const isAbsent = (expected: ArgumentExpectation): expected is { $absent: true } =>
+  typeof expected === "object" &&
+  expected !== null &&
+  !Array.isArray(expected) &&
+  "$absent" in expected &&
+  expected.$absent === true;
+
 /** A string, or every string of a string array: what `$contains` looks inside. */
 function textsOf(actual: JsonValue | undefined): string[] {
   if (typeof actual === "string") return [actual];
@@ -88,6 +95,7 @@ function argumentMismatch(
   expected: ArgumentExpectation,
 ): string | undefined {
   const is = actual === undefined ? `${name} is missing` : `${name} is ${show(actual)}`;
+  if (isAbsent(expected)) return actual === undefined ? undefined : `${is}, expected it absent`;
   if (isOneOf(expected)) {
     const matches = expected.$one_of.some((option) => matchesLiteral(actual, option));
     return matches ? undefined : `${is}, expected one of ${expected.$one_of.map(show).join(", ")}`;

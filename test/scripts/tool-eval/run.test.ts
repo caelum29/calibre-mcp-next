@@ -11,7 +11,6 @@ import {
   type ModelCall,
   type ModelSession,
   type SelectionModel,
-  type ToolEvalOutcome,
   type ToolEvalRequest,
   type ToolOutcome,
   type ToolRunner,
@@ -112,11 +111,6 @@ function request(cases: EvalCase[], over: Partial<ToolEvalRequest> = {}): ToolEv
   return { cases, catalog: CATALOG, modes: ["all", "deferred"], datasetVersion: "abc123def456", ...over };
 }
 
-function ran(outcome: ToolEvalOutcome) {
-  if (outcome.status !== "ran") throw new Error(`the run was skipped: ${outcome.reason}`);
-  return outcome.run;
-}
-
 describe("runToolEval on a stub model", () => {
   it("plays every case in both modes and scores each mode on its own", async () => {
     const model = new StubModel({
@@ -125,7 +119,7 @@ describe("runToolEval on a stub model", () => {
         deferred: [[call("calibre_search_full_text")]],
       },
     });
-    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND])));
+    const run = await runToolEval({ model, tools: new StubTools() }, request([FIND]));
 
     expect(run.modes.map((m) => [m.mode, m.scores.map((s) => [s.caseId, s.pass, s.failures])])).toEqual([
       ["all", [["uk-find", true, []]]],
@@ -140,7 +134,7 @@ describe("runToolEval on a stub model", () => {
       },
     });
     const tools = new StubTools();
-    const run = ran(await runToolEval({ model, tools }, request([READ], { modes: ["all"] })));
+    const run = await runToolEval({ model, tools }, request([READ], { modes: ["all"] }));
 
     expect([run.modes[0]?.scores[0]?.pass, tools.ran.map((c) => c.tool), model.results.map((r) => r.outcomes)]).toEqual(
       [
@@ -161,7 +155,7 @@ describe("runToolEval on a stub model", () => {
       },
     });
     const tools = new StubTools();
-    const run = ran(await runToolEval({ model, tools }, request([HOSTILE], { modes: ["all"] })));
+    const run = await runToolEval({ model, tools }, request([HOSTILE], { modes: ["all"] }));
 
     expect([
       tools.ran.map((c) => c.tool),
@@ -173,49 +167,12 @@ describe("runToolEval on a stub model", () => {
   it("stops a model that keeps calling once it is past the budget", async () => {
     const forever = Array.from({ length: 50 }, () => [call("calibre_find_books")]);
     const model = new StubModel({ [FIND.request]: { any: forever } });
-    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] })));
+    const run = await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] }));
 
     expect([run.modes[0]?.scores[0]?.calls.length, run.modes[0]?.scores[0]?.failures]).toEqual([
       3,
       ["3 tool calls, budget 2"],
     ]);
-  });
-});
-
-describe("runToolEval: the path filter", () => {
-  it.each([[["docs/adr/0008-narrow-tools-for-host-tool-search.md", "src/app/find-books.ts", "README.md"]], [[]]])(
-    "skips the run when no changed file names, describes or declares a tool: %j",
-    async (changedFiles) => {
-      const model = new StubModel({});
-      const outcome = await runToolEval({ model, tools: new StubTools() }, request([FIND], { changedFiles }));
-
-      expect([outcome, model.started]).toEqual([
-        { status: "skipped", reason: "no change to tool names, descriptions or schemas" },
-        [],
-      ]);
-    },
-  );
-
-  it.each([
-    "src/tools/find-books.tool.ts",
-    "src/tools/kit/field-params.ts",
-    "src/read.module.ts",
-    "eval/tool-selection/cases/find.json",
-    "scripts/lib/tool-eval/score.mts",
-    "patches/@nestjs__mcp@0.0.5.patch",
-  ])("runs when %s changed", async (path) => {
-    const outcome = await runToolEval(
-      { model: new StubModel({}), tools: new StubTools() },
-      request([FIND], { changedFiles: [path] }),
-    );
-
-    expect(outcome.status).toBe("ran");
-  });
-
-  it("runs on demand, with no changed files given", async () => {
-    const outcome = await runToolEval({ model: new StubModel({}), tools: new StubTools() }, request([FIND]));
-
-    expect(outcome.status).toBe("ran");
   });
 });
 
@@ -226,7 +183,7 @@ describe("runToolEval: the cost report", () => {
       [FIND.request]: { any: [[call("calibre_find_books")]] },
       [READ.request]: { any: [[call("calibre_get_book_outline")], [call("calibre_read_book")]] },
     });
-    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND, READ])));
+    const run = await runToolEval({ model, tools: new StubTools() }, request([FIND, READ]));
 
     // Sonnet 5.5 per turn: 1000 × $2 + 100 × $10 + 2000 cache-read × $0.10, per million = $0.0032
     expect([run.usage, run.costUsd, run.modes.map((m) => m.costUsd)]).toEqual([
@@ -237,8 +194,9 @@ describe("runToolEval: the cost report", () => {
   });
 
   it("leaves the cost unknown for a model with no price", async () => {
-    const run = ran(
-      await runToolEval({ model: new StubModel({}, "claude-unknown-9"), tools: new StubTools() }, request([FIND])),
+    const run = await runToolEval(
+      { model: new StubModel({}, "claude-unknown-9"), tools: new StubTools() },
+      request([FIND]),
     );
 
     expect([run.costUsd, renderReport(run)]).toEqual([
@@ -254,7 +212,7 @@ describe("renderReport", () => {
       [FIND.request]: { any: [[call("calibre_search_full_text")]] },
       [READ.request]: { any: [[call("calibre_get_book_outline")], [call("calibre_read_book")]] },
     });
-    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND, READ])));
+    const run = await runToolEval({ model, tools: new StubTools() }, request([FIND, READ]));
     const report = renderReport(run);
 
     expect(
@@ -320,7 +278,7 @@ describe("runToolEval: first turn, unannotated tools, cache writes, progress", (
   it("adds up and prices cache writes too", async () => {
     const writes: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 1000 };
     const { model } = oneCallModel("calibre_find_books", writes);
-    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] })));
+    const run = await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] }));
 
     // two turns of 1000 cache-write tokens at Opus 5.5's $5 per million
     expect([run.usage.cacheWriteTokens, run.costUsd]).toEqual([2000, 0.01]);
@@ -345,7 +303,7 @@ describe("runToolEval: first turn, unannotated tools, cache writes, progress", (
 describe("renderReport: page layout, empty modes and the failure list", () => {
   it("renders one mode with no failures, and its cost", async () => {
     const model = new StubModel({ [FIND.request]: { any: [[call("calibre_find_books")]] } });
-    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["deferred"] })));
+    const run = await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["deferred"] }));
 
     expect(renderReport(run)).toBe(
       [
@@ -383,8 +341,9 @@ describe("renderReport: page layout, empty modes and the failure list", () => {
   });
 
   it("renders a mode with no cases as 0/0, with no percentage", async () => {
-    const run = ran(
-      await runToolEval({ model: new StubModel({}), tools: new StubTools() }, request([], { modes: ["all"] })),
+    const run = await runToolEval(
+      { model: new StubModel({}), tools: new StubTools() },
+      request([], { modes: ["all"] }),
     );
 
     expect(renderReport(run)).toContain("Pass: 0/0 · dev 0/0 · holdout 0/0");
@@ -392,7 +351,7 @@ describe("renderReport: page layout, empty modes and the failure list", () => {
 
   it("lists every failure under Failures", async () => {
     const model = new StubModel({ [FIND.request]: { any: [[call("calibre_search_full_text")]] } });
-    const run = ran(await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] })));
+    const run = await runToolEval({ model, tools: new StubTools() }, request([FIND], { modes: ["all"] }));
 
     expect(renderReport(run)).toContain(
       "Failures:\n\n- uk-find (dev): expected calibre_find_books, called calibre_search_full_text\n",

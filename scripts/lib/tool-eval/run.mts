@@ -4,7 +4,6 @@
 // the tools are ports: a stub in tests, the Claude API and the server live.
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import { costOf } from "./cost.mjs";
-import { touchesToolSurface } from "./path-filter.mjs";
 import { scoreCase, summarize, type CaseScore, type RecordedCall, type Summary } from "./score.mjs";
 
 /** How the model meets the tools: all loaded up front, or deferred behind tool search. */
@@ -86,8 +85,6 @@ export interface ToolEvalRequest {
   modes: readonly Mode[];
   /** Names the frozen case set the scores belong to. */
   datasetVersion: string;
-  /** The files a change touched; when given and none is a tool surface, nothing runs. */
-  changedFiles?: readonly string[] | undefined;
   /** Called after each case, for a progress line. */
   onProgress?: ((done: number, total: number) => void) | undefined;
 }
@@ -115,9 +112,6 @@ export interface ToolEvalRun {
   usage: Usage;
   costUsd: number | undefined;
 }
-
-/** The run, or why it was skipped. */
-export type ToolEvalOutcome = { status: "ran"; run: ToolEvalRun } | { status: "skipped"; reason: string };
 
 /** No tokens: where a sum of usages starts. */
 export const ZERO_USAGE: Usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
@@ -201,15 +195,12 @@ async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mod
   return { mode, scores, summary: summarize(scores), usage, costUsd: costOf(ports.model.id, usage) };
 }
 
-/** Play every case in every mode and score it, unless the change touches no tool surface. */
-export async function runToolEval(ports: ToolEvalPorts, request: ToolEvalRequest): Promise<ToolEvalOutcome> {
-  if (request.changedFiles !== undefined && !touchesToolSurface(request.changedFiles)) {
-    return { status: "skipped", reason: "no change to tool names, descriptions or schemas" };
-  }
+/** Play every case in every mode and score it. */
+export async function runToolEval(ports: ToolEvalPorts, request: ToolEvalRequest): Promise<ToolEvalRun> {
   const modes: ModeRun[] = [];
   for (const mode of request.modes) modes.push(await runMode(ports, request, mode));
   const usage = modes.map((run) => run.usage).reduce(addUsage, ZERO_USAGE);
   const { datasetVersion } = request;
   const run = { model: ports.model.id, datasetVersion, caseCount: request.cases.length, modes, usage };
-  return { status: "ran", run: { ...run, costUsd: costOf(ports.model.id, usage) } };
+  return { ...run, costUsd: costOf(ports.model.id, usage) };
 }

@@ -129,13 +129,13 @@ export class FindBooksTool {
       "Gives each matching Book's book_id, title and authors, a page at a time, and how many match in all; " +
       'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s own search language ' +
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
-      "as ISBN-10 and ISBN-13; the result then names the expression sent to Calibre. " +
-      'sort orders by Calibre Fields ("-pubdate", "-rating"), or "newest" for those added last; each Book ' +
-      "shows its value. " +
-      "When more Books match than fit on a page, the result ends with a cursor: pass it back for the next page. " +
-      "Searches metadata only, not the words inside a Book's text. Not for choosing a Library or seeing how " +
-      "many Books each one holds: use calibre_list_libraries instead. An expression Calibre cannot parse, or " +
-      "an unknown Library, comes back as an error that says what to fix.",
+      "as ISBN-10 and ISBN-13. " +
+      'sort orders by Calibre Fields ("-pubdate", "-rating"), or "newest" for those added last. ' +
+      "When more Books match than fit, the page ends with a cursor for the next one. " +
+      "Searches metadata, not a Book's text. Not for which tags, authors or series I have: use " +
+      "calibre_list_category_items instead; my highlights: calibre_search_annotations; my Notes on authors, " +
+      "series, tags: calibre_search_notes; Libraries and how many Books each holds: calibre_list_libraries. " +
+      "An expression Calibre cannot parse, or an unknown Library, is an error that says what to fix.",
     inputSchema: findBooksInput,
     outputSchema: findBooksOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },

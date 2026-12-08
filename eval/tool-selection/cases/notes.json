@@ -14,7 +14,7 @@
           "tool": "calibre_search_notes",
           "arguments": {
             "query": {
-              "": ["rust", "Rust"]
+              "$contains": ["rust"]
             }
           }
         }
@@ -78,8 +78,62 @@
           "tool": "calibre_search_notes",
           "arguments": {
             "query": {
-              "": ["regency", "Regency"]
+              "$contains": ["regency"]
             }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-notes-is-there-one",
+    "request": "Есть ли у меня заметка про Джейн Остин?",
+    "tags": {
+      "intent": "search-notes",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_notes"
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-notes-series",
+    "request": "Що я занотував про серію Sherlock Holmes?",
+    "tags": {
+      "intent": "search-notes",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_notes"
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-annotations-not-notes",
+    "request": "Покажи мої нотатки до книги 8.",
+    "tags": {
+      "intent": "search-annotations",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_search_annotations",
+          "arguments": {
+            "book_id": 8
           }
         }
       ]

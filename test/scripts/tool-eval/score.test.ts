@@ -424,3 +424,24 @@ describe("scoreCase: arrays of equal length (#322)", () => {
     ]);
   });
 });
+
+describe("scoreCase: an argument expected absent (#184)", () => {
+  // "anything new from Conan Doyle?" is a plain search: sort "newest" would answer another question
+  const plain = aCase({
+    expect: {
+      chain: [{ tool: "calibre_find_books", arguments: { query: { $contains: ["Doyle"] }, sort: { $absent: true } } }],
+    },
+  });
+
+  it("passes a call that leaves the argument out", () => {
+    expect(scoreCase(plain, [call("calibre_find_books", { query: "authors:Doyle" })], CATALOG).failures).toEqual([]);
+  });
+
+  it("fails a call that sends it, naming the value sent", () => {
+    const calls = [call("calibre_find_books", { query: "authors:Doyle", sort: "newest" })];
+
+    expect(scoreCase(plain, calls, CATALOG).failures).toEqual([
+      'calibre_find_books: sort is "newest", expected it absent',
+    ]);
+  });
+});
