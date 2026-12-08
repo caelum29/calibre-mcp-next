@@ -98,6 +98,8 @@ describe("a Book named by its uuid", () => {
         },
       ]);
     }
+    // every Server log line opens with the adapter's prefix, ahead of its JSON
+    lines.splice(0, lines.length, ...lines.map((line) => line.slice("[calibre-mcp] ".length)));
     const calls = z.object({ msg: z.string(), meta: z.looseObject({}).optional() });
     const logged = lines.flatMap((line) => {
       const { msg, meta } = calls.parse(JSON.parse(line));

@@ -45,9 +45,12 @@ export function decodeReadCursor(token: string): ReadPosition | InvalidCursor {
   return decodePosition(token, "calibre_read_book", checkedPositionOf);
 }
 
-/** What a call repeats of the text its Cursor continues: always the Book; a Format omitted or blank = the Cursor's. */
+/**
+ * What a call repeats of the text its Cursor continues: the Book, undefined while a uuid is not yet
+ * resolved (#473); a Format omitted or blank = the Cursor's.
+ */
 export interface ReadRepeated {
-  bookId: number;
+  bookId: number | undefined;
   format?: string | undefined;
 }
 
@@ -58,7 +61,7 @@ export function continueReadCursor(
 ): Result<ReadPosition, InvalidCursor<"other_book">> {
   // Formats are named in any case (EPUB, epub); the Cursor holds BookTextSource's lower case.
   const repeatsOther = (position: ReadPosition) =>
-    repeated.bookId !== position.bookId || differs(givenText(repeated.format)?.toLowerCase(), position.format);
+    differs(repeated.bookId, position.bookId) || differs(givenText(repeated.format)?.toLowerCase(), position.format);
   return continuePosition(decodeReadCursor(token), repeatsOther, "other_book");
 }
 

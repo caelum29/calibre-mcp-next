@@ -12,17 +12,16 @@ import {
 } from "../domain/book/book-files.js";
 import type { Book } from "../domain/book/book.js";
 import { isKnownOlder } from "../domain/content-server/calibre-version.js";
-import { parseBookRef, uuidQuery } from "../domain/book/book-ref.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer, ContentServerSettings } from "./ports/content-server.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 
 export interface GetBookPorts {
   server: ContentServer;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   settings: Pick<ContentServerSettings, "serverUrl">;
 }
 
@@ -62,13 +61,11 @@ async function bookIn(
   libraryId: string,
   id: number | string,
 ): Promise<Result<BookDetailsWithFiles, ContentServerError | BookNotFound>> {
-  const notFound = err<BookNotFound>({ code: "book_not_found", id: String(id), libraryId });
-  const bookId = await numericId(ports.server, libraryId, id);
+  const bookId = await ports.libraries.bookId(libraryId, id);
   if (!bookId.ok) return bookId;
-  if (bookId.value === undefined) return notFound;
   const book = await ports.server.book(libraryId, bookId.value);
   if (!book.ok) return book;
-  if (!book.value) return notFound;
+  if (!book.value) return err({ code: "book_not_found", id: String(id), libraryId });
   const link = webUiLink(ports.settings.serverUrl, libraryId, book.value.id);
   const files = await filesOf(ports, libraryId, book.value);
   if (!files.ok) return files;
@@ -108,16 +105,4 @@ async function dataFilesOf(server: ContentServer, libraryId: string, id: number)
   if (!info.ok || isKnownOlder(info.value.calibreVersion, DATA_FILES_SINCE)) return null;
   const listed = await server.dataFiles(libraryId, id);
   return listed.ok ? listed.value : null;
-}
-
-/** The numeric book id the call means; undefined when it names no Book of the Library. */
-async function numericId(
-  server: ContentServer,
-  libraryId: string,
-  id: number | string,
-): Promise<Result<number | undefined, ContentServerError>> {
-  const ref = parseBookRef(id);
-  if (ref?.kind !== "uuid") return ok(ref?.id);
-  const page = await server.search(libraryId, uuidQuery(ref.uuid), { offset: 0, limit: 1 });
-  return page.ok ? ok(page.value.bookIds[0]) : page;
 }

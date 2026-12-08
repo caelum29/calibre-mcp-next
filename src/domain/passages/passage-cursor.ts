@@ -48,11 +48,11 @@ export function decodePassageCursor(token: string): PassagePosition | InvalidCur
 }
 
 /**
- * What a call repeats of the search its Cursor continues: always the Book; a Format or query omitted
- * or blank, and a mode omitted = the Cursor's.
+ * What a call repeats of the search its Cursor continues: the Book, undefined while a uuid is not yet
+ * resolved (#473); a Format or query omitted or blank, and a mode omitted = the Cursor's.
  */
 export interface PassageRepeated {
-  bookId: number;
+  bookId: number | undefined;
   format?: string | undefined;
   query?: string | undefined;
   mode?: PassageMode | undefined;
@@ -65,7 +65,7 @@ export function continuePassageCursor(
 ): Result<PassagePosition, InvalidCursor<"other_search">> {
   // Formats are named in any case (EPUB, epub); the Cursor holds BookTextSource's lower case.
   const repeatsOther = (position: PassagePosition) =>
-    repeated.bookId !== position.bookId ||
+    differs(repeated.bookId, position.bookId) ||
     differs(givenText(repeated.format)?.toLowerCase(), position.format) ||
     differs(givenText(repeated.query), position.query) ||
     differs(repeated.mode, position.mode);

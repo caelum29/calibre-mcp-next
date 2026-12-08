@@ -7,17 +7,18 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
-import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { BookResolver } from "./ports/library-resolver.js";
 import type { BookViewer, ViewerUnavailable } from "./ports/runtime.js";
 
 export interface OpenInViewerPorts {
   server: ContentServer;
-  libraries: LibraryResolver;
+  libraries: BookResolver;
   viewer: BookViewer;
 }
 
 export interface OpenInViewerRequest {
-  bookId: number;
+  /** Numeric book id, or a uuid, bare or as `uuid:…`. */
+  bookId: number | string;
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
   /** The Format to open, in any case; omitted = the Book's first. */
@@ -58,8 +59,11 @@ export async function openInViewer(
 async function openIn(
   ports: OpenInViewerPorts,
   libraryId: string,
-  { bookId, format }: OpenInViewerRequest,
+  { bookId: ref, format }: OpenInViewerRequest,
 ): Promise<Result<OpenedBook, ContentServerError | BookNotFound | FormatNotFound | ViewerUnavailable>> {
+  const found = await ports.libraries.bookId(libraryId, ref);
+  if (!found.ok) return found;
+  const bookId = found.value;
   const book = await ports.server.book(libraryId, bookId);
   if (!book.ok) return book;
   if (!book.value) return err({ code: "book_not_found", id: String(bookId), libraryId });

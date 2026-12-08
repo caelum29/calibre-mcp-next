@@ -7,14 +7,14 @@ import { z } from "zod";
 import { OPEN_IN_VIEWER, type OpenInViewer, type OpenInViewerError } from "../app/open-in-viewer.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { describeFormatNotFound, describeViewerUnavailable, formatOpenedBook } from "../domain/widget/widget-text.js";
-import { CoercedInt } from "./kit/coerce.js";
+import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { APP_ONLY } from "./kit/widgets.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const openBookInput = z.object({
-  book_id: CoercedInt().describe("The Book's book_id."),
+  book_id: bookIdParam("The Book's book_id."),
   library_id: z.string().optional().describe("Library ID from the Widget's data. Omit for the default Library."),
   format: z.string().optional().describe("The Format to open (EPUB, PDF, …). Omit for the Book's first."),
 });
@@ -62,7 +62,7 @@ export class OpenBookTool {
   async openBook(input: z.infer<typeof openBookInput>): Promise<ToolResult> {
     const opened = await this.run({ bookId: input.book_id, library: input.library_id, format: input.format });
     if (!opened.ok) {
-      const facts = { libraryId: failedLibraryId(opened.error), bookIds: [input.book_id] };
+      const facts = { libraryId: failedLibraryId(opened.error), bookIds: namedBookIds(input.book_id) };
       return toolError(opened.error.code, describeError(opened.error), facts);
     }
     const { libraryId, bookId, format, url } = opened.value;
