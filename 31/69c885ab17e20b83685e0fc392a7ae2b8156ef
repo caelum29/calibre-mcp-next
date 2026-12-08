@@ -1,0 +1,19 @@
+src/adapters/content-server/content-server.ts
+  s_40b2bb6865b4b8::t_db3442bdf74d40 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3169c885ab17e20b83685e0fc392a7ae2b8156ef",
+  "prompts": {},
+  "sessions": {
+    "s_40b2bb6865b4b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a21cdf0-2868-4518-a7dc-d708b183620a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
