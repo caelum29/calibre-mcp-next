@@ -47,6 +47,11 @@ Claude Desktop / Claude Code config:
 { "mcpServers": { "calibre-next": { "command": "node", "args": ["/path/to/calibre-mcp-next/dist/main.js"] } } }
 ```
 
+The entry points at the main checkout's `dist/main.js`, never at a worktree's. `pnpm desktop [<ref>]`
+(default `origin/main`), run from any checkout of the repository, switches the main checkout to that
+ref and rebuilds it there, so it is the one command that changes what Desktop runs; restart Desktop
+afterwards. It refuses a main checkout with uncommitted or untracked files.
+
 Settings are environment variables, listed with their defaults in [.env.example](.env.example).
 Write tools are listed only when `CALIBRE_MCP_ENABLE_WRITE` is on.
 

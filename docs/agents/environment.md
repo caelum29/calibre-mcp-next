@@ -61,6 +61,13 @@
   the build Claude Desktop runs (`dist/main.js`, #313). Parallel tickets are told apart by branch.
   `pnpm worktree:clean` removes the merged, clean ones no live session holds; Artem runs it in his own
   terminal, and without one (an agent, a pipe) it is a dry run (#347).
+- **`pnpm desktop [<ref>]` is the only way to change the main checkout** (#313): it refuses uncommitted
+  or untracked files there, fetches, switches it detached to the ref (default `origin/main`) and
+  rebuilds `dist/`. For a hands-on check of a branch in Desktop, Artem runs
+  `pnpm desktop origin/<branch>` before the check and `pnpm desktop` after the merge. Hook files are
+  read from the main checkout too, so until the next `pnpm desktop` every session runs that ref's
+  hooks. The SessionStart hook warns a session that works in the main checkout itself, and every
+  session when the main checkout is behind the last fetched `origin/main`.
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
   warns a session that starts where another live one works: leave that worktree's branch and files
