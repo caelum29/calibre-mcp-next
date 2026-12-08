@@ -1,0 +1,28 @@
+test/domain/book/long-texts.test.ts
+  s_8379195320cc7a::t_89d9325a34a42c 1-43
+  s_40b2bb6865b4b8::t_17f9be4865e9bc 44-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a50b2b2f62ed1b3875496b0087a12bc1d6346e10",
+  "prompts": {},
+  "sessions": {
+    "s_40b2bb6865b4b8": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1a21cdf0-2868-4518-a7dc-d708b183620a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_8379195320cc7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6fcf07b2-dcdc-45d5-93d8-f5f5b508cd6e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
