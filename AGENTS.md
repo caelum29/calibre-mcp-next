@@ -29,8 +29,10 @@ Add a new top-level module to the test's `LAYER_OF` table on purpose, never to d
 ## Decisions
 
 Read `GLOSSARY.md` and the ADRs for the area before changing it (index with one line per ADR:
-[docs/adr/README.md](docs/adr/README.md)); name terms as the glossary does. The port plan is [ADR-0001](docs/adr/0001-port-by-vertical-slices.md): three Slices (Read,
-Write, Semantic search), use-cases before tools. A change that contradicts an ADR says so in its PR.
+[docs/adr/README.md](docs/adr/README.md)); name terms as the glossary does. The port plan is Slices Read, Write, Semantic search and
+Curation ([ADR-0001](docs/adr/0001-port-by-vertical-slices.md),
+[ADR-0041](docs/adr/0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md)), use-cases
+before tools. A change that contradicts an ADR says so in its PR.
 A **Deviation** is a value, outcome, limit, error code or ADR the ticket did not ask for, including a
 "not asked for" finding of the Spec review that you kept: the PR lists each under `## Deviations`
 (or `none`), and Artem decides each before merge; a request to merge is not a decision on the
