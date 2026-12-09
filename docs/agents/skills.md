@@ -1,7 +1,7 @@
 # Agent skills
 
-Skills in `.claude/skills/` are vendored copies, except `nestjs-mcp`. A refresh of the vendored
-ones is its own PR:
+Skills in `.claude/skills/` are vendored copies, except `nestjs-mcp` and `run-ticket`, which are
+ours. A refresh of the vendored ones is its own PR:
 
 - **Matt Pocock's engineering flow** (`mattpocock/skills`, commit per skill in `skills-lock.json`).
   `/ask-matt` routes to the right one. Refresh: `npx skills@latest add mattpocock/skills -a
@@ -15,6 +15,11 @@ ones is its own PR:
 - **Our own `nestjs-mcp`**: `@nestjs/mcp` at the pinned version (tool options, results, modules,
   testing, limits), each claim checked against the installed package. Edit it in place; a PR that
   bumps `@nestjs/mcp` re-checks it.
+- **Our own `run-ticket`** (#555): the ticket flow from fresh `origin/main` to merge, model-invoked,
+  because the vendored `implement` is user-only and the Skill tool refuses a `/implement` relayed from
+  a cloud thread (#531, retro 24, 2026-12-09). It folds in the Deviation walk-through and the merge
+  steps (#544, #545). Edit it in place. Prune it when the briefs carry the flow again, or when a
+  relayed command arrives as a real slash command.
 
 **Locally extended pages.** `docs/agents/issue-tracker.md` is the `setup-matt-pocock-skills`
 template plus lines of ours (the "Characterization criterion" and "Old code" rules). Rerunning that skill
