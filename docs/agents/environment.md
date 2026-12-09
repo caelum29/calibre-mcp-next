@@ -44,9 +44,11 @@
   changes.
 - **A PR body written in the gh command** passes guard-git in one form (#346): `cat > <f> <<'EOF'` on a
   line of its own, outside any block or parentheses, with a quoted delimiter, as the one write to `<f>`;
-  then at most `git` commands without a command or process substitution that do not name `<f>`; then
-  `gh pr create --body-file <f>` on a line after `EOF`. For anything else write the file in a command
-  of its own.
+  then at most `git` commands without a command or process substitution that do not name `<f>`, where
+  a git command's output may be piped into `tail` or `head` with options only (`git push 2>&1 | tail -3`:
+  no file operand, no redirect, #367); then `gh pr create --body-file <f>` on a line after `EOF`. An
+  unquoted delimiter (`<<EOF`) is refused, because the shell would expand the backticks and `$…` of the
+  body: the refusal says to quote it (`<<'EOF'`). For anything else write the file in a command of its own.
 - **The `merge-ready` CI job** (`.github/workflows/merge-ready.yml`) runs the same check as guard-git's
   merge rule on every PR, drafts too, so a merge with the GitHub button or from a cloud thread is held.
   It runs `scripts/merge-ready.mjs` from the PR head and stays red until the body has its

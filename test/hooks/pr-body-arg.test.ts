@@ -423,3 +423,71 @@ describe("prBodyArgument: what stays unknown after two-character words expand (#
     expect(parse(`gh pr create --body-file ${word}`)).toEqual(unchecked(`uses ${unknown}`, "cannot expand"));
   });
 });
+
+// A git command piped into tail or head only filters its own output, so the heredoc is still the body (#367).
+describe("prBodyArgument: a pipe into tail or head after a git command (#367)", () => {
+  const BODY = "## Summary\n\nCosts $5, `x > y` and it's fine";
+  const HEREDOC = `cat > /tmp/x/pr.md <<'EOF'\n${BODY}\nEOF\n`;
+  const GH = "gh pr create --title 'fix: x' --body-file /tmp/x/pr.md";
+
+  it.each([
+    ["tail -3", "git push -u origin x 2>&1 | tail -3"],
+    ["tail -n 3", "git push -u origin x 2>&1 | tail -n 3"],
+    ["head -5", "git push -u origin x 2>&1 | head -5"],
+    ["head -n5", "git push -u origin x | head -n5"],
+    ["a tail piped on into head", "git push -u origin x 2>&1 | tail -20 | head -3"],
+  ])("reads the heredoc as the body: %s, gh on its own line or after &&", (_label, push) => {
+    expect(parse(`${HEREDOC}${push}\n${GH}`)).toEqual({ text: BODY });
+    expect(parse(`${HEREDOC}${push} && ${GH}`)).toEqual({ text: BODY });
+  });
+
+  it.each([
+    ["tail with the body file", "git push 2>&1 | tail /tmp/x/pr.md"],
+    ["tail with any file", "git push 2>&1 | tail other.log"],
+    ["tail redirected into the body file", "git push 2>&1 | tail -3 > /tmp/x/pr.md"],
+    ["tail redirected into another file", "git push 2>&1 | tail -3 > /tmp/x/log"],
+    ["tail with a substitution", "git push 2>&1 | tail -$(echo 3)"],
+    ["sed", "git push 2>&1 | sed s/a/b/"],
+    ["tee", "git push 2>&1 | tee /tmp/x/pr.md"],
+    ["tail after a command other than git", "echo hi | tail -3"],
+    ["tail after nothing", "tail -3"],
+    ["tail after git joined by ;", "git push; tail -3"],
+    ["tail after git joined by &&", "git push && tail -3"],
+  ])("keeps refusing %s", (_label, between) => {
+    expect(parse(`${HEREDOC}${between}\n${GH}`)).toEqual(unchecked("writes", "before gh runs"));
+  });
+});
+
+// An unquoted heredoc stays refused; the reason names the cure (#367, decided with Artem 2026-12-03).
+describe("prBodyArgument: the refusal of an unquoted heredoc names the fix (#367)", () => {
+  const BODY = "## Summary\n\nRun `pnpm check`";
+  const GH = "gh pr edit 5 --body-file /tmp/x/pr.md";
+
+  it.each([
+    ["EOF", "cat > /tmp/x/pr.md <<EOF"],
+    ["BODY", "cat > /tmp/x/pr.md <<BODY"],
+    ["EOF, the redirect after the delimiter", "cat <<EOF > /tmp/x/pr.md"],
+    ["EOF, a space after <<", "cat > /tmp/x/pr.md << EOF"],
+  ])("quotes the delimiter %s", (_label, head) => {
+    const delimiter = /<<\s*(\w+)/.exec(head)![1];
+    expect(parse(`${head}\n${BODY}\n${delimiter}\n${GH}`)).toEqual(
+      unchecked("writes /tmp/x/pr.md", "before gh runs", "unquoted heredoc", `<<'${delimiter}'`),
+    );
+  });
+
+  it.each([
+    ["a heredoc into another file", "cat > /tmp/x/other.md <<EOF\nx\nEOF\necho y > /tmp/x/pr.md\n"],
+    ["printf", "printf '## Summary' > /tmp/x/pr.md\n"],
+    ["two writes", "cat > /tmp/x/pr.md <<EOF\nx\nEOF\necho y >> /tmp/x/pr.md\n"],
+    ["a path the hook cannot place", 'cat > "$ELSEWHERE/pr.md" <<EOF\nx\nEOF\n'],
+    ["another file joined to it", "cat > /tmp/x/pr.md head.md - <<EOF\nx\nEOF\n"],
+  ])("gives no quoting advice for %s", (_label, before) => {
+    expect(parse(`${before}${GH}`)).toEqual({
+      unchecked: expect.stringMatching(/writes \/tmp\/x\/pr\.md before gh runs$/),
+    });
+  });
+
+  it("reads the same text with a quoted delimiter", () => {
+    expect(parse(`cat > /tmp/x/pr.md <<'EOF'\n${BODY}\nEOF\n${GH}`)).toEqual({ text: BODY });
+  });
+});
