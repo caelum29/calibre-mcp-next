@@ -1,0 +1,19 @@
+.claude/hooks/lib/pr-body-arg.mjs
+  s_68ca1f46060efd::t_2c08c81af9f35b 33,113,115,117,119,121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "01a57fbd7878484a92495af3bd7674f4b7ef72e2",
+  "prompts": {},
+  "sessions": {
+    "s_68ca1f46060efd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "faa21b2a-0fd4-4ef6-a3fb-a2ae8d175614",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
