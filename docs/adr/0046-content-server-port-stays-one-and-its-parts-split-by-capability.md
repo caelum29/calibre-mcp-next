@@ -43,10 +43,12 @@ contract's PRs. Parallel sessions meet there: #504's only rebase conflict was an
 
 ## Order
 
-Done now, as the first step, not after the Curation slice: two solo tickets, one after the other, before #461 and #490: first the test side (fake, contract and
-`record-targets.ts` in one PR, since a half-split file is worse than either), then the adapter. Both
-change no behaviour: the contract over the recordings
-([ADR-0015](0015-content-server-tests-replay-recorded-responses.md)) and `pnpm check` are the proof.
+Done now, as the first step, not after the Curation slice: three solo tickets, one after the other,
+before #461 and #490. The test side is two tickets so that each fits one fresh context and each ends
+with whole files split, never a half-split one: first the contract and `record-targets.ts`, then the
+fake and its test. The third ticket splits the adapter and its test. All three change no behaviour:
+the contract over the recordings ([ADR-0015](0015-content-server-tests-replay-recorded-responses.md))
+and `pnpm check` are the proof.
 
 ## Considered
 
