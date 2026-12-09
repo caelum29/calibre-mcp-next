@@ -29,6 +29,10 @@ const CLOSED_SUBSTITUTION = /\$\([^()]*\)/g;
 const BLOCK = new RegExp(String.raw`\(|${COMMAND_START}(?:\{|(?:if|for|while|until|case|select|function)\b)`);
 // what may run between the heredoc and gh, so that nothing edits the file unseen: git commands
 const GIT_OR_NOTHING = /^\s*(?:git\s.*)?$/;
+// a git command's output may be piped into `tail` or `head` with options only: no file to read, no redirect
+const FILTER = /^\s*(?:tail|head)(?:\s+-\w+(?:\s+\d+)?)*\s*$/;
+// `cat … <<EOF` with an unquoted delimiter, up to the end of its line
+const UNQUOTED_HEREDOC = /cat([^\n<]*)<<[ \t]*(\w+)([^\n]*)\n/g;
 const SUBSTITUTION = /\$\(|[<>]\(|`/;
 const NO_VARIABLES = () => undefined;
 
@@ -106,16 +110,27 @@ function surelyRuns(head) {
 /** `text` without quotes and braces, so `"${F}"` and `$F` compare equal. */
 const bare = (text) => text.replaceAll(/["'{}]/g, "");
 
+/** Whether every command in `commands`, split at separators, is git or a `tail`/`head` filter of a git command's pipe. */
+function onlyGitAndFilters(pieces) {
+  let fromGit = false;
+  for (const [at, piece] of pieces.entries()) {
+    if (at % 2 === 1) continue; // a separator
+    const piped = pieces[at - 1] === "|";
+    const filter = piped && fromGit && FILTER.test(piece);
+    if (!filter && !GIT_OR_NOTHING.test(piece)) return false;
+    fromGit = filter || /\S/.test(piece);
+  }
+  return true;
+}
+
 /** Whether `between`, what runs from the heredoc to gh, may edit the file: a command other than git, a substitution, or its name. */
 function mayEdit(between, names) {
-  // `2>&1` is no separator
-  const commands = blankQuoted(between)
+  // `2>&1` is no separator; the capture keeps each separator between its commands
+  const pieces = blankQuoted(between)
     .replaceAll(/>&\d/g, "")
-    .split(/[;&|\n]/);
+    .split(/([;&|\n]+)/);
   return (
-    SUBSTITUTION.test(between) ||
-    !commands.every((command) => GIT_OR_NOTHING.test(command)) ||
-    names.some((name) => bare(between).includes(bare(name)))
+    SUBSTITUTION.test(between) || !onlyGitAndFilters(pieces) || names.some((name) => bare(between).includes(bare(name)))
   );
 }
 
@@ -143,6 +158,25 @@ function heredocWritten({ path, word }, { before, cwd, lookup }) {
   return undefined;
 }
 
+/** Whether the one write of the body file at `path` is a `cat … <<EOF` heredoc whose delimiter is unquoted: its delimiter, else undefined. */
+function unquotedDelimiter({ path }, { before, cwd, lookup }) {
+  for (const match of before.matchAll(UNQUOTED_HEREDOC)) {
+    const written = onlyRedirect(`${match[1]} ${match[3]}`.trim());
+    if (written === undefined) continue;
+    const { value } = expandWord(written, lookup);
+    if (value !== undefined && resolve(cwd, value) === resolve(cwd, path)) return match[2];
+  }
+  return undefined;
+}
+
+/** Why the one write of `path` cannot be read: an unquoted heredoc is named with its fix. */
+function unreadableWrite(path, run) {
+  const reason = `the command writes ${path} before gh runs`;
+  const delimiter = unquotedDelimiter({ path }, run);
+  if (delimiter === undefined) return reason;
+  return `${reason} from an unquoted heredoc: quote its delimiter (<<'${delimiter}') so the shell leaves the body as written`;
+}
+
 /**
  * The body file at `at` in the gh call: `{ file }`, `{ text }` when a quoted heredoc writes it first, or
  * `{ unchecked }` with why it cannot be read now.
@@ -165,7 +199,8 @@ function bodyFile(call, at, context) {
   const writes = countWrites(path, run);
   if (writes === 0) return { file: path };
   const text = writes === 1 ? heredocWritten({ path, word }, run) : undefined;
-  return text === undefined ? { unchecked: `the command writes ${path} before gh runs` } : { text };
+  if (text !== undefined) return { text };
+  return { unchecked: writes === 1 ? unreadableWrite(path, run) : `the command writes ${path} before gh runs` };
 }
 
 /** The literal body at `at` in the gh call: a heredoc or a word with no expansion, else `{ unchecked }`. */
