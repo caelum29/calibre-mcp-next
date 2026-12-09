@@ -1,0 +1,24 @@
+.claude/skills/run-ticket/SKILL.md
+  s_620c3494fa0975::t_14f580be905a37 8,10,12-18,23,27,29,34,38,40,47-49,56-58,61-65
+  s_620c3494fa0975::t_1f940695520847 66-67,71
+docs/agents/skills.md
+  s_620c3494fa0975::t_023b4b3e0e483f 18-19
+AGENTS.md
+  s_620c3494fa0975::t_dea941a2ba48b2 124-126
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "140bcc640a50adc9d1329ae463302f4cf56e6351",
+  "prompts": {},
+  "sessions": {
+    "s_620c3494fa0975": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6430c6b-a1a3-4575-8fca-01ae65d4d1b2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
