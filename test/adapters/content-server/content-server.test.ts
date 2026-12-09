@@ -368,6 +368,22 @@ describe("bookSummaries", () => {
     });
   });
 
+  // #490: calibre_find_duplicates ranks a group's Target Book by the Formats a summary lists.
+  it("gives each Book's Formats in upper case, and refuses a summary whose Formats are not text", async () => {
+    const entry =
+      '"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []';
+    const good = await replay({ intercept: () => ({ body: `{"3": {${entry}, "formats": ["epub", "pdf"]}}` }) });
+    expect(await createContentServer(settings(good.url)).bookSummaries("test-library", [3])).toMatchObject({
+      ok: true,
+      value: [{ id: 3, formats: ["EPUB", "PDF"] }],
+    });
+    const bad = await replay({ intercept: () => ({ body: `{"3": {${entry}, "formats": [3]}}` }) });
+    expect(await createContentServer(settings(bad.url)).bookSummaries("test-library", [3])).toMatchObject({
+      ok: false,
+      error: { code: "bad_response" },
+    });
+  });
+
   it("leaves out an id no Book has, as Calibre answers it with null", async () => {
     const body =
       '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []}, "99": null}';
