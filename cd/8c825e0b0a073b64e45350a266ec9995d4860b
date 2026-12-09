@@ -1,0 +1,36 @@
+scripts/lib/test-library/serve.mts
+  s_148b0d10b3926c::t_2309992b401bb2 1-38
+test/fakes/write-session.ts
+  s_148b0d10b3926c::t_2309992b401bb2 35-39
+test/scripts/test-library/call.test.ts
+  s_148b0d10b3926c::t_248f78c9d8e202 1-14,16-160,167-196
+  s_148b0d10b3926c::t_f7fdd71104d705 15
+  s_148b0d10b3926c::t_f87edafb83c33a 161-166
+scripts/lib/test-library/serve-wrapper.py
+  s_148b0d10b3926c::t_e97f80c6a3623f 1-12
+scripts/lib/test-library/call.mts
+  s_148b0d10b3926c::t_f87edafb83c33a 3,8
+  s_148b0d10b3926c::t_2309992b401bb2 1-2,4-7,9-29
+test/scripts/test-library/serve.test.ts
+  s_148b0d10b3926c::t_248f78c9d8e202 1-7,9-53,55-73,77,80-105,110-115,117,119-122,124-149,152-153
+  s_148b0d10b3926c::t_2c87c63f493ab4 106,108,123
+  s_148b0d10b3926c::t_f87edafb83c33a 8,54,74-76,78-79,151
+  s_148b0d10b3926c::t_f7fdd71104d705 118,150
+  s_148b0d10b3926c::t_d0cb849d0118b8 107,109,116
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cd8c825e0b0a073b64e45350a266ec9995d4860b",
+  "prompts": {},
+  "sessions": {
+    "s_148b0d10b3926c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35938347-9deb-4969-8190-1a7aeab6224b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
