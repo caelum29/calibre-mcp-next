@@ -12,6 +12,7 @@ const noConverter = () => {
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
+// Server-issued cursor into My_Books: a call that carries one names its Library even when it fails.
 const readCursor = encodeReadCursor({
   libraryId: myBooks.id,
   bookId: 42,

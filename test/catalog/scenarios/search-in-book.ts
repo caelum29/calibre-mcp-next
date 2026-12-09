@@ -3,6 +3,7 @@ import { encodePassageCursor } from "../../../src/domain/passages/passage-cursor
 import { myBooks, twoLibraries, unreachable, bookTexts, lockedText, MY, BOOK_42 } from "../shelves.js";
 import type { Scenario } from "./scenario.js";
 
+// Server-issued cursor into My_Books: a call that carries one names its Library even when it fails.
 const passageCursor = encodePassageCursor({
   libraryId: myBooks.id,
   bookId: 42,

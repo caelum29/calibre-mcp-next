@@ -26,6 +26,7 @@ const duplicateShelf = () => {
   });
 };
 
+// Server-issued cursor into My_Books: a call that carries one names its Library even when it fails.
 const duplicateCursor = encodeDuplicateCursor({ libraryId: myBooks.id, query: "", bookIds: [], after: 301 });
 
 export const findDuplicatesScenarios: Scenario[] = [

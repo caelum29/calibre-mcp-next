@@ -20,6 +20,7 @@ const isbnShelf = () => {
   });
 };
 
+// Server-issued cursor into My_Books: a call that carries one names its Library even when it fails.
 const checkCursor = encodeCheckCursor({
   libraryId: myBooks.id,
   query: "",

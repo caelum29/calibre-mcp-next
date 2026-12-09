@@ -1,4 +1,4 @@
-// Shelves, cursors and constants that the catalog scenarios of two or more tools share. One used by a
+// Shelves and constants that the catalog scenarios of two or more tools share. One used by a
 // single tool lives in that tool's file under scenarios/.
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
@@ -97,10 +97,13 @@ export const lockedText = () => {
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
+/** What a call's `tool call` line names when only the Library is known. */
 export const MY = { libraryId: myBooks.id };
 
+/** The Library and Book 42, what a call on Book 42 of My_Books logs. */
 export const BOOK_42 = { ...MY, bookIds: [42] };
 
+/** A call that fails before it names a Library or a Book logs nothing. */
 export const NOTHING = {};
 
 /** A write tool is listed only with the Write gate on (ADR-0009). */
