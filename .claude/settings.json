@@ -33,6 +33,16 @@
       "Bash(gh pr edit *)"
     ]
   },
+  "enabledPlugins": {
+    "mattpocock-skills@claude-plugins-official": false
+  },
+  "skillOverrides": {
+    "nestjs": "name-only",
+    "nestjs-testing": "name-only",
+    "wizard": "name-only",
+    "research": "name-only",
+    "diagnosing-bugs": "name-only"
+  },
   "hooks": {
     "SessionStart": [
       {
