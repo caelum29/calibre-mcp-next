@@ -1,6 +1,6 @@
 // What the ContentServer port promises, stated once and run against two targets (ADR-0015): the
 // in-memory FakeContentServer and the real adapter over the replay server. The scenario is the
-// Test library: one Library `test-library` of 12 Books, FTS on, Calibre 9.20.0. Write access (#223)
+// Test library: one Library `test-library` of 18 Books, FTS on, Calibre 9.20.0. Write access (#223)
 // needs two Calibres: one that takes local writes and one that refuses them. The cases lie in one
 // file per capability (ADR-0046); this file composes them.
 import { describe } from "vitest";

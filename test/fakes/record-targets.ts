@@ -34,13 +34,10 @@ export {
   LOOKUP_REFUSED,
   LOOKUP_TOO_MANY,
 } from "./record-targets/metadata-lookup.js";
-export {
-  CASE_ONLY_SERIES,
-  CASE_ONLY_TAGS,
-  CUSTOM_DATE_TARGETS,
-  MIXED_LANGUAGES,
-  PROBE_EPUB,
-} from "./record-targets/writes.js";
+export { CASE_ONLY_SERIES, CASE_ONLY_TAGS, MIXED_LANGUAGES, PROBE_EPUB } from "./record-targets/writes.js";
+
+// kept as exports of this file, where the ticket and the importers name them; each is used below
+export { AUTHOR_TARGETS, CUSTOM_DATE_TARGETS, ITEM_TARGETS, LOOKUP_TARGETS, STORAGE_RULE_TARGETS };
 
 /** Everything the Read slice will replay. One session on the Mac records all of it, group by group. */
 export const OPEN_TARGETS: readonly string[] = [

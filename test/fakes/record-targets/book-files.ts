@@ -18,7 +18,7 @@ export const BOOK_FILE_OPEN_TARGETS: readonly string[] = [
   FORMAT_FILE,
 ];
 
-/** The Data files of Books 12 and 8, read where Calibre refuses writes: book_as_json, which /ajax/book leaves out. */
+/** The Data files of Books 12 and 8, read where Calibre refuses writes. */
 export const DATA_FILE_WRITE_TARGETS: readonly WriteTarget[] = [
   // book_as_json: data_files and items_with_notes, which /ajax/book leaves out
   readWithoutWriteAccess(`/interface-data/book-metadata/12?library_id=${LIBRARY}`),
