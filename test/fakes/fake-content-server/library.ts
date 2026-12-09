@@ -1,0 +1,99 @@
+// The Library part of FakeContentServer: which Libraries it serves, their Book counts, custom columns,
+// search terms and Write access probe (ADR-0046).
+import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
+import { probeFailed, type WriteAccess } from "../../../src/domain/content-server/write-access.js";
+import { STANDARD_SEARCH_TERMS } from "../../../src/domain/book/search-hints.js";
+import { err, ok } from "../../../src/domain/kernel/result.js";
+import { FakeContentServerState, type FakeStateOptions } from "./state.js";
+
+/** The options of the Library part. */
+export interface LibraryOptions extends FakeStateOptions {
+  /** Book count per Library ID; a Library not named here holds none. */
+  bookCounts?: Record<string, number>;
+}
+
+/** `libraryInfo`, `ftsEnabled`, `bookCount`, `customColumns`, `searchTerms` and `writeAccess`. */
+export class LibraryPart extends FakeContentServerState {
+  readonly #counts: Map<string, number>;
+  readonly #countFailures = new Map<string, ContentServerError>();
+  readonly #columnFailures = new Map<string, ContentServerError>();
+  #ftsFailure: ContentServerError | undefined;
+  #searchTermsFailure: ContentServerError | undefined;
+  /** Every `searchTerms` call, as its Library ID, in order. */
+  readonly searchTermCalls: string[] = [];
+  /** The Library ID of every Write access probe, in order. */
+  readonly writeAccessProbes: string[] = [];
+
+  constructor(options: LibraryOptions = {}) {
+    super(options);
+    this.#counts = new Map(Object.entries(options.bookCounts ?? {}));
+  }
+
+  /** Make only `ftsEnabled` fail, to see how a use-case copes with one broken call. */
+  failFtsWith(error: ContentServerError): void {
+    this.#ftsFailure = error;
+  }
+
+  /** Make only `bookCount` of one Library fail. */
+  failBookCountWith(libraryId: string, error: ContentServerError): void {
+    this.#countFailures.set(libraryId, error);
+  }
+
+  /** Make only `customColumns` of one Library fail, while its Book count still answers. */
+  failCustomColumnsWith(libraryId: string, error: ContentServerError): void {
+    this.#columnFailures.set(libraryId, error);
+  }
+
+  /** Make `searchTerms` fail, while searches still answer. */
+  failSearchTermsWith(error: ContentServerError): void {
+    this.#searchTermsFailure = error;
+  }
+
+  override recover(): void {
+    super.recover();
+    this.#ftsFailure = undefined;
+    this.#countFailures.clear();
+    this.#columnFailures.clear();
+  }
+
+  libraryInfo() {
+    return Promise.resolve(this.failure ? err(this.failure) : ok(structuredClone(this.info)));
+  }
+
+  ftsEnabled(libraryId: string) {
+    const failure = this.failure ?? this.#ftsFailure;
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
+    return Promise.resolve(ok(this.fts.has(libraryId)));
+  }
+
+  bookCount(libraryId: string) {
+    const failure = this.failure ?? this.#countFailures.get(libraryId);
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
+    return Promise.resolve(ok(this.#counts.get(libraryId) ?? 0));
+  }
+
+  customColumns(libraryId: string) {
+    const failure = this.failure ?? this.#columnFailures.get(libraryId);
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
+    return Promise.resolve(ok(structuredClone(this.columns.get(libraryId) ?? [])));
+  }
+
+  searchTerms(libraryId: string) {
+    this.searchTermCalls.push(libraryId);
+    const failure = this.failure ?? this.#searchTermsFailure;
+    if (failure) return Promise.resolve(err(failure));
+    if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
+    const columns = this.columns.get(libraryId) ?? [];
+    // Calibre also lets a search name a series column's index.
+    const custom = columns.flatMap(({ key, datatype }) => (datatype === "series" ? [key, `${key}_index`] : [key]));
+    return Promise.resolve(ok([...STANDARD_SEARCH_TERMS, ...custom]));
+  }
+
+  writeAccess(libraryId: string): Promise<WriteAccess> {
+    this.writeAccessProbes.push(libraryId);
+    return Promise.resolve(this.failure ? probeFailed(this.failure) : { ...this.probe });
+  }
+}

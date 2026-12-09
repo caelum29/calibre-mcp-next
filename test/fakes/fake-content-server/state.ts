@@ -1,0 +1,126 @@
+// The state every part of FakeContentServer shares: the Libraries it serves, the Books it holds, the
+// one failure that fails every call, and the answers Calibre gives before any capability runs.
+// The parts extend it one after the other (ADR-0046), so a read after a write sees the write (ADR-0025).
+import type { Book, BookSummaryRecord } from "../../../src/domain/book/book.js";
+import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
+import type { WriteAccess } from "../../../src/domain/content-server/write-access.js";
+import type { CustomColumn } from "../../../src/domain/library/custom-column.js";
+import type { LibraryInfo } from "../../../src/domain/library/library.js";
+import { err } from "../../../src/domain/kernel/result.js";
+import { aLibraryInfo } from "../builders.js";
+import { itemSearch } from "../category-items.js";
+import { steppingNow } from "../last-modified.js";
+
+/** A Book the fake holds: Calibre's `author_sort` besides, which only the summaries give (#458). */
+export type FakeBook = Book & Pick<BookSummaryRecord, "authorSort">;
+
+/** The options every part of the fake reads: what the Content Server is, serves and holds. */
+export interface FakeStateOptions {
+  info?: Partial<LibraryInfo>;
+  /** Library IDs with Calibre full-text search enabled. */
+  ftsLibraryIds?: string[];
+  /** Custom columns per Library ID, in Calibre's order (#399); a Library not named here has none. */
+  customColumns?: Record<string, CustomColumn[]>;
+  /**
+   * Books per Library ID, in Calibre's default order (by title): the fake does not sort them by title.
+   * A search sorts them as Calibre does by any Field they hold (#392, sort-books.ts).
+   */
+  books?: Record<string, FakeBook[]>;
+  /**
+   * The book ids a search expression matches, per Library ID then expression. The fake cannot
+   * evaluate Calibre's search language: an expression not named here matches nothing, except the
+   * exact search of a Category item, alone or with a query (#240), and the empty expression, which
+   * matches every Book of the Library.
+   */
+  matches?: Record<string, Record<string, number[]>>;
+  /** The URL errors carry, as the adapter does. */
+  url?: string;
+  /** What the Write access probe finds (#223); Calibre accepts writes when absent. */
+  writeAccess?: WriteAccess;
+  /**
+   * The time of each write, in ms since 1970: the `lastModified` of the Books it changes (#290). A test
+   * that sets it keeps it later than its Books'. By default each write is one second after the last.
+   */
+  now?: () => number;
+}
+
+/** An option's record as a Map, so a key such as `valueOf` finds no Object.prototype member. */
+export const mapOf = <V>(record: Record<string, V> | undefined): Map<string, V> =>
+  new Map(Object.entries(record ?? {}));
+
+/** The base of the fake's parts: shared state and the failure that fails every call until `recover()`. */
+export class FakeContentServerState {
+  protected readonly info: LibraryInfo;
+  protected readonly url: string;
+  protected readonly books: Map<string, FakeBook[]>;
+  protected readonly matches: Map<string, Record<string, number[]>>;
+  protected readonly columns: Map<string, CustomColumn[]>;
+  protected readonly fts: Set<string>;
+  protected readonly probe: WriteAccess;
+  protected readonly clock: () => number;
+  protected failure: ContentServerError | undefined;
+
+  constructor(options: FakeStateOptions = {}) {
+    this.info = aLibraryInfo(options.info);
+    this.url = options.url ?? "http://localhost:8080";
+    this.books = new Map(Object.entries(options.books ?? {}));
+    this.matches = new Map(Object.entries(options.matches ?? {}));
+    this.columns = mapOf(options.customColumns);
+    this.fts = new Set(options.ftsLibraryIds ?? []);
+    this.probe = options.writeAccess ?? { access: "allowed" };
+    this.clock = options.now ?? steppingNow();
+  }
+
+  /** Make every call fail with this error until `recover()`. */
+  failWith(error: ContentServerError): void {
+    this.failure = error;
+  }
+
+  recover(): void {
+    this.failure = undefined;
+  }
+
+  protected serves(libraryId: string): boolean {
+    return this.info.libraries.some((l) => l.id === libraryId);
+  }
+
+  /** What the Content Server answers for a Library it does not serve: HTTP 404. */
+  protected notFound() {
+    return err<ContentServerError>({ code: "bad_response", retryable: false, url: this.url, status: 404 });
+  }
+
+  /** What Calibre answers to a command that is not `readonly` without write access: 403 with its reason (#177). */
+  protected writeAccessDenied() {
+    if (this.probe.access !== "refused") return undefined;
+    return err<ContentServerError>({
+      code: "write_access_denied",
+      retryable: false,
+      url: this.url,
+      reason: this.probe.reason,
+    });
+  }
+
+  /** What Calibre answers before it runs `annotations` or `notes`: a failure, 404, 403 without write access, a bad query. */
+  protected refuseCommand(libraryId: string, query: string | undefined, ownFailure: ContentServerError | undefined) {
+    const failure = this.failure ?? ownFailure;
+    if (failure) return err(failure);
+    if (!this.serves(libraryId)) return this.notFound();
+    // The command is not `readonly`: Calibre refuses it as it refuses a write (#177).
+    const denied = this.writeAccessDenied();
+    if (denied) return denied;
+    if (query !== undefined && (query.match(/"/g) ?? []).length % 2 === 1) {
+      const reason = `Failed to parse search query: ${query} with error: unterminated string`;
+      return err<ContentServerError>({ code: "invalid_query", retryable: false, url: this.url, query, reason });
+    }
+    return undefined;
+  }
+
+  /** The ids of every Book an expression finds: named in the options, all, or a Category item's. */
+  protected matched(libraryId: string, query: string): number[] {
+    const books = this.books.get(libraryId) ?? [];
+    if (query === "") return books.map((book) => book.id);
+    // A Map, so an expression such as `valueOf` finds no Object.prototype member.
+    const named = new Map(Object.entries(this.matches.get(libraryId) ?? {}));
+    return named.get(query) ?? itemSearch(books, query, (limit) => this.matched(libraryId, limit));
+  }
+}
