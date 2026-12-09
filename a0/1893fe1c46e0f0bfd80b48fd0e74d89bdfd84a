@@ -1,0 +1,23 @@
+docs/test-library.md
+  s_148b0d10b3926c::t_3bb36c4e4be353 299,303
+AGENTS.md
+  s_148b0d10b3926c::t_3bb36c4e4be353 100
+eval/tool-selection/README.md
+  s_148b0d10b3926c::t_b6fc4662715948 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a01893fe1c46e0f0bfd80b48fd0e74d89bdfd84a",
+  "prompts": {},
+  "sessions": {
+    "s_148b0d10b3926c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35938347-9deb-4969-8190-1a7aeab6224b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
