@@ -34,7 +34,7 @@ export interface WriteSessionOptions {
 
 /** The arguments of a Content Server on `library`: loopback only, then `flags`, then the Library. */
 export function serverArgs(options: { port: number; library: string; flags: readonly string[] }): string[] {
-  throw new Error(`not implemented: serverArgs ${options.library}`);
+  return ["--port", String(options.port), "--listen-on", HOST, ...options.flags, options.library];
 }
 
 /** Run `record` against a Content Server started with `flags` on a fresh copy of the Test library. */
@@ -52,7 +52,7 @@ export async function withWriteSession<T>(
     const library = join(dir, LIBRARY);
     // a worktree's assets/test-library is a link to the main checkout's: copy what it points to
     await cp(source, library, { recursive: true, dereference: true });
-    const args = ["--port", String(port), "--listen-on", HOST, ...flags, library];
+    const args = serverArgs({ port, library, flags });
     const base = `http://${HOST}:${port}`;
     const server = await spawner.start(args, base);
     try {

@@ -118,11 +118,11 @@ describe("call without --url", () => {
     expect(readdirSync(tmpRoot)).toEqual([]);
   });
 
-  it("ignores CALIBRE_MCP_SERVER_URL, so it never reaches a server it did not start", async () => {
+  it("refuses an environment URL that serves nothing, and never connects to it", async () => {
     const { connect, connected } = fakeConnect();
-    const { opts } = options(["calibre_status"], connect, { CALIBRE_MCP_SERVER_URL: "http://localhost:8080" });
-    await runCall(opts);
-    expect(connected[0]).not.toContain("8080");
+    const { opts } = options(["calibre_status"], connect, { CALIBRE_MCP_SERVER_URL: "http://127.0.0.1:1" });
+    expect(await runCall(opts)).toBe(1);
+    expect(connected).toEqual([]);
   });
 
   it("exits 1 on a tool error, 1 and lists the tool names for an unknown tool, and still leaves no copy", async () => {

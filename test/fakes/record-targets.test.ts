@@ -182,8 +182,8 @@ describe("writeSessions", () => {
   it("groups the write targets by server, each in its first appearance's place, keeping their order", () => {
     const [a, b, c, d] = [write("/a"), write("/b", "read-only"), write("/c"), write("/d", "small-body-limit")];
     expect(writeSessions([a, b, c, d])).toEqual([
-      { server: "local-write", flags: ["--enable-local-write"], writes: [a, c] },
-      { server: "read-only", flags: ["--disable-local-write"], writes: [b] },
+      { server: "local-write", flags: WRITE_SERVER_FLAGS["local-write"], writes: [a, c] },
+      { server: "read-only", flags: WRITE_SERVER_FLAGS["read-only"], writes: [b] },
       { server: "small-body-limit", flags: WRITE_SERVER_FLAGS["small-body-limit"], writes: [d] },
     ]);
   });
@@ -244,7 +244,7 @@ describe("recordPlan", () => {
   it("sends every write of a selected write's session and saves only the selected one", () => {
     expect(recordPlan(all, ["post-b-"])).toEqual({
       reads: [],
-      sessions: [{ server: "local-write", flags: ["--enable-local-write"], writes: [a, b], save: [b] }],
+      sessions: [{ server: "local-write", flags: WRITE_SERVER_FLAGS["local-write"], writes: [a, b], save: [b] }],
       unmatched: [],
     });
   });
@@ -253,7 +253,7 @@ describe("recordPlan", () => {
     const plan = recordPlan(all, ["basic--", "post-r-"]);
     expect(plan).toEqual({
       reads: [{ target: LIBRARY_INFO_TARGET, tag: "basic" }],
-      sessions: [{ server: "read-only", flags: ["--disable-local-write"], writes: [refused], save: [refused] }],
+      sessions: [{ server: "read-only", flags: WRITE_SERVER_FLAGS["read-only"], writes: [refused], save: [refused] }],
       unmatched: [],
     });
   });

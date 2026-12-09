@@ -33,14 +33,23 @@ function textOf(content: readonly { type: string; text?: string | undefined }[])
   return content.flatMap((block) => (block.type === "text" && block.text !== undefined ? [block.text] : [])).join("\n");
 }
 
-/** Starts the server from `repoRoot` against `serverUrl` and lists its tools. */
-export async function connectServer(repoRoot: string, serverUrl: string): Promise<ServerTools> {
+/** Starts the server from `repoRoot` against `serverUrl`, with the Write gate on, and lists its tools. */
+export function connectServer(repoRoot: string, serverUrl: string): Promise<ServerTools> {
+  return connectServerWith(repoRoot, serverUrl, { CALIBRE_MCP_ENABLE_WRITE: "1" });
+}
+
+/** As `connectServer`, with `gate` as the only extra environment the server gets (`pnpm test-library:call`). */
+export async function connectServerWith(
+  repoRoot: string,
+  serverUrl: string,
+  gate: Readonly<Record<string, string>>,
+): Promise<ServerTools> {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ["--import", "tsx", "src/main.ts"],
     cwd: repoRoot,
     // only what the server needs: no API key or other secret reaches it
-    env: { ...getDefaultEnvironment(), CALIBRE_MCP_SERVER_URL: serverUrl, CALIBRE_MCP_ENABLE_WRITE: "1" },
+    env: { ...getDefaultEnvironment(), ...gate, CALIBRE_MCP_SERVER_URL: serverUrl },
     stderr: "ignore",
   });
   const client = new Client({ name: "calibre-mcp-tool-eval", version: "0" });

@@ -15,8 +15,6 @@
 // a fresh copy of assets/test-library in a temp directory it deletes after.
 // RECORD_CALIBRE_SERVER names the command that starts it (default `calibre-server`; a calibre-debug
 // wrapper while the Calibre GUI runs, see docs/test-library.md); RECORD_WRITE_PORT its port (8096).
-import { spawn } from "node:child_process";
-import { once } from "node:events";
 import { mkdir, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,13 +33,12 @@ import {
   type WriteTarget,
   writeRecordingName,
 } from "../test/fakes/record-targets.js";
+import { calibreServer } from "./lib/test-library/spawner.mjs";
 import { toRecording } from "../test/fakes/recording.js";
-import { type RunningServer, type ServerSpawner, withWriteSession } from "../test/fakes/write-session.js";
+import { withWriteSession } from "../test/fakes/write-session.js";
 
 const OUT_DIR = join(import.meta.dirname, "..", "test", "fixtures", "content-server");
 const TEST_LIBRARY = join(import.meta.dirname, "..", "assets", "test-library");
-const START_TIMEOUT_MS = 60_000;
-const STOP_TIMEOUT_MS = 10_000;
 const LOOKUP_POLL_MS = 1000;
 const LOOKUP_TIMEOUT_MS = 180_000;
 
@@ -105,59 +102,6 @@ async function fetchWriteRecording(base: string, write: WriteTarget) {
   const headers = Object.fromEntries(response.headers.entries());
   const recording = toRecording({ method, target, requestBody: body, status: response.status, headers, body: bytes });
   return { recording, name: writeRecordingName(write) };
-}
-
-/** Polls the server until it answers, failing when its process exits first or it never answers. */
-async function waitUntilServing(base: string, exited: Promise<unknown>): Promise<void> {
-  let gone = false;
-  // a spawn error (no such command) rejects `exited`: that is a process gone too
-  const markGone = () => {
-    gone = true;
-  };
-  void exited.then(markGone, markGone);
-  const deadline = Date.now() + START_TIMEOUT_MS;
-  while (!gone && Date.now() < deadline) {
-    const answered = await fetch(new URL("/ajax/library-info", base)).then(
-      (response) => response.ok,
-      () => false,
-    );
-    if (answered) return;
-    await sleep(250);
-  }
-  throw new Error(gone ? "the Content Server exited before it served" : "the Content Server did not answer in time");
-}
-
-/** True when something already answers at `base`. */
-const answers = (base: string): Promise<boolean> =>
-  fetch(new URL("/ajax/library-info", base)).then(
-    () => true,
-    () => false,
-  );
-
-/** Starts `command` with the session's arguments; stopping it waits for the process to exit. */
-function calibreServer(command: string): ServerSpawner {
-  return {
-    async start(args, base): Promise<RunningServer> {
-      // a server already on the port would take the writes and pass the readiness poll
-      if (await answers(base)) throw new Error(`${base} already answers: stop that server or set RECORD_WRITE_PORT`);
-      const child = spawn(command, args, { stdio: ["ignore", "inherit", "inherit"] });
-      const exited = once(child, "exit");
-      const stop = async () => {
-        if (child.exitCode === null && child.signalCode === null) child.kill("SIGTERM");
-        // a server that ignores SIGTERM must not keep the copy from being deleted
-        const killer = setTimeout(() => child.kill("SIGKILL"), STOP_TIMEOUT_MS);
-        await exited.catch(() => undefined);
-        clearTimeout(killer);
-      };
-      try {
-        await waitUntilServing(base, exited);
-      } catch (error) {
-        await stop();
-        throw error;
-      }
-      return { stop };
-    },
-  };
 }
 
 /** Writes one recording into the fixture directory and logs its status and what it records. */
