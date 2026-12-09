@@ -18,6 +18,11 @@ export interface ServerTools {
   close(): Promise<void>;
 }
 
+/** The tools an MCP Apps host shows the model: the listed ones whose `_meta.ui.visibility` names "model". */
+export function modelVisible(tools: readonly CatalogTool[]): CatalogTool[] {
+  throw new Error(`not implemented: modelVisible of ${tools.length} tools`);
+}
+
 /** Whether `serverUrl` serves exactly the Test library, and what it serves when not. */
 export async function servesOnlyTestLibrary(
   serverUrl: string,
