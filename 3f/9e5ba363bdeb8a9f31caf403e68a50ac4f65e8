@@ -1,0 +1,19 @@
+docs/agents/environment.md
+  s_afdda9a294d9a0::t_04c172f940b96b 109-112
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3f9e5ba363bdeb8a9f31caf403e68a50ac4f65e8",
+  "prompts": {},
+  "sessions": {
+    "s_afdda9a294d9a0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0cca2116-53b1-4330-9389-209eb640025c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
