@@ -106,3 +106,6 @@
   that asserts the old text is present.
 - **A running Calibre GUI blocks `calibredb` and `calibre-server`**, even for another library. It
   matters only when rebuilding the Test library.
+- **Review subagents run on Sonnet** (the `code-review` skill's sub-agents) at the session's effort, set by
+  Artem's personal file `~/.claude/agents/general-purpose.md` (`model: sonnet`), which redefines the built-in
+  `general-purpose` agent; an Opus session does not change that (#531).
