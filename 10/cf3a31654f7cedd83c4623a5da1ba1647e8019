@@ -1,0 +1,23 @@
+docs/adr/0008-narrow-tools-for-host-tool-search.md
+  s_0d36abea6f37a5::t_fbe10786745db7 106-107
+docs/adr/0010-results-readable-in-both-channels.md
+  s_0d36abea6f37a5::t_fbe10786745db7 28-29
+test/catalog/catalog-lint.ts
+  s_0d36abea6f37a5::t_fbe10786745db7 59-63,67-68,70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "10cf3a31654f7cedd83c4623a5da1ba1647e8019",
+  "prompts": {},
+  "sessions": {
+    "s_0d36abea6f37a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "332617c8-60f0-4e8a-8697-b5d86a162fa2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
