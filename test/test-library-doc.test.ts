@@ -5,6 +5,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { toIsbn13 } from "../src/domain/book/isbn.js";
+import type { CandidateBook } from "../src/domain/book/normalize.js";
+import { duplicateGroups, pairVerdict } from "../src/domain/curation/duplicates.js";
 import {
   ANNOTATION_NOTE_TARGETS,
   BOOK_IDS,
@@ -421,5 +424,113 @@ describe("docs/test-library.md, Custom columns", () => {
 
   it("refuses a doc without the custom columns heading", () => {
     expect(() => docCustomColumnRows(DOC.replace(CUSTOM_COLUMNS, "## Columns"))).toThrow(`"${CUSTOM_COLUMNS}"`);
+  });
+});
+
+// #488: the Duplicate pairs the Test library gained for calibre_find_duplicates and calibre_merge_books.
+// The recorded Books, run through the one Duplicate rule, give exactly these groups; the doc's
+// "## Duplicate pairs" table names each, and the recordings show what makes each pair what it is.
+const DUPLICATES = "## Duplicate pairs";
+
+/** The Duplicate groups the tickets assert on: Book ids and the group's verdict. */
+const EXPECTED_GROUPS = [
+  { ids: [8, 16], verdict: "same" }, // ISBN only: Book 16 has Book 8's ISBN-10 under another title
+  { ids: [12, 21], verdict: "same" }, // two PDFs of one open-licensed book
+  { ids: [14, 17], verdict: "edition?" }, // no edition marker beside "- 2nd Edition"; Book 18 stays out
+  { ids: [19, 20], verdict: "same" }, // Candide in French and in English
+];
+
+const CandidateRecords = z.record(
+  z.string(),
+  z.object({
+    title: z.string(),
+    authors: z.array(z.string()),
+    identifiers: z.record(z.string(), z.string()),
+    pubdate: z.string().nullish(),
+    languages: z.array(z.string()),
+    formats: z.array(z.string()),
+  }),
+);
+const RECORDED_CANDIDATES = recordingJson(recordingFileName(ALL_BOOKS), CandidateRecords);
+
+/** The recorded Books as the Duplicate rule reads them. */
+const candidates = (): CandidateBook[] =>
+  Object.entries(RECORDED_CANDIDATES).map(([id, { title, authors, identifiers, pubdate }]) => {
+    const book: CandidateBook = { id: Number(id), title, authors, identifiers };
+    if (pubdate) book.pubdate = pubdate;
+    return book;
+  });
+
+/** The rows of the table under `## Duplicate pairs`: `[pair, Books, verdict, …]` cells. */
+function duplicatePairRows(markdown: string): string[][] {
+  const section = markdown.split(new RegExp(`^${DUPLICATES}$`, "m"))[1];
+  if (section === undefined) throw new Error(`${WHERE} has no "${DUPLICATES}" heading`);
+  return (section.split(/^## /m)[0] ?? "")
+    .split("\n")
+    .filter((line) => line.startsWith("|"))
+    .slice(2)
+    .map((line) =>
+      line
+        .slice(1, -1)
+        .split("|")
+        .map((cell) => cell.trim()),
+    );
+}
+
+const recordedBook = (id: number): CandidateBook & { languages: string[]; formats: string[] } => {
+  const book = candidates().find((candidate) => candidate.id === id);
+  const record = RECORDED_CANDIDATES[String(id)];
+  if (!book || !record) throw new Error(`${RECORDING} has no Book ${id}`);
+  return { ...book, languages: record.languages, formats: record.formats };
+};
+
+const pdfSize = (id: number): number =>
+  recordingJson(
+    recordingFileName(`/ajax/book/${id}/${LIBRARY}`),
+    z.object({ format_metadata: z.object({ pdf: z.object({ size: z.number() }) }) }),
+  ).format_metadata.pdf.size;
+
+const groups = (): { ids: number[]; verdict: string }[] =>
+  duplicateGroups(candidates()).map(({ books, verdict }) => ({ ids: books.map((book) => book.id), verdict }));
+
+describe("docs/test-library.md, Duplicate pairs", () => {
+  it("gives the four Duplicate groups the find and merge tickets assert on, and no other", () => {
+    expect(groups()).toEqual(EXPECTED_GROUPS);
+  });
+
+  it("lists each recorded group in the doc by its Book ids and verdict", () => {
+    const recorded = groups().map(({ ids, verdict }) => `${ids.join(", ")} | ${verdict}`);
+    const doc = duplicatePairRows(DOC).map(([, books, verdict]) => `${books} | ${verdict}`);
+    expect(doc.toSorted(), `${WHERE}: write the Duplicate pairs table as the recorded Books group`).toEqual(
+      recorded.toSorted(),
+    );
+  });
+
+  it("makes the ISBN pair of Book 8's ISBN in its ISBN-10 form, under a title the same-work matcher misses", () => {
+    const [isbn10, original] = [recordedBook(16), recordedBook(8)];
+    expect(isbn10.identifiers.isbn).toHaveLength(10);
+    expect(toIsbn13(isbn10.identifiers.isbn ?? "")).toBe(original.identifiers.isbn);
+    expect(pairVerdict({ ...isbn10, identifiers: {} }, { ...original, identifiers: {} })).toBe("different");
+  });
+
+  it("keeps the other edition, Book 18, out of every group", () => {
+    expect(recordedBook(18).title).toMatch(/1st Edition/);
+    expect(groups().flatMap(({ ids }) => ids)).not.toContain(18);
+  });
+
+  it("makes the translation pair one title in two languages", () => {
+    expect(recordedBook(19).title).toBe(recordedBook(20).title);
+    expect(recordedBook(19).languages).not.toEqual(recordedBook(20).languages);
+  });
+
+  it("makes the PDF pair two PDFs of different sizes, and Book 12 alone keeps a data file", () => {
+    expect(recordedBook(12).formats).toEqual(["pdf"]);
+    expect(recordedBook(21).formats).toEqual(["pdf"]);
+    expect(pdfSize(21)).not.toBe(pdfSize(12));
+    expect(recordedDataFileRows().map(([book]) => book)).not.toContain("21");
+  });
+
+  it("refuses a doc without the Duplicate pairs heading", () => {
+    expect(() => duplicatePairRows(DOC.replace(DUPLICATES, "## Pairs"))).toThrow(`"${DUPLICATES}"`);
   });
 });
