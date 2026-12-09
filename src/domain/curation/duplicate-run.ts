@@ -1,0 +1,100 @@
+// A run of calibre_find_duplicates (GLOSSARY: Duplicate group): the Duplicate groups of the Books one
+// call selects, compared with the whole Library, each with its verdict, what its Books share and where
+// they differ, and its Target Book; one page of them, continued by a Cursor. Pure types and limits.
+import type { InvalidCursor } from "../kernel/cursor.js";
+import type { Limit } from "../kernel/limit.js";
+import type { DuplicateVerdict } from "./duplicates.js";
+
+/** Most Books of a Library compared in memory (Spec #483 Q4): a larger Library answers `capped`. */
+export const MAX_COMPARED_BOOKS = 2000;
+
+/** Duplicate groups per page, within the ADR-0010 budget of about 8K tokens over both channels. */
+export const DUPLICATE_GROUPS_LIMIT = { max: 20, default: 20, min: 1 } as const satisfies Limit;
+
+/** What the Books of a group have in common, each fact naming the Books it holds for. */
+export const SHARED_FACTS = ["same_isbn", "same_work", "same_authors", "same_published_year"] as const;
+
+/** Where the Books of a group differ, each fact naming the Books it holds for. */
+export const DIFFER_FACTS = [
+  "isbns_differ",
+  "both_have_format",
+  "languages_differ",
+  "published_years_differ",
+  "edition_on_one_side",
+  "titles_differ",
+] as const;
+
+export type SharedFact = (typeof SHARED_FACTS)[number];
+export type DifferFact = (typeof DIFFER_FACTS)[number];
+
+/** One fact of a group: what it is, the Books it names, and its value where it has one (an ISBN, a Format). */
+export interface GroupFact<F extends SharedFact | DifferFact> {
+  fact: F;
+  bookIds: number[];
+  value: string | null;
+}
+
+/** The rule that decided a group's Target Book (Spec #483 Q5), in the order they are tried. */
+export const TARGET_RULES = ["formats", "isbn", "fields", "lowest_id"] as const;
+
+export type TargetRule = (typeof TARGET_RULES)[number];
+
+/** One Book of a Duplicate group, with what the model needs to decide without calibre_get_book. */
+export interface DuplicateBook {
+  id: number;
+  title: string;
+  authors: string[];
+  /** Formats in upper case. */
+  formats: string[];
+  /** The `isbn` identifier as stored; null when the Book has none. */
+  isbn: string | null;
+  /** The calendar day of the publication date; null when Calibre has none. */
+  published: string | null;
+  languages: string[];
+  /** Whether the call's selection names this Book; false for a Book found only as its Duplicate. */
+  selected: boolean;
+}
+
+/** One Duplicate group of a run. */
+export interface DuplicateGroupReport {
+  verdict: DuplicateVerdict;
+  /** Every Book of the group, by id. */
+  books: DuplicateBook[];
+  shared: GroupFact<SharedFact>[];
+  differ: GroupFact<DifferFact>[];
+  /** The recommended Target Book and the rule that decided it. */
+  targetId: number;
+  targetRule: TargetRule;
+  /** The other Books of the group, by id: what a Book merge would empty into the Target Book. */
+  sourceIds: number[];
+}
+
+/** One page of a run. */
+export interface DuplicateRun {
+  libraryId: string;
+  /** The Calibre query that selected the Books; null when it was not a query. */
+  query: string | null;
+  /** The expression sent to Calibre for `query` when it differs from it; null otherwise. */
+  sentQuery: string | null;
+  /** The book_ids that selected the Books; null when it was not book_ids. */
+  bookIds: number[] | null;
+  /** How many Books the Library holds. */
+  libraryBooks: number;
+  /** How many Books were compared: the whole Library, or 0 when capped. */
+  compared: number;
+  /** How many Books the selection names that the Library has: all of them by default. */
+  selected: number;
+  /** Whether the Library holds more than MAX_COMPARED_BOOKS, so nothing was compared. */
+  capped: boolean;
+  /** book_ids no Book of the Library has. */
+  notFound: number[];
+  /** Duplicate groups over the whole run. */
+  total: number;
+  groups: DuplicateGroupReport[];
+  nextCursor: string | null;
+  /** Whether the Write gate is off, so this server merges no Books. */
+  writesOff: boolean;
+}
+
+/** A Cursor this run cannot continue: another tool's, unreadable, or another selection. */
+export type InvalidDuplicateCursor = InvalidCursor<"other_run">;
