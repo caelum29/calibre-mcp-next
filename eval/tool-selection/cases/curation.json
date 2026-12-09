@@ -56,5 +56,37 @@
         { "tool": "calibre_check_metadata", "arguments": { "checks": { "$contains": ["raw_filename_title"] } } }
       ]
     }
+  },
+  {
+    "id": "en-find-isbn-in-text",
+    "request": "What ISBN is printed inside book 8? The metadata has none.",
+    "tags": { "intent": "find-isbn", "difficulty": "easy", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_isbn", "arguments": { "book_id": 8 } }]
+    }
+  },
+  {
+    "id": "uk-find-isbn-in-text",
+    "request": "Знайди ISBN у тексті книжки 12: у метаданих його немає",
+    "tags": { "intent": "find-isbn", "difficulty": "easy", "language": "uk", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_isbn", "arguments": { "book_id": 12 } }]
+    }
+  },
+  {
+    "id": "ru-find-isbn-in-text",
+    "request": "Найди ISBN, напечатанный на странице с выходными данными книги 15, в метаданных его нет",
+    "tags": { "intent": "find-isbn", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_isbn", "arguments": { "book_id": 15 } }]
+    }
+  },
+  {
+    "id": "en-find-isbn-copyright-page",
+    "request": "Book 21 has no ISBN stored. Can you read it off the copyright page?",
+    "tags": { "intent": "find-isbn", "difficulty": "medium", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_isbn", "arguments": { "book_id": 21 } }]
+    }
   }
 ]

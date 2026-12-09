@@ -67,8 +67,18 @@ export interface ExtractIsbnOptions {
   labeledOnly?: boolean;
 }
 
+/** An ISBN the scan found: whether an "ISBN" label preceded it, and the text around it (Book text, untrusted). */
+export interface IsbnCandidate {
+  /** Normalized, ISBN-10 or ISBN-13. */
+  isbn: string;
+  labeled: boolean;
+  snippet: string;
+}
+
 interface Candidate {
   isbn: string;
+  start: number;
+  end: number;
   labeled: boolean;
   /** In a registration group of the text's script (#305). */
   scriptGroup: boolean;
@@ -230,6 +240,33 @@ function bareIsbns(text: string, prefixes: ReadonlySet<string>, labeledIsbns: Fo
  * original edition, are dropped wherever they appear.
  */
 export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions = {}): string[] {
+  return rankedCandidates(text, opts)
+    .slice(0, limit)
+    .map((c) => c.isbn);
+}
+
+/** The text each side of an ISBN a snippet shows. */
+const SNIPPET_CONTEXT = 40;
+
+/**
+ * Like {@link extractIsbns}, with the label flag and a snippet of the text around each ISBN: 40
+ * characters each side, white space collapsed. Same ranking and limit.
+ */
+export function scanIsbns(text: string, limit = 5, opts: ExtractIsbnOptions = {}): IsbnCandidate[] {
+  return rankedCandidates(text, opts)
+    .slice(0, limit)
+    .map(({ isbn, labeled, start, end }) => ({
+      isbn,
+      labeled,
+      snippet: text
+        .slice(Math.max(0, start - SNIPPET_CONTEXT), end + SNIPPET_CONTEXT)
+        .replaceAll(/\s+/g, " ")
+        .trim(),
+    }));
+}
+
+/** Every unique plausible ISBN of `text`, best first. */
+function rankedCandidates(text: string, opts: ExtractIsbnOptions): Candidate[] {
   const prefixes = opts.prefixes ? new Set(opts.prefixes) : DEFAULT_ISBN13_PREFIXES;
   const labeledIsbns = scan(text, LABELED, (m) =>
     plausibleIsbn(m.isbn, prefixes, true) ? [m] : cutRun(text, m.start, { prefixes, labeled: true }),
@@ -251,7 +288,14 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
   for (const m of matches) {
     if (dropped.has(m.isbn) || seen.has(m.isbn)) continue;
     seen.add(m.isbn);
-    candidates.push({ isbn: m.isbn, labeled: m.labeled, scriptGroup: ownScript(m.isbn), isbn13: m.isbn.length === 13 });
+    candidates.push({
+      isbn: m.isbn,
+      start: m.start,
+      end: m.end,
+      labeled: m.labeled,
+      scriptGroup: ownScript(m.isbn),
+      isbn13: m.isbn.length === 13,
+    });
   }
   // Stable sort (V8): labeled, then the script's group, then 13 beats 10; appearance kept within ties.
   candidates.sort(
@@ -260,5 +304,5 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
       Number(b.scriptGroup) - Number(a.scriptGroup) ||
       Number(b.isbn13) - Number(a.isbn13),
   );
-  return candidates.slice(0, limit).map((c) => c.isbn);
+  return candidates;
 }

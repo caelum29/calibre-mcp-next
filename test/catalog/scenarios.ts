@@ -15,7 +15,7 @@ import { canonicalItemChange, type ItemChangeCall } from "../../src/domain/write
 import { callDigest, issueBinding } from "../../src/domain/write/confirmation.js";
 import { aBook, aLibrary, anAnnotation } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
-import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeContentServer, formatFileKey } from "../fakes/fake-content-server.js";
 import { ISBN_CHECKS } from "../fakes/field-shelf.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
@@ -103,6 +103,19 @@ const isbnShelf = () => {
     matches: { [myBooks.id]: { 'tags:"python"': [201, 202] } },
   });
 };
+
+/** My_Books holds Book 201, whose EPUB prints an ISBN, and Book 202, whose EPUB prints none (#460). */
+const isbnTextShelf = () =>
+  new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: [aBook({ id: 201, title: "Printed ISBN" }), aBook({ id: 202, title: "No ISBN printed" })] },
+    files: {
+      [formatFileKey(myBooks.id, 201, "epub")]: new TextEncoder().encode("First edition. ISBN 978-0-306-40615-7"),
+      [formatFileKey(myBooks.id, 202, "epub")]: new TextEncoder().encode("A book with no number."),
+    },
+  });
+
+const isbnTextPorts = () => [{ token: TEXT_EXTRACTOR, value: new FakeTextExtractor() }];
 
 /** My_Books holds one Book with every Field set, two Formats and two custom columns. */
 const detailedBook = aBook({
@@ -544,6 +557,39 @@ export const SCENARIOS: Scenario[] = [
     args: {},
     server: unreachable,
     logged: NOTHING,
+  },
+  {
+    title: "an ISBN printed in the text, writes off",
+    tool: "calibre_find_isbn",
+    args: { book_id: 201 },
+    server: isbnTextShelf,
+    ports: isbnTextPorts,
+    logged: { ...MY, bookIds: [201] },
+  },
+  {
+    title: "no ISBN in the text, writes on",
+    tool: "calibre_find_isbn",
+    args: { book_id: 202 },
+    server: isbnTextShelf,
+    ports: isbnTextPorts,
+    settings: { ...fakeSettings, writeEnabled: true },
+    logged: { ...MY, bookIds: [202] },
+  },
+  {
+    title: "unknown id",
+    tool: "calibre_find_isbn",
+    args: { book_id: 9999 },
+    server: isbnTextShelf,
+    ports: isbnTextPorts,
+    logged: { ...MY, bookIds: [9999] },
+  },
+  {
+    title: "unknown Library",
+    tool: "calibre_find_isbn",
+    args: { book_id: 201, library_id: "Nope" },
+    server: isbnTextShelf,
+    ports: isbnTextPorts,
+    logged: { bookIds: [201] },
   },
   { title: "every Field set", tool: "calibre_get_book", args: { book_id: 42 }, server: oneBookShelf, logged: BOOK_42 },
   {

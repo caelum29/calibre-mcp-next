@@ -78,7 +78,7 @@ describe("the shipped catalog's tool identity", () => {
       reading: ["calibre_search_full_text", "calibre_search_in_book", "calibre_get_book_outline"],
       browse: ["calibre_list_category_items"],
       annotations: ["calibre_search_annotations", "calibre_search_notes"],
-      curation: ["calibre_check_metadata"],
+      curation: ["calibre_check_metadata", "calibre_find_isbn"],
       write: [
         "calibre_add_books",
         "calibre_remove_books",

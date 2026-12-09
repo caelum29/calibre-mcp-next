@@ -19,7 +19,9 @@ export const ISBN_CHECKS: Record<"no_isbn" | "isbn_invalid" | "isbn_not_13", Boo
     storedIsbn(book) === undefined
       ? issueOf(book, "no_isbn", {
           message: "No isbn identifier.",
-          fix: adviceOnly("Find the ISBN printed in the Book's text and set it as identifiers.isbn."),
+          fix: adviceOnly(
+            "Run calibre_find_isbn with this book_id: it reads the ISBN printed in the Book's text and proposes it.",
+          ),
         })
       : undefined,
   // the right ISBN is not known, so only advice (Q6): a typo, an X typed as 0

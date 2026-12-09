@@ -7,6 +7,7 @@
 import type { Toolset } from "../../domain/kernel/toolset.js";
 import { BookCardTool } from "../book-card.tool.js";
 import { CheckMetadataTool } from "../check-metadata.tool.js";
+import { FindIsbnTool } from "../find-isbn.tool.js";
 import { CoverBoardTool } from "../cover-board.tool.js";
 import { FindBooksTool } from "../find-books.tool.js";
 import { GetBookOutlineTool } from "../get-book-outline.tool.js";
@@ -51,7 +52,7 @@ export const toolProviders = [
 ] as const satisfies readonly ToolProvider[];
 
 /** The Curation tools (ADR-0041), listed after the Read tools whatever the Write gate says: they only propose. */
-export const curationToolProviders = [CheckMetadataTool] as const satisfies readonly ToolProvider[];
+export const curationToolProviders = [CheckMetadataTool, FindIsbnTool] as const satisfies readonly ToolProvider[];
 
 /** The Write tools, listed after the Read and Curation tools and only with the Write gate on. */
 export const writeToolProviders = [
