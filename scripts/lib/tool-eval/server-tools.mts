@@ -28,7 +28,7 @@ function shownToModel(tool: CatalogTool): boolean {
 }
 
 /** The tools an MCP Apps host shows the model; the Widget-only ones stay callable by hand. */
-export function modelVisible(tools: readonly CatalogTool[]): CatalogTool[] {
+export function modelVisible<T extends CatalogTool>(tools: readonly T[]): T[] {
   return tools.filter(shownToModel);
 }
 

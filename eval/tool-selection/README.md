@@ -105,7 +105,7 @@ It passes when all four do.
   [#322](https://github.com/caelum29/calibre-mcp-next/issues/322) on: the commit of PR
   [#341](https://github.com/caelum29/calibre-mcp-next/pull/341), first dataset `8878cb266fd8`. Scores of dataset `1f55b0378f9f` come from the old scorer: do not compare them with
   later ones.
-- Scores from before [#537](https://github.com/caelum29/calibre-mcp-next/issues/537) and after it are not
+- Scores from before PR [#538](https://github.com/caelum29/calibre-mcp-next/pull/538) and after it are not
   comparable, even on one dataset version: before it the model was also offered the three Widget-only
   tools; after it only the tools a host offers. Every baseline in "Size" and the reference run of
   the gate come from before it.

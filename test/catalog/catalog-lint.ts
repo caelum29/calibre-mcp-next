@@ -3,6 +3,7 @@
 // failure says what to fix. The thresholds follow ADR-0008 and ADR-0010.
 import type { Client } from "@modelcontextprotocol/client";
 import { z } from "zod";
+import { modelVisible } from "../../scripts/lib/tool-eval/server-tools.mjs";
 
 export type ListedTool = Awaited<ReturnType<Client["listTools"]>>["tools"][number];
 
@@ -323,18 +324,12 @@ function lintCamelCaseDescriptions(tool: ListedTool): Violation[] {
   });
 }
 
-const UiMeta = z.object({ ui: z.object({ visibility: z.array(z.string()).optional() }) });
-
 /**
  * The tools a host shows the model: MCP Apps hosts leave out a tool whose `_meta.ui.visibility`
- * does not include "model" (SEP-1865, "Visibility"), such as a Widget's app-only tool (#24).
+ * does not include "model" (SEP-1865, "Visibility"), such as a Widget's app-only tool (#24). The
+ * tool-selection eval offers its model the same list (#537), so both read one rule.
  */
-export function modelFacingTools(tools: ListedTool[]): ListedTool[] {
-  return tools.filter((tool) => {
-    const meta = UiMeta.safeParse(tool._meta);
-    return !meta.success || meta.data.ui.visibility?.includes("model") !== false;
-  });
-}
+export const modelFacingTools = (tools: ListedTool[]): ListedTool[] => modelVisible(tools);
 
 /**
  * Characters of the `tools/list` result as JSON: what a host loads when it loads every tool. App-only
