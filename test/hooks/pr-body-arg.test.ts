@@ -479,6 +479,8 @@ describe("prBodyArgument: the refusal of an unquoted heredoc names the fix (#367
     ["a heredoc into another file", "cat > /tmp/x/other.md <<EOF\nx\nEOF\necho y > /tmp/x/pr.md\n"],
     ["printf", "printf '## Summary' > /tmp/x/pr.md\n"],
     ["two writes", "cat > /tmp/x/pr.md <<EOF\nx\nEOF\necho y >> /tmp/x/pr.md\n"],
+    ["a path the hook cannot place", 'cat > "$ELSEWHERE/pr.md" <<EOF\nx\nEOF\n'],
+    ["another file joined to it", "cat > /tmp/x/pr.md head.md - <<EOF\nx\nEOF\n"],
   ])("gives no quoting advice for %s", (_label, before) => {
     expect(parse(`${before}${GH}`)).toEqual({
       unchecked: expect.stringMatching(/writes \/tmp\/x\/pr\.md before gh runs$/),
