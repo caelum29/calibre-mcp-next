@@ -1,0 +1,44 @@
+test/domain/curation/no-isbn-fix.test.ts
+  s_31a9ace1ca5fed::t_5c4defeb91df6e 1-11
+test/app/find-isbn.test.ts
+  s_31a9ace1ca5fed::t_c1d5094e7c18eb 69-76,129-133
+  s_31a9ace1ca5fed::t_7a8d9df3614339 44,52,58
+  s_31a9ace1ca5fed::t_591c880b98e0dd 1-43,45-51,53-57,59-68,77-128,134-158
+  s_31a9ace1ca5fed::t_2e07752b464f4f 159-165
+test/catalog/tool-identity.test.ts
+  s_31a9ace1ca5fed::t_59cf0279799048 81
+test/domain/book/scan-isbns.test.ts
+  s_31a9ace1ca5fed::t_cbbec019627fef 1-18,20-34
+  s_31a9ace1ca5fed::t_ddf1d1078f64c6 19
+test/tools/find-isbn.tool.test.ts
+  s_31a9ace1ca5fed::t_5c4defeb91df6e 1-93,101-142
+  s_31a9ace1ca5fed::t_c1d5094e7c18eb 94-100
+test/catalog/scenarios.ts
+  s_31a9ace1ca5fed::t_59cf0279799048 18,107-119,561-593
+eval/tool-selection/cases/curation.json
+  s_31a9ace1ca5fed::t_c1d5094e7c18eb 5-10,12-21,27-32,34-39,45-50,52-61,67-72,74-83,89-94,96-103,109-114,116-125,131-218,221-226
+src/domain/book/extract-isbn.ts
+  s_31a9ace1ca5fed::t_b9a5c3069d6052 70-77,273-280
+src/app/find-isbn.ts
+  s_31a9ace1ca5fed::t_b9a5c3069d6052 1-41,46-47
+  s_31a9ace1ca5fed::t_c1d5094e7c18eb 42-45
+src/domain/curation/isbn-finding.ts
+  s_31a9ace1ca5fed::t_b9a5c3069d6052 1-12,14-32
+  s_31a9ace1ca5fed::t_7a8d9df3614339 13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "80097eec9f57355bd59d15c2c1430f2131305173",
+  "prompts": {},
+  "sessions": {
+    "s_31a9ace1ca5fed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd62bc42-1c7c-4da9-9ff4-9af2527769af",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
