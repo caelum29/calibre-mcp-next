@@ -18,7 +18,7 @@ import { PRICED_MODELS } from "./lib/tool-eval/cost.mjs";
 import { changeNeedsEval } from "./lib/tool-eval/path-filter.mjs";
 import { renderReport } from "./lib/tool-eval/report.mjs";
 import { runToolEval, type Mode } from "./lib/tool-eval/run.mjs";
-import { connectServer, servesOnlyTestLibrary } from "./lib/tool-eval/server-tools.mjs";
+import { connectServer, modelVisible, servesOnlyTestLibrary } from "./lib/tool-eval/server-tools.mjs";
 import { toolsListAt } from "./lib/tool-eval/tools-list-at.mjs";
 
 const REPO_ROOT = join(import.meta.dirname, "..");
@@ -91,13 +91,15 @@ async function main(): Promise<void> {
   const files = caseFiles();
   const server = await connectServer(REPO_ROOT, serverUrl);
   try {
-    const findings = lintCases(files, server.catalog);
+    // what a host shows the model: the Widget-only tools are never offered to it (#537)
+    const catalog = modelVisible(server.catalog);
+    const findings = lintCases(files, catalog);
     if (findings.length > 0) fail(findings.map((f) => `${f.file} ${f.caseId ?? ""}: ${f.message}`).join("\n"));
     const all = parseCases(files);
     const cases = caseIds === undefined ? all : all.filter((c) => caseIds.includes(c.id));
     const run = await runToolEval(
       { model: anthropicModel(model, server.alwaysLoaded), tools: server.runner },
-      { cases, catalog: server.catalog, modes, datasetVersion: datasetVersion(files), onProgress },
+      { cases, catalog, modes, datasetVersion: datasetVersion(files), onProgress },
     );
     process.stderr.write("\n");
     process.stdout.write(renderReport(run));

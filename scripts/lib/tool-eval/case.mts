@@ -19,6 +19,8 @@ export interface CatalogTool {
   description?: string | undefined;
   inputSchema: { type: "object"; properties?: { [name: string]: JsonValue } | undefined };
   annotations?: { readOnlyHint?: boolean | undefined; destructiveHint?: boolean | undefined } | undefined;
+  /** Read only through a narrowing guard (MCP Apps `ui`, `anthropic/alwaysLoad`). */
+  _meta?: object | undefined;
 }
 
 export type Language = "uk" | "en" | "ru";

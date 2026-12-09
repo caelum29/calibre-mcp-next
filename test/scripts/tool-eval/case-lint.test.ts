@@ -4,7 +4,6 @@
 // committed cases are linted against the real tools/list, with the Write gate on.
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { isDeepStrictEqual } from "node:util";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   datasetVersion,
@@ -15,6 +14,7 @@ import {
   type JsonObject,
   type JsonValue,
 } from "../../../scripts/lib/tool-eval/case.mjs";
+import { modelVisible } from "../../../scripts/lib/tool-eval/server-tools.mjs";
 import { connectStdio, fakeSettings, type Connected } from "../../helpers.js";
 
 const tool = (name: string, params: string[], description = `${name} does one job.`): CatalogTool => ({
@@ -156,9 +156,6 @@ function committedCaseFiles(): CaseFile[] {
   );
 }
 
-/** How a tool only a Widget calls is listed. */
-const APP_ONLY = { visibility: ["app"] };
-
 describe("the committed cases", () => {
   let connected: Connected;
   let catalog: CatalogTool[];
@@ -167,14 +164,15 @@ describe("the committed cases", () => {
   beforeAll(async () => {
     connected = await connectStdio({ pin: "2026-07-28" }, [], { settings: { ...fakeSettings, writeEnabled: true } });
     const { tools } = await connected.client.listTools();
-    catalog = tools;
-    modelFacing = tools.filter((t) => !isDeepStrictEqual(t._meta?.["ui"], APP_ONLY)).map((t) => t.name);
+    // what `pnpm tool:eval` lints and offers the model (#537)
+    catalog = modelVisible(tools);
+    modelFacing = catalog.map((t) => t.name);
   });
   afterAll(async () => {
     await connected.close();
   });
 
-  it("pass the case lint against the real tools/list", () => {
+  it("pass the case lint against the real tools/list, as the model sees it", () => {
     expect(lintCases(committedCaseFiles(), catalog).map((f) => `${f.file} ${f.caseId ?? ""}: ${f.message}`)).toEqual(
       [],
     );

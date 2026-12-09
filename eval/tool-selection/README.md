@@ -32,6 +32,11 @@ The runner starts this server from `src/` with the Write gate on, so write tools
 wrong pick shows. It sends the server **read calls only**: a write call is answered with a refusal
 and never reaches Calibre.
 
+The model gets the tools a host shows it, in both modes: a tool whose `_meta.ui.visibility` does not
+name `model` (the Widget-only `calibre_cover_board`, `calibre_book_card` and `calibre_open_book`) is left
+out, as Claude Code leaves it out ([#537](https://github.com/caelum29/calibre-mcp-next/issues/537)). The
+case lint checks the same list, so a case cannot expect a tool the model never sees.
+
 ## The two modes
 
 - **all**: every tool definition loaded up front.
@@ -100,6 +105,10 @@ It passes when all four do.
   [#322](https://github.com/caelum29/calibre-mcp-next/issues/322) on: the commit of PR
   [#341](https://github.com/caelum29/calibre-mcp-next/pull/341), first dataset `8878cb266fd8`. Scores of dataset `1f55b0378f9f` come from the old scorer: do not compare them with
   later ones.
+- Scores from before PR [#538](https://github.com/caelum29/calibre-mcp-next/pull/538) and after it are not
+  comparable, even on one dataset version: before it the model was also offered the three Widget-only
+  tools; after it only the tools a host offers. Every baseline in "Size" and the reference run of
+  the gate come from before it.
 
 ## Size
 
