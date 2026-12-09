@@ -1,0 +1,21 @@
+test/AGENTS.md
+  s_66f98ed498bc5d::t_266402b08c9bee 37-39
+test/fakes/record-targets.ts
+  s_66f98ed498bc5d::t_fce8527e2607e9 39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eed2126c24261356c12907ab7100be20345650fb",
+  "prompts": {},
+  "sessions": {
+    "s_66f98ed498bc5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82525cfe-ba4b-4a21-9d4c-0045c29aa3d0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
