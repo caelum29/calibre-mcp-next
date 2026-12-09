@@ -52,7 +52,7 @@ Books, and `calibre_find_books` adds a hint that the expression has an unclosed 
 paren (`(tags:detective`) raises an unhandled `ParseException`: 500 with an empty body. The adapter
 does not retry that 500: it probes the same Library with the empty expression (`?num=0`, also
 recorded) and, when that answers, returns `invalid_query`; when the probe fails too, `server_error`.
-The template target is listed in `test/fakes/record-targets.ts` but not yet recorded: it sits on
+The template target is listed in `test/fakes/record-targets/book-records.ts` but not yet recorded: it sits on
 `PENDING_RECORDINGS` with #54, and its adapter test uses a hand-made 400 body. A test there fails on a
 target with no recording that is not pending, on a pending entry that has been recorded or matches no
 target, and on a recording no target produces.
