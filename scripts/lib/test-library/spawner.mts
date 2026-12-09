@@ -42,7 +42,9 @@ export function calibreServer(command: string, commandArgs: readonly string[] = 
   return {
     async start(args, base): Promise<RunningServer> {
       // a server already on the port would take the writes and pass the readiness poll
-      if (await answers(base)) throw new Error(`${base} already answers: stop that server or set RECORD_WRITE_PORT`);
+      if (await answers(base)) {
+        throw new Error(`${base} already answers: stop that server, or move the recorder with RECORD_WRITE_PORT`);
+      }
       const child = spawn(command, [...commandArgs, ...args], { stdio: ["ignore", 2, 2] });
       const exited = once(child, "exit");
       const stop = async () => {
