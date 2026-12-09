@@ -10,12 +10,12 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
 
 ## Run it
 
-1. Serve the Test library ([docs/test-library.md](../../docs/test-library.md), step 2 of
-   "Rebuild"): a Content Server on `assets/test-library` only. The eval refuses any other server.
+1. Serve the Test library: `pnpm -s test-library:serve` ([docs/test-library.md](../../docs/test-library.md))
+   prints the URL of a Content Server on a copy of it. The eval refuses any other server.
 2. Run, with an Anthropic API key in the environment:
 
    ```bash
-   CALIBRE_MCP_SERVER_URL=http://127.0.0.1:8099 pnpm tool:eval --model claude-opus-5-5 > report.md
+   CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --model claude-opus-5-5 > report.md
    ```
 
    - `--mode all` or `--mode deferred` runs one mode (default both).

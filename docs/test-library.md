@@ -291,6 +291,25 @@ series-like and fixed-set columns as Categories by heading (My rating, Reading l
 items are not recorded.
 Adding the columns and restarting the GUI gave every Book a new `last_modified`.
 
+## Serve for a live check
+
+Two commands, for a live check of this repo's server against the Test library (they work while the
+Calibre GUI runs: the `singleinstance` wrapper is `scripts/lib/test-library/serve-wrapper.py`):
+
+- `pnpm -s test-library:serve` (`-s`: pnpm's own `> pkg script` banner goes to stdout otherwise) copies the Test library to a temp directory, serves the copy on
+  `127.0.0.1` on a free port with local writes, prints its base URL as the only line on stdout and
+  keeps running. Ctrl+C (or SIGTERM) stops it and deletes the copy. A port that cannot be bound is an
+  error: the server never moves to another address (`--disable-fallback-to-detected-interface`).
+- `pnpm -s test-library:call <tool> [key=value | key:=json]... [--url <url>]` calls one tool of this
+  repo's server and prints the result text. Without `--url` it serves its own copy for the call and
+  deletes it; with `--url` (or `CALIBRE_MCP_SERVER_URL`) it calls that running server, such as a
+  `serve`, so a write is seen by the next call. It refuses a server that serves anything but
+  `test-library`. `limit:=5` is a number, `limit=5` the string. The Write gate stays off unless
+  `CALIBRE_MCP_ENABLE_WRITE=1` is in the environment.
+
+Recording still uses the real Test library (steps 2 and 5 of "Rebuild"): a copy changes mtimes and
+Format paths in the recordings.
+
 ## Rebuild (Mac with Calibre)
 
 Quit nothing: a running Calibre GUI refuses `calibredb` and `calibre-server` even for another

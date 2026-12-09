@@ -1,9 +1,9 @@
 // `pnpm tool:eval`: the LLM tool-selection eval (#25, ADR-0008 "Checks that replace the cap"). Plays
 // the cases in eval/tool-selection/ against Claude in two modes and reports pass rates per tag and the
 // run's cost. Run by hand: it calls the Claude API (it costs money) and needs a Content Server that
-// serves only the Test library (docs/test-library.md). Never part of `pnpm check`.
+// serves only the Test library (`pnpm test-library:serve` prints one's URL). Never part of `pnpm check`.
 //
-//   ANTHROPIC_API_KEY=… CALIBRE_MCP_SERVER_URL=http://127.0.0.1:8099 \
+//   ANTHROPIC_API_KEY=… CALIBRE_MCP_SERVER_URL=<the URL test-library:serve printed> \
 //   pnpm tool:eval [--model claude-opus-5-5] [--mode all|deferred] [--case <id>]… [--changed-since origin/main]
 //
 // The report goes to stdout, progress to stderr. With --changed-since, a change that leaves tools/list

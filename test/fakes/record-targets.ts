@@ -234,15 +234,24 @@ export const PENDING_RECORDINGS: readonly PendingRecording[] = [
 export type WriteServer = "local-write" | "read-only" | "small-body-limit" | "metadata-download";
 
 /**
+ * Flags of every Content Server this repo starts: a port that cannot be bound is an error, never a
+ * move to the machine's LAN address (seen in #184), and Calibre does not announce itself on the network.
+ */
+export const NO_ADDRESS_FALLBACK: readonly string[] = [
+  "--disable-fallback-to-detected-interface",
+  "--disable-use-bonjour",
+];
+
+/**
  * The flags each write server starts with, before the Library. Local writes are off by default; the
  * read-only server still turns them off by name, so it refuses writes whatever the default becomes.
  */
 export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>> = {
-  "local-write": ["--enable-local-write"],
-  "read-only": ["--disable-local-write"],
+  "local-write": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
+  "read-only": [...NO_ADDRESS_FALLBACK, "--disable-local-write"],
   // in MB: 0.001 is 1048 bytes, so a small body gets its 413 before the server drops the connection
-  "small-body-limit": ["--enable-local-write", "--max-request-body-size", "0.001"],
-  "metadata-download": ["--enable-local-write"],
+  "small-body-limit": [...NO_ADDRESS_FALLBACK, "--enable-local-write", "--max-request-body-size", "0.001"],
+  "metadata-download": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
 };
 
 /**

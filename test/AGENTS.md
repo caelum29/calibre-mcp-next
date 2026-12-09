@@ -35,8 +35,8 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
   the real adapter alike, so a use-case test cannot pass on behaviour Calibre does not have.
 - **A test that needs a real binary** (`pdftotext`, `ebook-convert`) skips with the need in its
   name (`describe.skipIf(PDFTOTEXT === undefined)("… (needs poppler)")`).
-- **The Test library** (`assets/test-library/`, gitignored) is only for re-recording fixtures with
-  `pnpm record:fixtures`; what it holds and how to rebuild it is in
+- **The Test library** (`assets/test-library/`, gitignored) is for re-recording fixtures with
+  `pnpm record:fixtures` and, as a disposable copy, for live checks (`pnpm test-library:serve`, `pnpm test-library:call`); what it holds and how to rebuild it is in
   [docs/test-library.md](../docs/test-library.md).
 - **Under load** (tests time out at 5 s), run tests as `pnpm test <files>`, not `pnpm exec vitest`:
   with `CALIBRE_MCP_TEST_TIMEOUT_MS` unset and the load per core above 1, it raises the test

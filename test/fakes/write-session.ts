@@ -18,6 +18,8 @@ export interface ServerSpawner {
 /** A Content Server the session started. */
 export interface RunningServer {
   stop(): Promise<void>;
+  /** Settles when the server process ends by itself; absent in a fake that never ends. */
+  exited?: Promise<unknown>;
 }
 
 /** Where the Test library is, where its copy goes, and how to serve it. */
@@ -32,10 +34,15 @@ export interface WriteSessionOptions {
   flags?: readonly string[];
 }
 
+/** The arguments of a Content Server on `library`: loopback only, then `flags`, then the Library. */
+export function serverArgs(options: { port: number; library: string; flags: readonly string[] }): string[] {
+  return ["--port", String(options.port), "--listen-on", HOST, ...options.flags, options.library];
+}
+
 /** Run `record` against a Content Server started with `flags` on a fresh copy of the Test library. */
 export async function withWriteSession<T>(
   options: WriteSessionOptions,
-  record: (base: string) => Promise<T>,
+  record: (base: string, server: RunningServer) => Promise<T>,
 ): Promise<T> {
   const { source, tmpRoot, port, spawner, flags = WRITE_SERVER_FLAGS["local-write"] } = options;
   if (!existsSync(join(source, "metadata.db"))) {
@@ -47,11 +54,11 @@ export async function withWriteSession<T>(
     const library = join(dir, LIBRARY);
     // a worktree's assets/test-library is a link to the main checkout's: copy what it points to
     await cp(source, library, { recursive: true, dereference: true });
-    const args = ["--port", String(port), "--listen-on", HOST, ...flags, library];
+    const args = serverArgs({ port, library, flags });
     const base = `http://${HOST}:${port}`;
     const server = await spawner.start(args, base);
     try {
-      return await record(base);
+      return await record(base, server);
     } finally {
       await server.stop();
     }
