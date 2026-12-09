@@ -1,0 +1,98 @@
+test/catalog/scenarios/find-isbn.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,31,40,48,56
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-30,32-39,41-47,49-55,57
+test/catalog/scenarios/get-book-outline.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,39,47,55,63,71
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-38,40-46,48-54,56-62,64-70,72
+test/catalog/scenarios/list-libraries.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,30,37,44,51
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-29,31-36,38-43,45-50,52
+test/catalog/scenarios/check-metadata.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,38,46,53,60,67,74,81,88,95
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-37,39-45,47-52,54-59,61-66,68-73,75-80,82-87,89-94,96
+test/catalog/scenarios/add-books.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-44,46-53,55-62,64
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,45,54,63
+test/catalog/scenarios/get-book.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,6,13,20,27,34,41
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-5,7-12,14-19,21-26,28-33,35-40,42
+test/catalog/scenarios/list-category-items.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-43,45-50,52-57,59-64,66-71,73-78,80-85,87-92,94
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,44,51,58,65,72,79,86,93
+test/catalog/scenarios/read-book.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-30,32-38,40-46,48-54,56-62,64-70,72-78,80
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,31,39,47,55,63,71,79
+test/catalog/scenarios/cover-board.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,18,25,36
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-17,19-24,26-35,37
+test/catalog/secrets.test.ts
+  s_ec11a2ed1ae571::t_c5a81687593a9b 4-5
+test/catalog/scenarios/remove-category-item.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,13,25,33
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-12,14-24,26-32,34
+test/catalog/scenarios/status.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,8,16,28-29
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-7,9-15,17-27,30
+test/catalog/scenarios/search-full-text.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-30,32-37,40-45,47-52,54-59,61
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,31,38-39,46,53,60
+test/catalog/scenarios/search-annotations.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,33,40,47,54,61,68,75
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-32,34-39,41-46,48-53,55-60,62-67,69-74,76
+test/catalog/scenarios/search-notes.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-30,32-37,39-44,46-51,53-58,60-65,67-72,74-79,81-86,88-93,95
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,31,38,45,52,59,66,73,80,87,94
+test/catalog/scenarios/scenario.ts
+  s_ec11a2ed1ae571::t_ffc7eb14ba46e5 4
+  s_ec11a2ed1ae571::t_195c7b046c9184 1-3,5-16
+test/catalog/scenarios/book-card.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,14,21,28
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-13,15-20,22-27,29
+test/catalog/scenarios/update-book.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,20,36,44,52
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-19,21-35,37-43,45-51,53
+test/catalog/scenarios/update-books.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,49,57,65,73,81,89,97,105,113,121
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-48,50-56,58-64,66-72,74-80,82-88,90-96,98-104,106-112,114-120,122
+test/catalog/scenarios.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-31,34-56
+test/catalog/scenarios/find-duplicates.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,38,46,53,60,67,74,81,88,95,102
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-37,39-45,47-52,54-59,61-66,68-73,75-80,82-87,89-94,96-101,103
+test/catalog/scenarios/remove-books.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-28,30-36,38-44,46-52,54
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,29,37,45,53
+test/catalog/scenarios/open-book.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-13,15-25,27
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,14,26
+test/catalog/shelves.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 1-3,5-107
+  s_ec11a2ed1ae571::t_ba04438b9b7eb8 4
+src/tools/AGENTS.md
+  s_ec11a2ed1ae571::t_8dbedbdd847d3e 49-52
+test/catalog/scenarios/search-in-book.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,24,32,40,48,56,64,72,80,88
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-23,25-31,33-39,41-47,49-55,57-63,65-71,73-79,81-87,89
+test/catalog/scenarios/find-books.ts
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,19,27,34-35,42-43,50,57,64,71
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-18,20-26,28-33,36-41,44-49,51-56,58-63,65-70,72
+test/catalog/scenarios/rename-category-item.ts
+  s_ec11a2ed1ae571::t_195c7b046c9184 2-12,14-25,27-33,35-41,43
+  s_ec11a2ed1ae571::t_c0c64b8eacbdb2 1,13,26,34,42
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0feac1ca09dc6fdc4afd71514654930c88e841c7",
+  "prompts": {},
+  "sessions": {
+    "s_ec11a2ed1ae571": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a27ccc7b-f34d-49de-b63a-f821effad534",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
