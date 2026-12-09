@@ -64,7 +64,7 @@ export class LibraryPart extends FakeContentServerState {
     const failure = this.failure ?? this.#ftsFailure;
     if (failure) return Promise.resolve(err(failure));
     if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
-    return Promise.resolve(ok(this.fts.has(libraryId)));
+    return Promise.resolve(ok(this.ftsLibraryIds.has(libraryId)));
   }
 
   bookCount(libraryId: string) {
@@ -94,6 +94,6 @@ export class LibraryPart extends FakeContentServerState {
 
   writeAccess(libraryId: string): Promise<WriteAccess> {
     this.writeAccessProbes.push(libraryId);
-    return Promise.resolve(this.failure ? probeFailed(this.failure) : { ...this.probe });
+    return Promise.resolve(this.failure ? probeFailed(this.failure) : { ...this.accessProbe });
   }
 }

@@ -53,21 +53,21 @@ export class FakeContentServerState {
   protected readonly info: LibraryInfo;
   protected readonly url: string;
   protected readonly books: Map<string, FakeBook[]>;
-  protected readonly matches: Map<string, Record<string, number[]>>;
+  protected readonly namedMatches: Map<string, Record<string, number[]>>;
   protected readonly columns: Map<string, CustomColumn[]>;
-  protected readonly fts: Set<string>;
-  protected readonly probe: WriteAccess;
+  protected readonly ftsLibraryIds: Set<string>;
+  protected readonly accessProbe: WriteAccess;
   protected readonly clock: () => number;
   protected failure: ContentServerError | undefined;
 
   constructor(options: FakeStateOptions = {}) {
     this.info = aLibraryInfo(options.info);
     this.url = options.url ?? "http://localhost:8080";
-    this.books = new Map(Object.entries(options.books ?? {}));
-    this.matches = new Map(Object.entries(options.matches ?? {}));
+    this.books = mapOf(options.books);
+    this.namedMatches = mapOf(options.matches);
     this.columns = mapOf(options.customColumns);
-    this.fts = new Set(options.ftsLibraryIds ?? []);
-    this.probe = options.writeAccess ?? { access: "allowed" };
+    this.ftsLibraryIds = new Set(options.ftsLibraryIds ?? []);
+    this.accessProbe = options.writeAccess ?? { access: "allowed" };
     this.clock = options.now ?? steppingNow();
   }
 
@@ -91,12 +91,12 @@ export class FakeContentServerState {
 
   /** What Calibre answers to a command that is not `readonly` without write access: 403 with its reason (#177). */
   protected writeAccessDenied() {
-    if (this.probe.access !== "refused") return undefined;
+    if (this.accessProbe.access !== "refused") return undefined;
     return err<ContentServerError>({
       code: "write_access_denied",
       retryable: false,
       url: this.url,
-      reason: this.probe.reason,
+      reason: this.accessProbe.reason,
     });
   }
 
@@ -120,7 +120,7 @@ export class FakeContentServerState {
     const books = this.books.get(libraryId) ?? [];
     if (query === "") return books.map((book) => book.id);
     // A Map, so an expression such as `valueOf` finds no Object.prototype member.
-    const named = new Map(Object.entries(this.matches.get(libraryId) ?? {}));
+    const named = mapOf(this.namedMatches.get(libraryId));
     return named.get(query) ?? itemSearch(books, query, (limit) => this.matched(libraryId, limit));
   }
 }

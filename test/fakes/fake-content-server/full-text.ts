@@ -98,7 +98,7 @@ export class FullTextPart extends BookFilesPart {
     const failure = this.failure ?? this.#fullTextFailure;
     if (failure) return err(failure);
     if (!this.serves(libraryId)) return this.notFound();
-    if (!this.fts.has(libraryId)) {
+    if (!this.ftsLibraryIds.has(libraryId)) {
       return err<ContentServerError>({ code: "fts_disabled", retryable: false, url: this.url, libraryId });
     }
     return undefined;

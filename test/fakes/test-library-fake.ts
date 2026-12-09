@@ -1,4 +1,4 @@
-// The Test library as FakeContentServer knows it, for the contract run and the tests of each part.
+// The Test library as FakeContentServer knows it, for the contract run and the tests of the parts that use it.
 import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
 import type { CalibreWrites } from "../contracts/content-server.contract.js";
 import { REFUSAL_REASON } from "../contracts/content-server-writes.contract.js";

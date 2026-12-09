@@ -1,4 +1,4 @@
-// The Test library's Books as the fake holds them (docs/test-library.md), shared by the tests of its parts.
+// The Test library's Books as the fake holds them (docs/test-library.md), for the Test library fake (test-library-fake.ts).
 import { aBook } from "./builders.js";
 import { testLibraryColumns } from "./test-library-columns.js";
 
