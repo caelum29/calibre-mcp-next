@@ -67,6 +67,14 @@ export interface ExtractIsbnOptions {
   labeledOnly?: boolean;
 }
 
+/** An ISBN the scan found: whether an "ISBN" label preceded it, and the text around it (Book text, untrusted). */
+export interface IsbnCandidate {
+  /** Normalized, ISBN-10 or ISBN-13. */
+  isbn: string;
+  labeled: boolean;
+  snippet: string;
+}
+
 interface Candidate {
   isbn: string;
   labeled: boolean;
@@ -261,4 +269,12 @@ export function extractIsbns(text: string, limit = 5, opts: ExtractIsbnOptions =
       Number(b.isbn13) - Number(a.isbn13),
   );
   return candidates.slice(0, limit).map((c) => c.isbn);
+}
+
+/**
+ * Like {@link extractIsbns}, with the label flag and a snippet of the text around each ISBN.
+ * Same ranking and limit.
+ */
+export function scanIsbns(_text: string, _limit = 5, _opts: ExtractIsbnOptions = {}): IsbnCandidate[] {
+  throw new Error("not implemented: scanIsbns");
 }

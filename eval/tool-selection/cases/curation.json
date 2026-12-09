@@ -2,58 +2,228 @@
   {
     "id": "en-curation-no-isbn",
     "request": "Which books in my library have no ISBN?",
-    "tags": { "intent": "check-metadata", "difficulty": "easy", "language": "en", "source": "synthetic" },
+    "tags": {
+      "intent": "check-metadata",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
     "expect": {
-      "chain": [{ "tool": "calibre_check_metadata", "arguments": { "checks": { "$contains": ["no_isbn"] } } }]
+      "chain": [
+        {
+          "tool": "calibre_check_metadata",
+          "arguments": {
+            "checks": {
+              "$contains": ["no_isbn"]
+            }
+          }
+        }
+      ]
     }
   },
   {
     "id": "uk-curation-audit",
     "request": "Перевір метадані моєї бібліотеки: що там треба виправити?",
-    "tags": { "intent": "check-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "tags": {
+      "intent": "check-metadata",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
     "expect": {
-      "chain": [{ "tool": "calibre_check_metadata", "arguments": {} }]
+      "chain": [
+        {
+          "tool": "calibre_check_metadata",
+          "arguments": {}
+        }
+      ]
     }
   },
   {
     "id": "ru-curation-isbn-10",
     "request": "Найди книги, у которых ISBN записан в старом формате ISBN-10, и скажи, как его исправить",
-    "tags": { "intent": "check-metadata", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "tags": {
+      "intent": "check-metadata",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
     "expect": {
-      "chain": [{ "tool": "calibre_check_metadata", "arguments": { "checks": { "$contains": ["isbn_not_13"] } } }]
+      "chain": [
+        {
+          "tool": "calibre_check_metadata",
+          "arguments": {
+            "checks": {
+              "$contains": ["isbn_not_13"]
+            }
+          }
+        }
+      ]
     }
   },
   {
     "id": "en-curation-detective-isbns",
     "request": "Are the ISBNs of my detective books valid?",
-    "tags": { "intent": "check-metadata", "difficulty": "hard", "language": "en", "source": "synthetic" },
+    "tags": {
+      "intent": "check-metadata",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
     "expect": {
-      "chain": [{ "tool": "calibre_check_metadata", "arguments": { "query": { "$contains": ["detective"] } } }]
+      "chain": [
+        {
+          "tool": "calibre_check_metadata",
+          "arguments": {
+            "query": {
+              "$contains": ["detective"]
+            }
+          }
+        }
+      ]
     }
   },
   {
     "id": "uk-curation-three-books",
     "request": "Чи все гаразд з ISBN у книжок 3, 8 і 10?",
-    "tags": { "intent": "check-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "tags": {
+      "intent": "check-metadata",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
     "expect": {
-      "chain": [{ "tool": "calibre_check_metadata", "arguments": { "book_ids": [3, 8, 10] } }]
+      "chain": [
+        {
+          "tool": "calibre_check_metadata",
+          "arguments": {
+            "book_ids": [3, 8, 10]
+          }
+        }
+      ]
     }
   },
   {
     "id": "en-curation-series-gaps",
     "request": "Am I missing any volumes in the book series I collect?",
-    "tags": { "intent": "check-metadata", "difficulty": "medium", "language": "en", "source": "synthetic" },
+    "tags": {
+      "intent": "check-metadata",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
     "expect": {
-      "chain": [{ "tool": "calibre_check_metadata", "arguments": { "checks": { "$contains": ["series_gaps"] } } }]
+      "chain": [
+        {
+          "tool": "calibre_check_metadata",
+          "arguments": {
+            "checks": {
+              "$contains": ["series_gaps"]
+            }
+          }
+        }
+      ]
     }
   },
   {
     "id": "uk-curation-file-name-titles",
     "request": "Знайди книжки, у яких замість назви залишилось ім'я файлу",
-    "tags": { "intent": "check-metadata", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "tags": {
+      "intent": "check-metadata",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
     "expect": {
       "chain": [
-        { "tool": "calibre_check_metadata", "arguments": { "checks": { "$contains": ["raw_filename_title"] } } }
+        {
+          "tool": "calibre_check_metadata",
+          "arguments": {
+            "checks": {
+              "$contains": ["raw_filename_title"]
+            }
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-find-isbn-in-text",
+    "request": "What ISBN is printed inside book 8? The metadata has none.",
+    "tags": {
+      "intent": "find-isbn",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_isbn",
+          "arguments": {
+            "book_id": 8
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "uk-find-isbn-in-text",
+    "request": "Знайди ISBN у тексті книжки 12: у метаданих його немає",
+    "tags": {
+      "intent": "find-isbn",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_isbn",
+          "arguments": {
+            "book_id": 12
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ru-find-isbn-in-text",
+    "request": "Найди ISBN, напечатанный на странице с выходными данными книги 15, в метаданных его нет",
+    "tags": {
+      "intent": "find-isbn",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_isbn",
+          "arguments": {
+            "book_id": 15
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "en-find-isbn-copyright-page",
+    "request": "Book 21 has no ISBN stored. Can you read it off the copyright page?",
+    "tags": {
+      "intent": "find-isbn",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_isbn",
+          "arguments": {
+            "book_id": 21
+          }
+        }
       ]
     }
   }
