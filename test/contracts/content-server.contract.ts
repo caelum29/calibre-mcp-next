@@ -305,6 +305,17 @@ export function describeContentServerContract(
       ]);
     });
 
+    // #490: calibre_find_duplicates ranks a group's Target Book by its Formats and names the shared ones.
+    it("gives each Book's Formats in its summary, in upper case as in a Book", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);
+      const picked = result.ok ? result.value.filter((b) => [8, 16, 21].includes(b.id)) : result;
+      expect(picked).toMatchObject([
+        { id: 8, formats: ["EPUB", "PDF"] },
+        { id: 16, formats: ["EPUB"] },
+        { id: 21, formats: ["PDF"] },
+      ]);
+    });
+
     // Calibre's null publisher and series, and its "None" pubdate, are absent, as in a Book.
     it("leaves a Field Calibre has no value for out of the summary", async () => {
       const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);

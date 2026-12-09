@@ -109,6 +109,16 @@ export function duplicateReason(a: CandidateBook, b: CandidateBook): DuplicateRe
   return sameWork(pa, pb) ? "title" : undefined;
 }
 
+/** Whether two Books are the same work with no conflicting edition, whatever their ISBNs (#490). */
+export function isSameWork(a: CandidateBook, b: CandidateBook): boolean {
+  return sameWork(profileOf(a), profileOf(b));
+}
+
+/** The edition a Book's title names (2 for "Second Edition"), as the rule reads it; undefined for none. */
+export function namedEdition(book: CandidateBook): number | undefined {
+  return profileOf(book).fuzzy?.withAuthors.edition;
+}
+
 /** The verdict on one pair of Books; a pair with the same ISBN reads `same` whatever its titles. */
 export function pairVerdict(a: CandidateBook, b: CandidateBook): DuplicateVerdict {
   return verdictOf(profileOf(a), profileOf(b));

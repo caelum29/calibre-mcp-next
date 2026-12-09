@@ -456,6 +456,7 @@ export class FakeContentServer implements ContentServer, ContentServerWrites {
               added: book.added,
               tags: [...book.tags],
               identifiers: { ...book.identifiers },
+              formats: [...book.formats],
               ...(book.authorSort !== undefined && { authorSort: book.authorSort }),
               ...settableOf(structuredClone(book)),
             },

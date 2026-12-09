@@ -70,8 +70,13 @@ export type SettableFields = Pick<Book, "series" | "rating" | "publisher" | "pub
  */
 export interface BookSnapshot extends BookVersion, SettableFields, Pick<Book, "added"> {}
 
-/** What the Book summaries read gives: a snapshot with what only the Metadata checks read (#456, #458). */
+/**
+ * What the Book summaries read gives: a snapshot with what only the Metadata checks (#456, #458) and
+ * calibre_find_duplicates (#490) read.
+ */
 export interface BookSummaryRecord extends BookSnapshot, Pick<Book, "identifiers"> {
+  /** Formats in upper case, as in a Book; absent when the answer lists none. */
+  formats?: string[];
   /** Calibre's stored author sort (`Doyle, Arthur Conan`). */
   authorSort?: string;
 }

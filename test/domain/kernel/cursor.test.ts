@@ -5,6 +5,11 @@ import {
   describeInvalidCheckCursor,
   encodeCheckCursor,
 } from "../../../src/domain/curation/check-cursor.js";
+import {
+  decodeDuplicateCursor,
+  describeInvalidDuplicateCursor,
+  encodeDuplicateCursor,
+} from "../../../src/domain/curation/duplicate-cursor.js";
 import { describe, expect, it } from "vitest";
 import { decodeAnnotationCursor, encodeAnnotationCursor } from "../../../src/domain/annotations/annotation-cursor.js";
 import { describeAnnotationCursor } from "../../../src/domain/annotations/annotation-text.js";
@@ -128,6 +133,11 @@ const TOOLS: Record<CursorKind, Tool> = {
     token: encodeCheckCursor({ libraryId: "My_Books", query: "", bookIds: [], checks: ["no_isbn"], offset: 50 }),
     decode: decodeCheckCursor,
     describe: (tool) => describeInvalidCheckCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_find_duplicates: {
+    token: encodeDuplicateCursor({ libraryId: "My_Books", query: "", bookIds: [327], after: 327 }),
+    decode: decodeDuplicateCursor,
+    describe: (tool) => describeInvalidDuplicateCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
 };
 

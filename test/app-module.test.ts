@@ -56,6 +56,7 @@ describe.each([
       "calibre_open_book",
       "calibre_check_metadata",
       "calibre_find_isbn",
+      "calibre_find_duplicates",
     ]);
   });
 
@@ -183,7 +184,7 @@ describe("Toolsets (#178)", () => {
 
   it("lists all 11 model-facing Read tools, the 3 app-only ones, the Curation tool and the 6 Write tools when unset", async () => {
     const names = await listed(undefined, true);
-    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([22, 6]);
+    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([23, 6]);
   });
 
   it("lists only the 5 core tools and the 3 app-only ones for core", async () => {
