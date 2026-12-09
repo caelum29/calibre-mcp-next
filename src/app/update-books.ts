@@ -185,7 +185,8 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
 async function hintsOf({ ports, libraryId }: Scope, query: string, total: number): Promise<string[]> {
   // A failed read costs the hint, not the Preview.
   const terms = needsLibraryTerms(query) ? await ports.server.searchTerms(libraryId) : undefined;
-  return searchHints({ query, total }, terms?.ok ? terms.value : undefined);
+  // Filler words narrow a read, not a write Selection the human confirms from its Preview (#466).
+  return searchHints({ query, total }, terms?.ok ? terms.value : undefined, { fillerWords: false });
 }
 
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */

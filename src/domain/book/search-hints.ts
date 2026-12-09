@@ -149,16 +149,20 @@ function unknownFieldHints(query: string, libraryTerms: readonly string[]): stri
 
 /**
  * The Search hints of an expression that matched `total` Books, in their fixed order: the unclosed
- * quote, each word that names no Field, then a doubled backslash in a super-quoted regex, then filler words. Without
- * `libraryTerms` (not needed, or their read failed) no word is hinted: it may be a custom column or
- * a user category.
+ * quote, each word that names no Field, a doubled backslash in a super-quoted regex, then filler
+ * words (not for a write Selection: `fillerWords: false`). Without `libraryTerms` (not needed, or
+ * their read failed) no word is hinted: it may be a custom column or a user category.
  */
 export function searchHints(
   { query, total }: { query: string; total: number },
   libraryTerms?: readonly string[],
+  { fillerWords = true }: { fillerWords?: boolean } = {},
 ): string[] {
   const unknown = libraryTerms === undefined ? [] : unknownFieldHints(query, libraryTerms);
-  return [searchHint(query, total), ...unknown, superQuotedHint(query, total), fillerWordsHint(query)].filter(
-    (hint) => hint !== null,
-  );
+  return [
+    searchHint(query, total),
+    ...unknown,
+    superQuotedHint(query, total),
+    fillerWords ? fillerWordsHint(query) : null,
+  ].filter((hint) => hint !== null);
 }
