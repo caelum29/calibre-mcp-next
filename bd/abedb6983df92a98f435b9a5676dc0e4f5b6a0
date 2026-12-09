@@ -1,0 +1,19 @@
+test/scripts/test-library/call-edges.test.ts
+  s_148b0d10b3926c::t_20cc0e5d8fc969 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bdabedb6983df92a98f435b9a5676dc0e4f5b6a0",
+  "prompts": {},
+  "sessions": {
+    "s_148b0d10b3926c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "35938347-9deb-4969-8190-1a7aeab6224b",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
