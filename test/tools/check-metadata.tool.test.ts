@@ -8,6 +8,7 @@ import type { Settings } from "../../src/app/ports/runtime.js";
 import { toolParityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { ISBN_CHECKS } from "../fakes/field-shelf.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
@@ -89,7 +90,9 @@ describe("calibre_check_metadata in tools/list", () => {
 describe("calibre_check_metadata over the recorded Test library", () => {
   it("lists the Books without an ISBN over the whole Library, with counts, in both channels", async () => {
     const client = await connectReplay();
-    const result = await client.callTool({ name: "calibre_check_metadata", arguments: {} });
+    // #458: the Test library's Books fail the new checks too; this test is about the ISBN ones
+    const checks = ISBN_CHECKS;
+    const result = await client.callTool({ name: "calibre_check_metadata", arguments: { checks } });
     expect(result.isError).toBeFalsy();
     const text = textOf(result);
     const run = runShape.parse(result.structuredContent);
@@ -109,7 +112,8 @@ describe("calibre_check_metadata over the recorded Test library", () => {
 
   it("checks only the book_ids given: Book 8 has its ISBN, Books 3 and 10 have none", async () => {
     const client = await connectReplay();
-    const result = await client.callTool({ name: "calibre_check_metadata", arguments: { book_ids: [10, 8, 3] } });
+    const selection = { book_ids: [10, 8, 3], checks: ISBN_CHECKS };
+    const result = await client.callTool({ name: "calibre_check_metadata", arguments: selection });
     const run = runShape.parse(result.structuredContent);
     expect(run.issues.map((issue) => issue.book_id)).toEqual([3, 10]);
     expect(run.books_read).toBe(3);
@@ -139,7 +143,8 @@ describe("calibre_check_metadata over the recorded Test library", () => {
 
   it("continues with its Cursor, and refuses the Cursor with other checks", async () => {
     const client = await connectReplay();
-    const first = await client.callTool({ name: "calibre_check_metadata", arguments: { limit: 4 } });
+    const firstPage = { limit: 4, checks: ISBN_CHECKS };
+    const first = await client.callTool({ name: "calibre_check_metadata", arguments: firstPage });
     const cursor = runShape.parse(first.structuredContent).next_cursor ?? "";
     expect(textOf(first).split("\n").at(-1)).toBe(`Next: cursor ${cursor}`);
     const second = await client.callTool({ name: "calibre_check_metadata", arguments: { limit: 4, cursor } });

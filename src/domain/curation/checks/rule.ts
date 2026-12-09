@@ -1,0 +1,23 @@
+// What the Metadata check rules share: the shape of a rule over one Book, and the issue it gives. Pure.
+import type { CheckedBook, IssueSeverity, MetadataCheck, MetadataFix, MetadataIssue } from "../metadata-check.js";
+
+/** A check of one Book: its issue, or undefined when the Book passes. */
+export type BookRule = (book: CheckedBook) => MetadataIssue | undefined;
+
+/** What a check says of one Book it fails. */
+export interface Finding {
+  message: string;
+  fix: MetadataFix;
+  /** `warn` when left out. */
+  severity?: IssueSeverity;
+}
+
+/** The Metadata issue of `book` under `check`. */
+export const issueOf = (
+  book: CheckedBook,
+  check: MetadataCheck,
+  { message, fix, severity = "warn" }: Finding,
+): MetadataIssue => ({ bookId: book.id, title: book.title, check, severity, message, fix });
+
+/** A fix that is only words: no tool applies it and no value is known. */
+export const adviceOnly = (advice: string): MetadataFix => ({ advice, tool: null, changes: null });

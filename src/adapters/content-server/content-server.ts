@@ -282,7 +282,18 @@ function parseBookSummaries(
     // The Metadata checks read each Book's ISBN from its summary (#456).
     const identifiers = identifiersOf(entry["identifiers"]);
     if (!identifiers) return undefined;
-    summaries.push({ id, title, authors, lastModified, added, tags, identifiers, ...fields });
+    const authorSort = entry["author_sort"];
+    summaries.push({
+      id,
+      title,
+      authors,
+      lastModified,
+      added,
+      tags,
+      identifiers,
+      ...(typeof authorSort === "string" && { authorSort }),
+      ...fields,
+    });
   }
   return summaries;
 }

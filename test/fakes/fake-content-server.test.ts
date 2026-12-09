@@ -24,21 +24,24 @@ const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
  * `added` is its recorded `timestamp`; rating and publication date as recorded, which a Sort reads (#392).
  */
 const TEST_LIBRARY_BOOKS = [
-  aBook({
-    id: 3,
-    added: "2026-11-26T07:39:59+00:00",
-    uuid: "7daa1264-a587-4de8-9f94-0939b63d9890",
-    title: "The Adventures of Sherlock Holmes",
-    authors: ["Arthur Conan Doyle"],
-    series: { name: "Sherlock Holmes", index: 1 },
-    tags: ["Fiction", "Detective", "Short stories", "Classic"],
-    rating: 5,
-    comments:
-      "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
-    identifiers: { gutenberg: "1661" },
-    published: "1892-10-14T00:00:00+00:00",
-    lastModified: "2026-12-06T19:57:31.417499+00:00",
-  }),
+  {
+    ...aBook({
+      id: 3,
+      added: "2026-11-26T07:39:59+00:00",
+      uuid: "7daa1264-a587-4de8-9f94-0939b63d9890",
+      title: "The Adventures of Sherlock Holmes",
+      authors: ["Arthur Conan Doyle"],
+      series: { name: "Sherlock Holmes", index: 1 },
+      tags: ["Fiction", "Detective", "Short stories", "Classic"],
+      rating: 5,
+      comments:
+        "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
+      identifiers: { gutenberg: "1661" },
+      published: "1892-10-14T00:00:00+00:00",
+      lastModified: "2026-12-06T19:57:31.417499+00:00",
+    }),
+    authorSort: "Doyle, Arthur Conan",
+  },
   aBook({
     id: 11,
     rating: 4,
@@ -68,15 +71,18 @@ const TEST_LIBRARY_BOOKS = [
     published: "2018-12-30T22:00:00+00:00",
     rating: 5,
   }),
-  aBook({
-    id: 4,
-    published: "1998-06-30T21:00:00+00:00",
-    added: "2026-11-26T07:39:59+00:00",
-    title: "The Federalist Papers",
-    authors: ["Alexander Hamilton", "John Jay", "James Madison"],
-    tags: ["Politics", "History", "Nonfiction"],
-    lastModified: "2026-12-06T19:55:29+00:00",
-  }),
+  {
+    ...aBook({
+      id: 4,
+      published: "1998-06-30T21:00:00+00:00",
+      added: "2026-11-26T07:39:59+00:00",
+      title: "The Federalist Papers",
+      authors: ["Alexander Hamilton", "John Jay", "James Madison"],
+      tags: ["Politics", "History", "Nonfiction"],
+      lastModified: "2026-12-06T19:55:29+00:00",
+    }),
+    authorSort: "Hamilton, Alexander",
+  },
   aBook({
     id: 15,
     published: "2004-05-02T00:00:00+00:00",

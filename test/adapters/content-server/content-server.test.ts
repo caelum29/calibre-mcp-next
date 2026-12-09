@@ -394,6 +394,15 @@ describe("bookSummaries", () => {
     expect(server.requests.map((r) => r.target)).toEqual(["/ajax/books/test-library?ids=99,3"]);
   });
 
+  it("gives no author sort for a summary whose author_sort is not text (#458)", async () => {
+    const body =
+      '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": [], "author_sort": null}}';
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    expect(result.ok && result.value[0]?.authorSort).toBeUndefined();
+    expect(result.ok).toBe(true);
+  });
+
   it("calls a summary without tags bad_response, so a tag change never writes over unread tags (#243)", async () => {
     const body =
       '{"3": {"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00"}}';

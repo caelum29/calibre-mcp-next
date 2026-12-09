@@ -10,6 +10,7 @@ import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { toolParityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { ISBN_CHECKS } from "../fakes/field-shelf.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
 const open: Connected[] = [];
@@ -27,7 +28,11 @@ async function call(books: Book[], args: JsonObject, settings: Settings = fakeSe
   });
   const connected = await connectStdio({ pin: "2026-07-28" }, [], { server, settings });
   open.push(connected);
-  const result = await connected.client.callTool({ name: "calibre_check_metadata", arguments: args });
+  const result = await connected.client.callTool({
+    name: "calibre_check_metadata",
+    // #458: these bare Books fail the checks of plain Fields too, so a new run asks for the ISBN ones
+    arguments: args["cursor"] === undefined ? { checks: ISBN_CHECKS, ...args } : args,
+  });
   const text = result.content.map((c) => (c.type === "text" ? c.text : "")).join("\n");
   return { result, text, lines: text.split("\n") };
 }

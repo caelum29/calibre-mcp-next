@@ -8,7 +8,7 @@ import { CHECK_METADATA, type CheckMetadata, type CheckMetadataError } from "../
 import { describeInvalidCheckCursor } from "../domain/curation/check-cursor.js";
 import { CHECK_ISSUES_LIMIT, MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../domain/curation/check-run.js";
 import { describeSelectionBoth, formatCheckRun, WRITES_OFF_NOTE } from "../domain/curation/check-run-text.js";
-import { METADATA_CHECKS, type MetadataIssue } from "../domain/curation/metadata-check.js";
+import { METADATA_CHECKS, type FixChanges, type MetadataIssue } from "../domain/curation/metadata-check.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import { CoercedInt, jsonArray, limitParam } from "./kit/coerce.js";
@@ -29,8 +29,12 @@ const checkMetadataInput = z.object({
   checks: jsonArray(z.enum(METADATA_CHECKS))
     .optional()
     .describe(
-      "Which checks to run; omit for all. no_isbn: no isbn identifier. isbn_invalid: the ISBN fails its checksum. " +
-        "isbn_not_13: a valid ISBN stored as ISBN-10 or with hyphens or spaces. With a cursor, omit them or repeat them.",
+      "Which checks to run; omit for all. missing_metadata: no real author, publication date, publisher or tags. " +
+        "no_isbn: no isbn identifier. isbn_invalid: the ISBN fails its checksum. isbn_not_13: a valid ISBN stored " +
+        "as ISBN-10 or with hyphens or spaces. raw_filename_title: the title is a raw file name. authors_suspect: " +
+        "an author with no letters, a ; or a comma. author_sort_mismatch: the author sort differs from what the " +
+        "authors give (info). series_gaps: a missing or repeated number in a series (info). With a cursor, omit " +
+        "them or repeat them.",
     ),
   library_id: z
     .string()
@@ -69,7 +73,7 @@ const checkMetadataOutput = z.object({
       fix: z.object({
         advice: z.string(),
         tool: z.string().nullable(),
-        // the Fields calibre_update_book takes, by wire name; later checks add Fields beside identifiers
+        // by wire name: identifiers as calibre_update_book takes them, or author_sort, which it does not (#458)
         changes: z.record(z.string(), z.unknown()).nullable(),
       }),
     }),
@@ -81,10 +85,16 @@ const checkMetadataOutput = z.object({
 type CheckMetadataInput = z.infer<typeof checkMetadataInput>;
 type DeclaredWire = z.infer<typeof checkMetadataOutput>;
 // The schema declares `changes` loose to stay within budget; the issue's own fix has its shape.
+type ChangesWire = { identifiers: Record<string, string> } | { author_sort: string };
 type IssueWire = Omit<DeclaredWire["issues"][number], "fix"> & {
-  fix: { advice: string; tool: string | null; changes: { identifiers: Record<string, string> } | null };
+  fix: { advice: string; tool: string | null; changes: ChangesWire | null };
 };
 type CheckMetadataWire = Omit<DeclaredWire, "issues"> & { issues: IssueWire[] };
+
+/** A fix's change under its wire name. */
+function changesWire(changes: FixChanges): ChangesWire {
+  return "authorSort" in changes ? { author_sort: changes.authorSort } : { identifiers: changes.identifiers };
+}
 
 /** One issue under its wire names. */
 function issueWire({
@@ -95,7 +105,7 @@ function issueWire({
   message,
   fix,
 }: MetadataIssue): CheckMetadataWire["issues"][number] {
-  const changes = fix.changes === null ? null : { identifiers: fix.changes.identifiers };
+  const changes = fix.changes === null ? null : changesWire(fix.changes);
   return { book_id: bookId, title, check, severity, message, fix: { advice: fix.advice, tool: fix.tool, changes } };
 }
 
@@ -143,12 +153,14 @@ export class CheckMetadataTool {
     name: "calibre_check_metadata",
     title: "Check Calibre metadata",
     description:
-      "Check the metadata of my Calibre library for problems and list each one with its fix: Books with no ISBN, " +
-      "an ISBN that fails its checksum, or an ISBN stored as ISBN-10 or with hyphens. Use it when the user wants " +
-      "to clean up or audit their library's metadata. Checks the whole Library, or the Books a Calibre query or " +
+      "Check the metadata of my Calibre library for problems (ISBN, missing Fields, titles, authors, series gaps) " +
+      "and list each one with its fix. It finds Books with no ISBN, an ISBN that fails its checksum or is stored " +
+      "as ISBN-10 or with hyphens; missing authors, publication date, publisher or tags; a title that is a raw file " +
+      "name; suspect authors; an author sort that does not match the authors; and gaps in a series. Use it when the " +
+      "user wants to clean up or audit their library's metadata. Checks the whole Library, or the Books a Calibre query or " +
       `book_ids name, up to ${MAX_CHECKED_BOOKS} Books; a run past that says so. Every page gives the counts per ` +
       "check over the whole run, then issue lines sorted by check and book_id; a line whose fix is known carries " +
-      "the ready change of the Book's Fields. Changes nothing itself. When more issues remain, the result " +
+      "the ready change of the Book's Fields (set an author_sort one in Calibre). Changes nothing itself. When more issues remain, the result " +
       "ends with a cursor: pass it back for the next page. Not for finding Books by their Fields: use " +
       "calibre_find_books instead.",
     inputSchema: checkMetadataInput,

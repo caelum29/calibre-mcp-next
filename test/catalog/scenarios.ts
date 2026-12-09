@@ -16,6 +16,7 @@ import { callDigest, issueBinding } from "../../src/domain/write/confirmation.js
 import { aBook, aLibrary, anAnnotation } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { ISBN_CHECKS } from "../fakes/field-shelf.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
@@ -483,7 +484,7 @@ export const SCENARIOS: Scenario[] = [
   {
     title: "a page with a cursor, writes off",
     tool: "calibre_check_metadata",
-    args: { limit: 2 },
+    args: { limit: 2, checks: ISBN_CHECKS },
     server: isbnShelf,
     logged: { ...MY, bookIds: [202, 205] },
   },
@@ -498,14 +499,14 @@ export const SCENARIOS: Scenario[] = [
   {
     title: "book_ids with one no Book has",
     tool: "calibre_check_metadata",
-    args: { book_ids: [203, 999] },
+    args: { book_ids: [203, 999], checks: ISBN_CHECKS },
     server: isbnShelf,
     logged: { ...MY, bookIds: [203] },
   },
   {
     title: "a query",
     tool: "calibre_check_metadata",
-    args: { query: 'tags:"python"', library_id: "My Books" },
+    args: { query: 'tags:"python"', library_id: "My Books", checks: ISBN_CHECKS },
     server: isbnShelf,
     logged: { ...MY, bookIds: [202, 201] },
   },

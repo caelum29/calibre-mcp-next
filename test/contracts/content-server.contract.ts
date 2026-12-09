@@ -250,6 +250,18 @@ export function describeContentServerContract(
       });
     });
 
+    // #458: author_sort_mismatch reads Calibre's stored author sort; Book 4's is hand-set.
+    it("gives each Book's author sort in its summary", async () => {
+      const result = await (await makeServer()).bookSummaries("test-library", [3, 4]);
+      expect(result).toMatchObject({
+        ok: true,
+        value: [
+          { id: 3, authorSort: "Doyle, Arthur Conan" },
+          { id: 4, authorSort: "Hamilton, Alexander" },
+        ],
+      });
+    });
+
     // #243: a bulk tag change reads each Book's tags from its summary, in the order Calibre keeps them.
     it("gives each Book's tags in its summary, in Calibre's order", async () => {
       const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);
