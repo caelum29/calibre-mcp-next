@@ -32,6 +32,11 @@ export interface WriteSessionOptions {
   flags?: readonly string[];
 }
 
+/** The arguments of a Content Server on `library`: loopback only, then `flags`, then the Library. */
+export function serverArgs(options: { port: number; library: string; flags: readonly string[] }): string[] {
+  throw new Error(`not implemented: serverArgs ${options.library}`);
+}
+
 /** Run `record` against a Content Server started with `flags` on a fresh copy of the Test library. */
 export async function withWriteSession<T>(
   options: WriteSessionOptions,
