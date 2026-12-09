@@ -1,5 +1,5 @@
 // What calibre_find_isbn finds in one Book's text (ADR-0041, #460): the ISBN candidates, how the
-// call ended and the Metadata proposal when the candidates are unambiguous. Pure types.
+// call ended and the Metadata proposal when the candidates are unambiguous, and the rule that settles it. Pure.
 import type { IsbnCandidate } from "../book/extract-isbn.js";
 import { isbnToWrite, isValidIsbn, toIsbn13 } from "../book/isbn.js";
 

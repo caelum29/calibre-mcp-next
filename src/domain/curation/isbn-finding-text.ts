@@ -1,6 +1,7 @@
 // The text of an ISBN finding (ADR-0010): what calibre_find_isbn shows the model, every fact of its
 // structuredContent included, since some clients show only the text. The snippets are Book text,
 // so each sits inside the result's Untrusted fence. Pure.
+import { ISBN_SCAN_PAGES, ISBN_SCAN_TIMEOUT_MS } from "../book/file-probe.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { WRITES_OFF_NOTE } from "./check-run-text.js";
 import type { IsbnFinding } from "./isbn-finding.js";
@@ -20,13 +21,13 @@ function outcomeLine(finding: IsbnFinding): string {
     case "already_stored":
       return "Outcome: already_stored. The Book already stores the ISBN its text prints: nothing to change.";
     case "no_isbn_in_text":
-      return "Outcome: no_isbn_in_text. No ISBN is printed in the text that was read (the first 20 and last 10 pages of a PDF, the whole of any other Format).";
+      return `Outcome: no_isbn_in_text. No ISBN is printed in the text that was read (the first ${ISBN_SCAN_PAGES.first} and last ${ISBN_SCAN_PAGES.last} pages of a PDF, the whole of any other Format).`;
     case "no_text_layer":
       return `Outcome: no_text_layer. The ${format} file has no text layer to read (a scanned PDF has none; Calibre has no OCR), so no ISBN could be found.`;
     case "no_readable_format":
       return "Outcome: no_readable_format. The Book has no Format this server can read the text of, so no ISBN could be found.";
     case "out_of_time":
-      return "Outcome: out_of_time. Reading the text took longer than 30 seconds, so no ISBN could be found: try again, or read the ISBN off the copyright page.";
+      return `Outcome: out_of_time. Reading the text took longer than ${ISBN_SCAN_TIMEOUT_MS / 1000} seconds, so no ISBN could be found: try again, or read the ISBN off the copyright page.`;
   }
 }
 

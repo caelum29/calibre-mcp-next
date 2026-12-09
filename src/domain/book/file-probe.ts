@@ -41,9 +41,9 @@ export function titleFromFileName(fileName: string): string {
 const ISBN_SCAN_CHARS = 20_000;
 
 /** The PDF pages the ISBN scan reads: the copyright page sits in front, a back cover's barcode behind (#233). */
-const ISBN_SCAN_PAGES = { first: 20, last: 10 } as const;
+export const ISBN_SCAN_PAGES = { first: 20, last: 10 } as const;
 /** One file's ISBN scan may take this long, as the Old server's; past it the file has no ISBN. */
-const ISBN_SCAN_TIMEOUT_MS = 30_000;
+export const ISBN_SCAN_TIMEOUT_MS = 30_000;
 /** The extraction the ISBN scan asks for, so it never converts a whole long file (#233). */
 export const ISBN_SCAN_BOUND = { pages: ISBN_SCAN_PAGES, timeoutMs: ISBN_SCAN_TIMEOUT_MS } as const;
 
@@ -57,22 +57,24 @@ export function isbnInText(text: string): string | undefined {
   return extractIsbns(text.slice(-ISBN_SCAN_CHARS))[0] ?? extractIsbns(text, 1, { labeledOnly: true })[0];
 }
 
+/** The most ISBN candidates calibre_find_isbn gives. */
+export const ISBN_CANDIDATE_LIMIT = 5;
+
 /**
- * The ISBN candidates of a Book's text, from the same places as {@link isbnInText}: the first pages,
- * the last pages, then a labelled ISBN anywhere. An ISBN printed with its label comes before a bare one.
+ * The ISBN candidates of a Book's text, from the same places as {@link isbnInText}: the first pages and
+ * the last pages, and only when they give none a labelled ISBN anywhere. An ISBN printed with its label comes before a bare one.
  */
-export function isbnCandidatesInText(text: string, limit = 5): IsbnCandidate[] {
-  const regions =
+export function isbnCandidatesInText(text: string, limit = ISBN_CANDIDATE_LIMIT): IsbnCandidate[] {
+  const ends =
     text.length <= ISBN_SCAN_CHARS
-      ? [scanIsbns(text, limit)]
-      : [
-          scanIsbns(text.slice(0, ISBN_SCAN_CHARS), limit),
-          scanIsbns(text.slice(-ISBN_SCAN_CHARS), limit),
-          scanIsbns(text, limit, { labeledOnly: true }),
-        ];
-  const unique = [...new Map(regions.flat().map((c) => [c.isbn, c] as const)).values()];
+      ? scanIsbns(text, limit)
+      : [...scanIsbns(text.slice(0, ISBN_SCAN_CHARS), limit), ...scanIsbns(text.slice(-ISBN_SCAN_CHARS), limit)];
+  // a labelled ISBN in the middle of a long text only counts when the ends give none: it may be an ad's (#198)
+  const found = ends.length > 0 ? ends : scanIsbns(text, limit, { labeledOnly: true });
+  const first = new Map<string, IsbnCandidate>();
+  for (const candidate of found) if (!first.has(candidate.isbn)) first.set(candidate.isbn, candidate);
   // stable: within the labelled and the bare, the regions' own order stands
-  return unique.toSorted((a, b) => Number(b.labeled) - Number(a.labeled)).slice(0, limit);
+  return [...first.values()].toSorted((a, b) => Number(b.labeled) - Number(a.labeled)).slice(0, limit);
 }
 
 /** Calibre's placeholder for a Book without authors: not a name. */
