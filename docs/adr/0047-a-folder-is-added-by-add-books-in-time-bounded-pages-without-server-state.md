@@ -77,4 +77,4 @@ and the import does not wait for #461.
 ([ADR-0009](0009-write-tools-absent-when-the-gate-is-off.md)); there is no read-only folder survey.
 Its input schema and description grow; if the catalog passes its limit, Artem raises the limit and no
 description is trimmed. The Confirmation travels inside a Cursor, so a Cursor that does not verify is
-refused like any other ([GLOSSARY.md](../../GLOSSARY.md), *Cursor*).
+refused like any other ([GLOSSARY.md](../../GLOSSARY.md), _Cursor_).
