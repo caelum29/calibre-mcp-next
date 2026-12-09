@@ -25,6 +25,10 @@ describe("modelVisible", () => {
     expect(shown([tool("calibre_status", { "anthropic/alwaysLoad": true })])).toEqual(["calibre_status"]);
   });
 
+  it("keeps a tool whose _meta.ui is null", () => {
+    expect(shown([tool("calibre_status", { ui: null })])).toEqual(["calibre_status"]);
+  });
+
   it("leaves out a tool only a Widget calls", () => {
     expect(shown([tool("calibre_open_book", { ui: { visibility: ["app"] } })])).toEqual([]);
   });
