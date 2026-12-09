@@ -281,6 +281,31 @@ describe("guard-git hook: a body file the same command writes from a quoted here
   });
 });
 
+// #367: a git command piped into tail or head between the heredoc and gh does not hide the body
+describe("guard-git hook: a heredoc body past a git command piped into tail (#367)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guard-git-pr-body-tail-"));
+  afterAll(() => rmSync(dir, { recursive: true, force: true }));
+
+  const pushThenCreate = (body: string) =>
+    `cat > ${dir}/body.md <<'BODY'\n${body}BODY\ngit push -u origin x 2>&1 | tail -3 && gh pr create --title "fix: x" --body-file ${dir}/body.md`;
+
+  it("allows a good body", () => {
+    expect(guardIn(dir, pushThenCreate(GOOD_BODY)).status).toBe(0);
+  });
+
+  it("blocks a body with no Deviations section, with the line CI prints", () => {
+    const body = GOOD_BODY.replace("## Deviations\n\nnone\n\n", "");
+    const result = guardIn(dir, pushThenCreate(body));
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining(ciStderr(body))]);
+  });
+
+  it("tells the agent to quote the delimiter of an unquoted heredoc", () => {
+    const command = `cat > ${dir}/body.md <<EOF\n${GOOD_BODY}EOF\ngh pr create --title "fix: x" --body-file ${dir}/body.md`;
+    const result = guardIn(dir, command);
+    expect([result.status, result.stderr]).toEqual([2, expect.stringContaining("<<'EOF'")]);
+  });
+});
+
 // #314: the hook holds `## Old code` against the closed issue's `### Old code`, as CI does
 describe("guard-git hook: the Old code verdicts (#314)", () => {
   const dir = mkdtempSync(join(tmpdir(), "guard-git-old-code-"));
