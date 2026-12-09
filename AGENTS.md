@@ -121,9 +121,9 @@ check surprises you, or a local run needs configuration.
 ## Agent skills
 
 Skills in `.claude/skills/` are vendored copies, refreshed in their own PR, never by hand-edit;
-`nestjs-mcp` and `run-ticket` are ours and edited in place. When a personal or account skill has the same name as
-one here, use this repo's copy. Read [docs/agents/skills.md](docs/agents/skills.md) before
-refreshing a skill or when a Nest skill disagrees with this file.
+`nestjs-mcp` and `run-ticket` are ours and edited in place. When a personal or account skill has
+the same name as one here, use this repo's copy. Read [docs/agents/skills.md](docs/agents/skills.md)
+before refreshing a skill or when a Nest skill disagrees with this file.
 
 ### Issue tracker
 
