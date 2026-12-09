@@ -12,15 +12,24 @@ export const TEST_LIBRARY = "test-library";
 
 /** The connected server: its tools, the ones a client always loads, a runner, and a way to stop it. */
 export interface ServerTools {
+  /** Every listed tool, the Widget-only ones too; `modelVisible` narrows it to what a model sees. */
   catalog: CatalogTool[];
   alwaysLoaded: ReadonlySet<string>;
   runner: ToolRunner;
   close(): Promise<void>;
 }
 
-/** The tools an MCP Apps host shows the model: the listed ones whose `_meta.ui.visibility` names "model". */
+/** Whether a host shows `tool` to the model: its `_meta.ui.visibility` names "model", or is unset. */
+function shownToModel(tool: CatalogTool): boolean {
+  const ui: unknown = tool._meta !== undefined && "ui" in tool._meta ? tool._meta.ui : undefined;
+  if (typeof ui !== "object" || ui === null || !("visibility" in ui)) return true;
+  // MCP Apps' default is ["model", "app"]; a set list must name the model
+  return Array.isArray(ui.visibility) && ui.visibility.includes("model");
+}
+
+/** The tools an MCP Apps host shows the model; the Widget-only ones stay callable by hand. */
 export function modelVisible(tools: readonly CatalogTool[]): CatalogTool[] {
-  throw new Error(`not implemented: modelVisible of ${tools.length} tools`);
+  return tools.filter(shownToModel);
 }
 
 /** Whether `serverUrl` serves exactly the Test library, and what it serves when not. */
