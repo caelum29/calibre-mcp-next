@@ -35,7 +35,7 @@ Base, from `implement` in `mattpocock/skills`:
    - Run the full suite once.
 
    Done when the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
-4. **Ask Artem before opening the PR.** Write the body with the `pr` skill. Put `Model: <model> <effort>` in it, with the attribution lines the session's instructions give: `scripts/lib/pr-body-check.mjs` rejects a `Model:` line without the `claude-projects-attribution` comment (#532, 2026-12-09).
+4. **Ask Artem before opening the PR.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them and `Model: <model> <effort>` in it: `scripts/lib/pr-body-check.mjs` rejects a `Model:` line without the `claude-projects-attribution` comment (#532, 2026-12-09). A session Artem started by hand writes neither.
 
    Done when `node scripts/pr-body-check.mjs <file>` passes and Artem has said to open it. Then `gh pr create --body-file <file>`.
 5. **Deviation walk-through.** Collect every bullet of `## Deviations` plus each "not asked for" finding of the Spec review that you kept (retro 15 finding 3, 2026-11-30: the format lived in briefs, and a brief that forgot a line got `?` back). Present them in one message, one numbered list, in Ukrainian (code, identifiers and the PR body stay English). Per item:
