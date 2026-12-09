@@ -1,0 +1,79 @@
+src/domain/curation/duplicate-cursor.ts
+  s_0d36abea6f37a5::t_dec5c93b958213 1-48,54-63,65-77
+  s_0d36abea6f37a5::t_9bd4f51f185dcf 49-53,64
+test/catalog/tool-identity.test.ts
+  s_0d36abea6f37a5::t_2f2f4502016d88 81
+test/app-module.test.ts
+  s_0d36abea6f37a5::t_e48e9f5f26400f 59,187
+src/tools/find-duplicates.tool.ts
+  s_0d36abea6f37a5::t_7ee3fb9f017c73 14,18
+  s_0d36abea6f37a5::t_1ba9c251e6413f 15,50-51,56-58,74-75,93-106,112,125-127
+  s_0d36abea6f37a5::t_8ece105a9a25c2 164-172
+  s_0d36abea6f37a5::t_f890aac0d71f66 1-13,16-17,19-21,23-49,52-55,59-73,76-92,107-108,110-111,113-121,123-124,128-163,173-193
+  s_0d36abea6f37a5::t_191e381a29a9b3 22,109,122
+src/tools/pipeline/registry.ts
+  s_0d36abea6f37a5::t_7ee3fb9f017c73 10,56-60
+src/adapters/content-server/book-json.ts
+  s_0d36abea6f37a5::t_d4090fe1f5766a 141-142,146,148
+  s_0d36abea6f37a5::t_b8c4b2ffac515f 147,149-169
+  s_0d36abea6f37a5::t_043b79438868a5 6
+  s_0d36abea6f37a5::t_6fb35dbf7bdad8 170
+src/curation.module.ts
+  s_0d36abea6f37a5::t_7ee3fb9f017c73 6,28-30
+  s_0d36abea6f37a5::t_cce628c690a09a 31-32
+src/domain/curation/group-facts.ts
+  s_0d36abea6f37a5::t_3c4132cf24a1ca 1-35,41-80,82-99,101-124
+  s_0d36abea6f37a5::t_5b5487894cbe87 36-40,81
+  s_0d36abea6f37a5::t_7fd7b12723835e 100
+eval/tool-selection/cases/curation.json
+  s_0d36abea6f37a5::t_0d099b780f15ea 91-122
+test/fakes/fake-content-server.ts
+  s_0d36abea6f37a5::t_d4090fe1f5766a 459
+src/adapters/content-server/content-server.ts
+  s_0d36abea6f37a5::t_b8c4b2ffac515f 11,282-284,292
+src/domain/curation/duplicates.ts
+  s_0d36abea6f37a5::t_50800afbeb4208 112-121
+src/app/find-duplicates.ts
+  s_0d36abea6f37a5::t_743a501f375d5c 4-5,7,9-23,58,62-205
+test/domain/kernel/cursor.test.ts
+  s_0d36abea6f37a5::t_9bd4f51f185dcf 8-12,137-140
+  s_0d36abea6f37a5::t_806540857a455c 141
+src/domain/book/book.ts
+  s_0d36abea6f37a5::t_f7d1346fc3df1b 78-79
+  s_0d36abea6f37a5::t_d4090fe1f5766a 73-76
+src/domain/curation/target-book.ts
+  s_0d36abea6f37a5::t_0fccca18cc72e9 1-40,42-48,53-66
+  s_0d36abea6f37a5::t_7fd7b12723835e 41,49-52
+src/domain/curation/duplicate-report.ts
+  s_0d36abea6f37a5::t_9d5544956372a0 1-27,29-35,40-64
+  s_0d36abea6f37a5::t_7fd7b12723835e 28,36-39
+src/domain/curation/duplicate-run-text.ts
+  s_0d36abea6f37a5::t_ad893fb16e6679 24
+  s_0d36abea6f37a5::t_1b065ae492ab7d 1-22,26-42,44-58,60-108
+  s_0d36abea6f37a5::t_accd52c30b8f22 23,25,43,59
+README.md
+  s_0d36abea6f37a5::t_7ee3fb9f017c73 70
+  s_0d36abea6f37a5::t_5827bbe4957cd7 31
+test/catalog/scenarios.ts
+  s_0d36abea6f37a5::t_36b8d979a2e5ab 636
+  s_0d36abea6f37a5::t_926a1be140269a 10,108-127,394,583-635,637-650,652-653
+  s_0d36abea6f37a5::t_e7e606c97cd286 651
+src/domain/kernel/cursor.ts
+  s_0d36abea6f37a5::t_7348a011651bf2 19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9add8973090c669e37919cefa726f25a05eda8de",
+  "prompts": {},
+  "sessions": {
+    "s_0d36abea6f37a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "332617c8-60f0-4e8a-8697-b5d86a162fa2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
