@@ -7,7 +7,7 @@ disposable copy of the [Test library](../test-library.md), on loopback, started 
 `--enable-local-write` (and `--disable-local-write` for the refusal). Source read at
 [`v9.20.0`](https://github.com/kovidgoyal/calibre/blob/v9.20.0/src/calibre/srv/metadata_download.py)
 (`src/calibre/srv/metadata_download.py`). A claim marked _(source)_ was read there and not seen live; one
-marked _(unconfirmed)_ is neither. The recordings are `LOOKUP_TARGETS` in `test/fakes/record-targets.ts`.
+marked _(unconfirmed)_ is neither. The recordings are `LOOKUP_TARGETS` in `test/fakes/record-targets/metadata-lookup.ts`.
 
 ## The routes
 

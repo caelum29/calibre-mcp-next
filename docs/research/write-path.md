@@ -218,7 +218,7 @@ command (`{"err", "tb"}`). Their tests use replies hand-made from `srv/cdb.py` (
 2026-12-03, Calibre 9.19.0, macOS (case-insensitive APFS), for
 [#360](https://github.com/caelum29/calibre-mcp-next/issues/360), which
 [#276](https://github.com/caelum29/calibre-mcp-next/issues/276) builds on. The recordings are
-`AUTHOR_TARGETS` in `test/fakes/record-targets.ts`, checked by `test/fakes/write-recordings.test.ts`.
+`AUTHOR_TARGETS` in `test/fakes/record-targets/writes.ts`, checked by `test/fakes/write-recordings.test.ts`.
 Folders, files and each author's own sort (Manage authors) are not in an HTTP answer: they were read
 from disk and from `metadata.db`, before and after, while the same requests ran on another disposable
 copy. A second copy had a hand-set own sort and link on some authors ("hand-set" below).
