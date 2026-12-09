@@ -30,7 +30,7 @@ const BLOCK = new RegExp(String.raw`\(|${COMMAND_START}(?:\{|(?:if|for|while|unt
 // what may run between the heredoc and gh, so that nothing edits the file unseen: git commands
 const GIT_OR_NOTHING = /^\s*(?:git\s.*)?$/;
 // a git command's output may be piped into `tail` or `head` with options only: no file to read, no redirect
-const FILTER = /^\s*(?:tail|head)(?:\s+-\w+(?:\s+\d+)?)*\s*$/;
+const TAIL_OR_HEAD_FILTER = /^\s*(?:tail|head)(?:\s+-\w+(?:\s+\d+)?)*\s*$/;
 // `cat … <<EOF` with an unquoted delimiter, up to the end of its line
 const UNQUOTED_HEREDOC = /cat([^\n<]*)<<[ \t]*(\w+)([^\n]*)\n/g;
 const SUBSTITUTION = /\$\(|[<>]\(|`/;
@@ -110,15 +110,15 @@ function surelyRuns(head) {
 /** `text` without quotes and braces, so `"${F}"` and `$F` compare equal. */
 const bare = (text) => text.replaceAll(/["'{}]/g, "");
 
-/** Whether every command in `commands`, split at separators, is git or a `tail`/`head` filter of a git command's pipe. */
+/** Whether `pieces`, commands alternating with the separators between them, hold only git commands and `tail`/`head` filters piped from one. */
 function onlyGitAndFilters(pieces) {
-  let fromGit = false;
+  let afterGit = false;
   for (const [at, piece] of pieces.entries()) {
-    if (at % 2 === 1) continue; // a separator
+    if (at % 2 === 1) continue; // odd indexes are separators
     const piped = pieces[at - 1] === "|";
-    const filter = piped && fromGit && FILTER.test(piece);
+    const filter = piped && afterGit && TAIL_OR_HEAD_FILTER.test(piece);
     if (!filter && !GIT_OR_NOTHING.test(piece)) return false;
-    fromGit = filter || /\S/.test(piece);
+    afterGit = filter || /\S/.test(piece);
   }
   return true;
 }
