@@ -1,0 +1,23 @@
+test/domain/curation/duplicates.test.ts
+  s_20a997f0d6dc47::t_ed1275dec9840b 463-474
+test/domain/curation/same-work-550.test.ts
+  s_20a997f0d6dc47::t_ed1275dec9840b 157-162
+src/domain/curation/duplicates.ts
+  s_20a997f0d6dc47::t_ed1275dec9840b 82-84,89-91,93-94,121,142-149,169
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f9a23a8398d937460ee4bb4c4f32b3b99e100ed1",
+  "prompts": {},
+  "sessions": {
+    "s_20a997f0d6dc47": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f2fe1cb-3563-45b3-a73d-10f69855d6c1",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
