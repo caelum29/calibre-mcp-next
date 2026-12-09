@@ -40,6 +40,13 @@ describe("isbnCandidatesInText", () => {
     expect(isbnCandidatesInText(`${FRONT} ${middle}`).map((c) => c.isbn)).toEqual([FRONT]);
   });
 
+  it("keeps the first sighting of an ISBN, with its own snippet", () => {
+    const text = `first ISBN ${FRONT} ${filler(30_000)} last ${FRONT}`;
+    expect(isbnCandidatesInText(text)).toEqual([
+      { isbn: FRONT, labeled: true, snippet: expect.stringContaining("first ISBN") },
+    ]);
+  });
+
   it("lists an ISBN once, and keeps at most the limit", () => {
     const text = `${FRONT} ${filler(30_000)} ${FRONT} ${TAIL}`;
     expect(isbnCandidatesInText(text).map((c) => c.isbn)).toEqual([FRONT, TAIL]);
