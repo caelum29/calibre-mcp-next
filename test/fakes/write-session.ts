@@ -18,6 +18,8 @@ export interface ServerSpawner {
 /** A Content Server the session started. */
 export interface RunningServer {
   stop(): Promise<void>;
+  /** Settles when the server process ends by itself; absent in a fake that never ends. */
+  exited?: Promise<unknown>;
 }
 
 /** Where the Test library is, where its copy goes, and how to serve it. */
@@ -40,7 +42,7 @@ export function serverArgs(options: { port: number; library: string; flags: read
 /** Run `record` against a Content Server started with `flags` on a fresh copy of the Test library. */
 export async function withWriteSession<T>(
   options: WriteSessionOptions,
-  record: (base: string) => Promise<T>,
+  record: (base: string, server: RunningServer) => Promise<T>,
 ): Promise<T> {
   const { source, tmpRoot, port, spawner, flags = WRITE_SERVER_FLAGS["local-write"] } = options;
   if (!existsSync(join(source, "metadata.db"))) {
@@ -56,7 +58,7 @@ export async function withWriteSession<T>(
     const base = `http://${HOST}:${port}`;
     const server = await spawner.start(args, base);
     try {
-      return await record(base);
+      return await record(base, server);
     } finally {
       await server.stop();
     }

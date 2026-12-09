@@ -60,7 +60,7 @@ export function calibreServer(command: string, commandArgs: readonly string[] = 
         await stop();
         throw error;
       }
-      return { stop };
+      return { stop, exited };
     },
   };
 }

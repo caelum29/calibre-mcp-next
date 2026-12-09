@@ -127,6 +127,28 @@ describe("runServe", () => {
     expect(printed).toHaveLength(1);
   });
 
+  it("exits 1 and deletes the copy when the server dies while serving", async () => {
+    const died = new AbortController();
+    const exited = new Promise<void>((resolve) => {
+      died.signal.addEventListener("abort", () => resolve());
+    });
+    const spawner: ServerSpawner = { start: () => Promise.resolve({ stop: () => Promise.resolve(), exited }) };
+    const logged: string[] = [];
+    const running = runServe({
+      source,
+      tmpRoot,
+      spawner,
+      print: () => undefined,
+      log: (l) => logged.push(l),
+      stopped: new Promise<void>(() => {}),
+    });
+    await waitUntil(() => logged.length > 0);
+    died.abort();
+    expect(await running).toBe(1);
+    expect(logged.join("\n")).toContain("exited while serving");
+    expect(copies()).toEqual([]);
+  });
+
   it("exits 1 with a message and no leftover copy when the server does not start", async () => {
     const { spawner } = fakeSpawner(new Error("address already in use"));
     const printed: string[] = [];
