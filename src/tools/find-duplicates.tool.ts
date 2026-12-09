@@ -40,7 +40,10 @@ const findDuplicatesInput = z.object({
     .string()
     .optional()
     .describe("Library ID (or display name) from calibre_list_libraries. Omit for the default Library."),
-  limit: limitParam(DUPLICATE_GROUPS_LIMIT, { before: "Duplicate groups per page", after: "" }),
+  limit: limitParam(DUPLICATE_GROUPS_LIMIT, {
+    before: "Duplicate groups per page",
+    after: "A group lists all its Books, selected or not.",
+  }),
   cursor: z
     .string()
     .optional()
@@ -98,11 +101,15 @@ const factOf = ({ fact, bookIds, value }: GroupFact<SharedFact | DifferFact>) =>
 });
 
 /** One Book under its wire names; no ISBN or publication date is left out. */
-const bookWire = ({ id, isbn, published, ...book }: DuplicateBook) => ({
+const bookWire = ({ id, title, authors, formats, isbn, published, languages, selected }: DuplicateBook) => ({
   book_id: id,
-  ...book,
+  title,
+  authors,
+  formats,
   ...(isbn !== null && { isbn }),
   ...(published !== null && { published }),
+  languages,
+  selected,
 });
 
 /** One group under its wire names. */

@@ -15,6 +15,7 @@ import {
 import type { JsonObject } from "../kernel/json.js";
 import type { Result } from "../kernel/result.js";
 import { distinctIds } from "./check-cursor.js";
+import type { DuplicateGroupReport } from "./duplicate-run.js";
 
 /** Where a page of a run starts. */
 export interface DuplicatePosition {
@@ -62,6 +63,28 @@ export function continueDuplicateCursor(
   const repeatsOther = (position: DuplicatePosition) =>
     differs(query, position.query) || differs(bookIds, position.bookIds.join(","));
   return continuePosition(decodeDuplicateCursor(token), repeatsOther, "other_run");
+}
+
+/** The lowest Book id of a group: groups are ordered, and paged, by it. */
+const lowestId = (group: DuplicateGroupReport): number => group.books[0]?.id ?? 0;
+
+/** One page of groups and the token of the page after it; null after the last page. */
+export interface DuplicatePage {
+  page: DuplicateGroupReport[];
+  nextCursor: string | null;
+}
+
+/** One page of `groups` (ordered by lowest Book id) after `position`, and the token past it when more follow. */
+export function duplicatePage(
+  position: DuplicatePosition,
+  groups: readonly DuplicateGroupReport[],
+  limit: number,
+): DuplicatePage {
+  const after = groups.filter((group) => lowestId(group) > position.after);
+  const page = after.slice(0, limit);
+  const last = page.at(-1);
+  const more = last !== undefined && after.length > page.length;
+  return { page, nextCursor: more ? encodeDuplicateCursor({ ...position, after: lowestId(last) }) : null };
 }
 
 /** What the model reads when calibre_find_duplicates refused a cursor: why, and how to go on. */

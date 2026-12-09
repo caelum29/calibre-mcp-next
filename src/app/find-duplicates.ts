@@ -6,11 +6,7 @@ import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { distinctIds } from "../domain/curation/check-cursor.js";
 import type { SelectionBoth } from "../domain/curation/check-run.js";
-import {
-  continueDuplicateCursor,
-  encodeDuplicateCursor,
-  type DuplicatePosition,
-} from "../domain/curation/duplicate-cursor.js";
+import { continueDuplicateCursor, duplicatePage, type DuplicatePosition } from "../domain/curation/duplicate-cursor.js";
 import { duplicateReports } from "../domain/curation/duplicate-report.js";
 import {
   MAX_COMPARED_BOOKS,
@@ -87,24 +83,21 @@ export async function findDuplicates(
 /** What one call compared: the Library's size, its groups holding a selected Book, and the selection. */
 interface Compared {
   libraryBooks: number;
-  /** Undefined when the Library is over MAX_COMPARED_BOOKS, so nothing was compared. */
-  books?: BookSummaryRecord[];
+  /** Books compared: every Book of the Library, or 0 when it is over MAX_COMPARED_BOOKS. */
+  compared: number;
+  capped: boolean;
   groups: DuplicateGroupReport[];
   selected: number;
   notFound: number[];
 }
 
-const lowestId = (group: DuplicateGroupReport): number => group.books[0]?.id ?? 0;
-
-/** The page of groups after the run's position, and the Cursor past it when more follow. */
+/** The page of groups after the run's position, with what the run compared. */
 function runPage(
   start: DuplicatePosition,
-  { libraryBooks, books, groups, selected, notFound }: Compared,
+  { groups, ...compared }: Compared,
   { limit, writesOff }: { limit: number; writesOff: boolean },
 ): DuplicateRun {
-  const after = groups.filter((group) => lowestId(group) > start.after);
-  const page = after.slice(0, limit);
-  const last = page.at(-1);
+  const { page, nextCursor } = duplicatePage(start, groups, limit);
   const sent = sentExpression(start.query);
   return {
     libraryId: start.libraryId,
@@ -112,17 +105,10 @@ function runPage(
     query: start.query === "" ? null : start.query,
     sentQuery: sent.rewritten ? sent.query : null,
     bookIds: start.bookIds.length === 0 ? null : start.bookIds,
-    libraryBooks,
-    compared: books?.length ?? 0,
-    selected,
-    capped: books === undefined,
-    notFound,
+    ...compared,
     total: groups.length,
     groups: page,
-    nextCursor:
-      last === undefined || after.length <= page.length
-        ? null
-        : encodeDuplicateCursor({ ...start, after: lowestId(last) }),
+    nextCursor,
     writesOff,
   };
 }
@@ -132,14 +118,15 @@ async function compare(server: ContentServer, start: DuplicatePosition): Promise
   const library = await libraryIds(server, start.libraryId);
   if (!library.ok) return library;
   const { total: libraryBooks, ids } = library.value;
-  if (ids === undefined) return ok({ libraryBooks, groups: [], selected: 0, notFound: [] });
+  if (ids === undefined) return ok({ libraryBooks, compared: 0, capped: true, groups: [], selected: 0, notFound: [] });
   const books = await summariesOf(server, start.libraryId, ids);
   if (!books.ok) return books;
   const chosen = await selection(server, start, books.value);
   if (!chosen.ok) return chosen;
   const { selected, notFound } = chosen.value;
   const groups = duplicateReports(books.value, selected);
-  return ok({ libraryBooks, books: books.value, groups, selected: selected.size, notFound });
+  const compared = books.value.length;
+  return ok({ libraryBooks, compared, capped: false, groups, selected: selected.size, notFound });
 }
 
 /** The Books whose Duplicates the run finds: its book_ids, else what its query finds, else every Book. */
