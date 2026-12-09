@@ -1,0 +1,19 @@
+.claude/skills/run-ticket/SKILL.md
+  s_620c3494fa0975::t_4ef97315d3c557 38
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "611914f1cba2bbbd4769a05b04e8cd27e7e70cf4",
+  "prompts": {},
+  "sessions": {
+    "s_620c3494fa0975": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e6430c6b-a1a3-4575-8fca-01ae65d4d1b2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
