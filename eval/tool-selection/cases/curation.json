@@ -88,5 +88,37 @@
     "expect": {
       "chain": [{ "tool": "calibre_find_isbn", "arguments": { "book_id": 21 } }]
     }
+  },
+  {
+    "id": "en-find-duplicates-library",
+    "request": "Do I have any duplicate books in my Calibre library?",
+    "tags": { "intent": "find-duplicates", "difficulty": "easy", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_duplicates" }]
+    }
+  },
+  {
+    "id": "uk-find-duplicates-copy",
+    "request": "Чи є в мене ще одна копія книжки 16?",
+    "tags": { "intent": "find-duplicates", "difficulty": "easy", "language": "uk", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_duplicates", "arguments": { "book_ids": [16] } }]
+    }
+  },
+  {
+    "id": "ru-find-duplicates-author",
+    "request": "Найди дубликаты среди книг Вольтера",
+    "tags": { "intent": "find-duplicates", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_duplicates" }]
+    }
+  },
+  {
+    "id": "en-find-duplicates-keep",
+    "request": "I think I have Pride and Prejudice twice, once as a PDF and once as an EPUB. Which copy should I keep?",
+    "tags": { "intent": "find-duplicates", "difficulty": "medium", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [{ "tool": "calibre_find_duplicates" }]
+    }
   }
 ]

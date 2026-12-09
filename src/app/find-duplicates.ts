@@ -1,11 +1,26 @@
 // Use-case: the Duplicate groups of a Library, or of the Books a query or book_ids select (Spec #483,
 // #490): reads every Book's summary of a Library of up to MAX_COMPARED_BOOKS, groups them with the one
 // Duplicate rule and gives one page of the groups that hold a selected Book. Read-only.
+import type { BookSummaryRecord } from "../domain/book/book.js";
+import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { distinctIds } from "../domain/curation/check-cursor.js";
 import type { SelectionBoth } from "../domain/curation/check-run.js";
-import type { DuplicateRun, InvalidDuplicateCursor } from "../domain/curation/duplicate-run.js";
-import type { Result } from "../domain/kernel/result.js";
-import type { InLibrary } from "../domain/library/in-library.js";
+import {
+  continueDuplicateCursor,
+  encodeDuplicateCursor,
+  type DuplicatePosition,
+} from "../domain/curation/duplicate-cursor.js";
+import { duplicateReports } from "../domain/curation/duplicate-report.js";
+import {
+  MAX_COMPARED_BOOKS,
+  type DuplicateGroupReport,
+  type DuplicateRun,
+  type InvalidDuplicateCursor,
+} from "../domain/curation/duplicate-run.js";
+import { givenText } from "../domain/kernel/cursor.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
@@ -40,11 +55,154 @@ export type FindDuplicatesError =
   | InLibrary<ContentServerError>;
 
 /** One page of the Duplicate groups of the Books the request selects, or why the call is refused. */
-export function findDuplicates(
+export async function findDuplicates(
   ports: FindDuplicatesPorts,
   request: FindDuplicatesRequest,
 ): Promise<Result<DuplicateRun, FindDuplicatesError>> {
-  throw new Error(`not implemented: findDuplicates over ${String(ports.server)} for ${request.limit}`);
+  const query = givenText(request.query);
+  const bookIds = request.bookIds ?? [];
+  // Both named: neither is dropped in silence, as calibre_check_metadata does (#455).
+  if (query !== undefined && bookIds.length > 0) return err({ code: "invalid_input", reason: "selection_both" });
+  const position =
+    request.cursor === undefined ? ok(undefined) : continueDuplicateCursor(request.cursor, { query, bookIds });
+  if (!position.ok) return position;
+  const cursor = position.value;
+  const library = await ports.libraries.resolve({
+    requested: request.library,
+    boundLibraryId: cursor?.libraryId,
+    purpose: "read",
+  });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another run here.
+  if (!library.ok) {
+    return library.error.code === "bound_to_other_library"
+      ? err({ code: "invalid_cursor", reason: "other_run" })
+      : err(library.error);
+  }
+  const start = cursor ?? { libraryId: library.value, query: query ?? "", bookIds: distinctIds(bookIds), after: 0 };
+  const compared = await compare(ports.server, start);
+  if (!compared.ok) return inLibrary(library.value, compared);
+  return ok(runPage(start, compared.value, { limit: request.limit, writesOff: !ports.settings.writeEnabled }));
+}
+
+/** What one call compared: the Library's size, its groups holding a selected Book, and the selection. */
+interface Compared {
+  libraryBooks: number;
+  /** Undefined when the Library is over MAX_COMPARED_BOOKS, so nothing was compared. */
+  books?: BookSummaryRecord[];
+  groups: DuplicateGroupReport[];
+  selected: number;
+  notFound: number[];
+}
+
+const lowestId = (group: DuplicateGroupReport): number => group.books[0]?.id ?? 0;
+
+/** The page of groups after the run's position, and the Cursor past it when more follow. */
+function runPage(
+  start: DuplicatePosition,
+  { libraryBooks, books, groups, selected, notFound }: Compared,
+  { limit, writesOff }: { limit: number; writesOff: boolean },
+): DuplicateRun {
+  const after = groups.filter((group) => lowestId(group) > start.after);
+  const page = after.slice(0, limit);
+  const last = page.at(-1);
+  const sent = sentExpression(start.query);
+  return {
+    libraryId: start.libraryId,
+    // a run names Books one way (selection_both), so a query and book_ids never meet here
+    query: start.query === "" ? null : start.query,
+    sentQuery: sent.rewritten ? sent.query : null,
+    bookIds: start.bookIds.length === 0 ? null : start.bookIds,
+    libraryBooks,
+    compared: books?.length ?? 0,
+    selected,
+    capped: books === undefined,
+    notFound,
+    total: groups.length,
+    groups: page,
+    nextCursor:
+      last === undefined || after.length <= page.length
+        ? null
+        : encodeDuplicateCursor({ ...start, after: lowestId(last) }),
+    writesOff,
+  };
+}
+
+/** Every Book of the Library compared, up to MAX_COMPARED_BOOKS, and the groups of the selection. */
+async function compare(server: ContentServer, start: DuplicatePosition): Promise<Result<Compared, ContentServerError>> {
+  const library = await libraryIds(server, start.libraryId);
+  if (!library.ok) return library;
+  const { total: libraryBooks, ids } = library.value;
+  if (ids === undefined) return ok({ libraryBooks, groups: [], selected: 0, notFound: [] });
+  const books = await summariesOf(server, start.libraryId, ids);
+  if (!books.ok) return books;
+  const chosen = await selection(server, start, books.value);
+  if (!chosen.ok) return chosen;
+  const { selected, notFound } = chosen.value;
+  const groups = duplicateReports(books.value, selected);
+  return ok({ libraryBooks, books: books.value, groups, selected: selected.size, notFound });
+}
+
+/** The Books whose Duplicates the run finds: its book_ids, else what its query finds, else every Book. */
+async function selection(
+  server: ContentServer,
+  { libraryId, query, bookIds }: DuplicatePosition,
+  books: readonly BookSummaryRecord[],
+): Promise<Result<{ selected: Set<number>; notFound: number[] }, ContentServerError>> {
+  const held = new Set(books.map((book) => book.id));
+  if (bookIds.length > 0) {
+    return ok({
+      selected: new Set(bookIds.filter((id) => held.has(id))),
+      notFound: bookIds.filter((id) => !held.has(id)),
+    });
+  }
+  if (query === "") return ok({ selected: held, notFound: [] });
+  // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
+  const found = await server.search(libraryId, sentExpression(query).query, {
+    offset: 0,
+    limit: Math.max(1, held.size),
+  });
+  return found.ok ? ok({ selected: new Set(found.value.bookIds), notFound: [] }) : found;
+}
+
+/** The first search page: it gives the Library's size, so the rest comes in one more request. */
+const FIRST_SEARCH_PAGE = 100;
+
+/** Ids per Book summaries read: keeps each request's URL short. */
+const SUMMARY_BATCH = 100;
+
+/** How many Books the Library holds and, up to MAX_COMPARED_BOOKS of them, their ids, ascending. */
+async function libraryIds(
+  server: ContentServer,
+  libraryId: string,
+): Promise<Result<{ total: number; ids?: number[] }, ContentServerError>> {
+  const first = await server.search(libraryId, "", { offset: 0, limit: FIRST_SEARCH_PAGE });
+  if (!first.ok) return first;
+  const { total } = first.value;
+  if (total > MAX_COMPARED_BOOKS) return ok({ total });
+  const ids = [...first.value.bookIds];
+  // One more page for the rest: Calibre answers a page of up to the cap in one request.
+  if (ids.length < total) {
+    const rest = await server.search(libraryId, "", { offset: ids.length, limit: total - ids.length });
+    if (!rest.ok) return rest;
+    ids.push(...rest.value.bookIds);
+  }
+  return ok({ total, ids: ids.toSorted((a, b) => a - b) });
+}
+
+/** The Books of `ids` that exist, read in batches, in the order given. */
+async function summariesOf(
+  server: ContentServer,
+  libraryId: string,
+  ids: readonly number[],
+): Promise<Result<BookSummaryRecord[], ContentServerError>> {
+  const books: BookSummaryRecord[] = [];
+  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
+    // Sequential on purpose: one request at a time on the Content Server.
+    const batch = await server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
+    if (!batch.ok) return batch;
+    books.push(...batch.value);
+  }
+  return ok(books);
 }
 
 /** findDuplicates bound to its ports: what the tool injects (ADR-0021). */

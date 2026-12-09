@@ -3,7 +3,7 @@
 // year-101 sentinel), and custom columns sit under `user_metadata` with their value in `#value#`,
 // read as Calibre means it (#398), its datatype by `readDatatype` (#430). Undefined when the body
 // does not have that shape.
-import type { Book, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
+import type { Book, BookSummaryRecord, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
 import type { CalibreDatatype } from "../../domain/book/field-display.js";
 import { LONG_TEXT_FORMS, type LongTextForm } from "../../domain/book/long-text.js";
 import type { JsonObject, JsonValue } from "../../domain/kernel/json.js";
@@ -138,9 +138,34 @@ function requiredFields(json: JsonObject) {
   const rating = json["rating"] ?? 0;
   if (typeof title !== "string" || typeof uuid !== "string" || typeof lastModified !== "string") return undefined;
   if (typeof added !== "string" || typeof rating !== "number") return undefined;
-  if (!isStrings(authors) || !isStrings(formats) || !isStrings(tags) || !isStrings(languages)) return undefined;
-  const upper = formats.map((f) => f.toUpperCase());
+  const upper = formatsOf(formats);
+  if (!isStrings(authors) || upper === undefined || !isStrings(tags) || !isStrings(languages)) return undefined;
   return { title, uuid, lastModified, added, rating, authors, formats: upper, tags, languages };
+}
+
+/** A Book's Formats in upper case (`EPUB`), as Calibre lists them in lower case; undefined when unreadable. */
+function formatsOf(json: Field): string[] | undefined {
+  return isStrings(json) ? json.map((f) => f.toUpperCase()) : undefined;
+}
+
+/** What a Book summary carries beside its Fields: identifiers, Formats and author sort. */
+type SummaryExtras = Pick<BookSummaryRecord, "identifiers" | "formats" | "authorSort">;
+
+/**
+ * A summary's identifiers (the Metadata checks read its ISBN, #456), its Formats (calibre_find_duplicates
+ * ranks a Target Book by them, #490) and its author sort (#458); undefined when one is unreadable.
+ */
+export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
+  const identifiers = identifiersOf(entry["identifiers"]);
+  const listed = entry["formats"];
+  const formats = listed === undefined ? undefined : formatsOf(listed);
+  if (!identifiers || (listed !== undefined && formats === undefined)) return undefined;
+  const authorSort = entry["author_sort"];
+  return {
+    identifiers,
+    ...(formats !== undefined && { formats }),
+    ...(typeof authorSort === "string" && { authorSort }),
+  };
 }
 
 export function parseBookJson(json: unknown, id: number, readDatatype: ReadDatatype): Book | undefined {

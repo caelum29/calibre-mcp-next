@@ -8,7 +8,7 @@
 // every failure is part of its answer.
 import type { ContentServer, ContentServerSettings } from "../../app/ports/content-server.js";
 import type { BookSummaryRecord } from "../../domain/book/book.js";
-import { identifiersOf, parseBookJson, parseSettableFields } from "./book-json.js";
+import { parseBookJson, parseSettableFields, summaryExtras } from "./book-json.js";
 import { parseDataFiles } from "./book-metadata-json.js";
 import { annotationsRequest, parseAnnotationsAnswer } from "./annotations-command.js";
 import { cdbTarget } from "./cdb-command.js";
@@ -279,10 +279,9 @@ function parseBookSummaries(
     // The Fields a bulk update sets: its Preview diffs against them, so an unreadable one is unreadable (#246).
     const fields = parseSettableFields(entry, readDatatype);
     if (!fields) return undefined;
-    // The Metadata checks read each Book's ISBN from its summary (#456).
-    const identifiers = identifiersOf(entry["identifiers"]);
-    if (!identifiers) return undefined;
-    const authorSort = entry["author_sort"];
+    // What the Metadata checks (#456, #458) and calibre_find_duplicates (#490) read of a summary.
+    const extras = summaryExtras(entry);
+    if (!extras) return undefined;
     summaries.push({
       id,
       title,
@@ -290,8 +289,7 @@ function parseBookSummaries(
       lastModified,
       added,
       tags,
-      identifiers,
-      ...(typeof authorSort === "string" && { authorSort }),
+      ...extras,
       ...fields,
     });
   }
