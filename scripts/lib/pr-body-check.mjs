@@ -227,11 +227,22 @@ export function closingReferences(text) {
   return { offending: [...offending.values()], closed: [...closed.values()] };
 }
 
+// Only coordinated sessions write a `Model:` line, and their PRs carry the attribution (#532)
+const MODEL_LINE = /^Model:[ \t]*\S+[ \t]+\S+/m;
+const ATTRIBUTION_COMMENT = /<!--\s*claude-projects-attribution\b/;
+const NO_ATTRIBUTION_ADVICE =
+  "A `Model: <model> <effort>` line is there but the `claude-projects-attribution` comment is missing: start the body with the two attribution lines the session's instructions give.";
+
+/** What a body with a `Model:` line lacks: the attribution comment. */
+const attributionProblems = (prose) =>
+  MODEL_LINE.test(prose) && !ATTRIBUTION_COMMENT.test(prose) ? [NO_ATTRIBUTION_ADVICE] : [];
+
 /**
  * Checks a PR body for a closing keyword that closes an issue the body says it does not close, and, when
  * the body closes an issue, for a `## Left undone` section whose every bullet names its follow-up issue,
  * a `## Deviations` section, and an issue on every list item that says "deferred"; and, in any body, for
- * a `## Frozen-test exception` section that names its test files with Artem's approval in each.
+ * a `## Frozen-test exception` section that names its test files with Artem's approval in each; and
+ * for a `Model:` line without the `claude-projects-attribution` comment.
  */
 export function checkPrBody(body) {
   const text = body ?? "";
@@ -242,6 +253,7 @@ export function checkPrBody(body) {
     ...sectionProblems(prose, closed),
     ...deferredProblems(prose, closed),
     ...frozenExceptionProblems(prose),
+    ...attributionProblems(prose),
   ];
   return problems.length === 0 ? { ok: true } : { ok: false, problems };
 }
