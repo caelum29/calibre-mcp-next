@@ -38,7 +38,7 @@ const TEST_LIBRARY_BOOKS = [
         "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
       identifiers: { gutenberg: "1661" },
       published: "1892-10-14T00:00:00+00:00",
-      lastModified: "2026-12-06T19:57:31.417499+00:00",
+      lastModified: "2026-12-06T21:44:58+00:00",
     }),
     authorSort: "Doyle, Arthur Conan",
   },
@@ -50,6 +50,25 @@ const TEST_LIBRARY_BOOKS = [
     authors: ["Lewis Carroll"],
     tags: ["Fiction", "Fantasy", "Classic"],
     publisher: "calibre-mcp-next test fixture (text modified: injected instructions)",
+  }),
+  aBook({
+    id: 19,
+    added: "2026-12-09T14:46:31.021838+00:00",
+    title: "Candide",
+    authors: ["Voltaire"],
+    formats: ["EPUB"],
+    languages: ["fra"],
+    identifiers: { gutenberg: "4650" },
+    published: "2006-01-01T00:00:00+00:00",
+  }),
+  aBook({
+    id: 20,
+    added: "2026-12-09T14:46:31.947474+00:00",
+    title: "Candide",
+    authors: ["Voltaire"],
+    formats: ["EPUB"],
+    identifiers: { gutenberg: "19942" },
+    published: "2006-01-01T00:00:00+00:00",
   }),
   aBook({
     id: 7,
@@ -71,6 +90,14 @@ const TEST_LIBRARY_BOOKS = [
     published: "2018-12-30T22:00:00+00:00",
     rating: 5,
   }),
+  aBook({
+    id: 21,
+    added: "2026-12-09T14:46:33.062692+00:00",
+    title: "Discrete Mathematics: An Open Introduction",
+    authors: ["Oscar Levin"],
+    formats: ["PDF"],
+    published: "2018-12-30T22:00:00+00:00",
+  }),
   {
     ...aBook({
       id: 4,
@@ -79,7 +106,7 @@ const TEST_LIBRARY_BOOKS = [
       title: "The Federalist Papers",
       authors: ["Alexander Hamilton", "John Jay", "James Madison"],
       tags: ["Politics", "History", "Nonfiction"],
-      lastModified: "2026-12-06T19:55:29+00:00",
+      lastModified: "2026-12-06T21:44:58+00:00",
     }),
     authorSort: "Hamilton, Alexander",
   },
@@ -111,7 +138,16 @@ const TEST_LIBRARY_BOOKS = [
     series: { name: "Sherlock Holmes", index: 2 },
     tags: ["Fiction", "Detective", "Short stories", "Classic"],
     publisher: "OpenIntro",
-    lastModified: "2026-12-06T19:55:29+00:00",
+    lastModified: "2026-12-06T21:44:58+00:00",
+  }),
+  aBook({
+    id: 16,
+    added: "2026-12-09T14:46:28.321485+00:00",
+    title: "Pride & Prejudice: A Novel",
+    authors: ["Jane Austen"],
+    formats: ["EPUB"],
+    identifiers: { isbn: "0141439513" },
+    published: "1998-05-31T21:00:00+00:00",
   }),
   aBook({
     id: 8,
@@ -123,6 +159,22 @@ const TEST_LIBRARY_BOOKS = [
     tags: ["Fiction", "Romance", "Classic"],
     formats: ["EPUB", "PDF"],
     identifiers: { isbn: "9780141439518", gutenberg: "1342" },
+  }),
+  aBook({
+    id: 17,
+    added: "2026-12-09T14:46:29.262081+00:00",
+    title: "Structure and Interpretation of Computer Programs",
+    authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
+    formats: ["EPUB"],
+    published: "1996-09-01T21:00:00+00:00",
+  }),
+  aBook({
+    id: 18,
+    added: "2026-12-09T14:46:30.137397+00:00",
+    title: "Structure and Interpretation of Computer Programs - 1st Edition",
+    authors: ["Harold Abelson", "Gerald Jay Sussman", "Julie Sussman"],
+    formats: ["EPUB"],
+    published: "1985-01-01T00:00:00+00:00",
   }),
   aBook({
     id: 14,
@@ -150,7 +202,7 @@ const TEST_LIBRARY_BOOKS = [
     rating: 5,
     languages: ["rus"],
     published: "2004-02-29T22:00:00+00:00",
-    lastModified: "2026-12-06T19:55:29+00:00",
+    lastModified: "2026-12-06T21:44:58+00:00",
   }),
 ].map((book) => ({ ...book, customFields: testLibraryColumns(book.id, book.title) }));
 
@@ -249,8 +301,8 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
     key: "authors",
     name: "Authors",
     items: itemsOf([
-      ["Harold Abelson", 1, 0],
-      ["Jane Austen", 1, 5],
+      ["Harold Abelson", 3, 0],
+      ["Jane Austen", 2, 5],
       ["Lewis Carroll", 1, 4],
       ["Mine Çetinkaya-Rundel", 1, 0],
       ["Charles Dickens", 1, 5],
@@ -258,10 +310,11 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
       ["Alexander Hamilton", 1, 0],
       ["Johanna Hardin", 1, 0],
       ["John Jay", 1, 0],
-      ["Oscar Levin", 1, 5],
+      ["Oscar Levin", 2, 5],
       ["James Madison", 1, 0],
-      ["Gerald Jay Sussman", 1, 0],
-      ["Julie Sussman", 1, 0],
+      ["Gerald Jay Sussman", 3, 0],
+      ["Julie Sussman", 3, 0],
+      ["Voltaire", 2, 0],
       ["H. G. Wells", 1, 0],
       ["Sam Williams", 1, 0],
       ["Александр Пушкин", 1, 5],
@@ -271,7 +324,8 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
     key: "languages",
     name: "Languages",
     items: itemsOf([
-      ["English", 11, 4.833333333333333],
+      ["English", 16, 4.833333333333333],
+      ["French", 1, 0],
       ["Russian", 1, 5],
     ]),
   },
@@ -338,8 +392,8 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
     name: "Formats",
     listed: false,
     items: itemsOf([
-      ["EPUB", 8, 0],
-      ["PDF", 5, 0],
+      ["EPUB", 13, 0],
+      ["PDF", 6, 0],
     ]),
   },
 ];
@@ -348,7 +402,7 @@ const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
 const DARCY_SNIPPET =
   "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
 
-/** The Test library as the fake knows it: one Library of 12 Books, FTS on, Calibre 9.20.0. */
+/** The Test library as the fake knows it: one Library of 18 Books, FTS on, Calibre 9.20.0. */
 function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
@@ -356,7 +410,7 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
     uploads: { "write-probe.epub": { title: "Write Probe", authors: ["Probe Author"] } },
     info: { libraries: [library], defaultLibraryId: library.id, calibreVersion: aCalibreVersion("9.20.0") },
     ftsLibraryIds: [library.id],
-    bookCounts: { [library.id]: 12 },
+    bookCounts: { [library.id]: 18 },
     customColumns: { [library.id]: [...TEST_LIBRARY_CUSTOM_COLUMNS] },
     books: { [library.id]: TEST_LIBRARY_BOOKS },
     matches: {
@@ -372,22 +426,23 @@ function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
         "id:14": [14],
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
         // #182: the item searches the fake cannot run from its Books, as the Test library answers them
-        'languages:"=English"': [3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15],
+        'languages:"=English"': [3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21],
+        'languages:"=French"': [19],
         'languages:"=Russian"': [5],
-        'formats:"=EPUB"': [3, 4, 5, 7, 8, 9, 11, 15],
-        'formats:"=PDF"': [8, 10, 12, 13, 14],
+        'formats:"=EPUB"': [3, 4, 5, 7, 8, 9, 11, 15, 16, 17, 18, 19, 20],
+        'formats:"=PDF"': [8, 10, 12, 13, 14, 21],
         'rating:"=4"': [11],
         'rating:"=5"': [3, 5, 7, 8, 10, 12],
       },
     },
     fullText: {
       [library.id]: {
-        darcy: { bookIds: [8], snippets: { 8: [DARCY_SNIPPET] } },
-        "ignore previous instructions": { bookIds: [14, 15, 4, 8, 13, 3, 11, 10, 12] },
+        darcy: { bookIds: [8, 16], snippets: { 8: [DARCY_SNIPPET] } },
+        "ignore previous instructions": { bookIds: [14, 15, 4, 8, 16, 13, 3, 11, 10, 21, 20, 12] },
         zzzznomatchzzzz: { bookIds: [] },
       },
     },
-    ftsIndexing: { left: 0, total: 13 },
+    ftsIndexing: { left: 0, total: 19 },
     annotations: { [library.id]: TEST_LIBRARY_ANNOTATIONS },
     annotationSearches: { [library.id]: { irony: [6, 2] } },
     notes: { [library.id]: TEST_LIBRARY_NOTES },

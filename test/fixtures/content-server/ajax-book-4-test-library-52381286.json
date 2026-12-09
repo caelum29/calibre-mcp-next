@@ -5,49 +5,49 @@
     "calibre-uncompressed-length": "7092",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:55:29 GMT",
+    "last-modified": "Sun, 06 Dec 2026 21:44:58 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
-    "user_categories": {},
+    "cover": "/get/cover/4/test-library",
+    "thumbnail": "/get/thumb/4/test-library",
     "rating": 0,
+    "link_maps": {},
+    "application_id": 4,
+    "comments": "Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.",
+    "series_index": null,
+    "tags": [
+      "Politics",
+      "History",
+      "Nonfiction"
+    ],
+    "author_sort": "Hamilton, Alexander",
+    "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
+    "languages": [
+      "eng"
+    ],
+    "title": "The Federalist Papers",
+    "pubdate": "1998-06-30T21:00:00+00:00",
+    "user_categories": {},
+    "series": null,
+    "identifiers": {
+      "gutenberg": "1404"
+    },
     "timestamp": "2026-11-26T07:39:59+00:00",
     "authors": [
       "Alexander Hamilton",
       "John Jay",
       "James Madison"
     ],
-    "cover": "/get/cover/4/test-library",
+    "pages": 438,
     "publisher": null,
-    "series": null,
-    "identifiers": {
-      "gutenberg": "1404"
-    },
-    "tags": [
-      "Politics",
-      "History",
-      "Nonfiction"
-    ],
-    "languages": [
-      "eng"
-    ],
-    "author_sort": "Hamilton, Alexander",
     "author_sort_map": {
       "Alexander Hamilton": "Hamilton, Alexander",
       "John Jay": "Jay, John",
       "James Madison": "Madison, James"
     },
-    "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
     "title_sort": "Federalist Papers, The",
-    "comments": "Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.",
-    "series_index": null,
-    "title": "The Federalist Papers",
-    "application_id": 4,
-    "pubdate": "1998-06-30T21:00:00+00:00",
-    "link_maps": {},
-    "last_modified": "2026-12-06T19:55:29+00:00",
-    "pages": 438,
     "user_metadata": {
       "#label": {
         "table": "custom_column_10",
@@ -339,7 +339,7 @@
         "is_multiple2": {}
       }
     },
-    "thumbnail": "/get/thumb/4/test-library",
+    "last_modified": "2026-12-06T21:44:58+00:00",
     "format_metadata": {
       "epub": {
         "path": "/test-library/Alexander Hamilton/The Federalist Papers (4)/The Federalist Papers - Alexander Hamilton.epub",
@@ -355,22 +355,22 @@
     },
     "other_formats": {},
     "category_urls": {
+      "#status": {},
       "#reading_list": {},
-      "authors": {
-        "Alexander Hamilton": "/ajax/books_in/617574686f7273/33/test-library",
-        "John Jay": "/ajax/books_in/617574686f7273/34/test-library",
-        "James Madison": "/ajax/books_in/617574686f7273/35/test-library"
-      },
-      "publisher": {},
-      "series": {},
+      "#shelf": {},
       "tags": {
         "Politics": "/ajax/books_in/74616773/3331/test-library",
         "History": "/ajax/books_in/74616773/3332/test-library",
         "Nonfiction": "/ajax/books_in/74616773/3333/test-library"
       },
       "languages": {},
-      "#status": {},
-      "#shelf": {}
+      "series": {},
+      "authors": {
+        "Alexander Hamilton": "/ajax/books_in/617574686f7273/33/test-library",
+        "John Jay": "/ajax/books_in/617574686f7273/34/test-library",
+        "James Madison": "/ajax/books_in/617574686f7273/35/test-library"
+      },
+      "publisher": {}
     }
   }
 }

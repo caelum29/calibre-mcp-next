@@ -10,7 +10,7 @@
   "json": {
     "category_name": "Languages",
     "base_url": "/ajax/category/6c616e677561676573/test-library",
-    "total_num": 2,
+    "total_num": 3,
     "offset": 0,
     "num": 0,
     "sort": "name",

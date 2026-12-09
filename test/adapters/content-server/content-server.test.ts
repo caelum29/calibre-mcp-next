@@ -186,7 +186,7 @@ describe("ftsEnabled", () => {
 describe("bookCount", () => {
   it("asks for a search with zero results and reads its total", async () => {
     const server = await replay();
-    expect(await createContentServer(settings(server.url)).bookCount("test-library")).toEqual({ ok: true, value: 12 });
+    expect(await createContentServer(settings(server.url)).bookCount("test-library")).toEqual({ ok: true, value: 18 });
     expect(server.requests.map((r) => r.target)).toEqual(["/ajax/search/test-library?num=0"]);
   });
 

@@ -5,35 +5,31 @@
     "calibre-uncompressed-length": "14690",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:58:03 GMT",
+    "last-modified": "Wed, 09 Dec 2026 14:47:28 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
     "13": {
-      "timestamp": "2024-02-11T22:43:18+00:00",
-      "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
-      "series_index": null,
-      "title_sort": "Introduction to Modern Statistics (2e)",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Introduction to Modern Statistics (2e)",
-      "pubdate": "None",
-      "application_id": 13,
-      "last_modified": "2026-12-06T19:58:03.279343+00:00",
-      "cover": "/get/cover/13/test-library",
       "series": null,
-      "identifiers": {},
-      "rating": 0,
-      "tags": [
-        "mathematics",
-        "Statistics",
-        "Open licence"
+      "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
+      "title_sort": "Introduction to Modern Statistics (2e)",
+      "timestamp": "2024-02-11T22:43:18+00:00",
+      "comments": "Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.303989+00:00",
+      "authors": [
+        "Mine Çetinkaya-Rundel",
+        "Johanna Hardin"
       ],
-      "publisher": "OpenIntro",
+      "author_sort_map": {
+        "Mine Çetinkaya-Rundel": "Çetinkaya-Rundel, Mine",
+        "Johanna Hardin": "Hardin, Johanna"
+      },
+      "pubdate": "None",
+      "pages": 510,
+      "identifiers": {},
+      "title": "Introduction to Modern Statistics (2e)",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -325,23 +321,27 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Mine Çetinkaya-Rundel": "Çetinkaya-Rundel, Mine",
-        "Johanna Hardin": "Hardin, Johanna"
-      },
-      "comments": "Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.",
-      "authors": [
-        "Mine Çetinkaya-Rundel",
-        "Johanna Hardin"
-      ],
-      "thumbnail": "/get/thumb/13/test-library",
       "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna",
-      "pages": 510,
+      "application_id": 13,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": "OpenIntro",
+      "thumbnail": "/get/thumb/13/test-library",
+      "rating": 0,
+      "cover": "/get/cover/13/test-library",
+      "tags": [
+        "mathematics",
+        "Statistics",
+        "Open licence"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "pdf": {
           "path": "/test-library/Mine Cetinkaya-Rundel/Introduction to Modern Statistics (2e) (13)/Introduction to Modern Statistics (2e) - Mine Cetinkaya-Rundel.pdf",
           "size": 56247252,
-          "mtime": "2026-12-06T19:57:59.844404+00:00"
+          "mtime": "2026-12-09T14:47:25.077328+00:00"
         }
       },
       "formats": [
@@ -352,51 +352,48 @@
       },
       "other_formats": {},
       "category_urls": {
-        "languages": {},
-        "#status": {},
         "series": {},
-        "tags": {
-          "mathematics": "/ajax/books_in/74616773/3430/test-library",
-          "Statistics": "/ajax/books_in/74616773/3434/test-library",
-          "Open licence": "/ajax/books_in/74616773/3432/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {
-          "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
-        },
         "authors": {
           "Mine Çetinkaya-Rundel": "/ajax/books_in/617574686f7273/3139/test-library",
           "Johanna Hardin": "/ajax/books_in/617574686f7273/3230/test-library"
         },
-        "#shelf": {}
+        "#reading_list": {},
+        "#shelf": {},
+        "languages": {},
+        "#status": {},
+        "publisher": {
+          "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
+        },
+        "tags": {
+          "mathematics": "/ajax/books_in/74616773/3430/test-library",
+          "Statistics": "/ajax/books_in/74616773/3434/test-library",
+          "Open licence": "/ajax/books_in/74616773/3432/test-library"
+        }
       }
     },
     "14": {
-      "timestamp": "2026-11-26T08:19:49+00:00",
-      "uuid": "cec7d7bc-e84d-4079-a469-e3fdc22819a9",
-      "series_index": null,
-      "title_sort": "Structure and Interpretation of Computer Programs - 2nd Edition",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Structure and Interpretation of Computer Programs - 2nd Edition",
-      "pubdate": "1996-09-01T21:00:00+00:00",
-      "application_id": 14,
-      "last_modified": "2026-12-06T19:58:03.341761+00:00",
-      "cover": "/get/cover/14/test-library",
       "series": null,
+      "uuid": "cec7d7bc-e84d-4079-a469-e3fdc22819a9",
+      "title_sort": "Structure and Interpretation of Computer Programs - 2nd Edition",
+      "timestamp": "2026-11-26T08:19:49+00:00",
+      "comments": "Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.368769+00:00",
+      "authors": [
+        "Gerald Jay Sussman",
+        "Harold Abelson"
+      ],
+      "author_sort_map": {
+        "Gerald Jay Sussman": "Sussman, Gerald Jay",
+        "Harold Abelson": "Abelson, Harold"
+      },
+      "pubdate": "1996-09-01T21:00:00+00:00",
+      "pages": 883,
       "identifiers": {
         "amazon": "0262510871",
         "isbn": "9780262510875"
       },
-      "rating": 0,
-      "tags": [
-        "Computer science",
-        "Open licence"
-      ],
-      "publisher": "The MIT Press",
+      "title": "Structure and Interpretation of Computer Programs - 2nd Edition",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -688,23 +685,26 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Gerald Jay Sussman": "Sussman, Gerald Jay",
-        "Harold Abelson": "Abelson, Harold"
-      },
-      "comments": "Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.",
-      "authors": [
-        "Gerald Jay Sussman",
-        "Harold Abelson"
-      ],
-      "thumbnail": "/get/thumb/14/test-library",
       "author_sort": "Sussman, Gerald Jay & Abelson, Harold",
-      "pages": 883,
+      "application_id": 14,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": "The MIT Press",
+      "thumbnail": "/get/thumb/14/test-library",
+      "rating": 0,
+      "cover": "/get/cover/14/test-library",
+      "tags": [
+        "Computer science",
+        "Open licence"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "pdf": {
           "path": "/test-library/Gerald Jay Sussman/Structure and Interpretation of Computer Programs - 2nd Edition (14)/Structure and Interpretation of Computer P - Gerald Jay Sussman.pdf",
           "size": 9783715,
-          "mtime": "2026-12-06T19:57:59.926792+00:00"
+          "mtime": "2026-12-09T14:47:25.138616+00:00"
         }
       },
       "formats": [
@@ -715,22 +715,22 @@
       },
       "other_formats": {},
       "category_urls": {
-        "languages": {},
-        "#status": {},
         "series": {},
-        "tags": {
-          "Computer science": "/ajax/books_in/74616773/3437/test-library",
-          "Open licence": "/ajax/books_in/74616773/3432/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {
-          "The MIT Press": "/ajax/books_in/7075626c6973686572/34/test-library"
-        },
         "authors": {
           "Gerald Jay Sussman": "/ajax/books_in/617574686f7273/3136/test-library",
           "Harold Abelson": "/ajax/books_in/617574686f7273/3135/test-library"
         },
-        "#shelf": {}
+        "#reading_list": {},
+        "#shelf": {},
+        "languages": {},
+        "#status": {},
+        "publisher": {
+          "The MIT Press": "/ajax/books_in/7075626c6973686572/34/test-library"
+        },
+        "tags": {
+          "Computer science": "/ajax/books_in/74616773/3437/test-library",
+          "Open licence": "/ajax/books_in/74616773/3432/test-library"
+        }
       }
     }
   }

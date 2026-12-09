@@ -1,7 +1,7 @@
 // What the ContentServerWrites port promises, stated once and run against two targets (ADR-0025):
 // FakeContentServer and the real adapter over the replay server. The scenarios are the writes #31
 // recorded on a copy of the Test library: Book 3's tags set to ["probe"], the probe EPUB added as
-// Book 16 and then refused as a duplicate, Book 16 removed, and Book 99, which never existed, "removed". The failure cases of every write method (#33): Calibre
+// Book 22 and then refused as a duplicate, Book 22 removed, and Book 99, which never existed, "removed". The failure cases of every write method (#33): Calibre
 // refuses it (403) and the connection drops after the request. Each target enters those states its
 // own way: the fake through failNext, the adapter through the 403 recording and the replay drop.
 import { describe, expect, it } from "vitest";
@@ -48,7 +48,7 @@ export interface WritesTarget {
 const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result<unknown, ContentServerError>>> = {
   setFields: (writes) => writes.setFields({ libraryId: "test-library", bookId: 3, changes: { tags: ["probe"] } }),
   addBook: (writes) => writes.addBook("test-library", PROBE_FILE, false),
-  deleteBooks: (writes) => writes.deleteBooks("test-library", [16]),
+  deleteBooks: (writes) => writes.deleteBooks("test-library", [22]),
   changeCategoryItem: (writes) =>
     writes.changeCategoryItem("test-library", { action: "remove", field: "tags", item: "Textbook" }),
 };
@@ -164,7 +164,8 @@ const AUTHOR_CASES: AuthorCase[] = [
   {
     title: "merges an author into one its Book has, which takes the merged author's place",
     change: renameAuthor("Julie Sussman", "Harold Abelson"),
-    changed: 1,
+    // Books 14, 17 and 18: Calibre counts every Book with the item
+    changed: 3,
     read: [13, 14],
     after: { 13: ["Mine Çetinkaya-Rundel", "Johanna Hardin"], 14: ["Gerald Jay Sussman", "Harold Abelson"] },
   },
@@ -204,9 +205,12 @@ const AUTHOR_CASES: AuthorCase[] = [
     given: [
       { id: 13, authors: ["Mine Çetinkaya-Rundel", "Johanna Hardin", "Julie Sussman"] },
       { id: 14, authors: ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"] },
+      { id: 17, authors: ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"] },
+      { id: 18, authors: ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"] },
     ],
     change: renameAuthor("Julie Sussman", "Harold Abelson", 'authors:"=Gerald Jay Sussman"'),
-    changed: 1,
+    // Books 14, 17 and 18 have Gerald Jay Sussman
+    changed: 3,
     read: [11, 13, 14],
     after: {
       11: ["Lewis Carroll"],
@@ -260,7 +264,7 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
       const result = await (await makeTarget()).writes.addBook("test-library", PROBE_FILE, false);
       expect(result).toEqual({
         ok: true,
-        value: { added: true, bookId: 16, title: "Write Probe", authors: ["Probe Author"] },
+        value: { added: true, bookId: 22, title: "Write Probe", authors: ["Probe Author"] },
       });
     });
 
@@ -282,7 +286,7 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
     it("removes the Book the probe added, Calibre answering with nothing to read", async () => {
       const { writes } = await makeTarget();
       await writes.addBook("test-library", PROBE_FILE, false);
-      expect(await writes.deleteBooks("test-library", [16])).toEqual({ ok: true, value: undefined });
+      expect(await writes.deleteBooks("test-library", [22])).toEqual({ ok: true, value: undefined });
     });
 
     it("answers a removal of a Book that does not exist as Calibre does: the same success, nothing said", async () => {

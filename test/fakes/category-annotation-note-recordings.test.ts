@@ -129,7 +129,7 @@ describe("the Category recordings", () => {
   });
 
   it("name a language in words", async () => {
-    expect(await itemNames("languages")).toEqual(["English", "Russian"]);
+    expect(await itemNames("languages")).toEqual(["English", "French", "Russian"]);
   });
 });
 
@@ -146,7 +146,7 @@ describe("the exact searches by Category item", () => {
   it.each([
     ["rating", "4", [11]],
     ["languages", "Russian", [5]],
-    ["formats", "PDF", [8, 10, 12, 13, 14]],
+    ["formats", "PDF", [8, 10, 12, 13, 14, 21]],
   ])("find the Books of %s %s", async (field, name, ids) => {
     const { book_ids } = await getJson(search(exactQuery(field, name)), SearchPage);
     expect(book_ids.toSorted((a, b) => a - b)).toEqual(ids);

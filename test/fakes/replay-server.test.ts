@@ -10,8 +10,8 @@ import { type ReplayServer, startReplayServer } from "./replay-server.js";
 // SHA-256 of JSON.stringify(JSON.parse(body)) of the /ajax/books recording; first taken at 48e35d6,
 // when `body` was still one string. A re-record that changes this body updates the digest: #350
 // gave Books 10 and 15 a publisher, #177 gave Book 9 the tag `Editor's "pick"`, #397 gave every Book
-// the new custom columns.
-const BEFORE_MIGRATION = "c1d528f92cf141a6a4853dd0a844ec6f0bf7d5e18de62f3e0d35a3218e178888";
+// the new custom columns, #488 added Books 16 to 21.
+const BEFORE_MIGRATION = "47dea4496f874d181b46126f844b93a7f13e4210e3b855db13ebd6cf7ddf8b44";
 
 describe("replaying a recording", () => {
   let server: ReplayServer;

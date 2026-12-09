@@ -31,7 +31,7 @@
         "PDF": 56247252
       },
       "format_mtimes": {
-        "PDF": "2026-12-07T16:39:15.502582+00:00"
+        "PDF": "2026-12-09T14:47:25.077328+00:00"
       },
       "authors": [
         "Mine Çetinkaya-Rundel",
@@ -50,7 +50,7 @@
       "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna & Sussman, Julie",
       "comments": "<p class=\"description\">Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.</p>",
       "pages": 510,
-      "last_modified": "2026-12-07T16:39:18.654327+00:00",
+      "last_modified": "2026-12-09T14:47:28.432486+00:00",
       "series_index": 1,
       "sort": "Introduction to Modern Statistics (2e)",
       "size": 56247252,

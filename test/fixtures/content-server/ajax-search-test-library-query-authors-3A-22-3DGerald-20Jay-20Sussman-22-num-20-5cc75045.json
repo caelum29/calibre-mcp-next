@@ -2,22 +2,24 @@
   "target": "/ajax/search/test-library?query=authors%3A%22%3DGerald%20Jay%20Sussman%22&num=20",
   "status": 200,
   "headers": {
-    "content-length": "252",
+    "content-length": "260",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0"
   },
   "json": {
-    "total_num": 1,
+    "total_num": 3,
     "sort_order": "asc",
-    "num_books_without_search": 12,
+    "num_books_without_search": 18,
     "offset": 0,
-    "num": 1,
+    "num": 3,
     "sort": "title",
     "base_url": "/ajax/search/test-library",
     "query": "authors:\"=Gerald Jay Sussman\"",
     "library_id": "test-library",
     "book_ids": [
+      17,
+      18,
       14
     ],
     "vl": ""

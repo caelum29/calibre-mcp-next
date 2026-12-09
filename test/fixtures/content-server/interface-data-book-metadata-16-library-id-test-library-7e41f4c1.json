@@ -1,0 +1,60 @@
+{
+  "target": "/interface-data/book-metadata/16?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "1031",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "formats": [
+      "EPUB"
+    ],
+    "format_sizes": {
+      "EPUB": 609131
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-09T14:46:28.373175+00:00"
+    },
+    "authors": [
+      "Jane Austen"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "identifiers": {
+      "isbn": "0141439513"
+    },
+    "author_sort": "Austen, Jane",
+    "comments": "<p class=\"description\">A second copy of Book 8's EPUB under a title the same-work matcher does not match, carrying Book 8's ISBN in its ISBN-10 form: the Duplicate rule pairs it with Book 8 by ISBN alone.</p>",
+    "pages": 453,
+    "last_modified": "2026-12-09T14:46:28.827048+00:00",
+    "pubdate": "1998-05-31T21:00:00+00:00",
+    "series_index": 1,
+    "sort": "Pride & Prejudice: A Novel",
+    "size": 609131,
+    "timestamp": "2026-12-09T14:46:28.321485+00:00",
+    "title": "Pride & Prejudice: A Novel",
+    "uuid": "392493d9-cb1d-45dc-9ed2-624c9e60eb0c",
+    "#label": "Pride & Prejudice: A Novel ()",
+    "urls_from_identifiers": [
+      [
+        "0141439513",
+        "isbn",
+        "0141439513",
+        "https://www.worldcat.org/isbn/0141439513"
+      ]
+    ],
+    "lang_names": {
+      "eng": "English"
+    },
+    "items_with_notes": {
+      "authors": {
+        "Jane Austen": 9
+      }
+    },
+    "id": 16
+  }
+}

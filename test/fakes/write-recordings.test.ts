@@ -95,13 +95,15 @@ describe("the write targets", () => {
         "set-fields/3",
         "add-book/1",
         "add-book/2",
-        "delete-books/16",
+        "delete-books/22",
         "delete-books/99",
         "cmd/trash",
         "set-fields/10",
         "set-fields/5",
         "set-fields/13",
         "set-fields/14",
+        "set-fields/17",
+        "set-fields/18",
         "cmd/set_metadata",
         "cmd/items",
         "cmd/annotations",
@@ -134,7 +136,7 @@ describe("a Committed write", () => {
 
   it("add-book answers a new EPUB with the new Book's id", async () => {
     const answer = await jsonOf(writeTo("/cdb/add-book/"));
-    expect(answer).toMatchObject({ book_id: 16, title: "Write Probe", authors: ["Probe Author"] });
+    expect(answer).toMatchObject({ book_id: 22, title: "Write Probe", authors: ["Probe Author"] });
   });
 
   // add_duplicates is `n`: Calibre adds nothing and names the Books it matched
@@ -150,7 +152,7 @@ describe("a Committed write", () => {
 
   it("leaves the deleted Book in Calibre's trash", async () => {
     const listed = TrashList.parse(await jsonOf(writeTo("/cdb/cmd/trash/")));
-    expect(listed.result[1][0].map((entry) => entry.slice(0, 3))).toContainEqual([16, "Write Probe", "Probe Author"]);
+    expect(listed.result[1][0].map((entry) => entry.slice(0, 3))).toContainEqual([22, "Write Probe", "Probe Author"]);
   });
 
   it("delete-books answers an empty object for a Book that does not exist, too", async () => {
@@ -272,13 +274,14 @@ function renameOf(author: string, query: string | null): WriteTarget {
 describe("an author renamed with items", () => {
   // Calibre counts the Books its search found, so a change of case that reaches two counts one
   it.each([
-    ["the first author", "Александр Пушкин", null],
-    ["a later author", "James Madison", null],
-    ["an author into one its Book also has", "Julie Sussman", null],
-    ["a change of case, with a search", "Arthur Conan Doyle", "id:3"],
-    ["an author on some of the Books that carry it", "arthur conan doyle", "id:10"],
-  ])("answers one changed Book for %s", async (_change, author, query) => {
-    expect(await jsonOf(renameOf(author, query))).toEqual({ result: [true, 1] });
+    { title: "the first author", author: "Александр Пушкин", query: null, changed: 1 },
+    // Books 14, 17 and 18 (#488) have Julie Sussman
+    { title: "an author into one its Book also has", author: "Julie Sussman", query: null, changed: 3 },
+    { title: "a later author", author: "James Madison", query: null, changed: 1 },
+    { title: "a change of case, with a search", author: "Arthur Conan Doyle", query: "id:3", changed: 1 },
+    { title: "an author on some of the Books that carry it", author: "arthur conan doyle", query: "id:10", changed: 1 },
+  ])("answers the changed Books for $title", async ({ author, query, changed }) => {
+    expect(await jsonOf(renameOf(author, query))).toEqual({ result: [true, changed] });
   });
 
   // a merge into an author the Book already has drops one entry, and the first author changes
@@ -347,10 +350,12 @@ describe("an author renamed with items", () => {
 // #370: a merge whose search leaves Book 13 with the merged author. Calibre writes the found Book through
 // set_field, not rename_items, so the author order is not the one a merge without a search gives.
 describe("an author merged on the Books a search finds", () => {
-  const SEARCHES = ["id:14", 'authors:"=Gerald Jay Sussman"'];
-
-  it.each(SEARCHES)("answers one changed Book for the search %s", async (query) => {
-    expect(await jsonOf(renameOf("Julie Sussman", query))).toEqual({ result: [true, 1] });
+  // the second search also finds Books 17 and 18 (#488), which the story gave Julie Sussman back
+  it.each([
+    { query: "id:14", changed: 1 },
+    { query: 'authors:"=Gerald Jay Sussman"', changed: 3 },
+  ])("answers the changed Books for the search $query", async ({ query, changed }) => {
+    expect(await jsonOf(renameOf("Julie Sussman", query))).toEqual({ result: [true, changed] });
   });
 
   it.each([

@@ -5,35 +5,31 @@
     "calibre-uncompressed-length": "14279",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:58:00 GMT",
+    "last-modified": "Wed, 09 Dec 2026 14:47:25 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
     "3": {
-      "timestamp": "2026-11-26T07:39:59+00:00",
-      "uuid": "7daa1264-a587-4de8-9f94-0939b63d9890",
-      "series_index": 1,
-      "title_sort": "Adventures of Sherlock Holmes, The",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "The Adventures of Sherlock Holmes",
-      "pubdate": "1892-10-14T00:00:00+00:00",
-      "application_id": 3,
-      "last_modified": "2026-12-06T19:58:00.994351+00:00",
-      "cover": "/get/cover/3/test-library",
       "series": "Sherlock Holmes",
+      "uuid": "7daa1264-a587-4de8-9f94-0939b63d9890",
+      "title_sort": "Adventures of Sherlock Holmes, The",
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "comments": "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:25.956625+00:00",
+      "authors": [
+        "Arthur Conan Doyle"
+      ],
+      "author_sort_map": {
+        "Arthur Conan Doyle": "Doyle, Arthur Conan"
+      },
+      "pubdate": "1892-10-14T00:00:00+00:00",
+      "pages": 236,
       "identifiers": {
         "gutenberg": "1661"
       },
-      "rating": 5,
-      "tags": [
-        "probe"
-      ],
-      "publisher": null,
+      "title": "The Adventures of Sherlock Holmes",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -325,21 +321,25 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Arthur Conan Doyle": "Doyle, Arthur Conan"
-      },
-      "comments": "Twelve Sherlock Holmes stories first published in The Strand Magazine, 1891–1892. Public domain, from Project Gutenberg.",
-      "authors": [
-        "Arthur Conan Doyle"
-      ],
-      "thumbnail": "/get/thumb/3/test-library",
       "author_sort": "Doyle, Arthur Conan",
-      "pages": 236,
+      "application_id": 3,
+      "series_index": 1,
+      "languages": [
+        "eng"
+      ],
+      "publisher": null,
+      "thumbnail": "/get/thumb/3/test-library",
+      "rating": 5,
+      "cover": "/get/cover/3/test-library",
+      "tags": [
+        "probe"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "epub": {
           "path": "/test-library/Arthur Conan Doyle/The Adventures of Sherlock Holmes (3)/The Adventures of Sherlock Holmes - Arthur Conan Doyle.epub",
           "size": 378479,
-          "mtime": "2026-12-06T19:57:59.786730+00:00"
+          "mtime": "2026-12-09T14:47:24.918256+00:00"
         }
       },
       "formats": [
@@ -350,54 +350,52 @@
       },
       "other_formats": {},
       "category_urls": {
-        "languages": {},
-        "#status": {
-          "done": "/ajax/books_in/23737461747573/31/test-library"
-        },
         "series": {
           "Sherlock Holmes": "/ajax/books_in/736572696573/31/test-library"
         },
-        "tags": {
-          "probe": "/ajax/books_in/74616773/3531/test-library"
+        "authors": {
+          "Arthur Conan Doyle": "/ajax/books_in/617574686f7273/32/test-library"
         },
         "#reading_list": {
           "Classics": "/ajax/books_in/2372656164696e675f6c697374/31/test-library"
         },
-        "publisher": {},
-        "authors": {
-          "Arthur Conan Doyle": "/ajax/books_in/617574686f7273/32/test-library"
-        },
         "#shelf": {
           "Detective shelf": "/ajax/books_in/237368656c66/31/test-library"
+        },
+        "languages": {},
+        "#status": {
+          "done": "/ajax/books_in/23737461747573/31/test-library"
+        },
+        "publisher": {},
+        "tags": {
+          "probe": "/ajax/books_in/74616773/3531/test-library"
         }
       }
     },
     "4": {
-      "timestamp": "2026-11-26T07:39:59+00:00",
-      "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
-      "series_index": null,
-      "title_sort": "Federalist Papers, The",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "The Federalist Papers",
-      "pubdate": "1998-06-30T21:00:00+00:00",
-      "application_id": 4,
-      "last_modified": "2026-12-06T19:55:29+00:00",
-      "cover": "/get/cover/4/test-library",
       "series": null,
+      "uuid": "c1a4c1cf-7630-4ceb-9498-d0e016c6e7b5",
+      "title_sort": "Federalist Papers, The",
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "comments": "Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.",
+      "user_categories": {},
+      "last_modified": "2026-12-06T21:44:58+00:00",
+      "authors": [
+        "Alexander Hamilton",
+        "John Jay",
+        "James Madison"
+      ],
+      "author_sort_map": {
+        "Alexander Hamilton": "Hamilton, Alexander",
+        "John Jay": "Jay, John",
+        "James Madison": "Madison, James"
+      },
+      "pubdate": "1998-06-30T21:00:00+00:00",
+      "pages": 438,
       "identifiers": {
         "gutenberg": "1404"
       },
-      "rating": 0,
-      "tags": [
-        "Politics",
-        "History",
-        "Nonfiction"
-      ],
-      "publisher": null,
+      "title": "The Federalist Papers",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -689,25 +687,27 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Alexander Hamilton": "Hamilton, Alexander",
-        "John Jay": "Jay, John",
-        "James Madison": "Madison, James"
-      },
-      "comments": "Essays promoting ratification of the United States Constitution. Three authors; no rating and no series.",
-      "authors": [
-        "Alexander Hamilton",
-        "John Jay",
-        "James Madison"
-      ],
-      "thumbnail": "/get/thumb/4/test-library",
       "author_sort": "Hamilton, Alexander",
-      "pages": 438,
+      "application_id": 4,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": null,
+      "thumbnail": "/get/thumb/4/test-library",
+      "rating": 0,
+      "cover": "/get/cover/4/test-library",
+      "tags": [
+        "Politics",
+        "History",
+        "Nonfiction"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "epub": {
           "path": "/test-library/Alexander Hamilton/The Federalist Papers (4)/The Federalist Papers - Alexander Hamilton.epub",
           "size": 521100,
-          "mtime": "2026-12-06T19:57:59.873410+00:00"
+          "mtime": "2026-12-09T14:47:25.096834+00:00"
         }
       },
       "formats": [
@@ -718,22 +718,22 @@
       },
       "other_formats": {},
       "category_urls": {
-        "languages": {},
-        "#status": {},
         "series": {},
-        "tags": {
-          "Politics": "/ajax/books_in/74616773/3331/test-library",
-          "History": "/ajax/books_in/74616773/3332/test-library",
-          "Nonfiction": "/ajax/books_in/74616773/3333/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {},
         "authors": {
           "Alexander Hamilton": "/ajax/books_in/617574686f7273/33/test-library",
           "John Jay": "/ajax/books_in/617574686f7273/34/test-library",
           "James Madison": "/ajax/books_in/617574686f7273/35/test-library"
         },
-        "#shelf": {}
+        "#reading_list": {},
+        "#shelf": {},
+        "languages": {},
+        "#status": {},
+        "publisher": {},
+        "tags": {
+          "Politics": "/ajax/books_in/74616773/3331/test-library",
+          "History": "/ajax/books_in/74616773/3332/test-library",
+          "Nonfiction": "/ajax/books_in/74616773/3333/test-library"
+        }
       }
     }
   }

@@ -5,33 +5,33 @@
     "calibre-uncompressed-length": "7465",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Mon, 07 Dec 2026 16:39:18 GMT",
+    "last-modified": "Wed, 09 Dec 2026 14:47:28 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
     "13": {
-      "thumbnail": "/get/thumb/13/test-library",
-      "timestamp": "2024-02-11T22:43:18+00:00",
-      "last_modified": "2026-12-07T16:39:18.654327+00:00",
-      "pubdate": "None",
-      "application_id": 13,
+      "series": null,
       "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
-      "tags": [
-        "mathematics",
-        "Statistics",
-        "Open licence"
-      ],
-      "identifiers": {},
       "title_sort": "Introduction to Modern Statistics (2e)",
-      "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna & Sussman, Julie",
-      "link_maps": {},
+      "timestamp": "2024-02-11T22:43:18+00:00",
+      "comments": "Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.432486+00:00",
+      "authors": [
+        "Mine Çetinkaya-Rundel",
+        "Johanna Hardin",
+        "Julie Sussman"
+      ],
       "author_sort_map": {
         "Mine Çetinkaya-Rundel": "Çetinkaya-Rundel, Mine",
         "Johanna Hardin": "Hardin, Johanna",
         "Julie Sussman": "Sussman, Julie"
       },
-      "publisher": "OpenIntro",
+      "pubdate": "None",
+      "pages": 510,
+      "identifiers": {},
+      "title": "Introduction to Modern Statistics (2e)",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -323,27 +323,27 @@
           "is_multiple2": {}
         }
       },
+      "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna & Sussman, Julie",
+      "application_id": 13,
+      "series_index": null,
       "languages": [
         "eng"
       ],
-      "cover": "/get/cover/13/test-library",
-      "series_index": null,
+      "publisher": "OpenIntro",
+      "thumbnail": "/get/thumb/13/test-library",
       "rating": 0,
-      "series": null,
-      "authors": [
-        "Mine Çetinkaya-Rundel",
-        "Johanna Hardin",
-        "Julie Sussman"
+      "cover": "/get/cover/13/test-library",
+      "tags": [
+        "mathematics",
+        "Statistics",
+        "Open licence"
       ],
-      "title": "Introduction to Modern Statistics (2e)",
-      "comments": "Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.",
-      "user_categories": {},
-      "pages": 510,
+      "link_maps": {},
       "format_metadata": {
         "pdf": {
           "path": "/test-library/Mine Cetinkaya-Rundel/Introduction to Modern Statistics (2e) (13)/Introduction to Modern Statistics (2e) - Mine Cetinkaya-Rundel.pdf",
           "size": 56247252,
-          "mtime": "2026-12-07T16:39:15.502582+00:00"
+          "mtime": "2026-12-09T14:47:25.077328+00:00"
         }
       },
       "formats": [
@@ -354,24 +354,24 @@
       },
       "other_formats": {},
       "category_urls": {
-        "#status": {},
-        "#reading_list": {},
-        "tags": {
-          "mathematics": "/ajax/books_in/74616773/3430/test-library",
-          "Statistics": "/ajax/books_in/74616773/3434/test-library",
-          "Open licence": "/ajax/books_in/74616773/3432/test-library"
-        },
-        "publisher": {
-          "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
-        },
-        "languages": {},
         "series": {},
         "authors": {
           "Mine Çetinkaya-Rundel": "/ajax/books_in/617574686f7273/3139/test-library",
           "Johanna Hardin": "/ajax/books_in/617574686f7273/3230/test-library",
-          "Julie Sussman": "/ajax/books_in/617574686f7273/3232/test-library"
+          "Julie Sussman": "/ajax/books_in/617574686f7273/3234/test-library"
         },
-        "#shelf": {}
+        "#reading_list": {},
+        "#shelf": {},
+        "languages": {},
+        "#status": {},
+        "publisher": {
+          "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
+        },
+        "tags": {
+          "mathematics": "/ajax/books_in/74616773/3430/test-library",
+          "Statistics": "/ajax/books_in/74616773/3434/test-library",
+          "Open licence": "/ajax/books_in/74616773/3432/test-library"
+        }
       }
     }
   }

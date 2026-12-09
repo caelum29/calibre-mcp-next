@@ -50,7 +50,11 @@ const runShape = z.object({
   writes_off_note: z.string().nullable(),
 });
 
-const NO_ISBN = [3, 4, 5, 7, 9, 10, 11, 13, 15];
+const NO_ISBN = [3, 4, 5, 7, 9, 10, 11, 13, 15, 17, 18, 19, 20, 21];
+// Book 16 carries Book 8's ISBN in its ISBN-10 form (#488)
+const ISBN_NOT_13 = [16];
+// Calibre-side order of the run: by check, then by Book
+const ISSUE_BOOKS = [...NO_ISBN, ...ISBN_NOT_13];
 
 describe("calibre_check_metadata in tools/list", () => {
   it("is listed read-only and closed-world, with every hint explicit", async () => {
@@ -98,15 +102,20 @@ describe("calibre_check_metadata over the recorded Test library", () => {
     const run = runShape.parse(result.structuredContent);
     expect(run).toMatchObject({
       library_id: "test-library",
-      books_read: 12,
+      books_read: 18,
       capped: false,
-      counts: { no_isbn: 9, isbn_invalid: 0, isbn_not_13: 0 },
+      counts: { no_isbn: 14, isbn_invalid: 0, isbn_not_13: 1 },
       next_cursor: null,
     });
-    expect(run.issues.map((issue) => issue.book_id)).toEqual(NO_ISBN);
-    expect(run.issues.every((issue) => issue.check === "no_isbn" && issue.severity === "warn")).toBe(true);
-    expect([...text.matchAll(/^- Book (\d+): /gm)].map((m) => Number(m[1]))).toEqual(NO_ISBN);
-    expect(text).toContain("no_isbn 9");
+    expect(run.issues.map((issue) => issue.book_id)).toEqual(ISSUE_BOOKS);
+    const noIsbn = run.issues.filter((issue) => issue.check === "no_isbn");
+    expect(noIsbn.map((issue) => issue.book_id)).toEqual(NO_ISBN);
+    expect(noIsbn.every((issue) => issue.severity === "warn")).toBe(true);
+    expect(run.issues.filter((issue) => issue.check === "isbn_not_13").map((issue) => issue.book_id)).toEqual(
+      ISBN_NOT_13,
+    );
+    expect([...text.matchAll(/^- Book (\d+): /gm)].map((m) => Number(m[1]))).toEqual(ISSUE_BOOKS);
+    expect(text).toContain("no_isbn 14");
     expect(toolParityGaps("calibre_check_metadata", result.structuredContent, text)).toEqual([]);
   });
 
