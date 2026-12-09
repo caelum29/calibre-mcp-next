@@ -154,3 +154,9 @@ describe("groupVerdict of any pair order (#487)", () => {
     expect(groupVerdict([ansible543, ansible990, { ...ansible990, id: 991 }])).toBe("edition?");
   });
 });
+
+describe("groupVerdict of one Book (#487)", () => {
+  it("should_read_one_book_with_a_wordless_title_as_same", () => {
+    expect(groupVerdict([book({ title: "???" })])).toBe("same");
+  });
+});

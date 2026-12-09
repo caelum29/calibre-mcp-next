@@ -79,16 +79,19 @@ function sameWorkParts(a: Profile, b: Profile): [SimilarParts, SimilarParts] | u
 const sameWork = (a: Profile, b: Profile): boolean => sameWorkParts(a, b) !== undefined;
 
 /**
- * Kept apart in any group: the same work with conflicting edition signals, or the same title under
- * other authors, which is another work: a Book without authors, like both, must not join them.
+ * Kept apart in any group: both name different editions, the same work with conflicting edition
+ * signals, or the same title under other authors, which is another work: a Book without authors,
+ * like both, must not join them.
  */
 function keptApart(a: Profile, b: Profile): boolean {
   const parts = pairParts(a, b);
   if (parts === undefined) return false;
-  const editionConflict = parts[0].key === parts[1].key && !editionsCompatible(...parts);
+  const [pa, pb] = parts;
+  const namedEditions = pa.edition !== undefined && pb.edition !== undefined && pa.edition !== pb.edition;
+  const editionConflict = pa.key === pb.key && !editionsCompatible(pa, pb);
   const byAuthors = a.book.authors.length > 0 && b.book.authors.length > 0;
-  const otherAuthors = a.fuzzy?.titleOnly.key === b.fuzzy?.titleOnly.key && parts[0].key !== parts[1].key;
-  return editionConflict || (byAuthors && otherAuthors);
+  const otherAuthors = a.fuzzy?.titleOnly.key === b.fuzzy?.titleOnly.key && pa.key !== pb.key;
+  return namedEditions || editionConflict || (byAuthors && otherAuthors);
 }
 
 function verdictOf(a: Profile, b: Profile): DuplicateVerdict {
@@ -115,7 +118,7 @@ const VERDICT_RANK: Record<DuplicateVerdict, number> = { same: 0, "edition?": 1,
 
 function worstVerdict(profiles: readonly Profile[]): DuplicateVerdict {
   return profiles
-    .flatMap((a) => profiles.map((b) => verdictOf(a, b)))
+    .flatMap((a, i) => profiles.slice(i + 1).map((b) => verdictOf(a, b)))
     .reduce<DuplicateVerdict>(
       (worst, verdict) => (VERDICT_RANK[verdict] > VERDICT_RANK[worst] ? verdict : worst),
       "same",
@@ -136,8 +139,14 @@ function specificity({ fuzzy }: Profile): number {
 /** The Books sharing one ISBN, which always stay together; a Book without an ISBN is a unit alone. */
 function isbnUnits<P extends Profile>(profiles: readonly P[]): P[][] {
   const byIsbn = new Map<string, P[]>();
-  for (const p of profiles) if (p.isbn !== undefined) byIsbn.set(p.isbn, [...(byIsbn.get(p.isbn) ?? []), p]);
-  return [...byIsbn.values(), ...profiles.flatMap((p) => (p.isbn === undefined ? [[p]] : []))];
+  const alone: P[][] = [];
+  for (const p of profiles) {
+    const unit = p.isbn === undefined ? undefined : byIsbn.get(p.isbn);
+    if (unit) unit.push(p);
+    else if (p.isbn === undefined) alone.push([p]);
+    else byIsbn.set(p.isbn, [p]);
+  }
+  return [...byIsbn.values(), ...alone];
 }
 
 const lowestId = (unit: readonly Profile[]): number => Math.min(...unit.map((p) => p.book.id));
@@ -157,6 +166,7 @@ function fits(unit: readonly Profile[], cluster: readonly Profile[]): boolean {
 /**
  * The edition split (#242): units join the first cluster they fit, most specific first, so an
  * unmarked Book never bridges two editions and a Book without authors never bridges two authors' works.
+ * A plain scan of every cluster: a Library is grouped in memory only up to 2000 Books (Spec #483 Q4).
  */
 function clusters<P extends Profile>(units: readonly P[][]): P[][] {
   const all: P[][] = [];

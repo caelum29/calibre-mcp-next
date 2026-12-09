@@ -460,3 +460,15 @@ describe("duplicateGroups edition split and ISBN units (#487)", () => {
     ]);
   });
 });
+
+// #487 (review): an ISBN twin naming another edition keeps its unit out of a named edition's group.
+describe("duplicateGroups named editions through an ISBN twin (#487)", () => {
+  it("should_keep_a_unit_whose_twin_names_another_edition_apart", () => {
+    const books = [
+      book({ id: 1, title: "Foo 2nd Edition", authors: ["A"] }),
+      book({ id: 2, title: "Foo 2nd Edition", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+      book({ id: 3, title: "Bar 3rd Edition", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
+    ];
+    expect(ids(books)).toEqual([[2, 3]]);
+  });
+});
