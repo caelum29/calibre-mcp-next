@@ -1,0 +1,20 @@
+test/test-library-doc.test.ts
+  s_f4b5fa642f5373::t_24fbce083fa4e9 495-496,498
+  s_f4b5fa642f5373::t_7e507362569d0f 8-10,429-494,497,499-536
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "77ce1a6ee32807c4adcb6548c9ea157834200c38",
+  "prompts": {},
+  "sessions": {
+    "s_f4b5fa642f5373": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "efcc8a3d-f179-4e7f-905d-7c68a403a143",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
