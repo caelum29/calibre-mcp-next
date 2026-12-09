@@ -36,7 +36,7 @@ export {
 } from "./record-targets/metadata-lookup.js";
 export { CASE_ONLY_SERIES, CASE_ONLY_TAGS, MIXED_LANGUAGES, PROBE_EPUB } from "./record-targets/writes.js";
 
-// kept as exports of this file, where the ticket and the importers name them; each is used below
+// still exported from here, as before the split (#549); each is also used below, which knip counts as use
 export { AUTHOR_TARGETS, CUSTOM_DATE_TARGETS, ITEM_TARGETS, LOOKUP_TARGETS, STORAGE_RULE_TARGETS };
 
 /** Everything the Read slice will replay. One session on the Mac records all of it, group by group. */

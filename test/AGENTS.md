@@ -34,8 +34,9 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
 - **Fakes keep a contract:** each `*.contract.ts` suite in `contracts/` runs against the fake and
   the real adapter alike, so a use-case test cannot pass on behaviour Calibre does not have.
   The ContentServer contract lies in one `content-server-<capability>.contract.ts` file per capability
-  (ADR-0046; Metadata lookup stays in `metadata-lookup.contract.ts`), composed by `content-server.contract.ts`; its recording targets lie in
-  `fakes/record-targets/<capability>.ts`, assembled by `fakes/record-targets.ts`. A new capability adds files.
+  (ADR-0046; Metadata lookup stays in `metadata-lookup.contract.ts`), composed by
+  `content-server.contract.ts`; its recording targets lie in `fakes/record-targets/<capability>.ts`,
+  assembled by `fakes/record-targets.ts`. A new capability adds files.
 - **A test that needs a real binary** (`pdftotext`, `ebook-convert`) skips with the need in its
   name (`describe.skipIf(PDFTOTEXT === undefined)("… (needs poppler)")`).
 - **The Test library** (`assets/test-library/`, gitignored) is for re-recording fixtures with
