@@ -1,7 +1,8 @@
 // #73 (ADR-0020, ADR-0007): Artem's password, the Authorization header, Book metadata text and Book
 // text never reach a Server log line (stderr or the daily file) or calibre_status (text and
 // structuredContent). Every catalog scenario runs with a login set, Books carrying sentinels, the
-// wire tap on, a rejected argument and a status call; a new tool joins through test/catalog/scenarios.ts.
+// wire tap on, a rejected argument and a status call; a new tool joins through test/catalog/scenarios/<tool>.ts
+// and one line of the index test/catalog/scenarios.ts.
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";

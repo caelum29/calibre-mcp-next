@@ -46,6 +46,9 @@ The Widget views are browser HTML/CSS/JS in `widgets/views/`, ported from calibr
    (`static readonly toolset: Toolset = "reading";`), and the README's Toolsets table lists it;
    a tool with a `cursor` parameter adds its name to `CURSOR_KINDS`. `test/catalog/tool-identity.test.ts`
    fails a tool that misses either (#178).
-2. Add its calls to `test/catalog/scenarios.ts` (a Write tool's with `writeEnabled` settings).
+2. Add its calls as `test/catalog/scenarios/<tool>.ts` (named like its tool file without the suffix, a
+   `Scenario[]`; a Write tool's with `writeEnabled` settings) and one import and one spread line, kept
+   sorted by file name, to the index `test/catalog/scenarios.ts`. A shelf only this tool's scenarios use
+   stays in its file; one that two or more tools use goes to `test/catalog/shelves.ts`.
    `test/catalog/` checks every listed tool: catalog lint, channel parity, read-only hints against
    `WRITE_PORTS`, string-form arguments, one fast-check property.
