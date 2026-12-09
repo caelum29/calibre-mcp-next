@@ -11,7 +11,7 @@ import {
   titleQuery,
   type DuplicateMatch,
 } from "../domain/book/duplicate-check.js";
-import { probeFile, type FileProbe } from "../domain/book/file-probe.js";
+import { ISBN_SCAN_BOUND, probeFile, type FileProbe } from "../domain/book/file-probe.js";
 import type { CandidateBook } from "../domain/book/normalize.js";
 import type { ExtractionError } from "../domain/book-text/extraction-error.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -26,7 +26,7 @@ import {
 import type { FieldChanges } from "../domain/write/field-values.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
-import type { ExtractBound, MetadataReader, TextExtractor } from "./ports/converters.js";
+import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
 
@@ -93,12 +93,8 @@ async function addOne(call: AddCall, path: string): Promise<FileOutcome> {
   return upload(call, { path, file: opened.value, probe: probe.value });
 }
 
-/** The PDF pages the ISBN scan reads: the copyright page sits in front, a back cover's barcode behind (#233). */
-export const ISBN_SCAN_PAGES = { first: 20, last: 10 } as const;
-/** One file's ISBN scan may take this long, as the Old server's; past it the file has no ISBN. */
-export const ISBN_SCAN_TIMEOUT_MS = 30_000;
-/** The extraction the ISBN scan asks for, so it never converts a whole long file (#233). */
-export const ISBN_SCAN_BOUND: ExtractBound = { pages: ISBN_SCAN_PAGES, timeoutMs: ISBN_SCAN_TIMEOUT_MS };
+// the bound of the ISBN scan is shared with calibre_find_isbn, so it lives in the domain (ADR-0019)
+export { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 
 /** The file's format as Calibre and the converters name it: its extension, lower case. */
 const formatOf = (name: string): string => (name.includes(".") ? (name.split(".").pop() ?? "") : "").toLowerCase();

@@ -3,6 +3,8 @@
 // gate says, since its tools only propose; CALIBRE_MCP_TOOLSETS picks its tools (#178).
 import { Module, type DynamicModule, type Provider } from "@nestjs/common";
 import { CHECK_METADATA, createCheckMetadata } from "./app/check-metadata.js";
+import { createFindIsbn, FIND_ISBN } from "./app/find-isbn.js";
+import { TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { CONTENT_SERVER } from "./app/ports/content-server.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SETTINGS, type Settings } from "./app/ports/runtime.js";
@@ -14,6 +16,12 @@ const useCases: Provider[] = [
   provideOverPorts(CHECK_METADATA, createCheckMetadata, {
     server: CONTENT_SERVER,
     libraries: LIBRARY_RESOLVER,
+    settings: SETTINGS,
+  }),
+  provideOverPorts(FIND_ISBN, createFindIsbn, {
+    server: CONTENT_SERVER,
+    libraries: LIBRARY_RESOLVER,
+    extractor: TEXT_EXTRACTOR,
     settings: SETTINGS,
   }),
 ];

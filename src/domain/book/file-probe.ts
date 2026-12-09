@@ -1,7 +1,7 @@
 // What this server reads from a local file before it uploads it (#33): the embedded title and
 // authors, an ISBN from the first pages, and a title made from the file name when the file has
 // none. The probe is the key of the duplicate check. Pure: the reading happens behind ports.
-import { extractIsbns } from "./extract-isbn.js";
+import { extractIsbns, scanIsbns, type IsbnCandidate } from "./extract-isbn.js";
 import { looksLikeRawFilename, slugTitleQuery } from "./filename-guess.js";
 
 /** Title and authors a file carries itself (a PDF's info, an EPUB's OPF); untrusted input. */
@@ -40,6 +40,13 @@ export function titleFromFileName(fileName: string): string {
 // a labelled "ISBN …" anywhere is safe (calibre-mcp src/app/isbn-scan.ts).
 const ISBN_SCAN_CHARS = 20_000;
 
+/** The PDF pages the ISBN scan reads: the copyright page sits in front, a back cover's barcode behind (#233). */
+const ISBN_SCAN_PAGES = { first: 20, last: 10 } as const;
+/** One file's ISBN scan may take this long, as the Old server's; past it the file has no ISBN. */
+const ISBN_SCAN_TIMEOUT_MS = 30_000;
+/** The extraction the ISBN scan asks for, so it never converts a whole long file (#233). */
+export const ISBN_SCAN_BOUND = { pages: ISBN_SCAN_PAGES, timeoutMs: ISBN_SCAN_TIMEOUT_MS } as const;
+
 /**
  * The file's own ISBN in its text: the first pages, then the last pages, then a labelled ISBN
  * anywhere. ISBNs of other books listed in ads are never it (#198).
@@ -48,6 +55,24 @@ export function isbnInText(text: string): string | undefined {
   const front = extractIsbns(text.slice(0, ISBN_SCAN_CHARS))[0];
   if (front !== undefined || text.length <= ISBN_SCAN_CHARS) return front;
   return extractIsbns(text.slice(-ISBN_SCAN_CHARS))[0] ?? extractIsbns(text, 1, { labeledOnly: true })[0];
+}
+
+/**
+ * The ISBN candidates of a Book's text, from the same places as {@link isbnInText}: the first pages,
+ * the last pages, then a labelled ISBN anywhere. An ISBN printed with its label comes before a bare one.
+ */
+export function isbnCandidatesInText(text: string, limit = 5): IsbnCandidate[] {
+  const regions =
+    text.length <= ISBN_SCAN_CHARS
+      ? [scanIsbns(text, limit)]
+      : [
+          scanIsbns(text.slice(0, ISBN_SCAN_CHARS), limit),
+          scanIsbns(text.slice(-ISBN_SCAN_CHARS), limit),
+          scanIsbns(text, limit, { labeledOnly: true }),
+        ];
+  const unique = [...new Map(regions.flat().map((c) => [c.isbn, c] as const)).values()];
+  // stable: within the labelled and the bare, the regions' own order stands
+  return unique.toSorted((a, b) => Number(b.labeled) - Number(a.labeled)).slice(0, limit);
 }
 
 /** Calibre's placeholder for a Book without authors: not a name. */
