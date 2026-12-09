@@ -56,12 +56,18 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
     reason:
       "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244, and 1543 once #246 put each Book's changed Fields in place of tags_before and tags_after and #240 took out the case_renames of #245; #464 put a search Preview's Search hints in structuredContent too (1594; decided with Artem on 2026-12-08)",
   },
+  calibre_find_duplicates: {
+    max: 1950,
+    reason:
+      "each group's Books with their Formats, ISBN, date and languages, and two fact lists, so a client that reads only structuredContent needs no calibre_get_book per Book; absent values are left out rather than null to save 150 chars (1944; decided with Artem on 2026-12-09, #490)",
+  },
 } satisfies Record<string, { max: number; reason: string }>;
 /**
  * The model-facing `tools/list` result, as JSON. About 25 tools at the ~2,500 characters per tool
- * measured on 2026-12-02 (15 tools, 37,687 characters). Raising it needs Artem's decision (ADR-0008).
+ * measured on 2026-12-02 (15 tools, 37,687 characters). Raising it needs Artem's decision (ADR-0008):
+ * 65,000 to 70,000 on 2026-12-09, when calibre_find_duplicates (#490) brought it to 68,840.
  */
-export const MAX_CATALOG_CHARS = 65_000;
+export const MAX_CATALOG_CHARS = 70_000;
 
 const HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const;
 
