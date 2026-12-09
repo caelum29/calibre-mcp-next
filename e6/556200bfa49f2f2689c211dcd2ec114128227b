@@ -1,0 +1,66 @@
+test/fakes/fake-content-server/notes.ts
+  s_4dbca98cb82b80::t_3f6c836b967fd4 1-90
+test/fakes/fake-content-server/book-files.test.ts
+  s_4dbca98cb82b80::t_bcd4ae0d93dfde 1-8
+test/fakes/test-library-annotations.ts
+  s_4dbca98cb82b80::t_cb5c5cdd4ead82 1-71
+test/fakes/fake-content-server/book-files.ts
+  s_4dbca98cb82b80::t_3f6c836b967fd4 1-6,8-17,19-102
+  s_4dbca98cb82b80::t_0ce0dbc9bcb992 7,18
+test/fakes/test-library-notes.ts
+  s_4dbca98cb82b80::t_cb5c5cdd4ead82 1-18
+test/fakes/fake-content-server/writes.test.ts
+  s_4dbca98cb82b80::t_bcd4ae0d93dfde 1-168
+  s_4dbca98cb82b80::t_43750cf1837edf 169-203
+test/fakes/fake-content-server/full-text.ts
+  s_4dbca98cb82b80::t_3f6c836b967fd4 1-106
+test/fakes/test-library-books.ts
+  s_4dbca98cb82b80::t_cb5c5cdd4ead82 1-190
+test/fakes/fake-content-server/book-records.ts
+  s_4dbca98cb82b80::t_8a44ab2e8d3e33 1-124
+test/fakes/fake-content-server/library.test.ts
+  s_4dbca98cb82b80::t_bcd4ae0d93dfde 1-35
+test/fakes/fake-content-server/writes.ts
+  s_4dbca98cb82b80::t_6edfe5865aba63 1-201
+test/fakes/fake-content-server/categories.ts
+  s_4dbca98cb82b80::t_6edfe5865aba63 1-91
+test/fakes/fake-content-server/metadata-lookup.ts
+  s_4dbca98cb82b80::t_6edfe5865aba63 1-75
+test/fakes/fake-content-server/state.ts
+  s_4dbca98cb82b80::t_b2ba7706523996 1-126
+test/fakes/fake-content-server/library.ts
+  s_4dbca98cb82b80::t_8a44ab2e8d3e33 1-99
+test/fakes/fake-content-server/annotations.ts
+  s_4dbca98cb82b80::t_3f6c836b967fd4 1-62
+test/fakes/fake-content-server/full-text.test.ts
+  s_4dbca98cb82b80::t_bcd4ae0d93dfde 1-41
+test/fakes/test-library-categories.ts
+  s_4dbca98cb82b80::t_cb5c5cdd4ead82 1-109
+test/fakes/fake-content-server/contract.test.ts
+  s_4dbca98cb82b80::t_bcd4ae0d93dfde 1-4
+test/fakes/fake-content-server/book-records.test.ts
+  s_4dbca98cb82b80::t_bcd4ae0d93dfde 1-23
+test/fakes/fake-content-server/metadata-lookup.test.ts
+  s_4dbca98cb82b80::t_bcd4ae0d93dfde 1-26
+test/fakes/fake-content-server.ts
+  s_4dbca98cb82b80::t_bbaedcdd6285e8 5-15,17-22
+  s_4dbca98cb82b80::t_5f46981a142e8d 16
+test/fakes/test-library-fake.ts
+  s_4dbca98cb82b80::t_cb5c5cdd4ead82 1-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e6556200bfa49f2f2689c211dcd2ec114128227b",
+  "prompts": {},
+  "sessions": {
+    "s_4dbca98cb82b80": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "87e17dd0-a7d9-4b7d-afc7-4b4229efc622",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
