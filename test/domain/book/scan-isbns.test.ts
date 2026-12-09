@@ -31,4 +31,9 @@ describe("scanIsbns", () => {
     const text = `1 ${CLEAN_CODE}\n2 ISBN 0306406152\n3 ISBN ${DUNE_LIKE}`;
     expect(scanIsbns(text, 2).map((c) => c.isbn)).toEqual(extractIsbns(text, 2));
   });
+
+  it("trims the white space a window starts or ends with", () => {
+    const text = `\n\n   ISBN ${DUNE_LIKE}\n\n   `;
+    expect(scanIsbns(text)[0]?.snippet).toBe(`ISBN ${DUNE_LIKE}`);
+  });
 });
