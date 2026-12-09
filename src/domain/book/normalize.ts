@@ -100,7 +100,7 @@ export function similarParts(book: CandidateBook): SimilarParts | undefined {
 /**
  * Aggressive fuzzy grouping key: the {@link similarParts} key (main title + authors).
  * Deliberately lossy — "The Rust Programming Language" and "Rust Programming Language:
- * 2nd Edition" share it. Use {@link isSimilarMatch} to also respect edition signals.
+ * 2nd Edition" share it. The Duplicate rule (GLOSSARY: Duplicate) also respects edition signals.
  */
 export function similarKey(book: CandidateBook): string | undefined {
   return similarParts(book)?.key;
@@ -120,11 +120,4 @@ export function editionsCompatible(a: SimilarParts, b: SimilarParts): boolean {
     return false;
   }
   return a.pubYear === undefined || b.pubYear === undefined || Math.abs(a.pubYear - b.pubYear) < EDITION_YEAR_GAP;
-}
-
-/** Same work AND no conflicting edition signal — the `similar`-mode notion of a duplicate. */
-export function isSimilarMatch(a: CandidateBook, b: CandidateBook): boolean {
-  const pa = similarParts(a);
-  const pb = similarParts(b);
-  return pa !== undefined && pb !== undefined && pa.key === pb.key && editionsCompatible(pa, pb);
 }

@@ -1,11 +1,11 @@
 // The duplicate check before an upload (#33, #204, #341): which Library searches find the
-// candidates for a file, and which candidates it duplicates, by ISBN or by the same-work matcher
-// that find_duplicates uses. Pure: the searches run through the read port. The query building is
+// candidates for a file, and which candidates it duplicates under the one Duplicate rule (#487),
+// by ISBN or by the same work. Pure: the searches run through the read port. The query building is
 // ported from calibre-mcp src/tools/add-dup-probe.ts.
 import { mainTitle, matchAddedBook } from "./add-probe.js";
 import type { Book } from "./book.js";
 import type { FileProbe } from "./file-probe.js";
-import { isbnForms, toIsbn13 } from "./isbn.js";
+import { isbnForms } from "./isbn.js";
 import { foldAccents, type CandidateBook } from "./normalize.js";
 
 /** The Books a file duplicates, and why. */
@@ -71,19 +71,13 @@ export function candidateOf(book: Book): CandidateBook {
   return candidate;
 }
 
-/** The candidate with its ISBN as ISBN-13, so an ISBN-10 and its ISBN-13 compare equal. */
-function withIsbn13(book: CandidateBook): CandidateBook {
-  const { isbn } = book.identifiers;
-  return isbn === undefined ? book : { ...book, identifiers: { ...book.identifiers, isbn: toIsbn13(isbn) } };
-}
-
 /** The id the probe takes in the matcher: Calibre numbers Books from 1, so no candidate has it. */
 const PROBE_ID = 0;
 
 /** The candidates the file duplicates; undefined when none. */
 export function findDuplicates(probe: FileProbe, candidates: readonly CandidateBook[]): DuplicateMatch | undefined {
   const identifiers = probe.isbn === undefined ? {} : { isbn: probe.isbn };
-  const added = withIsbn13({ id: PROBE_ID, title: probe.title, authors: probe.authors, identifiers });
-  const match = matchAddedBook(added, candidates.map(withIsbn13));
+  const added = { id: PROBE_ID, title: probe.title, authors: probe.authors, identifiers };
+  const match = matchAddedBook(added, candidates);
   return match && { of: match.of, reason: match.reason };
 }
