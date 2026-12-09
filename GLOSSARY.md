@@ -119,8 +119,9 @@ Per Book, the edits from Book text positions back to the converter's raw output 
 
 **Cursor**:
 An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
-the results of one search, bound to its Library, search expression and its [Sort](#sort); in the Passages of one search inside a Book text, bound to both; or in the items of one Category,
-bound to its Library, Category and sort. A cursor from another Book, Format, search or Category, or from another tool, is refused, never silently restarted at the
+the results of one search, bound to its Library, search expression and its [Sort](#sort); in the Passages of one search inside a Book text, bound to both; in the items of one Category,
+bound to its Library, Category and sort; or in the files of one **Folder import**, bound to its Library and
+folder, carrying the totals so far and its **Confirmation**. A cursor from another Book, Format, search or Category, or from another tool, is refused, never silently restarted at the
 beginning.
 _Avoid_: page token, offset (an offset is the cursor-free jump)
 
@@ -266,6 +267,13 @@ A folder `calibre_add_books` may read files from (`CALIBRE_MCP_ADD_ROOTS`). A pa
 only by its real location, links resolved, and a path outside every Add root is refused before any of
 the file is read.
 _Avoid_: import root, whitelist
+
+**Folder import**:
+One `calibre_add_books` call given a folder in place of paths, and the calls that continue it by its
+**Cursor**. It adds the ebook files under the folder in pages bounded by time, keeps no state on the
+server, and a folder of more than 20 files asks the human once, through a **Preview** and a
+**Confirmation**, before the first upload ([ADR-0047](docs/adr/0047-a-folder-is-added-by-add-books-in-time-bounded-pages-without-server-state.md)).
+_Avoid_: import run, batch job
 
 ### Curation
 
