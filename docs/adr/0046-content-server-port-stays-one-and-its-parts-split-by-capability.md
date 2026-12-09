@@ -36,13 +36,14 @@ contract's PRs. Parallel sessions meet there: #504's only rebase conflict was an
   borrowed from the adapter's own object literal.
 - **`docs/content-server-coverage.md` is not split.** It is organised by Calibre's source files, not
   by port method, and a row changes only when its verdict does.
+- **`GLOSSARY.md` does not change.** "Capability" here is how the code is laid out, not a domain term.
 - **A use-case may narrow its `server` with `Pick<ContentServer, …>`**, as the write use-cases do
   with `Pick<ContentServerWrites, …>`. It is done when the use-case is edited anyway; the type is the
   only enforcement, with no architecture test and no sweep.
 
 ## Order
 
-Two solo tickets, one after the other, before #461 and #490: first the test side (fake, contract and
+Done now, as the first step, not after the Curation slice: two solo tickets, one after the other, before #461 and #490: first the test side (fake, contract and
 `record-targets.ts` in one PR, since a half-split file is worse than either), then the adapter. Both
 change no behaviour: the contract over the recordings
 ([ADR-0015](0015-content-server-tests-replay-recorded-responses.md)) and `pnpm check` are the proof.
