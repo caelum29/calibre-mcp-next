@@ -5,45 +5,45 @@
     "calibre-uncompressed-length": "6974",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:55:29 GMT",
+    "last-modified": "Sun, 06 Dec 2026 21:44:58 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
-    "user_categories": {},
-    "rating": 5,
-    "timestamp": "2026-11-26T07:39:59+00:00",
-    "authors": [
-      "Charles Dickens"
-    ],
     "cover": "/get/cover/7/test-library",
-    "publisher": null,
-    "series": null,
-    "identifiers": {
-      "gutenberg": "46"
-    },
+    "thumbnail": "/get/thumb/7/test-library",
+    "rating": 5,
+    "link_maps": {},
+    "application_id": 7,
+    "comments": "A ghost story of Christmas. Rating 5 stars, no series.",
+    "series_index": null,
     "tags": [
       "Fiction",
       "Christmas",
       "Classic"
     ],
+    "author_sort": "Dickens, Charles",
+    "uuid": "e56778c1-1f00-45b6-b93e-d5ccbf26b1bf",
     "languages": [
       "eng"
     ],
-    "author_sort": "Dickens, Charles",
+    "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
+    "pubdate": "2004-08-10T21:00:00+00:00",
+    "user_categories": {},
+    "series": null,
+    "identifiers": {
+      "gutenberg": "46"
+    },
+    "timestamp": "2026-11-26T07:39:59+00:00",
+    "authors": [
+      "Charles Dickens"
+    ],
+    "pages": 75,
+    "publisher": null,
     "author_sort_map": {
       "Charles Dickens": "Dickens, Charles"
     },
-    "uuid": "e56778c1-1f00-45b6-b93e-d5ccbf26b1bf",
     "title_sort": "Christmas Carol in Prose; Being a Ghost Story of Christmas, A",
-    "comments": "A ghost story of Christmas. Rating 5 stars, no series.",
-    "series_index": null,
-    "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
-    "application_id": 7,
-    "pubdate": "2004-08-10T21:00:00+00:00",
-    "link_maps": {},
-    "last_modified": "2026-12-06T19:55:29+00:00",
-    "pages": 75,
     "user_metadata": {
       "#label": {
         "table": "custom_column_10",
@@ -335,7 +335,7 @@
         "is_multiple2": {}
       }
     },
-    "thumbnail": "/get/thumb/7/test-library",
+    "last_modified": "2026-12-06T21:44:58+00:00",
     "format_metadata": {
       "epub": {
         "path": "/test-library/Charles Dickens/A Christmas Carol in Prose; Being a Ghost Story of Christmas (7)/A Christmas Carol in Prose; Being a Ghost - Charles Dickens.epub",
@@ -351,20 +351,20 @@
     },
     "other_formats": {},
     "category_urls": {
+      "#status": {},
       "#reading_list": {},
-      "authors": {
-        "Charles Dickens": "/ajax/books_in/617574686f7273/38/test-library"
-      },
-      "publisher": {},
-      "series": {},
+      "#shelf": {},
       "tags": {
         "Fiction": "/ajax/books_in/74616773/3237/test-library",
         "Christmas": "/ajax/books_in/74616773/3335/test-library",
         "Classic": "/ajax/books_in/74616773/3330/test-library"
       },
       "languages": {},
-      "#status": {},
-      "#shelf": {}
+      "series": {},
+      "authors": {
+        "Charles Dickens": "/ajax/books_in/617574686f7273/38/test-library"
+      },
+      "publisher": {}
     }
   }
 }

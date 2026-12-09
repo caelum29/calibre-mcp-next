@@ -1,6 +1,6 @@
 {
   "method": "POST",
-  "target": "/cdb/delete-books/16/test-library",
+  "target": "/cdb/delete-books/22/test-library",
   "status": 200,
   "headers": {
     "cache-control": "no-cache, must-revalidate",

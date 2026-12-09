@@ -5,38 +5,32 @@
     "calibre-uncompressed-length": "29690",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:58:03 GMT",
+    "last-modified": "Wed, 09 Dec 2026 14:47:28 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
     "12": {
-      "timestamp": "2026-11-26T08:17:17+00:00",
-      "uuid": "702bc8e6-a86c-4372-a09f-9e050d2be37a",
-      "series_index": null,
-      "title_sort": "Discrete Mathematics: An Open Introduction",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Discrete Mathematics: An Open Introduction",
-      "pubdate": "2018-12-30T22:00:00+00:00",
-      "application_id": 12,
-      "last_modified": "2026-12-06T19:58:03.244816+00:00",
-      "cover": "/get/cover/12/test-library",
       "series": null,
+      "uuid": "702bc8e6-a86c-4372-a09f-9e050d2be37a",
+      "title_sort": "Discrete Mathematics: An Open Introduction",
+      "timestamp": "2026-11-26T08:17:17+00:00",
+      "comments": "Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.272006+00:00",
+      "authors": [
+        "Oscar Levin"
+      ],
+      "author_sort_map": {
+        "Oscar Levin": "Levin, Oscar"
+      },
+      "pubdate": "2018-12-30T22:00:00+00:00",
+      "pages": 414,
       "identifiers": {
         "isbn": "9781792901690",
         "amazon": "1792901690"
       },
-      "rating": 5,
-      "tags": [
-        "Mathematics",
-        "Textbook",
-        "Open licence"
-      ],
-      "publisher": "Independently published",
+      "title": "Discrete Mathematics: An Open Introduction",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -328,21 +322,27 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Oscar Levin": "Levin, Oscar"
-      },
-      "comments": "Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.",
-      "authors": [
-        "Oscar Levin"
-      ],
-      "thumbnail": "/get/thumb/12/test-library",
       "author_sort": "Levin, Oscar",
-      "pages": 414,
+      "application_id": 12,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": "Independently published",
+      "thumbnail": "/get/thumb/12/test-library",
+      "rating": 5,
+      "cover": "/get/cover/12/test-library",
+      "tags": [
+        "Mathematics",
+        "Textbook",
+        "Open licence"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "pdf": {
           "path": "/test-library/Oscar Levin/Discrete Mathematics_ An Open Introduction (12)/Discrete Mathematics_ An Open Introduction - Oscar Levin.pdf",
           "size": 2899776,
-          "mtime": "2026-12-06T19:57:59.745139+00:00"
+          "mtime": "2026-12-09T14:47:24.868391+00:00"
         }
       },
       "formats": [
@@ -353,53 +353,48 @@
       },
       "other_formats": {},
       "category_urls": {
-        "languages": {},
-        "#status": {
-          "to read": "/ajax/books_in/23737461747573/33/test-library"
-        },
         "series": {},
-        "tags": {
-          "Mathematics": "/ajax/books_in/74616773/3430/test-library",
-          "Textbook": "/ajax/books_in/74616773/3431/test-library",
-          "Open licence": "/ajax/books_in/74616773/3432/test-library"
+        "authors": {
+          "Oscar Levin": "/ajax/books_in/617574686f7273/3133/test-library"
         },
         "#reading_list": {
           "Maths": "/ajax/books_in/2372656164696e675f6c697374/32/test-library"
         },
+        "#shelf": {},
+        "languages": {},
+        "#status": {
+          "to read": "/ajax/books_in/23737461747573/33/test-library"
+        },
         "publisher": {
           "Independently published": "/ajax/books_in/7075626c6973686572/32/test-library"
         },
-        "authors": {
-          "Oscar Levin": "/ajax/books_in/617574686f7273/3133/test-library"
-        },
-        "#shelf": {}
+        "tags": {
+          "Mathematics": "/ajax/books_in/74616773/3430/test-library",
+          "Textbook": "/ajax/books_in/74616773/3431/test-library",
+          "Open licence": "/ajax/books_in/74616773/3432/test-library"
+        }
       }
     },
     "13": {
-      "timestamp": "2024-02-11T22:43:18+00:00",
-      "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
-      "series_index": null,
-      "title_sort": "Introduction to Modern Statistics (2e)",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Introduction to Modern Statistics (2e)",
-      "pubdate": "None",
-      "application_id": 13,
-      "last_modified": "2026-12-06T19:58:03.244816+00:00",
-      "cover": "/get/cover/13/test-library",
       "series": null,
-      "identifiers": {},
-      "rating": 0,
-      "tags": [
-        "Mathematics",
-        "Statistics",
-        "Textbook",
-        "Open licence"
+      "uuid": "0acd4682-e5dc-4d99-b943-88718290015a",
+      "title_sort": "Introduction to Modern Statistics (2e)",
+      "timestamp": "2024-02-11T22:43:18+00:00",
+      "comments": "Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.272006+00:00",
+      "authors": [
+        "Mine Çetinkaya-Rundel",
+        "Johanna Hardin"
       ],
-      "publisher": "OpenIntro",
+      "author_sort_map": {
+        "Mine Çetinkaya-Rundel": "Çetinkaya-Rundel, Mine",
+        "Johanna Hardin": "Hardin, Johanna"
+      },
+      "pubdate": "None",
+      "pages": 510,
+      "identifiers": {},
+      "title": "Introduction to Modern Statistics (2e)",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -691,23 +686,28 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Mine Çetinkaya-Rundel": "Çetinkaya-Rundel, Mine",
-        "Johanna Hardin": "Hardin, Johanna"
-      },
-      "comments": "Open-licensed textbook (OpenIntro, CC BY-SA 3.0 US, stated in the book). A 56 MB PDF with many figures, to test large-file extraction and the chapter map. Metadata written fresh for this Test library.",
-      "authors": [
-        "Mine Çetinkaya-Rundel",
-        "Johanna Hardin"
-      ],
-      "thumbnail": "/get/thumb/13/test-library",
       "author_sort": "Çetinkaya-Rundel, Mine & Hardin, Johanna",
-      "pages": 510,
+      "application_id": 13,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": "OpenIntro",
+      "thumbnail": "/get/thumb/13/test-library",
+      "rating": 0,
+      "cover": "/get/cover/13/test-library",
+      "tags": [
+        "Mathematics",
+        "Statistics",
+        "Textbook",
+        "Open licence"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "pdf": {
           "path": "/test-library/Mine Cetinkaya-Rundel/Introduction to Modern Statistics (2e) (13)/Introduction to Modern Statistics (2e) - Mine Cetinkaya-Rundel.pdf",
           "size": 56247252,
-          "mtime": "2026-12-06T19:57:59.844404+00:00"
+          "mtime": "2026-12-09T14:47:25.077328+00:00"
         }
       },
       "formats": [
@@ -718,53 +718,51 @@
       },
       "other_formats": {},
       "category_urls": {
+        "series": {},
+        "authors": {
+          "Mine Çetinkaya-Rundel": "/ajax/books_in/617574686f7273/3139/test-library",
+          "Johanna Hardin": "/ajax/books_in/617574686f7273/3230/test-library"
+        },
+        "#reading_list": {},
+        "#shelf": {},
         "languages": {},
         "#status": {},
-        "series": {},
+        "publisher": {
+          "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
+        },
         "tags": {
           "Mathematics": "/ajax/books_in/74616773/3430/test-library",
           "Statistics": "/ajax/books_in/74616773/3434/test-library",
           "Textbook": "/ajax/books_in/74616773/3431/test-library",
           "Open licence": "/ajax/books_in/74616773/3432/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {
-          "OpenIntro": "/ajax/books_in/7075626c6973686572/33/test-library"
-        },
-        "authors": {
-          "Mine Çetinkaya-Rundel": "/ajax/books_in/617574686f7273/3139/test-library",
-          "Johanna Hardin": "/ajax/books_in/617574686f7273/3230/test-library"
-        },
-        "#shelf": {}
+        }
       }
     },
     "14": {
-      "timestamp": "2026-11-26T08:19:49+00:00",
-      "uuid": "cec7d7bc-e84d-4079-a469-e3fdc22819a9",
-      "series_index": null,
-      "title_sort": "Structure and Interpretation of Computer Programs - 2nd Edition",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Structure and Interpretation of Computer Programs - 2nd Edition",
-      "pubdate": "1996-09-01T21:00:00+00:00",
-      "application_id": 14,
-      "last_modified": "2026-12-06T19:58:03.244816+00:00",
-      "cover": "/get/cover/14/test-library",
       "series": null,
+      "uuid": "cec7d7bc-e84d-4079-a469-e3fdc22819a9",
+      "title_sort": "Structure and Interpretation of Computer Programs - 2nd Edition",
+      "timestamp": "2026-11-26T08:19:49+00:00",
+      "comments": "Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.272006+00:00",
+      "authors": [
+        "Harold Abelson",
+        "Gerald Jay Sussman",
+        "Julie Sussman"
+      ],
+      "author_sort_map": {
+        "Harold Abelson": "Abelson, Harold",
+        "Gerald Jay Sussman": "Sussman, Gerald Jay",
+        "Julie Sussman": "Sussman, Julie"
+      },
+      "pubdate": "1996-09-01T21:00:00+00:00",
+      "pages": 883,
       "identifiers": {
         "amazon": "0262510871",
         "isbn": "9780262510875"
       },
-      "rating": 0,
-      "tags": [
-        "Computer science",
-        "Textbook",
-        "Open licence"
-      ],
-      "publisher": "The MIT Press",
+      "title": "Structure and Interpretation of Computer Programs - 2nd Edition",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -1056,25 +1054,27 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Harold Abelson": "Abelson, Harold",
-        "Gerald Jay Sussman": "Sussman, Gerald Jay",
-        "Julie Sussman": "Sussman, Julie"
-      },
-      "comments": "Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.",
-      "authors": [
-        "Harold Abelson",
-        "Gerald Jay Sussman",
-        "Julie Sussman"
-      ],
-      "thumbnail": "/get/thumb/14/test-library",
       "author_sort": "Abelson, Harold & Sussman, Gerald Jay & Sussman, Julie",
-      "pages": 883,
+      "application_id": 14,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": "The MIT Press",
+      "thumbnail": "/get/thumb/14/test-library",
+      "rating": 0,
+      "cover": "/get/cover/14/test-library",
+      "tags": [
+        "Computer science",
+        "Textbook",
+        "Open licence"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "pdf": {
           "path": "/test-library/Harold Abelson/Structure and Interpretation of Computer Programs - 2nd Edition (14)/Structure and Interpretation of Computer P - Harold Abelson.pdf",
           "size": 9783715,
-          "mtime": "2026-12-06T19:57:59.926792+00:00"
+          "mtime": "2026-12-09T14:47:25.138616+00:00"
         }
       },
       "formats": [
@@ -1085,52 +1085,46 @@
       },
       "other_formats": {},
       "category_urls": {
-        "languages": {},
-        "#status": {},
         "series": {},
-        "tags": {
-          "Computer science": "/ajax/books_in/74616773/3437/test-library",
-          "Textbook": "/ajax/books_in/74616773/3431/test-library",
-          "Open licence": "/ajax/books_in/74616773/3432/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {
-          "The MIT Press": "/ajax/books_in/7075626c6973686572/34/test-library"
-        },
         "authors": {
           "Harold Abelson": "/ajax/books_in/617574686f7273/3135/test-library",
           "Gerald Jay Sussman": "/ajax/books_in/617574686f7273/3136/test-library",
           "Julie Sussman": "/ajax/books_in/617574686f7273/3137/test-library"
         },
-        "#shelf": {}
+        "#reading_list": {},
+        "#shelf": {},
+        "languages": {},
+        "#status": {},
+        "publisher": {
+          "The MIT Press": "/ajax/books_in/7075626c6973686572/34/test-library"
+        },
+        "tags": {
+          "Computer science": "/ajax/books_in/74616773/3437/test-library",
+          "Textbook": "/ajax/books_in/74616773/3431/test-library",
+          "Open licence": "/ajax/books_in/74616773/3432/test-library"
+        }
       }
     },
     "15": {
-      "timestamp": "2026-11-26T08:19:49+00:00",
-      "uuid": "b75d1aa5-7c8f-4651-bd5f-57e5a97d2896",
-      "series_index": null,
-      "title_sort": "Free as in Freedom: Richard Stallman's Crusade for Free Software",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Free as in Freedom: Richard Stallman's Crusade for Free Software",
-      "pubdate": "2004-05-02T00:00:00+00:00",
-      "application_id": 15,
-      "last_modified": "2026-12-06T19:58:03.244816+00:00",
-      "cover": "/get/cover/15/test-library",
       "series": null,
+      "uuid": "b75d1aa5-7c8f-4651-bd5f-57e5a97d2896",
+      "title_sort": "Free as in Freedom: Richard Stallman's Crusade for Free Software",
+      "timestamp": "2026-11-26T08:19:49+00:00",
+      "comments": "Licensed under the GNU Free Documentation License (the license text is part of the book). A long EPUB, to test text extraction. Metadata written fresh for this Test library.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.272006+00:00",
+      "authors": [
+        "Sam Williams"
+      ],
+      "author_sort_map": {
+        "Sam Williams": "Williams, Sam"
+      },
+      "pubdate": "2004-05-02T00:00:00+00:00",
+      "pages": 174,
       "identifiers": {
         "url": "http://www.gutenberg.org/5768"
       },
-      "rating": 0,
-      "tags": [
-        "Biography",
-        "Free software",
-        "Open licence"
-      ],
-      "publisher": "Independently published",
+      "title": "Free as in Freedom: Richard Stallman's Crusade for Free Software",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -1422,21 +1416,27 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Sam Williams": "Williams, Sam"
-      },
-      "comments": "Licensed under the GNU Free Documentation License (the license text is part of the book). A long EPUB, to test text extraction. Metadata written fresh for this Test library.",
-      "authors": [
-        "Sam Williams"
-      ],
-      "thumbnail": "/get/thumb/15/test-library",
       "author_sort": "Williams, Sam",
-      "pages": 174,
+      "application_id": 15,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": "Independently published",
+      "thumbnail": "/get/thumb/15/test-library",
+      "rating": 0,
+      "cover": "/get/cover/15/test-library",
+      "tags": [
+        "Biography",
+        "Free software",
+        "Open licence"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "epub": {
           "path": "/test-library/Sam Williams/Free as in Freedom_ Richard Stallman's Crusade for Free Software (15)/Free as in Freedom_ Richard Stallman's Cru - Sam Williams.epub",
           "size": 954631,
-          "mtime": "2026-12-06T19:57:59.857191+00:00"
+          "mtime": "2026-12-09T14:47:25.086403+00:00"
         }
       },
       "formats": [
@@ -1447,22 +1447,22 @@
       },
       "other_formats": {},
       "category_urls": {
+        "series": {},
+        "authors": {
+          "Sam Williams": "/ajax/books_in/617574686f7273/3138/test-library"
+        },
+        "#reading_list": {},
+        "#shelf": {},
         "languages": {},
         "#status": {},
-        "series": {},
+        "publisher": {
+          "Independently published": "/ajax/books_in/7075626c6973686572/32/test-library"
+        },
         "tags": {
           "Biography": "/ajax/books_in/74616773/3438/test-library",
           "Free software": "/ajax/books_in/74616773/3439/test-library",
           "Open licence": "/ajax/books_in/74616773/3432/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {
-          "Independently published": "/ajax/books_in/7075626c6973686572/32/test-library"
-        },
-        "authors": {
-          "Sam Williams": "/ajax/books_in/617574686f7273/3138/test-library"
-        },
-        "#shelf": {}
+        }
       }
     }
   }

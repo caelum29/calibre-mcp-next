@@ -1,0 +1,47 @@
+{
+  "target": "/interface-data/book-metadata/20?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "736",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "formats": [
+      "EPUB"
+    ],
+    "format_sizes": {
+      "EPUB": 161960
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-09T14:46:31.991061+00:00"
+    },
+    "authors": [
+      "Voltaire"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "identifiers": {
+      "gutenberg": "19942"
+    },
+    "author_sort": "Voltaire",
+    "comments": "<p class=\"description\">Voltaire's Candide in English (Project Gutenberg, public domain), title as Book 19.</p>",
+    "pages": 181,
+    "last_modified": "2026-12-09T14:46:32.431554+00:00",
+    "pubdate": "2006-01-01T00:00:00+00:00",
+    "series_index": 1,
+    "sort": "Candide",
+    "size": 161960,
+    "timestamp": "2026-12-09T14:46:31.947474+00:00",
+    "title": "Candide",
+    "uuid": "69a395b6-46c2-4bed-b68f-27c7a6475a57",
+    "#label": "Candide ()",
+    "urls_from_identifiers": [],
+    "lang_names": {
+      "eng": "English"
+    },
+    "id": 20
+  }
+}

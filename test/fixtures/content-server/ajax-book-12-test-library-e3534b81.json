@@ -2,49 +2,49 @@
   "target": "/ajax/book/12/test-library",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "7438",
+    "calibre-uncompressed-length": "7431",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:57:32 GMT",
+    "last-modified": "Sun, 06 Dec 2026 21:44:58 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
-    "user_categories": {},
-    "rating": 5,
-    "timestamp": "2026-11-26T08:17:17+00:00",
-    "authors": [
-      "Oscar Levin"
-    ],
     "cover": "/get/cover/12/test-library",
-    "publisher": "Independently published",
-    "series": null,
-    "identifiers": {
-      "isbn": "9781792901690",
-      "amazon": "1792901690"
-    },
+    "thumbnail": "/get/thumb/12/test-library",
+    "rating": 5,
+    "link_maps": {},
+    "application_id": 12,
+    "comments": "Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.",
+    "series_index": null,
     "tags": [
       "Mathematics",
       "Textbook",
       "Open license"
     ],
+    "author_sort": "Levin, Oscar",
+    "uuid": "702bc8e6-a86c-4372-a09f-9e050d2be37a",
     "languages": [
       "eng"
     ],
-    "author_sort": "Levin, Oscar",
+    "title": "Discrete Mathematics: An Open Introduction",
+    "pubdate": "2018-12-30T22:00:00+00:00",
+    "user_categories": {},
+    "series": null,
+    "identifiers": {
+      "isbn": "9781792901690",
+      "amazon": "1792901690"
+    },
+    "timestamp": "2026-11-26T08:17:17+00:00",
+    "authors": [
+      "Oscar Levin"
+    ],
+    "pages": 414,
+    "publisher": "Independently published",
     "author_sort_map": {
       "Oscar Levin": "Levin, Oscar"
     },
-    "uuid": "702bc8e6-a86c-4372-a09f-9e050d2be37a",
     "title_sort": "Discrete Mathematics: An Open Introduction",
-    "comments": "Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.",
-    "series_index": null,
-    "title": "Discrete Mathematics: An Open Introduction",
-    "application_id": 12,
-    "pubdate": "2018-12-30T22:00:00+00:00",
-    "link_maps": {},
-    "last_modified": "2026-12-06T19:57:32.261482+00:00",
-    "pages": 414,
     "user_metadata": {
       "#label": {
         "table": "custom_column_10",
@@ -336,7 +336,7 @@
         "is_multiple2": {}
       }
     },
-    "thumbnail": "/get/thumb/12/test-library",
+    "last_modified": "2026-12-06T21:44:58+00:00",
     "format_metadata": {
       "pdf": {
         "path": "/test-library/Oscar Levin/Discrete Mathematics_ An Open Introduction (12)/Discrete Mathematics_ An Open Introduction - Oscar Levin.pdf",
@@ -352,26 +352,26 @@
     },
     "other_formats": {},
     "category_urls": {
+      "#status": {
+        "to read": "/ajax/books_in/23737461747573/33/test-library"
+      },
       "#reading_list": {
         "Maths": "/ajax/books_in/2372656164696e675f6c697374/32/test-library"
       },
-      "authors": {
-        "Oscar Levin": "/ajax/books_in/617574686f7273/3133/test-library"
-      },
-      "publisher": {
-        "Independently published": "/ajax/books_in/7075626c6973686572/32/test-library"
-      },
-      "series": {},
+      "#shelf": {},
       "tags": {
         "Mathematics": "/ajax/books_in/74616773/3430/test-library",
         "Textbook": "/ajax/books_in/74616773/3431/test-library",
         "Open license": "/ajax/books_in/74616773/3432/test-library"
       },
       "languages": {},
-      "#status": {
-        "to read": "/ajax/books_in/23737461747573/33/test-library"
+      "series": {},
+      "authors": {
+        "Oscar Levin": "/ajax/books_in/617574686f7273/3133/test-library"
       },
-      "#shelf": {}
+      "publisher": {
+        "Independently published": "/ajax/books_in/7075626c6973686572/32/test-library"
+      }
     }
   }
 }

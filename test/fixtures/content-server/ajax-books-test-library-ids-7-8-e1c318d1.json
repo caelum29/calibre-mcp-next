@@ -5,37 +5,31 @@
     "calibre-uncompressed-length": "14305",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:58:03 GMT",
+    "last-modified": "Wed, 09 Dec 2026 14:47:28 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
     "7": {
-      "timestamp": "2026-11-26T07:39:59+00:00",
-      "uuid": "e56778c1-1f00-45b6-b93e-d5ccbf26b1bf",
-      "series_index": null,
-      "title_sort": "Christmas Carol in Prose; Being a Ghost Story of Christmas, A",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
-      "pubdate": "2004-08-10T21:00:00+00:00",
-      "application_id": 7,
-      "last_modified": "2026-12-06T19:58:03.273675+00:00",
-      "cover": "/get/cover/7/test-library",
       "series": null,
+      "uuid": "e56778c1-1f00-45b6-b93e-d5ccbf26b1bf",
+      "title_sort": "Christmas Carol in Prose; Being a Ghost Story of Christmas, A",
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "comments": "A ghost story of Christmas. Rating 5 stars, no series.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.297836+00:00",
+      "authors": [
+        "Charles Dickens"
+      ],
+      "author_sort_map": {
+        "Charles Dickens": "Dickens, Charles"
+      },
+      "pubdate": "2004-08-10T21:00:00+00:00",
+      "pages": 75,
       "identifiers": {
         "gutenberg": "46"
       },
-      "rating": 5,
-      "tags": [
-        "Novel",
-        "Christmas",
-        "classic"
-      ],
-      "publisher": null,
+      "title": "A Christmas Carol in Prose; Being a Ghost Story of Christmas",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -327,21 +321,27 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Charles Dickens": "Dickens, Charles"
-      },
-      "comments": "A ghost story of Christmas. Rating 5 stars, no series.",
-      "authors": [
-        "Charles Dickens"
-      ],
-      "thumbnail": "/get/thumb/7/test-library",
       "author_sort": "Dickens, Charles",
-      "pages": 75,
+      "application_id": 7,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": null,
+      "thumbnail": "/get/thumb/7/test-library",
+      "rating": 5,
+      "cover": "/get/cover/7/test-library",
+      "tags": [
+        "Novel",
+        "Christmas",
+        "classic"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "epub": {
           "path": "/test-library/Charles Dickens/A Christmas Carol in Prose; Being a Ghost Story of Christmas (7)/A Christmas Carol in Prose; Being a Ghost - Charles Dickens.epub",
           "size": 148017,
-          "mtime": "2026-12-06T19:57:59.789318+00:00"
+          "mtime": "2026-12-09T14:47:24.920497+00:00"
         }
       },
       "formats": [
@@ -352,49 +352,43 @@
       },
       "other_formats": {},
       "category_urls": {
+        "series": {},
+        "authors": {
+          "Charles Dickens": "/ajax/books_in/617574686f7273/38/test-library"
+        },
+        "#reading_list": {},
+        "#shelf": {},
         "languages": {},
         "#status": {},
-        "series": {},
+        "publisher": {},
         "tags": {
           "Novel": "/ajax/books_in/74616773/3532/test-library",
           "Christmas": "/ajax/books_in/74616773/3335/test-library",
           "classic": "/ajax/books_in/74616773/3330/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {},
-        "authors": {
-          "Charles Dickens": "/ajax/books_in/617574686f7273/38/test-library"
-        },
-        "#shelf": {}
+        }
       }
     },
     "8": {
-      "timestamp": "2026-11-26T07:49:51+00:00",
-      "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
-      "series_index": null,
-      "title_sort": "Pride and Prejudice",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Pride and Prejudice",
-      "pubdate": "1998-05-31T21:00:00+00:00",
-      "application_id": 8,
-      "last_modified": "2026-12-06T19:58:03.235784+00:00",
-      "cover": "/get/cover/8/test-library",
       "series": null,
+      "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
+      "title_sort": "Pride and Prejudice",
+      "timestamp": "2026-11-26T07:49:51+00:00",
+      "comments": "The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.262329+00:00",
+      "authors": [
+        "Jane Austen"
+      ],
+      "author_sort_map": {
+        "Jane Austen": "Austen, Jane"
+      },
+      "pubdate": "1998-05-31T21:00:00+00:00",
+      "pages": 372,
       "identifiers": {
         "isbn": "9780141439518",
         "gutenberg": "1342"
       },
-      "rating": 5,
-      "tags": [
-        "Fiction",
-        "Romance",
-        "classic"
-      ],
-      "publisher": null,
+      "title": "Pride and Prejudice",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -686,26 +680,32 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Jane Austen": "Austen, Jane"
-      },
-      "comments": "The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.",
-      "authors": [
-        "Jane Austen"
-      ],
-      "thumbnail": "/get/thumb/8/test-library",
       "author_sort": "Austen, Jane",
-      "pages": 372,
+      "application_id": 8,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": null,
+      "thumbnail": "/get/thumb/8/test-library",
+      "rating": 5,
+      "cover": "/get/cover/8/test-library",
+      "tags": [
+        "Fiction",
+        "Romance",
+        "classic"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "epub": {
           "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.epub",
           "size": 609131,
-          "mtime": "2026-12-06T19:57:59.891202+00:00"
+          "mtime": "2026-12-09T14:47:25.119776+00:00"
         },
         "pdf": {
           "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.pdf",
           "size": 2087572,
-          "mtime": "2026-12-06T19:57:59.883047+00:00"
+          "mtime": "2026-12-09T14:47:25.118062+00:00"
         }
       },
       "formats": [
@@ -719,24 +719,24 @@
         "pdf": "/get/pdf/8/test-library"
       },
       "category_urls": {
-        "languages": {},
-        "#status": {
-          "reading": "/ajax/books_in/23737461747573/32/test-library"
-        },
         "series": {},
-        "tags": {
-          "Fiction": "/ajax/books_in/74616773/3237/test-library",
-          "Romance": "/ajax/books_in/74616773/3336/test-library",
-          "classic": "/ajax/books_in/74616773/3330/test-library"
+        "authors": {
+          "Jane Austen": "/ajax/books_in/617574686f7273/39/test-library"
         },
         "#reading_list": {
           "Classics": "/ajax/books_in/2372656164696e675f6c697374/31/test-library"
         },
-        "publisher": {},
-        "authors": {
-          "Jane Austen": "/ajax/books_in/617574686f7273/39/test-library"
+        "#shelf": {},
+        "languages": {},
+        "#status": {
+          "reading": "/ajax/books_in/23737461747573/32/test-library"
         },
-        "#shelf": {}
+        "publisher": {},
+        "tags": {
+          "Fiction": "/ajax/books_in/74616773/3237/test-library",
+          "Romance": "/ajax/books_in/74616773/3336/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
+        }
       }
     }
   }

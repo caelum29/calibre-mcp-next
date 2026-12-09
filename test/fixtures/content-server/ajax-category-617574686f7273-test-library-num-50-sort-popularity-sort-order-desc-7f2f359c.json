@@ -2,7 +2,7 @@
   "target": "/ajax/category/617574686f7273/test-library?num=50&sort=popularity&sort_order=desc",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "2513",
+    "calibre-uncompressed-length": "2651",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0",
@@ -11,13 +11,41 @@
   "json": {
     "category_name": "Authors",
     "base_url": "/ajax/category/617574686f7273/test-library",
-    "total_num": 16,
+    "total_num": 17,
     "offset": 0,
-    "num": 16,
+    "num": 17,
     "sort": "popularity",
     "sort_order": "desc",
     "subcategories": [],
     "items": [
+      {
+        "name": "Harold Abelson",
+        "average_rating": 0,
+        "count": 3,
+        "url": "/ajax/books_in/617574686f7273/3135/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Gerald Jay Sussman",
+        "average_rating": 0,
+        "count": 3,
+        "url": "/ajax/books_in/617574686f7273/3136/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Julie Sussman",
+        "average_rating": 0,
+        "count": 3,
+        "url": "/ajax/books_in/617574686f7273/3137/test-library",
+        "has_children": false
+      },
+      {
+        "name": "Jane Austen",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/617574686f7273/39/test-library",
+        "has_children": false
+      },
       {
         "name": "Arthur Conan Doyle",
         "average_rating": 5,
@@ -26,17 +54,17 @@
         "has_children": false
       },
       {
-        "name": "Harold Abelson",
-        "average_rating": 0,
-        "count": 1,
-        "url": "/ajax/books_in/617574686f7273/3135/test-library",
+        "name": "Oscar Levin",
+        "average_rating": 5,
+        "count": 2,
+        "url": "/ajax/books_in/617574686f7273/3133/test-library",
         "has_children": false
       },
       {
-        "name": "Jane Austen",
-        "average_rating": 5,
-        "count": 1,
-        "url": "/ajax/books_in/617574686f7273/39/test-library",
+        "name": "Voltaire",
+        "average_rating": 0,
+        "count": 2,
+        "url": "/ajax/books_in/617574686f7273/3231/test-library",
         "has_children": false
       },
       {
@@ -82,31 +110,10 @@
         "has_children": false
       },
       {
-        "name": "Oscar Levin",
-        "average_rating": 5,
-        "count": 1,
-        "url": "/ajax/books_in/617574686f7273/3133/test-library",
-        "has_children": false
-      },
-      {
         "name": "James Madison",
         "average_rating": 0,
         "count": 1,
         "url": "/ajax/books_in/617574686f7273/35/test-library",
-        "has_children": false
-      },
-      {
-        "name": "Gerald Jay Sussman",
-        "average_rating": 0,
-        "count": 1,
-        "url": "/ajax/books_in/617574686f7273/3136/test-library",
-        "has_children": false
-      },
-      {
-        "name": "Julie Sussman",
-        "average_rating": 0,
-        "count": 1,
-        "url": "/ajax/books_in/617574686f7273/3137/test-library",
         "has_children": false
       },
       {

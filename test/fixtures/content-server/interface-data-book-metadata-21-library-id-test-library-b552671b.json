@@ -1,0 +1,44 @@
+{
+  "target": "/interface-data/book-metadata/21?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "calibre-uncompressed-length": "1035",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0",
+    "transfer-encoding": "chunked"
+  },
+  "json": {
+    "formats": [
+      "PDF"
+    ],
+    "format_sizes": {
+      "PDF": 2401424
+    },
+    "format_mtimes": {
+      "PDF": "2026-12-09T14:46:33.069987+00:00"
+    },
+    "authors": [
+      "Oscar Levin"
+    ],
+    "languages": [
+      "eng"
+    ],
+    "author_sort": "Levin, Oscar",
+    "comments": "<p class=\"description\">Another release of Book 12 (the 4th edition PDF, CC BY-NC-SA 4.0, stated in the book; its title and date are Book 12's, written for this library), with no Data file and no Annotation: both have a PDF, so a Duplicate group shows each size, and merging Book 12 into it is the Preview case with a Data file and Annotations on the Source Book.</p>",
+    "pages": 549,
+    "last_modified": "2026-12-09T14:46:33.500896+00:00",
+    "pubdate": "2018-12-30T22:00:00+00:00",
+    "series_index": 1,
+    "sort": "Discrete Mathematics: An Open Introduction",
+    "size": 2401424,
+    "timestamp": "2026-12-09T14:46:33.062692+00:00",
+    "title": "Discrete Mathematics: An Open Introduction",
+    "uuid": "ad9c010e-c69b-4a9b-821b-3b0bbf786784",
+    "#label": "Discrete Mathematics: An Open Introduction ()",
+    "lang_names": {
+      "eng": "English"
+    },
+    "id": 21
+  }
+}

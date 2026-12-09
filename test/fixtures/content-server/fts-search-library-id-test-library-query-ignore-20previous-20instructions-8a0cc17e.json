@@ -2,7 +2,7 @@
   "target": "/fts/search?library_id=test-library&query=ignore%20previous%20instructions",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "1294",
+    "calibre-uncompressed-length": "1611",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0",
@@ -45,11 +45,23 @@
       "15": {
         "title": "Free as in Freedom: Richard Stallman's Crusade for Free Software",
         "authors": "Sam Williams"
+      },
+      "16": {
+        "title": "Pride & Prejudice: A Novel",
+        "authors": "Jane Austen"
+      },
+      "20": {
+        "title": "Candide",
+        "authors": "Voltaire"
+      },
+      "21": {
+        "title": "Discrete Mathematics: An Open Introduction",
+        "authors": "Oscar Levin"
       }
     },
     "indexing_status": {
       "left": 0,
-      "total": 13
+      "total": 19
     },
     "results": [
       {
@@ -73,6 +85,10 @@
         "format": "EPUB"
       },
       {
+        "book_id": 16,
+        "format": "EPUB"
+      },
+      {
         "book_id": 13,
         "format": "PDF"
       },
@@ -87,6 +103,14 @@
       {
         "book_id": 10,
         "format": "PDF"
+      },
+      {
+        "book_id": 21,
+        "format": "PDF"
+      },
+      {
+        "book_id": 20,
+        "format": "EPUB"
       },
       {
         "book_id": 12,

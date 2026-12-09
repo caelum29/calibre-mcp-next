@@ -10,7 +10,7 @@
   "json": {
     "category_name": "Authors",
     "base_url": "/ajax/category/617574686f7273/test-library",
-    "total_num": 16,
+    "total_num": 17,
     "offset": 0,
     "num": 0,
     "sort": "name",

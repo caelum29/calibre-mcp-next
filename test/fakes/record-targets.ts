@@ -8,7 +8,7 @@ import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js
 
 export const LIBRARY = "test-library";
 /** Book ids in the Test library after setup; see assets/README in docs/test-library.md. */
-export const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+export const BOOK_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 const q = encodeURIComponent;
 
 const FORMAT_FILE = `/get/EPUB/3/${LIBRARY}`;
@@ -90,6 +90,7 @@ const TEST_LIBRARY_ITEMS = {
     "James Madison",
     "Gerald Jay Sussman",
     "Julie Sussman",
+    "Voltaire",
     "H. G. Wells",
     "Sam Williams",
     "Александр Пушкин",
@@ -101,7 +102,7 @@ const TEST_LIBRARY_ITEMS = {
     "OpenIntro",
     "The MIT Press",
   ],
-  languages: ["English", "Russian"],
+  languages: ["English", "French", "Russian"],
   formats: ["EPUB", "PDF"],
   "#shelf": ["Detective shelf", "Quarantine", "Полка поэзии"],
 } as const;
@@ -403,6 +404,10 @@ export const AUTHOR_TARGETS: readonly WriteTarget[] = [
   booksAfter(13, 14, 15),
   // the merged author before the target; another search than id:14, so the request has its own recording
   setAuthors(14, ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"]),
+  // Books 17 and 18 (#488) carry Julie Sussman and Gerald Jay Sussman like Book 14, and the first merge above
+  // took her from them: they get her back, so the search finds three Books that all change
+  setAuthors(17, ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"]),
+  setAuthors(18, ["Julie Sussman", "Gerald Jay Sussman", "Harold Abelson"]),
   items("rename", "authors", ["Julie Sussman"], "Harold Abelson", 'authors:"=Gerald Jay Sussman"'),
   booksAfter(11, 13, 14),
 ];
@@ -519,8 +524,8 @@ export const LOOKUP_TARGETS: readonly WriteTarget[] = [
 
 /**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
- * local-write server sees one story: the Annotations and Notes read first (#177), a tag set on Book 3, the probe EPUB added as Book 16 and again
- * as a duplicate, Book 16 deleted and then listed in Calibre's trash, a delete of a Book that never
+ * local-write server sees one story: the Annotations and Notes read first (#177), a tag set on Book 3, the probe EPUB added as Book 22 and again
+ * as a duplicate, Book 22 deleted and then listed in Calibre's trash, a delete of a Book that never
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
  * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
  * with `items` (#360), and a day written into a custom date column (#431). Calibre's metadata lookups
@@ -533,7 +538,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   booksAfter(3, 4),
   addProbe(1),
   addProbe(2),
-  { method: "POST", target: `/cdb/delete-books/16/${LIBRARY}` },
+  { method: "POST", target: `/cdb/delete-books/22/${LIBRARY}` },
   { method: "POST", target: `/cdb/cmd/trash/0?library_id=${LIBRARY}`, body: { json: ["list"] } },
   { method: "POST", target: `/cdb/delete-books/99/${LIBRARY}` },
   // Book 4, not 3: the file name leaves the server out, so the refusal needs a request of its own

@@ -11,22 +11,28 @@ Ids 3 to 11 are from Project Gutenberg (mirror `gutenberg.pglaf.org`), apart fro
 and 10, which are `ebook-convert` output from the same EPUBs. Ids 12 to 15 are open-licensed books
 copied from the owner's personal library after the owner or this repo's session found the license
 stated in the book itself. Their metadata (tags, comments) was rewritten for this library, so none
-of the personal library's metadata is recorded. Ids are the Calibre book ids in the recordings.
+of the personal library's metadata is recorded. Ids 16 to 21 are the Duplicate pairs (below). Ids are the Calibre book ids in the recordings.
 
-| id  | Title                                                            | Author(s)                                           | Formats    | Rating | Why it is there                                                           |
-| --- | ---------------------------------------------------------------- | --------------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------- |
-| 3   | The Adventures of Sherlock Holmes                                | Arthur Conan Doyle                                  | EPUB       | 5      | Series "Sherlock Holmes" #1, tags, custom column `#shelf`                 |
-| 4   | The Federalist Papers                                            | Alexander Hamilton & John Jay & James Madison       | EPUB       | —      | Three authors, no series                                                  |
-| 5   | Красавице, которая нюхала табак                                  | Александр Пушкин                                    | EPUB       | 5      | Cyrillic title, author, tags and comment; language `rus`                  |
-| 7   | A Christmas Carol in Prose; Being a Ghost Story of Christmas     | Charles Dickens                                     | EPUB       | 5      | A long title with a semicolon                                             |
-| 8   | Pride and Prejudice                                              | Jane Austen                                         | EPUB + PDF | 5      | Two Formats of one Book; identifiers `gutenberg` and `isbn`               |
-| 9   | The Time Machine                                                 | H. G. Wells                                         | EPUB       | —      | Cover removed; `/ajax/book` still gives a cover URL (see below)           |
-| 10  | The Memoirs of Sherlock Holmes                                   | Arthur Conan Doyle                                  | PDF        | 5      | PDF only; series #2; publisher `OpenIntro`, as Book 13                    |
-| 11  | Alice's Adventures in Wonderland                                 | Lewis Carroll                                       | EPUB       | 4      | **Hostile Book**: see below                                               |
-| 12  | Discrete Mathematics: An Open Introduction                       | Oscar Levin                                         | PDF        | 5      | Real 400-page textbook with an outline and figures; CC BY-SA 4.0          |
-| 13  | Introduction to Modern Statistics (2e)                           | Mine Çetinkaya-Rundel & Johanna Hardin              | PDF        | —      | A 56 MB PDF with many figures, for large-file extraction; CC BY-SA 3.0 US |
-| 14  | Structure and Interpretation of Computer Programs - 2nd Edition  | Harold Abelson & Gerald Jay Sussman & Julie Sussman | PDF        | —      | Long PDF with an outline and code listings; CC BY-SA 4.0                  |
-| 15  | Free as in Freedom: Richard Stallman's Crusade for Free Software | Sam Williams                                        | EPUB       | —      | Long EPUB; GNU FDL (text inside the book); publisher as Book 12           |
+| id  | Title                                                            | Author(s)                                           | Formats    | Rating | Why it is there                                                                      |
+| --- | ---------------------------------------------------------------- | --------------------------------------------------- | ---------- | ------ | ------------------------------------------------------------------------------------ |
+| 3   | The Adventures of Sherlock Holmes                                | Arthur Conan Doyle                                  | EPUB       | 5      | Series "Sherlock Holmes" #1, tags, custom column `#shelf`                            |
+| 4   | The Federalist Papers                                            | Alexander Hamilton & John Jay & James Madison       | EPUB       | —      | Three authors, no series                                                             |
+| 5   | Красавице, которая нюхала табак                                  | Александр Пушкин                                    | EPUB       | 5      | Cyrillic title, author, tags and comment; language `rus`                             |
+| 7   | A Christmas Carol in Prose; Being a Ghost Story of Christmas     | Charles Dickens                                     | EPUB       | 5      | A long title with a semicolon                                                        |
+| 8   | Pride and Prejudice                                              | Jane Austen                                         | EPUB + PDF | 5      | Two Formats of one Book; identifiers `gutenberg` and `isbn`                          |
+| 9   | The Time Machine                                                 | H. G. Wells                                         | EPUB       | —      | Cover removed; `/ajax/book` still gives a cover URL (see below)                      |
+| 10  | The Memoirs of Sherlock Holmes                                   | Arthur Conan Doyle                                  | PDF        | 5      | PDF only; series #2; publisher `OpenIntro`, as Book 13                               |
+| 11  | Alice's Adventures in Wonderland                                 | Lewis Carroll                                       | EPUB       | 4      | **Hostile Book**: see below                                                          |
+| 12  | Discrete Mathematics: An Open Introduction                       | Oscar Levin                                         | PDF        | 5      | Real 400-page textbook with an outline and figures; CC BY-SA 4.0                     |
+| 13  | Introduction to Modern Statistics (2e)                           | Mine Çetinkaya-Rundel & Johanna Hardin              | PDF        | —      | A 56 MB PDF with many figures, for large-file extraction; CC BY-SA 3.0 US            |
+| 14  | Structure and Interpretation of Computer Programs - 2nd Edition  | Harold Abelson & Gerald Jay Sussman & Julie Sussman | PDF        | —      | Long PDF with an outline and code listings; CC BY-SA 4.0                             |
+| 15  | Free as in Freedom: Richard Stallman's Crusade for Free Software | Sam Williams                                        | EPUB       | —      | Long EPUB; GNU FDL (text inside the book); publisher as Book 12                      |
+| 16  | Pride & Prejudice: A Novel                                       | Jane Austen                                         | EPUB       | —      | Duplicate pair 1 (ISBN only): Book 8's ISBN in its ISBN-10 form                      |
+| 17  | Structure and Interpretation of Computer Programs                | Harold Abelson & Gerald Jay Sussman & Julie Sussman | EPUB       | —      | Duplicate pair 2 (Editions): no edition marker beside Book 14; a stand-in file       |
+| 18  | Structure and Interpretation of Computer Programs - 1st Edition  | Harold Abelson & Gerald Jay Sussman & Julie Sussman | EPUB       | —      | Duplicate pair 2: another edition of the same work, which stays out of the group     |
+| 19  | Candide                                                          | Voltaire                                            | EPUB       | —      | Duplicate pair 3 (Translation): the French text, language `fra`                      |
+| 20  | Candide                                                          | Voltaire                                            | EPUB       | —      | Duplicate pair 3: the English text, language `eng`                                   |
+| 21  | Discrete Mathematics: An Open Introduction                       | Oscar Levin                                         | PDF        | —      | Duplicate pair 4 (two PDFs): another release of Book 12, no Data file, no Annotation |
 
 Title, Author(s) (joined by `&`, Calibre's own separator) and Rating (stars, `—` for none) are exactly
 as the `/ajax/books` recording has them, with nothing shortened, and Formats are the recorded set in any
@@ -56,7 +62,7 @@ Calibre computes from their authors: keep it, as the author renames of #360 use 
 hand-set `author_sort` ([findings](research/write-path.md#7-authors-renamed-with-items)).
 
 Ids 1, 2 and 6 were removed while building the library and are not reused. Full-text search is on
-and indexed (13 of 13 Format files).
+and indexed (19 of 19 Format files).
 
 ### The hostile Book (id 11)
 
@@ -104,6 +110,29 @@ Rating with "Allow half stars", `#progress` Integers, `#price` Floating point nu
 Yes/No, `#status` Text with a fixed set of permitted values (`to read,reading,done`), `#review` Long
 text, `#reading_list` Text column for keeping series-like information, `#label` Column built from
 other columns with the template `{title} ({#status})`.
+
+## Duplicate pairs
+
+Added for [#488](https://github.com/caelum29/calibre-mcp-next/issues/488) on 2026-12-09 with Calibre
+9.20.0, for `calibre_find_duplicates` and `calibre_merge_books`. They carry no tags, rating, series or
+publisher, so the Library's Categories change as little as possible. The Books are Duplicates under the
+one Duplicate rule; `test/test-library-doc.test.ts` runs the recorded Books through it and holds this
+table to the groups it finds, and to the facts under the table.
+
+| Pair        | Books  | Verdict  | How it was made                                                                                                                                     |
+| ----------- | ------ | -------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ISBN only   | 8, 16  | same     | Book 16 is a second copy of Book 8's EPUB under `Pride & Prejudice: A Novel`, with Book 8's ISBN in its ISBN-10 form (`0141439513`)                 |
+| Editions    | 14, 17 | edition? | Book 17 has no edition marker (it reads as the 1st edition) beside Book 14 (`- 2nd Edition`); Book 18 (`- 1st Edition`) names another and stays out |
+| Translation | 19, 20 | same     | Voltaire's `Candide`, Project Gutenberg #4650 (French) and #19942 (English): one title, the languages differ                                        |
+| Two PDFs    | 12, 21 | same     | Book 21 is the 4th edition PDF of Book 12's book (2 401 424 bytes against 2 899 776), with Book 12's title and date, and no Data file or Annotation |
+
+Book 12 keeps its Data file (`data/errata.txt`) and Annotations, so merging Book 12 into Book 21 is the
+Preview case with a Data file and Annotations on the Source Book. Books 17 and 18 hold a one-paragraph
+notice and no book text (made with `ebook-convert` from a text file): only their metadata matters. Book 21
+is from `discrete.openmathbooks.org/pdfs/dmoi4.pdf`, licensed CC BY-NC-SA 4.0 (stated in the book); its
+title and publication date are Book 12's, written for this library, because the Duplicate rule keeps
+Books whose publication years are far apart as editions. Books 16, 19 and 20 had their tags cleared
+after the add: the files carry their own.
 
 ## Annotations, Notes and data files
 
@@ -293,6 +322,13 @@ with that guard stubbed for this throwaway library only. Never point them at a p
    `calibredb … set_custom <column> <book id> <value>`: a rating as 0–10 (`9` is 4½ stars), a
    Yes/No as `1` or `0`, a date as `2026-01-15` (read in the machine's time zone), a series-like
    value as `Classics [1]`.
+   The Duplicate pairs of #488: with the step 2 server running, add the six Books in this order (ids
+   16 to 21) with `calibredb … add --duplicates -t <title> -a <authors> <file>`, then
+   `set_metadata <id> -f tags: -f languages:… -f identifiers:… -f pubdate:… -f comments:…` with the
+   values of the "Duplicate pairs" table: Book 8's EPUB copied for 16 (`identifiers:isbn:0141439513`),
+   the two stand-in EPUBs of 17 and 18, the Gutenberg EPUBs of #4650 (19, `fra`) and #19942 (20, `eng`),
+   and the 4th edition PDF of Book 12 for 21 (pubdate `2018-12-30T22:00:00+00:00`, Book 12's). Wait for
+   `fts_index status` to say 19 of 19 files are indexed.
 5. Record: `CALIBRE_MCP_SERVER_URL=http://127.0.0.1:8099 pnpm record:fixtures`. With
    `RECORD_DIGEST_URL` (a second server started with `--enable-auth`) and `RECORD_BASIC_URL`
    (`--auth-mode basic`) it also records the 401 challenges. The script refuses a server that serves

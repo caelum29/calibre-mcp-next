@@ -5,36 +5,31 @@
     "calibre-uncompressed-length": "14377",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "last-modified": "Sun, 06 Dec 2026 19:58:03 GMT",
+    "last-modified": "Wed, 09 Dec 2026 14:47:28 GMT",
     "server": "calibre 9.20.0",
     "transfer-encoding": "chunked"
   },
   "json": {
     "5": {
-      "timestamp": "2026-11-26T07:39:59+00:00",
-      "uuid": "f46565da-9306-47bf-89ff-99f075db14ea",
-      "series_index": null,
-      "title_sort": "Красавице, которая нюхала табак",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Красавице, которая нюхала табак",
-      "pubdate": "2004-02-29T22:00:00+00:00",
-      "application_id": 5,
-      "last_modified": "2026-12-06T19:58:03.323039+00:00",
-      "cover": "/get/cover/5/test-library",
       "series": null,
+      "uuid": "f46565da-9306-47bf-89ff-99f075db14ea",
+      "title_sort": "Красавице, которая нюхала табак",
+      "timestamp": "2026-11-26T07:39:59+00:00",
+      "comments": "Стихотворение Пушкина. Кириллица в названии, авторе и тегах.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.343176+00:00",
+      "authors": [
+        "Alexander Pushkin"
+      ],
+      "author_sort_map": {
+        "Alexander Pushkin": "Pushkin, Alexander"
+      },
+      "pubdate": "2004-02-29T22:00:00+00:00",
+      "pages": 9,
       "identifiers": {
         "gutenberg": "5316"
       },
-      "rating": 5,
-      "tags": [
-        "Поэзия",
-        "classic"
-      ],
-      "publisher": null,
+      "title": "Красавице, которая нюхала табак",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -326,21 +321,26 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Alexander Pushkin": "Pushkin, Alexander"
-      },
-      "comments": "Стихотворение Пушкина. Кириллица в названии, авторе и тегах.",
-      "authors": [
-        "Alexander Pushkin"
-      ],
-      "thumbnail": "/get/thumb/5/test-library",
       "author_sort": "Pushkin, Alexander",
-      "pages": 9,
+      "application_id": 5,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": null,
+      "thumbnail": "/get/thumb/5/test-library",
+      "rating": 5,
+      "cover": "/get/cover/5/test-library",
+      "tags": [
+        "Поэзия",
+        "classic"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "epub": {
           "path": "/test-library/Alexander Pushkin/Krasavitsie, kotoraia niukhala tabak (5)/Krasavitsie, kotoraia niukhala tabak - Alexander Pushkin.epub",
           "size": 73101,
-          "mtime": "2026-12-06T19:57:59.879607+00:00"
+          "mtime": "2026-12-09T14:47:25.102458+00:00"
         }
       },
       "formats": [
@@ -351,50 +351,44 @@
       },
       "other_formats": {},
       "category_urls": {
-        "languages": {},
-        "#status": {},
         "series": {},
-        "tags": {
-          "Поэзия": "/ajax/books_in/74616773/3334/test-library",
-          "classic": "/ajax/books_in/74616773/3330/test-library"
-        },
-        "#reading_list": {},
-        "publisher": {},
         "authors": {
           "Alexander Pushkin": "/ajax/books_in/617574686f7273/3132/test-library"
         },
+        "#reading_list": {},
         "#shelf": {
           "Полка поэзии": "/ajax/books_in/237368656c66/32/test-library"
+        },
+        "languages": {},
+        "#status": {},
+        "publisher": {},
+        "tags": {
+          "Поэзия": "/ajax/books_in/74616773/3334/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
         }
       }
     },
     "8": {
-      "timestamp": "2026-11-26T07:49:51+00:00",
-      "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
-      "series_index": null,
-      "title_sort": "Pride and Prejudice",
-      "link_maps": {},
-      "languages": [
-        "eng"
-      ],
-      "user_categories": {},
-      "title": "Pride and Prejudice",
-      "pubdate": "1998-05-31T21:00:00+00:00",
-      "application_id": 8,
-      "last_modified": "2026-12-06T19:58:03.297618+00:00",
-      "cover": "/get/cover/8/test-library",
       "series": null,
+      "uuid": "49a35c58-b716-4fa3-b171-8f7e5e1478be",
+      "title_sort": "Pride and Prejudice",
+      "timestamp": "2026-11-26T07:49:51+00:00",
+      "comments": "The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.",
+      "user_categories": {},
+      "last_modified": "2026-12-09T14:47:28.320686+00:00",
+      "authors": [
+        "Jane Austen"
+      ],
+      "author_sort_map": {
+        "Jane Austen": "Austen, Jane"
+      },
+      "pubdate": "1998-05-31T21:00:00+00:00",
+      "pages": 372,
       "identifiers": {
         "isbn": "9780141439518",
         "gutenberg": "1342"
       },
-      "rating": 5,
-      "tags": [
-        "Fiction",
-        "History",
-        "classic"
-      ],
-      "publisher": null,
+      "title": "Pride and Prejudice",
       "user_metadata": {
         "#label": {
           "table": "custom_column_10",
@@ -686,26 +680,32 @@
           "is_multiple2": {}
         }
       },
-      "author_sort_map": {
-        "Jane Austen": "Austen, Jane"
-      },
-      "comments": "The Bennet family and Mr Darcy. EPUB and PDF Formats of the same Book.",
-      "authors": [
-        "Jane Austen"
-      ],
-      "thumbnail": "/get/thumb/8/test-library",
       "author_sort": "Austen, Jane",
-      "pages": 372,
+      "application_id": 8,
+      "series_index": null,
+      "languages": [
+        "eng"
+      ],
+      "publisher": null,
+      "thumbnail": "/get/thumb/8/test-library",
+      "rating": 5,
+      "cover": "/get/cover/8/test-library",
+      "tags": [
+        "Fiction",
+        "History",
+        "classic"
+      ],
+      "link_maps": {},
       "format_metadata": {
         "epub": {
           "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.epub",
           "size": 609131,
-          "mtime": "2026-12-06T19:57:59.891202+00:00"
+          "mtime": "2026-12-09T14:47:25.119776+00:00"
         },
         "pdf": {
           "path": "/test-library/Jane Austen/Pride and Prejudice (8)/Pride and Prejudice - Jane Austen.pdf",
           "size": 2087572,
-          "mtime": "2026-12-06T19:57:59.883047+00:00"
+          "mtime": "2026-12-09T14:47:25.118062+00:00"
         }
       },
       "formats": [
@@ -719,24 +719,24 @@
         "pdf": "/get/pdf/8/test-library"
       },
       "category_urls": {
-        "languages": {},
-        "#status": {
-          "reading": "/ajax/books_in/23737461747573/32/test-library"
-        },
         "series": {},
-        "tags": {
-          "Fiction": "/ajax/books_in/74616773/3237/test-library",
-          "History": "/ajax/books_in/74616773/3332/test-library",
-          "classic": "/ajax/books_in/74616773/3330/test-library"
+        "authors": {
+          "Jane Austen": "/ajax/books_in/617574686f7273/39/test-library"
         },
         "#reading_list": {
           "Classics": "/ajax/books_in/2372656164696e675f6c697374/31/test-library"
         },
-        "publisher": {},
-        "authors": {
-          "Jane Austen": "/ajax/books_in/617574686f7273/39/test-library"
+        "#shelf": {},
+        "languages": {},
+        "#status": {
+          "reading": "/ajax/books_in/23737461747573/32/test-library"
         },
-        "#shelf": {}
+        "publisher": {},
+        "tags": {
+          "Fiction": "/ajax/books_in/74616773/3237/test-library",
+          "History": "/ajax/books_in/74616773/3332/test-library",
+          "classic": "/ajax/books_in/74616773/3330/test-library"
+        }
       }
     }
   }

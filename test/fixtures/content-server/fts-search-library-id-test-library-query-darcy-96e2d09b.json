@@ -2,7 +2,7 @@
   "target": "/fts/search?library_id=test-library&query=darcy",
   "status": 200,
   "headers": {
-    "content-length": "204",
+    "content-length": "312",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0"
@@ -12,11 +12,15 @@
       "8": {
         "title": "Pride and Prejudice",
         "authors": "Jane Austen"
+      },
+      "16": {
+        "title": "Pride & Prejudice: A Novel",
+        "authors": "Jane Austen"
       }
     },
     "indexing_status": {
       "left": 0,
-      "total": 13
+      "total": 19
     },
     "results": [
       {
@@ -25,6 +29,10 @@
       },
       {
         "book_id": 8,
+        "format": "EPUB"
+      },
+      {
+        "book_id": 16,
         "format": "EPUB"
       }
     ]

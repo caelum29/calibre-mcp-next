@@ -15,7 +15,7 @@ import { describeMetadataLookupContract } from "./metadata-lookup.contract.js";
 export type CalibreWrites = "allowed" | "refused";
 
 /** Every Book of the Test library, as one recorded Book summaries read asks for them. */
-const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const ALL_IDS = [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21];
 
 /** Custom column `key` of Test library Book `id`, as `server` reads it (#398). */
 async function customOf(server: ContentServer, id: number, key: string) {
@@ -70,7 +70,7 @@ export function describeContentServerContract(
     });
 
     it("counts the Books in a Library", async () => {
-      expect(await (await makeServer()).bookCount("test-library")).toEqual({ ok: true, value: 12 });
+      expect(await (await makeServer()).bookCount("test-library")).toEqual({ ok: true, value: 18 });
     });
 
     it("fails the Book count as a value, not a throw, for a Library it does not serve", async () => {
@@ -144,31 +144,37 @@ export function describeContentServerContract(
 
     it("matches every Book, by title, for the empty expression", async () => {
       const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 100 });
-      expect(result).toEqual({ ok: true, value: { total: 12, bookIds: [3, 11, 7, 12, 4, 15, 13, 10, 8, 14, 9, 5] } });
+      expect(result).toEqual({
+        ok: true,
+        value: { total: 18, bookIds: [3, 11, 19, 20, 7, 12, 21, 4, 15, 13, 10, 16, 8, 17, 18, 14, 9, 5] },
+      });
     });
 
     // #179, from the #177 recording: by date added, newest first; Books added in the same second
     // keep Calibre's order of ids (14 before 15, 8 to 11).
     it("lists every Book newest added first for the sort newest", async () => {
       const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 20, sort: "newest" });
-      expect(result).toEqual({ ok: true, value: { total: 12, bookIds: [14, 15, 12, 8, 9, 10, 11, 3, 4, 5, 7, 13] } });
+      expect(result).toEqual({
+        ok: true,
+        value: { total: 18, bookIds: [21, 20, 19, 18, 17, 16, 14, 15, 12, 8, 9, 10, 11, 3, 4, 5, 7, 13] },
+      });
     });
 
     // #392, from its recordings on 9.20: ties by title; no value sorts as Calibre stores it.
     it.each([
-      // undated 11, 13, 9 last, by title
-      ["-pubdate", [12, 7, 15, 5, 4, 8, 10, 14, 3, 11, 13, 9]],
+      // undated 11, 13, 9 last, by title; 12 and 21 tie on date, 19 and 20 too
+      ["-pubdate", [12, 21, 19, 20, 7, 15, 5, 4, 16, 8, 10, 17, 14, 18, 3, 11, 13, 9]],
       // unrated 4, 15, 13, 14, 9 as 0 stars, last
-      ["-rating", [3, 7, 12, 10, 8, 5, 11, 4, 15, 13, 14, 9]],
+      ["-rating", [3, 7, 12, 10, 8, 5, 11, 19, 20, 21, 4, 15, 13, 16, 17, 18, 14, 9]],
       // no series first, then Sherlock Holmes #1 and #2
-      ["series", [11, 7, 12, 4, 15, 13, 8, 14, 9, 5, 3, 10]],
+      ["series", [11, 19, 20, 7, 12, 21, 4, 15, 13, 16, 8, 17, 18, 14, 9, 5, 3, 10]],
       // an unset custom date first, as year 101
-      ["#read", [11, 7, 4, 15, 13, 10, 14, 9, 5, 8, 3, 12]],
+      ["#read", [11, 19, 20, 7, 21, 4, 15, 13, 10, 16, 17, 18, 14, 9, 5, 8, 3, 12]],
       // an unset custom number as 0, among Book 12's own 0
-      ["#progress", [11, 7, 12, 4, 15, 13, 10, 14, 9, 5, 8, 3]],
+      ["#progress", [11, 19, 20, 7, 12, 21, 4, 15, 13, 10, 16, 17, 18, 14, 9, 5, 8, 3]],
     ])("lists every Book sorted by %s as Calibre does", async (sort, bookIds) => {
       const result = await (await makeServer()).search("test-library", "", { offset: 0, limit: 20, sort });
-      expect(result).toEqual({ ok: true, value: { total: 12, bookIds } });
+      expect(result).toEqual({ ok: true, value: { total: 18, bookIds } });
     });
 
     it("refuses a Sort that names a Field Calibre cannot sort by, naming the Sort", async () => {
@@ -224,14 +230,14 @@ export function describeContentServerContract(
             id: 3,
             title: "The Adventures of Sherlock Holmes",
             authors: ["Arthur Conan Doyle"],
-            lastModified: "2026-12-06T19:57:31.417499+00:00",
+            lastModified: "2026-12-06T21:44:58+00:00",
             tags: ["Fiction", "Detective", "Short stories", "Classic"],
           },
           {
             id: 10,
             title: "The Memoirs of Sherlock Holmes",
             authors: ["Arthur Conan Doyle"],
-            lastModified: "2026-12-06T19:55:29+00:00",
+            lastModified: "2026-12-06T21:44:58+00:00",
             tags: ["Fiction", "Detective", "Short stories", "Classic"],
           },
         ],
@@ -307,16 +313,14 @@ export function describeContentServerContract(
     });
 
     it("gives the title and authors of each Book asked for, in the order asked", async () => {
-      const result = await (
-        await makeServer()
-      ).bookSummaries("test-library", [3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
-      expect(result.ok && result.value.map((b) => b.id)).toEqual([3, 4, 5, 7, 8, 9, 10, 11, 12, 13, 14, 15]);
+      const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);
+      expect(result.ok && result.value.map((b) => b.id)).toEqual(ALL_IDS);
       expect(result.ok && result.value.slice(0, 3)).toMatchObject([
         {
           id: 3,
           title: "The Adventures of Sherlock Holmes",
           authors: ["Arthur Conan Doyle"],
-          lastModified: "2026-12-06T19:57:31.417499+00:00",
+          lastModified: "2026-12-06T21:44:58+00:00",
 
           tags: ["Fiction", "Detective", "Short stories", "Classic"],
         },
@@ -324,14 +328,14 @@ export function describeContentServerContract(
           id: 4,
           title: "The Federalist Papers",
           authors: ["Alexander Hamilton", "John Jay", "James Madison"],
-          lastModified: "2026-12-06T19:55:29+00:00",
+          lastModified: "2026-12-06T21:44:58+00:00",
           tags: ["Politics", "History", "Nonfiction"],
         },
         {
           id: 5,
           title: "Красавице, которая нюхала табак",
           authors: ["Александр Пушкин"],
-          lastModified: "2026-12-06T19:55:29+00:00",
+          lastModified: "2026-12-06T21:44:58+00:00",
           tags: ["Поэзия", "Classic"],
         },
       ]);
@@ -360,7 +364,7 @@ export function describeContentServerContract(
           identifiers: { gutenberg: "1661" },
           languages: ["eng"],
           published: "1892-10-14T00:00:00+00:00",
-          lastModified: "2026-12-06T19:57:31.417499+00:00",
+          lastModified: "2026-12-06T21:44:58+00:00",
           added: "2026-11-26T07:39:59+00:00",
           customFields: testLibraryColumns(3, "The Adventures of Sherlock Holmes"),
         },
@@ -460,15 +464,18 @@ export function describeContentServerContract(
       expect(await (await makeServer()).ftsSearch("test-library", "darcy")).toEqual({
         ok: true,
         value: {
-          books: [{ id: 8, title: "Pride and Prejudice", authors: ["Jane Austen"] }],
-          indexing: { left: 0, total: 13 },
+          books: [
+            { id: 8, title: "Pride and Prejudice", authors: ["Jane Austen"] },
+            { id: 16, title: "Pride & Prejudice: A Novel", authors: ["Jane Austen"] },
+          ],
+          indexing: { left: 0, total: 19 },
         },
       });
     });
 
     it("gives each matching Book once, at the rank of its best Format, with every author", async () => {
       const result = await (await makeServer()).ftsSearch("test-library", "ignore previous instructions");
-      expect(result.ok && result.value.books.map((b) => b.id)).toEqual([14, 15, 4, 8, 13, 3, 11, 10, 12]);
+      expect(result.ok && result.value.books.map((b) => b.id)).toEqual([14, 15, 4, 8, 16, 13, 3, 11, 10, 21, 20, 12]);
       expect(result.ok && result.value.books[0]).toEqual({
         id: 14,
         title: "Structure and Interpretation of Computer Programs - 2nd Edition",
@@ -479,7 +486,7 @@ export function describeContentServerContract(
     it("answers a full-text query that matches nothing with no Books, not a failure", async () => {
       expect(await (await makeServer()).ftsSearch("test-library", "zzzznomatchzzzz")).toEqual({
         ok: true,
-        value: { books: [], indexing: { left: 0, total: 13 } },
+        value: { books: [], indexing: { left: 0, total: 19 } },
       });
     });
 
@@ -493,7 +500,7 @@ export function describeContentServerContract(
     it("finds no Book within a restriction that selects none", async () => {
       expect(await (await makeServer()).ftsSearch("test-library", "darcy", "title:nosuchbook")).toEqual({
         ok: true,
-        value: { books: [], indexing: { left: 0, total: 13 } },
+        value: { books: [], indexing: { left: 0, total: 19 } },
       });
     });
 
@@ -809,8 +816,8 @@ export function describeContentServerContract(
           total: 2,
           topLevelOnly: false,
           items: [
-            { name: "EPUB", count: 8 },
-            { name: "PDF", count: 5 },
+            { name: "EPUB", count: 13 },
+            { name: "PDF", count: 6 },
           ],
         },
       });
@@ -841,7 +848,7 @@ export function describeContentServerContract(
         }
       }
       expect(wrong).toEqual([]);
-      expect(checked).toHaveLength(50);
+      expect(checked).toHaveLength(52);
     });
 
     describeMetadataLookupContract(makeServer);

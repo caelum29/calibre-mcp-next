@@ -35,7 +35,7 @@
         "PDF": 9783715
       },
       "format_mtimes": {
-        "PDF": "2026-12-06T19:57:59.926792+00:00"
+        "PDF": "2026-12-09T14:47:25.138616+00:00"
       },
       "authors": [
         "Julie Sussman",
@@ -57,7 +57,7 @@
       "author_sort": "Sussman, Julie & Sussman, Gerald Jay & Abelson, Harold",
       "comments": "<p class=\"description\">Open-licensed textbook (MIT Press, CC BY-SA 4.0, stated in the book). A long PDF with an outline and code listings, to test text extraction. Metadata written fresh for this Test library.</p>",
       "pages": 883,
-      "last_modified": "2026-12-06T19:58:03.396805+00:00",
+      "last_modified": "2026-12-09T14:47:28.418380+00:00",
       "pubdate": "1996-09-01T21:00:00+00:00",
       "series_index": 1,
       "sort": "Structure and Interpretation of Computer Programs - 2nd Edition",

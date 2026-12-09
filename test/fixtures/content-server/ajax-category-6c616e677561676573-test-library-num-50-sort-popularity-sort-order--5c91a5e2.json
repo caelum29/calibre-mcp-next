@@ -2,7 +2,7 @@
   "target": "/ajax/category/6c616e677561676573/test-library?num=50&sort=popularity&sort_order=desc",
   "status": 200,
   "headers": {
-    "content-length": "500",
+    "content-length": "638",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0"
@@ -10,9 +10,9 @@
   "json": {
     "category_name": "Languages",
     "base_url": "/ajax/category/6c616e677561676573/test-library",
-    "total_num": 2,
+    "total_num": 3,
     "offset": 0,
-    "num": 2,
+    "num": 3,
     "sort": "popularity",
     "sort_order": "desc",
     "subcategories": [],
@@ -20,8 +20,15 @@
       {
         "name": "English",
         "average_rating": 4.833333333333333,
-        "count": 11,
+        "count": 16,
         "url": "/ajax/books_in/6c616e677561676573/31/test-library",
+        "has_children": false
+      },
+      {
+        "name": "French",
+        "average_rating": 0,
+        "count": 1,
+        "url": "/ajax/books_in/6c616e677561676573/33/test-library",
         "has_children": false
       },
       {

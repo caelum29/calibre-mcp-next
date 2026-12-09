@@ -1,0 +1,47 @@
+{
+  "target": "/interface-data/book-metadata/19?library_id=test-library",
+  "status": 200,
+  "headers": {
+    "content-length": "809",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "formats": [
+      "EPUB"
+    ],
+    "format_sizes": {
+      "EPUB": 194463
+    },
+    "format_mtimes": {
+      "EPUB": "2026-12-09T14:46:31.071800+00:00"
+    },
+    "authors": [
+      "Voltaire"
+    ],
+    "languages": [
+      "fra"
+    ],
+    "identifiers": {
+      "gutenberg": "4650"
+    },
+    "author_sort": "Voltaire",
+    "comments": "<p class=\"description\">Voltaire's Candide in French (Project Gutenberg, public domain), title as Book 20: the Duplicate rule says same, the languages differ, so likely a translation.</p>",
+    "pages": 99,
+    "last_modified": "2026-12-09T14:46:31.507124+00:00",
+    "pubdate": "2006-01-01T00:00:00+00:00",
+    "series_index": 1,
+    "sort": "Candide",
+    "size": 194463,
+    "timestamp": "2026-12-09T14:46:31.021838+00:00",
+    "title": "Candide",
+    "uuid": "fc5d743c-2fdc-441f-b53e-152a739e5579",
+    "#label": "Candide ()",
+    "urls_from_identifiers": [],
+    "lang_names": {
+      "fra": "French"
+    },
+    "id": 19
+  }
+}

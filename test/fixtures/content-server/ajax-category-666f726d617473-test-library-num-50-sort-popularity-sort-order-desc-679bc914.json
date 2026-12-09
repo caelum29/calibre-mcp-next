@@ -2,7 +2,7 @@
   "target": "/ajax/category/666f726d617473/test-library?num=50&sort=popularity&sort_order=desc",
   "status": 200,
   "headers": {
-    "content-length": "474",
+    "content-length": "475",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0"
@@ -20,14 +20,14 @@
       {
         "name": "EPUB",
         "average_rating": 0,
-        "count": 8,
+        "count": 13,
         "url": "/ajax/books_in/666f726d617473/45505542/test-library",
         "has_children": false
       },
       {
         "name": "PDF",
         "average_rating": 0,
-        "count": 5,
+        "count": 6,
         "url": "/ajax/books_in/666f726d617473/504446/test-library",
         "has_children": false
       }

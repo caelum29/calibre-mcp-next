@@ -16,7 +16,7 @@
       "PDF": 2899776
     },
     "format_mtimes": {
-      "PDF": "2026-12-06T19:58:03.859670+00:00"
+      "PDF": "2026-12-09T14:47:28.854938+00:00"
     },
     "authors": [
       "Oscar Levin"
@@ -38,7 +38,7 @@
     "author_sort": "Levin, Oscar",
     "comments": "<p class=\"description\">Open-licensed textbook (CC BY-SA 4.0, Oscar Levin, 3rd edition). A long PDF with an outline, exercises and figures, to test text extraction and the chapter map. Copied from a personal library with the license checked by the owner; metadata written fresh for this Test library.</p>",
     "pages": 414,
-    "last_modified": "2026-12-06T19:57:32+00:00",
+    "last_modified": "2026-12-06T21:44:58+00:00",
     "pubdate": "2018-12-30T22:00:00+00:00",
     "series_index": 1,
     "sort": "Discrete Mathematics: An Open Introduction",
@@ -76,7 +76,7 @@
     "data_files": {
       "data/errata.txt": {
         "size": 111,
-        "mtime_ns": 1796587083861657900
+        "mtime_ns": 1796827648856758500
       }
     },
     "id": 12

@@ -2,17 +2,17 @@
   "target": "/ajax/search/test-library?query=formats%3A%22%3DEPUB%22&num=20",
   "status": 200,
   "headers": {
-    "content-length": "260",
+    "content-length": "282",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0"
   },
   "json": {
-    "total_num": 8,
+    "total_num": 13,
     "sort_order": "asc",
-    "num_books_without_search": 12,
+    "num_books_without_search": 18,
     "offset": 0,
-    "num": 8,
+    "num": 13,
     "sort": "title",
     "base_url": "/ajax/search/test-library",
     "query": "formats:\"=EPUB\"",
@@ -20,10 +20,15 @@
     "book_ids": [
       3,
       11,
+      19,
+      20,
       7,
       4,
       15,
+      16,
       8,
+      17,
+      18,
       9,
       5
     ],

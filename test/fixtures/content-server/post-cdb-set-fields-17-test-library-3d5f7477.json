@@ -1,0 +1,64 @@
+{
+  "method": "POST",
+  "target": "/cdb/set-fields/17/test-library",
+  "request": {
+    "json": {
+      "changes": {
+        "authors": [
+          "Julie Sussman",
+          "Gerald Jay Sussman",
+          "Harold Abelson"
+        ]
+      },
+      "loaded_book_ids": [
+        17
+      ]
+    }
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "981",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "17": {
+      "formats": [
+        "EPUB"
+      ],
+      "format_sizes": {
+        "EPUB": 86634
+      },
+      "format_mtimes": {
+        "EPUB": "2026-12-09T14:59:39.383617+00:00"
+      },
+      "authors": [
+        "Julie Sussman",
+        "Gerald Jay Sussman",
+        "Harold Abelson"
+      ],
+      "languages": [
+        "eng"
+      ],
+      "author_sort": "Sussman, Julie & Sussman, Gerald Jay & Abelson, Harold",
+      "comments": "<p class=\"description\">A stand-in file (a one-paragraph notice, no book text) with no edition marker in its title, beside Book 14 (- 2nd Edition): an unmarked title reads as the 1st edition, so the pair is edition?.</p>",
+      "pages": 2,
+      "last_modified": "2026-12-09T14:59:42.287852+00:00",
+      "pubdate": "1996-09-01T21:00:00+00:00",
+      "series_index": 1,
+      "sort": "Structure and Interpretation of Computer Programs",
+      "size": 86634,
+      "timestamp": "2026-12-09T14:46:29+00:00",
+      "title": "Structure and Interpretation of Computer Programs",
+      "uuid": "563708aa-c622-4d74-9e6d-3c5c8b93a589",
+      "#label": "Structure and Interpretation of Computer Programs ()",
+      "lang_names": {
+        "eng": "English"
+      }
+    }
+  }
+}
