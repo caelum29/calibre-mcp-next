@@ -10,7 +10,7 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
 
 ## Run it
 
-1. Serve the Test library: `pnpm test-library:serve` ([docs/test-library.md](../../docs/test-library.md))
+1. Serve the Test library: `pnpm -s test-library:serve` ([docs/test-library.md](../../docs/test-library.md))
    prints the URL of a Content Server on a copy of it. The eval refuses any other server.
 2. Run, with an Anthropic API key in the environment:
 

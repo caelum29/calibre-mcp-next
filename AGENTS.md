@@ -97,7 +97,7 @@ branch changes, ending with the survivors on them, also written to `reports/muta
 a run takes 1 to 4 minutes: run it in the foreground with Bash `timeout: 600000`, never in the
 background) · `pnpm frozen:check` (the branch kept its RED test lines) · `pnpm red <test files>`
 (they fail on the merge-base's `src/`, run in a throwaway worktree; `--repeat <n>` probes a flake
-there, `--count` prints the base's test totals) · `pnpm test-library:serve` (a fresh copy of the Test
+there, `--count` prints the base's test totals) · `pnpm test-library:serve` (pnpm's `-s` flag drops its banner from stdout for the bare URL; a fresh copy of the Test
 library on a free loopback port, URL on stdout) · `pnpm test-library:call <tool> [key=value]...
 [--url <url>]` (one tool call against it) · `pnpm dev` · `pnpm exec oxfmt <files>` formats the
 named files.
