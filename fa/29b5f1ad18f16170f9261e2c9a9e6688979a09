@@ -1,0 +1,19 @@
+test/domain/book/isbn-candidates-in-text.test.ts
+  s_31a9ace1ca5fed::t_3fd342d069741d 43-49
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fa29b5f1ad18f16170f9261e2c9a9e6688979a09",
+  "prompts": {},
+  "sessions": {
+    "s_31a9ace1ca5fed": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fd62bc42-1c7c-4da9-9ff4-9af2527769af",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
