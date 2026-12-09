@@ -1,0 +1,19 @@
+test/hooks/pr-body-arg.test.ts
+  s_68ca1f46060efd::t_e73d511aebf839 482-483
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "46f49ca42b839eca184df789562233f6262da0dd",
+  "prompts": {},
+  "sessions": {
+    "s_68ca1f46060efd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "faa21b2a-0fd4-4ef6-a3fb-a2ae8d175614",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
