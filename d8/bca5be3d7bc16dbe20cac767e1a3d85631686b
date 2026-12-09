@@ -1,0 +1,68 @@
+test/fakes/record-targets/writes.ts
+  s_66f98ed498bc5d::t_562f258a5244d8 4
+  s_66f98ed498bc5d::t_79b923cf56ef23 1-3,5-194
+test/contracts/content-server-categories.contract.ts
+  s_66f98ed498bc5d::t_5aa449552838be 11-14
+  s_66f98ed498bc5d::t_3e1216780c79f0 1-10,15-146
+docs/research/metadata-download.md
+  s_66f98ed498bc5d::t_835948e84b7d1c 10
+docs/research/write-path.md
+  s_66f98ed498bc5d::t_835948e84b7d1c 221
+test/fakes/record-targets.ts
+  s_66f98ed498bc5d::t_562f258a5244d8 27
+  s_66f98ed498bc5d::t_fce04f60ea0284 20,24,29,37-43
+  s_66f98ed498bc5d::t_1d17be6a48dedb 17
+  s_66f98ed498bc5d::t_4abff01fda2706 5-6,9-16,18-19,21-23,25-26,28,30-36,44-45,47-51,97-99,113-114
+docs/test-library.md
+  s_66f98ed498bc5d::t_835948e84b7d1c 55
+test/AGENTS.md
+  s_66f98ed498bc5d::t_eed4b5992fce8e 36-38
+test/contracts/content-server-annotations.contract.ts
+  s_66f98ed498bc5d::t_93d745557714cb 1-106
+test/contracts/content-server-book-files.contract.ts
+  s_66f98ed498bc5d::t_bf40f2f40f0fe7 1-25
+test/contracts/content-server-book-records.contract.ts
+  s_66f98ed498bc5d::t_e818efa197aeff 1-371
+test/contracts/content-server-full-text.contract.ts
+  s_66f98ed498bc5d::t_c2914f16ce502d 1-77
+test/contracts/content-server-library.contract.ts
+  s_66f98ed498bc5d::t_ded7f32ce52462 1-101
+test/contracts/content-server-notes.contract.ts
+  s_66f98ed498bc5d::t_239de1e86eaf41 1-82
+test/contracts/content-server.contract.ts
+  s_66f98ed498bc5d::t_7f10af83f3be68 4-6,8-14,25-31
+test/fakes/record-targets/annotations.ts
+  s_66f98ed498bc5d::t_3452104444598b 1-20
+test/fakes/record-targets/book-files.ts
+  s_66f98ed498bc5d::t_b338189969f326 1-26
+test/fakes/record-targets/book-records.ts
+  s_66f98ed498bc5d::t_9c33101f63e3be 1-44
+test/fakes/record-targets/categories.ts
+  s_66f98ed498bc5d::t_8e848e7b29d522 1-135
+test/fakes/record-targets/full-text.ts
+  s_66f98ed498bc5d::t_b1dff31c9e9ef6 1-16
+test/fakes/record-targets/library.ts
+  s_66f98ed498bc5d::t_0cab1b3c60a40c 1-25
+test/fakes/record-targets/metadata-lookup.ts
+  s_66f98ed498bc5d::t_2178bbff59d1db 1-56
+test/fakes/record-targets/notes.ts
+  s_66f98ed498bc5d::t_1f8586ce44ba91 1-19
+test/fakes/record-targets/shared.ts
+  s_66f98ed498bc5d::t_26746aae68fd61 1-55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d8bca5be3d7bc16dbe20cac767e1a3d85631686b",
+  "prompts": {},
+  "sessions": {
+    "s_66f98ed498bc5d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "82525cfe-ba4b-4a21-9d4c-0045c29aa3d0",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
