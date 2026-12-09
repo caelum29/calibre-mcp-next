@@ -144,6 +144,53 @@ describe("searchHints: a word that names no Field", () => {
   });
 });
 
+const filler = (names: string): string =>
+  `Every word must appear somewhere in a Book's metadata, so ${names} narrowed this search. Drop them, or search inside Book text with calibre_search_full_text.`;
+
+describe("searchHints: filler words with no Field (#466)", () => {
+  it("names the filler words of a topic sentence, at any total", () => {
+    expect(hints("books about distributed systems", 6)).toEqual([filler("`books`, `about`")]);
+    expect(hints("books about distributed systems", 0)).toEqual([filler("`books`, `about`")]);
+  });
+
+  it("says nothing of a search without filler words", () => {
+    expect(hints("distributed systems", 125)).toEqual([]);
+  });
+
+  it("does not count a quoted phrase as filler words", () => {
+    expect(hints('"the hobbit"', 3)).toEqual([]);
+  });
+
+  it("says nothing when the expression has a location term", () => {
+    expect(hints("title:the hobbit", 3)).toEqual([]);
+    expect(hints("the tags:fantasy", 3)).toEqual([]);
+  });
+
+  it("hints a lone filler word, each word once, in any case", () => {
+    expect(hints("about", 40)).toEqual([filler("`about`")]);
+    expect(hints("Books about the BOOKS", 2)).toEqual([filler("`books`, `about`, `the`")]);
+  });
+
+  it("says nothing of a Cyrillic query", () => {
+    expect(hints("книги про розподілені системи", 3)).toEqual([]);
+  });
+
+  it("reads no filler word after an unclosed quote, where Calibre searches literally", () => {
+    expect(hints('books "about', 0)).toEqual([searchHint('books "about', 0), filler("`books`")]);
+    expect(hints('"about books', 0)).toEqual([searchHint('"about books', 0)]);
+  });
+
+  it("gives the unclosed quote first, then the filler words", () => {
+    const query = 'books about "dune';
+    expect(hints(query)).toEqual([searchHint(query, 0), filler("`books`, `about`")]);
+  });
+
+  it("puts the filler words after a doubled backslash in a super-quoted regex", () => {
+    const query = String.raw`about """~\\(x"""`;
+    expect(hints(query)).toEqual([expect.stringMatching(/^Inside """/), filler("`about`")]);
+  });
+});
+
 describe("needsLibraryTerms", () => {
   it("answers every standard term Calibre reports without the Library", () => {
     const standard = Object.values(recorded).flatMap((field) => (field.is_custom ? [] : field.search_terms));

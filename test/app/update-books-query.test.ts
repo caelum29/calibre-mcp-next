@@ -310,3 +310,16 @@ describe("updateBooks over a query at the cap (#464)", () => {
     expect(server.searchTermCalls).toEqual([]);
   });
 });
+
+describe("updateBooks over a query with filler words (#466)", () => {
+  it("gives the Selection no filler-word hint, which only calibre_find_books gives", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: [book(1)] },
+      matches: { [LIB]: { "books about python": [1] } },
+    });
+    const result = await run(server, { query: "books about python", addTags: ["to-check"] });
+    expect(result).toMatchObject({ ok: true });
+    expect(result).not.toHaveProperty("value.hints");
+  });
+});

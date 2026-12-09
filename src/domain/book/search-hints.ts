@@ -1,7 +1,13 @@
 // The Search hints of an expression (GLOSSARY, ADR-0042): lines a result adds when the expression
 // probably does not mean what the agent intended. It is still sent and answered. Pure.
 import { oneLine } from "../kernel/one-line.js";
-import { locationTerms, superQuotedValues, type LocationTerm } from "./search-expression.js";
+import {
+  expressionTokens,
+  locationTerms,
+  superQuotedValues,
+  UNCLOSED_QUOTE,
+  type LocationTerm,
+} from "./search-expression.js";
 
 /**
  * The search terms every Library has: those of Calibre's built-in Fields, and `all`, `search`, `vl`
@@ -26,6 +32,11 @@ const ALIASES = new Map([
   ["added", "date"],
   ["lang", "languages"],
 ]);
+
+/** English words an agent writes around a topic; Calibre wants each one in the Book's metadata. */
+const FILLER_WORDS = new Set(
+  "books book about on the a an of for with find show me my all any some that which".split(" "),
+);
 
 /** What a hint lists when no name is near the word. */
 const MAIN_FIELDS = "title authors tags series publisher pubdate date rating languages identifiers comments".split(" ");
@@ -114,6 +125,22 @@ function superQuotedHint(query: string, total: number): string | null {
   return String.raw`Inside """…""" one backslash is enough: Calibre reads the value unchanged, so \\ there matches a backslash. Write \( there, not \\(.`;
 }
 
+/**
+ * A hint for a search with no Field term whose plain words include filler words (#466): Calibre
+ * wants each in a Book's metadata, so they narrow the result at any total. A quoted phrase and
+ * anything after an unclosed quote are values, not plain words.
+ */
+function fillerWordsHint(query: string): string | null {
+  if (locationTerms(query).length > 0) return null;
+  const tokens = expressionTokens(query);
+  const unclosed = tokens.findIndex(({ text }) => text === UNCLOSED_QUOTE);
+  const words = tokens.slice(0, unclosed === -1 ? tokens.length : unclosed).map(({ text }) => text.toLowerCase());
+  const found = [...new Set(words.filter((word) => FILLER_WORDS.has(word)))];
+  if (found.length === 0) return null;
+  const names = found.map((word) => `\`${word}\``).join(", ");
+  return `Every word must appear somewhere in a Book's metadata, so ${names} narrowed this search. Drop them, or search inside Book text with calibre_search_full_text.`;
+}
+
 /** The hint of each word of `query` that names none of `libraryTerms` or the standard terms. */
 function unknownFieldHints(query: string, libraryTerms: readonly string[]): string[] {
   const terms = new Set([...STANDARD_SEARCH_TERMS, ...libraryTerms].map((term) => term.toLowerCase()));
@@ -122,14 +149,20 @@ function unknownFieldHints(query: string, libraryTerms: readonly string[]): stri
 
 /**
  * The Search hints of an expression that matched `total` Books, in their fixed order: the unclosed
- * quote, each word that names no Field, then a doubled backslash in a super-quoted regex. Without
- * `libraryTerms` (not needed, or their read failed) no word is hinted: it may be a custom column or
- * a user category.
+ * quote, each word that names no Field, a doubled backslash in a super-quoted regex, then filler
+ * words (not for a write Selection: `fillerWords: false`). Without `libraryTerms` (not needed, or
+ * their read failed) no word is hinted: it may be a custom column or a user category.
  */
 export function searchHints(
   { query, total }: { query: string; total: number },
   libraryTerms?: readonly string[],
+  { fillerWords = true }: { fillerWords?: boolean } = {},
 ): string[] {
   const unknown = libraryTerms === undefined ? [] : unknownFieldHints(query, libraryTerms);
-  return [searchHint(query, total), ...unknown, superQuotedHint(query, total)].filter((hint) => hint !== null);
+  return [
+    searchHint(query, total),
+    ...unknown,
+    superQuotedHint(query, total),
+    fillerWords ? fillerWordsHint(query) : null,
+  ].filter((hint) => hint !== null);
 }

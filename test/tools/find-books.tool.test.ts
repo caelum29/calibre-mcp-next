@@ -447,4 +447,22 @@ describe("calibre_find_books Search hints (#464)", () => {
     expect(result.structuredContent).toMatchObject({ total: 0, hints: lines.slice(1) });
     expect(result.structuredContent).not.toHaveProperty("hint");
   });
+
+  it("says filler words narrowed a Field-less search, at a total above 0, in both channels (#466)", async () => {
+    const python = [aBook({ title: "About Python" }), aBook({ title: "Python Books" })];
+    const client = await connect(
+      new FakeContentServer({
+        info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+        books: { [myBooks.id]: python },
+        matches: { [myBooks.id]: { "books about python": python.map((b) => b.id) } },
+      }),
+    );
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { query: "books about python" } });
+    expect(result.isError).toBeFalsy();
+    const hint = textOf(result)
+      .split("\n")
+      .find((line) => /narrowed this search/.test(line));
+    expect(hint).toMatch(/^Every word must appear .* so `books`, `about` narrowed this search\./);
+    expect(result.structuredContent).toMatchObject({ total: 2, hints: [hint] });
+  });
 });
