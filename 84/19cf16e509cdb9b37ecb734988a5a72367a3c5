@@ -1,0 +1,19 @@
+docs/adr/0008-narrow-tools-for-host-tool-search.md
+  s_0d36abea6f37a5::t_93bd30b7e8a3b2 106-107
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8419cf16e509cdb9b37ecb734988a5a72367a3c5",
+  "prompts": {},
+  "sessions": {
+    "s_0d36abea6f37a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "332617c8-60f0-4e8a-8697-b5d86a162fa2",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
