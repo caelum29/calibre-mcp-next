@@ -2,6 +2,7 @@
 // say how serious a change is, never the PR's own text, so a PR cannot talk its way into the soft zone.
 import { describe, expect, it } from "vitest";
 import { MAX_AUTO_DECIDED, mergePolicy } from "../../scripts/lib/merge-policy.mjs";
+import { mergeRecord } from "../../scripts/lib/pr-merge-check.mjs";
 
 const decided = (name: string) => `- ${name}\n  Decided by Artem 2026-12-09: (a) as built.`;
 const open = (name: string) => `- ${name}`;
@@ -106,5 +107,23 @@ describe("mergePolicy: fail closed", () => {
     const withException = `${NONE}\n## Frozen-test exception\n\n- test/x.test.ts: Approved by Artem 2026-12-09: ok\n`;
     const verdict = mergePolicy({ files: ["test/x.test.ts"], body: withException });
     expect(verdict.reasons).toEqual(["`## Frozen-test exception` holds an approval that Artem re-reads at merge"]);
+  });
+});
+
+describe("mergeRecord: the log line a passed check leaves", () => {
+  const review = "## Deviations\n\n- a limit\n- a value\n\n## Test plan\n\n- Code review: abcdef1\n";
+
+  it("says how many Deviations the merge policy decided", () => {
+    expect(mergeRecord(review, ["src/app/x.ts"])).toBe(
+      "review abcdef1, 2 Deviations decided (2 by the merge policy, ADR-0048)",
+    );
+  });
+
+  it("says nothing of the policy without the PR's files", () => {
+    expect(mergeRecord(review)).toBe("review abcdef1, 2 Deviations decided");
+  });
+
+  it("says nothing of the policy when it decided none", () => {
+    expect(mergeRecord(review, ["package.json"])).toBe("review abcdef1, 2 Deviations decided");
   });
 });
