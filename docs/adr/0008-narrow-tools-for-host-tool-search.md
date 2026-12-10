@@ -104,7 +104,9 @@ stable; until then the Untrusted fence protects Book text ([ADR-0001](0001-port-
    total catalog size: up to 65,000 characters of model-facing tools, which is about 25 tools at the
    ~2,500 characters each measured on 2026-12-02. Decided with Artem on 2026-12-02 (retro 17, #329);
    a later raise needs the same kind of decision by Artem. Decided with Artem on 2026-12-09: raised to
-   70,000, when `calibre_find_duplicates` (#490) brought the catalog to 68,840.
+   70,000, when `calibre_find_duplicates` (#490) brought the catalog to 68,840. Decided with Artem on
+   2026-12-10: raised to 75,000, when `name_filter` (#582) and the folder import (#584) brought it
+   to 70,223.
 2. **An LLM tool-selection eval** of realistic requests in Ukrainian, English and Russian, each with the
    expected tool or chain (G14). It runs when a PR changes tool names, descriptions or schemas, and on
    demand, in two modes: all tools loaded, and deferred behind tool search, since that is how Claude
