@@ -43,3 +43,23 @@ describe("FULL_TEXT_HITS_LIMIT", () => {
     expect(FULL_TEXT_HITS_LIMIT).toEqual({ max: 10, default: 5, min: 1 });
   });
 });
+
+/** The line after the summary line. */
+const second = (h: FullTextHits): string | undefined =>
+  formatFullTextHits(h, untrustedFence(fakeNonce(1))).split("\n")[1];
+
+// #468: the sent `within` line appears only when the use-case names a rewritten one.
+describe("formatFullTextHits with within", () => {
+  const within: FullTextHits = { ...hits, total: 1, within: "tags:ddd" };
+
+  it.each([
+    ["absent", within],
+    ["null", { ...within, sentWithin: null }],
+  ])("names no sent expression when sentWithin is %s", (_, h) => {
+    expect(second(h)).not.toMatch(/sent to Calibre/);
+  });
+
+  it("names the sent expression after the summary line when it differs", () => {
+    expect(second({ ...within, sentWithin: "tags:ddd2" })).toBe("`within` sent to Calibre as tags:ddd2.");
+  });
+});

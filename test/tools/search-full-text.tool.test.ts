@@ -221,3 +221,28 @@ describe("calibre_search_full_text", () => {
     expect(text).not.toContain("Column filters");
   });
 });
+
+// #468: the Search hints and the sent `within`, in the text and in structuredContent.
+describe("calibre_search_full_text: Search hints and the sent within (#468)", () => {
+  it("names the sent within and the unknown-Field hint in text and structuredContent", async () => {
+    const within = String.raw`year:2020 or tags:"~^scanned \(no text\)$"`;
+    const sent = String.raw`year:2020 or tags:"~^scanned \\(no text\\)$"`;
+    const client = await connect(shelf());
+    const result = await client.callTool({ name: "calibre_search_full_text", arguments: { query: "darcy", within } });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text).toContain(`\`within\` sent to Calibre as ${sent}`);
+    expect(text).toMatch(/`year:` is not a Field this server can see/);
+    expect(result.structuredContent).toMatchObject({
+      within,
+      sent_within: sent,
+      hints: [expect.stringMatching(/^`year:` is not a Field/)],
+    });
+  });
+
+  it("gives null and an empty list without within", async () => {
+    const client = await connect(shelf());
+    const result = await client.callTool({ name: "calibre_search_full_text", arguments: { query: "darcy" } });
+    expect(result.structuredContent).toMatchObject({ sent_within: null, hints: [] });
+  });
+});

@@ -23,12 +23,13 @@ const REGEX_ESCAPED = String.raw`a regex keeps the backslash Calibre's parser ta
 /**
  * The line naming `sent`, the expression sent for `query`, and why it differs. It says "both forms"
  * only when an ISBN was expanded and one was sent in both: a `979` ISBN-13 has no ISBN-10.
+ * `subject` names the argument when the result has more than one expression (`within`, #468).
  */
-export function sentExpressionLine(query: string, sent: string): string {
+export function sentExpressionLine(query: string, sent: string, subject?: string): string {
   const escaped = escapeRegexParens(query);
   // Only the ISBN expansion makes the sent expression differ from the query with its regexes escaped.
   const isbns = sent !== escaped && sendsBothForms(query);
   const reasons = [...(isbns ? [BOTH_FORMS] : []), ...(escaped === query ? [] : [REGEX_ESCAPED])];
-  const line = `Sent to Calibre as ${oneLine(sent)}`;
+  const line = `${subject === undefined ? "Sent" : `${subject} sent`} to Calibre as ${oneLine(sent)}`;
   return reasons.length === 0 ? `${line}.` : `${line}, so ${reasons.join(" and ")}.`;
 }

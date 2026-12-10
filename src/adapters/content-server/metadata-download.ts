@@ -26,8 +26,8 @@ const LOOKUP_WAIT_MS = 50_000;
 const route = (path: string, libraryId: string): string =>
   `/metadata-download/${path}/${encodeURIComponent(libraryId)}`;
 
-/** The lookup method of the ContentServer port over `transport`, waiting on `clock`. */
-export function lookupMetadataOver(transport: Transport, clock: Clock): ContentServer["lookupMetadata"] {
+/** The port's Metadata lookup call, sent through `transport`, waiting on `clock`. */
+export function lookupMetadataOver(transport: Transport, clock: Clock): Pick<ContentServer, "lookupMetadata"> {
   const { url } = transport;
 
   /**
@@ -65,9 +65,11 @@ export function lookupMetadataOver(transport: Transport, clock: Clock): ContentS
     }
   }
 
-  return async (libraryId, bookId, query) => {
-    const job = await start(libraryId, bookId, query);
-    return job.ok ? wait(libraryId, job.value) : job;
+  return {
+    async lookupMetadata(libraryId, bookId, query) {
+      const job = await start(libraryId, bookId, query);
+      return job.ok ? wait(libraryId, job.value) : job;
+    },
   };
 }
 
