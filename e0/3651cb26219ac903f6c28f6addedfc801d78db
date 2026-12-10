@@ -1,0 +1,40 @@
+src/adapters/content-server/content-server.ts
+  s_fe76d559624ee7::t_074a2937e79a6d 1-5,8-12,15-18,49,51-58
+src/adapters/content-server/metadata-download.ts
+  s_fe76d559624ee7::t_e204db9c95cb1f 29-30,68-72
+src/adapters/content-server/notes.ts
+  s_fe76d559624ee7::t_150a2cfa0f77f3 1-22
+src/adapters/content-server/library.ts
+  s_fe76d559624ee7::t_38f47406a69ca7 1-91
+src/adapters/content-server/fts-search.ts
+  s_fe76d559624ee7::t_4ae9c843f9a737 1
+  s_fe76d559624ee7::t_6778338111f613 10,17-20
+  s_fe76d559624ee7::t_282e0bae498b86 2-4
+src/adapters/content-server/book-files.ts
+  s_fe76d559624ee7::t_2d88b3d4936a55 1-41
+src/adapters/content-server/book-records.ts
+  s_fe76d559624ee7::t_d93026382df69e 1-79
+src/adapters/content-server/adapter-reads.ts
+  s_fe76d559624ee7::t_e68d0faa02a67a 1-6,9-154
+  s_fe76d559624ee7::t_544ca4ed92a576 7-8
+src/adapters/content-server/categories.ts
+  s_fe76d559624ee7::t_150a2cfa0f77f3 1-25
+src/adapters/content-server/annotations.ts
+  s_fe76d559624ee7::t_150a2cfa0f77f3 1-15
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e03651cb26219ac903f6c28f6addedfc801d78db",
+  "prompts": {},
+  "sessions": {
+    "s_fe76d559624ee7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad790d87-31c9-48fc-88ac-10b46072271d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
