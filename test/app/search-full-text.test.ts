@@ -276,3 +276,87 @@ describe("searchFullText within an ISBN (#467)", () => {
     });
   });
 });
+
+// #468: `within` follows the rules of every Search expression sent to Calibre (ADR-0042): the
+// unknown-Field hint of #464 and the regex rewrite of #465, from the same module.
+describe("searchFullText: within as a Search expression gets the Search hints and the regex rewrite (#468)", () => {
+  const REGEX = String.raw`tags:"~^scanned \(no text\)$"`;
+  const SENT = String.raw`tags:"~^scanned \\(no text\\)$"`;
+  const UNKNOWN_YEAR = /^`year:` is not a Field .* Nearest: pubdate:/;
+
+  /** Only the expression with the parentheses escaped again selects Book 755. */
+  function scannedShelf(): FakeContentServer {
+    return new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      ftsLibraryIds: [myBooks.id],
+      books: { [myBooks.id]: books },
+      matches: { [myBooks.id]: { [SENT]: [755], "year:2020": [], "year:2020 or tags:ddd": [755] } },
+      fullText: { [myBooks.id]: { [QUERY]: { bookIds: [560, 755] } } },
+    });
+  }
+
+  it("sends a regex as the restriction with its parentheses escaped again and names the one sent", async () => {
+    const result = await search(scannedShelf(), { within: REGEX });
+    expect(result).toMatchObject({ ok: true, value: { within: REGEX, sentWithin: SENT, total: 1 } });
+    expect(linesOf(result)[1]).toBe(
+      `\`within\` sent to Calibre as ${SENT}, so a regex keeps the backslash Calibre's parser takes from ${String.raw`\( and \)`}.`,
+    );
+  });
+
+  it("counts by the rewritten expression when nothing matches", async () => {
+    const server = scannedShelf();
+    await search(server, { query: "zzzznomatchzzzz", within: REGEX });
+    expect(server.searches.map((s) => s.query)).toEqual([SENT]);
+  });
+
+  it("names no sent expression when it went as written", async () => {
+    const result = await search(architectureShelf(), { within: "tags:ddd" });
+    expect(result).toMatchObject({ ok: true, value: { sentWithin: null, hints: [] } });
+  });
+
+  it("gives the unknown-Field hint when Books match", async () => {
+    const server = scannedShelf();
+    const result = await search(server, { within: "year:2020 or tags:ddd" });
+    expect(result.ok && result.value.hints).toEqual([expect.stringMatching(UNKNOWN_YEAR)]);
+    expect(linesOf(result)).toContainEqual(expect.stringMatching(UNKNOWN_YEAR));
+    expect(server.searchTermCalls).toEqual(["My_Books"]);
+  });
+
+  it("gives the unknown-Field hint when no Book matches", async () => {
+    const result = await search(scannedShelf(), { within: "year:2020" });
+    expect(result).toMatchObject({ ok: true, value: { total: 0, hints: [expect.stringMatching(UNKNOWN_YEAR)] } });
+  });
+
+  it("reads no Library terms for standard terms or without it", async () => {
+    const server = architectureShelf();
+    await search(server, { within: "tags:ddd" });
+    await search(server);
+    expect(server.searchTermCalls).toEqual([]);
+  });
+
+  it("hints that one backslash is enough in a super-quoted regex that selects no Book", async () => {
+    const within = String.raw`tags:"""~^scanned \\(no text\\)$"""`;
+    const result = await search(scannedShelf(), { within });
+    expect(result).toMatchObject({
+      ok: true,
+      value: { sentWithin: null, hints: [expect.stringMatching(/one backslash is enough/)] },
+    });
+  });
+
+  it("gives no backslash hint when the super-quoted regex selects Books that do not mention the query", async () => {
+    const within = String.raw`tags:"""~^scanned \\(no text\\)$"""`;
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      ftsLibraryIds: [myBooks.id],
+      books: { [myBooks.id]: books },
+      matches: { [myBooks.id]: { [within]: [755] } },
+    });
+    const result = await search(server, { query: "zzzznomatchzzzz", within });
+    expect(result).toMatchObject({ ok: true, value: { total: 0, withinSelects: 1, hints: [] } });
+  });
+
+  it("gives no filler-words hint: within is a metadata expression the agent chose", async () => {
+    const result = await search(architectureShelf(), { within: "books about ddd" });
+    expect(result.ok && result.value.hints).toEqual([]);
+  });
+});

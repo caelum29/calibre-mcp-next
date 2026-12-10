@@ -2,11 +2,13 @@
 // then snippets are fetched one shown Book at a time (Calibre holds the Library's lock while it
 // builds them) and their highlights repaired (calibre-mcp #308). Snippets are a nicety on top of
 // the matches: the first snippet failure stops the loop and keeps the matches. `within` goes to
-// Calibre as the search's restriction (#467), its ISBNs in both forms as a search sends them (#237);
-// only no match costs one count of the Books it selects. Domain + ports only.
+// Calibre as the search's restriction (#467), rewritten as every Search expression is (#468,
+// ADR-0042), with its Search hints; only no match costs one count of the Books it selects, and only
+// a word no standard term explains costs a read of the Library's terms. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { ErrorCode } from "../domain/kernel/error-codes.js";
-import { expandIsbns } from "../domain/book/isbn-search.js";
+import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
+import { sentExpression } from "../domain/book/sent-expression.js";
 import { repairSnippets } from "../domain/full-text/fts-highlight.js";
 import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hits.js";
 import { CALIBRE_HIGHLIGHT, type InvalidWithin } from "../domain/full-text/full-text-matches.js";
@@ -86,8 +88,11 @@ async function hitsIn(
   const hits = await withSnippets(ports, search, books.slice(0, limit));
   if (!hits.ok) return hits;
   const withinSelects = books.length === 0 ? await selectedByWithin(ports.server, search) : undefined;
+  // The hints judge `within` by the Books it selects: any match means it selected some.
+  const checked = await checkedWithin(ports.server, search, withinSelects ?? books.length);
   return ok({
     ...search,
+    ...checked,
     ...(withinSelects !== undefined && { withinSelects }),
     total: books.length,
     books: hits.value.books,
@@ -109,7 +114,27 @@ async function selectedByWithin(server: ContentServer, search: FtsQuery): Promis
 
 /** The expression Calibre gets for `within`; the result keeps it as the model wrote it. */
 function restrictionOf({ within }: FtsQuery): string | undefined {
-  return within === undefined ? undefined : expandIsbns(within).query;
+  return within === undefined ? undefined : sentExpression(within).query;
+}
+
+/**
+ * `within` as sent when a rewrite changed it, and its Search hints, for `within` that selected
+ * `selected` Books; nothing without one. Filler words are no hint here: the full-text query carries
+ * the topic. A failed read of the Library's terms costs the hints, not the result.
+ */
+async function checkedWithin(
+  server: ContentServer,
+  search: FtsQuery,
+  selected: number,
+): Promise<Pick<FullTextHits, "sentWithin" | "hints">> {
+  const { libraryId, within } = search;
+  if (within === undefined) return {};
+  const sent = sentExpression(within);
+  const terms = needsLibraryTerms(within) ? await server.searchTerms(libraryId) : undefined;
+  return {
+    sentWithin: sent.rewritten ? sent.query : null,
+    hints: searchHints({ query: within, total: selected }, terms?.ok ? terms.value : undefined, { fillerWords: false }),
+  };
 }
 
 /**

@@ -6,6 +6,7 @@ import type { ErrorCode } from "../kernel/error-codes.js";
 import type { FtsIndexing } from "./full-text-matches.js";
 import { bookLine } from "../book/book-line.js";
 import { oneLine } from "../kernel/one-line.js";
+import { sentExpressionLine } from "../book/sent-expression.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Limit } from "../kernel/limit.js";
 
@@ -22,6 +23,10 @@ export type FullTextHits = {
   query: string;
   /** The Search expression that limited the Books searched; absent when none did. */
   within?: string;
+  /** `within` as sent to Calibre, when a rewrite changed it (ADR-0042); absent or null when not. */
+  sentWithin?: string | null;
+  /** The Search hints of `within`, in their fixed order; absent or empty when nothing looks wrong. */
+  hints?: string[];
   /** How many Books `within` selects, counted only when none of them matched. */
   withinSelects?: number;
   /** How many Books match in all. */
@@ -57,6 +62,15 @@ function summaryLine(hits: FullTextHits): string {
   return `${plural(hits.total)} matching ${oneLine(hits.query)}${scope} in Library ${hits.libraryId} (Calibre full-text search)${shown}.`;
 }
 
+/** The sent `within` when it differs, then its Search hints (#468), as calibre_find_books puts them. */
+function withinLines({ within, sentWithin, hints }: FullTextHits): string[] {
+  const sent =
+    within === undefined || sentWithin === undefined || sentWithin === null
+      ? []
+      : [sentExpressionLine(within, sentWithin, "`within`")];
+  return [...sent, ...(hints ?? [])];
+}
+
 /** For no match within an expression: whether it selects no Book, or its Books do not match (#467). */
 function noMatchWithinLines({ withinSelects, libraryId, query }: FullTextHits): string[] {
   if (withinSelects === undefined) return [];
@@ -90,10 +104,11 @@ function notes(hits: FullTextHits): string[] {
  * snippets inside `fence`, then notes on what may be missing.
  */
 export function formatFullTextHits(hits: FullTextHits, fence: UntrustedFence): string {
-  if (hits.total === 0) return [summaryLine(hits), ...noMatchWithinLines(hits), ...notes(hits)].join("\n");
+  const head = [summaryLine(hits), ...withinLines(hits)];
+  if (hits.total === 0) return [...head, ...noMatchWithinLines(hits), ...notes(hits)].join("\n");
   const fenced = hits.books.some((b) => b.snippets !== null && b.snippets.length > 0);
   const legend = fenced ? [LEGEND_AND_HINT] : [];
-  return [summaryLine(hits), ...legend, ...hits.books.map((b) => hitText(b, fence)), ...notes(hits)].join("\n");
+  return [...head, ...legend, ...hits.books.map((b) => hitText(b, fence)), ...notes(hits)].join("\n");
 }
 
 /** A column operand (`title:`, `{title authors}:`) outside quoted phrases. */
