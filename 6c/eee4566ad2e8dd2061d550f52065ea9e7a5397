@@ -1,0 +1,21 @@
+test/contracts/content-server-book-records.contract.ts
+  s_6cf0f04e46f36b::t_3a9667c25e2e20 106-112
+test/adapters/content-server/content-server.test.ts
+  s_6cf0f04e46f36b::t_21dd07b69ea8f9 288-304
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6ceee4566ad2e8dd2061d550f52065ea9e7a5397",
+  "prompts": {},
+  "sessions": {
+    "s_6cf0f04e46f36b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ba39301-5cfc-4068-97d6-8f4e464714b8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
