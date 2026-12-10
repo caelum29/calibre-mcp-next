@@ -299,7 +299,7 @@ describe("searchFullText: within as a Search expression gets the Search hints an
     const result = await search(scannedShelf(), { within: REGEX });
     expect(result).toMatchObject({ ok: true, value: { within: REGEX, sentWithin: SENT, total: 1 } });
     expect(linesOf(result)[1]).toBe(
-      String.raw`\`within\` sent to Calibre as ${SENT}, so a regex keeps the backslash Calibre's parser takes from \( and \).`,
+      `\`within\` sent to Calibre as ${SENT}, so a regex keeps the backslash Calibre's parser takes from ${String.raw`\( and \)`}.`,
     );
   });
 
@@ -341,6 +341,18 @@ describe("searchFullText: within as a Search expression gets the Search hints an
       ok: true,
       value: { sentWithin: null, hints: [expect.stringMatching(/one backslash is enough/)] },
     });
+  });
+
+  it("gives no backslash hint when the super-quoted regex selects Books that do not mention the query", async () => {
+    const within = String.raw`tags:"""~^scanned \\(no text\\)$"""`;
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      ftsLibraryIds: [myBooks.id],
+      books: { [myBooks.id]: books },
+      matches: { [myBooks.id]: { [within]: [755] } },
+    });
+    const result = await search(server, { query: "zzzznomatchzzzz", within });
+    expect(result).toMatchObject({ ok: true, value: { total: 0, withinSelects: 1, hints: [] } });
   });
 
   it("gives no filler-words hint: within is a metadata expression the agent chose", async () => {
