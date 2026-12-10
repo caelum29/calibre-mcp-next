@@ -1,0 +1,40 @@
+src/tools/add-books.tool.ts
+  s_2cd04f8d8ef5a9::t_3391067c4ceb02 19,27-41,64,67-78,95,113-120,147-148,152-153,163
+test/tools/add-books.tool.test.ts
+  s_2cd04f8d8ef5a9::t_26205c77ff5d52 167
+.env.example
+  s_2cd04f8d8ef5a9::t_ba0ff27f6bf7a3 21-23
+test/domain/write/add-folder.test.ts
+  s_2cd04f8d8ef5a9::t_35ef6aec8012a1 1-175,178-180
+  s_2cd04f8d8ef5a9::t_cf61d39bfdc8ce 176-177,181
+src/app/add-books.ts
+  s_2cd04f8d8ef5a9::t_a6cd0b7ae674d6 157-158
+src/domain/write/add-folder.ts
+  s_2cd04f8d8ef5a9::t_a72a12ad5947d9 144
+src/domain/write/add-books.ts
+  s_2cd04f8d8ef5a9::t_a72a12ad5947d9 12,147,170
+  s_2cd04f8d8ef5a9::t_faa1ccb9b5414a 142,144
+test/tools/add-books-folder.tool.test.ts
+  s_2cd04f8d8ef5a9::t_26205c77ff5d52 1-42,44-52,55-210
+  s_2cd04f8d8ef5a9::t_a6cd0b7ae674d6 43,53-54
+README.md
+  s_2cd04f8d8ef5a9::t_ba0ff27f6bf7a3 32
+test/catalog/scenarios/add-books.ts
+  s_2cd04f8d8ef5a9::t_72007a3f52e074 33-50,82-90
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "024816b66ba5240693505fad11e5905674341230",
+  "prompts": {},
+  "sessions": {
+    "s_2cd04f8d8ef5a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40f3c00d-5d70-4348-a947-8664f960c9a4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
