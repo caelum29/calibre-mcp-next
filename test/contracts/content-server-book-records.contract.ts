@@ -103,6 +103,13 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_query", retryable: false, query } });
   });
 
+  // #570, recorded on 9.20.0: the form a folder import's closing line selects the Books it added by,
+  // here the six Duplicate pairs' last four (ids 18 to 21), by title.
+  it("finds the Books from an id on for id:>=<id>", async () => {
+    const result = await (await makeServer()).search("test-library", "id:>=18", { offset: 0, limit: 100 });
+    expect(result).toEqual({ ok: true, value: { total: 4, bookIds: [19, 20, 21, 18] } });
+  });
+
   it("finds one Book by its uuid", async () => {
     const result = await (
       await makeServer()
