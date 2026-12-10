@@ -113,7 +113,7 @@ export async function listCategoryItems(
 }
 
 /** A name_filter as written, and the regex it compiles to. */
-interface NameFilter {
+interface CompiledNameFilter {
   pattern: string;
   regex: SafeRegex;
 }
@@ -125,7 +125,7 @@ interface NameFilter {
 function nameFilterOf(
   request: ListCategoryItemsRequest,
   cursor: CategoryItemsPosition | undefined,
-): Result<NameFilter | undefined, InvalidPattern> {
+): Result<CompiledNameFilter | undefined, InvalidPattern> {
   const pattern = cursor ? cursor.nameFilter : givenText(request.nameFilter);
   if (pattern === undefined) return ok(undefined);
   const regex = compileSafeRegex(pattern);
@@ -165,7 +165,7 @@ const withQuery = (category: Category, item: CategoryItemCount): ListedCategoryI
 async function matchesAt(
   { server, scanner }: ListCategoryItemsPorts,
   start: CategoryItemsPosition,
-  { category, limit, filter }: { category: Category; limit: number; filter: NameFilter },
+  { category, limit, filter }: { category: Category; limit: number; filter: CompiledNameFilter },
 ): Promise<Result<FoundCategoryItems, ContentServerError | PatternTimeout>> {
   const { libraryId, sort, offset } = start;
   const counted = await server.categoryItems(libraryId, category.key, { sort, offset: 0, limit: 0 });
@@ -180,7 +180,8 @@ async function matchesAt(
     filter.regex,
     listed.map((item) => item.name),
   );
-  if (!hits.ok) return hits;
+  // the scanner knows only the compiled source; the caller reads the filter as written
+  if (!hits.ok) return err({ ...hits.error, pattern: filter.pattern });
   const matches = hits.value.flatMap((index) => listed[index] ?? []);
   const items = matches.slice(offset, offset + limit).map((item) => withQuery(category, item));
   const total = matches.length;

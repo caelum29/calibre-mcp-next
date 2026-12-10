@@ -3,7 +3,9 @@
 // category_not_found message, the refused cursor, and the same facts in text and structuredContent.
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { REGEX_SCANNER, type RegexScanner } from "../../src/app/ports/matching.js";
 import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
+import { err } from "../../src/domain/kernel/result.js";
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { fenceGaps, parityGaps } from "../catalog/channel-parity.js";
@@ -271,5 +273,27 @@ describe("calibre_list_category_items name_filter", () => {
     const text = textOf(result);
     expect(text).toMatch(/^\[invalid_pattern\] The name_filter "\(a\+\)\+" was refused: /);
     expect(text).toContain("Plain words match as they are (martin)");
+  });
+
+  it("says a name_filter that ran too long was stopped, naming it as written", async () => {
+    const slow: RegexScanner = {
+      scan: () => err({ code: "pattern_timeout", pattern: "x", seconds: 1 }),
+      matchingIndexes: (regex) => err({ code: "pattern_timeout", pattern: regex.source, seconds: 1 }),
+    };
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: shelf([MARTINS]),
+      providerOverrides: [
+        { token: NONCE_SOURCE, value: new FakeNonceSource() },
+        { token: REGEX_SCANNER, value: slow },
+      ],
+    });
+    open.push(connected);
+    const result = await connected.client.callTool({
+      name: "calibre_list_category_items",
+      arguments: { category: "authors", name_filter: "(?i)a.*b" },
+    });
+    expect(textOf(result)).toBe(
+      '[pattern_timeout] The name_filter "(?i)a.*b" took longer than 1 s over the Category\'s item names and was stopped. Use plain words, or a simpler regex with fewer .* parts.',
+    );
   });
 });

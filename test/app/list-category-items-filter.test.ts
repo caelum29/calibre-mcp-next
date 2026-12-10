@@ -235,3 +235,63 @@ describe("listCategoryItems name_filter paging", () => {
     expect(await list(server, { cursor, nameFilter: "martin", limit: 2 })).toEqual(OTHER_SEARCH);
   });
 });
+
+// The two reads behind a filter (#451 mutation survivors): a count, then every item; each can fail.
+describe("listCategoryItems name_filter reads", () => {
+  it("asks for the count alone, then for every item in the call's sort", async () => {
+    const server = shelf();
+    await list(server, { nameFilter: "martin", sort: "count" });
+    expect(server.categoryCalls).toEqual([
+      { libraryId: "My_Books", category: "authors", sort: "count", offset: 0, limit: 0 },
+      { libraryId: "My_Books", category: "authors", sort: "count", offset: 0, limit: 250 },
+    ]);
+  });
+
+  it("asks nothing more of a Category with no items", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      categories: { [myBooks.id]: [{ key: "series", name: "Series", items: [] }] },
+    });
+    const result = await list(server, { category: "series", nameFilter: "holmes" });
+    expect(result).toMatchObject({ ok: true, value: { total: 0, nameFilter: { categoryTotal: 0 } } });
+    expect(server.categoryCalls.map((call) => call.limit)).toEqual([0]);
+  });
+
+  const timeout = { code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 3 } as const;
+
+  it("fails with the Library when the count cannot be read", async () => {
+    const server = shelf();
+    server.failCategoryItemsWith("authors", timeout);
+    expect(await list(server, { nameFilter: "martin" })).toEqual({
+      ok: false,
+      error: { ...timeout, libraryId: "My_Books" },
+    });
+  });
+
+  it("fails with the Library when the items cannot be read after the count", async () => {
+    /** Answers the count, then times out on the read of every item. */
+    class FailsFullRead extends FakeContentServer {
+      override categoryItems(...args: Parameters<FakeContentServer["categoryItems"]>) {
+        const [, , page] = args;
+        return page.limit > 0 ? Promise.resolve(err(timeout)) : super.categoryItems(...args);
+      }
+    }
+    const server = new FailsFullRead({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      categories: { [myBooks.id]: [AUTHORS] },
+    });
+    expect(await list(server, { nameFilter: "martin" })).toEqual({
+      ok: false,
+      error: { ...timeout, libraryId: "My_Books" },
+    });
+  });
+
+  it("names the filter as written when it times out, not its compiled source", async () => {
+    const slow: RegexScanner = {
+      scan: () => err({ code: "pattern_timeout", pattern: "x", seconds: 1 }),
+      matchingIndexes: (regex) => err({ code: "pattern_timeout", pattern: regex.source, seconds: 1 }),
+    };
+    const result = await list(shelf(), { nameFilter: "(?i)a.*b" }, slow);
+    expect(result).toMatchObject({ ok: false, error: { code: "pattern_timeout", pattern: "(?i)a.*b" } });
+  });
+});

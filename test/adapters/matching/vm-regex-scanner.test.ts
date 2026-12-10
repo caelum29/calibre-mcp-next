@@ -87,3 +87,11 @@ describe("createVmRegexScanner matchingIndexes", () => {
     expect(Date.now() - started).toBeLessThan(900);
   });
 });
+
+describe("createVmRegexScanner failures that are bugs", () => {
+  it("throws, not pattern_timeout, for a regex the guard would have refused", () => {
+    expect(() => createVmRegexScanner().matchingIndexes({ source: "(", flags: "g" }, ["a"])).toThrow(
+      /Invalid regular expression/,
+    );
+  });
+});
