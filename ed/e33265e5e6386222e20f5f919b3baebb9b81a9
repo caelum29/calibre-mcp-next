@@ -1,0 +1,19 @@
+test/app/add-books-folder.test.ts
+  s_2cd04f8d8ef5a9::t_7ae0245e18d69d 257-262
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ede33265e5e6386222e20f5f919b3baebb9b81a9",
+  "prompts": {},
+  "sessions": {
+    "s_2cd04f8d8ef5a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40f3c00d-5d70-4348-a947-8664f960c9a4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
