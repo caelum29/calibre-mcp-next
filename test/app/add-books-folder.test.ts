@@ -228,3 +228,21 @@ describe("addBooks refuses a folder before reading any file", () => {
     expect(result.ok && result.value.files.filter((f) => f.outcome === "added")).toHaveLength(20);
   });
 });
+
+describe("addBooks no_text (#571)", () => {
+  it("flags an added PDF whose first pages hold only a cover title, under 200 characters", async () => {
+    const { add } = world({ files: { "/books/Covers/cover-only.pdf": "THE LIGHTHOUSE\nVolume One" } });
+
+    const result = await add({ folder: "/books/Covers" });
+
+    expect(result.ok && result.value.files[0]).toMatchObject({ outcome: "added", noText: true });
+  });
+
+  it("never flags a file added by paths", async () => {
+    const { add } = world({ files: { "/books/scan-0002.pdf": " " } });
+
+    const result = await add({ paths: ["/books/scan-0002.pdf"] });
+
+    expect(result.ok && result.value.files[0]).toEqual(expect.not.objectContaining({ noText: expect.anything() }));
+  });
+});

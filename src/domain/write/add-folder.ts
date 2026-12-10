@@ -1,13 +1,16 @@
-// Folder mode of calibre_add_books (ADR-0047, #571): which files under a folder are added, what is
-// skipped and why (counted, never named), the refusals of the folder itself, and the text that sums
+// The Folder import of calibre_add_books (ADR-0047, #571): which files under a folder are added, what
+// is skipped and why (counted, never named), the refusals of the folder itself, and the text that sums
 // a folder up. Pure: the local-files adapter and its fake both classify entries with these rules.
 import { err, ok, type Result } from "../kernel/result.js";
 
 /** The Formats a folder is searched for, as their extensions name them (lower case). */
 export const FOLDER_FORMATS = ["pdf", "epub", "mobi", "azw", "azw3", "fb2", "djvu"] as const;
 
+/** Why an entry under the folder was not taken, in the order the text lists them. */
+export const SKIP_REASONS = ["hidden", "partial", "not_ebook", "empty", "link_out_of_root", "unreadable"] as const;
+
 /** Why an entry under the folder was not taken; the result counts these and never names the entry. */
-export type SkipReason = "hidden" | "partial" | "not_ebook" | "empty" | "link_out_of_root" | "unreadable";
+export type SkipReason = (typeof SKIP_REASONS)[number];
 
 /** Skipped entries per reason; a reason nothing was skipped for is absent. */
 export type SkipCounts = Partial<Record<SkipReason, number>>;
@@ -92,9 +95,11 @@ export function countSkip(counts: SkipCounts, reason: SkipReason): void {
 
 /** The files in path order: by their path relative to the folder, code unit by code unit. */
 export function inPathOrder(files: readonly FolderFile[]): FolderFile[] {
-  // code-unit order, not the locale's: the same folder lists the same way on every machine
-  return files.toSorted((a, b) => (a.relativePath < b.relativePath ? -1 : a.relativePath > b.relativePath ? 1 : 0));
+  return files.toSorted((a, b) => byCodeUnits(a.relativePath, b.relativePath));
 }
+
+/** Compares two names code unit by code unit, not by the locale: the same folder lists the same way on every machine. */
+export const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
 /** The mode a call asks for: exactly one of `folder` and `paths`. */
 export function addModeOf(request: {
@@ -134,6 +139,13 @@ function describeFolderRefusal(error: FolderRefusal): string {
   }
 }
 
+/** Whether a call's error is a folder refusal or an input error, which {@link describeFolderModeError} words. */
+export function isFolderModeError<E extends { code: string }>(
+  error: E | FolderRefusal | AddBooksInputError,
+): error is FolderRefusal | AddBooksInputError {
+  return error.code === "path_not_allowed" || error.code === "folder_unreadable" || error.code === "invalid_input";
+}
+
 /** What the model reads for a folder refusal or an input error: the cause and the next step. */
 export function describeFolderModeError(error: FolderRefusal | AddBooksInputError): string {
   if (error.code !== "invalid_input") return describeFolderRefusal(error);
@@ -150,11 +162,9 @@ export function describeFolderModeError(error: FolderRefusal | AddBooksInputErro
   }
 }
 
-const SKIP_ORDER: readonly SkipReason[] = ["hidden", "partial", "not_ebook", "empty", "link_out_of_root", "unreadable"];
-
 /** "2 hidden, 1 empty", in a fixed order; "none" when nothing was skipped. */
 function skippedText(skipped: SkipCounts): string {
-  const parts = SKIP_ORDER.flatMap((reason) => {
+  const parts = SKIP_REASONS.flatMap((reason) => {
     const count = skipped[reason] ?? 0;
     return count > 0 ? [`${count} ${reason}`] : [];
   });

@@ -76,34 +76,36 @@ export class FakeLocalFiles implements LocalFiles {
   #walk(path: string): Result<FolderListing, FolderRefusal> {
     // `..` is resolved first, as the real adapter judges the real path
     const folder = posix.normalize(path);
-    if (!this.#inside(folder, true)) return err({ code: "path_not_allowed", path, roots: [...this.#roots] });
+    const root = this.#roots.find((r) => folder.startsWith(`${r}/`) || folder === r);
+    if (root === undefined) return err({ code: "path_not_allowed", path, roots: [...this.#roots] });
     if (this.#files.has(folder) || this.#links.has(folder)) {
       return err({ code: "folder_unreadable", path, reason: "not_a_folder" });
     }
     if (!this.#isFolder(folder)) return err({ code: "folder_unreadable", path, reason: "missing" });
     if (this.#unreadable.has(folder)) return err({ code: "folder_unreadable", path, reason: "denied" });
     const listing: FolderListing = { files: [], skipped: {} };
-    this.#walkInto(listing, { folder, dir: folder });
+    this.#walkInto(listing, { folder, dir: folder, root });
     return ok({ files: inPathOrder(listing.files), skipped: listing.skipped });
   }
 
   /** Adds the entries of `dir` to `listing`, folders recursively. */
-  #walkInto(listing: FolderListing, { folder, dir }: { folder: string; dir: string }): void {
+  #walkInto(listing: FolderListing, walk: { folder: string; dir: string; root: string }): void {
+    const { folder, dir, root } = walk;
     for (const name of this.#children(dir)) {
       const path = `${dir}/${name}`;
-      const reason = this.#skipOf(name, path);
+      const reason = this.#skipOf(name, { path, root });
       if (reason !== undefined) countSkip(listing.skipped, reason);
-      else if (this.#isFolder(path)) this.#walkInto(listing, { folder, dir: path });
+      else if (this.#isFolder(path)) this.#walkInto(listing, { ...walk, dir: path });
       else listing.files.push({ path, relativePath: path.slice(folder.length + 1), size: this.#sizeOf(path) });
     }
   }
 
-  /** Why the entry at `path` is skipped; undefined for a folder to walk or a file to add. */
-  #skipOf(name: string, path: string): ReturnType<typeof skipReasonOf> {
+  /** Why the entry at `path` is skipped; undefined for a folder to walk or a file to add. A link must stay in `root`. */
+  #skipOf(name: string, { path, root }: { path: string; root: string }): ReturnType<typeof skipReasonOf> {
     if (isHidden(name)) return "hidden";
     if (this.#unreadable.has(path)) return "unreadable";
     const target = this.#links.get(path);
-    if (target !== undefined && !this.#inside(target)) return "link_out_of_root";
+    if (target !== undefined && !target.startsWith(`${root}/`)) return "link_out_of_root";
     if (this.#isFolder(path)) return undefined;
     if (!this.#files.has(target ?? path)) return "unreadable";
     return skipReasonOf(name, this.#sizeOf(path));
@@ -133,8 +135,8 @@ export class FakeLocalFiles implements LocalFiles {
     );
   }
 
-  /** Inside an Add root; `orRoot` lets a root itself count, as a folder may be one. */
-  #inside(path: string, orRoot = false): boolean {
-    return this.#roots.some((root) => path.startsWith(`${root}/`) || (orRoot && path === root));
+  /** Inside an Add root. */
+  #inside(path: string): boolean {
+    return this.#roots.some((root) => path.startsWith(`${root}/`));
   }
 }

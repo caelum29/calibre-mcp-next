@@ -16,7 +16,13 @@ import {
   type AddBooksReport,
   type FileOutcome,
 } from "../domain/write/add-books.js";
-import { describeFolderModeError, FOLDER_FORMATS, MAX_FOLDER_FILES } from "../domain/write/add-folder.js";
+import {
+  describeFolderModeError,
+  FOLDER_FORMATS,
+  isFolderModeError,
+  MAX_FOLDER_FILES,
+  SKIP_REASONS,
+} from "../domain/write/add-folder.js";
 import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { toolError } from "./kit/result.js";
@@ -36,7 +42,7 @@ const addBooksInput = z.object({
     .optional()
     .describe(
       `Absolute path of a folder to add instead of paths: its ebook files (${FOLDER_FORMATS.join(", ")}), sub-folders ` +
-        `included, up to ${MAX_FOLDER_FILES}; hidden, partial and empty files are skipped and counted. It must be in ` +
+        `included, up to ${MAX_FOLDER_FILES} (more is invalid_input); hidden, partial and empty files are skipped and counted. It must be in ` +
         "CALIBRE_MCP_ADD_ROOTS, else path_not_allowed: ask the user for the path as their computer shows it.",
     ),
   library_id: z
@@ -114,18 +120,21 @@ function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
   const wire: JsonObject = { library_id: report.libraryId, files: report.files.map((file) => fileWire(file, wrap)) };
   const { folder } = report;
   if (folder) {
-    wire.folder = { path: folder.path, files: folder.files, skipped: { ...folder.skipped }, no_text: folder.noText };
+    // keyed by skip reason, as calibre_check_metadata keys its counts by check: values, not field names
+    const skipped = Object.fromEntries(
+      SKIP_REASONS.flatMap((reason) => {
+        const count = folder.skipped[reason];
+        return count === undefined ? [] : [[reason, count]];
+      }),
+    );
+    wire.folder = { path: folder.path, files: folder.files, skipped, no_text: folder.noText };
   }
   return wire;
 }
 
 /** The message of an error that fails the whole call: the folder's, the input's, or the Library's. */
 function describeAddBooksError(error: AddBooksError): string {
-  const { code } = error;
-  if (code === "path_not_allowed" || code === "folder_unreadable" || code === "invalid_input") {
-    return describeFolderModeError(error);
-  }
-  return describeSharedError(error);
+  return isFolderModeError(error) ? describeFolderModeError(error) : describeSharedError(error);
 }
 
 /** `calibre_add_books`: add local files as Books, each checked for a duplicate before it is uploaded. */

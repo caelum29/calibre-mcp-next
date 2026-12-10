@@ -65,7 +65,7 @@ export interface UnconfirmedFile {
 export type FileOutcome = AddedFile | DuplicateFile | RefusedFile | UnconfirmedFile;
 
 /**
- * The report of one call: its Library and one outcome per path, in the order given; in folder mode,
+ * The report of one call: its Library and one outcome per path, in the order given; in a Folder import,
  * paths relative to the folder, in path order, and the folder's summary.
  */
 export interface AddBooksReport {

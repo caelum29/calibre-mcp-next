@@ -34,6 +34,7 @@ describe("LocalFiles", () => {
     ["a file outside every root", () => join(outside, "secret.pdf")],
     ["a link inside a root to a file outside", () => join(root, "escape.pdf")],
     ["a .. path out of a root", () => join(root, "..", "private", "secret.pdf")],
+    ["a root itself", () => root],
   ])("refuses %s as path_not_allowed, naming the roots", async (_, path) => {
     expect(await files.open(path())).toEqual({
       ok: false,

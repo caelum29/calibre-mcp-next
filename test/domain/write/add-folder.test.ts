@@ -8,6 +8,7 @@ import {
   folderLines,
   folderTooLarge,
   inPathOrder,
+  isFolderModeError,
   skipReasonOf,
   type FolderFile,
 } from "../../../src/domain/write/add-folder.js";
@@ -40,6 +41,16 @@ describe("skipReasonOf", () => {
 });
 
 describe("inPathOrder", () => {
+  it("reverses a list given backwards", () => {
+    const paths = inPathOrder(["e", "d", "c", "b", "a"].map((name) => file(`${name}.pdf`)));
+    expect(paths.map((f) => f.relativePath)).toEqual(["a.pdf", "b.pdf", "c.pdf", "d.pdf", "e.pdf"]);
+  });
+
+  it("keeps equal paths and sorts the rest around them", () => {
+    const paths = inPathOrder(["b", "a", "b", "c", "a"].map((name) => file(`${name}.pdf`)));
+    expect(paths.map((f) => f.relativePath)).toEqual(["a.pdf", "a.pdf", "b.pdf", "b.pdf", "c.pdf"]);
+  });
+
   it("orders by the relative path, code unit by code unit", () => {
     const paths = inPathOrder([
       file("the-lighthouse.epub"),
@@ -88,6 +99,18 @@ describe("folderTooLarge", () => {
       files: 21,
       limit: 20,
     });
+  });
+});
+
+describe("isFolderModeError", () => {
+  it.each([
+    ["path_not_allowed", true],
+    ["folder_unreadable", true],
+    ["invalid_input", true],
+    ["library_not_found", false],
+    ["timeout", false],
+  ])("tells %s apart", (code, folderMode) => {
+    expect(isFolderModeError({ code })).toBe(folderMode);
   });
 });
 
@@ -145,6 +168,12 @@ describe("folderLines", () => {
     expect(folderLines({ path: "/books/Scans", files: 1, skipped, noText: 1 })).toEqual([
       "Folder /books/Scans: 1 ebook file; paths below are relative to it. Skipped, not read: 3 hidden, 2 partial, 1 not_ebook, 1 empty, 1 link_out_of_root, 1 unreadable.",
       "no_text: 1 added PDF gave no text on the first pages (a scan): added as they are, with no tag set. Propose a tag to the user if it helps.",
+    ]);
+  });
+
+  it("adds no no_text line when every added PDF had text", () => {
+    expect(folderLines({ path: "/s", files: 2, skipped: {}, noText: 0 })).toEqual([
+      "Folder /s: 2 ebook files; paths below are relative to it. Skipped, not read: none.",
     ]);
   });
 

@@ -266,7 +266,7 @@ _Avoid_: matched books, targets, book set
 **Add root**:
 A folder `calibre_add_books` may read files from (`CALIBRE_MCP_ADD_ROOTS`). A path counts as inside one
 only by its real location, links resolved, and a path outside every Add root is refused before any of
-the file is read.
+the file is read. The folder of a **Folder import** is an Add root or inside one; no tool lists them.
 _Avoid_: import root, whitelist
 
 **Folder import**:

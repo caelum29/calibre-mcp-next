@@ -47,9 +47,9 @@ export interface AddBooksPorts {
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
 export interface AddBooksRequest {
-  /** Local paths, each inside an add root; exactly one of `paths` and `folder`. */
+  /** Local paths, each inside an Add root; exactly one of `paths` and `folder`. */
   paths?: readonly string[] | undefined;
-  /** A folder that is an add root or inside one: its ebook files are added (ADR-0047). */
+  /** A folder that is an Add root or inside one: its ebook files are added, a Folder import (ADR-0047). */
   folder?: string | undefined;
   /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
   library?: string | undefined;
@@ -68,17 +68,24 @@ export async function addBooks(
   // A write may not fall back on the Default Library while more than one is served (ADR-0026).
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  const folder = mode.value.kind === "folder";
-  const call: AddCall = { ports, libraryId: library.value, allowDuplicate: request.allowDuplicate, folder, added: [] };
-  if (mode.value.kind === "folder") return addFolder(call, mode.value.folder);
+  const { value } = mode;
+  const flagNoText = value.kind === "folder";
+  const call: AddCall = {
+    ports,
+    libraryId: library.value,
+    allowDuplicate: request.allowDuplicate,
+    flagNoText,
+    added: [],
+  };
+  if (value.kind === "folder") return addFolder(call, value.folder);
   const files: FileOutcome[] = [];
   // One file after another: a later file is checked against the Books the earlier ones added (#341).
-  for (const path of mode.value.paths) files.push(await addOne(call, path));
+  for (const path of value.paths) files.push(await addOne(call, path));
   return ok({ libraryId: library.value, files });
 }
 
 /**
- * Folder mode (ADR-0047): the ebook files the walk found, each through the same pipeline as a path,
+ * A Folder import (ADR-0047): the ebook files the walk found, each through the same pipeline as a path,
  * reported by its path relative to the folder. A folder over the limit uploads nothing.
  */
 async function addFolder(call: AddCall, folder: string): Promise<Result<AddBooksReport, AddBooksError>> {
@@ -100,8 +107,8 @@ interface AddCall {
   ports: AddBooksPorts;
   libraryId: string;
   allowDuplicate: boolean;
-  /** Folder mode: an added PDF with no text is flagged (ADR-0047). */
-  folder: boolean;
+  /** A Folder import flags an added PDF with no text (ADR-0047); a call with paths does not. */
+  flagNoText: boolean;
   added: CandidateBook[];
 }
 
@@ -260,7 +267,7 @@ async function added(call: AddCall, { path, bookId, title, probe, noText }: NewB
     ...(await fix(call, bookId, { fixes, title: stored?.title ?? title })),
   };
   // the server sets no tag for a scan: the agent may propose one to the human (ADR-0047)
-  if (call.folder && noText) outcome.noText = true;
+  if (call.flagNoText && noText) outcome.noText = true;
   // The file's ISBN counts for this call's later files even when the fix did not land.
   const identifiers: CandidateBook["identifiers"] = { ...stored?.identifiers };
   if (probe.isbn !== undefined) identifiers.isbn = probe.isbn;
