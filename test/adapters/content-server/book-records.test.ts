@@ -450,3 +450,97 @@ describe("book", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 });
+
+// Added after the #581 mutation run: the search page's shape and the answers it is not. Hand-made
+// bodies (ADR-0015 exception): Calibre never sends these, so no recording holds them.
+const searchWith = async (status: number, body: string) => {
+  const server = await replay({ intercept: () => ({ status, body }) });
+  return createContentServer(settings(server.url)).search("test-library", "", { offset: 0, limit: 20 });
+};
+
+describe("search, what a page is", () => {
+  it.each(["null", '{"total_num": 1.5, "book_ids": [1]}', '{"total_num": -1, "book_ids": []}'])(
+    "calls a page it cannot read bad_response, without a throw: %s",
+    async (body) => {
+      expect(await searchWith(200, body)).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    },
+  );
+
+  it("calls a 404 with a page's JSON bad_response, not a page", async () => {
+    expect(await searchWith(404, '{"total_num": 1, "book_ids": [1]}')).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 404 },
+    });
+  });
+
+  it("reads the sort-field text only on a 404 as the Sort refused", async () => {
+    expect(await searchWith(403, "nosuch is not a valid sort field")).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 403 },
+    });
+  });
+});
+
+describe("bookSummaries, the answers that are no summaries", () => {
+  const entry =
+    '"title": "A", "authors": ["B"], "last_modified": "2026-11-26T07:50:17+00:00", "timestamp": "2026-11-26T07:39:59+00:00", "tags": []';
+
+  it.each(["null", '"x"'])("calls a body that maps no ids bad_response, without a throw: %s", async (body) => {
+    const server = await replay({ intercept: () => ({ body }) });
+    expect(await createContentServer(settings(server.url)).bookSummaries("test-library", [3])).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 200 },
+    });
+  });
+
+  it("leaves out an id the answer does not list at all", async () => {
+    const server = await replay({ intercept: () => ({ body: `{"3": {${entry}}}` }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
+    expect(result).toMatchObject({ ok: true, value: [{ id: 3 }] });
+  });
+
+  it("leaves no formats key for a summary that lists none", async () => {
+    const server = await replay({ intercept: () => ({ body: `{"3": {${entry}}}` }) });
+    const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [3]);
+    const summary = result.ok ? result.value[0] : undefined;
+    expect(summary && "formats" in summary).toBe(false);
+  });
+
+  it("hands back a non-200 as bad_response with its status, without a throw", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "No library with id: nolib" }) });
+    expect(await createContentServer(settings(server.url)).bookSummaries("nolib", [3])).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 404 },
+    });
+  });
+});
+
+describe("book, the answers that are no Book", () => {
+  it("fails as unreachable, not a throw, when nothing listens", async () => {
+    const server = await replay();
+    const url = server.url;
+    await server.close();
+    const result = await createContentServer(settings(url, { maxRetries: 0 })).book("test-library", 7);
+    expect(result).toEqual({ ok: false, error: { code: "unreachable", retryable: true, url } });
+  });
+
+  it("reads Calibre's no-such-Book text only on a 404 as no Book", async () => {
+    const server = await replay({ intercept: () => ({ status: 403, body: "No book with id: 7" }) });
+    expect(await createContentServer(settings(server.url)).book("test-library", 7)).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 403 },
+    });
+  });
+});
+
+// #581: only Calibre's own lower-case title is its default order, left unsent; a Sort written
+// "Title" names the Field as given, so it goes out as written
+describe("search, a Sort by Title as written", () => {
+  it("sends Title ascending as Calibre's sort and sort_order", async () => {
+    const server = await replay({ intercept: () => ({ body: '{"total_num": 0, "book_ids": []}' }) });
+    await createContentServer(settings(server.url)).search("test-library", "", { offset: 0, limit: 20, sort: "Title" });
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/ajax/search/test-library?num=20&sort=Title&sort_order=asc",
+    ]);
+  });
+});

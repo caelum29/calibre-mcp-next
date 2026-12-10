@@ -45,3 +45,32 @@ describe("parseFtsSnippets", () => {
     expect(parseFtsSnippets(json, 8)).toBeUndefined();
   });
 });
+
+describe("parseFtsMatches beyond the common shapes", () => {
+  it("keeps a Book whose id is 0", () => {
+    expect(parseFtsMatches({ results: [{ book_id: 0 }] })).toEqual({
+      books: [{ id: 0, title: "Book 0", authors: [] }],
+      indexing: { left: 0, total: 0 },
+    });
+  });
+
+  it("reads how many Books are left to index and their total", () => {
+    expect(parseFtsMatches({ results: [], indexing_status: { left: 3, total: 9 } })).toEqual({
+      books: [],
+      indexing: { left: 3, total: 9 },
+    });
+  });
+
+  it("refuses a null body", () => {
+    expect(parseFtsMatches(null)).toBeUndefined();
+  });
+});
+
+describe("parseFtsSnippets beyond the common shapes", () => {
+  it.each([[{ snippets: null }], [{ snippets: { 8: [{ text: "a" }, { text: 1 }] } }]])(
+    "refuses a body it cannot read: %j",
+    (json) => {
+      expect(parseFtsSnippets(json, 8)).toBeUndefined();
+    },
+  );
+});

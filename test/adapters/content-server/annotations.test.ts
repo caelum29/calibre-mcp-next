@@ -160,3 +160,14 @@ describe("the annotations answer", () => {
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 200 } });
   });
 });
+
+describe("the annotations answer, shapes no list or record", () => {
+  it.each<[string, JsonValue]>([
+    ["a value that is an object keyed like a list", { result: [true, { "0": [], "1": {} }] }],
+    ["a row that is null", answer(null)],
+    ["an annotation that is null", answer(row(null))],
+  ])("is a bad_response for %s", async (_title, reply) => {
+    const { result } = await ask({ bookId: 8 }, reply);
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false, status: 200 } });
+  });
+});

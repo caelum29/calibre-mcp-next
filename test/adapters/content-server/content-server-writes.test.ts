@@ -292,3 +292,30 @@ describe("delete-books over HTTP", () => {
     });
   });
 });
+
+describe("add-book answers it cannot read, beyond the common shapes", () => {
+  const probe = { name: "write-probe.epub", bytes: PROBE_EPUB };
+
+  it.each([
+    ["null", "null"],
+    [
+      "a Book id that is no number, with duplicates",
+      '{"title": "T", "authors": ["A"], "book_id": "7", "duplicates": []}',
+    ],
+  ])("is bad_response for an answer that is %s", async (_, body) => {
+    const { writes } = await writesOver({ intercept: () => ({ status: 200, body }) });
+    expect(await writes.addBook("test-library", probe, false)).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", retryable: false, status: 200 },
+    });
+  });
+
+  it("is bad_response for a 2xx other than 200, even one naming the added Book", async () => {
+    const body = '{"title": "T", "authors": ["A"], "book_id": 7}';
+    const { writes } = await writesOver({ intercept: () => ({ status: 202, body }) });
+    expect(await writes.addBook("test-library", probe, false)).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 202 },
+    });
+  });
+});

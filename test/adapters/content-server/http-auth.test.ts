@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { basicHeader, createDigestSession, parseChallenge } from "../../../src/adapters/content-server/http-auth.js";
 import { digestCheck, digestValid } from "../../fakes/replay-server.js";
@@ -81,5 +82,54 @@ describe("digest session", () => {
 describe("basicHeader", () => {
   it("base64-encodes user:password", () => {
     expect(basicHeader({ username: "reader", password: "pw" })).toBe("Basic cmVhZGVyOnB3");
+  });
+});
+
+describe("parseChallenge, beyond Calibre's own challenges", () => {
+  it("reads a digest challenge whose realm happens to say basic as digest", () => {
+    expect(parseChallenge('Digest realm="basic", nonce="n"')).toMatchObject({ scheme: "digest", realm: "basic" });
+  });
+
+  it("returns undefined for another scheme that carries a realm and a nonce", () => {
+    expect(parseChallenge('Bearer realm="digest", nonce="n"')).toBeUndefined();
+  });
+
+  it("does not read the scheme name glued to an = as a parameter", () => {
+    expect(parseChallenge('Digest=realm="r", nonce="n"')).toMatchObject({ scheme: "digest", realm: "r", nonce: "n" });
+  });
+
+  it.each([['"auth,auth-int"'], ['"auth-int, auth"']])("notes qop auth among the qop list %s", (qop) => {
+    expect(parseChallenge(`Digest realm="r", nonce="n", qop=${qop}`)).toMatchObject({ qop: true });
+  });
+
+  it("gives a challenge without opaque no opaque key", () => {
+    expect(parseChallenge('Digest realm="r", nonce="n"')).toStrictEqual({
+      scheme: "digest",
+      realm: "r",
+      nonce: "n",
+      qop: false,
+      stale: false,
+    });
+  });
+});
+
+const md5 = (text: string): string => createHash("md5").update(text).digest("hex");
+
+describe("digest session, field by field", () => {
+  const login = { username: "reader", password: "pw" };
+  it("names the MD5 algorithm and sends no opaque the challenge did not have", () => {
+    const challenge = parseChallenge('Digest realm="r", nonce="n", qop="auth"');
+    if (challenge?.scheme !== "digest") throw new Error("fixture challenge must parse as digest");
+    const header = createDigestSession(challenge).header(login, "GET", "/x");
+    expect(header).toContain(', algorithm="MD5", ');
+    expect(header).not.toContain("opaque");
+  });
+
+  it("answers a challenge without qop with MD5(HA1:nonce:HA2)", () => {
+    const noQop = parseChallenge('Digest realm="r", nonce="n"');
+    if (noQop?.scheme !== "digest") throw new Error("fixture challenge must parse as digest");
+    const header = createDigestSession(noQop).header(login, "GET", "/x");
+    const expected = md5(`${md5("reader:r:pw")}:n:${md5("GET:/x")}`);
+    expect(header).toContain(`response="${expected}"`);
   });
 });

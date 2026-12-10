@@ -94,3 +94,62 @@ describe("writeAccess", () => {
     expect(result).toEqual({ access: "refused", reason: "x".repeat(300) });
   });
 });
+
+// #581: the shapes the Library reads refuse, so a loosened guard shows. Hand-made bodies
+// (ADR-0015 exception): Calibre never sends these, so no recording holds them.
+describe("libraryInfo, a payload it cannot read", () => {
+  it.each([
+    "null",
+    "[]",
+    '{"default_library": "a"}',
+    '{"library_map": {"a": "A"}}',
+    '{"library_map": {"a": "A"}, "default_library": 5}',
+    '{"library_map": "ab", "default_library": "0"}',
+    '{"library_map": ["a"], "default_library": "0"}',
+    '{"library_map": null, "default_library": "a"}',
+    '{"library_map": 5, "default_library": "a"}',
+    '{"library_map": {"a": 5}, "default_library": "a"}',
+  ])("calls it bad_response: %s", async (body) => {
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).libraryInfo();
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+  });
+
+  it("reads an empty library_map as no Libraries", async () => {
+    const server = await replay({ intercept: () => ({ body: '{"library_map": {}, "default_library": "a"}' }) });
+    const result = await createContentServer(settings(server.url)).libraryInfo();
+    expect(result).toMatchObject({ ok: true, value: { libraries: [], defaultLibraryId: "a" } });
+  });
+});
+
+describe("ftsEnabled, a payload it cannot read", () => {
+  it.each(["null", '{"fts_enabled": "yes"}', '{"fts_enabled": 1}'])("calls it bad_response: %s", async (body) => {
+    const server = await replay({ intercept: () => ({ body }) });
+    const result = await createContentServer(settings(server.url)).ftsEnabled("test-library");
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+  });
+
+  it("reads fts_enabled false as false", async () => {
+    const server = await replay({ intercept: () => ({ body: '{"fts_enabled": false}' }) });
+    expect(await createContentServer(settings(server.url)).ftsEnabled("test-library")).toEqual({
+      ok: true,
+      value: false,
+    });
+  });
+});
+
+describe("bookCount, the edges of a total", () => {
+  it("reads an empty Library's total of 0", async () => {
+    const server = await replay({ intercept: () => ({ body: '{"total_num": 0}' }) });
+    expect(await createContentServer(settings(server.url)).bookCount("test-library")).toEqual({ ok: true, value: 0 });
+  });
+
+  it.each(["null", '{"total_num": 1.5}'])(
+    "calls a null body or a total that is no whole number bad_response: %s",
+    async (body) => {
+      const server = await replay({ intercept: () => ({ body }) });
+      const result = await createContentServer(settings(server.url)).bookCount("test-library");
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    },
+  );
+});

@@ -82,3 +82,21 @@ describe("coverThumbnail (#24)", () => {
     });
   });
 });
+
+// Added after the #581 mutation run.
+describe("coverThumbnail and formatFile, beyond the recordings", () => {
+  // Hand-made answer (ADR-0015 exception): every recorded thumbnail is a JPEG.
+  it("gives the cover's media type as Calibre sends it", async () => {
+    const server = await replay({ intercept: () => ({ body: "PNG bytes", headers: { "content-type": "image/png" } }) });
+    const result = await createContentServer(settings(server.url)).coverThumbnail("test-library", 8);
+    expect(result.ok && result.value?.mimeType).toBe("image/png");
+  });
+
+  it("fails a Format download as unreachable, not a throw, when nothing listens", async () => {
+    const server = await replay();
+    const url = server.url;
+    await server.close();
+    const result = await createContentServer(settings(url, { maxRetries: 0 })).formatFile("test-library", 3, "EPUB");
+    expect(result).toEqual({ ok: false, error: { code: "unreachable", retryable: true, url } });
+  });
+});
