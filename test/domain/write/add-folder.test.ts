@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import {
   addModeOf,
+  byCodeUnits,
   describeFolderModeError,
   folderLines,
   folderTooLarge,
@@ -37,6 +38,17 @@ describe("skipReasonOf", () => {
     ["dune.pdf", 0, "empty"],
   ] as const)("skips %s of %i bytes as %s", (name, size, reason) => {
     expect(skipReasonOf(name, size)).toBe(reason);
+  });
+});
+
+describe("byCodeUnits", () => {
+  it.each([
+    ["a", "b", -1],
+    ["b", "a", 1],
+    ["a", "a", 0],
+    ["B", "a", -1],
+  ] as const)("compares %s with %s as %i", (a, b, order) => {
+    expect(byCodeUnits(a, b)).toBe(order);
   });
 });
 
