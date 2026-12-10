@@ -1,0 +1,71 @@
+.claude/hooks/lib/pr-merge.mjs
+  s_b7923d652494c6::t_065e9c5d5c3096 22-23
+scripts/lib/merge-gate.mjs
+  s_b7923d652494c6::t_48ca22f6eab076 1-22,24,26-97
+  s_b7923d652494c6::t_a03c35ecbb4bfd 23,25
+.github/workflows/merge-gate.yml
+  s_b7923d652494c6::t_d85856190e10ca 1-55
+.github/workflows/ci.yml
+  s_b7923d652494c6::t_9e8045ffb9434d 8-9
+test/hooks/guard-git-merge.test.ts
+  s_b7923d652494c6::t_89303d1161adff 189,195
+  s_b7923d652494c6::t_33153c3ad6a553 191,194,201-205,207-209
+  s_b7923d652494c6::t_5912084280ae2b 206,210
+test/scripts/merge-policy.test.ts
+  s_b7923d652494c6::t_afba3ad8625959 1-109
+  s_b7923d652494c6::t_2387c81ada8dbf 110
+scripts/lib/pr-merge-check.d.mts
+  s_b7923d652494c6::t_b1302bf045218e 8-9,11,14
+docs/agents/environment.md
+  s_b7923d652494c6::t_5526dbe7146118 60-67
+test/scripts/merge-gate.test.ts
+  s_b7923d652494c6::t_19af8c70bb8193 63-64
+  s_b7923d652494c6::t_eed436dd205f99 1-62,65-78,80-122
+  s_b7923d652494c6::t_fe847027af9c10 79
+scripts/merge-gate.mjs
+  s_b7923d652494c6::t_c67b3f849d06b7 1-47
+docs/adr/0048-a-merge-gate-lets-github-auto-merge-prs-on-soft-paths-and-parks-the-rest.md
+  s_b7923d652494c6::t_621df24f8d33b5 1-59
+scripts/lib/merge-readiness.d.mts
+  s_b7923d652494c6::t_7a4c026de7d5ca 12-15,19
+scripts/lib/merge-policy.mjs
+  s_b7923d652494c6::t_a33ebe038cd501 1-59
+  s_b7923d652494c6::t_fc3ce730d8e3ff 60-67
+scripts/lib/merge-readiness.mjs
+  s_b7923d652494c6::t_122ef0b25f2a22 46-58,65-67
+.claude/skills/run-ticket/SKILL.md
+  s_b7923d652494c6::t_fcf8daccf255a0 41
+scripts/lib/merge-policy.d.mts
+  s_b7923d652494c6::t_150bb489a176b6 1-22
+test/scripts/merge-readiness.test.ts
+  s_b7923d652494c6::t_fe067af7640318 97
+  s_b7923d652494c6::t_89303d1161adff 57
+  s_b7923d652494c6::t_f34c112ff762d9 40-56,58-60
+  s_b7923d652494c6::t_91f4d0c4d219c2 73
+scripts/lib/pr-merge-check.mjs
+  s_b7923d652494c6::t_b1302bf045218e 4-5,35-41,43,52-53,55-56,60-64
+AGENTS.md
+  s_b7923d652494c6::t_d13588866f660c 39-42
+scripts/lib/merge-gate.d.mts
+  s_b7923d652494c6::t_9665fbe8a5989c 1-39
+scripts/merge-ready.mjs
+  s_b7923d652494c6::t_c790a42255b7a7 18,20
+docs/adr/README.md
+  s_b7923d652494c6::t_359523c45d487c 64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "474a242902200bcbd11c35e7c75baadc9a553b3b",
+  "prompts": {},
+  "sessions": {
+    "s_b7923d652494c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86b9f003-e7a2-4c2e-a56d-b735946b0f1d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
