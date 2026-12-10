@@ -246,3 +246,17 @@ describe("addBooks no_text (#571)", () => {
     expect(result.ok && result.value.files[0]).toEqual(expect.not.objectContaining({ noText: expect.anything() }));
   });
 });
+
+describe("addBooks walks a folder before it resolves the Library", () => {
+  it("refuses a folder outside the Add roots even when the Library is unknown", async () => {
+    const result = await world().add({ folder: "/private", library: "Nope" });
+
+    expect(result).toEqual(err({ code: "path_not_allowed", path: "/private", roots: ["/books"] }));
+  });
+
+  it("names an unknown Library once the folder is walked", async () => {
+    const result = await world().add({ folder: SCANS, library: "Nope" });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "library_not_found" } });
+  });
+});

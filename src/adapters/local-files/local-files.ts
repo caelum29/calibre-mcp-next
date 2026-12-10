@@ -1,5 +1,5 @@
 // LocalFiles adapter (#33): the files calibre_add_books may read. A path is resolved with realpath,
-// links included, and read only when that real path is a regular file inside an add root
+// links included, and read only when that real path is a regular file inside an Add root
 // (CALIBRE_MCP_ADD_ROOTS), so `..` and a link out of a root are refused before any byte is read.
 // A folder is walked by folder-walk.ts under the same rule (ADR-0047). Ported from calibre-mcp
 // src/tools/add-path.ts.

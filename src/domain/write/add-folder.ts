@@ -162,12 +162,17 @@ export function describeFolderModeError(error: FolderRefusal | AddBooksInputErro
   }
 }
 
+/** The skip reasons with a count, each with it, in the order of {@link SKIP_REASONS}. */
+export function skipCountsInOrder(skipped: SkipCounts): [SkipReason, number][] {
+  return SKIP_REASONS.flatMap((reason) => {
+    const count = skipped[reason] ?? 0;
+    return count > 0 ? [[reason, count]] : [];
+  });
+}
+
 /** "2 hidden, 1 empty", in a fixed order; "none" when nothing was skipped. */
 function skippedText(skipped: SkipCounts): string {
-  const parts = SKIP_REASONS.flatMap((reason) => {
-    const count = skipped[reason] ?? 0;
-    return count > 0 ? [`${count} ${reason}`] : [];
-  });
+  const parts = skipCountsInOrder(skipped).map(([reason, count]) => `${count} ${reason}`);
   return parts.length > 0 ? parts.join(", ") : "none";
 }
 

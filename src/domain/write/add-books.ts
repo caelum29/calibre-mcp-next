@@ -1,6 +1,7 @@
 // The outcome of calibre_add_books, one per file (#33): added (with the Fields this server set
-// after Calibre stored worse ones), a duplicate it did not upload, refused, or an Unconfirmed write.
-// Builds the text the tool returns. Pure.
+// after Calibre stored worse ones; in a Folder import, flagged no_text when a scan), a duplicate it
+// did not upload, refused, or an Unconfirmed write. Builds the text the tool returns, opened by the
+// folder's summary in a Folder import (ADR-0047). Pure.
 import type { Book } from "../book/book.js";
 import type { DuplicateMatch } from "../book/duplicate-check.js";
 import type { FileProbe } from "../book/file-probe.js";
@@ -15,7 +16,7 @@ import type { FieldChanges } from "./field-values.js";
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
 export const MAX_FILES = 20;
 
-/** Why a path cannot be read: outside every add root, or no regular file there. */
+/** Why a path cannot be read: outside every Add root, or no regular file there. */
 export type PathRefusal = PathNotAllowed | { code: "file_not_found"; path: string };
 
 /** Why a file was not added: its path, a damaged file, the duplicate check's read, or the upload. */

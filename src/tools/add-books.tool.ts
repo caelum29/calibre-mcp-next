@@ -1,6 +1,7 @@
-// calibre_add_books: add local ebook files as new Books (#33). Listed only with the Write gate on
-// (ADR-0009). Additive, so no Confirmation (ADR-0003): a duplicate is not uploaded unless the call
-// asks for it. Titles in the result are read from the files, so they sit inside the Untrusted fence.
+// calibre_add_books: add local ebook files as new Books (#33), by paths or by a Folder import of up
+// to 20 files (ADR-0047). Listed only with the Write gate on (ADR-0009). Additive, so no Confirmation
+// (ADR-0003): a duplicate is not uploaded unless the call asks for it. Titles in the result are read
+// from the files, so they sit inside the Untrusted fence.
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
@@ -21,7 +22,7 @@ import {
   FOLDER_FORMATS,
   isFolderModeError,
   MAX_FOLDER_FILES,
-  SKIP_REASONS,
+  skipCountsInOrder,
 } from "../domain/write/add-folder.js";
 import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
@@ -121,12 +122,7 @@ function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
   const { folder } = report;
   if (folder) {
     // keyed by skip reason, as calibre_check_metadata keys its counts by check: values, not field names
-    const skipped = Object.fromEntries(
-      SKIP_REASONS.flatMap((reason) => {
-        const count = folder.skipped[reason];
-        return count === undefined ? [] : [[reason, count]];
-      }),
-    );
+    const skipped = Object.fromEntries(skipCountsInOrder(folder.skipped));
     wire.folder = { path: folder.path, files: folder.files, skipped, no_text: folder.noText };
   }
   return wire;
@@ -173,7 +169,8 @@ export class AddBooksTool {
       library: input.library_id,
       allowDuplicate: input.allow_duplicate ?? false,
     });
-    // Only the Library can fail the whole call; every file failure is in the report.
+    // The input, the folder and the Library can fail the whole call, each before any file is read;
+    // every file failure is in the report.
     if (!report.ok) return toolError(report.error.code, describeAddBooksError(report.error));
     const bookIds = report.value.files.flatMap((file) => (file.outcome === "added" ? [file.bookId] : []));
     return fencedToolOk(this.nonces, {

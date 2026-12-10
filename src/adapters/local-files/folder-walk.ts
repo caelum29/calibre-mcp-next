@@ -16,7 +16,7 @@ import {
   type FolderRefusal,
   type SkipReason,
 } from "../../domain/write/add-folder.js";
-import { isInside, realPathOf } from "./real-paths.js";
+import { isWithin, realPathOf } from "./real-paths.js";
 
 /** What one entry is, once links are followed. */
 type EntryKind =
@@ -89,7 +89,7 @@ class FolderWalk {
     const real = await realPathOf(path);
     // a dangling link points nowhere: nothing to read
     if (real === undefined) return { kind: "skip", reason: "unreadable" };
-    if (!isInside(real, [this.#realRoot], true)) return { kind: "skip", reason: "link_out_of_root" };
+    if (!isWithin(real, this.#realRoot)) return { kind: "skip", reason: "link_out_of_root" };
     return kindAt(real);
   }
 }
@@ -102,7 +102,7 @@ export async function walkFolder(
   const real = await realPathOf(folder);
   // An existing folder is judged by its real path, a missing one by where its path points.
   const where = real ?? resolve(folder);
-  const ownRoot = realRoots.find((root) => isInside(where, [root], true));
+  const ownRoot = realRoots.find((root) => isWithin(where, root));
   if (ownRoot === undefined) return err({ code: "path_not_allowed", path: folder, roots: [...roots] });
   if (real === undefined) return err({ code: "folder_unreadable", path: folder, reason: "missing" });
   if ((await kindAt(real)).kind !== "folder") {

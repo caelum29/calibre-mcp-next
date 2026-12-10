@@ -17,7 +17,12 @@ export async function realRootsOf(roots: readonly string[]): Promise<string[]> {
   return (await Promise.all(roots.map(realPathOf))).filter((root) => root !== undefined);
 }
 
-/** Whether `real` is inside one of `realRoots`; with `orRoot`, a root itself counts too. */
-export function isInside(real: string, realRoots: readonly string[], orRoot = false): boolean {
-  return realRoots.some((root) => real.startsWith(root + sep) || (orRoot && real === root));
+/** Whether `real` is inside one of `realRoots`: a file is never a root itself. */
+export function isInside(real: string, realRoots: readonly string[]): boolean {
+  return realRoots.some((root) => real.startsWith(root + sep));
+}
+
+/** Whether `real` is `realRoot` or inside it: a folder may be a root itself. */
+export function isWithin(real: string, realRoot: string): boolean {
+  return real === realRoot || real.startsWith(realRoot + sep);
 }

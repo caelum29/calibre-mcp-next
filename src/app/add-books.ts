@@ -1,8 +1,9 @@
-// Use-case: add local files as new Books (calibre_add_books, #33). Per file, before any upload: the
-// path must be inside an add root, then the embedded metadata, an ISBN from the first pages and a
-// title from the file name make the probe, and the Library (and this call's earlier files) is
-// searched for a duplicate. A duplicate is not uploaded. A new file goes up once through add-book
-// (ADR-0025); when Calibre stored worse metadata than the probe, one set-fields fixes it.
+// Use-case: add local files as new Books (calibre_add_books, #33), named by paths or found by a
+// Folder import's walk (ADR-0047). Per file, before any upload: the path must be inside an Add root,
+// then the embedded metadata, an ISBN from the first pages and a title from the file name make the
+// probe, and the Library (and this call's earlier files) is searched for a duplicate. A duplicate is
+// not uploaded. A new file goes up once through add-book (ADR-0025); when Calibre stored worse
+// metadata than the probe, one set-fields fixes it. A Folder import flags an added scan as no_text.
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
 import {
   candidateOf,
@@ -65,41 +66,57 @@ export async function addBooks(
   // Exactly one of folder and paths, checked before anything is sent or read.
   const mode = addModeOf(request);
   if (!mode.ok) return mode;
-  // A write may not fall back on the Default Library while more than one is served (ADR-0026).
+  return mode.value.kind === "folder"
+    ? addFolder(ports, { request, folder: mode.value.folder })
+    : addPaths(ports, { request, paths: mode.value.paths });
+}
+
+/** The call's state once its Library is resolved; a write never falls back on the Default Library while more than one is served (ADR-0026). */
+async function startCall(
+  ports: AddBooksPorts,
+  { request, flagNoText }: { request: AddBooksRequest; flagNoText: boolean },
+): Promise<Result<AddCall, UnboundResolutionError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  const { value } = mode;
-  const flagNoText = value.kind === "folder";
-  const call: AddCall = {
-    ports,
-    libraryId: library.value,
-    allowDuplicate: request.allowDuplicate,
-    flagNoText,
-    added: [],
-  };
-  if (value.kind === "folder") return addFolder(call, value.folder);
+  return ok({ ports, libraryId: library.value, allowDuplicate: request.allowDuplicate, flagNoText, added: [] });
+}
+
+/** The files a call names, in the order given. */
+async function addPaths(
+  ports: AddBooksPorts,
+  { request, paths }: { request: AddBooksRequest; paths: readonly string[] },
+): Promise<Result<AddBooksReport, AddBooksError>> {
+  const call = await startCall(ports, { request, flagNoText: false });
+  if (!call.ok) return call;
   const files: FileOutcome[] = [];
   // One file after another: a later file is checked against the Books the earlier ones added (#341).
-  for (const path of value.paths) files.push(await addOne(call, path));
-  return ok({ libraryId: library.value, files });
+  for (const path of paths) files.push(await addOne(call.value, path));
+  return ok({ libraryId: call.value.libraryId, files });
 }
 
 /**
  * A Folder import (ADR-0047): the ebook files the walk found, each through the same pipeline as a path,
- * reported by its path relative to the folder. A folder over the limit uploads nothing.
+ * reported by its path relative to the folder. The folder is walked before anything is sent, so its
+ * refusals and the limit need no Content Server; a folder over the limit uploads nothing.
  */
-async function addFolder(call: AddCall, folder: string): Promise<Result<AddBooksReport, AddBooksError>> {
-  const listing = await call.ports.files.walk(folder);
+async function addFolder(
+  ports: AddBooksPorts,
+  { request, folder }: { request: AddBooksRequest; folder: string },
+): Promise<Result<AddBooksReport, AddBooksError>> {
+  const listing = await ports.files.walk(folder);
   if (!listing.ok) return listing;
   const tooLarge = folderTooLarge(listing.value);
   if (tooLarge) return err(tooLarge);
+  const call = await startCall(ports, { request, flagNoText: true });
+  if (!call.ok) return call;
   const files: FileOutcome[] = [];
   for (const file of listing.value.files) {
-    files.push({ ...(await addOne(call, file.path)), path: file.relativePath });
+    files.push({ ...(await addOne(call.value, file.path)), path: file.relativePath });
   }
   const noText = files.filter((file) => file.outcome === "added" && file.noText === true).length;
   const { skipped } = listing.value;
-  return ok({ libraryId: call.libraryId, files, folder: { path: folder, files: files.length, skipped, noText } });
+  const summary = { path: folder, files: files.length, skipped, noText };
+  return ok({ libraryId: call.value.libraryId, files, folder: summary });
 }
 
 /** One call's state: its ports and Library, and the Books its files added so far. */
@@ -116,20 +133,21 @@ const refused = (path: string, error: AddRefusal): FileOutcome => ({ outcome: "r
 
 /** One file: its path checked, read, checked for a duplicate, then uploaded. */
 async function addOne(call: AddCall, path: string): Promise<FileOutcome> {
-  // The add roots are checked before any byte of the file is read.
+  // The Add roots are checked before any byte of the file is read.
   const opened = await call.ports.files.open(path);
   if (!opened.ok) return refused(path, opened.error);
-  const probe = await probeOf(call.ports, opened.value);
-  if (!probe.ok) return refused(path, probe.error);
+  const probed = await probeOf(call.ports, opened.value);
+  if (!probed.ok) return refused(path, probed.error);
+  const { probe } = probed.value;
   if (!call.allowDuplicate) {
-    const duplicate = await duplicateOf(call, probe.value.probe);
+    const duplicate = await duplicateOf(call, probe);
     if (!duplicate.ok) return refused(path, duplicate.error);
     if (duplicate.value) {
       const { of, reason } = duplicate.value;
-      return { outcome: "duplicate", path, title: probe.value.probe.title, duplicateOf: of, reason };
+      return { outcome: "duplicate", path, title: probe.title, duplicateOf: of, reason };
     }
   }
-  return upload(call, { path, file: opened.value, ...probe.value });
+  return upload(call, { path, file: opened.value, ...probed.value });
 }
 
 // the bound of the ISBN scan is shared with calibre_find_isbn, so it lives in the domain (ADR-0019)
