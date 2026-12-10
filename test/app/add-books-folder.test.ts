@@ -254,6 +254,12 @@ describe("addBooks walks a folder before it resolves the Library", () => {
     expect(result).toEqual(err({ code: "path_not_allowed", path: "/private", roots: ["/books"] }));
   });
 
+  it("refuses a folder of 21 ebook files even when the Library is unknown", async () => {
+    const result = await world({ files: manyFiles(21) }).add({ folder: "/books/Many", library: "Nope" });
+
+    expect(result).toMatchObject({ ok: false, error: { code: "invalid_input", reason: "folder_too_large" } });
+  });
+
   it("names an unknown Library once the folder is walked", async () => {
     const result = await world().add({ folder: SCANS, library: "Nope" });
 
