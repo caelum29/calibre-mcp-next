@@ -1,27 +1,23 @@
-// Calibre's full-text search endpoints: `/fts/search`, which `within` restricts to the Books a Search
-// expression selects (#467), and `/fts/snippets`. Calibre answers 428 when the Library has full-text
-// search off and 422 to a query FTS5 cannot parse; neither is retried. Markers and snippet size stay
-// Calibre's defaults.
+// The Full text capability of the ContentServer port (ADR-0046): Calibre's `/fts/search`, which
+// `within` restricts to the Books a Search expression selects (#467), and `/fts/snippets`. Calibre
+// answers 428 when the Library has full-text search off and 422 to a query FTS5 cannot parse;
+// neither is retried. Markers and snippet size stay Calibre's defaults.
 import type { ContentServer } from "../../app/ports/content-server.js";
 import { isTemplateSearch } from "../../domain/book/search-expression.js";
 import { templateSearchRefused, type ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { InvalidWithin } from "../../domain/full-text/full-text-matches.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
+import type { AdapterReads } from "./adapter-reads.js";
 import { parseFtsMatches, parseFtsSnippets } from "./fts-json.js";
 import { reasonOf, serverError, type Answer, type Transport } from "./http/transport.js";
-
-/** What these endpoints borrow from the adapter: its search, and how it reads and refuses answers. */
-interface AdapterReads {
-  search: ContentServer["search"];
-  jsonOf: (answer: Answer) => Result<{ json: unknown }, ContentServerError>;
-  unreadable: () => Result<never, ContentServerError>;
-  invalidQuery: (query: string, reason: string) => Result<never, ContentServerError>;
-}
 
 const targetOf = (path: string, libraryId: string, query: string): string =>
   `${path}?library_id=${encodeURIComponent(libraryId)}&query=${encodeURIComponent(query)}`;
 
-/** The port's full-text calls, sent through `transport`. */
+/**
+ * The port's full-text calls, sent through `transport`; a restricted search counts its `within`
+ * with the shared search in `reads`, refusals and all.
+ */
 export function fullTextOver(
   transport: Transport,
   { search, jsonOf, unreadable, invalidQuery }: AdapterReads,

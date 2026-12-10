@@ -1,0 +1,154 @@
+// What the Content Server adapter's capability builders share (ADR-0046), built once from the
+// transport: a GET and how an answer is read or refused, the datatype reader, and the search that
+// Book records offers and Full text counts a restriction with. One exception to plain retries lives
+// here: a 5xx to a search with a non-empty expression is not retried but probed once with the empty
+// expression, because Calibre answers 500 to an expression it cannot parse. A template search is
+// refused before any request (#172).
+import type { ContentServer } from "../../app/ports/content-server.js";
+import type { ServerLog } from "../../app/ports/log.js";
+import { DEFAULT_BOOK_SORT, type PageRequest, type SearchPage } from "../../domain/book/search.js";
+import { isTemplateSearch } from "../../domain/book/search-expression.js";
+import { sortTerms, type SortTerm } from "../../domain/book/sort.js";
+import {
+  templateSearchRefused,
+  unknownSortField,
+  type ContentServerError,
+} from "../../domain/content-server/content-server-error.js";
+import type { JsonObject } from "../../domain/kernel/json.js";
+import { err, ok, type Result } from "../../domain/kernel/result.js";
+import { datatypeReader, type ReadDatatype } from "./datatype.js";
+import { reasonOf, serverError, type Answer, type Outcome, type Transport } from "./http/transport.js";
+
+/** A 200's JSON and its headers. */
+export interface JsonAnswer {
+  json: unknown;
+  headers: Headers;
+}
+
+/** The reads every capability builder of the adapter takes, over one transport. */
+export interface AdapterReads {
+  /** A GET read; `retry5xx: false` hands a 5xx back as an answer, for the caller to classify. */
+  get: (target: string, retry5xx?: boolean) => Promise<Outcome>;
+  getJson: (target: string) => Promise<Result<JsonAnswer, ContentServerError>>;
+  jsonOf: (answer: Answer) => Result<JsonAnswer, ContentServerError>;
+  /** A 200 whose body does not have the shape this adapter reads. */
+  unreadable: () => Result<never, ContentServerError>;
+  invalidQuery: (query: string, reason: string) => Result<never, ContentServerError>;
+  /** The datatype reader of one Library, naming a custom column of an unknown datatype once (#430). */
+  readDatatypeIn: (libraryId: string) => ReadDatatype;
+  search: ContentServer["search"];
+}
+
+/** Why a search failed with a 5xx while the Library itself answers: Calibre 9.19 gives no body. */
+const unparsedReason = (status: number): string =>
+  `it answered HTTP ${status} with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause`;
+
+/** The end of Calibre's 404 text for a Sort that names a Field it cannot sort by. */
+const UNKNOWN_SORT_FIELD = "is not a valid sort field";
+
+/** The shared reads over `transport`, reporting unknown datatypes to `log`. */
+export function adapterReadsOver(transport: Transport, log: Pick<ServerLog, "unknownDatatype">): AdapterReads {
+  const base = transport.url;
+  const unreadable = (): Result<never, ContentServerError> =>
+    err({ code: "bad_response", retryable: false, url: base, status: 200 });
+  const get = (target: string, retry5xx = true): Promise<Outcome> =>
+    transport.read({ method: "GET", target }, retry5xx);
+  const invalidQuery = (query: string, reason: string): Result<never, ContentServerError> =>
+    err({ code: "invalid_query", retryable: false, url: base, query, reason });
+
+  function jsonOf({ status, headers, text }: Answer): Result<JsonAnswer, ContentServerError> {
+    const bad = err<ContentServerError>({ code: "bad_response", retryable: false, url: base, status });
+    if (status !== 200) return bad;
+    try {
+      const json: unknown = JSON.parse(text);
+      return ok({ json, headers });
+    } catch {
+      return bad;
+    }
+  }
+
+  async function getJson(target: string): Promise<Result<JsonAnswer, ContentServerError>> {
+    const outcome = await get(target);
+    return outcome.ok ? jsonOf(outcome.value) : outcome;
+  }
+
+  /**
+   * A 5xx to a non-empty expression: if the same Library answers the empty expression, the
+   * expression is what Calibre could not parse; otherwise the Content Server is in trouble.
+   */
+  async function classifyFailedSearch(libraryId: string, query: string, answer: Answer): Promise<Outcome> {
+    const probe = await get(searchTarget(libraryId, "", { offset: 0, limit: 0 }));
+    if (!probe.ok) return probe;
+    if (probe.value.status !== 200) return err(serverError(base, answer.status));
+    return invalidQuery(query, unparsedReason(answer.status));
+  }
+
+  const search: ContentServer["search"] = async (libraryId, query, page) => {
+    // Before Calibre 9.2.1 a template runs inside Calibre and can be python: code, so none is sent
+    // on any version; this is where every search leaves, a hand-made cursor's included.
+    if (isTemplateSearch(query)) return err(templateSearchRefused(base, query));
+    // Only the empty expression keeps 5xx retries: there is nothing in it for the model to fix.
+    const first = await get(searchTarget(libraryId, query, page), query === "");
+    const outcome =
+      first.ok && first.value.status >= 500 ? await classifyFailedSearch(libraryId, query, first.value) : first;
+    if (!outcome.ok) return outcome;
+    // Calibre 9.19 answers 400 only to a template, with its refusal as the body. The guard above
+    // stops one written in the expression; one Calibre finds elsewhere still ends here.
+    if (outcome.value.status === 400) {
+      return invalidQuery(query, reasonOf(outcome.value.text));
+    }
+    // Calibre answers 404 `"<sort> is not a valid sort field"` to a Field it cannot sort by (#392).
+    if (outcome.value.status === 404 && outcome.value.text.trim().endsWith(UNKNOWN_SORT_FIELD)) {
+      return err(unknownSortField(base, query, page.sort ?? DEFAULT_BOOK_SORT));
+    }
+    const res = jsonOf(outcome.value);
+    if (!res.ok) return res;
+    const parsed = parseSearchPage(res.value.json);
+    return parsed ? ok(parsed) : unreadable();
+  };
+
+  const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
+  return { get, getJson, jsonOf, unreadable, invalidQuery, readDatatypeIn, search };
+}
+
+const isDefaultOrder = (terms: readonly SortTerm[]): boolean =>
+  terms.length === 1 && terms[0]?.field === "title" && !terms[0].descending;
+
+/**
+ * Calibre's `sort` and `sort_order` as its comma lists, one entry per Field (#392); none for its
+ * default, by title, as Calibre's own client sends it. A custom column's `#` is percent-encoded.
+ */
+function calibreSort(terms: readonly SortTerm[]): string[] {
+  if (isDefaultOrder(terms)) return [];
+  const fields = terms.map((term) => encodeURIComponent(term.field)).join(",");
+  const orders = terms.map((term) => (term.descending ? "desc" : "asc")).join(",");
+  return [`sort=${fields}`, `sort_order=${orders}`];
+}
+
+/**
+ * `/ajax/search/<library>?query=…&num=…&offset=…&sort=…`. The expression is percent-encoded as it
+ * is, never rewritten; an empty one, a zero offset and the default order are left out, as Calibre's
+ * own client does.
+ */
+function searchTarget(libraryId: string, query: string, page: PageRequest): string {
+  const params = [
+    ...(query === "" ? [] : [`query=${encodeURIComponent(query)}`]),
+    `num=${page.limit}`,
+    ...(page.offset > 0 ? [`offset=${page.offset}`] : []),
+    ...calibreSort(sortTerms(page.sort ?? DEFAULT_BOOK_SORT)),
+  ];
+  return `/ajax/search/${encodeURIComponent(libraryId)}?${params.join("&")}`;
+}
+
+const isRecord = (value: unknown): value is JsonObject =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isCount = (value: unknown): value is number => typeof value === "number" && Number.isInteger(value) && value >= 0;
+
+function parseSearchPage(json: unknown): SearchPage | undefined {
+  if (!isRecord(json)) return undefined;
+  const total = json["total_num"];
+  const ids = json["book_ids"];
+  if (!isCount(total) || !Array.isArray(ids) || !ids.every(isCount)) return undefined;
+  return { total, bookIds: ids };
+}
