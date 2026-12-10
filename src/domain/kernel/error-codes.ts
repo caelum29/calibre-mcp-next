@@ -40,6 +40,10 @@ export type ErrorCode =
   | "invalid_pattern"
   /** A regex that ran past its time limit on this Book text. Simplify the pattern. */
   | "pattern_timeout"
+  /** A local path outside every Add root (CALIBRE_MCP_ADD_ROOTS), judged by its real location (ADR-0047). */
+  | "path_not_allowed"
+  /** A folder inside an Add root that cannot be walked: nothing there, a file, or no permission (ADR-0047). */
+  | "folder_unreadable"
   /** Well-formed arguments the call cannot use: no Field to set, a custom column the Book lacks. */
   | "invalid_input"
   /**

@@ -150,6 +150,9 @@ const SERVER_FAULT: Record<ErrorCode, boolean> = {
   // a stale or forged Confirmation: the model makes a new Preview and asks the human again
   confirmation_invalid: false,
   invalid_input: false,
+  // the model asks the user for a folder it may read; nothing is wrong with the machine
+  path_not_allowed: false,
+  folder_unreadable: false,
   // a converter missing, stuck or failing for no known reason is the server's machine, not the Book
   converter_missing: true,
   conversion_timeout: true,
