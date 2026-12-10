@@ -1,0 +1,19 @@
+test/domain/write/add-folder.test.ts
+  s_2cd04f8d8ef5a9::t_f0cd77813e6964 7,44-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bf8a27dc393c601caf734c35ab6562093bce893d",
+  "prompts": {},
+  "sessions": {
+    "s_2cd04f8d8ef5a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40f3c00d-5d70-4348-a947-8664f960c9a4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
