@@ -119,8 +119,9 @@ Per Book, the edits from Book text positions back to the converter's raw output 
 
 **Cursor**:
 An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
-the results of one search, bound to its Library, search expression and its [Sort](#sort); in the Passages of one search inside a Book text, bound to both; or in the items of one Category,
-bound to its Library, Category and sort. A cursor from another Book, Format, search or Category, or from another tool, is refused, never silently restarted at the
+the results of one search, bound to its Library, search expression and its [Sort](#sort); in the Passages of one search inside a Book text, bound to both; in the items of one Category,
+bound to its Library, Category and sort; or in the files of one **Folder import**, bound to its Library and
+folder. A cursor from another Book, Format, search, Category or folder, or from another tool, is refused, never silently restarted at the
 beginning.
 _Avoid_: page token, offset (an offset is the cursor-free jump)
 
@@ -230,6 +231,7 @@ _Avoid_: field update, new value (as a term)
 The list of exactly what a destructive or bulk Write call would change, shown before anything changes:
 each Book with its title, authors and a link to it in Calibre's web UI, and the ids that are no Book.
 The Preview of a Selection named by a search shows the search, the number of Books and the first of them.
+The Preview of a **Folder import** lists no Books: it shows the folder, the number and size of its files per Format, what was skipped and the first of the files.
 _Avoid_: dry run
 
 **Confirmation**:
@@ -237,7 +239,7 @@ The human's yes to one Preview. It is bound to what that Preview showed: if the 
 the Confirmation no longer applies. It travels as a signed token that names the Preview's Library,
 ids and each Book's `last_modified` (for a Selection named by a search: the search and one digest of
 those; for a change to one Category item on every Book that carries it: the item and one digest of
-those Books' ids), and expires minutes later. A client that declares form
+those Books' ids; for a **Folder import**: the Library, the folder and the number and size of its files), and expires minutes later. A client that declares form
 elicitation asks the human for it; on any other connection the model passes the token back after the
 human said yes in the conversation (the in-band path).
 _Avoid_: approval (by the model)
@@ -266,6 +268,12 @@ A folder `calibre_add_books` may read files from (`CALIBRE_MCP_ADD_ROOTS`). A pa
 only by its real location, links resolved, and a path outside every Add root is refused before any of
 the file is read.
 _Avoid_: import root, whitelist
+
+**Folder import**:
+A **Write call** that adds the ebook files under one folder of an **Add root**, a page at a time, each
+page continued by a **Cursor** until the folder is done. A large folder asks the human once, through a
+**Preview** and a **Confirmation** ([ADR-0047](docs/adr/0047-a-folder-is-added-by-add-books-in-time-bounded-pages-without-server-state.md)).
+_Avoid_: import run, batch job
 
 ### Curation
 
