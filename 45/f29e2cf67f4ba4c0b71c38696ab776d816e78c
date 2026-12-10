@@ -1,0 +1,48 @@
+test/adapters/local-files/local-files.test.ts
+  s_2cd04f8d8ef5a9::t_133f81a2d7e9e6 37
+src/domain/write/add-books.ts
+  s_2cd04f8d8ef5a9::t_0c9d3f4b9418df 68
+src/domain/write/add-folder.ts
+  s_2cd04f8d8ef5a9::t_eb5f05cbaf1b26 1-2,9-11,13,98,101-103,142-148,167
+.env.example
+  s_2cd04f8d8ef5a9::t_00366a652634c0 22
+  s_2cd04f8d8ef5a9::t_0c9d3f4b9418df 21
+test/app/add-books-folder.test.ts
+  s_2cd04f8d8ef5a9::t_f1909d5be5bd9e 231-248
+src/app/ports/local-files.ts
+  s_2cd04f8d8ef5a9::t_0c9d3f4b9418df 2-3,8,20,27
+  s_2cd04f8d8ef5a9::t_00366a652634c0 28-29
+GLOSSARY.md
+  s_2cd04f8d8ef5a9::t_d37ab3cb309d94 269
+test/fakes/fake-local-files.ts
+  s_2cd04f8d8ef5a9::t_9c93caa3b534d3 79-80,87,92-93,96,98,103-104,108,138-140
+test/domain/write/add-folder.test.ts
+  s_2cd04f8d8ef5a9::t_f1909d5be5bd9e 11,44-53,105-116,174-176,178
+  s_2cd04f8d8ef5a9::t_58ce77d98ae415 177,179
+src/tools/add-books.tool.ts
+  s_2cd04f8d8ef5a9::t_0c9d3f4b9418df 19-25,45,123-130,137
+src/adapters/local-files/folder-walk.ts
+  s_2cd04f8d8ef5a9::t_00366a652634c0 1-4,12,47,51,53-54,56,68,76,87-88,92,104-106,111
+test/adapters/local-files/folder-walk.test.ts
+  s_2cd04f8d8ef5a9::t_133f81a2d7e9e6 5,12,77-104
+  s_2cd04f8d8ef5a9::t_24468f1b816ff0 105
+src/app/add-books.ts
+  s_2cd04f8d8ef5a9::t_00366a652634c0 73-79
+  s_2cd04f8d8ef5a9::t_eb5f05cbaf1b26 50,52,71-72,80,83,88,110-111,270
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "45f29e2cf67f4ba4c0b71c38696ab776d816e78c",
+  "prompts": {},
+  "sessions": {
+    "s_2cd04f8d8ef5a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40f3c00d-5d70-4348-a947-8664f960c9a4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
