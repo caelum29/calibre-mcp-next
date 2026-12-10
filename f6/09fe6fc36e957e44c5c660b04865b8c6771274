@@ -1,0 +1,27 @@
+test/tools/list-category-items.tool.test.ts
+  s_5f52fa0509aff0::t_d3c0c1291c9258 6,8,277-297
+  s_5f52fa0509aff0::t_67e1ddc7d9a326 298
+test/app/list-category-items-filter.test.ts
+  s_5f52fa0509aff0::t_200f10ea3d4f79 238-297
+src/app/list-category-items.ts
+  s_5f52fa0509aff0::t_4c4a378a9690dd 116,128,168,183-184
+test/adapters/matching/vm-regex-scanner.test.ts
+  s_5f52fa0509aff0::t_628731e0c3758e 93-95
+  s_5f52fa0509aff0::t_200f10ea3d4f79 90-92,96-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f609fe6fc36e957e44c5c660b04865b8c6771274",
+  "prompts": {},
+  "sessions": {
+    "s_5f52fa0509aff0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "584a4df5-8226-4de4-a7ee-9a6b824fcf69",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
