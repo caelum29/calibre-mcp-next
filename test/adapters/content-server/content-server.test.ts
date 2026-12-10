@@ -285,6 +285,23 @@ describe("search", () => {
     ]);
   });
 
+  // #570, recorded on 9.20.0: Calibre has no id range form and answers `id:N..M` with 500 and no body.
+  it("calls the 500 to the id range id:18..21 invalid_query after one healthy probe", async () => {
+    const server = await replay();
+    const result = await createContentServer(settings(server.url)).search("test-library", "id:18..21", {
+      offset: 0,
+      limit: 100,
+    });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "invalid_query", retryable: false, url: server.url, query: "id:18..21" },
+    });
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/ajax/search/test-library?query=id%3A18..21&num=100",
+      "/ajax/search/test-library?num=0",
+    ]);
+  });
+
   it("keeps server_error for a 500 the empty-expression probe gets too, retrying only the probe", async () => {
     const server = await replay({ intercept: () => ({ status: 500 }) });
     const result = await createContentServer(settings(server.url)).search("test-library", "tags:detective", {
