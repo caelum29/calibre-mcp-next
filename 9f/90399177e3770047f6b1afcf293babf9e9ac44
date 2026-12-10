@@ -1,0 +1,24 @@
+test/scripts/merge-gate.test.ts
+  s_b7923d652494c6::t_9e48654a71b584 123-207
+  s_b7923d652494c6::t_50c1e4a05c6934 208-210
+  s_b7923d652494c6::t_0d9285b6c1065d 211-213
+test/scripts/merge-policy.test.ts
+  s_b7923d652494c6::t_2d4c3a58309081 5
+  s_b7923d652494c6::t_15e1459cb55f64 112-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "9f90399177e3770047f6b1afcf293babf9e9ac44",
+  "prompts": {},
+  "sessions": {
+    "s_b7923d652494c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86b9f003-e7a2-4c2e-a56d-b735946b0f1d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
