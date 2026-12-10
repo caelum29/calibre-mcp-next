@@ -1,0 +1,19 @@
+src/adapters/local-files/folder-walk.ts
+  s_2cd04f8d8ef5a9::t_dd191bdd03ced7 50,52-57,95,114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fc6111ec9f934ee1620541d2ffe57b22b90dc8cf",
+  "prompts": {},
+  "sessions": {
+    "s_2cd04f8d8ef5a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "40f3c00d-5d70-4348-a947-8664f960c9a4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
