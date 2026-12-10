@@ -23,12 +23,16 @@ import {
   type AddRefusal,
   type FileOutcome,
 } from "../domain/write/add-books.js";
+import type { AddBooksInputError, FolderRefusal } from "../domain/write/add-folder.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
+
+/** Why a call adds nothing: its Library, its folder, or its input. */
+export type AddBooksError = UnboundResolutionError | FolderRefusal | AddBooksInputError;
 
 /** The ports addBooks reads and writes through. */
 export interface AddBooksPorts {
@@ -42,8 +46,10 @@ export interface AddBooksPorts {
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
 export interface AddBooksRequest {
-  /** Local paths, each inside an add root. */
-  paths: readonly string[];
+  /** Local paths, each inside an add root; exactly one of `paths` and `folder`. */
+  paths?: readonly string[] | undefined;
+  /** A folder that is an add root or inside one: its ebook files are added (ADR-0047). */
+  folder?: string | undefined;
   /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
   library?: string | undefined;
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
@@ -54,14 +60,14 @@ export interface AddBooksRequest {
 export async function addBooks(
   ports: AddBooksPorts,
   request: AddBooksRequest,
-): Promise<Result<AddBooksReport, UnboundResolutionError>> {
+): Promise<Result<AddBooksReport, AddBooksError>> {
   // A write may not fall back on the Default Library while more than one is served (ADR-0026).
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
   const call: AddCall = { ports, libraryId: library.value, allowDuplicate: request.allowDuplicate, added: [] };
   const files: FileOutcome[] = [];
   // One file after another: a later file is checked against the Books the earlier ones added (#341).
-  for (const path of request.paths) files.push(await addOne(call, path));
+  for (const path of request.paths ?? []) files.push(await addOne(call, path));
   return ok({ libraryId: library.value, files });
 }
 
@@ -228,7 +234,7 @@ async function added(call: AddCall, { path, bookId, title, probe }: NewBook): Pr
 }
 
 /** addBooks bound to its ports: what the tool injects (ADR-0021). */
-export type AddBooks = (request: AddBooksRequest) => Promise<Result<AddBooksReport, UnboundResolutionError>>;
+export type AddBooks = (request: AddBooksRequest) => Promise<Result<AddBooksReport, AddBooksError>>;
 
 /** Binds addBooks to its ports; the Write module calls it through provideOverPorts. */
 export const createAddBooks =

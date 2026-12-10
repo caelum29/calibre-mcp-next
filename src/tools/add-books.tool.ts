@@ -4,7 +4,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
-import { ADD_BOOKS, type AddBooks } from "../app/add-books.js";
+import { ADD_BOOKS, type AddBooks, type AddBooksError } from "../app/add-books.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
@@ -16,6 +16,7 @@ import {
   type AddBooksReport,
   type FileOutcome,
 } from "../domain/write/add-books.js";
+import { describeFolderModeError } from "../domain/write/add-folder.js";
 import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { toolError } from "./kit/result.js";
@@ -90,6 +91,15 @@ const wireOf = (report: AddBooksReport, wrap: WrapBookText): JsonObject => ({
   files: report.files.map((file) => fileWire(file, wrap)),
 });
 
+/** The message of an error that fails the whole call: the folder's, the input's, or the Library's. */
+function describeAddBooksError(error: AddBooksError): string {
+  const { code } = error;
+  if (code === "path_not_allowed" || code === "folder_unreadable" || code === "invalid_input") {
+    return describeFolderModeError(error);
+  }
+  return describeSharedError(error);
+}
+
 /** `calibre_add_books`: add local files as Books, each checked for a duplicate before it is uploaded. */
 @Injectable()
 export class AddBooksTool {
@@ -125,7 +135,7 @@ export class AddBooksTool {
       allowDuplicate: input.allow_duplicate ?? false,
     });
     // Only the Library can fail the whole call; every file failure is in the report.
-    if (!report.ok) return toolError(report.error.code, describeSharedError(report.error));
+    if (!report.ok) return toolError(report.error.code, describeAddBooksError(report.error));
     const bookIds = report.value.files.flatMap((file) => (file.outcome === "added" ? [file.bookId] : []));
     return fencedToolOk(this.nonces, {
       text: (fence) => formatAddBooks(report.value, (text) => fence.wrap(text)),

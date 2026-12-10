@@ -1,7 +1,9 @@
 // Port of the local file adapter (src/adapters/local-files/): the files calibre_add_books may read,
-// only inside the add roots (CALIBRE_MCP_ADD_ROOTS), checked before any byte is read (#33).
+// only inside the add roots (CALIBRE_MCP_ADD_ROOTS), checked before any byte is read (#33), and the
+// walk of a folder for its folder mode (ADR-0047, #571).
 import type { Result } from "../../domain/kernel/result.js";
 import type { PathRefusal } from "../../domain/write/add-books.js";
+import type { FolderListing, FolderRefusal } from "../../domain/write/add-folder.js";
 
 /** A local file inside an add root, read whole. */
 export interface LocalFile {
@@ -19,6 +21,14 @@ export interface LocalFiles {
    * path outside every root is refused before anything of it is read.
    */
   open(path: string): Promise<Result<LocalFile, PathRefusal>>;
+
+  /**
+   * The ebook files under `folder`, recursively and in path order, and the counts of what was
+   * skipped (the rules of `domain/write/add-folder.ts`). `folder` must be an add root or inside one
+   * by its real path; nothing outside every root is listed, and a link leading out of them is
+   * skipped. No file is read.
+   */
+  walk(folder: string): Promise<Result<FolderListing, FolderRefusal>>;
 }
 
 /** DI token for {@link LocalFiles}. */

@@ -9,15 +9,14 @@ import { isbnToWrite, isValidIsbn10 } from "../book/isbn.js";
 import type { ExtractionError } from "../book-text/extraction-error.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
+import type { FolderSummary, PathNotAllowed } from "./add-folder.js";
 import type { FieldChanges } from "./field-values.js";
 
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
 export const MAX_FILES = 20;
 
 /** Why a path cannot be read: outside every add root, or no regular file there. */
-export type PathRefusal =
-  | { code: "path_not_allowed"; path: string; roots: readonly string[] }
-  | { code: "file_not_found"; path: string };
+export type PathRefusal = PathNotAllowed | { code: "file_not_found"; path: string };
 
 /** Why a file was not added: its path, a damaged file, the duplicate check's read, or the upload. */
 export type AddRefusal = PathRefusal | Extract<ExtractionError, { code: "file_corrupted" }> | ContentServerError;
@@ -33,6 +32,8 @@ export interface AddedFile {
   fixed: string[];
   /** The set-fields write of the fix failed with this code; the Book stays as Calibre stored it. */
   fixFailed?: ContentServerError["code"] | undefined;
+  /** Folder mode only: a PDF whose first pages gave no text (a scan); added as it is (ADR-0047). */
+  noText?: true;
 }
 
 /** A file not uploaded, because the Library (or this call) already holds the Book. */
@@ -63,10 +64,14 @@ export interface UnconfirmedFile {
 /** What happened to one file. */
 export type FileOutcome = AddedFile | DuplicateFile | RefusedFile | UnconfirmedFile;
 
-/** The report of one call: its Library and one outcome per path, in the order given. */
+/**
+ * The report of one call: its Library and one outcome per path, in the order given; in folder mode,
+ * paths relative to the folder, in path order, and the folder's summary.
+ */
 export interface AddBooksReport {
   libraryId: string;
   files: FileOutcome[];
+  folder?: FolderSummary;
 }
 
 /**

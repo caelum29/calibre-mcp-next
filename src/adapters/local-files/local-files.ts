@@ -7,6 +7,7 @@ import { basename, resolve, sep } from "node:path";
 import type { LocalFile, LocalFiles } from "../../app/ports/local-files.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { PathRefusal } from "../../domain/write/add-books.js";
+import type { FolderListing, FolderRefusal } from "../../domain/write/add-folder.js";
 
 /** The real path, or undefined when nothing is there. */
 async function realPathOf(path: string): Promise<string | undefined> {
@@ -40,6 +41,9 @@ export function createLocalFiles(roots: readonly string[]): LocalFiles {
       }
       if (real === undefined || !(await isFile(real))) return err({ code: "file_not_found", path });
       return ok({ path: real, name: basename(real), bytes: new Uint8Array(await readFile(real)) });
+    },
+    walk(folder: string): Promise<Result<FolderListing, FolderRefusal>> {
+      throw new Error(`not implemented: walk(${folder}) over ${roots.length} roots`);
     },
   };
 }
