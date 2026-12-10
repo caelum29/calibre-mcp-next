@@ -43,15 +43,26 @@ function changedAfter(reviewed, { head, base, cwd }) {
 }
 
 /**
- * Why the PR with `body` and `head` must not merge into `base` yet, empty when it may, and whether git
- * failed rather than the PR. `refresh` names a branch of origin to fetch first, when `base` is its
- * remote-tracking ref: a stale one would count what the PR merged from it on the server.
+ * Every file the PR changes against `base`, a rename as its old and its new name, or undefined when git
+ * cannot tell: the merge policy (ADR-0048) then stays out and every Deviation needs Artem's word.
+ */
+function prFilesOf({ head, base, cwd }) {
+  const diff = git(cwd, "diff", "--name-only", "--no-renames", "-z", `${base}...${head}`, "--");
+  return diff.status === 0 ? diff.stdout.split("\0").filter((file) => file !== "") : undefined;
+}
+
+/**
+ * Why the PR with `body` and `head` must not merge into `base` yet, empty when it may, whether git
+ * failed rather than the PR, and the `prFiles` the merge policy read. `refresh` names a branch of origin to
+ * fetch first, when `base` is its remote-tracking ref: a stale one would count what the PR merged from it
+ * on the server.
  */
 export function mergeReadiness({ body, head, base, cwd, refresh }) {
   const reviewed = reviewedCommit(body);
   if (reviewed === undefined) return { problems: mergeProblems(body, []), gitFailed: false };
   if (refresh !== undefined) git(cwd, "fetch", "-q", "origin", refresh);
   const { files = [], problem, gitFailed = false } = changedAfter(reviewed, { head, base, cwd });
-  const problems = mergeProblems(body, files);
-  return { problems: problem === undefined ? problems : [problem, ...problems], gitFailed };
+  const prFiles = problem === undefined ? prFilesOf({ head, base, cwd }) : undefined;
+  const problems = mergeProblems(body, files, prFiles);
+  return { problems: problem === undefined ? problems : [problem, ...problems], gitFailed, prFiles };
 }

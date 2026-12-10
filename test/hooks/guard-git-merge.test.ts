@@ -186,15 +186,27 @@ describe("guard-git hook: gh pr merge and the code review (#280)", () => {
 });
 
 describe("guard-git hook: gh pr merge and the Deviations (#280)", () => {
+  // pnpm-lock.yaml is a hard path of the merge policy (ADR-0048), so the Deviation stays Artem's to decide
   it.each([
-    ["refuses a Deviation with no decision", "- The cap is 50.", 2],
+    ["refuses a Deviation with no decision on a hard path", "- The cap is 50.", 2],
     ["passes a decided Deviation", "- The cap is 50.\n  Decided by Artem 2026-12-02: (a)", 0],
   ])("%s", (_label, deviations, status) => {
-    const { root, reviewed } = repo();
+    const { root } = repo();
+    const reviewed = commit(root, "pnpm-lock.yaml");
     const result = guard(root, { body: prBody({ review: reviewed, deviations }), headRefOid: reviewed });
     expect(result.status).toBe(status);
     expect(result.stderr.includes("ask Artem for a word on each Deviation")).toBe(status === 2);
     expect(result.stdout).toBe(status === 2 ? "" : checked(reviewed, 1).stdout);
+  });
+
+  it("lets a Deviation with no decision through on soft paths, decided as built by the merge policy (ADR-0048)", () => {
+    const { root, reviewed } = repo();
+    const result = guard(root, {
+      body: prBody({ review: reviewed, deviations: "- The cap is 50." }),
+      headRefOid: reviewed,
+    });
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain("1 Deviations decided (1 by the merge policy, ADR-0048)");
   });
 });
 

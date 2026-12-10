@@ -57,6 +57,14 @@
   by `dependabot[bot]` passes with a one-line note. The check reads text: it closes forgotten lines,
   not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
+- **The merge gate** (`.github/workflows/merge-gate.yml`, ADR-0048) runs on `pull_request_target` from
+  `main`, reads the PR through the API only and, for a PR from `caelum29` in this repo that is no draft,
+  changes no hard path (`scripts/lib/merge-policy.mjs` lists them) and leaves at most 3 Deviations
+  undecided, turns on GitHub auto-merge (`gate:auto-merge` label, one sticky comment). Any other PR gets
+  `gate:park`, and Artem merges it. `merge-ready` and guard-git read the same policy, so for a PR the gate
+  lets through they count the undecided Deviations as decided "as built". Agents still never run
+  `gh pr merge --auto` (#409): the gate is the only thing that does. A merge it makes starts no `push` run,
+  so it dispatches `ci.yml` on `main` itself. To switch it off, turn "Allow auto-merge" off in the repo settings.
 - **Each session gets its own worktree.** A Remote Control session starts in the main checkout,
   and Claude Code creates a worktree for it under `.claude/worktrees/<name>`: the session switches
   that worktree to a fresh `origin/main` and works there, never in the main checkout, which holds

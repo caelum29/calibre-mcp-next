@@ -37,7 +37,27 @@ describe("mergeReadiness (#345)", () => {
   it("has no problem when nothing changed after the review", () => {
     const { root, reviewed } = repo();
     const ready = mergeReadiness({ body: bodyFor(reviewed), head: "HEAD", base: ORIGIN_MAIN, cwd: root });
-    expect(ready).toEqual({ problems: [], gitFailed: false });
+    expect(ready).toMatchObject({ problems: [], gitFailed: false });
+  });
+
+  it("reports every file the PR changes against its base, for the merge policy (ADR-0048)", () => {
+    const { root, reviewed } = repo();
+    const ready = mergeReadiness({ body: bodyFor(reviewed), head: "HEAD", base: ORIGIN_MAIN, cwd: root });
+    expect(ready.prFiles).toEqual(["src/a.ts"]);
+  });
+
+  it("lets undecided Deviations through when the PR changes soft paths only (ADR-0048)", () => {
+    const { root, reviewed } = repo();
+    const body = `## Deviations\n\n- a limit\n\n## Test plan\n\n- Code review: ${reviewed}\n`;
+    expect(mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root }).problems).toEqual([]);
+  });
+
+  it("keeps undecided Deviations Artem's when the PR changes a hard path (ADR-0048)", () => {
+    const { root } = repo();
+    const reviewed = commit(root, "pnpm-lock.yaml");
+    const body = `## Deviations\n\n- a limit\n\n## Test plan\n\n- Code review: ${reviewed}\n`;
+    const { problems } = mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root });
+    expect(problems).toEqual([expect.stringContaining("no `Decided by Artem")]);
   });
 
   it("asks git nothing without a Code review line", () => {
@@ -50,7 +70,7 @@ describe("mergeReadiness (#345)", () => {
     commit(root, "scripts/early.mjs");
     commit(root, "docs/x.md", "test/b.test.ts", "vitest.config.ts");
     const ready = mergeReadiness({ body: bodyFor(reviewed), head: "HEAD", base: ORIGIN_MAIN, cwd: root });
-    expect(ready).toEqual({ problems: [changedAt("test/b.test.ts", reviewed)], gitFailed: false });
+    expect(ready).toMatchObject({ problems: [changedAt("test/b.test.ts", reviewed)], gitFailed: false });
   });
 
   it("names the old path of a file renamed to Markdown after the review", () => {
@@ -74,7 +94,7 @@ describe("mergeReadiness (#345)", () => {
     const head = git(other, "rev-parse", "HEAD").trim();
     const input = { body: bodyFor(reviewed), head, base: ORIGIN_MAIN, cwd: root };
     expect(mergeReadiness(input).problems).toEqual([changedAt("src/other-pr.ts", reviewed)]);
-    expect(mergeReadiness({ ...input, refresh: "main" })).toEqual({ problems: [], gitFailed: false });
+    expect(mergeReadiness({ ...input, refresh: "main" })).toMatchObject({ problems: [], gitFailed: false });
   });
 
   it("says git failed for a head it cannot find", () => {

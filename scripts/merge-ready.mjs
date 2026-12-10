@@ -15,9 +15,9 @@ function verdict({ BODY, BASE, AUTHOR }) {
   if (AUTHOR === DEPENDABOT) {
     return { code: 0, text: "ok: a dependabot PR, which needs no code review or Deviations" };
   }
-  const { problems, gitFailed } = mergeReadiness({ body: BODY, head: "HEAD", base: BASE, cwd: process.cwd() });
+  const { problems, gitFailed, prFiles } = mergeReadiness({ body: BODY, head: "HEAD", base: BASE, cwd: process.cwd() });
   if (gitFailed) return { code: 2, text: `merge-ready: ${problems.join("\n")}` };
-  if (problems.length === 0) return { code: 0, text: `ok: ${mergeRecord(BODY)}` };
+  if (problems.length === 0) return { code: 0, text: `ok: ${mergeRecord(BODY, prFiles)}` };
   return { code: 1, text: `This PR must not merge yet:\n${problems.join("\n")}` };
 }
 

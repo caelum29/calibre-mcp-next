@@ -1,14 +1,14 @@
 // What guard-git and the merge-ready CI job hold against a merge (#280, #345): no code review on record,
 // a file other than Markdown changed after it, or a Deviation Artem has not decided. PR #277 merged a
 // `src/` change made after its review, and PR #273 merged eight Deviations with no decision recorded.
-import { DEVIATIONS, listItems, NONE, proseOf, sectionLines, signedByArtem } from "./pr-body-check.mjs";
+import { DECIDED, deviationsOf, mergePolicy } from "./merge-policy.mjs";
+import { proseOf, sectionLines } from "./pr-body-check.mjs";
 
 const TEST_PLAN = /^##[ \t]+test plan[ \t]*$/im;
 // a line of its own, maybe a bullet or ticked checkbox, with a bold label or backticks; of a range
 // `a..b` the end counts, since the review covered everything up to it
 const CODE_REVIEW =
   /^[ \t]*(?:[-*+][ \t]+)?(?:\[x\][ \t]+)?(?:\*\*|`)?code review:(?:\*\*)?[ \t]*`?(?:[\da-f]{7,40}\.{2,3})?([\da-f]{7,40})\b/im;
-const DECISION = signedByArtem("Decided");
 
 /** The commit the `Code review: <sha>` line under `## Test plan` names, or undefined without one. */
 export function reviewedCommit(body) {
@@ -32,14 +32,15 @@ function reviewProblems(body, changedFiles) {
   ];
 }
 
-/** The Deviations the body lists; a `none` bullet is none. */
-const deviationsOf = (body) =>
-  listItems(sectionLines(proseOf(body), DEVIATIONS)).filter(({ text }) => !NONE.test(text.trim()));
-
-/** The Deviations with no decision from Artem, in one reason; a request to merge is not a decision. */
-function deviationProblems(body) {
-  const undecided = deviationsOf(body).filter(({ text }) => !DECISION.test(text));
+/**
+ * The Deviations with no decision from Artem, in one reason; a request to merge is not a decision. A PR the
+ * merge policy lets through (ADR-0048: soft paths only, few Deviations) has them decided "as built" by the
+ * policy, which needs `prFiles`, every file the PR changes.
+ */
+function deviationProblems(body, prFiles) {
+  const undecided = deviationsOf(body).filter(({ text }) => !DECIDED.test(text));
   if (undecided.length === 0) return [];
+  if (prFiles !== undefined && mergePolicy({ files: prFiles, body }).allowed) return [];
   const names = undecided.map(({ bullet }) => `"${bullet}"`).join(", ");
   return [
     `\`## Deviations\` has no \`Decided by Artem <YYYY-MM-DD>: …\` line for ${names}: ask Artem for a word on each Deviation and write it into the body first`,
@@ -48,13 +49,17 @@ function deviationProblems(body) {
 
 /**
  * Why a PR with `body` must not merge yet, one line per reason, empty when it may. `changedFiles` are the
- * files the branch's own commits changed after the reviewed commit, relative to the repo root.
+ * files the branch's own commits changed after the reviewed commit, relative to the repo root; `prFiles`, when
+ * known, are all the files the PR changes against its base.
  */
-export function mergeProblems(body, changedFiles) {
-  return [...reviewProblems(body, changedFiles), ...deviationProblems(body)];
+export function mergeProblems(body, changedFiles, prFiles) {
+  return [...reviewProblems(body, changedFiles), ...deviationProblems(body, prFiles)];
 }
 
 /** What a body that passed mergeProblems was checked on, for a log line: the review and the Deviations. */
-export function mergeRecord(body) {
-  return `review ${reviewedCommit(body)}, ${deviationsOf(body).length} Deviations decided`;
+export function mergeRecord(body, prFiles) {
+  const total = deviationsOf(body).length;
+  const auto = prFiles === undefined ? 0 : mergePolicy({ files: prFiles, body }).autoDecided.length;
+  const policy = auto === 0 ? "" : ` (${auto} by the merge policy, ADR-0048)`;
+  return `review ${reviewedCommit(body)}, ${total} Deviations decided${policy}`;
 }

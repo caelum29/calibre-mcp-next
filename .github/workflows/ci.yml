@@ -5,6 +5,8 @@ on:
   push:
     branches: [main]
   pull_request:
+  # the merge gate runs it on main after an auto-merge, which starts no push run (ADR-0048)
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -1,0 +1,55 @@
+# The merge gate (ADR-0048): a PR that changes only soft paths, leaves at most 3 Deviations undecided and comes
+# from Artem's account in this repo gets GitHub auto-merge, which waits for the required checks; any other PR
+# is parked for Artem. It runs on pull_request_target so a PR cannot edit the gate that judges it, and it reads
+# the PR through the API only: it checks out `main`, never the PR's head. Switch it off by turning "Allow
+# auto-merge" off in the repo settings: the gate then still labels and comments, and merges nothing.
+name: Merge gate
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened, ready_for_review, converted_to_draft, closed]
+
+# one gate run per PR; the newest event wins
+concurrency:
+  group: merge-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  gate:
+    if: github.event.action != 'closed'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      # contents: the auto-merge itself; pull-requests: the labels and the comment
+      contents: write
+      pull-requests: write
+    steps:
+      # pull_request_target checks out the base branch: the gate's code is main's, not the PR's
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - name: Let GitHub auto-merge the PR, or park it
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: node scripts/merge-gate.mjs
+
+  # a merge made with GITHUB_TOKEN starts no `push` run, so main would go untested after it: run CI on main here
+  ci-after-merge:
+    if: github.event.action == 'closed' && github.event.pull_request.merged && contains(github.event.pull_request.labels.*.name, 'gate:auto-merge')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - name: Run CI on main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run ci.yml --ref main

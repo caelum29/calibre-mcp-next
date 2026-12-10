@@ -36,7 +36,10 @@ before tools. A change that contradicts an ADR says so in its PR.
 A **Deviation** is a value, outcome, limit, error code or ADR the ticket did not ask for, including a
 "not asked for" finding of the Spec review that you kept: the PR lists each under `## Deviations`
 (or `none`), and Artem decides each before merge; a request to merge is not a decision on the
-Deviations. An implementation detail Artem cannot see in behaviour (a file name, which folder holds a
+Deviations. The exception is the merge gate ([ADR-0048](docs/adr/0048-a-merge-gate-lets-github-auto-merge-prs-on-soft-paths-and-parks-the-rest.md)):
+a PR that changes no hard path and leaves at most 3 Deviations undecided has them decided "as built" by
+the policy, and GitHub auto-merges it once the required checks pass; the gate parks every other PR for
+Artem. An implementation detail Artem cannot see in behaviour (a file name, which folder holds a
 function, an extra argument form a parser accepts) goes under `## Decisions`, not `## Deviations`.
 A PR that closes a ticket with `### Old code` gives each old path a verdict under `## Old code`
 (the PR template lists the four), and the Spec review compares each verdict with the diff.
