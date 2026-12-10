@@ -1,0 +1,55 @@
+src/adapters/matching/vm-regex-scanner.ts
+  s_5f52fa0509aff0::t_558d0c8ac4c0b4 42-44
+test/adapters/matching/vm-regex-scanner.test.ts
+  s_5f52fa0509aff0::t_9ff6b60baa85bf 74
+  s_5f52fa0509aff0::t_afc6e3926bf05f 48-73,79-89
+  s_5f52fa0509aff0::t_248209c50861e8 75-78
+test/domain/library/category-items-text.test.ts
+  s_5f52fa0509aff0::t_41fdb8a2b0f098 5-10,71-91,96-120,127-145
+  s_5f52fa0509aff0::t_248209c50861e8 92-95,121-126
+test/tools/list-category-items.tool.test.ts
+  s_5f52fa0509aff0::t_248209c50861e8 222-275
+src/domain/library/category-items-text.ts
+  s_5f52fa0509aff0::t_5bba1f9a222c89 9,95-104
+test/app/list-category-items.test.ts
+  s_5f52fa0509aff0::t_d5fbcbcb0f0fcf 5,61-65
+src/tools/list-category-items.tool.ts
+  s_5f52fa0509aff0::t_9ff6b60baa85bf 19-20,100-103
+src/domain/library/category-cursor.ts
+  s_5f52fa0509aff0::t_5bba1f9a222c89 26-27,44
+src/app/ports/matching.ts
+  s_5f52fa0509aff0::t_558d0c8ac4c0b4 16-20
+test/domain/library/category-cursor.test.ts
+  s_5f52fa0509aff0::t_41fdb8a2b0f098 95-117,125-128
+  s_5f52fa0509aff0::t_248209c50861e8 118-124
+src/domain/library/found-category-items.ts
+  s_5f52fa0509aff0::t_5bba1f9a222c89 10-15,21,23-24
+test/app/list-category-items-filter.test.ts
+  s_5f52fa0509aff0::t_7ca2f4fc66e41e 200-203
+  s_5f52fa0509aff0::t_d5f893a9360b57 208-211
+  s_5f52fa0509aff0::t_e65bd6bc1844e3 1-45,48-93,95-126,128-199,204-207,212-215,217-234
+  s_5f52fa0509aff0::t_2e07028283ac56 46-47
+  s_5f52fa0509aff0::t_22b760d4af7cf7 94,127,216
+test/catalog/scenarios/list-category-items.ts
+  s_5f52fa0509aff0::t_b52d5303f981df 73-86
+src/app/list-category-items.ts
+  s_5f52fa0509aff0::t_5bba1f9a222c89 27-28,34,48-49,58-59
+src/read.module.ts
+  s_5f52fa0509aff0::t_5bba1f9a222c89 70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "870c6d327e784d109d7ebd1eccb4b5f41d2bdd61",
+  "prompts": {},
+  "sessions": {
+    "s_5f52fa0509aff0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "584a4df5-8226-4de4-a7ee-9a6b824fcf69",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
