@@ -14,6 +14,7 @@ import {
 import { ISBN_SCAN_BOUND, probeFile, type FileProbe } from "../domain/book/file-probe.js";
 import type { CandidateBook } from "../domain/book/normalize.js";
 import type { ExtractionError } from "../domain/book-text/extraction-error.js";
+import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
@@ -23,7 +24,7 @@ import {
   type AddRefusal,
   type FileOutcome,
 } from "../domain/write/add-books.js";
-import type { AddBooksInputError, FolderRefusal } from "../domain/write/add-folder.js";
+import { addModeOf, folderTooLarge, type AddBooksInputError, type FolderRefusal } from "../domain/write/add-folder.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
@@ -61,14 +62,37 @@ export async function addBooks(
   ports: AddBooksPorts,
   request: AddBooksRequest,
 ): Promise<Result<AddBooksReport, AddBooksError>> {
+  // Exactly one of folder and paths, checked before anything is sent or read.
+  const mode = addModeOf(request);
+  if (!mode.ok) return mode;
   // A write may not fall back on the Default Library while more than one is served (ADR-0026).
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  const call: AddCall = { ports, libraryId: library.value, allowDuplicate: request.allowDuplicate, added: [] };
+  const folder = mode.value.kind === "folder";
+  const call: AddCall = { ports, libraryId: library.value, allowDuplicate: request.allowDuplicate, folder, added: [] };
+  if (mode.value.kind === "folder") return addFolder(call, mode.value.folder);
   const files: FileOutcome[] = [];
   // One file after another: a later file is checked against the Books the earlier ones added (#341).
-  for (const path of request.paths ?? []) files.push(await addOne(call, path));
+  for (const path of mode.value.paths) files.push(await addOne(call, path));
   return ok({ libraryId: library.value, files });
+}
+
+/**
+ * Folder mode (ADR-0047): the ebook files the walk found, each through the same pipeline as a path,
+ * reported by its path relative to the folder. A folder over the limit uploads nothing.
+ */
+async function addFolder(call: AddCall, folder: string): Promise<Result<AddBooksReport, AddBooksError>> {
+  const listing = await call.ports.files.walk(folder);
+  if (!listing.ok) return listing;
+  const tooLarge = folderTooLarge(listing.value);
+  if (tooLarge) return err(tooLarge);
+  const files: FileOutcome[] = [];
+  for (const file of listing.value.files) {
+    files.push({ ...(await addOne(call, file.path)), path: file.relativePath });
+  }
+  const noText = files.filter((file) => file.outcome === "added" && file.noText === true).length;
+  const { skipped } = listing.value;
+  return ok({ libraryId: call.libraryId, files, folder: { path: folder, files: files.length, skipped, noText } });
 }
 
 /** One call's state: its ports and Library, and the Books its files added so far. */
@@ -76,6 +100,8 @@ interface AddCall {
   ports: AddBooksPorts;
   libraryId: string;
   allowDuplicate: boolean;
+  /** Folder mode: an added PDF with no text is flagged (ADR-0047). */
+  folder: boolean;
   added: CandidateBook[];
 }
 
@@ -89,14 +115,14 @@ async function addOne(call: AddCall, path: string): Promise<FileOutcome> {
   const probe = await probeOf(call.ports, opened.value);
   if (!probe.ok) return refused(path, probe.error);
   if (!call.allowDuplicate) {
-    const duplicate = await duplicateOf(call, probe.value);
+    const duplicate = await duplicateOf(call, probe.value.probe);
     if (!duplicate.ok) return refused(path, duplicate.error);
     if (duplicate.value) {
       const { of, reason } = duplicate.value;
-      return { outcome: "duplicate", path, title: probe.value.title, duplicateOf: of, reason };
+      return { outcome: "duplicate", path, title: probe.value.probe.title, duplicateOf: of, reason };
     }
   }
-  return upload(call, { path, file: opened.value, probe: probe.value });
+  return upload(call, { path, file: opened.value, ...probe.value });
 }
 
 // the bound of the ISBN scan is shared with calibre_find_isbn, so it lives in the domain (ADR-0019)
@@ -105,6 +131,12 @@ export { ISBN_SCAN_BOUND } from "../domain/book/file-probe.js";
 /** The file's format as Calibre and the converters name it: its extension, lower case. */
 const formatOf = (name: string): string => (name.includes(".") ? (name.split(".").pop() ?? "") : "").toLowerCase();
 
+/** A file's probe, and whether its first pages gave no text layer. */
+interface Probed {
+  probe: FileProbe;
+  noText: boolean;
+}
+
 /**
  * The probe of a file: its embedded metadata and the ISBN of its text. Calibre adds any bytes it is
  * given (#31), so a file the converter finds damaged is refused here.
@@ -112,7 +144,7 @@ const formatOf = (name: string): string => (name.includes(".") ? (name.split("."
 async function probeOf(
   ports: AddBooksPorts,
   file: LocalFile,
-): Promise<Result<FileProbe, Extract<ExtractionError, { code: "file_corrupted" }>>> {
+): Promise<Result<Probed, Extract<ExtractionError, { code: "file_corrupted" }>>> {
   const formatFile = { format: formatOf(file.name), bytes: file.bytes };
   const [embedded, text] = await Promise.all([
     ports.metadata.read(formatFile),
@@ -120,7 +152,9 @@ async function probeOf(
   ]);
   if (!text.ok && text.error.code === "file_corrupted") return err(text.error);
   // No text (a scanned PDF, no converter, the scan out of time) only means no ISBN: the title still comes from the name.
-  return ok(probeFile({ fileName: file.name, embedded, text: text.ok ? text.value.text : undefined }));
+  const probe = probeFile({ fileName: file.name, embedded, text: text.ok ? text.value.text : undefined });
+  // Only a converted PDF with too little text is a scan; a failed conversion tells nothing.
+  return ok({ probe, noText: text.ok && !hasTextLayer(formatFile.format, text.value.text) });
 }
 
 /** The Library Books, and this call's own, that the file duplicates. */
@@ -158,14 +192,13 @@ async function candidates(
 }
 
 /** A file that passed the checks, on its way to the Content Server. */
-interface Upload {
+interface Upload extends Probed {
   path: string;
   file: LocalFile;
-  probe: FileProbe;
 }
 
 /** Send the file once (ADR-0025) and say what Calibre made of it. */
-async function upload(call: AddCall, { path, file, probe }: Upload): Promise<FileOutcome> {
+async function upload(call: AddCall, { path, file, probe, noText }: Upload): Promise<FileOutcome> {
   const { writes } = call.ports;
   const sent = await writes.addBook(call.libraryId, { name: file.name, bytes: file.bytes }, call.allowDuplicate);
   if (!sent.ok) {
@@ -174,7 +207,7 @@ async function upload(call: AddCall, { path, file, probe }: Upload): Promise<Fil
   }
   const answer = sent.value;
   if (!answer.added) return calibreDuplicate(call, path, answer);
-  return added(call, { path, bookId: answer.bookId, title: answer.title, probe });
+  return added(call, { path, bookId: answer.bookId, title: answer.title, probe, noText });
 }
 
 /**
@@ -191,12 +224,11 @@ async function calibreDuplicate(call: AddCall, path: string, answer: NamedBook):
 }
 
 /** A Book Calibre added, before its metadata is checked. */
-interface NewBook {
+interface NewBook extends Probed {
   path: string;
   bookId: number;
   /** As Calibre's answer gives it. */
   title: string;
-  probe: FileProbe;
 }
 
 /** What the metadata fix did: the Fields it set and the title after it, or the code it failed with. */
@@ -216,7 +248,7 @@ async function fix(
 }
 
 /** The added outcome, after one set-fields when Calibre stored worse metadata than the probe. */
-async function added(call: AddCall, { path, bookId, title, probe }: NewBook): Promise<AddedFile> {
+async function added(call: AddCall, { path, bookId, title, probe, noText }: NewBook): Promise<AddedFile> {
   const read = await call.ports.server.book(call.libraryId, bookId);
   const stored = read.ok ? read.value : undefined;
   const fixes = stored ? metadataFixes(stored, probe) : {};
@@ -226,6 +258,8 @@ async function added(call: AddCall, { path, bookId, title, probe }: NewBook): Pr
     bookId,
     ...(await fix(call, bookId, { fixes, title: stored?.title ?? title })),
   };
+  // the server sets no tag for a scan: the agent may propose one to the human (ADR-0047)
+  if (call.folder && noText) outcome.noText = true;
   // The file's ISBN counts for this call's later files even when the fix did not land.
   const identifiers: CandidateBook["identifiers"] = { ...stored?.identifiers };
   if (probe.isbn !== undefined) identifiers.isbn = probe.isbn;

@@ -2,6 +2,7 @@
 // links, empty folders and unreadable folders for the folder walk. A path outside every root is
 // refused before it is looked up, as the real adapter refuses it before reading; every open and
 // every read is recorded. The walk classifies entries with the domain's rules, as the adapter does.
+import { posix } from "node:path";
 import type { LocalFile, LocalFiles } from "../../src/app/ports/local-files.js";
 import { err, ok, type Result } from "../../src/domain/kernel/result.js";
 import {
@@ -57,7 +58,7 @@ export class FakeLocalFiles implements LocalFiles {
   open(path: string): Promise<Result<LocalFile, PathRefusal>> {
     this.opened.push(path);
     // a link is judged by its target, as the real adapter judges the real path
-    const real = this.#links.get(path) ?? path;
+    const real = this.#links.get(path) ?? posix.normalize(path);
     if (!this.#inside(real)) {
       return Promise.resolve(err({ code: "path_not_allowed", path, roots: [...this.#roots] }));
     }
@@ -67,18 +68,20 @@ export class FakeLocalFiles implements LocalFiles {
     return Promise.resolve(ok({ path: real, name: nameOf(real), bytes: bytes.slice() }));
   }
 
-  walk(folder: string): Promise<Result<FolderListing, FolderRefusal>> {
-    this.walked.push(folder);
-    return Promise.resolve(this.#walk(folder));
+  walk(path: string): Promise<Result<FolderListing, FolderRefusal>> {
+    this.walked.push(path);
+    return Promise.resolve(this.#walk(path));
   }
 
-  #walk(folder: string): Result<FolderListing, FolderRefusal> {
-    if (!this.#inside(folder, true)) return err({ code: "path_not_allowed", path: folder, roots: [...this.#roots] });
+  #walk(path: string): Result<FolderListing, FolderRefusal> {
+    // `..` is resolved first, as the real adapter judges the real path
+    const folder = posix.normalize(path);
+    if (!this.#inside(folder, true)) return err({ code: "path_not_allowed", path, roots: [...this.#roots] });
     if (this.#files.has(folder) || this.#links.has(folder)) {
-      return err({ code: "folder_unreadable", path: folder, reason: "not_a_folder" });
+      return err({ code: "folder_unreadable", path, reason: "not_a_folder" });
     }
-    if (!this.#isFolder(folder)) return err({ code: "folder_unreadable", path: folder, reason: "missing" });
-    if (this.#unreadable.has(folder)) return err({ code: "folder_unreadable", path: folder, reason: "denied" });
+    if (!this.#isFolder(folder)) return err({ code: "folder_unreadable", path, reason: "missing" });
+    if (this.#unreadable.has(folder)) return err({ code: "folder_unreadable", path, reason: "denied" });
     const listing: FolderListing = { files: [], skipped: {} };
     this.#walkInto(listing, { folder, dir: folder });
     return ok({ files: inPathOrder(listing.files), skipped: listing.skipped });
