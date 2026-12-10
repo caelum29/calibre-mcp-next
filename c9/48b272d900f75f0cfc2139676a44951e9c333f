@@ -1,0 +1,21 @@
+docs/test-library.md
+  s_6cf0f04e46f36b::t_88ae88129865ae 220
+test/fakes/record-targets/book-records.ts
+  s_6cf0f04e46f36b::t_57900238e92f4a 22,25,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c948b272d900f75f0cfc2139676a44951e9c333f",
+  "prompts": {},
+  "sessions": {
+    "s_6cf0f04e46f36b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6ba39301-5cfc-4068-97d6-8f4e464714b8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
