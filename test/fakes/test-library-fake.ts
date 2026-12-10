@@ -40,6 +40,9 @@ export function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentS
         "id:3": [3],
         "id:10": [10],
         "id:14": [14],
+        // #570: the Books from an id on, the form a folder import's closing line selects its Books by;
+        // listed in Calibre's order by title, which the fake keeps
+        "id:>=18": [19, 20, 21, 18],
         'uuid:"=7daa1264-a587-4de8-9f94-0939b63d9890"': [3],
         // #182: the item searches the fake cannot run from its Books, as the Test library answers them
         'languages:"=English"': [3, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 21],
