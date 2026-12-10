@@ -129,10 +129,10 @@ async function checkedWithin(
 ): Promise<Pick<FullTextHits, "sentWithin" | "hints">> {
   const { libraryId, within } = search;
   if (within === undefined) return {};
-  const sent = restrictionOf(search);
+  const sent = sentExpression(within);
   const terms = needsLibraryTerms(within) ? await server.searchTerms(libraryId) : undefined;
   return {
-    sentWithin: sent === within ? null : (sent ?? null),
+    sentWithin: sent.rewritten ? sent.query : null,
     hints: searchHints({ query: within, total: selected }, terms?.ok ? terms.value : undefined, { fillerWords: false }),
   };
 }
