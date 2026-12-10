@@ -1,0 +1,39 @@
+test/app/list-category-items-filter.test.ts
+  s_5f52fa0509aff0::t_d634a1d0693886 163-166
+src/app/list-category-items.ts
+  s_5f52fa0509aff0::t_5e92e70a1b2ded 3-5,13,24,30-35,76-77,106,108-132,150,155-190
+  s_5f52fa0509aff0::t_3fb7dfd0dbfe9d 191
+src/domain/library/category-cursor.ts
+  s_5f52fa0509aff0::t_5e92e70a1b2ded 2-3,12,34-36,55-58,70,72-74
+eval/tool-selection/cases/categories.json
+  s_5f52fa0509aff0::t_69f648e0922309 92-95
+  s_5f52fa0509aff0::t_8d9e4f01edcdee 96-101
+  s_5f52fa0509aff0::t_604d528a4bb252 102-104
+docs/content-server-coverage.md
+  s_5f52fa0509aff0::t_493f5d9e008d10 25-33
+src/tools/list-category-items.tool.ts
+  s_5f52fa0509aff0::t_5e92e70a1b2ded 51-56,60-62,82,99,138-140,157
+src/adapters/matching/vm-regex-scanner.ts
+  s_5f52fa0509aff0::t_5e92e70a1b2ded 8,22-30,51,53-61,64-67,92-98
+  s_5f52fa0509aff0::t_789aab2bf8c462 31-46,49-50,52,62,68-71,99
+README.md
+  s_5f52fa0509aff0::t_493f5d9e008d10 25
+src/domain/library/category-items-text.ts
+  s_5f52fa0509aff0::t_5e92e70a1b2ded 23-28,31-39,42,44-48,63-64,104,112,117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e7a8739375637eedc38b9072a8cfecd6d3cb1a62",
+  "prompts": {},
+  "sessions": {
+    "s_5f52fa0509aff0": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "584a4df5-8226-4de4-a7ee-9a6b824fcf69",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
