@@ -65,7 +65,9 @@ function summaryLine(hits: FullTextHits): string {
 /** The sent `within` when it differs, then its Search hints (#468), as calibre_find_books puts them. */
 function withinLines({ within, sentWithin, hints }: FullTextHits): string[] {
   const sent =
-    within === undefined || (sentWithin ?? null) === null ? [] : [sentExpressionLine(within, sentWithin, "`within`")];
+    within === undefined || sentWithin === undefined || sentWithin === null
+      ? []
+      : [sentExpressionLine(within, sentWithin, "`within`")];
   return [...sent, ...(hints ?? [])];
 }
 
