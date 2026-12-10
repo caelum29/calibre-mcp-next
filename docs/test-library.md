@@ -217,7 +217,7 @@ A Field Calibre cannot sort by is a 404 `text/plain` naming the whole list:
 
 **Search by id** (#570, recorded on 9.20.0). `id:>=18` and `id:>17` find Books 18 to 21 (4 Books,
 by title 19, 20, 21, 18), `id:>=18 and id:<=20` finds 18 to 20, `id:3 or id:4` finds two. There is no
-range form: `id:18..21` is a 500 with an empty body, with any `num`.
+range form: `id:18..21` is a 500 with an empty body (recorded with `num=0` and `num=100`).
 
 **Annotations** (`annotations` module, version 1, Calibre 9.18+): `POST /cdb/cmd/annotations/1?library_id=`
 with a JSON array of arguments.

@@ -19,10 +19,10 @@ export const SORT_TARGETS: readonly string[] = [
 
 /**
  * #570, the forms a folder import's closing line may select the Books it added by, each with
- * `num=0` and with the page calibre_check_metadata asks for. Calibre 9.20.0 takes `id:>=N`, `id:>N`, a
+ * `num=0` and with `num=100`, the first page calibre_check_metadata asks for. Calibre 9.20.0 takes `id:>=N`, `id:>N`, a
  * bounded `id:>=N and id:<=M` and a list of ids, and answers the range `id:N..M` with 500 and no body.
  */
-export const ID_RANGE_TARGETS: readonly string[] = [
+export const ID_SEARCH_TARGETS: readonly string[] = [
   "id:>=18",
   "id:>17",
   "id:>=18 and id:<=20",
@@ -54,5 +54,5 @@ export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   `/ajax/search/${LIBRARY}?num=20&sort=timestamp&sort_order=desc`,
   search("cover:false"),
   ...SORT_TARGETS,
-  ...ID_RANGE_TARGETS,
+  ...ID_SEARCH_TARGETS,
 ];
