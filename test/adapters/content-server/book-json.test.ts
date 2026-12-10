@@ -36,3 +36,64 @@ describe("parseBookJson, a long-text column's interpret_as", () => {
     expect(bookWith("text", { interpret_as: "markdown" })?.customFields[0]).not.toHaveProperty("interpretAs");
   });
 });
+
+// Added after the #581 mutation run: each check of /ajax/book's shape on its own.
+const parse = (json: unknown) => parseBookJson(json, 7, asTextIfUnknown);
+
+describe("parseBookJson, the shape of a Book", () => {
+  const minimal = {
+    title: "A",
+    uuid: "u",
+    authors: ["B"],
+    formats: ["epub"],
+    last_modified: "2026-01-01T00:00:00+00:00",
+    timestamp: "2025-12-31T00:00:00+00:00",
+  };
+
+  it("refuses a null body as no Book, without a throw", () => {
+    expect(parse(null)).toBeUndefined();
+  });
+
+  it.each([
+    ["a uuid", { uuid: 5 }],
+    ["a last_modified", { last_modified: 5 }],
+    ["comments", { comments: 5 }],
+    ["a publisher", { publisher: 5 }],
+    ["a pubdate", { pubdate: 5 }],
+    ["identifiers", { identifiers: "isbn" }],
+    ["a custom column", { user_metadata: { "#x": null } }],
+  ])("refuses %s of the wrong type", (_name, field) => {
+    expect(parse({ ...minimal, ...field })).toBeUndefined();
+  });
+
+  it("reads null identifiers and null custom columns as none", () => {
+    expect(parse({ ...minimal, identifiers: null, user_metadata: null })).toMatchObject({
+      identifiers: {},
+      customFields: [],
+    });
+  });
+
+  it("gives the series its index, and index 1 when Calibre has no number for it", () => {
+    expect(parse({ ...minimal, series: "S", series_index: 3 })?.series).toEqual({ name: "S", index: 3 });
+    expect(parse({ ...minimal, series: "S", series_index: null })?.series).toEqual({ name: "S", index: 1 });
+  });
+
+  it("leaves no key for a Field Calibre has no value for", () => {
+    const book = parse(minimal);
+    expect(book && ["series", "comments", "publisher", "published"].filter((key) => key in book)).toEqual([]);
+  });
+
+  it("reads a custom column without #value# as no value", () => {
+    const column = { name: "Shelf", datatype: "text" };
+    expect(parse({ ...minimal, user_metadata: { "#shelf": column } })?.customFields).toEqual([
+      { key: "#shelf", name: "Shelf", datatype: "text", value: null },
+    ]);
+  });
+
+  it("reads a null display and a null is_multiple2 as none given", () => {
+    const column = { name: "Review", datatype: "comments", "#value#": "x", display: null, is_multiple2: null };
+    expect(parse({ ...minimal, user_metadata: { "#review": column } })?.customFields).toStrictEqual([
+      { key: "#review", name: "Review", datatype: "comments", value: "x", interpretAs: "html" },
+    ]);
+  });
+});

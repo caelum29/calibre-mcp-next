@@ -184,3 +184,14 @@ describe("reads", () => {
     expect(transportFor(`${server.url}//`).url).toBe(server.url);
   });
 });
+
+describe("a fetch that fails before it sends", () => {
+  // fetch refuses a URL with a login in it by a TypeError with no cause: no answer, never a crash
+  it("is unreachable when fetch throws without a cause", async () => {
+    const url = "http://u:p@127.0.0.1:1";
+    expect(await transportFor(url).read({ method: "GET", target: "/ajax/library-info" })).toEqual({
+      ok: false,
+      error: { code: "unreachable", retryable: true, url },
+    });
+  });
+});

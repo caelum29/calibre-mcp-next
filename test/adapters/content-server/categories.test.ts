@@ -162,3 +162,12 @@ describe("the Categories of a Library", () => {
     expect(await server.categories("Nope")).toMatchObject({ ok: false, error: { code: "bad_response", status: 404 } });
   });
 });
+
+describe("the Categories of a Library, a url that is no string", () => {
+  it("is a bad_response for a url that is a list holding a Category's url", async () => {
+    const { server } = await serverAnswering(
+      json([{ name: "Tags", url: ["/ajax/category/74616773/My%20Books"], is_category: true }]),
+    );
+    expect(await server.categories("My Books")).toMatchObject({ ok: false, error: { code: "bad_response" } });
+  });
+});
