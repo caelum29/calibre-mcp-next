@@ -1,7 +1,8 @@
 // Use-case: one page of a Category's items with their Book counts (#182), each with the
 // calibre_find_books query that lists its Books. The Category is named by lookup name or display name;
-// an unknown one answers with the Library's Categories and their item counts. The Cursor carries the
-// offset, bound to the Library, Category and sort. Domain + ports only.
+// an unknown one answers with the Library's Categories and their item counts. A name_filter (#451) is
+// matched on every item of the Category, as Calibre has no name filter of its own. The Cursor carries
+// the offset, bound to the Library, Category, sort and filter. Domain + ports only.
 import { givenText, type InvalidCursor } from "../domain/kernel/cursor.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -9,6 +10,7 @@ import {
   browsableCategories,
   chooseCategory,
   type Category,
+  type CategoryItemCount,
   type CategoryNotFound,
   type CategorySort,
   type CategoryWithCount,
@@ -19,13 +21,18 @@ import {
   type CategoryItemsPosition,
 } from "../domain/library/category-cursor.js";
 import { browsedItemQuery } from "../domain/library/category-item.js";
-import type { FoundCategoryItems } from "../domain/library/found-category-items.js";
+import type { FoundCategoryItems, ListedCategoryItem } from "../domain/library/found-category-items.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { RegexScanner } from "./ports/matching.js";
-import type { InvalidPattern, PatternTimeout } from "../domain/passages/safe-regex.js";
+import {
+  compileSafeRegex,
+  type InvalidPattern,
+  type PatternTimeout,
+  type SafeRegex,
+} from "../domain/passages/safe-regex.js";
 
 /** The ports listCategoryItems runs over. */
 export interface ListCategoryItemsPorts {
@@ -66,6 +73,8 @@ export async function listCategoryItems(
 ): Promise<Result<FoundCategoryItems, ListCategoryItemsError>> {
   const cursor = request.cursor === undefined ? ok(undefined) : continueCategoryCursor(request.cursor, request);
   if (!cursor.ok) return cursor;
+  const filter = nameFilterOf(request, cursor.value);
+  if (!filter.ok) return filter;
   const library = await ports.libraries.resolve({
     requested: request.library,
     boundLibraryId: cursor.value?.libraryId,
@@ -94,8 +103,33 @@ export async function listCategoryItems(
     category: category.key,
     sort: request.sort ?? "name",
     offset: 0,
+    ...(filter.value && { nameFilter: filter.value.pattern }),
   };
-  return inLibrary(libraryId, await pageAt(ports.server, start, { category, limit: request.limit }));
+  const asked = { category, limit: request.limit };
+  const page = filter.value
+    ? await matchesAt(ports, start, { ...asked, filter: filter.value })
+    : await pageAt(ports.server, start, asked);
+  return inLibrary(libraryId, page);
+}
+
+/** A name_filter as written, and the regex it compiles to. */
+interface NameFilter {
+  pattern: string;
+  regex: SafeRegex;
+}
+
+/**
+ * The call's name_filter, compiled, or none; with a cursor, the Cursor's, which the call may only
+ * repeat. A refused pattern fails before any request.
+ */
+function nameFilterOf(
+  request: ListCategoryItemsRequest,
+  cursor: CategoryItemsPosition | undefined,
+): Result<NameFilter | undefined, InvalidPattern> {
+  const pattern = cursor ? cursor.nameFilter : givenText(request.nameFilter);
+  if (pattern === undefined) return ok(undefined);
+  const regex = compileSafeRegex(pattern);
+  return regex.ok ? ok({ pattern, regex: regex.value }) : regex;
 }
 
 /** The Category the call names; with a cursor, a blank one counts as not given (#390), so the Cursor's goes on. */
@@ -113,9 +147,46 @@ async function pageAt(
   const page = await server.categoryItems(libraryId, category.key, { sort, offset, limit });
   if (!page.ok) return page;
   const { total, topLevelOnly } = page.value;
-  const items = page.value.items.map((item) => ({ ...item, query: browsedItemQuery(category.key, item.name) }));
+  const items = page.value.items.map((item) => withQuery(category, item));
   const nextCursor = nextCategoryCursor(start, items.length, total);
   return ok({ libraryId, category, sort, total, offset, items, topLevelOnly, nextCursor });
+}
+
+const withQuery = (category: Category, item: CategoryItemCount): ListedCategoryItem => ({
+  ...item,
+  query: browsedItemQuery(category.key, item.name),
+});
+
+/**
+ * The page of `limit` items matching the filter, from the position on, in the call's sort. Every item
+ * of the Category is read, as Calibre filters none by name: a count, then one request for all of them,
+ * since `/ajax/category` caps no `num` (Calibre's get_pagination, probed live 2026-12-10).
+ */
+async function matchesAt(
+  { server, scanner }: ListCategoryItemsPorts,
+  start: CategoryItemsPosition,
+  { category, limit, filter }: { category: Category; limit: number; filter: NameFilter },
+): Promise<Result<FoundCategoryItems, ContentServerError | PatternTimeout>> {
+  const { libraryId, sort, offset } = start;
+  const counted = await server.categoryItems(libraryId, category.key, { sort, offset: 0, limit: 0 });
+  if (!counted.ok) return counted;
+  const all =
+    counted.value.total === 0
+      ? counted
+      : await server.categoryItems(libraryId, category.key, { sort, offset: 0, limit: counted.value.total });
+  if (!all.ok) return all;
+  const { items: listed, total: categoryTotal, topLevelOnly } = all.value;
+  const hits = scanner.matchingIndexes(
+    filter.regex,
+    listed.map((item) => item.name),
+  );
+  if (!hits.ok) return hits;
+  const matches = hits.value.flatMap((index) => listed[index] ?? []);
+  const items = matches.slice(offset, offset + limit).map((item) => withQuery(category, item));
+  const total = matches.length;
+  const nextCursor = nextCategoryCursor(start, items.length, total);
+  const nameFilter = { pattern: filter.pattern, categoryTotal };
+  return ok({ libraryId, category, sort, total, offset, items, topLevelOnly, nameFilter, nextCursor });
 }
 
 /**

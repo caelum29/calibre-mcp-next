@@ -160,7 +160,10 @@ describe("listCategoryItems name_filter failures", () => {
   it("fails as pattern_timeout when the scanner stops the pattern", async () => {
     const timeout = { code: "pattern_timeout", pattern: "a.*b", seconds: 1 } as const;
     const slow: RegexScanner = { scan: () => err(timeout), matchingIndexes: () => err(timeout) };
-    expect(await list(shelf(), { nameFilter: "a.*b" }, slow)).toEqual({ ok: false, error: timeout });
+    expect(await list(shelf(), { nameFilter: "a.*b" }, slow)).toEqual({
+      ok: false,
+      error: { ...timeout, libraryId: "My_Books" },
+    });
   });
 
   it("still answers category_not_found for a Category the Library does not have", async () => {

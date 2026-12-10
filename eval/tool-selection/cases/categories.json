@@ -89,5 +89,18 @@
         }
       ]
     }
+  },
+  {
+    "id": "en-categories-authors-named-martin",
+    "request": "Which authors named Martin do I have?",
+    "tags": { "intent": "list-category-items", "difficulty": "medium", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_list_category_items",
+          "arguments": { "category": { "$one_of": ["authors", "Authors"] }, "name_filter": { "$contains": ["martin"] } }
+        }
+      ]
+    }
   }
 ]
