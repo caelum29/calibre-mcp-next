@@ -49,6 +49,8 @@ const searchFullTextOutput = z.object({
   library_id: z.string(),
   query: z.string(),
   within: z.string().nullable(),
+  sent_within: z.string().nullable(),
+  hints: z.array(z.string()),
   total: z.number().int(),
   books: z.array(
     z.object({
@@ -73,6 +75,8 @@ function wireOf(hits: FullTextHits, wrap: WrapBookText): z.infer<typeof searchFu
     library_id: hits.libraryId,
     query: hits.query,
     within: hits.within ?? null,
+    sent_within: hits.sentWithin ?? null,
+    hints: hits.hints ?? [],
     total: hits.total,
     books: hits.books.map((b) => ({
       book_id: b.id,
