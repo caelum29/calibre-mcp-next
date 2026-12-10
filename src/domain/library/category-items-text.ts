@@ -6,6 +6,7 @@ import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js
 import type { CategoryNotFound, CategorySort, CategoryWithCount } from "./category.js";
 import type { FoundCategoryItems, ListedCategoryItem } from "./found-category-items.js";
 import type { Limit } from "../kernel/limit.js";
+import type { InvalidPattern, PatternTimeout } from "../passages/safe-regex.js";
 
 /** Items a page lists, each on one short line (ADR-0010 result budget); `limit` 0 gives only how many. */
 export const CATEGORY_ITEMS_LIMIT = { max: 100, default: 50, min: 0 } as const satisfies Limit;
@@ -19,14 +20,32 @@ const SORT_WORDS: Readonly<Record<CategorySort, string>> = {
 
 const plural = (count: number, one: string): string => `${count} ${one}${count === 1 ? "" : "s"}`;
 
-/** `Tags (tags) in Library My_Books: 20 items, sort count (most Books first), offset 0`. */
-function summaryOf(found: FoundCategoryItems): string {
-  const { category, libraryId, total, sort, offset } = found;
-  return `${category.name} (${category.key}) in Library ${libraryId}: ${plural(total, "item")}, sort ${sort} (${SORT_WORDS[sort]}), offset ${offset}`;
+/** `20 items`, or with a name_filter `2 of 1443 items match name_filter "martin"`, as written. */
+function countOf({ total, nameFilter }: FoundCategoryItems): string {
+  if (!nameFilter) return plural(total, "item");
+  return `${total} of ${plural(nameFilter.categoryTotal, "item")} match name_filter "${nameFilter.pattern}"`;
 }
 
-/** Why a page holds no items: an empty Category, a count-only call, or an offset past the end. */
+/** `Tags (tags) in Library My_Books: 20 items, sort count (most Books first), offset 0`. */
+function summaryOf(found: FoundCategoryItems): string {
+  const { category, libraryId, sort, offset } = found;
+  return `${category.name} (${category.key}) in Library ${libraryId}: ${countOf(found)}, sort ${sort} (${SORT_WORDS[sort]}), offset ${offset}`;
+}
+
+/** The hierarchy caveat: what Calibre lists of it, and so what a total or a name_filter saw. */
+function hierarchyNote({ category, total, nameFilter }: FoundCategoryItems): string {
+  return nameFilter
+    ? `Calibre shows ${category.name} as a hierarchy: name_filter saw only its top-level items, and both counts cover only those. An item with a dot in its name (Fiction.Classic) is not matched.`
+    : `Calibre shows ${category.name} as a hierarchy: this lists only its top-level items, and ${total} counts only those. An item with a dot in its name (Fiction.Classic) is not listed.`;
+}
+
+/** Why a page holds no items: no match, an empty Category, a count-only call, or an offset past the end. */
 function emptyPage(found: FoundCategoryItems): string {
+  if (found.total === 0 && found.nameFilter) {
+    const none = "No item matches: loosen the pattern, or list without name_filter.";
+    // the reader cannot tell a missing match from a sub-category item without the caveat
+    return found.topLevelOnly ? `${none} ${hierarchyNote(found)}` : none;
+  }
   if (found.total === 0) return "It has no items.";
   return found.offset === 0
     ? "Only the number was asked for (limit 0): pass a limit to list them."
@@ -41,12 +60,8 @@ function itemText(item: ListedCategoryItem, fence: UntrustedFence): string {
 
 /** What the reader must know about the page beyond its items: a hierarchy, items without a query. */
 function caveatsOf(found: FoundCategoryItems): string[] {
-  const { category, total } = found;
-  const hierarchy = found.topLevelOnly
-    ? [
-        `Calibre shows ${category.name} as a hierarchy: this lists only its top-level items, and ${total} counts only those. An item with a dot in its name (Fiction.Classic) is not listed.`,
-      ]
-    : [];
+  const { category } = found;
+  const hierarchy = found.topLevelOnly ? [hierarchyNote(found)] : [];
   const unsearchable = found.items.some((item) => item.query === null)
     ? [
         `Calibre has no exact search for an item of ${category.name} by its name, so its items carry no query: search calibre_find_books by the Field the item comes from instead.`,
@@ -86,8 +101,18 @@ export function describeCategoryCursor(error: InvalidCursor<"other_search">): st
     case "unreadable":
       return "This cursor was not issued by calibre_list_category_items of this server. Pass the cursor exactly as the last result gave it, or list again without one.";
     case "other_search":
-      return "This cursor continues a different list (another category, sort or library_id). Pass the same category, sort and library_id it came from, or list again without a cursor.";
+      return "This cursor continues a different list (another category, sort, name_filter or library_id). Pass the same category, sort and library_id it came from, and its name_filter or none, or list again without a cursor.";
     case "other_tool":
       return describeOtherToolCursor(error.tool, "calibre_list_category_items");
   }
+}
+
+/** Why calibre_list_category_items refused a name_filter, and what to try in its terms. */
+export function describeNameFilterRefused(error: InvalidPattern): string {
+  return `The name_filter ${JSON.stringify(error.pattern)} was refused: ${error.reason}. Plain words match as they are (martin); put a backslash before a special character such as + ( . to match it as itself (c\\+\\+); use no repeated group that holds a quantifier or a |, and no backreferences.`;
+}
+
+/** What the model reads when a name_filter ran past the scanner's time limit. */
+export function describeNameFilterTimeout(error: PatternTimeout): string {
+  return `The name_filter ${JSON.stringify(error.pattern)} took longer than ${error.seconds} s over the Category's item names and was stopped. Use plain words, or a simpler regex with fewer .* parts.`;
 }

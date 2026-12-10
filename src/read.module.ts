@@ -67,6 +67,7 @@ const useCases: Provider[] = [
   provideOverPorts(LIST_CATEGORY_ITEMS, createListCategoryItems, {
     server: CONTENT_SERVER,
     libraries: LIBRARY_RESOLVER,
+    scanner: REGEX_SCANNER,
   }),
   // The Widgets (ADR-0012): handles signed through the Signer every process on the Data directory shares.
   provideOverPorts(ISSUE_WIDGET_HANDLE, createIssueWidgetHandle, { signer: SIGNER }),

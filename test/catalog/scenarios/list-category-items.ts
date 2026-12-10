@@ -71,6 +71,20 @@ export const listCategoryItemsScenarios: Scenario[] = [
     logged: MY,
   },
   {
+    title: "items found by a name filter",
+    tool: "calibre_list_category_items",
+    args: { category: "tags", name_filter: "fic|class" },
+    server: categorizedShelf,
+    logged: MY,
+  },
+  {
+    title: "a name filter that could backtrack badly",
+    tool: "calibre_list_category_items",
+    args: { category: "tags", name_filter: "(a+)+" },
+    server: categorizedShelf,
+    logged: NOTHING,
+  },
+  {
     title: "unknown Category",
     tool: "calibre_list_category_items",
     args: { category: "genres" },

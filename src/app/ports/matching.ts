@@ -13,6 +13,11 @@ export type RegexScan = PassageMatches;
  */
 export interface RegexScanner {
   scan(regex: SafeRegex, text: string, maxMatches: number): Result<RegexScan, PatternTimeout>;
+  /**
+   * The indexes of the `texts` the regex matches anywhere, in order, all of them under one time
+   * limit: a Category's item names in one call, not one context per name (#451).
+   */
+  matchingIndexes(regex: SafeRegex, texts: readonly string[]): Result<number[], PatternTimeout>;
 }
 
 /** DI token for {@link RegexScanner}. */

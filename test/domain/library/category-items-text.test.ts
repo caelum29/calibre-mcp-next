@@ -2,7 +2,12 @@
 // only when they apply, the summary of an empty page, and the Category list of category_not_found.
 import { describe, expect, it } from "vitest";
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
-import { CATEGORY_ITEMS_LIMIT, formatFoundCategoryItems } from "../../../src/domain/library/category-items-text.js";
+import {
+  CATEGORY_ITEMS_LIMIT,
+  describeNameFilterRefused,
+  describeNameFilterTimeout,
+  formatFoundCategoryItems,
+} from "../../../src/domain/library/category-items-text.js";
 import type { FoundCategoryItems } from "../../../src/domain/library/found-category-items.js";
 
 const fence = untrustedFence("0123abcd");
@@ -61,5 +66,80 @@ describe("formatFoundCategoryItems", () => {
 describe("CATEGORY_ITEMS_LIMIT (#385)", () => {
   it("allows up to 100 items a page, 50 by default, and 0 for the number alone", () => {
     expect(CATEGORY_ITEMS_LIMIT).toEqual({ max: 100, default: 50, min: 0 });
+  });
+});
+
+// A page matched with a name_filter (#451): the summary names the filter and how many of the
+// Category's items matched; an empty one says how to go on; a hierarchy says what the filter saw.
+describe("formatFoundCategoryItems with a name_filter", () => {
+  const martins = page({
+    category: { key: "authors", name: "Authors" },
+    total: 2,
+    items: [
+      { name: "Martin Fowler", count: 3, query: 'authors:"=Martin Fowler"' },
+      { name: "Robert C. Martin", count: 5, query: 'authors:"=Robert C. Martin"' },
+    ],
+    nameFilter: { pattern: "martin", categoryTotal: 1443 },
+  });
+
+  it("names the filter and how many of the Category's items matched", () => {
+    expect(formatFoundCategoryItems(martins, fence).split("\n")[0]).toBe(
+      'Authors (authors) in Library My_Books: 2 of 1443 items match name_filter "martin", sort name (A to Z), offset 0, showing 1–2:',
+    );
+  });
+
+  it("writes the filter as given, backslashes and all", () => {
+    const text = formatFoundCategoryItems(
+      { ...martins, nameFilter: { pattern: String.raw`c\+\+`, categoryTotal: 9 } },
+      fence,
+    );
+    expect(text).toContain(String.raw`match name_filter "c\+\+"`);
+  });
+
+  it("says no item matches, with the Category's item count", () => {
+    const none = { ...martins, total: 0, items: [], nameFilter: { pattern: "tolkien", categoryTotal: 1443 } };
+    expect(formatFoundCategoryItems(none, fence)).toBe(
+      'Authors (authors) in Library My_Books: 0 of 1443 items match name_filter "tolkien", sort name (A to Z), offset 0. No item matches: loosen the pattern, or list without name_filter.',
+    );
+  });
+
+  it("gives only the number of matches for limit 0", () => {
+    expect(formatFoundCategoryItems({ ...martins, items: [] }, fence)).toBe(
+      'Authors (authors) in Library My_Books: 2 of 1443 items match name_filter "martin", sort name (A to Z), offset 0. Only the number was asked for (limit 0): pass a limit to list them.',
+    );
+  });
+
+  const hierarchyNote =
+    "Calibre shows Tags as a hierarchy: name_filter saw only its top-level items, and both counts cover only those. An item with a dot in its name (Fiction.Classic) is not matched.";
+
+  it("says a hierarchy's filter saw only the top-level items", () => {
+    const tags = page({ topLevelOnly: true, nameFilter: { pattern: "i", categoryTotal: 2 } });
+    expect(formatFoundCategoryItems(tags, fence).split("\n")[1]).toBe(hierarchyNote);
+  });
+
+  it("says so on a hierarchy with no match too", () => {
+    const none = page({
+      topLevelOnly: true,
+      total: 0,
+      items: [],
+      nameFilter: { pattern: "classic", categoryTotal: 2 },
+    });
+    expect(formatFoundCategoryItems(none, fence)).toBe(
+      `Tags (tags) in Library My_Books: 0 of 2 items match name_filter "classic", sort name (A to Z), offset 0. No item matches: loosen the pattern, or list without name_filter. ${hierarchyNote}`,
+    );
+  });
+});
+
+describe("the name_filter failures", () => {
+  it("say why a pattern was refused and what to try in this tool's terms", () => {
+    expect(describeNameFilterRefused({ code: "invalid_pattern", pattern: "(a+)+", reason: "it nests" })).toBe(
+      String.raw`The name_filter "(a+)+" was refused: it nests. Plain words match as they are (martin); put a backslash before a special character such as + ( . to match it as itself (c\+\+); use no repeated group that holds a quantifier or a |, and no backreferences.`,
+    );
+  });
+
+  it("say a pattern ran too long over the item names", () => {
+    expect(describeNameFilterTimeout({ code: "pattern_timeout", pattern: ".*.*x", seconds: 1 })).toBe(
+      'The name_filter ".*.*x" took longer than 1 s over the Category\'s item names and was stopped. Use plain words, or a simpler regex with fewer .* parts.',
+    );
   });
 });
