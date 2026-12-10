@@ -154,7 +154,8 @@ async function probeOf(
   // No text (a scanned PDF, no converter, the scan out of time) only means no ISBN: the title still comes from the name.
   const probe = probeFile({ fileName: file.name, embedded, text: text.ok ? text.value.text : undefined });
   // Only a converted PDF with too little text is a scan; a failed conversion tells nothing.
-  return ok({ probe, noText: text.ok && !hasTextLayer(formatFile.format, text.value.text) });
+  const noText = formatFile.format === "pdf" && text.ok && !hasTextLayer("pdf", text.value.text);
+  return ok({ probe, noText });
 }
 
 /** The Library Books, and this call's own, that the file duplicates. */

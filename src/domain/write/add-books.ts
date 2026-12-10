@@ -9,7 +9,7 @@ import { isbnToWrite, isValidIsbn10 } from "../book/isbn.js";
 import type { ExtractionError } from "../book-text/extraction-error.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
-import type { FolderSummary, PathNotAllowed } from "./add-folder.js";
+import { folderLines, type FolderSummary, type PathNotAllowed } from "./add-folder.js";
 import type { FieldChanges } from "./field-values.js";
 
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
@@ -139,11 +139,12 @@ function duplicateLine({ duplicateOf, reason }: DuplicateFile): string {
 }
 
 function addedLine(file: AddedFile): string {
+  const noText = file.noText ? " no_text: its first pages gave no text (a scan)." : "";
   if (file.fixFailed !== undefined) {
-    return `added as Book ${file.bookId}; fixing its metadata failed [${file.fixFailed}], so it keeps what Calibre stored.`;
+    return `added as Book ${file.bookId}; fixing its metadata failed [${file.fixFailed}], so it keeps what Calibre stored.${noText}`;
   }
   const fixed = file.fixed.length > 0 ? `; this server then set ${file.fixed.join(", ")}` : "";
-  return `added as Book ${file.bookId}${fixed}.`;
+  return `added as Book ${file.bookId}${fixed}.${noText}`;
 }
 
 function fileLine(file: FileOutcome): string {
@@ -166,6 +167,7 @@ export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => s
   const { files } = report;
   const counts = OUTCOMES.map((outcome) => `${files.filter((f) => f.outcome === outcome).length} ${outcome}`);
   const lines = [
+    ...(report.folder ? folderLines(report.folder) : []),
     `Library ${report.libraryId}: ${counts.join(", ")}, of ${files.length} file${files.length === 1 ? "" : "s"}.`,
     ...files.map((file) => `- ${file.path}: ${fileLine(file)}`),
   ];

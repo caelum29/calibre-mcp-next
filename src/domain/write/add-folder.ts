@@ -141,7 +141,7 @@ export function describeFolderModeError(error: FolderRefusal | AddBooksInputErro
     case "folder_and_paths":
       return "Give either folder or paths, not both.";
     case "no_folder_or_paths":
-      return "Give the files to add: folder (one folder) or paths (up to 20 files).";
+      return "Give the files to add: folder (one folder) or paths (a list of files).";
     case "folder_too_large":
       return (
         `The folder holds ${error.files} ebook files, and this server adds a folder of up to ${error.limit} for now: ` +
