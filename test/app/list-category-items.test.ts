@@ -2,6 +2,7 @@
 // choice by lookup name or display name, paging, sort, limit 0, the Cursor bound to its Library,
 // Category and sort, and category_not_found with every Category's item count.
 import { describe, expect, it } from "vitest";
+import { createVmRegexScanner } from "../../src/adapters/matching/vm-regex-scanner.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { listCategoryItems, type ListCategoryItemsRequest } from "../../src/app/list-category-items.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
@@ -57,7 +58,11 @@ function shelf(): FakeContentServer {
   });
 }
 
-const over = (server: FakeContentServer) => ({ server, libraries: createLibraryResolver({ server }) });
+const over = (server: FakeContentServer) => ({
+  server,
+  libraries: createLibraryResolver({ server }),
+  scanner: createVmRegexScanner(),
+});
 
 const list = (server: FakeContentServer, request: Partial<ListCategoryItemsRequest>) =>
   listCategoryItems(over(server), { category: "tags", limit: 50, ...request });

@@ -24,11 +24,14 @@ import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
+import type { RegexScanner } from "./ports/matching.js";
+import type { InvalidPattern, PatternTimeout } from "../domain/passages/safe-regex.js";
 
 /** The ports listCategoryItems runs over. */
 export interface ListCategoryItemsPorts {
   server: ContentServer;
   libraries: LibraryResolver;
+  scanner: RegexScanner;
 }
 
 /** What one call asks for. */
@@ -42,6 +45,8 @@ export interface ListCategoryItemsRequest {
   /** Items per page; 0 asks only for the number of items. */
   limit: number;
   cursor?: string | undefined;
+  /** A case-insensitive regex the items' names must match; blank = not given, omitted = the cursor's. */
+  nameFilter?: string | undefined;
 }
 
 /** Every way one call can fail. */
@@ -50,6 +55,8 @@ export type ListCategoryItemsError =
   | LibraryNotFound
   | InvalidCursor<"other_search">
   | CategoryNotFound
+  | InvalidPattern
+  | PatternTimeout
   | InLibrary<ContentServerError>;
 
 /** One page of the Category's items the request asks for. */

@@ -39,6 +39,9 @@ export function createVmRegexScanner(timeoutMs = 1000): RegexScanner {
         throw error;
       }
     },
+    matchingIndexes() {
+      throw new Error(`not implemented: matchingIndexes under ${timeoutMs} ms`);
+    },
   };
 }
 

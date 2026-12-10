@@ -16,6 +16,8 @@ import {
   CATEGORY_ITEMS_LIMIT,
   describeCategoryCursor,
   describeCategoryNotFound,
+  describeNameFilterRefused,
+  describeNameFilterTimeout,
   formatFoundCategoryItems,
 } from "../domain/library/category-items-text.js";
 import type { FoundCategoryItems } from "../domain/library/found-category-items.js";
@@ -95,6 +97,10 @@ function describeError(error: ListCategoryItemsError): string {
       return describeCategoryNotFound(error);
     case "invalid_cursor":
       return describeCategoryCursor(error);
+    case "invalid_pattern":
+      return describeNameFilterRefused(error);
+    case "pattern_timeout":
+      return describeNameFilterTimeout(error);
     default:
       return describeSharedError(error);
   }

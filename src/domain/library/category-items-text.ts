@@ -6,6 +6,7 @@ import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js
 import type { CategoryNotFound, CategorySort, CategoryWithCount } from "./category.js";
 import type { FoundCategoryItems, ListedCategoryItem } from "./found-category-items.js";
 import type { Limit } from "../kernel/limit.js";
+import type { InvalidPattern, PatternTimeout } from "../passages/safe-regex.js";
 
 /** Items a page lists, each on one short line (ADR-0010 result budget); `limit` 0 gives only how many. */
 export const CATEGORY_ITEMS_LIMIT = { max: 100, default: 50, min: 0 } as const satisfies Limit;
@@ -90,4 +91,14 @@ export function describeCategoryCursor(error: InvalidCursor<"other_search">): st
     case "other_tool":
       return describeOtherToolCursor(error.tool, "calibre_list_category_items");
   }
+}
+
+/** Why calibre_list_category_items refused a name_filter, and what to try in its terms. */
+export function describeNameFilterRefused(error: InvalidPattern): string {
+  throw new Error(`not implemented: ${error.code}`);
+}
+
+/** What the model reads when a name_filter ran past the scanner's time limit. */
+export function describeNameFilterTimeout(error: PatternTimeout): string {
+  throw new Error(`not implemented: ${error.code}`);
 }

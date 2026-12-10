@@ -92,3 +92,37 @@ describe("a list_category_items call with a Cursor", () => {
     expect(nextCategoryCursor(position, shown, total)).toBeNull();
   });
 });
+
+// The Cursor of a filtered list (#451) carries the name_filter as written; one made before it has none.
+describe("the Category items cursor with a name_filter", () => {
+  it("gives back the filter it was made with", () => {
+    const filtered: CategoryItemsPosition = {
+      libraryId: "My_Books",
+      category: "authors",
+      sort: "name",
+      offset: 2,
+      nameFilter: "(?i)martin",
+    };
+    expect(decodeCategoryCursor(encodeCategoryCursor(filtered))).toEqual(filtered);
+  });
+
+  it("reads a token without a filter as a list without one", () => {
+    expect(decodeCategoryCursor(token({}))).not.toHaveProperty("nameFilter");
+  });
+
+  it("refuses a token whose filter is not a string", () => {
+    expect(decodeCategoryCursor(token({ f: 3 }))).toEqual(UNREADABLE);
+  });
+
+  it("keeps the filter in the next page's Cursor", () => {
+    const filtered: CategoryItemsPosition = {
+      libraryId: "My_Books",
+      category: "authors",
+      sort: "name",
+      offset: 0,
+      nameFilter: "martin",
+    };
+    const next = nextCategoryCursor(filtered, 2, 4);
+    expect(next && decodeCategoryCursor(next)).toEqual({ ...filtered, offset: 2 });
+  });
+});

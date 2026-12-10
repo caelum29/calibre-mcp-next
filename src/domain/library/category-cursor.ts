@@ -23,6 +23,8 @@ export interface CategoryItemsPosition {
   category: string;
   sort: CategorySort;
   offset: number;
+  /** The name_filter as the call wrote it; absent for a list without one. */
+  nameFilter?: string;
 }
 
 /** The token for `position`. */
@@ -39,6 +41,7 @@ export function decodeCategoryCursor(token: string): CategoryItemsPosition | Inv
 /** What a call repeats of the list its Cursor continues, beside the Category; omitted = the Cursor's. */
 export interface CategoryRepeated {
   sort?: CategorySort | undefined;
+  nameFilter?: string | undefined;
 }
 
 /** The position a token names, unless it was refused or the call repeats another sort. */
