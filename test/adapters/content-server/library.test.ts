@@ -95,7 +95,8 @@ describe("writeAccess", () => {
   });
 });
 
-// #581: the shapes the Library reads refuse, so a loosened guard shows
+// #581: the shapes the Library reads refuse, so a loosened guard shows. Hand-made bodies
+// (ADR-0015 exception): Calibre never sends these, so no recording holds them.
 describe("libraryInfo, a payload it cannot read", () => {
   it.each([
     "null",
@@ -143,9 +144,12 @@ describe("bookCount, the edges of a total", () => {
     expect(await createContentServer(settings(server.url)).bookCount("test-library")).toEqual({ ok: true, value: 0 });
   });
 
-  it.each(["null", '{"total_num": 1.5}'])("calls a total it cannot read bad_response: %s", async (body) => {
-    const server = await replay({ intercept: () => ({ body }) });
-    const result = await createContentServer(settings(server.url)).bookCount("test-library");
-    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
-  });
+  it.each(["null", '{"total_num": 1.5}'])(
+    "calls a null body or a total that is no whole number bad_response: %s",
+    async (body) => {
+      const server = await replay({ intercept: () => ({ body }) });
+      const result = await createContentServer(settings(server.url)).bookCount("test-library");
+      expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
+    },
+  );
 });

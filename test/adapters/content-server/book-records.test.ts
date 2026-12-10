@@ -434,7 +434,8 @@ describe("book", () => {
   });
 });
 
-// Added after the #581 mutation run: the search page's shape and the answers it is not.
+// Added after the #581 mutation run: the search page's shape and the answers it is not. Hand-made
+// bodies (ADR-0015 exception): Calibre never sends these, so no recording holds them.
 const searchWith = async (status: number, body: string) => {
   const server = await replay({ intercept: () => ({ status, body }) });
   return createContentServer(settings(server.url)).search("test-library", "", { offset: 0, limit: 20 });
@@ -479,7 +480,6 @@ describe("bookSummaries, the answers that are no summaries", () => {
     const server = await replay({ intercept: () => ({ body: `{"3": {${entry}}}` }) });
     const result = await createContentServer(settings(server.url)).bookSummaries("test-library", [99, 3]);
     expect(result).toMatchObject({ ok: true, value: [{ id: 3 }] });
-    expect(result.ok && result.value.length).toBe(1);
   });
 
   it("leaves no formats key for a summary that lists none", async () => {
@@ -513,5 +513,17 @@ describe("book, the answers that are no Book", () => {
       ok: false,
       error: { code: "bad_response", status: 403 },
     });
+  });
+});
+
+// #581: only Calibre's own lower-case title is its default order, left unsent; a Sort written
+// "Title" names the Field as given, so it goes out as written
+describe("search, a Sort by Title as written", () => {
+  it("sends Title ascending as Calibre's sort and sort_order", async () => {
+    const server = await replay({ intercept: () => ({ body: '{"total_num": 0, "book_ids": []}' }) });
+    await createContentServer(settings(server.url)).search("test-library", "", { offset: 0, limit: 20, sort: "Title" });
+    expect(server.requests.map((r) => r.target)).toEqual([
+      "/ajax/search/test-library?num=20&sort=Title&sort_order=asc",
+    ]);
   });
 });

@@ -94,7 +94,7 @@ describe("parseChallenge, beyond Calibre's own challenges", () => {
     expect(parseChallenge('Bearer realm="digest", nonce="n"')).toBeUndefined();
   });
 
-  it("reads the parameters after the scheme name only", () => {
+  it("does not read the scheme name glued to an = as a parameter", () => {
     expect(parseChallenge('Digest=realm="r", nonce="n"')).toMatchObject({ scheme: "digest", realm: "r", nonce: "n" });
   });
 
@@ -126,9 +126,9 @@ describe("digest session, field by field", () => {
   });
 
   it("answers a challenge without qop with MD5(HA1:nonce:HA2)", () => {
-    const old = parseChallenge('Digest realm="r", nonce="n"');
-    if (old?.scheme !== "digest") throw new Error("fixture challenge must parse as digest");
-    const header = createDigestSession(old).header(login, "GET", "/x");
+    const noQop = parseChallenge('Digest realm="r", nonce="n"');
+    if (noQop?.scheme !== "digest") throw new Error("fixture challenge must parse as digest");
+    const header = createDigestSession(noQop).header(login, "GET", "/x");
     const expected = md5(`${md5("reader:r:pw")}:n:${md5("GET:/x")}`);
     expect(header).toContain(`response="${expected}"`);
   });

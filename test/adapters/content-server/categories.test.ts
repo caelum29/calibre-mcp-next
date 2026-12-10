@@ -168,6 +168,21 @@ describe("the Categories of a Library, a url that is no string", () => {
     const { server } = await serverAnswering(
       json([{ name: "Tags", url: ["/ajax/category/74616773/My%20Books"], is_category: true }]),
     );
-    expect(await server.categories("My Books")).toMatchObject({ ok: false, error: { code: "bad_response" } });
+    expect(await server.categories("My Books")).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 200 },
+    });
+  });
+});
+
+// #581: a count must be a whole number, as Calibre's are; hand-made answers (ADR-0015 exception)
+describe("the items of a Category, a count that is no whole number", () => {
+  it.each<[string, Canned]>([
+    ["a fractional total", json({ total_num: 1.5, items: [], subcategories: [] })],
+    ["an item with a fractional count", json({ total_num: 1, items: [{ name: "X", count: 1.5 }], subcategories: [] })],
+  ])("is a bad_response for an answer with %s", async (_title, canned) => {
+    const { server } = await serverAnswering(canned);
+    const result = await server.categoryItems("My Books", "tags", { sort: "name", offset: 0, limit: 50 });
+    expect(result).toMatchObject({ ok: false, error: { code: "bad_response", status: 200 } });
   });
 });

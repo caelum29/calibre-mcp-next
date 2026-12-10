@@ -188,10 +188,12 @@ describe("reads", () => {
 describe("a fetch that fails before it sends", () => {
   // fetch refuses a URL with a login in it by a TypeError with no cause: no answer, never a crash
   it("is unreachable when fetch throws without a cause", async () => {
-    const url = "http://u:p@127.0.0.1:1";
+    const server = await replay();
+    const url = server.url.replace("http://", "http://u:p@");
     expect(await transportFor(url).read({ method: "GET", target: "/ajax/library-info" })).toEqual({
       ok: false,
       error: { code: "unreachable", retryable: true, url },
     });
+    expect(server.requests).toEqual([]);
   });
 });
