@@ -1,0 +1,19 @@
+src/app/search-full-text.ts
+  s_17822dec25314e::t_cd9ce2b394f906 132,135
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bb0537c26d837b909fc12256465f1f1e98b26ff2",
+  "prompts": {},
+  "sessions": {
+    "s_17822dec25314e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b75f075-4cac-4e62-b119-089a14595ef3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
