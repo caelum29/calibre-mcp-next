@@ -1,0 +1,41 @@
+test/adapters/content-server/book-json.test.ts
+  s_177a7b3ff069ec::t_ca0e5b6bb51c9c 39-40,43-99
+  s_177a7b3ff069ec::t_ebb86c6f2710a3 41-42
+test/adapters/content-server/book-records.test.ts
+  s_177a7b3ff069ec::t_ebb86c6f2710a3 438-441,443
+  s_177a7b3ff069ec::t_57a7b756812a09 436-437,442,444-517
+test/adapters/content-server/http/transport.test.ts
+  s_177a7b3ff069ec::t_a05253e9ac2d96 187-197
+test/adapters/content-server/fts-json.test.ts
+  s_177a7b3ff069ec::t_8eb6f7942c38cc 70
+  s_177a7b3ff069ec::t_5f4c08dab21919 48-69,71-76
+test/adapters/content-server/book-files.test.ts
+  s_177a7b3ff069ec::t_57a7b756812a09 85-102
+test/adapters/content-server/http-auth.test.ts
+  s_177a7b3ff069ec::t_a05253e9ac2d96 1,87-115,118-135
+  s_177a7b3ff069ec::t_5209d5c3159149 116-117
+test/adapters/content-server/annotations.test.ts
+  s_177a7b3ff069ec::t_550e0f0533c405 163-173
+test/adapters/content-server/categories.test.ts
+  s_177a7b3ff069ec::t_6047dcc49cb018 165-173
+test/adapters/content-server/content-server-writes.test.ts
+  s_177a7b3ff069ec::t_be3aee54070ae6 295-321
+test/adapters/content-server/library.test.ts
+  s_177a7b3ff069ec::t_8aae5c281dcda0 97-151
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c87237a3e8c71b53a080c754fc0a4bf0a05eb1d7",
+  "prompts": {},
+  "sessions": {
+    "s_177a7b3ff069ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9d6604f8-e4f3-4291-83d0-034db3bf3f3d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
