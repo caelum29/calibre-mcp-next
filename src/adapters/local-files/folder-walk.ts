@@ -47,8 +47,14 @@ async function kindAt(real: string): Promise<EntryKind> {
 class FolderWalk {
   readonly listing: FolderListing = { files: [], skipped: {} };
   readonly #entered = new Set<string>();
+  #realRoots: readonly string[] = [];
 
-  constructor(private readonly realRoots: readonly string[]) {}
+  /** A walk that stays inside `realRoots`; a factory, so no constructor needs a DI token (AGENTS.md). */
+  static inside(realRoots: readonly string[]): FolderWalk {
+    const walk = new FolderWalk();
+    walk.#realRoots = realRoots;
+    return walk;
+  }
 
   /** Walks the folder at `path` (real path `real`), whose entries show under `relative`. */
   async folder(path: string, { real, relative }: { real: string; relative: string }): Promise<boolean> {
@@ -86,7 +92,7 @@ class FolderWalk {
     const real = await realPathOf(path);
     // a dangling link points nowhere: nothing to read
     if (real === undefined) return { kind: "skip", reason: "unreadable" };
-    if (!isInside(real, this.realRoots, true)) return { kind: "skip", reason: "link_out_of_root" };
+    if (!isInside(real, this.#realRoots, true)) return { kind: "skip", reason: "link_out_of_root" };
     return kindAt(real);
   }
 }
@@ -105,7 +111,7 @@ export async function walkFolder(
   if ((await kindAt(real)).kind !== "folder") {
     return err({ code: "folder_unreadable", path: folder, reason: "not_a_folder" });
   }
-  const walk = new FolderWalk(realRoots);
+  const walk = FolderWalk.inside(realRoots);
   if (!(await walk.folder(resolve(folder), { real, relative: "" }))) {
     return err({ code: "folder_unreadable", path: folder, reason: "denied" });
   }
