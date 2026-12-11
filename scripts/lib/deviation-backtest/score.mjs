@@ -66,6 +66,21 @@ function overridesByTicket(prs, overridesOf) {
   return counts;
 }
 
+const used = ({ accepted, overridden }) => accepted + overridden;
+
+/** Accepted and overridden Deviations per rule and label, the most used rule first. */
+function ruleRows(deviations) {
+  const rows = new Map();
+  for (const item of deviations) {
+    if (item.verdict === undefined) continue;
+    const { rule, label } = item.verdict;
+    const row = rows.get(`${rule} ${label}`) ?? { rule, label, accepted: 0, overridden: 0 };
+    row[isOverride(item) ? "overridden" : "accepted"] += 1;
+    rows.set(`${rule} ${label}`, row);
+  }
+  return [...rows.values()].toSorted((a, b) => used(b) - used(a) || a.rule.localeCompare(b.rule));
+}
+
 /** Frozen-test verdicts by kind and label, reported and not scored (decision 7). */
 function frozenRows(frozen) {
   const rows = new Map();
@@ -100,6 +115,7 @@ export function score(prs, verdicts) {
     overridesByTicket: overridesByTicket(prs, (pr) =>
       itemsOf(pr).filter((item) => item.section === "deviation" && isOverride(item)),
     ),
+    rules: ruleRows(deviations),
     frozen: frozenRows(all.filter(({ section }) => section === "frozen")),
   };
 }

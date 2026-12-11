@@ -46,6 +46,14 @@ function perDeviation({ score }) {
     "### Decisions the parser could not read (counted as overrides)",
     "",
     ...listOrNone(score.unreadable),
+    "",
+    "### Rules behind the labels",
+    "",
+    "| Rule | Label | Accepted | Overridden |",
+    "| --- | --- | --- | --- |",
+    ...score.rules.map(
+      ({ rule, label, accepted, overridden }) => `| \`${rule}\` | ${label} | ${accepted} | ${overridden} |`,
+    ),
   ];
 }
 
