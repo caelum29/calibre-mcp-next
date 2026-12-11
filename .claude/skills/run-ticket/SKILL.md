@@ -16,28 +16,28 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    - Fetch the ticket with `gh issue view <n>` and state its title. When the reference is ambiguous, ask.
 
    Done when `git status` is clean on the new branch at a fresh `origin/main`.
-2. **Implement test first.** Read the ticket, its `Seams under test`, `GLOSSARY.md` and the ADRs for the area.
+2. **Implement test first.** Read the ticket's `Seams under test`, `GLOSSARY.md` and the ADRs for the area.
    - Load the `tdd` skill before writing the first test and run its red → green loop. The ticket's `Seams under test` are the seams it asks you to confirm: Artem approving the ticket confirmed them.
-   - When the diff touches `src/tools/`, load the `nestjs-mcp` skill first.
+   - When the diff touches `src/tools/`, load the `nestjs-mcp` skill before the first test.
    - Commit the failing test first as `test(<scope>): failing test for #<n>` (ADR-0014).
    - Run `pnpm typecheck` and the single test file you are working on after each green step.
 
-   Done when `pnpm red <test file>` fails for the reason the ticket names, and later the same file passes on the branch. A ticket with no test seam (tooling, docs) follows its own "Done when" list.
+   Done when `pnpm red <test file>` fails for the reason the ticket names and `pnpm test <test file>` passes on the branch. A ticket with no test seam (tooling, docs) follows its own "Done when" list.
 3. **Review and verify.**
    - Run `code-review`.
    - When `src/` or `scripts/lib/` lines changed, run `pnpm mutate` (foreground, Bash `timeout: 600000`, as AGENTS.md "Commands" says).
-   - Run `pnpm check` and `pnpm frozen:check` once, at the end.
+   - Run `pnpm check` and `pnpm frozen:check` after the last change.
 
    Done when both pass and the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
 4. **PR body and Deviations, in one message to Artem.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them and `Model: <model> <effort>` in it: `scripts/lib/pr-body-check.mjs` rejects a `Model:` line without the `claude-projects-attribution` comment. A session Artem started by hand writes neither.
 
-   In the same message, ask whether to open the PR and walk through the Deviations: every bullet of `## Deviations` plus each "not asked for" finding of the Spec review that you kept. One numbered list, in Ukrainian (code, identifiers and the PR body stay English). Per item:
+   In the same message, ask whether to open the PR and walk through the Deviations: every bullet of `## Deviations` plus each "not asked for" finding of the Spec review that you kept. One numbered list, in Ukrainian (code, identifiers and the PR body stay English). Per item (a brief that left one out got `?` back):
    - a short name;
    - what the PR does now, with one example of real values (a Book, a tag, a limit), never a placeholder;
    - alternative (b) on the same example;
    - `Раджу: (a)` or `(b)`, `бо` and the reason.
 
-   When the PR changes a RED test line, add `frozen ok` to the same list, naming the file and the option it changes.
+   When the PR changes a RED test line, add `frozen ok` to the same list, naming the file and the option it changes: asked after the Deviations, it costs a round. Ask before the commit that changes it, then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: …`).
 
    Read the answers:
    - An answer with `?` or `поясни`: explain, record nothing, wait for the next answer.
@@ -55,7 +55,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    - When a required check fails, fix it on the branch, run `code-review` again, and tell Artem before the next merge attempt.
    - Merge once the required checks pass: `gh pr merge <N> --squash`, never `--auto` (GitHub would merge later with no hook looking).
 
-   Done when you have reported, in one reply, the merge commit; when `.claude/hooks/` changed, that it takes effect after Artem pulls the main checkout and runs `pnpm desktop`; and that `pnpm worktree:clean` in his terminal now removes this worktree.
+   Done when you have reported, in one reply, the merge commit; when `.claude/hooks/` changed, that it takes effect after Artem pulls the main checkout and runs `pnpm desktop`; and that `pnpm worktree:clean` in his terminal removes this worktree once this session ends.
 
 ## Pruning
 
