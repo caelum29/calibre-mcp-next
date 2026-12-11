@@ -94,3 +94,13 @@ describe("classifierInput (#587)", () => {
     expect(classifierInput(items, "")).not.toContain("raise it");
   });
 });
+
+describe("filterDiff: hunk headers with context (#587)", () => {
+  it("counts the lines after a hunk header that names its context", () => {
+    const lockfile = ["diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml", "--- a/pnpm-lock.yaml", "+++ b/pnpm-lock.yaml"];
+    const hunk = ["@@ -1 +1 @@ lockfileVersion: '9.0'", "-  zod: 4.1.0", "+  zod: 4.2.0", ""];
+    expect(filterDiff([...lockfile, ...hunk].join("\n"))).toBe(
+      "diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml\n[content left out of the classifier input: the lockfile, +1 -1 lines]\n",
+    );
+  });
+});

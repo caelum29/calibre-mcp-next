@@ -51,3 +51,9 @@ describe("parseVerdicts (#587)", () => {
     expect(parseVerdicts(output, ITEMS)).toEqual({ problem });
   });
 });
+
+describe("parseVerdicts: a fence with a newline after it (#587)", () => {
+  it("reads the array", () => {
+    expect(parseVerdicts(`\`\`\`json\n${JSON.stringify([D1, F1])}\n\`\`\`\n`, ITEMS)).toEqual({ verdicts: [D1, F1] });
+  });
+});

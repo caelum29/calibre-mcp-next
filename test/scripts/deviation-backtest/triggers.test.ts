@@ -56,3 +56,15 @@ describe("hardTriggers (#587 decision 3)", () => {
     expect(hardTriggers([], `${NO_FROZEN}\n## Frozen-test exception\n\nnone\n`)).toEqual([]);
   });
 });
+
+describe("hardTriggers: what counts as an empty Frozen-test exception (#587)", () => {
+  it("does not fire on an indented none between blank lines", () => {
+    expect(hardTriggers([], `${NO_FROZEN}\n## Frozen-test exception\n\n   \n  none  \n`)).toEqual([]);
+  });
+
+  it("fires on none followed by more text", () => {
+    expect(hardTriggers([], `${NO_FROZEN}\n## Frozen-test exception\n\nnone\n\nThe RED line moved.\n`)).toEqual([
+      "Frozen-test exception",
+    ]);
+  });
+});

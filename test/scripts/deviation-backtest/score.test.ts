@@ -168,3 +168,52 @@ describe("score: the rules behind the Deviation labels (#587)", () => {
     ]);
   });
 });
+
+describe("score: edges of the counts (#587)", () => {
+  it("counts a Deviation with no decision as an unreadable override", () => {
+    const undecided: PrRecord = { number: 1, triggers: [], ticket: "afk", items: [{ id: "D1", section: "deviation" }] };
+    const result = score([undecided], labels([1, ["critical"]]));
+    expect(result.overridden).toEqual({ critical: 1, total: 1 });
+    expect(result.unreadable).toEqual([
+      { pr: 1, item: "D1", decision: "", label: "critical", rule: "D-OPEN", why: "the cap" },
+    ]);
+  });
+
+  it("lists no unreadable decision when every decision reads, and counts critical overrides beside a missed one", () => {
+    const result = score([pr(1, [OVERRIDE, OVERRIDE, ACCEPT])], labels([1, ["critical", "routine", "routine"]]));
+    expect(result.unreadable).toEqual([]);
+    expect(result.overridden).toEqual({ critical: 1, total: 2 });
+  });
+
+  it("sorts rules by use, then by name, whatever order they came in", () => {
+    const prs = [pr(1, [ACCEPT, OVERRIDE, OVERRIDE, OVERRIDE, OVERRIDE])];
+    const rules = ["B-ONE", "A-ONE", "Z-MANY", "Z-MANY", "Z-MANY"];
+    const verdicts = new Map([[1, rules.map((rule, i) => ({ ...verdict(`D${i + 1}`, "critical"), rule }))]]);
+    expect(score(prs, verdicts).rules.map(({ rule }) => rule)).toEqual(["Z-MANY", "A-ONE", "B-ONE"]);
+  });
+
+  it("keeps Frozen-test items out of the overrides and Deviations out of the Frozen-test rows", () => {
+    const both: PrRecord = {
+      number: 1,
+      triggers: ["Frozen-test exception"],
+      ticket: "afk",
+      items: [
+        { id: "D1", section: "deviation", decision: ACCEPT },
+        { id: "F1", section: "frozen", decision: "frozen ok" },
+        { id: "F2", section: "frozen", decision: "frozen ok" },
+      ],
+    };
+    const verdicts = new Map([
+      [
+        1,
+        [
+          verdict("D1", "routine"),
+          { item: "F1", kind: "frozen", frozenKind: 2, label: "routine", rule: "F-K2", why: "typo" } satisfies Verdict,
+        ],
+      ],
+    ]);
+    const result = score([both], verdicts);
+    expect(result.overridesByTicket.afk).toEqual({ prs: 0, overrides: 0 });
+    expect(result.frozen).toEqual({ total: 2, rows: [{ frozenKind: 2, routine: 1, critical: 0 }], unlabelled: 1 });
+  });
+});

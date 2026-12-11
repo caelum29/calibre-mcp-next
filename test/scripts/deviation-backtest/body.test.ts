@@ -174,3 +174,72 @@ describe("extractItems (#587: the body before Artem's first decision)", () => {
     expect(extractItems([body("## Deviations\n\nnone")])).toEqual({ source: "none", items: [] });
   });
 });
+
+describe("parseDecisions: edges the backtest's bodies hold (#587)", () => {
+  it("drops a template comment and a none bullet", () => {
+    const section = "## Deviations\n\n<!-- `none`, or one bullet per value -->\n- none";
+    expect(parseDecisions(body(section))).toEqual([]);
+  });
+
+  it("keeps the lines after an approval at the end of a sentence, and after an own-line decision", () => {
+    const frozen =
+      "## Frozen-test exception\n\n- `test/a.test.ts`: renamed fake. Approved by Artem 2026-12-05: ok\n  The fake kept its port.";
+    const deviation =
+      "## Deviations\n\n- **A cap.**\n  - Decided by Artem 2026-12-09: (a).\n  - Implemented in abc1234.";
+    expect(parseDecisions(body(deviation, frozen)).map(({ text }) => text)).toEqual([
+      "- **A cap.**\n  - Implemented in abc1234.",
+      "- `test/a.test.ts`: renamed fake.\n  The fake kept its port.",
+    ]);
+  });
+
+  it("reads a bold marker and a marker with no space after its colon", () => {
+    const section =
+      "## Deviations\n\n- **A.**\n  **Decided by Artem 2026-12-10:** (b), raise it\n- **B.**\n  Decided by Artem 2026-12-10:(a) keep both";
+    expect(parseDecisions(body(section)).map(({ decision }) => decision)).toEqual(["(b), raise it", "(a) keep both"]);
+  });
+
+  it("leaves the decision key out of an undecided item", () => {
+    expect(parseDecisions(body("## Deviations\n\n- **A limit of 50.**"))[0]).not.toHaveProperty("decision");
+  });
+});
+
+describe("classifyDecision: quoting and spacing (#587)", () => {
+  it.each([
+    ['"2 a".', "accept"],
+    ["**(b)**", "override"],
+    [" a ", "accept"],
+    ["«1 b»", "override"],
+  ])("reads %j as %s", (text, outcome) => {
+    expect(classifyDecision(text)).toBe(outcome);
+  });
+});
+
+describe("extractItems: versions that do not line up (#587)", () => {
+  const twoUndecided = body("## Deviations\n\n- **A.**\n- **B.**");
+  const oneDecided = body("## Deviations\n\n- **A.**\n  Decided by Artem 2026-12-09: (a).\n- **B.**");
+  const bothDecided = body(
+    "## Deviations\n\n- **A, final.**\n  Decided by Artem 2026-12-09: (a).\n- **B, final.**\n  Decided by Artem 2026-12-09: (b).",
+  );
+
+  it("passes over a version with some decisions to the last one with none", () => {
+    expect(extractItems([twoUndecided, oneDecided, bothDecided]).items.map(({ text }) => text)).toEqual([
+      "- **A.**",
+      "- **B.**",
+    ]);
+  });
+
+  it("strips the final body when the only earlier version already has a decision", () => {
+    expect(extractItems([oneDecided, bothDecided]).source).toBe("stripped");
+  });
+
+  it("finds the version before the decisions in a PR whose Frozen-test items were approved from the start", () => {
+    const frozen = "## Frozen-test exception\n\n- `test/a.test.ts`: renamed fake. Approved by Artem 2026-12-05: ok";
+    expect(extractItems([`${twoUndecided}\n\n${frozen}`, `${bothDecided}\n\n${frozen}`]).source).toBe(
+      "before-decisions",
+    );
+  });
+
+  it("reads no item from no version", () => {
+    expect(extractItems([])).toEqual({ source: "none", items: [] });
+  });
+});
