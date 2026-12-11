@@ -4,7 +4,7 @@ The `ContentServer` port stays one interface bound to one `CONTENT_SERVER` token
 only behind it (the fake, the contract, the recording targets and the adapter). The project does not
 give each capability (Library, Book records, Book files, Full text, Annotations, Notes, Categories,
 Metadata lookup) its own port and token, as `ContentServerWrites` has
-([ADR-0046](../docs/adr/0046-content-server-port-fake-contract-and-adapter-are-split-by-capability.md),
+([ADR-0046](../docs/adr/0046-content-server-port-stays-one-and-its-parts-split-by-capability.md),
 option C of #542).
 
 ## Why this is out of scope
@@ -15,7 +15,7 @@ Measured on main @ `48e321a` on 2026-12-11, after #549, #550 and #551 had merged
   `src/app/ports/content-server.ts`; none of them was open at the same time as another of the 20
   (`created_at` to `merged_at` compared pairwise). The working rule against parallel tickets that
   share a `src/` module already covers it. Since the split the port file, `calibre-core.module.ts`,
-  `write.module.ts` and `curation.module.ts` had no change in the next 1.5 days (6 `src/` PRs).
+  `write.module.ts` and `curation.module.ts` had no change in the next 1.5 days, through #578, #580, #582 and #584.
 - **C moves churn, it does not remove it.** 15 of the 20 port PRs added or changed a method of an
   existing capability; under C they edit a per-capability port file instead of this one. Only a new
   capability (lookup, Notes, Annotations, Categories, write access) would add a token to
