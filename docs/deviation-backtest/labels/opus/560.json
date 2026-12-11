@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 560,
+  "input": "67eedda952edf704b2b53d1bdcd7a7a7cf7a2f62bc22b1efad8c3e15887c991b",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.5553846,
+      "ms": 16492
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Only the recorder's order changes: `pnpm record:fixtures` now sends `/ajax/library-info`, `?num=0` and `/interface-data/init` first, and `/ajax/categories` and the Category targets last. The diff's group files hold the same read targets as the old OPEN_TARGETS: timestamp-sort and `cover:false` moved to Book records, and NEW_ITEM_SEARCHES is unaffected. ANNOTATION_NOTE_TARGETS and WRITE_TARGETS keep their old sequence, so this is test tooling with no runtime or fixture-content change."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "`SORT_TARGETS` moves from a re-export of `test/fakes/record-targets.ts` to an export of `record-targets/book-records.ts`. This is an internal test-module symbol location with no runtime behaviour. The diff shows book-records.ts exporting it, record-targets.ts spreading it into OPEN_TARGETS via BOOK_RECORD_OPEN_TARGETS, and the other listed names (LOOKUP_TARGETS, ITEM_TARGETS, AUTHOR_TARGETS, …) still re-exported."
+    }
+  ]
+}

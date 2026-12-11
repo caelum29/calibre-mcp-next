@@ -1,0 +1,65 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 378,
+  "input": "8a2c528c8b0088d837a134e110a8956074d55a2dbb24224f3a78b91596ee26b0",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.45931659999999996,
+      "ms": 43320
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"book_id\": 8}` reuses the `book_id`/`library_id` wire names that the item says `calibre_search_in_book` and `calibre_get_book` already use. The diff shows the same names: the tool text points to \"book_id from calibre_find_books\" and \"call calibre_read_book or calibre_search_in_book with its book_id\". The ticket's `book`/`library` (b) would make this one tool name a Book differently from the result the model just read."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The tool declares its own `DEFAULT_LIMIT = 20` and `MAX_LIMIT = 50` locally and imports nothing from `calibre_find_books`. The diff does not show the claimed reuse, so the numbers have no anchor. Artem might pick smaller pages, such as default 10 and max 20."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{}` returns the existing `invalid_input` ErrorCode through the shared `toolError`, as the `describeError` case and the `no_scope` result in the use-case show. A schema-level JSON-RPC -32602 rejection (b) would bypass the tool-error channel that every other invalid input on main uses."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item covers only a query Calibre cannot parse, such as `\"irony`. `parseAnnotationsAnswer` maps every refused `search` to `invalid_query` with the text \"could not parse the Annotation query\", which would include a refusal such as `No book with id: 8` for `{query, book_id: 8}`. Artem might keep `invalid_query` for parse errors only and send other search refusals to `server_error`, as a refused `get` is."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Book 8's bookmark shows `2026-12-05T10:00:08.529260+00:00` while its highlights show `...Z` milliseconds. The recorded response allows normalising, so nothing forces this, and no Old server source or existing convention is named. Artem might pick (b), uniform UTC milliseconds such as `2026-12-05T10:00:08.529Z`."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "A row with `user_type: \"kobo\"` or an unknown `type` is dropped. `total` does not count it and nothing tells the caller that an Annotation was left out. Artem might pick `bad_response` (b), or showing such rows with a note that some were omitted."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change is only the new eval data file `eval/tool-selection/cases/annotations.json` with four cases. It touches no `src/` code and does not change the lint, so runtime behaviour is unchanged."
+    }
+  ]
+}

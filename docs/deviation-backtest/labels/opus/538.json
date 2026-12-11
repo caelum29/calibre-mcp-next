@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 538,
+  "input": "6b241174f19643849ab9ede1e960be680fb9229d5f137af43a29c1465b5119f5",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1017886,
+      "ms": 24327
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change is in the tool-selection eval tooling only. `scripts/tool-eval.mts` lints cases against `modelVisible(server.catalog)`, so a case expecting `calibre_open_book` now fails the lint. Nothing under `src/` changes, so no runtime or MCP-client behaviour changes, and the committed-case test still passes on the same committed cases."
+    }
+  ]
+}

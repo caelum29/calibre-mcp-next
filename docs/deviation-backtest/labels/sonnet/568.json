@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 568,
+  "input": "9988f97e299515ed8a43503e649ed6df0cf096508a2da890cb9de64f3fd698fc",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.2922423,
+      "ms": 5041
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change is confined to the test double in test/fakes/. In the diff, NotesPart.notes() passes its own `#notesFailure` to `refuseCommand`, and `refuseCommand` has no default to `#annotationsFailure`. So `failAnnotationsWith(e)` now fails only `annotations()`, which matches its doc comment, and no runtime code in src/ changes."
+    }
+  ]
+}

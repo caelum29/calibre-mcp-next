@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 580,
+  "input": "482dd02e84d99f93fd987503a6dfb30c01e57eeddd707c88f31dc2c5f990794a",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.2277703,
+      "ms": 8238
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "This is about where tests live, and it does not change runtime behaviour. The diff shows the `libraryInfo, %s login` and `failures` describes left as they were in content-server.test.ts, which now imports the shared `replay`/`settings` from replay-adapter.ts. The per-capability cases were moved out to library.test.ts, book-records.test.ts, book-files.test.ts and fts-search.test.ts."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "This decides only what the tests cover; no runtime behaviour depends on it. In the diff, the moved test cases (for example search, bookSummaries and writeAccess) are identical to the removed ones, and the source lines move verbatim into the capability builders (adapter-reads.ts, library.ts, book-records.ts and others). So no assertion is weakened and nothing behaves differently."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 579,
+  "input": "c070b3d22337a04d65149b9aa2e736128198fae1eaf5f6a783ecc4cec4532511",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0313603,
+      "ms": 9494
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The fifth form `id:>=18 and id:<=20` appears in the diff only as test and docs material: two recorded fixtures (num=0 and num=100), an entry in ID_SEARCH_TARGETS, and a line in docs/test-library.md saying it finds Books 18 to 20. No file in src/ changes and the fake does not answer this form, so recording it alters no runtime behaviour."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 1,
+      "label": "routine",
+      "rule": "F-K1",
+      "why": "Before, the RED case \"calls the 500 to the id range id:18..21 invalid_query after one healthy probe\" was in content-server.test.ts. After, it appears with that name in book-records.test.ts, with the same query id:18..21, the same invalid_query/retryable:false expectation and the same two request targets. The only change is the file it lives in, caused by the #580 capability split."
+    }
+  ]
+}

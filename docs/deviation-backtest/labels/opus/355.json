@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 355,
+  "input": "beebe669def486d346e6abd4ab036b669eed143adc8182f9d40f94fdc131ca6b",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1938046,
+      "ms": 14185
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The PR declares `converters` in full and raises the ADR-0010 schema exception for `calibre_status` from 1700 to 1910 (1901 chars), and it edits ADR-0010 to record the new limit. Artem might instead leave `converters` undeclared, as `client_capabilities` already is, and keep the schema at 1683 and the limit at 1700; the data would still be in both channels."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The wire schema declares `\"name\":{\"type\":\"string\"}` although the domain type is the union `pdftotext | pdftohtml | ebook-convert`. Nothing forces this, and main's `write_access` already declares `z.enum([\"allowed\",\"refused\",\"unknown\"])`, so Artem might pick the enum and a limit of about 1960."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The warnings depart from the brief's wording: the ebook-convert warning adds \"other than PDF and TXT\", every warning ends \"then restart this server\", and pdftotext adds \"when that is installed\". The departure from the ticket is the PR's own choice, so Artem might keep the brief's wording, or look converters up per call instead of telling the user to restart."
+    }
+  ]
+}

@@ -46,6 +46,7 @@
     "port:check": "node scripts/port-check.mjs",
     "frozen:check": "node scripts/frozen-check.mjs",
     "red": "node scripts/red.mjs",
+    "deviation-backtest": "node scripts/deviation-backtest.mjs",
     "check": "pnpm format:check && pnpm lint && pnpm widgets:check && pnpm languages:check && pnpm typecheck && pnpm knip && pnpm test"
   },
   "dependencies": {

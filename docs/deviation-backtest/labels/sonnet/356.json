@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 356,
+  "input": "40d115d31d9a900950de79c10b93f072a7e0d308c7593148521b3c41fba9898a",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0540383,
+      "ms": 19412
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR has the module trim and cut a refusal, so `[false, \" No shelf named Desk \"]` comes back as `No shelf named Desk`. The ticket's brief has the module shorten only `err` and leave each command to shorten its own refusal, so the brief itself is a real alternative (b) that Artem might keep. The item's only support is a recommendation, and it changes a RED test line with no Frozen-test exception in the PR."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR makes `{\"result\": [true]}` a `bad_response` with status 200 inside the module. The brief leaves the check of `v` to the caller, which would make it a success with `undefined` (b), and `items` answers `bad_response` either way. No ADR, ticket criterion or recorded response forces (a), the item offers only a recommendation, and it changes a RED test line with no Frozen-test exception in the PR."
+    }
+  ]
+}

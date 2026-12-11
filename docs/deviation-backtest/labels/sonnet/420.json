@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 420,
+  "input": "5a788a79e51df5e6e83cecc3c29e715639c83ed0d969c84de9d485a3c6dee2d1",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1845483,
+      "ms": 35035
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`newest` still sends main's #179 request `sort=timestamp&sort_order=desc` (sortTerms(\"newest\") = [-timestamp], no title term), so Books 14 and 15 keep id order as the unchanged contract test \"lists every Book newest added first\" expects `[14, 15, 12, 8, …]`. Alternative (b), appending `,title` to list `15, 14, …`, loses because it would change an existing contract test and its recording, and the order of `newest` Cursors issued before this PR."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "On main a Cursor with `s: \"oldest\"` is refused at decode as `invalid_cursor`/`unreadable`. Now it decodes, reaches Calibre and fails as `invalid_input`/`unknown_field`, and the existing test was rewritten to use `pubdate,,title`. The only anchor is ADR-0040, which this PR itself adds. Artem might instead keep a forged or unknown `s` reported as `invalid_cursor`, for example by mapping Calibre's 404 on a continued Cursor to `invalid_cursor`."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The ticket names `series`, `rating`, `published`, `lastModified` and `customFields`. The PR also gives `sort: \"publisher\"` a sort key (Book 13 `— OpenIntro`, Book 3 `no value`), and does the same for `tags` and `languages`, based on its own reading of the ticket's rule. Artem might pick (b): show nothing for these three, with `sort_key: null`, as the ticket's named list implies."
+    }
+  ]
+}

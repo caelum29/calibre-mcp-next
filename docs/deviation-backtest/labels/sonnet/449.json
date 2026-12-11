@@ -1,0 +1,66 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 449,
+  "input": "86bd9d49b35eebe201a8b09b72e7541c081294d630716b565c4608814f7c2704",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1256863,
+      "ms": 27266
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "`{\"$absent\": true}` is new vocabulary for eval case files. The diff adds it only in eval tooling (score.mts, case-shape.mts, case.mts, README, tests, and the `en-find-new-book-plain` case) and leaves `src/` untouched, so the server's runtime behaviour does not change."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The PR rewrites the existing `calibre_find_books` description, which MCP clients see in tools/list. It drops the ISBN sentence \"the result then names the expression sent to Calibre\", the sort sentence \"each Book shows its value\" and \"choosing a Library\", and shortens the cursor sentence. Artem might prefer dropping other sentences, or splitting the description, to stay under 1000 characters; the item's recommendation of (a) is not evidence."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "After this PR, a change to `package.json` or `pnpm-lock.yaml` alone skips with \"no change to tools/list or the eval\". The ticket's RED test listed both files as running the eval, and no source anchors the reversal. Artem might keep (b): run the eval on these files for about $0.15, so that a dependency bump that changes tools/list is caught automatically instead of relying on a manual run."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "This is a fixture-only change to eval cases. The `\"\": [\"rust\", \"Rust\"]` and `\"\": [\"regency\", \"Regency\"]` entries become `\"$contains\": [\"rust\"]` and `[\"regency\"]`, which are already case-insensitive, and the diff shows no runtime behaviour change."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Under the README's own rule, a case that fails at least 2 of 3 runs is a regression. `uk-outline-compare` (3/3), `en-read-chapter` (2/3) and `uk-remove-publisher` (5/8) meet that rule, yet the PR waives them by pointing to their failure rates on `main` and to #444. Artem might instead count them as regressions, or ask for more runs or fixes, before accepting \"no regression\"."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The new baseline of 109/113 for dataset `bee1ec463547` combines two runs: the 101/113 run 2 plus 12 reruns on the final descriptions. Mode \"all\" was not run. Artem might want a single fresh full run on the final descriptions, in both modes like the earlier baseline, as the reference."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the RED test expected the eval to run when `package.json` or `pnpm-lock.yaml` changed. After, both cases are removed from that list, and the new test expects a change to either file alone to skip. The expected outcome changed, and \"Artem decided\" is not a named source."
+    }
+  ]
+}

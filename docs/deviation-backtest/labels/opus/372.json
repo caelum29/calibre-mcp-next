@@ -1,0 +1,45 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 372,
+  "input": "0a5d0baee468cfa71d6858fd106952badee8903354480240e593e1f23ab900aa",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1423126,
+      "ms": 26040
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "For `…English edition of Foo, ISBN 978-0-306-40615-7.\\nISBN 978-5-4461-0512-0` the PR yields `9785446105120` because the list a marker names ends at a sentence end or a line break. The first acceptance criterion only requires the next-line ISBN to survive; it does not force the sentence-end cut (`translated from Foo, ISBN 978-0-…. ISBN 978-5-…` now keeps the second). Artem might instead end the list only at a line break, or keep the brief's 200-character window with a narrower exception."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "In Cyrillic text the PR never drops a 978-5/601/617/966/985 ISBN after a marker. So `[перевод с английского П. П. Петрова]… ISBN 978-5-4461-0512-0` keeps it, and so would a Russian original's 978-5 ISBN after `переклад з російської` in a Ukrainian book. The only anchor is a count from the eval Library, which is not an anchor. Artem might keep the brief's rule or exempt only the translator-credit pattern."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says \"Original title\" and \"Titre original\" stay markers. The diff's TRANSLATION_MARKERS omits both, and the new test expects `Original title Foo\\nEDITIONS Bar, Paris\\nISBN EPUB : 978-3-16-148410-0` to keep `9783161484100`, so the PR does the opposite of what the item claims. The embedded \"decided with Artem\" comment is not evidence."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the labelled-vs-bare ranking test printed `ISBN 978-0-…` followed directly by `978-5-…` on the next line. After, it inserts `штрихкод` between them, which changes the given input with no named source. The RED phrase list also lost the \"Original title\"/\"Titre original\" cases, and the window tests' marker changed to \"translated from\". These are a removed case and changed givens."
+    }
+  ]
+}

@@ -1,0 +1,65 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 526,
+  "input": "3272d852448d953ee7926f31f033fcfc45754ea411243d568c0c825aa2d6e9cc",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.37627259999999996,
+      "ms": 38137
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "For Book 4, `fix.changes` now carries an `author_sort` key (`Hamilton, Alexander & Jay, John & Madison, James`) that no tool applies. Before, `changes` held only what calibre_update_book takes, and no ticket criterion or Old server source is named for the new key. Artem might pick advice-only (`changes: null`) as for the other new checks, or (b): an `author_sort` parameter on calibre_update_book so the line carries an Apply."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "A Book with pubdate `0101-01-01` is now listed as `Missing metadata: pubdate.`, while the Old server did not list it. No ADR or ticket criterion is named that requires the difference. Artem might keep the Old server's behaviour (b)."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "For volumes 1 and 20240101 the line names 2…21 and then `and 20240079 more`, while the Old server named every number. The cap of 20 (SERIES_NUMBERS_NAMED) has no named source. Artem might pick another cap, or a cap tied to the ADR-0010 budget, instead of this invented 20."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With `book_ids: [10, 11]`, both volume 2, the line `Series \"Dune\": duplicate index 2.` carries no narrowed-run warning, because the diff warns only when `missing.total > 0`. Neither the warning nor this condition is anchored in an Old server source or a ticket criterion. Artem might prefer (b), the warning on every narrowed series_gaps line."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "A call to calibre_check_metadata without `checks` on Programming Books used to open with `no_isbn`. It now opens with `missing_metadata`, and `no_isbn` starts after 375 lines. That changes the existing default output, and Spec #455's order is not quoted as a ticket criterion. Artem might pick (b): append the new checks after the ISBN ones."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "With `limit` 50, a page of 50 `authors_suspect` lines is about 8.3K tokens, and a page of `author_sort_mismatch` lines can reach about 9.6K. Both depart from the ADR-0010 budget of about 8K tokens. Artem might pick (b): `limit` 40, or a lower limit only for these checks."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says assertions are unchanged apart from one type narrowing, and its file list leaves out `check-metadata.survivors.test.ts`. In that file the diff changes an expected value from `[\"no_isbn\",\"isbn_invalid\",\"isbn_not_13\"]` to `METADATA_CHECKS`. Separately, `{}` on an existing tool now lists the five new checks, and Artem might prefer (b): make them opt-in."
+    }
+  ]
+}

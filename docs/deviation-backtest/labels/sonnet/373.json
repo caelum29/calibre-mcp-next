@@ -1,0 +1,31 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 373,
+  "input": "f8cbd1f5022a0f104d003cc73c0fdd2207ca277aebed07410226e10c1df54c8b",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.024196299999999997,
+      "ms": 6188
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR keeps the ISBN in `www.example.com/9780306406157` and drops it only from `…/library/view/<slug>/<ISBN>` URLs, which narrows the brief's rule. The item cites eval-Library counts, but this input does not include that evidence, and no ticket criterion, ADR or Old server source is named. Artem might pick (b) instead: the brief's rule of dropping every ISBN that forms a URL path segment, or some other URL pattern list."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "The given input changed from `see www.example.com/catalog/978-0-306-40615-7` to `see www.example.com/library/view/other-book/978-0-306-40615-7`, while the expected `[]` stayed the same. The old input is now kept rather than dropped, so the criterion itself changed (following D1), and no source supports the new input."
+    }
+  ]
+}

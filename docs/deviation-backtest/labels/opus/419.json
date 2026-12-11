@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 419,
+  "input": "17f395d1f5a048189f5c8a086c5112eb59e17b714252e8026f84b72130a3acb4",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.0741966,
+      "ms": 9792
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Counting a constructor type such as `type MakeReader = new (path, format, encoding, size) => Reader` only widens what the architecture test in test/architecture.test.ts and test/type-signatures.ts checks. The diff changes no file under src/; it adds only test files and the oxc-parser dependency. No runtime or client-visible behaviour changes, and the item itself says src/ has no constructor types today, so it is a Decision about test scope filed as a Deviation."
+    }
+  ]
+}

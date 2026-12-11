@@ -1,0 +1,65 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 584,
+  "input": "0b55cbeb99d3662ea214338fa9102557fc590ca11f992401f3676fc39b0e03bf",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.22472630000000002,
+      "ms": 25680
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "A folder like /books/Nope now fails with the new error code `folder_unreadable` and reason `missing` (likewise `not_a_folder` and `denied`), a code name the ticket did not ask for since it only says the folder 'says so plainly'. Artem might instead keep to existing codes, such as `file_not_found` or `invalid_input` with a distinct message, or pick another name."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "A `notes.txt` or a named pipe is now counted under the new output key `not_ebook`, and a dangling link or a locked sub-folder under `unreadable`. Neither key is among the ticket's four (`hidden`, `partial`, `empty`, `link_out_of_root`). Artem might pick other names, or fold these entries into the ticket's reasons."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "The PR adds the output field `structuredContent.folder` = `{ path, files: 5, skipped: { hidden: 3, … }, no_text: 1 }` and a per-file `no_text: true`. These field names and this shape come from no named source. Artem might choose other names or a different structure, such as no per-file flag or a separate count object."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "The 200-character threshold reuses `hasTextLayer`. But an added `scan-0001.pdf` whose conversion failed or timed out gets no `no_text` flag, so it looks like a PDF that has text, and the caller cannot tell the check never ran. Choosing to never flag in `paths` mode also has no anchor. Artem might want such a PDF flagged as no_text or as unknown, and might want the flag in both modes."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`.cache/cached.pdf` is counted as one `hidden` for the folder `.cache`, and its contents are not walked. The PR gives no Old server, ticket or ADR anchor for this. Artem might prefer to walk the hidden folder and count each file inside it as `hidden`."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`/books/Empty` and `/books/Text` (holding only `a.txt` and `b.docx`) return success with 0 files and the text 'holds no files' or 'holds no ebook files'. The PR names no anchor for this. Artem might prefer an error such as `invalid_input` or `folder_unreadable` for a folder that has nothing to add."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "A link in `~/Documents/Scans` that points to `~/Documents` is followed, because it stays inside the folder's own Add root. One folder call then uploads Books from outside the named folder, which widens what the call writes to the library. Artem might prefer to follow only links that stay inside the named folder and to count the others as `link_out_of_root`."
+    }
+  ]
+}

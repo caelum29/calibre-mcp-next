@@ -1,0 +1,79 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 552,
+  "input": "f16fdefce224535848f21aab1a80d0680cbad0be1dfc8643708af38e2fea66a4",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.5726326,
+      "ms": 47704
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The PR raises the cap from 65,000 to 70,000 and rewrites ADR-0008 to record a decision by Artem, but a quoted approval is not evidence, and the item cites #461 while the diff cites #490. ADR-0008 says a raise needs Artem's decision, so Artem might instead keep 65,000 and cut catalog size, for example by trimming this tool's 1,944-char schema."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The PR amends ADR-0010 and adds `calibre_find_duplicates` to OUTPUT_SCHEMA_EXCEPTIONS at max 1950, citing an approval by Artem that is not evidence. Artem might pick (c) instead: drop per-Book `authors` and `languages`, or otherwise shrink the schema rather than grant a 1,950 exception."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "By the item's own measurement, 20 groups of 3 Books come to about 11.6K tokens, over ADR-0010's limit of about 8K tokens per result, and the claim that the Spec sets default 20 is not quoted. Artem might pick (b): maximum and default 15 (about 8.7K tokens), or a cap based on Books per page."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Each group carries `target_id: 8, source_ids: [16]`, and the text instruction \"Merge a group in Calibre (Alt+M): select its Target Book first…\" is the PR's own wording with no named ticket criterion, Old server source or protocol rule behind it. Artem might pick (b): a `next_call` naming `calibre_merge_books` now, or a different instruction."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With writes off, `book_ids: [16]` gets the new `writes_off_note` field and line \"Writes are off, so this server merges no Books…\". The wording and field are the PR's own, and the claim that the ticket asks for a separate line is not quoted. Artem might pick (b): no separate line until #493, since the page line already says Alt+M."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The fact names (`same_isbn`, `isbns_differ`, …) and rule names (`formats`, `isbn`, `fields`, `lowest_id`) are invented wire values; the item admits the ticket's prose says \"two ISBNs\". Artem might pick (b): `two_isbns` and other names taken from the ticket."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Book 16 gets no `isbn` key. This breaks the null pattern `calibre_check_metadata` uses on main, and even this tool's own `next_cursor` and `writes_off_note`. Artem might pick (b): `null` for consistency, at a 2,093-char schema."
+    },
+    {
+      "item": "D8",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "Adding 4 eval cases to curation.json is test data only. But the PR changes tool names, descriptions and schemas, and the item says the paid eval was not run, while ADR-0008 says the eval runs when a PR changes those. Artem might require the eval to run before merge."
+    },
+    {
+      "item": "D9",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`filledFields` counts real authors, publisher, publication date, series, rating, tags, languages, identifiers and non-composite custom columns, so Books 19 and 20 tie and 19 wins by lowest id. The appeal to the Old server's \"most complete record\" names no Old file, function or test. Artem might pick (b): count only the Fields `calibre_update_books` sets."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 530,
+  "input": "a3d935843f64b28083885c04c27b840a9508517a8a00a2ca56c0b2e0370a1bb0",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.4267646,
+      "ms": 20914
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change is only to recording targets and tests. record-targets.ts adds setAuthors(17, …) and setAuthors(18, …), write-recordings.test.ts lists set-fields/17 and set-fields/18, and the contract's `changed` for the `authors:\"=Gerald Jay Sussman\"` merge goes from 1 to 3 in both fake and replay. No file under src/ changes, so no runtime behaviour changes."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change is only to recording targets. TEST_LIBRARY_ITEMS gains \"Voltaire\" under authors and \"French\" under languages, the matching recordings are added, and the every-item-finds-its-Books test now expects 52 items. No file under src/ changes, so no runtime behaviour changes."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The choice of source file for test-library Book 21 is a fixture decision. docs/test-library.md records Book 21 as dmoi4.pdf under CC BY-NC-SA 4.0 (Book 12 is CC BY-SA 4.0), and the recordings and fake gain Book 21 with Book 12's title and date. No file under src/ changes, so no runtime behaviour changes."
+    }
+  ]
+}

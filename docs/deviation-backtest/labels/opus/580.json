@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 580,
+  "input": "482dd02e84d99f93fd987503a6dfb30c01e57eeddd707c88f31dc2c5f990794a",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.45944860000000004,
+      "ms": 11850
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Two test groups stay in content-server.test.ts: the `libraryInfo, %s login` describe.each and `failures`. Only the anonymous libraryInfo cases move to library.test.ts. The diff shows both groups still in content-server.test.ts, unchanged and using the shared replay/settings helpers. This is test-file placement and changes no runtime behaviour of the adapter."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The moved cases in book-records/book-files/fts-search/library.test.ts match the removed lines of content-server.test.ts word for word, and no assertion is added or changed. Leaving the mutation survivors as they are is a test-scope Decision that changes no runtime behaviour, and the src refactor into capability builders keeps the same endpoints and error mapping."
+    }
+  ]
+}

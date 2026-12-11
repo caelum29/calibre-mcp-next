@@ -1,0 +1,45 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 372,
+  "input": "0a5d0baee468cfa71d6858fd106952badee8903354480240e593e1f23ab900aa",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0786683,
+      "ms": 26176
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "The PR drops only the ISBNs listed after a marker up to '. ' or a line break, so it keeps an ISBN on the next line, such as 9785446105120, that the brief's 200-character rule would drop. The diff's own comment says the extracted ISBN is written to a Book, so this changes what gets written. The quoted criterion rules out the literal rule but does not force this list-end rule. Artem might pick another option, such as dropping only the first ISBN after the marker or ending the list only at a sentence end."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "In Cyrillic text the PR never drops an ISBN of a Cyrillic-script group (978-5, 601, 617, 966, 985) after a marker such as 'перевод с'. A Russian original's 978-5 ISBN printed after such a marker can therefore now be kept and written to the Book. Artem might prefer the brief's rule, which drops it, or a narrower exception for translator credits only; the eval-Library counts are not an anchor."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says 'Original title' and 'Titre original' stay markers and that the French example now yields nothing. The diff removes both phrases from TRANSLATION_MARKERS and adds a test that keeps 9783161484100 after 'Original title', 'French original title :' and 'Titre original :'. The diff therefore contradicts the item, and the in-code note 'decided with Artem' is not evidence."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the bare RUSSIAN ISBN stood on the line right after the labelled one; after, the word 'штрихкод' stands between them, which changes the given input, and no Seams example or Old test is named as the source. The item also removes the 'Original title' and 'Titre original' cases from the RED phrase list and changes the window tests' marker to 'translated from'. Both are removed cases and changed inputs, so the item is kind 4."
+    }
+  ]
+}

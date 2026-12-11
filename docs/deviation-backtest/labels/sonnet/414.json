@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 414,
+  "input": "79b57c262646a84f4b99bf36a8fd2da54c495eb7ef5fb4e9b414d7006e172277",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.12786229999999998,
+      "ms": 12479
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "On main, calibre_list_category_items with a `#shelf` cursor and `category: \" \"` answers `category_not_found` with the Library's Categories; the PR now returns the next `#shelf` page (`Quarantine`), and the item itself says the ticket does not name this case. Artem might keep (b), sending the blank name to `chooseCategory` as before, since the quoted 'all six tools' criterion does not clearly reach the Category that the use-case resolves."
+    }
+  ]
+}

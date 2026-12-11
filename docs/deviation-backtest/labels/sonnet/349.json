@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 349,
+  "input": "dfb4eeb5f709240e88f06c3b32952b928234626c6d4d12d16a31a8106034a00f",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.115988,
+      "ms": 23079
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR adds 2 `calibre_update_book` cases (`uk-copy-shelf`, `ru-holdout-copy-publisher`) and 3 `calibre_remove_books` cases (`uk-remove-if-pdf`, `en-remove-by-text`, `en-holdout-remove-series`), which breaks the brief's \"leave edit one Book / remove Books to #36\" in order to meet \"every model-facing tool in at least 4 cases\". No anchor settles which criterion gives way, and this is a scope choice, not a Decision. Artem might pick (b): drop the five and relax or defer the 4-case check for these two tools until #36."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says only the pilot's pass-rate table is dropped. The diff also removes the margin/cases table (±5% → 328, ±10% → 82), the \"39 cases give about ±14.5%\" line and the per-mode Sonnet and pilot Haiku cost rows, keeping only a $2.1265 total. Artem might keep the pilot pass-rate and cost tables under the new 82-case baseline."
+    }
+  ]
+}

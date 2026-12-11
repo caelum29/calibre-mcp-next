@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 434,
+  "input": "51210b3d4716b4230bb79522cf5ab694513d1f91772f1202f297f3ceefd1186a",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1091043,
+      "ms": 20537
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "On Book 12, `#read: \"May 2020\"` is refused with `invalid_input` after the one `GET /ajax/book/12` and before any lookup or set-fields. The diff shows `fieldChangesOf` running `customDateToWrite` in the same loop where `customRatingToWrite` already ran for the half-step rule (#398), once the Book's columns are read. Alternative (b), reading `customColumns` first, still makes a Content Server call, so it misses the brief too, and it adds a call per update and makes custom dates the only column rule checked on a different read."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item covers only JSON quoting of days, but `shownIn` also turns pubdate, an existing field on main, from its stored instant (`\"2018-12-30T22:00:00+00:00\"`) into a day (`\"2018-12-31\"`) in the text and structuredContent of both update tools. Artem might keep pubdate as stored, or pick the brief's bare days (`- #read: null → 2026-03-01`)."
+    }
+  ]
+}

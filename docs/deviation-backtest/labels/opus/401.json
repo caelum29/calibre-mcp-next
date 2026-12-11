@@ -1,0 +1,60 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 401,
+  "input": "fa479dec8994df0c5b2bd180d97e6d6b8d6c6b1678f3a8386b9ecd7db89dcfaa",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.3723006,
+      "ms": 40179
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says a custom rating is still written in Calibre's 0–10, so {\"#my_rating\": 4.5} on Book 3 sends 4.5. The diff instead doubles every custom rating column in calibreChanges, and a test sends 5 stars as 10. The diff implements (b) while the item describes (a), so Artem must check which one he is approving and the new write it brings."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "Book 8's custom_fields entry gains a new client-facing output field, index: 2, in calibre_get_book's structuredContent. The PR also raises the OUTPUT_SCHEMA_EXCEPTIONS limit from 1560 to 1580 to fit it. Artem might pick (b) instead: keep the number only in the text as `Classics [2]` and leave the schema and its limit unchanged."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-DOUBT",
+      "why": "The stars wording (`4.5 of 5 stars`) reuses the Book's own Rating line. The series-like spelling `Maths [1]` reuses the main series format but contradicts the ticket's approved example `Summer list #2`. With the ticket example pointing one way and the existing format the other, it is unclear which rule applies. Artem might keep the ticket's `#2` spelling or the bare number."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "{\"#my_rating\": \"4\"} on Book 3, refused before, now writes 8 to the library, and \"0\" now clears the rating to null. This widens what calibre_update_book writes. Artem might keep (a) and refuse string values for custom ratings."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 3,
+      "label": "routine",
+      "rule": "F-K3",
+      "why": "Before, the RED calls were setFields(lib, 3, changes, [\"#my_rating\", …]) with positional arguments. After, they are setFields({ libraryId, bookId, changes, ratingColumns }) with the same values. The diff shows both calls in object form, still in the adapter test over the replay server. Only the call signature changed: the changes, the rating columns and the expected sent and returned values are the same, and no double was added."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the refused row was [\"4\", '#my_rating \"4\"'], so \"4\" was expected to be refused. After, that row refuses \"four\", and \"4\" is expected to be written as 4 stars, sent as 8. The given input and the expected outcome both changed, and Artem's decision line cited for it is not evidence."
+    }
+  ]
+}

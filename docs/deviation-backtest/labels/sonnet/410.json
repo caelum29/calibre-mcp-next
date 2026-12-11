@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 410,
+  "input": "6de9b87027f4c34ab97ca300ef3586c6202bfbf6f31c6b238808c268bd41a469",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0316803,
+      "ms": 10139
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The ticket names the range UTC−12…UTC+11 and asks for a UTC−12 edge test. The PR keeps +12 h, drops the UTC−12 test and tests UTC−11/+11/+12 instead, so an Auckland 2020-06-01 Book (`2020-05-31T12:00:00Z`) reads `2020-06-01`. Neither the ticket nor anything else forces this choice, and Artem might prefer (b): add 11 h to keep the ticket's range, which reads that Book as `2020-05-31` and gets the UTC−12 test."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR's own choice: `calendarDay(\"sometime in May\")` returns the raw string, so `published` shows `sometime in May` despite its `YYYY-MM-DD` contract. The item names no Old server behaviour, existing pattern or ticket criterion as an anchor. Artem might prefer (b): throw so `calibre_get_book` fails for that Book, or report the value as unparseable."
+    }
+  ]
+}

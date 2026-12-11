@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 416,
+  "input": "2fb13177094f5f1ee3ffccbcef64d32ae24518831ba82f0af9fbb82342245687",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0721343,
+      "ms": 13042
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "For `calibre_find_books {query: 'title:\"Memoirs of Sherlock\"'}`, `structuredContent.sort` is \"title\" but the text names no order. The new `PARITY_EXCEPTIONS` entry narrows ADR-0010's same-content rule for this gap. Artem might instead pick (b): name the Sort as \", by title\" in every page's text, which needs no exception to ADR-0010."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR invents the words `no value`, `no date`, `modified`, `not rated` and `no series`, and a 100-char `MAX_KEY_CHARS` cut on both text and wire, for example `— 5 of 5 stars` for Book 10. None of these names an Old server, ADR or exact ticket source; \"Q5 of #384\" is not quoted. Artem might pick other words (such as `rated 5 of 5 stars`, or `null` on the wire), a different limit, or leave the unreachable words to the generic-Sort ticket."
+    }
+  ]
+}

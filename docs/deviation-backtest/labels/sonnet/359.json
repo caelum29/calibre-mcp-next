@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 359,
+  "input": "855dc1640fcffa23dbed23e56ab19638847efcc3106a6f155eb79fb06ea7d89d",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0756603,
+      "ms": 17157
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says the fake respells tags, series, publisher, authors and text custom columns. The diff goes further. `ITEM_DATATYPES` also admits series-datatype custom columns, and the changed `fieldsOf` now also narrows which custom columns `itemSearch` and `changeItem` (#240) consider, which the item does not mention. Only tags and series are backed by recordings, so Artem might pick (b): respell tags and series only, so that after set-fields gives Book 1 `ace`, Book 2 keeps publisher `Ace` until a recording shows otherwise."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The fake now leaves Book 8's `lastModified` unchanged when set-fields writes `Jane Austen` again. The only support is an unrecorded reading of Calibre's `Cache.set_field` and a \"brief\" quote, and that quote is not identified as a ticket criterion and plausibly concerns only Books the write did not name. Artem might pick (b): every set-fields moves Book 8's `lastModified`, or he might want a recorded same-value write first."
+    }
+  ]
+}

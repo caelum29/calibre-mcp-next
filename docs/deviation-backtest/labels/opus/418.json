@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 418,
+  "input": "f4d404dcd8bcbadaa09d091600ebe1f6388281f293886ed550cb9198b77f6eef",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.0967686,
+      "ms": 10902
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "Under the PR, a body whose `## Frozen-test exception` holds only the paragraph `a.test.ts: the fixture. Approved by Artem 2026-12-05: yes` is now refused with `has no approval for a.test.ts`. That is the same rule `frozen-red-tests` already applies through `approved()`, which the diff moves unchanged from frozen-check.mjs into pr-body-check.mjs and imports back. Alternative (b), accepting prose-only naming in the pre-open check, would let a body through that the existing frozen check on main then fails in CI, so the two checks would disagree."
+    }
+  ]
+}

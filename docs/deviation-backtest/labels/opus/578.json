@@ -1,0 +1,38 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 578,
+  "input": "10f887446b15f5d95067b4e9c83f89b911faf53d72a0ec374f4d2028290e5aaf",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1144086,
+      "ms": 23952
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "`within: \"books about ddd\"` now gets `hints: []` because `checkedWithin` calls `searchHints` with `{ fillerWords: false }`. That carves an exception out of ADR-0042's same rules for every Search expression, which the PR itself cites. Artem might instead keep the filler-words hint for `within`, perhaps with advice that fits this tool (move the topic into `query`), or decide the ADR's scope himself."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`within: 'tags:\"ddd'` that selects no Book gets the unclosed-quote hint because the diff imports the existing `searchHints` from `src/domain/book/search-hints.js` and applies it to `within`, as ADR-0042 asks for every Search expression. Alternative (b), allowing only the ticket-named hints, would need a new carve-out and would make `within` judged differently from the same expression in calibre_find_books."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 2,
+      "label": "routine",
+      "rule": "F-K2",
+      "why": "Before, `String.raw` wrapped `` \\`within\\` ``, so the escape backslashes stayed and the test expected a literal backslash-backtick that the formatter never emits. That is a test bug that could not run as intended. After, a plain template literal expects \"`within` sent to Calibre as …\", the same format the PR's formatter test asserts. The check is still an exact `toBe`, so it is not weaker."
+    }
+  ]
+}

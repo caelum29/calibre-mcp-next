@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 422,
+  "input": "e79e1333415f44db3e691691e696653b4c25b155de62fbe1779875d5ca380c2e",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1081086,
+      "ms": 15131
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Under this PR, `gh pr merge 412 --squash --auto=false` passes the NOT_TRUE set and gets only today's merge check, while `--auto=yes` is refused. The only anchor is gh's Go ParseBool, which is not an ADR, ticket criterion, Content Server response or MCP rule, and the new docs line says the hook refuses `--auto` \"in any spelling\". Artem might pick (b): refuse every `--auto=…` spelling, including `--auto=false`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`stdinOf` scans the whole command when `-F query=@-` has no `< file`, so `gh api graphql -F query=@- <<'EOF' { viewer { login } } EOF` followed by `echo enablePullRequestAutoMerge` is refused. That is a scope the PR chose itself, with no named source. Artem might pick (b): read only the heredoc after the call, or limit the scan to the call's own pipeline so that `echo '<mutation>' | gh api graphql -F query=@-` is still caught."
+    }
+  ]
+}

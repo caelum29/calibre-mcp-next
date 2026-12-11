@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 351,
+  "input": "e5e2b408bcf25c602202082058184acbeccdab2c19bd55d0e9e11887d3a07410",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1264966,
+      "ms": 19503
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "For `ISBN 978-0-306-40615-7 7` the PR drops the overlapping ISBN-10 `3064061577` and returns only `[\"9780306406157\"]`. No Old server test, ticket criterion or ADR is named as the source, only the PR's own estimate of false positives, so Artem might pick (b) instead: keep every checksum-valid sequence as a candidate."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff judges a run of up to 40 characters (`WHOLE_RUN` `{8,38}`), so `ISBN 978 - 0 - 306 - 40615 - 7` and `12 3456 789 978-0-306-40615-7` both give `[\"9780306406157\"]`. The item cites an acceptance criterion but does not quote it, and that criterion could only justify reading past the match, not the invented 40-character bound. Artem might pick another bound, an unbounded run, or (b): cutting only inside the regex match."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says the PR now returns `[\"1998200418\"]` for `1998–2004 18`. The diff contradicts this: bare `BARE` matching still uses only `\\s-`, `cutRun` with `labeled:false` returns only ISBN-13s, and the new tests expect `[]` for `1998\\u20132004 18` and for a bare `0–306–40615–2`. The diff implements alternative (b), not the (a) the item describes."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 412,
+  "input": "663b17193b3c783360692a8ce91d412488780a1768c5e656dbaecfff8c08c32a",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.16532829999999998,
+      "ms": 7812
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff matches the item. annotation-text.test.ts and note-text.test.ts now call describeAnnotationCursor and describeNoteCursor with { code: \"invalid_cursor\", reason: \"unreadable\" | \"other_search\" } instead of the bare string. Their expected texts (\"not issued by calibre_search_annotations\", \"another query or library_id\") are unchanged. The tool call sites only pass the whole error instead of error.reason, so this is an internal signature and test change with no runtime effect of its own."
+    }
+  ]
+}

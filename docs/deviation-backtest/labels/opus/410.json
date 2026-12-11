@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 410,
+  "input": "6de9b87027f4c34ab97ca300ef3586c6202bfbf6f31c6b238808c268bd41a469",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.06090860000000001,
+      "ms": 11742
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The ticket contradicts itself: it gives the +12 h rule but also states the range UTC−12…UTC+11 and asks for a UTC−12 edge test. The PR keeps +12 h and drops the requested UTC−12 test, so a Book set to 2020-06-01 in Auckland (stored 2020-05-31T12:00:00Z) reads 2020-06-01. Artem might instead pick (b), +11 h to honour the stated range, which reads 2020-05-31; he might also choose to keep the UTC−12 test the ticket asked for."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "calendarDay returns an unparseable pubdate such as `sometime in May` unchanged, so `published` can break its documented YYYY-MM-DD contract. Neither the item nor the diff names an Old server, ticket or ADR anchor for this. Artem might pick (b) instead: throw, or report the bad value explicitly, so calibre_get_book does not pass a non-date off as a day."
+    }
+  ]
+}

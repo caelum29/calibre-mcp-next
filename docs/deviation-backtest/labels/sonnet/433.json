@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 433,
+  "input": "6c4b2937baac8d16c2157f73dceaca4ca1725d3b5cd3e5849a7863e9917acc26",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1034123,
+      "ms": 10638
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff's `datatypeReader` keeps a process-lifetime Set keyed by Library, column and datatype, so a `#place` column of datatype `geo` writes one `unknown datatype` warn record however many Book reads follow. No Old server behaviour, existing constant, ADR or ticket criterion anchors that frequency. Artem might pick (b), one record per read, or some other bound such as once per call."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff shows only `datatype: \"text\" as const` (and `\"datetime\"`/`\"int\" as const`) added to fixture literals in the three named test files, with no assertion or expected value changed. It is a test-only typing change that alters no runtime behaviour."
+    }
+  ]
+}

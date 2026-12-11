@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 432,
+  "input": "6b0a0c36351dd70253011da488f2d5de8b6508fea3638ae33417d433cafa4f4f",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1788846,
+      "ms": 26902
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The PR changes calibre_get_book's existing output on main: a Book whose Tags are [\" \"] would now read `Tags: —` instead of `Tags: `, while structuredContent still carries [\" \"]. The ticket did not target that case, and Artem might pick (b) and keep the list line as main has it. The diff also cannot confirm `—`: orDash only gives the dash if oneLine trims a blank value, and oneLine is not in the diff. The old single() trimmed before calling oneLine, which suggests oneLine may not trim. If it does not, a blank Publisher would also change from `—` to a blank."
+    }
+  ]
+}

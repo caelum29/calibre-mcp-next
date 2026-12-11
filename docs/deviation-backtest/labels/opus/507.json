@@ -1,0 +1,31 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 507,
+  "input": "6785c07aedcb9e8c904b0e2afdf7ab5615763fdc7172190495231a6077bfa4bd",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1605246,
+      "ms": 17154
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "For `tags:~^\\(C\\+\\+\\)$` the PR sends `tags:~^\\\\\\(C\\+\\+\\\\\\)$` (two added backslashes), and `searchAll` in update-books.ts now sends this to pick the Books calibre_update_books writes. The ticket asks for one backslash, and the claim that Calibre's parser splits on `\\\\(` names no ticket criterion, ADR, recorded Content Server response or Old server source. Artem might pick (b): one backslash as the ticket says, or leaving unquoted regexes as written."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "The expected search sequences changed from `[SENT]` and `[SENT, SENT]` to `[SENT, SPELLING]` and `[SENT, SPELLING, SENT, SPELLING]`, with SPELLING = 'tags:\"=to-check\"'. Different expected values make this kind 4. The cited ADR-0039 is not a Seams-under-test example, an Old server test or a recorded Content Server response, so it does not make this a kind 2 fix."
+    }
+  ]
+}
