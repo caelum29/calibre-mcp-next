@@ -153,3 +153,18 @@ describe("score (#587 decision 6)", () => {
     expect(result.pass).toBe(true);
   });
 });
+
+describe("score: the rules behind the Deviation labels (#587)", () => {
+  it("counts accepted and overridden Deviations per rule and label, the most used rule first", () => {
+    const prs = [pr(1, [OVERRIDE, ACCEPT, ACCEPT]), pr(2, [ACCEPT, OVERRIDE])];
+    const verdicts = new Map([
+      [1, [verdict("D1", "critical"), verdict("D2", "critical"), verdict("D3", "routine")]],
+      [2, [verdict("D1", "critical"), { ...verdict("D2", "critical"), rule: "G-MISMATCH" }]],
+    ]);
+    expect(score(prs, verdicts).rules).toEqual([
+      { rule: "D-OPEN", label: "critical", accepted: 2, overridden: 1 },
+      { rule: "D-REUSE", label: "routine", accepted: 1, overridden: 0 },
+      { rule: "G-MISMATCH", label: "critical", accepted: 0, overridden: 1 },
+    ]);
+  });
+});

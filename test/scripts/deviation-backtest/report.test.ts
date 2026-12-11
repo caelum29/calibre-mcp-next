@@ -91,3 +91,11 @@ describe("renderReport (#587)", () => {
     );
   });
 });
+
+describe("renderReport: the rules behind the labels (#587)", () => {
+  it("prints a row per rule with its accepted and overridden Deviations", () => {
+    const report = renderReport({ scored: run("opus", "critical"), sources: SOURCES });
+    expect(report).toContain("| `D-OPEN` | critical | 0 | 1 |");
+    expect(report).toContain("| `D-REUSE` | routine | 1 | 0 |");
+  });
+});

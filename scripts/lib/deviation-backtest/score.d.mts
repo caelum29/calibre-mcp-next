@@ -59,6 +59,8 @@ export interface Score {
   };
   pass: boolean;
   overridesByTicket: Record<TicketLabel, { prs: number; overrides: number }>;
+  /** Accepted and overridden Deviations per rule and label, the most used rule first. */
+  rules: ({ rule: string; label: Label } & Cell)[];
   frozen: {
     total: number;
     rows: { frozenKind: 1 | 2 | 3 | 4; routine: number; critical: number }[];
