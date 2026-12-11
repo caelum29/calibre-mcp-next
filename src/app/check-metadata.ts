@@ -26,9 +26,11 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
+type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search">;
+
 /** What checkMetadata reads through: the Content Server, the Library choice and the Write gate. */
 export interface CheckMetadataPorts {
-  server: ContentServer;
+  server: CheckMetadataServer;
   libraries: LibraryResolver;
   settings: Pick<Settings, "writeEnabled">;
 }
@@ -131,7 +133,7 @@ function runPage(
 
 /** The Books a run names, up to MAX_CHECKED_BOOKS of them: its book_ids, else what its query finds. */
 async function selectBooks(
-  server: ContentServer,
+  server: CheckMetadataServer,
   { libraryId, query, bookIds }: CheckPosition,
 ): Promise<Result<SelectedBooks, ContentServerError>> {
   if (bookIds.length > 0) {
@@ -160,7 +162,7 @@ const SUMMARY_BATCH = 100;
 
 /** The ids a query finds, up to MAX_CHECKED_BOOKS, and how many it finds in all. */
 async function searchUpToCap(
-  server: ContentServer,
+  server: CheckMetadataServer,
   libraryId: string,
   query: string,
 ): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
@@ -182,7 +184,7 @@ async function searchUpToCap(
 
 /** The Books of `ids` that exist, read in batches, in the order given. */
 async function summariesOf(
-  server: ContentServer,
+  server: CheckMetadataServer,
   libraryId: string,
   ids: readonly number[],
 ): Promise<Result<BookSummaryRecord[], ContentServerError>> {

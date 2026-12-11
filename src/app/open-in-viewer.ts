@@ -10,8 +10,10 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { BookResolver } from "./ports/library-resolver.js";
 import type { BookViewer, ViewerUnavailable } from "./ports/runtime.js";
 
+type OpenInViewerServer = Pick<ContentServer, "book">;
+
 export interface OpenInViewerPorts {
-  server: ContentServer;
+  server: OpenInViewerServer;
   libraries: BookResolver;
   viewer: BookViewer;
 }

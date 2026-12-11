@@ -47,9 +47,11 @@ import type { ContentServer, ContentServerWrites } from "./ports/content-server.
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
+type ChangeCategoryItemServer = Pick<ContentServer, "bookSummaries" | "search">;
+
 /** The ports changeCategoryItem reads, writes and signs through. */
 export interface ChangeCategoryItemPorts {
-  server: ContentServer;
+  server: ChangeCategoryItemServer;
   writes: Pick<ContentServerWrites, "changeCategoryItem">;
   libraries: LibraryResolver;
   /** The Library's spelling of the item and of its new name (ADR-0039). */

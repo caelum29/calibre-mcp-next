@@ -7,9 +7,11 @@ import { sameItemName } from "../domain/write/field-values.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { CategoryItems } from "./ports/category-items.js";
 
+type CategoryItemsServer = Pick<ContentServer, "bookSummaries" | "search">;
+
 /** The ports the lookup composes. */
 export interface CategoryItemsPorts {
-  server: ContentServer;
+  server: CategoryItemsServer;
 }
 
 /** A {@link CategoryItems} over the given ports. */

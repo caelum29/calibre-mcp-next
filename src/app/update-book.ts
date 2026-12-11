@@ -32,9 +32,11 @@ import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites, SetFieldsCall } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
+type UpdateBookServer = Pick<ContentServer, "book">;
+
 /** The ports updateBook reads and writes through. */
 export interface UpdateBookPorts {
-  server: ContentServer;
+  server: UpdateBookServer;
   writes: Pick<ContentServerWrites, "setFields">;
   libraries: LibraryResolver;
   /** The Library spelling of a Category item the Book does not carry (ADR-0039). */

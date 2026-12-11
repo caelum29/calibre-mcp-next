@@ -7,8 +7,10 @@ import type { LibraryListing } from "../domain/library/library-listing.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 
+type ListLibrariesServer = Pick<ContentServer, "bookCount" | "customColumns" | "libraryInfo">;
+
 export interface ListLibrariesPorts {
-  server: ContentServer;
+  server: ListLibrariesServer;
 }
 
 export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<LibraryListing, ContentServerError>> {

@@ -16,9 +16,11 @@ import type { TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
+type FindIsbnServer = Pick<ContentServer, "book" | "formatFile">;
+
 /** What findIsbn reads through: the Content Server, the Library choice, the converters and the Write gate. */
 export interface FindIsbnPorts {
-  server: ContentServer;
+  server: FindIsbnServer;
   libraries: LibraryResolver;
   extractor: TextExtractor;
   settings: Pick<Settings, "writeEnabled">;

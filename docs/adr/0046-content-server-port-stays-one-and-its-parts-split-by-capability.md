@@ -5,6 +5,10 @@ date: 2026-12-09
 
 # The Content Server port stays one; its fake, contract, recording targets and adapter split by capability
 
+Amended by [ADR-0048](0048-use-cases-name-the-content-server-methods-they-call.md): the last bullet of
+Decision (narrowing with `Pick<ContentServer, …>` only when a use-case is edited anyway, with no
+architecture test) is replaced; every use-case names the methods it calls and a test keeps it so.
+
 Decided with Artem on 2026-12-09, grilling [#542](https://github.com/caelum29/calibre-mcp-next/issues/542).
 
 The Content Server seam is where changes pile up. In the issue's count of the squash commits since

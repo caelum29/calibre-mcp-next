@@ -18,9 +18,11 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { BookResolver } from "./ports/library-resolver.js";
 
+type SearchAnnotationsServer = Pick<ContentServer, "annotations">;
+
 /** The ports searchAnnotations runs over. */
 export interface SearchAnnotationsPorts {
-  server: ContentServer;
+  server: SearchAnnotationsServer;
   libraries: BookResolver;
 }
 
@@ -103,7 +105,7 @@ function scopeOf(request: SearchAnnotationsRequest): Scope {
 
 /** The page of `limit` from the position on: Calibre gives every match, removed ones dropped here. */
 async function pageAt(
-  server: ContentServer,
+  server: SearchAnnotationsServer,
   start: AnnotationPosition,
   limit: number,
 ): Promise<Result<FoundAnnotations, ContentServerError>> {

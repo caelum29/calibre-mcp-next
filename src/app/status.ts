@@ -21,8 +21,10 @@ import type { ConverterLookup } from "./ports/converters.js";
 import type { ServerLog } from "./ports/log.js";
 import type { RuntimeInfo, Settings } from "./ports/runtime.js";
 
+type StatusServer = Pick<ContentServer, "ftsEnabled" | "libraryInfo" | "writeAccess">;
+
 export interface StatusPorts {
-  server: ContentServer;
+  server: StatusServer;
   settings: Settings;
   runtime: RuntimeInfo;
   converters: ConverterLookup;
@@ -73,7 +75,7 @@ function writesWillFail(writeGate: StatusReport["writeGate"], writeAccess: Write
   ];
 }
 
-async function describeLibraries(server: ContentServer, info: LibraryInfo): Promise<LibraryStatus[]> {
+async function describeLibraries(server: StatusServer, info: LibraryInfo): Promise<LibraryStatus[]> {
   return Promise.all(
     info.libraries.map(async (library) => {
       const fts = await server.ftsEnabled(library.id);

@@ -146,6 +146,25 @@ function useCaseViolations(files: readonly SourceFile[]): string[] {
     );
 }
 
+/**
+ * ADR-0048: a use-case names the Content Server methods it calls. Outside ports/, `ContentServer`
+ * appears only as the first argument of `Pick<ContentServer, …>` and in `import type`.
+ */
+function contentServerViolations(files: readonly SourceFile[]): string[] {
+  return files
+    .filter((f) => f.path.startsWith("src/app/") && !f.path.startsWith(PORTS_DIR))
+    .flatMap((f) => {
+      const code = stripComments(f.source)
+        .replaceAll(/^import\s+type\s[^;]*;/gm, "")
+        .replaceAll(/\bPick<\s*ContentServer\s*,/g, "");
+      return /\bContentServer\b/.test(code)
+        ? [
+            `${f.path}: names ContentServer outside Pick<ContentServer, …>. Declare \`type <Name>Server = Pick<ContentServer, "method", …>\` with the methods this file calls, and use that alias in its ports and helpers (ADR-0048).`,
+          ]
+        : [];
+    });
+}
+
 /** ADR-0019, ADR-0041: the Read, Write and Curation Slice modules never import each other; shared things are ports in the core module. */
 function sliceViolations(files: readonly SourceFile[]): string[] {
   const slices = ["read", "write", "curation"];
@@ -446,6 +465,10 @@ describe("architecture", () => {
     expect(toolPortViolations(files)).toEqual([]);
   });
 
+  it("a use-case names the Content Server methods it calls", () => {
+    expect(contentServerViolations(files)).toEqual([]);
+  });
+
   it("every file starts with a header comment", () => {
     expect(headerViolations(files)).toEqual([]);
   });
@@ -581,6 +604,23 @@ describe("architecture detectors", () => {
     expect(useCaseViolations([bad])).toHaveLength(1);
     expect(useCaseViolations([good])).toEqual([]);
     expect(useCaseViolations([file("src/app/ports/runtime.ts", `import type { X } from "./a.js";`)])).toEqual([]);
+  });
+
+  it("flags a use-case taking ContentServer whole but allows Pick<ContentServer, …>, imports and the port", () => {
+    const bad = file(
+      "src/app/a.ts",
+      `import type { ContentServer } from "./ports/content-server.js";\ninterface P { server: ContentServer }\nasync function f(server: ContentServer) {}`,
+    );
+    const good = file(
+      "src/app/a.ts",
+      `import type { ContentServer } from "./ports/content-server.js";\ntype AServer = Pick<ContentServer, "search">;\ninterface P { server: AServer; e: ContentServerError }`,
+    );
+    expect(contentServerViolations([bad])).toHaveLength(1);
+    expect(contentServerViolations([bad])[0]).toContain("Pick<ContentServer");
+    expect(contentServerViolations([good])).toEqual([]);
+    expect(
+      contentServerViolations([file("src/app/ports/content-server.ts", `export interface ContentServer {}`)]),
+    ).toEqual([]);
   });
 
   it("flags Read importing Write and Write importing Read", () => {
