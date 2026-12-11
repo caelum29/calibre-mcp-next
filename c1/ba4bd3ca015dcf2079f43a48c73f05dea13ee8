@@ -1,0 +1,22 @@
+scripts/lib/deviation-backtest/report.mjs
+  s_9e30643a3328d9::t_4fc53c15fb548f 49-56
+scripts/lib/deviation-backtest/score.mjs
+  s_9e30643a3328d9::t_4fc53c15fb548f 71-83,118
+  s_9e30643a3328d9::t_990e066333ca99 69-70
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c1ba4bd3ca015dcf2079f43a48c73f05dea13ee8",
+  "prompts": {},
+  "sessions": {
+    "s_9e30643a3328d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a03eae45-29d6-4737-b73f-64cfbab8e08f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
