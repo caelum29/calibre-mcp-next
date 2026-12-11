@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 371,
+  "input": "ff83ab789cf72a7db71fbd586a00edc5a4ab944c3203bdc21de3264e6234e965",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1318006,
+      "ms": 28978
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Books 3, 10 and 15 of the Test library get their build-time last_modified (2026-11-26) back, so the reads and the write recordings agree. The change touches only recorded fixtures under test/fixtures/content-server/ and the test digest. No file under src/ depends on it, so no runtime behaviour changes."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says ADR-0008 gains a sentence, but the diff has no ADR file. It only adds DESCRIPTION_EXCEPTIONS with calibre_update_books at 1,150, which lets a description past the ADR's 1,000 limit. The ticket said ADR-0008 stays. Artem might instead ask that the update_books description be cut to fit under 1,000 with no exception."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The rewritten descriptions of the existing calibre_update_books, rename and remove tools change tool selection in cases the ticket did not target. uk-add-file now picks calibre_status instead of calibre_add_books (2/3), and en-update-books-ids makes an extra call, which breaks the criterion that no other case regresses. Artem might ask that the descriptions be reworded until neither case regresses."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The README's reference failure list on main, which the gate uses, now counts uk-in-book-translate, ru-update-books-query, en-remove-shelf-value and ru-holdout-read as reference failures. The reference was taken on the branch at 30c2e43, so a later regression in these cases would go unflagged. Artem might keep the old reference, or re-run the reference on main."
+    }
+  ]
+}

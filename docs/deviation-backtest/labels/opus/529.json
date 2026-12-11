@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 529,
+  "input": "fbd95397e486512182243d2748a490e7dc92c4c74f093d6e5642616d8486056a",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.32604859999999997,
+      "ms": 33787
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says the stored ISBN must be equal to the one found, but `settle` compares after `toIsbn13`. The test shows a Book storing `0-306-40615-2` with text printing `9780306406157` coming out `already_stored`, with no proposal. Artem might pick (b): for that Book, propose the ISBN-13 `9780306406157` (ADR-0033 form), because calibre_check_metadata flags such a stored value as isbn_not_13."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A Book storing `9780306406158` (bad checksum) whose text prints `9780306406157` gets a proposal that replaces the stored value. The item names no Old server behaviour, ticket criterion or ADR for this. Artem might pick (b): no proposal over any stored ISBN, or an outcome that flags the conflict between the stored and the printed ISBN."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "`outcome`, `format` and `stored_isbn` are output fields in the new tool's outputSchema, and nothing in the input shows the ticket asked for them. `outcome` is also declared as a free `z.string()`. Artem might pick (b): other field names, or `outcome` as a closed enum of the seven values so clients can rely on it."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "In a long EPUB that prints a bare ISBN in its first 20,000 characters and a labelled `ISBN 9781491950357` in the middle, the middle one is dropped and nothing says so. The text even claims `the whole of any other Format` was read, and bare middle ISBNs are never read at all. Artem might pick (b): list the middle labelled ISBN as a lower-ranked candidate, or state in the result that only the ends were scanned."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 416,
+  "input": "2fb13177094f5f1ee3ffccbcef64d32ae24518831ba82f0af9fbb82342245687",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1398046,
+      "ms": 14624
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "For `calibre_find_books {query: 'title:\"Memoirs of Sherlock\"'}`, structuredContent carries `sort: \"title\"` but the text never names that order. The PR handles this by adding a PARITY_EXCEPTIONS entry that narrows ADR-0010's same-content rule, and the diff also routes the catalog-wide parity test through `toolParityGaps`. Artem might instead pick (b): name `by title` in the text of every page and add no exception."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The display words have no Old server, ADR or ticket-criterion anchor. These are `no value`, `no date`, `modified`, `not rated`, `N of 5 stars`, and also `no series` and `yes`/`no`, which the diff adds but the item does not list. The 100-char key cut is also unanchored, and \"Q5 of #384\" fixed other words, not these. Artem might pick other wording, such as `rated 5 of 5 stars` or `null` on the wire, or leave the unreachable words to the generic-Sort ticket."
+    }
+  ]
+}

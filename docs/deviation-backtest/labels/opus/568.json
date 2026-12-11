@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 568,
+  "input": "9988f97e299515ed8a43503e649ed6df0cf096508a2da890cb9de64f3fd698fc",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.5893046,
+      "ms": 8226
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change is in the test fake only (test/fakes/fake-content-server/notes.ts and state.ts). It now calls `refuseCommand(libraryId, query, this.#notesFailure)` with no default, so `failAnnotationsWith(e)` no longer makes `notes(\"test-library\", \"austen\")` fail. The diff touches no file under src/, so no runtime behaviour visible to an MCP client changes."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 414,
+  "input": "79b57c262646a84f4b99bf36a8fd2da54c495eb7ef5fb4e9b414d7006e172277",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2773926,
+      "ms": 26536
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "With a cursor for `#shelf` and `category: \" \"`, the PR now quietly uses the Cursor's Category and returns `Quarantine` with no error, where main answered `category_not_found` with the Library's Categories. The item itself says the ticket does not name `category`, so the AC on blank repeated values is an interpretation, not a forcing anchor. Artem might pick (b) and keep refusing a blank required `category` with `category_not_found`."
+    }
+  ]
+}

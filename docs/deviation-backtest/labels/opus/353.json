@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 353,
+  "input": "1d2459b47a3536a8781e0fa29ba4e7f6f936d10a82fee0850681504cd7cc9631",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.13351259999999998,
+      "ms": 15002
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR checks `F=/tmp/x/pr.md; cat > \"$F\" <<'EOF' … --body-file \"$F\"` and `cat > pr.md … --body-file /repo/pr.md` as the same file, and the diff's tests confirm this. Its only basis is a retro count, which names no ticket criterion or ADR, so Artem might pick (b): only the same literal path counts and `cat > \"$F\"` stays refused."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "GIT_OR_NOTHING lets `git push -u origin fix/x && gh pr create …` through after EOF and refuses `pnpm check && gh pr create …`. That goes past the ticket, which named only a second write and a `cd`, and no anchor fixes the git-only allowlist. Artem might pick (b), any command that does not name the file, or a wider allowlist that admits `pnpm check`."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "OWN_COMMAND, the delimiter-line rule and `\\w+` in QUOTED_HEREDOC keep three forms refused: `mkdir -p /tmp/x && cat > /tmp/x/pr.md <<'EOF'`, gh on the delimiter line, and `<<'END-BODY'`. That boundary is the PR's own trade-off with no named anchor. Artem might pick (b) and accept these forms with more shell parsing."
+    }
+  ]
+}

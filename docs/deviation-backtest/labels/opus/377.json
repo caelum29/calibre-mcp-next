@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 377,
+  "input": "5fe5201349f0e2d307f7de81eab79ed469cb3eccde547865fda9c608a2205765",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.11969659999999999,
+      "ms": 17678
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Now a 150-character PDF gives `no_text_layer`, but a 150-character TXT note (`Shopping list: …`) still returns its text. That departs from the brief's rule for every Book text, and no named source requires the PDF-only scope. The `noTextReason` wording and the Раджу recommendation are not anchors. Artem might pick (b), applying the minimum to every Format as the ticket says, or might reword the reason for non-PDFs."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "This is not test-only. Keeping the minimum in the shared BookTextSource `convert` path breaks the criterion \"Existing book-text and eval tests pass unchanged\". Because of that, 15 PDF inputs such as `\"page one\"` → `PAGE_OF_PROSE` had to be padded. The PR resolved the conflict between two ticket criteria on its own. Artem might pick (b): keep the existing tests and apply the minimum only in the eval's `scanText`, so `calibre_read_book` on the 110-character scan of #236 would still return text."
+    }
+  ]
+}

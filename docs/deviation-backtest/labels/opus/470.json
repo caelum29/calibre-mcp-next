@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 470,
+  "input": "c6f1315b8cd6ff582b41e53d520de441470635c8d6e0aac66555201e0818784d",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.3386446,
+      "ms": 27525
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR picks its own 50 s limit, polls every 1 s, then sends `?abort=1` and returns `timeout` (\"1 attempts\"). The only source given is the MCP client's 60 s default, which is not an ADR, ticket criterion or protocol rule. Artem might pick (b): no own limit, waiting for Calibre so a 58 s lookup ends in results. He might also pick a different number."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`readStart` maps Calibre's 429 for a fourth lookup to the retryable `server_error` that main uses for 5xx, and drops Calibre's text \"Too many downloads of metadata or covers are in progress\". That extends the 5xx pattern to a different kind of answer, and the only anchor is Spec #455, which is not an ADR or ticket criterion. Artem might pick (b): a new `lookup_busy` code that carries Calibre's reason."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "For `start/99`, the answer \"No book with id: 99\" becomes `{code: \"bad_response\", status: 404}` with no reason. A missing Library and a forgotten lookup produce the same result, so the caller cannot tell the causes apart. Artem might pick (b): `ok(undefined)` as `book()` does, or a code that names the missing Book."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A failed job (`traceback` ending \"ValueError: no sources\") becomes a non-retryable `server_error`, and the model reads \"refused the change\", which the item itself calls wrong. The diff also sends a Calibre-side abort (`was_aborted: true`) down the same non-retryable path. No anchor is given for non-retryable, and Artem might pick (b): a retryable `server_error`, or different wording now."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 420,
+  "input": "5a788a79e51df5e6e83cecc3c29e715639c83ed0d969c84de9d485a3c6dee2d1",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.41334460000000006,
+      "ms": 64763
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "For `sort: \"newest\"` the PR still sends main's `sort=timestamp&sort_order=desc`: the SHORTCUTS entry `[{timestamp, descending}]` replaces main's CALIBRE_SORT entry unchanged. The main contract test \"lists every Book newest added first\" still expects `[14, 15, 12, 8, …]` from its #177 recording. Alternative (b), appending `,title` to give `15, 14, 12, 11, …`, would change that existing test and recording, and a pre-PR `newest` Cursor would continue in a different order."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "On main, a Cursor with `s: \"oldest\"` is refused as `invalid_cursor`/`unreadable`. With this PR it decodes, reaches Calibre, and returns `[invalid_input] Calibre cannot sort by \"oldest\"` for a sort the caller never wrote, and the existing main test was rewritten to use `pubdate,,title`. ADR-0040's no-field-metadata rule does not force this. Artem might instead keep the old outcome without a field list, by reporting Calibre's 404 for a Sort carried in a Cursor as `invalid_cursor`."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-FORCED",
+      "why": "The ticket rule stated in the item, matching ADR-0040's Consequences, is that each Book shows the first Field's value from the Book summaries read, and only Fields that read does not carry (`size`, `uuid`) show nothing. The diff's SortedFields picks `publisher`, `tags` and `languages` from BookSnapshot, so with `sort: \"publisher\"` Book 13 shows `— OpenIntro` and Book 3 shows `no value`. Alternative (b), `sort_key: null` for Fields the read does carry, would break that rule."
+    }
+  ]
+}

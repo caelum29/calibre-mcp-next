@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 356,
+  "input": "40d115d31d9a900950de79c10b93f072a7e0d308c7593148521b3c41fba9898a",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1125446,
+      "ms": 26961
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"result\": [false, \" No shelf named Desk \"]}` now reaches the caller as `No shelf named Desk`, and a 400-character message is cut to 300, using the existing `reasonOf` from `http/transport.js`. Main's `parseItemsAnswer` already ran refusal messages through `reasonOf`, as the removed lines show. Alternative (b), passing the raw text and letting each command shorten it, would let a new command send Calibre's untrimmed text where `items` never did."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"result\": [true]}` is now `bad_response` with status 200, while `[true, null]` succeeds with `null`. This applies the existing `bad_response` code, which main's `items` parser already returned for a `[true]` with no value (removed `replyOf` lines), to every command. Alternative (b), a success carrying `undefined`, would let a command that ignores the value accept a malformed answer as success, which is inconsistent with main's handling."
+    }
+  ]
+}

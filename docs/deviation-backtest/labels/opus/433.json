@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 433,
+  "input": "6c4b2937baac8d16c2157f73dceaca4ca1725d3b5cd3e5849a7863e9917acc26",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.20496060000000002,
+      "ms": 12851
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR writes one warn record for `#place` with datatype `geo` in Library `test-library` for the life of the process: `datatypeReader` keeps a never-cleared Set keyed on library, column and datatype. Nothing anchors that choice: no Old server source, existing pattern, ADR or ticket criterion is named, and the recommendation is not evidence. Artem might pick (b), one record per read, or a periodic re-warning such as per call or per tool call, so a datatype that stays unknown is seen again after the first line scrolls away."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The anchor is the diff: it changes only test fixtures, adding `as const` to `datatype: \"text\"` in `shelfColumn` in change-category-item.test.ts and category-item.tool.test.ts, and to the `#read`/`#progress` entries in found-books.test.ts. No assertion or runtime code changes with it. It is a typecheck-only Decision filed as a Deviation."
+    }
+  ]
+}

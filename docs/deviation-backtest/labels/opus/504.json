@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 504,
+  "input": "da1a687670ce6380bcbb4c660cb99ec16a798221cab4c47f9198d6adedc066d7",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2457406,
+      "ms": 37504
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Sending `isbn:0321127420` as `(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)` reuses the existing `expandIsbns` from #237, but the second choice has no anchor: the summary line and structuredContent `within` echo `isbn:0321127420` as written. Nothing shows that calibre_find_books does the same. Artem might prefer to show the expanded expression Calibre actually searched, so the caller can see the match covered both ISBN forms."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "When the count of `tags:\"=python\"` times out, the failure is swallowed. The result reads \"0 Books matching asyncio within tags:\"=python\" …\" with neither explanatory line, so the caller cannot tell that the count failed or whether `within` selects any Book. Artem might pick (b), failing the call with `[timeout]`, or a note saying the count could not be made."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "The anchor is the policy already on main and stated in content-server.ts: a 5xx to a search with a non-empty expression is not retried but probed once. The diff reuses it in fts-search.ts by calling `transport.read(..., within === undefined)` and then counting the expression through the adapter's own search, while a search without `within` still retries. Under (b), retrying first would make `within: 'tags:\"=python\"'` behave unlike calibre_find_books' expression search, and an unparsable expression would wait through every retry before its error."
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 503,
+  "input": "661fee9af7d1cf524aa6e61bc9baf7e6122a1beca6daf17d6f435a9c3bc52943",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.3066526,
+      "ms": 43343
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The existing `calibre_find_books` output on main drops `hint: string | null` for `hints: string[]`, so a client reading `hint` for `tags:\"detective` now finds nothing there. Artem might keep `hint`, joining the lines or keeping it beside `hints`, so existing clients do not break."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The diff edits ADR-0010 to record that the `calibre_update_books` output limit rose from 1550 to 1600 so a `year:2020` Preview can carry `hints` in `structuredContent`. Artem might keep the ticket's text-only hint, or settle the channel and limit question himself. The `decided with Artem` note in the diff is not evidence."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The confirmation form the human answers already exists on main, and the ticket asked only for the Preview text. With the PR, `formatBulkUpdateQuestion` adds the `` `year:` is not a Field… `` line to that form. Artem might leave the human's form unchanged."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`autors:Tolkien` yields `Nearest: authors:.` because the PR filters out a standard singular when its plural is also near. No ticket, Old server or ADR anchors that filter. Artem might prefer `Nearest: authors:, author:.`."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`templat:x` yields the main-Fields list instead of `Nearest: template:.`, and the hint does not mention that template searches are refused. The item names no ticket criterion or ADR, and the diff shows no reuse of the existing refusal. Artem might prefer a hint that names `template:` and says this server refuses it."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`year:2020 or genre:x or YEAR:2021` gives one uncapped line per distinct word, and `YEAR:2021` is folded into the `year:2020` line. The PR invented this with no anchor. Artem might cap the lines with an 'and N more' note, given the ~8K result bound, or list every term."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the test asserted `expect(preview.structuredContent).not.toHaveProperty(\"hints\")`. After, it asserts `structuredContent.hints` equals `[line]` (the Preview's hint line), and the title changed with it. The expected outcome is reversed because of a later decision, not a named source."
+    }
+  ]
+}

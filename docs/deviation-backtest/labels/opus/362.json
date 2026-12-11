@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 362,
+  "input": "9e9446308c79ee4387c7bd486618e92103bc33a3949771878812f4007e72ac1f",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.12469259999999999,
+      "ms": 18246
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR appends AUTHOR_TARGETS to WRITE_TARGETS, so all five renames run on one shared copy. The split therefore renames `arthur conan doyle`, the spelling the earlier change of case left on Books 3 and 10. The only reason given is that the recorder has one copy per server, which is a cost and not an anchor. Artem might pick (b), what the ticket's text asks for: a fresh copy for each rename, so the split renames the library's own `Arthur Conan Doyle`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item names four unrecorded probes, but write-path.md §7 has a fifth: Book 8 open in the Calibre viewer while `Jane Austen` → `J. Austen` ran, plus a highlight saved to the Library after the rename. The change reaches further than the item says. Artem might pick (b) and keep only the five recorded renames."
+    }
+  ]
+}

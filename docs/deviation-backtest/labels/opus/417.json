@@ -1,0 +1,32 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 417,
+  "input": "b08e721824ad4a45aa244d6a1f7fc0699652be83ebb198d0c4fc8e46ea92846b",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1895766,
+      "ms": 16474
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "F1 gives only a location, but F2 says both lines changed the same way. Before, the expected query for the tag .net was `tags:\"~^\\.net$\"` (one backslash), copied from the ticket's example. After, `queriesOf` expects String.raw `tags:\"~^\\\\.net$\"` (two backslashes), a different expected value. The only support named for the new value is the existing code (browsedItemQuery, calibre_list_category_items), not a ticket example, Old server test or recorded response."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the line for the tag .net expected `Books: tags:\"~^\\.net$\"` (one backslash), matching the ticket's example. After, it expects String.raw `tags:\"~^\\\\.net$\"` (two backslashes), so the expected value now departs from the ticket. The only justification is what browsedItemQuery already returns, which is not a named source for kind 2, so the meaning of the criterion changed."
+    }
+  ]
+}

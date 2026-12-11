@@ -1,0 +1,52 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 375,
+  "input": "0be542ac0f12dffc4bb2c7e9ca82380dc339555d80f333337dc2587bcf49cc67",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.3221286,
+      "ms": 37717
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The new recordings, such as the modified `ajax-book-9` fixture, carry `server: calibre 9.20.0`, while untouched ones such as `ajax-book-8` keep 9.19.0. The diff changes only fixtures, tests and docs, so the Calibre version a fixture was recorded on changes no runtime behaviour of the port."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Marking `/interface-data/book-metadata/{book_id}` as `planned` for `calibre_get_book` data files settles #39's choice of endpoint in advance, and with it the minimum Calibre version (7.23) and whether write access is needed. No ticket criterion or ADR is named that requires it. Artem might pick (b): keep it `internal` and let #39 choose between it and the `data_files` command (9.18+, needs write access)."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The extra targets are entries in `test/fakes/record-targets.ts`, plus their fixtures and replay tests: the `\"irony`/`\"regency` queries, `notes list`, `get id:11`, the `rating:\"=★★★★\"`/`rating:\"=4\"`/`languages:\"=Russian\"`/`formats:\"=PDF\"` searches, the `tags/Detective` and `authors/Nobody` Notes, and `book-metadata/8`. They were recorded on a copy of the Test library and change no runtime code, so this is test material only."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Leaving the earlier write recordings as they were (e.g. `ajax/books?ids=9,11` without `Editor's \"pick\"`, `set-fields/10` without `items_with_notes`) touches only test fixtures. The diff shows no change to those fixtures or to the `2026-12-02`/`calibre 9.19.0` checks in `write-recordings.test.ts`, and no runtime code changes."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the RED `toEqual` for Book 8's `get id:8` Annotations expected four summaries. After, it expects five, adding `\"highlight local:viewer highlight, from the viewer\"` for a PDF highlight made after the RED commit. This is a different expected value and count, not a fix of a test bug against an earlier source."
+    }
+  ]
+}

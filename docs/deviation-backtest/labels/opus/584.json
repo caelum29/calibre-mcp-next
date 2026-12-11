@@ -1,0 +1,65 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 584,
+  "input": "0b55cbeb99d3662ea214338fa9102557fc590ca11f992401f3676fc39b0e03bf",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.45749660000000003,
+      "ms": 37920
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "A folder call on /books/Nope now fails with a new error code `folder_unreadable` and reason `missing`. The ticket asked only that an unreadable folder say so plainly and named no code. Artem might instead reuse an existing code, such as `file_not_found` for a missing path or `invalid_input` with a reason."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "The `skipped` counts now carry two reason keys the ticket did not list: `not_ebook` (notes.txt, a pipe) and `unreadable` (a dangling link, a locked sub-folder such as Scans/Locked). Artem might fold these into the ticket's four reasons, or fail the call for a locked sub-folder instead of counting it, since the locked folder's files are lost behind one anonymous count."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR chooses the wire layout itself: a nested `structuredContent.folder` of `{ path, files: 5, skipped: {hidden:3,…}, no_text: 1 }`, plus `no_text: true` on scan-0001.pdf. The item names no ticket criterion, ADR or existing tool for this layout. Artem might prefer another, such as top-level `skipped` and `no_text_count` fields or a per-file flag only."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "A PDF whose text conversion fails or times out is added with no `no_text` flag. The caller cannot tell an unchecked scan from a PDF that has text. Artem might flag such a file as unknown or report the failed check, and might also want scans added by `paths` flagged too, which the PR never does."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Scans/.cache holding old.pdf counts as one `hidden` and is not entered. That is the PR's own choice; the item gives no anchor. Artem might instead count each file inside a hidden folder as `hidden`, so the counts show how many files were left out."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "/books/Empty, and /books/Text holding only a.txt and b.docx, return success with `files: 0` and a \"holds no (ebook) files\" line. The item gives no anchor. Artem might prefer an error, such as `invalid_input` or `folder_unreadable`, for a folder import that finds nothing to add."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "A link inside ~/Documents/Scans that leads to ~/Documents is followed, so one call can upload Books from all of Documents into the Library. This widens what a single call writes. Artem might follow no folder links, or only links that stay inside the named folder, until the Preview of #574 exists."
+    }
+  ]
+}

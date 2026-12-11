@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 400,
+  "input": "462f6d8df3828bc241bdc354ebad5b0071fec7b1683fdb5d25488031a6418d58",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.22460059999999998,
+      "ms": 16252
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The headings, the Descriptions (the benign 'Pages read so far' on #progress and the hostile text on #review) and values such as Book 12's `0` in #price and #progress or Book 3's #my_rating `9` exist only in the Test library docs, the recorded fixtures and test helpers (`test/fakes/test-library-columns.ts`). The diff touches no file under `src/`, so these choices are test data and change no runtime behaviour."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff matches the item: the check in `write-recordings.test.ts` that every Book's date starts with \"2026-12-02\" is replaced by a check that each Book in, for example, \"12,13,14,15\" is newer than the all-Books read recording has it. This test of the recordings still asserts that the change touched every Book, and the change alters no runtime behaviour."
+    }
+  ]
+}

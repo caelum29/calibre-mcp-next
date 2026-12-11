@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 440,
+  "input": "76cb2c639c58b9e5d98eda47fae0c0912759f4c555110c7620c742f5f46fa1d1",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1142566,
+      "ms": 20259
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Example: `pnpm record:fixtures --only digest--` with RECORD_DIGEST_URL unset makes the recorder exit 1, before recording anything, with \"matched no target\" plus a hint naming the unset variable. This is test tooling only: the diff touches `scripts/record-fixtures.ts`, `test/fakes/record-targets.ts`, its test and docs, and nothing in `src/`, so no server or MCP behaviour changes. The plan also keeps main's existing rule (`if (base)` per `RECORD_<TAG>_URL`) of recording only challenge tags whose URL is set."
+    }
+  ]
+}
