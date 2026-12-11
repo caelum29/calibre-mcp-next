@@ -1,0 +1,95 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 379,
+  "input": "6536da8bb6ca555e582f675ec6b768395e136c98da2520907815ca069c1ae7e1",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.5603286,
+      "ms": 58297
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`{\"category\":\"authors\",\"item\":\"Jane Austen\",\"library_id\":\"test-library\"}` replaces the ticket's own parameter name `library`. The consistency argument rests on the item's claim and on Artem's earlier choice, which is not evidence. The diff only declares `library_id` locally and shows no shared reuse. Artem might keep the ticket's `library` as written."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`{\"query\":\"regency\"}` pages at 20, capped at 50. The diff sets `MAX_LIMIT = 50` and `DEFAULT_LIMIT = 20` as local literals and imports no constant shared with `calibre_find_books` or `calibre_search_annotations`, so the claimed reuse is not shown. Artem might pick smaller pages, such as default 10 and max 20, or require the shared constants."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`{\"query\":\"regency\",\"category\":\"authors\",\"item\":\"Jane Austen\"}` gets `[invalid_input]` from the use-case, against the ticket's \"enforced in the schema\". The only anchor offered is Artem's #180 choice, which is not evidence, and a zod refine is workable. Artem might keep the schema rejection the ticket specifies."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`{\"category\":\"rating\",\"item\":\"5\"}` becomes `invalid_input` with reason `no_notes_in_category` and the PR's own wording. No Old server source, recorded response or criterion fixes this mapping. Artem might pick `category_item_not_found`, or a dedicated code."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"category\":\"authors\",\"item\":\"Nobody\"}` returns the existing ErrorCode `category_item_not_found`, which already means a missing Category item. The diff uses that code without adding a new one. Alternative (b), a `total: 0` answer, would make the missing item indistinguishable from Charles Dickens's no-Note answer except by text, and would break the code's meaning on main."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The `regency` hit's text drops Calibre's leading `Jane Austen\\n` line in `noteExcerpt`. Nothing names an Old server behaviour, criterion or rule that requires altering Calibre's excerpt. Artem might prefer Calibre's text as sent."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says Jane Austen's Note becomes plain text with bold dropped. The diff's `note-html.ts` instead emits Markdown (`**`, `*`, `- ` items, `[text](url)` links), and the contract test expects `**Pride and Prejudice**`. Artem might pick the plain text the item describes, or Calibre's HTML as sent."
+    },
+    {
+      "item": "D8",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "A `next_cursor` passed with `\"category\":\"authors\",\"item\":\"Jane Austen\"` gets `invalid_cursor` reason `other_search`, using the existing `InvalidCursor` type the diff imports from `domain/book/found-books.js`. That is the same refusal main gives a cursor reused with other values. Alternative (b), silently ignoring the cursor, would drop an input without an error."
+    },
+    {
+      "item": "D9",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change adds only the eval data file `eval/tool-selection/cases/notes.json`, with the four named cases (`en-notes-rust-intro`, `uk-notes-one-author`, `ru-notes-tag`, `en-notes-regency-series`). These are test and fixture data, with no runtime behaviour change in the diff."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before: the test title said \"as plain text\" and Jane Austen's expected Note had no markup. After: the title says \"as Markdown\" and the expected text contains `**Pride and Prejudice**`. The expected value changed, and no source is named for the new facts."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "After: the list items expect `- ownership` / `- borrowing` and the inline test expects `Read *Emma* first.` with an \"italics as Markdown\" title. Before, they expected unmarked text. The expected values changed, and no named source supports them."
+    }
+  ]
+}

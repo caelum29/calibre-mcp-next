@@ -1,0 +1,31 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 582,
+  "input": "c03a7589163535413cf866f7ff1e9637c0f4bae8f78f1f7d189153d4490e1308",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2425326,
+      "ms": 12294
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The only change is in the fixture of test/app/list-category-items.test.ts, where over() now also passes scanner: createVmRegexScanner(), and no assertion changed. Whether the internal ListCategoryItemsPorts.scanner port is required or optional is a Decision Artem cannot see in behaviour, and read.module.ts wires REGEX_SCANNER either way."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the RED line expected the pattern_timeout error {code:\"pattern_timeout\", pattern:\"a.*b\", seconds:1} with no Library. After, it expects {...timeout, libraryId:\"My_Books\"}, so the expected value changed. The reason cites the existing inLibrary pattern (#138), not a Seams-under-test example, Old server test or recorded Content Server response, so the added libraryId is not backed by a kind-2 source."
+    }
+  ]
+}

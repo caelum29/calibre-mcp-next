@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 368,
+  "input": "39e734a64edfe2443c5010e24cd14b4e24894c9c4089f744a934118020be567d",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1289046,
+      "ms": 26622
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "When `reports/test-durations.json` is missing or holds `[]`, the PR exits with code 2 and writes to stderr. Exit code 2 and the wording are the PR's own choices: the item names no ticket criterion, existing script convention or other source for them. Artem might pick exit 1, the same code as a slow test, or alternative (b), exit 0 with `slow-tests: 0 tests checked`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "On failure the PR prints a header line with advice before the per-test lines, for example `slow-tests: 1 of 5005 tests took more than half of its timeout; make it faster, or give it a timeout of its own if it is slow on purpose (#366):`. The brief asked only for the per-test lines, and this wording has no anchor. Artem might pick (b): per-test lines only, with no header and no advice."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR rounds before comparing (`Math.round(durationMs) > timeoutMs / 2`), so a test at 2500.4 ms against a 5000 ms timeout passes. Rounding has no named source, and the item argues only from internal consistency. Artem might pick (b): compare the raw float, which fails 2500.4 ms, and print the rounded number."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "A failed test with no `diagnostic()`, such as `never started`, is left out of `reports/test-durations.json` without any sign, and the check's count never mentions it. This goes against the brief, which says a failed test is still checked. Artem might pick (b), recording it with `durationMs: 0`, or have the check report how many failed tests had no time."
+    }
+  ]
+}

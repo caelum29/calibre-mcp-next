@@ -1,0 +1,62 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 374,
+  "input": "1dc8689ab579c3265738f64dadda6dd971650652e304e8de3327648d155200bc",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.24372860000000002,
+      "ms": 36535
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Only the 7 new recordings and the §7 and coverage-doc rows say `calibre 9.20.0`, and the diff matches that count. The runtime code has no version check, so this changes fixtures and docs only. Re-recording on 9.19.0, alternative (b), would produce the same Book 14 `[Harold Abelson, Gerald Jay Sussman]` replay and change no behaviour."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The new split-merge Preview line for Book 14 names the order `Harold Abelson, Gerald Jay Sussman`. On main, ADR-0037 records the decision made with Artem on 2026-12-04 that this Preview says the order may change, and this PR rewrites that ADR text. The new wording itself has no anchor. Artem might instead pick the shorter merge line in (b), or keep the ADR as decided."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before: with `orderUnrecorded`, the test expected `reordered: []`, `movedBookCount: 1`, `firstMovedId: 13`. After: it gives Book 14 a different author order with `split: true` and expects Book 14 reordered, `movedBookCount: 2`, `firstMovedId: 14`. Both the given input and the expected values changed, and the item gives no reason or named source."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before: the expected lines were \"…whose author order was not recorded: … may change.\" and \"Besides the Books that carry both names, no Book's folder…\". After: the tests expect the new order wording with `Book 14: Harold Abelson, Gerald Jay Sussman`, and `No Book's folder…` without the \"Besides\" prefix. The given `reordered`/`reorderedCount`/`bookCount` also changed. The expected text and inputs differ, and no source is named."
+    },
+    {
+      "item": "F3",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before: the test expected `moved_book_count: 0`, `reordered_books: []` and text containing \"may change\". After: it sets Book 14 to `[Julie Sussman, Gerald Jay Sussman, Harold Abelson]` and expects `moved_book_count: 1`, `first_moved_book_id: 14`, Book 14 reordered, no \"may change\", and an applied result. Given and expected facts changed with no reason in the item."
+    },
+    {
+      "item": "F4",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before: the row \"with a query that leaves other Books\" expected `[]` under the title \"… only where it was recorded\". After: it expects `[{ id: 1, authors: [\"Harold Abelson\", \"Gerald Jay Sussman\"] }]` under \"… as Calibre writes it\". The expected value changed, and the item names no source or reason."
+    }
+  ]
+}

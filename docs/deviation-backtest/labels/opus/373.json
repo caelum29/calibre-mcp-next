@@ -1,0 +1,31 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 373,
+  "input": "f8cbd1f5022a0f104d003cc73c0fdd2207ca277aebed07410226e10c1df54c8b",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.0481606,
+      "ms": 7322
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR drops an ISBN only from catalog URLs (`…/library/view/<slug>/<ISBN>`), so `www.example.com/9780306406157` now yields `9780306406157`. Its only support is an eval-Library count, which is not a named anchor. Artem might keep the brief's rule instead (b), which drops every ISBN that is a URL path segment and yields nothing for that example."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "The given input changed from `see www.example.com/catalog/978-0-306-40615-7` to `see www.example.com/library/view/other-book/978-0-306-40615-7`. The expected `[]` is unchanged, but the before input now yields the ISBN under the narrowed rule, so the case specifies different behaviour."
+    }
+  ]
+}

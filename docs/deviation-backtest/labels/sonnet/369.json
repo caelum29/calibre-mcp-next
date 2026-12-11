@@ -1,0 +1,58 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 369,
+  "input": "adb23ed459a883b277c56b6f4c3f5e85ba3a8747bf6ee6d650d672ebe49f4f71",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.19473629999999997,
+      "ms": 32675
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "For Julie Sussman → Harold Abelson (Book 14), the PR adds a typed `author_rename` output field. It carries `own_sort` and `reordered_book_count`, which `merges_into_book_count` and the text partly duplicate, and it raises `calibre_rename_category_item`'s outputSchema to 1711 chars under a new lint exception (max 1720). Artem might pick (b) instead: the compact `{moved_book_count: 1, first_moved_book_id: 14, reordered: \"Book 14: Gerald Jay Sussman, Harold Abelson\"}` with no lint exception."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "Arthur Conan Doyle → arthur conan doyle with query id:3 is now sent without the query. Calibre then writes a reset of the author's own sort in the Library, so `DOYLE own sort` becomes `doyle, arthur conan`. Artem might pick (b), sending the query so Calibre keeps `DOYLE own sort`, which changes what is written to the Library."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "The applied `book_count` is Calibre's own count, which can undercount, as in `[true, 1]` for Books 3 and 10. When that happens, the caller gets a number that is too low and a mismatch line that blames a race, which hides the real cause. The safety argument rests on D2's undecided choice and on no unrecorded path undercounting. Artem might pick (b): report the carriers found (2) when Calibre's count is lower."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The Preview now adds link outcomes the brief did not ask for. A rename to Alexander Pushkin says \"its link stays\". A split to A. C. Doyle says \"Arthur Conan Doyle keeps its own sort and link\". The PR also writes these link statements into ADR-0037 point 3. Artem might pick (b): name only the own sort, with no claim about the link."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "author-rename.ts imports the existing LISTED_BOOKS (20) from category-item-report.ts and caps the reordered list with it, the same cap as the Preview's Book list. `reordered_book_count` and the line \"- and N more Books.\" say how many were left out. (b), listing every reordered Book, would make this list the only uncapped one beside a capped Preview Book list."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says the PR names a computed order for a merge with a query, Book 14 as `Gerald Jay Sussman, Harold Abelson`. The diff contradicts that: with `orderUnrecorded` it sets `reordered: []` and prints \"their author order, and with it their folder, may change\", which is alternative (b). The diff also goes further than the item says: it leaves the Books that carry both names out of the moved count."
+    }
+  ]
+}

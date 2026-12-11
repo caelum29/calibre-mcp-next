@@ -1,0 +1,66 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 503,
+  "input": "661fee9af7d1cf524aa6e61bc9baf7e6122a1beca6daf17d6f435a9c3bc52943",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1464603,
+      "ms": 29781
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "On main, calibre_find_books returns `hint: string | null`, for example the unclosed-quote line for `tags:\"detective`. The PR replaces it with `hints: string[]`, so a client reading `hint` breaks, and no ticket criterion or ADR is named. Artem might prefer (b): keep `hint` and add a `hints` array beside it, or keep the single field."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The ticket asked for hints in the Preview text only. The PR also changes calibre_update_books' existing structuredContent, adding `hints: [\"`year:` is not a Field…\"]`. It raises the existing outputSchema limit from 1550 to 1600 and amends the ADR-0010 document. Artem might pick (b): keep the limit at 1550 and resolve the conflict between the ticket and ADR-0010 himself."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The confirmation form the human answers already exists on main. For `year:2020` it now gets a hint line after its first line, and the ticket asked only for the Preview text. Artem might prefer (b): keep the form unchanged, or word the hint for a human rather than for the agent."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "For `autors:` the hint now offers only `Nearest: authors:.`, dropping `author:`, and this filter has no Old server, ADR or ticket anchor. Artem might prefer (b): list every close spelling, `authors:, author:`."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "For `templat:x` the hint skips `template:` and falls back to the list of main Fields. The refusal of template searches exists on main, but nothing names this fallback wording as forced. Artem might prefer (b): say that `template:` is refused here, rather than listing unrelated main Fields."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A query with many distinct unknown words, such as `year:… genre:… topic:…`, gets one hint line each with no cap. That is an unanchored choice. Artem might prefer (b): cap the lines and say how many more words were unknown, in line with ADR-0010's size bound."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before: the RED test asserted `expect(preview.structuredContent).not.toHaveProperty(\"hints\")`. After: it requires `structuredContent.hints` to equal `[line]`, the hint line of the text. The expected outcome is reversed, and the item names no source except a decision line, which does not count as evidence."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 382,
+  "input": "b257aeb48307dd91151a442f87c266af81e9bcd1a996c9d323d398ce15ef982e",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.2642943,
+      "ms": 19233
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "The output adds `category_name: \"Tags\"`, `sort: \"count\"` and `offset: 0` (visible in `wireOf`), and the ticket lists only Library ID, Category, total, items and nextCursor. Artem might pick (b): leave them out, so `{category: \"tags\", sort: \"count\", limit: 3}` returns only `library_id`, `category`, `total: 20`, the items and `next_cursor`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "The output schema adds a new field `top_level_only`, which the ticket's output list does not contain, plus the hierarchy sentence in the text. Artem might pick another way to report a hierarchical `tags`, for example only the text caveat, or a different field, instead of a new structured field that `Fiction.Classic` libraries set to true."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "`{category: \"authors\", limit: 500}` is clamped to `MAX_LIMIT` 100 with no error. The 100 itself has no named source: \"Calibre's own default page\" names no file, and ADR-0010 is about channel parity, not a result budget. Artem might pick a maximum of 50, matching the ticket's default, or might refuse a limit over the maximum with an error instead of clamping it."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`chooseCategory` trims `\" Shelf \"` to reach `#shelf`, and lets lookup name `tags` win over a custom column `#mytags` displayed as \"Tags\". The ticket names neither choice and the item gives no Old server source. Artem might pick no trimming (`category_not_found` for `\" Shelf \"`), or a different rule for the clash, such as refusing the ambiguous name."
+    }
+  ]
+}

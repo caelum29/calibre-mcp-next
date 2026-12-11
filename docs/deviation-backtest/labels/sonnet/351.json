@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 351,
+  "input": "e5e2b408bcf25c602202082058184acbeccdab2c19bd55d0e9e11887d3a07410",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.081012,
+      "ms": 14442
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With the PR, `ISBN 978-0-306-40615-7 7` gives only `[\"9780306406157\"]` because cutRun drops any ISBN-10 that shares digits with a found ISBN-13. The item supports this only with its own frequency estimate and names no Old server behaviour, ADR, quoted criterion or main constant. Artem might instead prefer (b), which keeps every sequence and also returns `3064061577`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR judges the whole run around a match, up to a 40-character bound it chose itself (WHOLE_RUN `{8,38}`). The acceptance criterion it relies on is paraphrased, not quoted, and the 40 has no anchor. Artem might pick (b), cutting only inside the match, or a different or no length bound."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says the PR now returns `[\"1998200418\"]` for `1998–2004 18`. The diff contradicts this: BARE accepts only ASCII `\\s-`, Unicode dashes go only to the ISBN-13 cut via BARE_ANY_DASH, and the tests expect `[]` for that text and for a bare `0–306–40615–2`. That is alternative (b), not the stated (a)."
+    }
+  ]
+}

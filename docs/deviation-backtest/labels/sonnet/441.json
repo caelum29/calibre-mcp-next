@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 441,
+  "input": "e45aa0c89e28602f5a059224573b153e059e1547ed08843512687b74c1b8ad49",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1644263,
+      "ms": 11442
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item only says trash shows as on in `Toolsets on: core, reading, browse, annotations, trash, write`. The diff goes further: it also appends \"The trash Toolset has no tools yet.\" and adds an `empty_toolsets: [\"trash\"]` output field plus the `EMPTY_TOOLSETS` constant, none of which the item names. Artem might prefer to leave the empty Toolset out (`core, reading, browse, annotations, write`) with no new field."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With `CALIBRE_MCP_TOOLSETS=core,write` and the gate off, the PR lists `write` as on and adds the PR's own sentence \"The write Toolset lists no tool while the Write gate is off.\" No ticket criterion, ADR or Old server source anchors this. Artem might prefer dropping `write` from the list (`Toolsets on: core (CALIBRE_MCP_TOOLSETS).`)."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says only `toolsets` rides undeclared in `calibre_status`'s outputSchema. The diff also leaves the new `empty_toolsets` field undeclared, so the change reaches further than the item says and the size figures (+140 chars, about 2,040) leave it out. Artem might pick declaring both fields and raising the `OUTPUT_SCHEMA_EXCEPTIONS` limit, which is an ADR-0010 budget choice."
+    }
+  ]
+}

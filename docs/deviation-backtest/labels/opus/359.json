@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 359,
+  "input": "855dc1640fcffa23dbed23e56ab19638847efcc3106a6f155eb79fb06ea7d89d",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1794886,
+      "ms": 35639
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item names tags, series, publisher, authors and text custom columns, and the diff goes further. `ITEM_DATATYPES` also admits series-datatype custom columns, and it narrows the existing `fieldsOf` that the fake's #240 item search and rename code already use. Separately, only tags (#245) and series (#290) are recorded, so Artem might pick (b): Book 2 keeps publisher `Ace`, and only tags and series are respelled until publisher, authors and custom-column cases are recorded."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-FORCED",
+      "why": "The item quotes the brief: \"Books the write did not change keep theirs\". `stampChanged` in the diff stamps only Books that differ by deep equality, so writing `Jane Austen` to Book 8 again leaves its `lastModified` unchanged. Under (b), Book 8 would get a later `lastModified` although the write did not change it, which breaks that quoted line."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 365,
+  "input": "0a8ffdd2cf9e98c8eeccaaf588a94be4cfcc2f6ff11eaadec99ab379c5358be4",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.049236600000000005,
+      "ms": 9484
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Take a bulk `add_tags: [\"to-check\"]` over 500 Books that all carry `Python`. With the PR, `respellItems` sees each item already held once in its exact spelling and skips `changeItem`, so no carrier search runs. Alternative (b) runs the rename-to-self for every item and gets the same Books, since the old clones were deep-equal and `stampChanged` left them unstamped. Every line of the diff is in `test/fakes/` with nothing in `src/`, and the new fake tests show the same stamping and respelling outcomes, so no runtime behaviour changes."
+    }
+  ]
+}

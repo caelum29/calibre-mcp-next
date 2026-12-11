@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 450,
+  "input": "9057f6dce13e2e0719b4bc504bc2c6d4e3c6c3e9d0218e0d66e92a56706d623d",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.11126459999999999,
+      "ms": 10995
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR prints `main checkout is 1 commit behind origin/main; hooks run from 0881bc1: …` through a `plural` helper it adds in this PR, which departs from the ticket's literal \"N commits\". No ticket criterion, ADR or existing helper on main anchors the change. Artem might prefer (b), the ticket's text as written: `1 commits behind`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff adds a 7-line bullet to docs/agents/environment.md and a README sentence saying `pnpm desktop` refuses a dirty main checkout. Both describe what scripts/desktop.mjs and the hook already do and change no runtime behaviour, so choosing them over (b), the shorter doc, is a documentation decision rather than a Deviation."
+    }
+  ]
+}

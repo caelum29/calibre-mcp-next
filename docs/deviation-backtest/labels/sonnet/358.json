@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 358,
+  "input": "76f5581e5a6a2362e427bd542ddb442ee89fa0e9e26a696ea86cef8a00d9da65",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0781943,
+      "ms": 15078
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff matches the item: `inspect` catches the git failure for `.claude/worktrees/old-fox` and `cleanVerdict` keeps it with `could not read it: fatal: cannot change to …`, while the rest are still judged. No ticket criterion or other anchor is named, so Artem might pick (b) instead: stop with an error on `old-fox` and remove nothing."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff runs `git status --porcelain --untracked-files=normal`, so with `status.showUntrackedFiles=no` the worktree holding `notes.md` is kept. The item quotes no ticket criterion that requires this, only the PR's own reasoning, so plain `git status --porcelain` (b) remains a choice Artem could make."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The table prints `relative(main, path)`, for example `.claude/worktrees/old-fox`. This is visible output, and its only justification is row length, with no anchor. Artem might prefer (b), the absolute path `/Users/artem/…/.claude/worktrees/old-fox`."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff keeps `git worktree prune` in `removeAll`, and a failed prune exits 1. After a `y`, the prune can delete the `.git/worktrees/` record of the moved `calibre-mcp-next-wt2`, which conflicts with the acceptance criterion that only `.claude/worktrees/` is touched. Artem might pick (b), dropping the prune, which is what the item itself recommends."
+    }
+  ]
+}

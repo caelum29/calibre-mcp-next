@@ -1,0 +1,59 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 505,
+  "input": "77135cfcbd19d5f89113da9716ef790c7b520947d8bb1e54da7d938a1a716b87",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.3204886,
+      "ms": 49266
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The only change is the calibre_get_book exception in test/catalog/catalog-lint.ts, raised from 2,050 to 2,100 so the 2,096-char schema passes. The diff shows this lint budget changes no runtime behaviour; the schema's `comments` field comes from the feature, not from this number."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Book 12's `Review (#review):` fenced block now sits in one block after `Widget handle:` and before the Comments. Nothing anchors this placement: no ticket criterion, Old server source or ADR, only Раджу's preference. Artem might pick (b): the fenced Review among the other custom-field lines in Calibre's column order, between `Reading list (#reading_list): Maths [1]` and `Shelf (#shelf): —`."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "On main, calibre_get_book's text ends with `Widget handle: …`, and main's test asserted that. Now the long-text block follows the handle. The claim that nothing reads the handle by its position appears only in a recommendation and is unverified. Artem might keep the handle as the last line, or reconcile its position with \"Comments last\" another way."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Book 12's custom_fields come out as `…, #reading_list, #shelf, #status, #review`, with long-text columns appended after the short ones. No source anchors this order. Artem might pick (b): Calibre's column order `…, #reading_list, #review, #shelf, #status`."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A column with no interpret_as, or with an unknown one such as `rich-text`, is run through the HTML converter, so `<p>Read <b>it</b></p>` becomes `Read **it**`. \"Calibre's default\" is asserted with no Old server file, recorded response or ADR behind it. Artem might pick (b): show an unknown form as it is, so non-HTML text is never stripped of `<…>` runs."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 2,
+      "label": "routine",
+      "rule": "F-K2",
+      "why": "The RED input `<p><b></b>…</p>` could not test what it meant: the shared converter's existing EMPHASIS mapping (b → `**`, visible in the diff) made its Markdown 6,004 chars. The after input `<p><span class=\"x\"></span>${\"a\".repeat(6000)}</p>` is HTML over 6,000 whose Markdown is exactly 6,000. The expected value `\"a\".repeat(6000)` is unchanged, so the check is not weaker."
+    }
+  ]
+}

@@ -1,0 +1,95 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 379,
+  "input": "6536da8bb6ca555e582f675ec6b768395e136c98da2520907815ca069c1ae7e1",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.2787883,
+      "ms": 44436
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"category\":\"authors\",\"item\":\"Jane Austen\",\"library_id\":\"test-library\"}` uses the `library_id` name, which the item says `calibre_search_annotations` and the other tools on main already use. The diff's schema describes it the same way, as coming \"from calibre_list_libraries\". Option (b), the ticket's `library`, would make this the only tool whose Library argument differs from the ID the model saw in `calibre_list_libraries`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"query\":\"regency\"}` pages 20 Notes by default, up to 50, through the existing `limitParam` helper. The item says these are the values `calibre_find_books` and `calibre_search_annotations` use, and the reported total and `next_cursor` keep paging visible. Option (b), default 10 and max 20, would make this list tool page differently from the existing ones."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`{\"query\":\"regency\",\"category\":\"authors\",\"item\":\"Jane Austen\"}` gets a tool-made `[invalid_input]` answer. The ticket says this rule is \"enforced in the schema\". The only anchor given is Artem's earlier choice in #180, which is not evidence. Artem might pick (b), as the ticket says: a zod refine, so the SDK rejects the call."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`{\"category\":\"rating\",\"item\":\"5\"}` now gets `invalid_input` with reason `no_notes_in_category` and a message the PR wrote itself. No Old server source, ticket criterion or existing mapping is named for this choice. Artem might pick `category_item_not_found` instead, or a dedicated error code."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"category\":\"authors\",\"item\":\"Nobody\"}` returns the existing ErrorCode `category_item_not_found`, which the item says already means \"no such Category item\". Charles Dickens, who has no Note, stays a non-error answer. Option (b) would leave only the text to tell a missing item from an empty Note, which hides the cause, and would bypass the code that already exists for exactly this case."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The `regency` hit drops Calibre's first line `Jane Austen\\n` from the excerpt it sent. This is the PR's own rewrite of the recorded response, and no ticket criterion, ADR or Old server source anchors it. Artem might prefer (b): pass Calibre's excerpt through as sent."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says the whole Note is plain text, with bold and italics keeping only their text. In the diff, `note-html.ts` emits Markdown (`**`, `*`, `- `, `[text](url)`), and the contract test expects `start with **Pride and Prejudice**, then Emma.` The diff therefore contradicts the item, and Artem must choose between plain text, Markdown and the raw HTML of (b)."
+    },
+    {
+      "item": "D8",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "A search's `next_cursor` sent together with `category: authors, item: Jane Austen` is refused as `invalid_cursor` (`other_search`). The diff imports the existing `InvalidCursor` type from `domain/book/found-books.js`, and the item says `calibre_search_annotations` refuses a mismatched cursor the same way. Option (b) would ignore an input value without an error, which D-SILENT forbids, and would differ from the existing cursor handling."
+    },
+    {
+      "item": "D9",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The only change is a new eval fixture, `eval/tool-selection/cases/notes.json`, with the four named cases. The diff shows it adds no runtime behaviour."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the test title said \"as plain text\" and the expected Note was `start with Pride and Prejudice, then Emma.`. After, the title says \"as Markdown\" and the expected Note is `start with **Pride and Prejudice**, then Emma.` The expected value changed and the item names no source that supports the new value."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the expected outputs were plain `ownership`/`borrowing` list lines and `Read Emma first.`. After, they are `- ownership`, `- borrowing` and `Read *Emma* first.`, and the title now says italics come as Markdown. The expected values changed and the item names no source for the new ones."
+    }
+  ]
+}

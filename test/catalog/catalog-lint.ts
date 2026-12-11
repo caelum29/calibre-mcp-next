@@ -66,9 +66,10 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
 /**
  * The model-facing `tools/list` result, as JSON. About 25 tools at the ~2,500 characters per tool
  * measured on 2026-12-02 (15 tools, 37,687 characters). Raising it needs Artem's decision (ADR-0008):
- * 65,000 to 70,000 on 2026-12-09, when calibre_find_duplicates (#490) brought it to 68,840.
+ * 65,000 to 70,000 on 2026-12-09, when calibre_find_duplicates (#490) brought it to 68,840;
+ * 70,000 to 75,000 on 2026-12-10, when #582 (name_filter) and #584 (folder import) brought it to 70,223.
  */
-export const MAX_CATALOG_CHARS = 70_000;
+export const MAX_CATALOG_CHARS = 75_000;
 
 const HINTS = ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const;
 

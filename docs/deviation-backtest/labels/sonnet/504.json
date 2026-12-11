@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 504,
+  "input": "da1a687670ce6380bcbb4c660cb99ec16a798221cab4c47f9198d6adedc066d7",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1131923,
+      "ms": 21018
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`within: \"isbn:0321127420\"` goes to Calibre as `(identifiers:isbn:9780321127426 or identifiers:isbn:0321127420)` through the existing `expandIsbns` helper from main, which the diff imports. This is how calibre_find_books sends ISBNs (#237), and the echoed `within` stays as written, like `query`. Alternative (b), sending it as written, would make `within` select 0 Books where calibre_find_books finds the ISBN-13 Book, so the two tools would be inconsistent."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "For `query: \"asyncio\", within: 'tags:\"=python\"'`, a timed-out count is turned into a success, and the 'selects 0 Books' / 'N Books searched' line is dropped without saying so. The caller cannot tell that the count failed. Artem might prefer failing with `[timeout]` or adding a note that the count could not be made."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "A 503 to `/fts/search` with `restriction=tags:\"=python\"` is not retried. Instead it is probed by counting the expression, through `transport.read(..., within === undefined)` and the adapter's own `search`. This applies the rule already stated on main in content-server.ts: a 5xx to a search with a non-empty expression is not retried but probed. Searches without `within` still retry. Alternative (b), retrying, would make this tool treat expressions differently from calibre_find_books, and an unparsable expression would wait through every attempt."
+    }
+  ]
+}

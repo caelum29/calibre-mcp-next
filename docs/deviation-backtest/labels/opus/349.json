@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 349,
+  "input": "dfb4eeb5f709240e88f06c3b32952b928234626c6d4d12d16a31a8106034a00f",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1866486,
+      "ms": 25436
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR adds 2 `calibre_update_book` cases (e.g. `uk-copy-shelf`: get_book 10 → update_book 9) and 3 `calibre_remove_books` cases (e.g. `uk-remove-if-pdf`: get_book 10 → remove_books [10]) to meet \"at least 4\", which conflicts with the brief's \"leave edit one Book / remove Books to #36\". No routine rule applies: D-FORCED fails because the other named brief instruction contradicts it, and settling a conflict between two brief instructions is not an implementation detail. Artem might pick (b): drop the 5 cases and leave the 4+ criterion unmet, or exempt these two tools, until #36."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item names only the pilot pass-rate table, but the diff removes more pilot material. It drops the Sonnet 5.5 rows of the Cost table, the cases-needed table and the \"39 cases give about ±14.5%\" line. It also replaces \"Opus 5.5 was not run: Artem left it out on 2026-12-02, as the API balance was $5\" with \"Opus 5.5 was never run\". Artem might pick (b): keep the pilot tables, including the 27/39 (69%) row and the $1.2807/$0.8459 Sonnet costs, below the new ones with a note that they do not compare."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 355,
+  "input": "beebe669def486d346e6abd4ab036b669eed143adc8182f9d40f94fdc131ca6b",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.11727399999999999,
+      "ms": 12716
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says ADR-0010 will record the calibre_status exception only after Artem decides, but the diff already edits ADR-0010 to say the limit rose to 1,910 on 2026-12-03. The PR also lifts the catalog-lint max from 1700 to 1910 to declare `converters` in full, which is itself an ADR-0010 exception change (D-ADR). Artem might pick (b): leave `converters` undeclared, as `client_capabilities` is, and keep the 1683-char schema under 1700, with the data still in both channels."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR declares `\"name\":{\"type\":\"string\"}` while the domain type is the union pdftotext|pdftohtml|ebook-convert. Its only reason is saving schema characters, with no ADR, ticket criterion or existing pattern as an anchor. Artem might pick (b): `enum:[\"pdftotext\",\"pdftohtml\",\"ebook-convert\"]` with the limit near 1960."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR rewords the brief's warnings in its own way. It adds \"PDF and TXT\", \"then restart this server\" and \"when that is installed\", and none of these comes from a ticket criterion or the Old server. Artem, who wrote the brief, might keep (b): his wording \"Books in formats other than PDF cannot be read …; install Calibre or add its folder to PATH\"."
+    }
+  ]
+}

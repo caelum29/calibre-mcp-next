@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 382,
+  "input": "b257aeb48307dd91151a442f87c266af81e9bcd1a996c9d323d398ce15ef982e",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.5264766000000001,
+      "ms": 22534
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "For `{category: \"tags\", sort: \"count\", limit: 3}`, structuredContent adds `category_name: \"Tags\"`, `sort: \"count\"` and `offset: 0`, three output fields the ticket's list (Library ID, Category, total, items, nextCursor) does not include. Artem might pick (b): only `library_id`, `category`, `total`, the items and `next_cursor`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "For a hierarchical tags Category, the tool adds an output field `top_level_only: true` and a text caveat (\"Calibre shows Tags as a hierarchy... Fiction.Classic is not listed\"); the ticket's output list has no such field. Artem might pick a different way to tell the caller that dotted items are left out, for example the caveat in text only or a different field, or leaving both out."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`{category: \"authors\", limit: 500}` is clamped to the invented maximum `MAX_LIMIT = 100`. \"Calibre's own default page\" is not a recorded response or an Old server value, and ADR-0010 concerns channel parity, not a limit. Artem might pick (b), a maximum of 50, so an 80-author Library needs two pages."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Two unanchored choices in `chooseCategory`: `\" Shelf \"` is trimmed and reaches `#shelf`, and the lookup name `tags` beats a custom column `#mytags` displayed as \"Tags\". The ticket asks only for lookup or display name, case-insensitive. Artem might pick (b): no trim, so `\" Shelf \"` fails as `category_not_found`, and the clash goes to Calibre's listing order or is refused."
+    }
+  ]
+}

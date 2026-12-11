@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 583,
+  "input": "12acfd455b01dfea74f6b400d3e9144025a838188976736380ff776d1b77c267",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1054206,
+      "ms": 12724
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR leaves the `?? \"image/jpeg\"` fallback in book-files.ts:24 untested, so a cover answer with no content-type could silently get mimeType \"\" and no test would catch it. Its reason, that replay-server's answerCanned can never omit the header, cannot be checked from the diff, and no anchor makes skipping the test the only option. Artem might instead pick (b): extend test/fakes/replay-server.ts so a response can omit content-type, and kill the mutant in this PR, accepting the knock-on to #547 and #491."
+    }
+  ]
+}

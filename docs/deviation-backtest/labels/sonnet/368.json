@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 368,
+  "input": "39e734a64edfe2443c5010e24cd14b4e24894c9c4089f744a934118020be567d",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0640483,
+      "ms": 19917
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With no reports/test-durations.json (ENOENT) or an empty record list, the PR exits 2 and writes to stderr. Artem might instead pick exit 0 with `slow-tests: 0 tests checked`, or reuse exit 1. The only reason given is the item's own recommendation about the ticket, and it quotes no ticket criterion, ADR or existing exit-code convention."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "On failure the report now starts with the PR's own header `slow-tests: 1 of 5005 tests took more than half of its timeout; make it faster, or give it a timeout of its own ... (#366):`, which the brief did not ask for. Artem might prefer (b): only the per-test lines such as `test/tools/update-books-query.tool.test.ts > … at the cap: 4962 ms, over half of its 5000 ms timeout`. The wording has no anchor."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR tests `Math.round(durationMs) > timeoutMs / 2`, so a test at 2500.4 ms on a 5000 ms timeout passes even though it took more than half its timeout. Artem might pick (b): compare the raw float, so 2500.4 ms fails, which follows the brief's 'more than half' literally. The rounding is the PR's own choice and has no source."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "In durationRecords, a failed test with no diagnostic (e.g. `never started`, state `failed`) is dropped from reports/test-durations.json, and nothing in the slow-test check says so. The brief says failed tests are still checked. Artem might instead pick recording it with durationMs 0, or naming it as unchecked."
+    }
+  ]
+}

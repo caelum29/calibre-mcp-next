@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 564,
+  "input": "804d52c18659a4b5c2d4fed41ce2c5eb32d187384a0d2b3be352e2b9717f2491",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0293683,
+      "ms": 7477
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The PR writes `upload_too_large` into the new ADR-0047 as the code for a pre-checked 700 MB `scan.pdf`, but the item says Artem answered Q9 with a new code `too_large`. The PR adds an ADR that records a choice different from Artem's answer. Artem might keep (b): `too_large` for the server's own pre-check before reading, and `upload_too_large` only for Calibre's 413."
+    }
+  ]
+}

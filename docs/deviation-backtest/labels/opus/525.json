@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 525,
+  "input": "c098f6f094e62c4425cd56af9daf3a910de8cb4b4ad866cc21805fa43866c7ac",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2865326,
+      "ms": 42261
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "Book 1 \"Go 2nd Edition\" and Book 2 \"Go 3rd Edition\" with ISBN 9780306406157 now form one `same` group. The Old find_duplicates `similar` matcher (isSimilarMatch, removed here) kept conflicting editions apart, so this differs from the Old server. The quoted Spec line comes from Further Notes, governs only the pair verdict, and is not an acceptance criterion requiring the grouping. Artem might pick (b): the named-edition conflict beats the ISBN, so 1 and 2 form no group."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "With 1 \"Patterns\" (A), 2 \"Patterns\" (no authors) and 3 \"Patterns\" (B), the PR returns [[1, 2]]. The item says the Old server bucketed by title plus authors, which would put authorless Book 2 in no group with 1 either, so [[1, 2]] differs from the Old server. No Old file or test is named, and which author Book 2 joins depends on the PR's own seed order. Artem might pick (b) [[1, 2, 3]] `different`, or the Old result of no group."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "For 1 \"Go\" (A, B), 2 \"Go 2nd Edition\" (B, ISBN X) and 4 \"Go 2020\" (A, B, ISBN X, 2011), the result is [[2, 4]]. Book 1 is a Duplicate of 4 but is left out, with nothing telling the caller that a Duplicate was omitted. Artem might pick (b): split the unit, or report the omitted Book 1 explicitly."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The ticket's drop list names only Q1–Q3, yet the PR also leaves out authorToAuthorSort and its 5 Old normalize.test.ts assertions. Its anchors are a precedent (#231) and a recommendation, and neither is a valid source. Artem might pick (b): port it with its 5 tests now, as the ticket's drop list implies."
+    }
+  ]
+}

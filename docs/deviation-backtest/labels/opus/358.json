@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 358,
+  "input": "76f5581e5a6a2362e427bd542ddb442ee89fa0e9e26a696ea86cef8a00d9da65",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.1559766,
+      "ms": 18394
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "When the folder of `.claude/worktrees/old-fox` was deleted by hand, `inspect` in the diff catches git's error and `cleanVerdict` keeps the worktree with `could not read it: fatal: cannot change to '…/old-fox'`. The item admits the ticket does not list this reason and names no other anchor. Artem might pick (b) instead: stop with an error on `old-fox` and remove nothing."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff runs `git status --porcelain --untracked-files=normal`, so with `status.showUntrackedFiles=no` a worktree holding a new `notes.md` is kept. The item names no ticket criterion or other source that requires this; it gives only its own reasoning. Artem might pick (b), plain `git status --porcelain`, and rely on `git worktree remove` without --force to refuse."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The table prints `relative(main, worktree.path)`, for example `.claude/worktrees/old-fox`. This is visible output format, not a hidden detail, and no source anchors it. Artem might pick (b), the absolute path `/Users/artem/WebstormProjects/mcp/calibre-mcp-next/.claude/worktrees/old-fox`."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "After a `y`, `removeAll` in the diff always runs `git worktree prune`, so the record of `calibre-mcp-next-wt2`, moved outside `.claude/worktrees/`, is deleted from `.git/worktrees/`. The item says the acceptance criteria forbid this, so the prune is not forced. Artem might pick (b), drop the prune, which the item itself recommends but the diff does not do."
+    }
+  ]
+}

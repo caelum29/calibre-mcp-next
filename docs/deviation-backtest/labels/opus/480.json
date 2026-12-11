@@ -1,0 +1,51 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 480,
+  "input": "5f1ffeca15496178cb93ac15e6069a8ebae6a59664a52e76798088f6bb85d519",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.4479886,
+      "ms": 24954
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "Now `{query: 'tags:\"python\"', book_ids: [8]}` is refused with `[invalid_input] … selection_both`, but the Old server checked Book 8 only and dropped the query. The item's anchor, calibre_update_books (old #214), is a precedent in an existing tool, not an ADR or ticket criterion that requires the difference. Artem might keep the Old server's book_ids-win behaviour."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "For `book_ids: [3, 8, 99]` the PR answers `Checked 2 of 3 Books`, adds `No Book has book_ids 99.` and a new `not_found: [99]` field. The Old server dropped 99 silently and said `Checked 2 of 2`, and no ADR or ticket criterion is named that requires the change. Artem might pick the Old behaviour or another way to report it."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A Book with `identifiers: {isbn: \"  \"}` is listed under `no_isbn` with the message \"No isbn identifier.\" No Old server function, test, ADR or ticket criterion is named for this case. Artem might prefer listing it under `isbn_invalid`, since an `isbn` value is actually stored."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-FORCED",
+      "why": "The ticket leaves the `limit` maximum to the ADR-0010 budget of about 8K tokens. The diff's CHECK_ISSUES_LIMIT records the measurement on #456: 50 lines cost 6.1K to 7.6K tokens and 100 lines cost 12K to 15K. So (b), a maximum of 100, breaks ADR-0010, and 50 (the default) is at the budget's edge."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The PR rewrites the description of calibre_find_books, an existing tool from #449 that the ticket does not target. It adds `bad or missing ISBNs: calibre_check_metadata`, shortens `Libraries and how many Books each holds` to `Book counts per Library`, and drops two commas. Artem might leave calibre_find_books unchanged, or find another way to make the new tool discoverable."
+    }
+  ]
+}

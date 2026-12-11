@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 559,
+  "input": "999e81a0475b78903fe9c60ae9e322dac1c63ff8b52907dfc13537526b64fd22",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.0645046,
+      "ms": 15212
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Now the new run-ticket step 6 tells agents to wait in the foreground (`gh pr checks <N> --watch --required`). `docs/agents/environment.md` line 42 and the `auto-merge.mjs` refusal message still say to wait in the background, so agents get two conflicting instructions. Artem might pick (b): update the environment.md line in this PR and leave only the hook text for the hook ticket. The item does not quote the ticket criterion it relies on for the deferral, so nothing anchors leaving the docs inconsistent."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Step 4 now writes `Model: <model> <effort>` only when the brief supplies attribution lines, so a hand-started PR like #559 carries no Model line. The item says the ticket asks for the line unconditionally. Artem might pick (b): keep it unconditional as the ticket says, and change `pr-body-check` or supply attribution. A wish relayed from another session is not evidence, and the item itself says the choice is not yet decided."
+    }
+  ]
+}

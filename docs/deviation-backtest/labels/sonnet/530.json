@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 530,
+  "input": "a3d935843f64b28083885c04c27b840a9508517a8a00a2ca56c0b2e0370a1bb0",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.21384430000000001,
+      "ms": 16065
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change adds only recorder targets in test/fakes/record-targets.ts. Before the merge on authors:\"=Gerald Jay Sussman\", setAuthors(17) and setAuthors(18) give Books 17 and 18 Julie Sussman back, so the fake and the replay both answer changed: 3. The diff touches only test targets, recordings and contract expectations, and changes no src/ runtime behaviour."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change adds \"Voltaire\" and \"French\" to TEST_LIBRARY_ITEMS in test/fakes/record-targets.ts, with their recorded searches. This lets the every-item test (now 52 items) replay. Only test targets and fixtures change; no runtime code does."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change chooses which PDF backs test-library Book 21 (dmoi4.pdf, CC BY-NC-SA 4.0) and records that choice in docs/test-library.md and the fixtures. It is a test-library fixture choice, and the diff shows no change to src/ or to tool behaviour from it."
+    }
+  ]
+}

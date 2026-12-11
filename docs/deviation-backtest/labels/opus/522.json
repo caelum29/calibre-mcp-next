@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 522,
+  "input": "c288c23f2d567ea6267a9a130cfe583f62f84137e73ef033d879a2769c1580bd",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2157486,
+      "ms": 8186
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "On main, `calibre_get_book`'s listed `inputSchema` has no `required`; it now shows `\"required\": [\"book_id\"]` because the tool switched to the shared `bookIdParam()`. The item says the ticket did not target this tool. Artem might pick (b): leave `calibre_get_book`'s listed schema as it is on main and change only the five targeted tools."
+    }
+  ]
+}

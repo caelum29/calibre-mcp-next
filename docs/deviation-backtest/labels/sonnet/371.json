@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 371,
+  "input": "ff83ab789cf72a7db71fbd586a00edc5a4ab944c3203bdc21de3264e6234e965",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0686563,
+      "ms": 25165
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-DOUBT",
+      "why": "The PR says it set `last_modified` of Books 3, 10 and 15 back to 2026-11-26 in the Test library, but the recording contents are left out of the diff, so the change and its reach cannot be checked. Artem might instead re-record every write and update the dates the tests hold, keeping the Test library unedited."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The diff changes no ADR-0008 file. Instead it adds a `DESCRIPTION_EXCEPTIONS` table in `test/catalog/catalog-lint.ts` that lets `calibre_update_books` reach 1,150 chars past the 1,000 limit, although the ticket said ADR-0008 stays. Artem might instead have the description shortened to fit within 1,000 chars, leaving ADR-0008 unchanged."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "In `all` mode, `en-update-books-ids` (2/3 vs 1/3) and `uk-add-file` (2/3 vs 0/3, picks `calibre_status`) regress, against the criterion that no other case regresses, and nothing anchors accepting that. Artem might instead require the tool descriptions to be reworked until neither case regresses."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The README reference list now counts `uk-in-book-translate`, `ru-update-books-query`, `en-remove-shelf-value` and `ru-holdout-read` as reference failures, so later gate runs cannot flag regressions in them. No anchor supports this. Artem might instead require a new reference run, or fixes, so that these cases pass as they did in the old reference."
+    }
+  ]
+}

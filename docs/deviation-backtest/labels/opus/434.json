@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 434,
+  "input": "51210b3d4716b4230bb79522cf5ab694513d1f91772f1202f297f3ceefd1186a",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2348566,
+      "ms": 34649
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "Example: `{\"#read\": \"May 2020\"}` on Book 12 is refused with `invalid_input` after the one `GET /ajax/book/12`, before any lookup or set-fields. The diff refuses it inside `fieldChangesOf` from the Book's own columns, through `customToWrite` next to the existing `customRatingToWrite` (#398), so it reuses the custom-rating half-step pattern already on main. Alternative (b), reading `customColumns` first, still makes a Content Server call, so it does not meet the brief either; it only adds one call per update and makes the date rule work differently from the rating rule."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR quotes days in diff lines, as in `- #read: null → \"2026-03-01\"` and `pubdate \"2018-12-31\" → \"2020-05-01\"`. The only anchor is \"like every other diff value\", and no existing formatter or constant in the diff shows it. Artem might pick (b): bare days, `- #read: null → 2026-03-01`, which is how the ticket's own example writes them."
+    }
+  ]
+}

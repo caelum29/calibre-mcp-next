@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 522,
+  "input": "c288c23f2d567ea6267a9a130cfe583f62f84137e73ef033d879a2769c1580bd",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1069323,
+      "ms": 5445
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The PR changes the listed inputSchema of calibre_get_book, a tool already on main that the ticket did not target: get-book.tool.ts swaps its own union for bookIdParam(), so tools/list now shows \"required\": [\"book_id\"]. Artem might pick (b), keeping calibre_get_book's old schema with no `required` and changing only the five targeted tools."
+    }
+  ]
+}

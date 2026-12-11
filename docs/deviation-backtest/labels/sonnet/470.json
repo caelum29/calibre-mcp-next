@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 470,
+  "input": "c6f1315b8cd6ff582b41e53d520de441470635c8d6e0aac66555201e0818784d",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1663883,
+      "ms": 19689
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR aborts a lookup with `?abort=1` once it has run 50 s, polling every 1 s, and returns `timeout`. The 50 s figure has no anchor: the 60 s MCP client default is a client setting, not a protocol rule or ticket criterion, and 45 s or 55 s would fit it equally well. Artem might prefer (b), waiting for Calibre with no limit of our own, or a different limit."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "A fourth lookup (429 from `start/8`) goes through the existing `serverError(url, status)` helper imported from `./http/transport.js`. The result is a retryable `server_error` that keeps status 429, so the cause stays visible. (b), a new `lookup_busy` code, would add an error code for a refusal the existing retryable mapper already describes as \"try again in a moment\"."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "`start/99` now yields `{code: \"bad_response\", status: 404}` with Calibre's text dropped. That is the same result as a Library it does not serve and a forgotten job, so three distinct failures collapse into one code. The diff shows no call into `formatFile`'s mapping, only the generic fallthrough. Artem might pick `book_not_found`, or `ok(undefined)` as `book()` answers."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A failed job (`traceback` ending `ValueError: no sources`) and an aborted one both become a non-retryable `server_error`, and the model reads the admittedly wrong wording \"refused the change\". The non-retryable choice and the wording have no anchor. Artem might pick (b), a retryable `server_error`, or want the message fixed in this PR."
+    }
+  ]
+}

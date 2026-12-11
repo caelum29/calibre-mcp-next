@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 362,
+  "input": "9e9446308c79ee4387c7bd486618e92103bc33a3949771878812f4007e72ac1f",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0609723,
+      "ms": 14056
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR records the five author renames in sequence on the one shared `WRITE_TARGETS` copy, so the split renames `arthur conan doyle` as the earlier change of case left it. Artem might pick (b), which the ticket's own text asks for: a fresh copy per rename, so the split renames `Arthur Conan Doyle`. The only reason given is that (b) needs a recorder change, which does not make (a) forced. The choice changes what the recordings that #276 builds on show, so it is not a mere detail."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item names four unrecorded probes in `write-path.md` §7. The diff adds a fifth: a Book open in the Calibre viewer (Book 8, `Jane Austen` → `J. Austen`) does not stop the rename. So the change reaches further than the item says. Artem might pick (b) and keep only the five recorded renames."
+    }
+  ]
+}

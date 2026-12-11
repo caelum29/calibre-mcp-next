@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 450,
+  "input": "9057f6dce13e2e0719b4bc504bc2c6d4e3c6c3e9d0218e0d66e92a56706d623d",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.056992299999999996,
+      "ms": 9772
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "For a main checkout 1 commit behind at 0881bc1, the PR prints `main checkout is 1 commit behind origin/main; hooks run from 0881bc1: …`. The `plural` helper is new in this PR, and the PR's own test is not an anchor. The ticket's text is \"N commits\" for every N, so Artem might pick (b) and keep `1 commits` as the ticket wrote it."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The change is docs only: a 7-line `pnpm desktop` bullet in docs/agents/environment.md and the dirty-checkout refusal sentence in the README. Both describe exactly what scripts/desktop.mjs and the SessionStart hook do in the diff, and neither alters runtime behaviour."
+    }
+  ]
+}

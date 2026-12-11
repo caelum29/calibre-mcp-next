@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 525,
+  "input": "c098f6f094e62c4425cd56af9daf3a910de8cb4b4ad866cc21805fa43866c7ac",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.14395829999999998,
+      "ms": 34745
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Books 1 \"Go 2nd Edition\" and 2 \"Go 3rd Edition\" sharing ISBN 9780306406157 now form [[1, 2], \"same\"], and the PR narrows the never-two-named-editions property to Books without a shared ISBN. The quoted Spec line fixes the pair verdict but does not settle which rule wins when the two conflict. Artem might pick (b): the named-edition conflict wins and 1 and 2 form no group."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "With 1 \"Patterns\" (A), 2 \"Patterns\" (no authors) and 3 \"Patterns\" (B), the result is [[1, 2]]. Book 3 is left out with no sign, although duplicateReason(2, 3) is \"title\" and the add-time check would flag that pair. Artem might pick (b) [[1, 2, 3]] with verdict \"different\", or have 2 reported with both works."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "With 1 \"Go\" (A, B), 2 \"Go 2nd Edition\" (B, ISBN X) and 4 \"Go 2020\" (A, B, ISBN X), the result is [[2, 4]]. Book 1 is omitted without saying so, even though 1 and 4 are Duplicates, and the item admits it only shows up on a narrowed call. Artem might pick (b) splitting the unit, or reporting 1 alongside 4."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Old normalize.test.ts's authorToAuthorSort and its 5 assertions are dropped, although the item says the ticket's drop list names only Q1–Q3. The only anchor is the #231 precedent, which is not a rule. Artem might pick (b): port the function and its 5 tests now, as the ticket's scope and ADR-0017's porting policy suggest."
+    }
+  ]
+}

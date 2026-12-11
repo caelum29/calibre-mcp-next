@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 432,
+  "input": "6b0a0c36351dd70253011da488f2d5de8b6508fea3638ae33417d433cafa4f4f",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0749543,
+      "ms": 9984
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "Today `calibre_get_book` on main prints `Tags: ` for a Book whose Tags are `[\" \"]`; the PR changes that output to `Tags: —`, and the item names no ticket criterion or Old server source for the change. Artem might pick (b), keeping the existing empty line. The diff also does not show this result directly, because `orDash` gives the dash only if `oneLine(\" \")` trims to \"\"."
+    }
+  ]
+}

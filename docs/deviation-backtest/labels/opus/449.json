@@ -1,0 +1,66 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 449,
+  "input": "86bd9d49b35eebe201a8b09b72e7541c081294d630716b565c4608814f7c2704",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2650486,
+      "ms": 41196
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Adding `{\"$absent\": true}` to the eval scorer and its lint is eval tooling, not server behaviour: score.mts fails `en-find-new-book-plain` on `sort: \"newest\"`, and case-shape.mts reports `$absent is not true`, exactly as the item says. No MCP tool, schema or tools/list output changes."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR itself chose which four facts to cut from the `calibre_find_books` description, for example \"the result then names the expression sent to Calibre\" and \"each Book shows its value\". The AGENTS.md split rule, the recommendation and the eval reruns are not anchors. Artem might cut other sentences instead, or move the pointers elsewhere."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With this PR, a `package.json` or `pnpm-lock.yaml` change alone skips the eval (the diff's `changeNeedsEval` returns false and the new test expects it). The PR's own RED test expected the eval to run on those files. Artem might keep the run on dependency changes and accept the ~$0.15 cost; nothing in the input decides this."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff changes only the eval fixtures `en-notes-rust-intro` and `en-notes-regency-series`, from the broken `\"\": [\"rust\", \"Rust\"]` key to the `$contains` matcher main already documents. `$contains` ignores case, so `[\"rust\"]` covers both spellings, and no server runtime behaviour changes."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Under the README's regression rule (fails at least 2 of 3), `uk-outline-compare` at 3/3 counts as a regression. The PR excuses it, and the other two cases, by citing their failure rates on main and #444, which is its own judgement. Artem might count them as regressions or ask for more runs."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The 109/113 baseline written to the README combines run 2 (101/113) with reruns of its 12 failures on the final descriptions, and mode \"all\" was never run. Artem might require one clean full run in both modes, as the earlier baseline of dataset `a97f82577023` had."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before: the RED test expected the eval to run when `package.json` or `pnpm-lock.yaml` changed. After: both cases are removed from that list, and the diff now expects a skip for them. The claimed `Artem decided` is not evidence, and the expected outcome itself changed."
+    }
+  ]
+}

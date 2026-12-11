@@ -1,0 +1,38 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 578,
+  "input": "10f887446b15f5d95067b4e9c83f89b911faf53d72a0ec374f4d2028290e5aaf",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0563163,
+      "ms": 17970
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "`within: \"books about ddd\"` now gives `hints: []` because the code passes `{ fillerWords: false }`, while ADR-0042 is cited as applying the same rules to every Search expression. Artem might prefer (b): keep the filler-words hint for `within`, perhaps reworded to send the topic to `query`, so the tool does not depart from ADR-0042's same rules."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`within: 'tags:\"ddd'` that selects no Book gets the unclosed-quote hint because the diff imports the existing `searchHints` from `src/domain/book/search-hints.js` and calls it unchanged. That matches ADR-0042's same rules for every Search expression. (b), suppressing that one hint for `within`, would add special-casing and make `within` behave differently from `calibre_find_books`."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the line expected a literal backslash before each backtick around `within`, because `String.raw` kept the escapes. After, it expects plain backticks (\"`within` sent to Calibre as …\"), so the expected value changed. The item names no ticket example, Old server test or recorded response that supports the new string, so it cannot count as kind 2."
+    }
+  ]
+}

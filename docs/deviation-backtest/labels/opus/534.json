@@ -1,0 +1,53 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 534,
+  "input": "40c9506c56c9479b822fc65d23678ad80f0ed5dfb063908854e2fd9696436b07",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.2319446,
+      "ms": 21756
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The recorder (`pnpm record:fixtures`) is already on main and is not this ticket's target. Moving it onto the shared `calibreServer` with `stdio: [\"ignore\", 2, 2]` sends `calibre server listening on 127.0.0.1:8096` to stderr instead of stdout. Artem might pick (b): keep `inherit` for the recorder and redirect only for `serve`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The item names no ticket criterion, ADR or existing pattern for this. When `calibre-server` is killed from outside, `serve` logs `the Content Server exited while serving`, exits 1 and deletes the copy. Artem might pick (b): keep `serve` running until Ctrl+C, print nothing and keep the copy."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`freePort()` closes its probe on port 51567 before calibre-server binds it, so if another process takes the port, `serve` simply exits 1. The PR chose this with no anchor. Artem might pick (b): retry on a fresh port such as 51568."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the RED test \"ignores CALIBRE_MCP_SERVER_URL\" expected `call` to ignore the env URL. After, the env URL `http://127.0.0.1:1` is refused with exit 1 and never connected to, so the expected outcome changed. \"The brief\" is paraphrased, not a quoted Seams-under-test example, and the claimed approval is ignored."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the test expected the literal flags `[\"--enable-local-write\"]` and `[\"--disable-local-write\"]`. After, it expects `WRITE_SERVER_FLAGS[...]`, which now also holds the two `NO_ADDRESS_FALLBACK` flags. The expected value changed, and the assertion became a comparison of the constant with itself, so it is looser."
+    }
+  ]
+}

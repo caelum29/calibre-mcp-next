@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 441,
+  "input": "e45aa0c89e28602f5a059224573b153e059e1547ed08843512687b74c1b8ad49",
+  "attempts": [
+    {
+      "model": "claude-opus-5-5",
+      "costUsd": 0.33352859999999995,
+      "ms": 16846
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item says unset gives `Toolsets on: core, reading, browse, annotations, trash, write`. The diff instead renders `... trash, write (CALIBRE_MCP_TOOLSETS). The trash Toolset has no tools yet.` and adds an `empty_toolsets: [\"trash\"]` output field, which the item never mentions. Artem might pick the stated alternative of leaving the empty `trash` out of the list (`core, reading, browse, annotations, write`); the in-code 'decided with Artem' comments are not evidence."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With `CALIBRE_MCP_TOOLSETS=core,write` and the gate off, the diff prints `Toolsets on: core, write (CALIBRE_MCP_TOOLSETS). The write Toolset lists no tool while the Write gate is off.` Both the choice and the note's wording are the PR's own, with no Old server, ADR or ticket anchor. Artem might prefer dropping `write` from the list while the gate is off (`Toolsets on: core (CALIBRE_MCP_TOOLSETS).`)."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The item covers only `toolsets` riding undeclared in `calibre_status`'s outputSchema. The diff also leaves the new `empty_toolsets` field undeclared (StatusWire and the loosened-schema comment), so the change reaches further than the item says. Artem might instead declare `toolsets` (and `empty_toolsets`) and raise the `OUTPUT_SCHEMA_EXCEPTIONS` limit of `calibre_status` to 2,050."
+    }
+  ]
+}
