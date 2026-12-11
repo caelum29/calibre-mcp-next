@@ -134,6 +134,10 @@ describe("prFromApi", () => {
     expect(prFromApi({ ...api, head: { repo: { full_name: "mallory/r" } } }).fork).toBe(true);
   });
 
+  it("calls a PR with a head repo but no base repo a fork", () => {
+    expect(prFromApi({ head: { repo: { full_name: "o/r" } } }).fork).toBe(true);
+  });
+
   it("calls a PR whose head repo is gone a fork", () => {
     expect(prFromApi({ ...api, head: { repo: null } }).fork).toBe(true);
   });
@@ -265,9 +269,13 @@ describe("applyDecision: a PR let through", () => {
   });
 
   it("reports a refused auto-merge and does not merge by hand", () => {
-    const gh = fakeGh({ "pr merge 7 --auto": { status: 1, stderr: "Auto merge is not allowed\nmore" } });
+    const gh = fakeGh({ "pr merge 7 --auto": { status: 1, stderr: "\nAuto merge is not allowed\nmore" } });
     expect(apply(merge, gh)).toEqual(["gh pr merge failed: Auto merge is not allowed"]);
     expect(gh.called("pr merge")).toHaveLength(1);
+  });
+
+  it("reports nothing when every call succeeded", () => {
+    expect(apply(merge, fakeGh())).toEqual([]);
   });
 
   it("never turns auto-merge off", () => {
@@ -308,7 +316,7 @@ describe("applyDecision: a parked PR", () => {
   it("reports each gh call that failed, with its first stderr line", () => {
     const gh = fakeGh({
       ...AUTO_ON,
-      "pr merge 7 --disable-auto": { status: 1, stderr: "boom\nmore" },
+      "pr merge 7 --disable-auto": { status: 1, stderr: "\nboom\nmore" },
       "pr edit": { status: 1, stderr: "no label" },
     });
     expect(apply(park, gh)).toEqual(["gh pr merge failed: boom", "gh pr edit failed: no label"]);
