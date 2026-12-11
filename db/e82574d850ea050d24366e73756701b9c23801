@@ -1,0 +1,21 @@
+docs/adr/0008-narrow-tools-for-host-tool-search.md
+  s_1cff4a0cfe8715::t_8168ca12967de1 107-109
+test/catalog/catalog-lint.ts
+  s_1cff4a0cfe8715::t_8168ca12967de1 69-70,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "dbe82574d850ea050d24366e73756701b9c23801",
+  "prompts": {},
+  "sessions": {
+    "s_1cff4a0cfe8715": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e2a84271-b70d-4731-8d33-88f07268da0d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
