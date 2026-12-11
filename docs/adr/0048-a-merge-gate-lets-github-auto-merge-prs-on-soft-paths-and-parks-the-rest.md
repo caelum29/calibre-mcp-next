@@ -49,6 +49,15 @@ Auto-merge was refused on purpose in #409 (a merge later, with no hook looking),
 - **A merge made with `GITHUB_TOKEN` starts no `push` run**, so `ci.yml` has `workflow_dispatch` and the
   gate dispatches it on `main` after an auto-merged PR. Closing keywords (`Closes #N`) of a PR merged this way
   need a check on the first live merge: if the issue stays open, a GitHub App identity for the gate is the fix.
+- **A doubt parks.** A PR whose file list the API may have cut short (3000 files, or fewer listed than the
+  API counts), whose JSON does not parse or whose API call fails is parked, and auto-merge is turned off
+  first: a parked PR never keeps an earlier auto-merge. A `gh` call of the gate that fails turns its run red.
+- **The checks that gate the merge are the ruleset's.** `merge-ready`, `frozen-red-tests`, `static`,
+  `conventional-title` and `test (24)` are required on `main` (read from the ruleset on 2026-12-10);
+  auto-merge waits for all of them. If one leaves the list, the gate no longer protects what it did.
+- **A window remains.** A push that adds a hard path leaves a writer's auto-merge on until the gate's run for
+  that push turns it off, about a minute. `merge-ready` still blocks the merge unless Artem decided every
+  Deviation. Closing the window needs the gate itself as a required check, a ruleset change for Artem.
 - **The gate is gatekeeping, not a wall.** Agents run with Artem's own `gh` login, so an agent could forge a
   `Decided by Artem` line, as it could before. A wall needs the agents to run with a token of their own and
   the gate with a GitHub App's; settle that before the soft zone grows.

@@ -55,8 +55,8 @@
   `Code review:` line, no file other than Markdown changed after that commit, and each Deviation is
   decided; editing the body re-runs it, `gh pr ready` does not (nothing it reads changes, #437). A PR
   by `dependabot[bot]` passes with a one-line note. The check reads text: it closes forgotten lines,
-  not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
-  required checks of the `protect main` ruleset (the agent's token gets 403 there).
+  not a forged decision. It is required: `merge-ready` and `frozen-red-tests` are among the required
+  checks of the `protect main` ruleset (the agent's token gets 403 there).
 - **The merge gate** (`.github/workflows/merge-gate.yml`, ADR-0048) runs on `pull_request_target` from
   `main`, reads the PR through the API only and, for a PR from `caelum29` in this repo that is no draft,
   changes no hard path (`scripts/lib/merge-policy.mjs` lists them) and leaves at most 3 Deviations
