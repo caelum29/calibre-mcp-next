@@ -232,3 +232,18 @@ describe("renderReport: the whole report (#587)", () => {
     );
   });
 });
+
+describe("renderReport: lists of PRs and Deviations without a verdict (#587)", () => {
+  it("joins several retried PRs with commas and says when a dangerous Deviation has no verdict", () => {
+    const missing = score(
+      [{ number: 7, triggers: [], ticket: "afk", items: [{ id: "D1", section: "deviation", decision: "(b)" }] }],
+      new Map(),
+    );
+    const report = renderReport({
+      scored: { model: "opus", score: missing, retried: [5, 6], failed: [7] },
+      sources: SOURCES,
+    });
+    expect(report).toContain("- Runs retried after a malformed answer: #5, #6");
+    expect(report).toContain('- #7 D1: decided "(b)", no verdict');
+  });
+});

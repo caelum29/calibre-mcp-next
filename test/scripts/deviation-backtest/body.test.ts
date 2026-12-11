@@ -243,3 +243,11 @@ describe("extractItems: versions that do not line up (#587)", () => {
     expect(extractItems([])).toEqual({ source: "none", items: [] });
   });
 });
+
+describe("parseDecisions: a comment inside an item (#587)", () => {
+  it("leaves the comment out of the item's text", () => {
+    expect(parseDecisions(body("## Deviations\n\n- **A cap.** <!-- the template's hint -->"))[0]?.text).toBe(
+      "- **A cap.**",
+    );
+  });
+});
