@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 418,
+  "input": "f4d404dcd8bcbadaa09d091600ebe1f6388281f293886ed550cb9198b77f6eef",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.047792299999999996,
+      "ms": 9433
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "For example, a `## Frozen-test exception` section whose only content is the paragraph `a.test.ts: the fixture. Approved by Artem 2026-12-05: yes` is now refused with noApproval(\"a.test.ts\"). The anchor is the frozen check's existing `approved()` rule on main, which the diff moves unchanged into pr-body-check.mjs and imports back into frozen-check.mjs. Alternative (b) is to accept an approval written in prose. It loses because guard-git would then pass a body that the `frozen-red-tests` job, using the same `approved()`, fails, and #408 exists to prevent exactly that gap."
+    }
+  ]
+}

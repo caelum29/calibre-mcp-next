@@ -1,0 +1,53 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 534,
+  "input": "40c9506c56c9479b822fc65d23678ad80f0ed5dfb063908854e2fd9696436b07",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.11450830000000001,
+      "ms": 15740
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The recorder (`pnpm record:fixtures`) is already on main and was not the ticket's target. The PR moves its spawn from `stdio: [\"ignore\", \"inherit\", \"inherit\"]` to `[\"ignore\", 2, 2]` in the shared `calibreServer`, so `calibre server listening on 127.0.0.1:8096` now goes to stderr. Artem might pick (b): keep `inherit` for the recorder and redirect only for `serve`."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "When `calibre-server` is killed from outside, `serve` now logs `test-library:serve failed: the Content Server exited while serving`, exits 1 and deletes the copy. No ticket criterion, ADR or existing pattern is named as the anchor. Artem might prefer (b): keep running until Ctrl+C and leave the copy."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "`freePort()` closes its probe before calibre-server binds the port. If another process takes 51567 in between, the server fails and `serve` exits 1. The PR picked this with no anchor. Artem might prefer (b): retry once on a fresh port such as 51568."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the RED test expected `call` to ignore `CALIBRE_MCP_SERVER_URL` and serve its own copy. After, an env URL `http://127.0.0.1:1` makes it exit 1 and never connect. The expected outcome changed, and \"the brief\" is not quoted as a Seams-under-test example, so this is not a test bug. The \"дозволяю exception\" line is not evidence."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the test expected the literal flags `[\"--enable-local-write\"]` and `[\"--disable-local-write\"]`. After, it expects `WRITE_SERVER_FLAGS[...]`, which now also holds `--disable-fallback-to-detected-interface` and `--disable-use-bonjour`. The expected value changed, and the assertion no longer pins the flags because it now compares the constant under test to itself."
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 582,
+  "input": "c03a7589163535413cf866f7ff1e9637c0f4bae8f78f1f7d189153d4490e1308",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1176823,
+      "ms": 7387
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff changes only the test helper `over()` in test/app/list-category-items.test.ts, which now also passes `scanner: createVmRegexScanner()`. No assertion changes and no runtime behaviour changes, so this is a test-fixture Decision filed as a Deviation."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the pattern_timeout case expected `timeout` with no Library. After, `toEqual` expects `{ ...timeout, libraryId: \"My_Books\" }`. The expected value changed, and the reason cites existing code (`inLibrary`, #138, calibre_search_in_book), not a Seams-under-test example, Old server test or recorded response, so the new fact has no kind-2 source and the change is not a pure kind-3 adaptation."
+    }
+  ]
+}

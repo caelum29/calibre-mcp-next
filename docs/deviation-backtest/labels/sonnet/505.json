@@ -1,0 +1,59 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 505,
+  "input": "77135cfcbd19d5f89113da9716ef790c7b520947d8bb1e54da7d938a1a716b87",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1553303,
+      "ms": 34403
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The only change is the catalog-lint budget in test/catalog/catalog-lint.ts, raised from 2050 to 2100 with a #472 reason, so the 2,096-char calibre_get_book outputSchema passes. This is test configuration; the diff shows no runtime behaviour change from it."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR places Book 12's `Review (#review):` fenced block after `Widget handle:` and just before `Comments (the Book's description):`, which no named source requires. Artem might instead pick (b): put it among the custom-field lines in Calibre's column order, between `Reading list (#reading_list): Maths [1]` and `Shelf (#shelf): —`."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-FORCED",
+      "why": "The ticket criterion \"Comments last\" is quoted, and the diff's long-text block is built to come last (code comment citing #443 row 9; test header \"last in the text under its label\"). So Book 12's Comments must follow `Widget handle: eyJ2…`. Alternative (b), keeping the handle after the Comments, would break that criterion."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "customFieldsOf appends the long-text entries after the short ones, giving Book 12 `…, #reading_list, #shelf, #status, #review`, and no source anchors that order. Artem might instead pick (b), Calibre's column order `…, #reading_list, #review, #shelf, #status`, which the existing entries already follow."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "interpretAsOf maps a missing or unknown interpret_as such as `rich-text` to `html`, so `<p>Read <b>it</b></p>` shows as `Read **it**`. The claim \"Calibre's default\" names no Old server file, recorded response or ADR. Artem might pick (b) for an unknown form: show the value as is, e.g. `<p>Read <b>it</b></p>`, rather than strip markup from a form the code does not know."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "The given input changed from `<p><b></b>…</p>` to `<p><span class=\"x\"></span>…</p>` so that the test fits the converter turning `<b></b>` into `****`. The only source named is the code's own Notes behaviour, not a Seams-under-test example, Old server test or recorded response. The test now dodges the empty-emphasis case instead of specifying it."
+    }
+  ]
+}

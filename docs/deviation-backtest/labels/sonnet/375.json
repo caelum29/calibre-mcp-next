@@ -1,0 +1,52 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 375,
+  "input": "0be542ac0f12dffc4bb2c7e9ca82380dc339555d80f333337dc2587bcf49cc67",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1702343,
+      "ms": 37097
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The Calibre version only changes which server the fixtures were recorded on. The diff touches only docs, test files and recordings: `docs/test-library.md` names 9.20.0, `ajax-book-9` is re-recorded and `ajax-book-8` is untouched. No runtime code in `src/` changes, so this is a Decision filed as a Deviation."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Moving `/interface-data/book-metadata/{book_id}` to `planned` for `calibre_get_book` data files settles a design choice for #39 ahead of time: Calibre 7.23+ with no write access, against the `data_files` command at 9.18+ with write access. No ticket criterion or ADR is named that forces this. Artem might keep it `internal` and let #39 choose."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Every listed extra appears in the diff only as a recording target in `record-targets.ts`, a replay fixture and a replay test. Examples are `\"irony`, `\"regency`, `notes list`, `get id:11`, `rating:\"=★★★★\"` (500), `rating:\"=4\"`, `languages:\"=Russian\"`, `formats:\"=PDF\"`, `tags/Detective`, `authors/Nobody` (404) and `book-metadata/8`. No runtime behaviour changes, so this is test data filed as a Deviation."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "Leaving the earlier write recordings as they were touches only test fixtures. For example, `ajax/books?ids=9,11` from the `items` scenario still lacks `Editor's \"pick\"`. The diff changes no assertion in `write-recordings.test.ts` beyond its comment and the two new routes `cmd/annotations` and `cmd/notes`. No runtime code changes, so this is a fixture Decision filed as a Deviation."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the `toEqual` of Book 8's Annotation summaries expected exactly four entries. After, it expects five: the line `\"highlight local:viewer highlight, from the viewer\"` was added inside that array. The expected value of an existing RED assertion changed because a new PDF highlight was made after the RED commit, so this is not just an added line."
+    }
+  ]
+}

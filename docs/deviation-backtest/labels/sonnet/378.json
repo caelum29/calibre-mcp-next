@@ -1,0 +1,65 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 378,
+  "input": "8a2c528c8b0088d837a134e110a8956074d55a2dbb24224f3a78b91596ee26b0",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.22896429999999998,
+      "ms": 31980
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "`{\"book_id\": 8, \"library_id\": ...}` uses the wire names that the item says `calibre_search_in_book` and `calibre_get_book` already use. The diff's `wireOf` cites ADR-0008 Wire names, and the `library_id` description is the shared one. (b) `{\"book\": 8}` would be the only tool whose parameter names differ from the ids the model reads in earlier results."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff declares its own `MAX_LIMIT = 50` and `DEFAULT_LIMIT = 20` in the tool file and imports no constant from `calibre_find_books`, so the claimed reuse is not visible. \"Annotation коротке\" is not a source. Artem might pick (b) instead: default 10, max 20."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "G-MISMATCH",
+      "why": "The diff goes further than the item: `queryOf` treats a whitespace-only query as no query. So `{\"query\": \"  \", \"book_id\": 8}` silently drops the query and lists all of Book 8's Annotations, and the item never mentions this. Artem might pick an `invalid_input` error for a blank query instead, or rejecting `{}` at the schema level with -32602."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "For `{\"query\": \"\\\"irony\"}` the adapter returns the `invalid_query` ContentServerError, which already exists on main: the diff uses it without adding it and passes Calibre's reason through, as the #177 recording in the contract test shows. The item says `calibre_search_full_text` uses the same code. (b) `server_error` would give the same kind of query fault a different code from full-text search and hide that the model can fix it."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Neither the recorded mix of formats (`2026-12-05T10:00:08.529260+00:00` next to `2026-12-05T09:58:34.803Z`) nor any named ADR or criterion requires passing the timestamps through unchanged. That is the PR's own choice. Artem might pick (b) instead: normalise to UTC milliseconds, `2026-12-05T10:00:08.529Z`."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "A row with `user_type: \"kobo\"` or an unknown `type` is left out of the result, and out of `total`, with no sign that anything was omitted. Artem might pick (b) instead, failing the call as `bad_response`, or listing the row while saying it was skipped."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff adds only `eval/tool-selection/cases/annotations.json`, with the four named cases (`book_id: 8`, `type: bookmark`). This is eval test data that changes no runtime behaviour of the server, so it is a Decision filed as a Deviation."
+    }
+  ]
+}

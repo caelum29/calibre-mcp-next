@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 383,
+  "input": "d3e530863a07a7f52d893e06bf2522861a1c1efe240ef64d3656ed1600a0b7e6",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.13388629999999999,
+      "ms": 16771
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Book 14 shows `added 2026-11-26T08:19:49+00:00` in UTC, and the item names no ticket criterion, Old server value or ADR that requires the full timestamp. Artem might pick (b), the date only (`added 2026-11-26`), or a date in local time."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "Both parsers now require `timestamp`: requiredFields in book-json.ts and parseBookSummaries in content-server.ts. A summary without it is now `bad_response`, so `calibre_update_books` refuses a write it used to make, and `calibre_get_book` fails on a read it used to answer. Artem might pick (b): make `added` optional and keep the existing tools working as they do on main."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A pre-#179 token `{v:1,l:\"My_Books\",q:\"tags:python\",o:20}` decodes as sort `title`, and VERSION stays 1. The comment on main says to bump VERSION when the token's shape changes, and the item names no anchor for keeping it. Artem might pick (b): bump the version, so old Cursors are refused as `invalid_cursor` (`unreadable`)."
+    }
+  ]
+}

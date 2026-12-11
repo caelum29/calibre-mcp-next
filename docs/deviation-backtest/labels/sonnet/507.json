@@ -1,0 +1,31 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 507,
+  "input": "6785c07aedcb9e8c904b0e2afdf7ab5615763fdc7172190495231a6077bfa4bd",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0797783,
+      "ms": 14294
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-WRITE",
+      "why": "For an unquoted regex such as `tags:~^\\(C\\+\\+\\)$`, the PR sends `tags:~^\\\\\\(C\\+\\+\\\\\\)$` (two added backslashes). It does this in calibre_update_books' searchAll as well as in find_books, so the backslash count decides which Books a bulk update writes to. Artem might pick (b) instead: one added backslash, as the ticket says. He could also refuse or hint unquoted regexes rather than rewrite them. The anchor offered is Calibre's parser behaviour, which is neither a quoted ticket criterion nor a recorded Content Server response."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "The RED lines expected searches `[SENT]` and `[SENT, SENT]`. The after lines, which match the diff, expect `[SENT, SPELLING]` and `[SENT, SPELLING, SENT, SPELLING]` with SPELLING = 'tags:\"=to-check\"'. The expected values changed, so this is not kind 3. ADR-0039 is not one of the sources kind 2 accepts (a Seams-under-test example, an Old server test or a recorded Content Server response), so the change is kind 4."
+    }
+  ]
+}

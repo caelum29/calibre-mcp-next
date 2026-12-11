@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 538,
+  "input": "6b241174f19643849ab9ede1e960be680fb9229d5f137af43a29c1465b5119f5",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0447263,
+      "ms": 15334
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR now lints cases against `modelVisible(server.catalog)`, so a case expecting `calibre_open_book` fails the lint. Artem might instead keep main's lint against the full `tools/list` (`lintCases(files, server.catalog)`). The item says the ticket left this open and names no criterion, ADR or protocol rule that forces the narrower list, so no anchor rules out that alternative."
+    }
+  ]
+}

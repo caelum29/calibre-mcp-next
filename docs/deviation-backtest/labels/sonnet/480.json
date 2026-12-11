@@ -1,0 +1,51 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 480,
+  "input": "5f1ffeca15496178cb93ac15e6069a8ebae6a59664a52e76798088f6bb85d519",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.2250103,
+      "ms": 19671
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "With {query: 'tags:\"python\"', book_ids: [8]}, the Old server checked Book 8 alone, but the PR now refuses the call with [invalid_input] selection_both. The PR cites calibre_update_books (old #214), which is an existing pattern rather than an ADR or ticket criterion that requires the difference. Artem might keep the Old behaviour (b), where book_ids win."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OLD-DIFF",
+      "why": "For book_ids [3, 8, 99], the Old server dropped 99 and said 'Checked 2 of 2 Books'. The PR says 'Checked 2 of 3 Books', adds 'No Book has book_ids 99.' and adds a new not_found output field. No ADR or ticket criterion is named that requires this. Artem might pick the Old server's behaviour (b), or this reporting in another form."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "A Book with identifiers {isbn: \"  \"} is listed under no_isbn with the message 'No isbn identifier.'. The item names no Old server rule, existing helper, ADR or ticket criterion for this choice. Artem might prefer (b), listing it under isbn_invalid because \"  \" fails the checksum."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-FORCED",
+      "why": "The ticket leaves the limit maximum to the ADR-0010 budget of about 8K tokens. The diff's CHECK_ISSUES_LIMIT {max: 50, default: 50} records the #456 measurement: 50 lines cost 6.1K to 7.6K tokens. Alternative (b), a maximum of 100, costs 12K to 15K tokens and would break ADR-0010."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-EXISTING",
+      "why": "The PR changes the description of calibre_find_books, a tool already on main that the ticket did not target. It adds 'bad or missing ISBNs: calibre_check_metadata' and rewords two of #449's phrases to stay under 1,000 characters. Artem might pick (b), leaving calibre_find_books unchanged, or a different trim of its text."
+    }
+  ]
+}

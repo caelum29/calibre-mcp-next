@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 419,
+  "input": "17f395d1f5a048189f5c8a086c5112eb59e17b714252e8026f84b72130a3acb4",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0396643,
+      "ms": 9971
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR's reader, through its TSConstructorType handler, flags `type MakeReader = new (path: string, format: string, encoding: string, size: number) => Reader;` as `new MakeReader(…) takes 4 parameters`. This goes beyond the method, call and construct signatures the ticket names, and no criterion, ADR or existing rule is cited as the reason. This is a test-scope choice the PR made on its own, and Artem might prefer (b): skip constructor types and keep the check to the three kinds the ticket names, so that line passes."
+    }
+  ]
+}

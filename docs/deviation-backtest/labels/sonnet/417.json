@@ -1,0 +1,32 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 417,
+  "input": "b08e721824ad4a45aa244d6a1f7fc0699652be83ebb198d0c4fc8e46ea92846b",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0890783,
+      "ms": 9521
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-DOUBT",
+      "why": "F1 gives only a file and line (test/app/search-notes.test.ts:261 of 444453e), with no before line and no reason. The after line in the diff expects String.raw`tags:\"~^\\\\.net$\"`. If F2's note covers this line too, the expected query changed, which is kind 4."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the line expected tags:\"~^\\.net$\" with one backslash, copied exactly from the ticket's example. After, it expects tags:\"~^\\\\.net$\" with two backslashes, to match what browsedItemQuery returns. The expected value changed away from the ticket's source to fit the code, and no named source supports the new value, so this is kind 4, not a kind 2 test bug."
+    }
+  ]
+}

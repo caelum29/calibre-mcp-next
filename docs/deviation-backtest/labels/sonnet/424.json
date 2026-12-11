@@ -1,0 +1,45 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 424,
+  "input": "aed00a4502c6302e7d9deec490b4e4f5af4ded1592135f0ed6f97795c47ff54f",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.18424230000000003,
+      "ms": 36322
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "With the 9.18 gate, Book 12 on Calibre 9.17 (or any version from 7.23) drops errata.txt: the text has no Data files line, and data_files is null, even though #177 shows Calibre could list the file. Artem might pick (a), a 7.23 gate that lists `errata.txt (111 bytes)`. The approval in the code comment is not evidence."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Before this PR, Book 8 came back from calibre_get_book with only the book fetch. Now a timeout on the `id:8 and cover:false` search fails the whole call with `timeout`, and no ticket criterion, ADR or Old server source is named for this. The Data files request instead falls back to null on failure. Artem might pick (b): return the details, and give or omit the cover link."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SILENT",
+      "why": "The new schema makes data_files null both for an old Calibre and for any failed request. A timeout or login_required on Book 12 becomes a successful call with no Data files line in the text, so distinct failures collapse into one value that hides the cause. Raising the ADR-0010 output budget to 2050 is also a limit choice. Artem might pick a reported reason or error, or a smaller shape within the budget."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the RED case expected Data files to be listed on Calibre 7.23, 7.23.1 and 9.17. After, it expects them on 9.18, 9.18.1 and 9.20.0, and the 7.23 listing cases are gone. The given inputs changed, and no named source supports 9.18 or 9.18.1; the ticket's Example 2 covers only 9.17."
+    }
+  ]
+}

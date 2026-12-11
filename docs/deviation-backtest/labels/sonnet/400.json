@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 400,
+  "input": "462f6d8df3828bc241bdc354ebad5b0071fec7b1683fdb5d25488031a6418d58",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.1143863,
+      "ms": 13338
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The headings, Descriptions (including the hostile one on `#review`) and values such as `#price` 0 on Book 12 and `#my_rating` 9 on Book 3 are Test library fixture data. The diff matches the item: the doc table, `test/fakes/test-library-columns.ts` and the re-recorded fixtures. No file under `src/` changes, so no runtime behaviour changes."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff touches only `test/fakes/write-recordings.test.ts`. The check \"each Book's last_modified day is 2026-12-02\" becomes \"each Book's last_modified is later than in the all-Books read recording\", which matches the item. The claim still asserted is that the Category item change reached every listed Book, and no runtime behaviour changes."
+    }
+  ]
+}

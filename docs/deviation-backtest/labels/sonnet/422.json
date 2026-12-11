@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 422,
+  "input": "e79e1333415f44db3e691691e696653b4c25b155de62fbe1779875d5ca380c2e",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.052782300000000004,
+      "ms": 10655
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR adds the NOT_TRUE set from Go's strconv.ParseBool, so `gh pr merge 412 --squash --auto=false` passes to the normal merge check. Its only anchor is gh's parsing, which is not an accepted source. Artem might instead refuse every `--auto=…` spelling, which also matches the docs' wording \"`gh pr merge --auto` in any spelling\"."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With no `< file`, stdinOf scans the whole command. So `gh api graphql -F query=@- <<'EOF' { viewer { login } } EOF; echo enablePullRequestAutoMerge` is falsely refused. This scope is the PR's own unanchored choice. Artem might pick another rule, such as reading only the heredoc or the piped text that feeds the call."
+    }
+  ]
+}

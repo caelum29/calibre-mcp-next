@@ -1,0 +1,37 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 353,
+  "input": "1d2459b47a3536a8781e0fa29ba4e7f6f936d10a82fee0850681504cd7cc9631",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.102324,
+      "ms": 24669
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "Example: `F=/tmp/x/pr.md; cat > \"$F\" <<'EOF' … gh pr create --body-file \"$F\"` is now read as the body. `cat > pr.md` in `/repo` also matches `--body-file /repo/pr.md`. The anchor is main's `writesBefore`: it already expands variables with `expandWord` and compares `resolve(cwd, value) === resolve(cwd, path)`, and `heredocWritten` reuses exactly that matching. Alternative (b), literal paths only, would make heredoc matching stricter than the hook's existing body-file matching."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR chose its own allowlist: only `git` commands with no substitution and no mention of the file may run between `EOF` and gh. So `git push -u origin fix/x && gh pr create …` passes but `pnpm check && gh pr create …` is refused. The ticket named only a second write and a `cd`. Artem might instead allow any command that does not name the file, or allow nothing at all between the heredoc and gh."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR chose to keep refusing three forms: `mkdir -p /tmp/x && cat > /tmp/x/pr.md <<'EOF'`, gh on the delimiter line, and a hyphenated delimiter such as `<<'END-BODY'` (`QUOTED_HEREDOC` matches only `\\w+`). No ticket criterion or ADR is named for this line. Artem might pick (b): accept these forms, or at least hyphenated delimiters, with more shell parsing in the hook."
+    }
+  ]
+}

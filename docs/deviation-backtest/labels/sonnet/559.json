@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 559,
+  "input": "999e81a0475b78903fe9c60ae9e322dac1c63ff8b52907dfc13537526b64fd22",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.029142300000000003,
+      "ms": 9945
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR leaves `environment.md` line 42 saying \"wait in the background\" while the new run-ticket step 6 says to wait in the foreground with `gh pr checks <N> --watch --required`. The ticket's hook-edit ban covers only `auto-merge.mjs`, so it does not force the environment.md text to stay; Artem might pick (b), fixing environment.md in this PR so the two sources agree now."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Step 4 makes `Model: <model> <effort>` conditional on attribution lines, so a hand-started PR like #559 carries no Model line, although the ticket asks for it unconditionally. Artem might pick (b) as the ticket says, or relax `pr-body-check` (#532) instead. The relayed wish and the item's own \"not yet decided\" are not evidence."
+    }
+  ]
+}

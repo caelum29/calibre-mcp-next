@@ -1,0 +1,62 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 374,
+  "input": "1dc8689ab579c3265738f64dadda6dd971650652e304e8de3327648d155200bc",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.12181429999999999,
+      "ms": 29474
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR models how a split merge orders authors (Book 14 [Abelson, Sussman G., Sussman J.] becomes [Abelson, Sussman G.]) on recordings made with Calibre 9.20.0, while the rest of §7 and the 9.18+ coverage rest on 9.19.0. That makes the version an evidence choice, not a fixture detail. The only anchor offered is a reading of the Calibre source, which is not an accepted anchor. Artem might pick (b): install 9.19.0 and record again, so every recording names one version."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The diff matches the item: the Preview for a split merge now reads 'so Calibre writes the found ones one at a time: \"Harold Abelson\" takes the place of whichever of the two comes first'. The PR invented this wording without an anchor. Artem might prefer (b): the shorter merge line with only the rule changed."
+    },
+    {
+      "item": "F1",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the test expected movedBookCount 1, firstMovedId 13 and reordered [] under orderUnrecorded. After, the given authors of Book 14 are changed and the test expects movedBookCount 2, firstMovedId 14 and reordered [{14: Harold Abelson, Gerald Jay Sussman}] under split. The item names no source and gives no reason."
+    },
+    {
+      "item": "F2",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the tests expected the 'may change' sentence and the 'Besides the Books that carry both names, …' moved line. After, they expect new wording plus 'Book 14: Harold Abelson, Gerald Jay Sussman' and 'No Book's folder or Format files move…'. The given values also changed (reordered, reorderedCount 2 to 1, bookCount dropped). The expected values differ and the item names no source."
+    },
+    {
+      "item": "F3",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "Before, the tool test expected moved_book_count 0, reordered_books [] and the text 'may change', and checked that the order was not shown. After, it sets Book 14 to a different author order, goes through confirmation and expects moved_book_count 1, first_moved_book_id 14, a named order and the applied result. The given input, the expected values and the assertions all changed, with no source named."
+    },
+    {
+      "item": "F4",
+      "kind": "frozen",
+      "frozenKind": 4,
+      "label": "critical",
+      "rule": "F-K4",
+      "why": "The row 'with a query that leaves other Books' expected reordered [] and now expects [{id: 1, authors: [Harold Abelson, Gerald Jay Sussman]}]. The title changed from '… only where it was recorded' to '… as Calibre writes it'. The expected outcome changed and the item names no source."
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 560,
+  "input": "67eedda952edf704b2b53d1bdcd7a7a7cf7a2f62bc22b1efad8c3e15887c991b",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.28153429999999996,
+      "ms": 15880
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "OPEN_TARGETS in test/fakes/record-targets.ts now spreads LIBRARY_OPEN_TARGETS, BOOK_RECORD_OPEN_TARGETS, BOOK_FILE_OPEN_TARGETS, FULL_TEXT_OPEN_TARGETS and CATEGORY_OPEN_TARGETS in that order. The diff shows the same targets regrouped: for example, `/ajax/search/test-library?num=0` moved to library.ts, and the timestamp-sort and cover:false searches moved from CATEGORY_TARGETS to book-records.ts without changing NEW_ITEM_SEARCHES. WRITE_TARGETS order is unchanged, so this only reorders independent recorder reads and changes no runtime behaviour."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "SORT_TARGETS is now declared and exported in test/fakes/record-targets/book-records.ts, and the diff's record-targets.ts no longer re-exports it, while it still re-exports LOOKUP_TARGETS, ITEM_TARGETS and the others. Which test module exports a test-only constant is an internal symbol location with no runtime effect."
+    }
+  ]
+}

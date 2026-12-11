@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 440,
+  "input": "76cb2c639c58b9e5d98eda47fae0c0912759f4c555110c7620c742f5f46fa1d1",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0590203,
+      "ms": 17846
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "Example: `pnpm record:fixtures --only digest--` with both RECORD_DIGEST_URL and RECORD_BASIC_URL unset fails with exit 1 before anything is recorded, and the hint names those unset variables. The anchor is main's existing rule, visible in the removed `if (base) jobs.push(...CHALLENGE_TARGETS...)` loop: a challenge tag is planned only when its RECORD_<TAG>_URL is set. The diff applies that same rule unchanged as `tags: [...challengeUrls.keys()]` in `recordPlan`. Alternative (b), planning over every tag, also ends in exit 1 before any write, but it would need a second rule so the full run keeps skipping unset tags."
+    }
+  ]
+}

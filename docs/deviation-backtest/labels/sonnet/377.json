@@ -1,0 +1,30 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 377,
+  "input": "5fe5201349f0e2d307f7de81eab79ed469cb3eccde547865fda9c608a2205765",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0609803,
+      "ms": 14747
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR applies the 200-character minimum only to PDFs, so a 150-character TXT still returns its text, but the ticket says it for every Book text. No ticket criterion, ADR or Old server source requires the narrowing. Artem might pick (b) and apply the minimum to every Format as the brief states, perhaps with a reworded reason for non-PDFs."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The ticket's criterion 'Existing book-text and eval tests pass unchanged' is broken: inputs such as `\"page one\"` become `PAGE_OF_PROSE`, and `calibre_read_book` on main now rejects short PDFs. Nothing named makes that the only option. Artem might instead keep the minimum only in the eval's `scanText`, which leaves the tests unchanged, or he might resolve the conflict between the ticket's own criteria another way."
+    }
+  ]
+}

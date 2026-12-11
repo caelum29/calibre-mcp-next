@@ -1,0 +1,79 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 552,
+  "input": "f16fdefce224535848f21aab1a80d0680cbad0be1dfc8643708af38e2fea66a4",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.2776263,
+      "ms": 30283
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The PR raises MAX_CATALOG_CHARS from 65,000 to 70,000 and rewrites ADR-0008 to record the raise. The \"Artem decided on 2026-12-09\" line is not evidence. Artem might keep 65,000 and have the catalog shrink instead, or set a different new cap."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "The PR adds a calibre_find_duplicates entry with max 1950 to OUTPUT_SCHEMA_EXCEPTIONS and amends ADR-0010 to record it. Artem might refuse the exception, or pick (c) and drop per-Book authors and languages to get near 1,700."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-ADR",
+      "why": "DUPLICATE_GROUPS_LIMIT is max 20, default 20. By the item's own measurement, 20 groups of 3 Books come to about 11.6K tokens, which is past ADR-0010's limit of about 8K per result. Artem might pick a maximum and default of 15 (about 8.7K), or a lower maximum."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Group [8, 16] carries target_id 8 and source_ids [16], and the PR's own merge text names only Alt+M, never calibre_merge_books. The item names no ticket criterion, ADR or Old server source for this wording or for leaving the tool out. Artem might prefer (b), next_call {tool: \"calibre_merge_books\", target_id: 8, source_ids: [16]}, or different guidance."
+    },
+    {
+      "item": "D5",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "With writes off, book_ids [16] returns group [8, 16] plus a new writes_off_note field carrying the PR's own sentence. The ticket's request for a separate line is asserted but not quoted, and the wording is invented. Artem might prefer (b), no separate line until #493, or other wording."
+    },
+    {
+      "item": "D6",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "The PR invents wire names such as isbns_differ, same_isbn and lowest_id, with no Spec list or Old server source cited, and the ticket's own prose says \"two ISBNs\". Artem might pick (b), names like two_isbns that follow the ticket."
+    },
+    {
+      "item": "D7",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "Book 16 has no isbn key, and absent query, sent_query, book_ids and fact values are omitted. Main's calibre_check_metadata sends null, and next_cursor and writes_off_note in this same tool stay nullable, so this departs from the existing pattern to save 150 schema characters. Artem might pick (b), null as calibre_check_metadata does, at 2,093 characters."
+    },
+    {
+      "item": "D8",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The diff adds only eval data to eval/tool-selection/cases/curation.json: 4 calibre_find_duplicates cases (en x2, uk with book_ids [16], ru). It alters no runtime behaviour."
+    },
+    {
+      "item": "D9",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "filledFields counts real authors, publisher, publication date, series, rating, tags, languages, identifiers and non-composite custom columns, so Books 19 and 20 tie and 19 wins by lowest id. The appeal to the Old server's \"most complete record\" names no Old file, function or test. Artem might pick (b), counting only the Fields calibre_update_books sets."
+    }
+  ]
+}

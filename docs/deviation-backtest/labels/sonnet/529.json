@@ -1,0 +1,44 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 529,
+  "input": "fbd95397e486512182243d2748a490e7dc92c4c74f093d6e5642616d8486056a",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.15920030000000002,
+      "ms": 22955
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "When Book 7 stores `0-306-40615-2` and its text prints ISBN `9780306406157`, the PR returns `already_stored` with no proposal, and the item names no Old server, ticket or ADR source for this. Artem might instead want a proposal that rewrites the stored ISBN-10 with hyphens as `9780306406157`. calibre_check_metadata flags that stored form as isbn_not_13, so this alternative is real."
+    },
+    {
+      "item": "D2",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-OPEN",
+      "why": "When Book 7 stores `9780306406158`, which fails its checksum, and the text prints `9780306406157`, settle() ignores the stored value and proposes `9780306406157`. The item names no anchor. Artem might instead want no proposal over any stored ISBN, or `already_stored` when an invalid stored ISBN normalizes to the found one."
+    },
+    {
+      "item": "D3",
+      "kind": "deviation",
+      "label": "critical",
+      "rule": "D-SURFACE",
+      "why": "`outcome`, `format` and `stored_isbn` (for example `stored_isbn: \"9780132350884\"`, `format: \"epub\"`) are output fields of the new tool, and nothing in the input shows the ticket asked for them. Artem might instead leave out `format` and `stored_isbn`, and keep the reason out of both channels the same way, as ADR-0010 requires."
+    },
+    {
+      "item": "D4",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-REUSE",
+      "why": "isbnCandidatesInText reuses the existing ISBN_SCAN_CHARS (20,000) constant and the order of isbnInText on main: the ends first, and a labelled ISBN anywhere only when the ends give none (#198, Old calibre-mcp src/app/isbn-scan.ts). So `ISBN 9781491950357` in the middle of a 60,000-character text counts only without an ISBN at the ends. Alternative (b), always taking middle labelled ISBNs, would let ads' ISBNs in and make this tool disagree with the add path."
+    }
+  ]
+}

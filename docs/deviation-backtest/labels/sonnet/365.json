@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 365,
+  "input": "0a8ffdd2cf9e98c8eeccaaf588a94be4cfcc2f6ff11eaadec99ab379c5358be4",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0219843,
+      "ms": 5255
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The early return in `respellItems` is in `test/fakes/category-items.ts`, and the whole diff touches only `test/fakes/`, so no runtime code under `src/` changes. In the 500-Book `add_tags: [\"to-check\"]` example, the fake skips `changeItem` only when every Book already holds the item as spelled, so the respelled and stamped Books are the same as before; the new fake test checks this."
+    }
+  ]
+}

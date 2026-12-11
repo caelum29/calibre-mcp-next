@@ -1,0 +1,23 @@
+{
+  "rubric": "5932f6e2f92262d03d38521fd2c1d59b16149677",
+  "rubricCommit": "963034e0",
+  "effort": "high",
+  "pr": 583,
+  "input": "12acfd455b01dfea74f6b400d3e9144025a838188976736380ff776d1b77c267",
+  "attempts": [
+    {
+      "model": "claude-sonnet-5-5",
+      "costUsd": 0.0479823,
+      "ms": 5863
+    }
+  ],
+  "verdicts": [
+    {
+      "item": "D1",
+      "kind": "deviation",
+      "label": "routine",
+      "rule": "D-DETAIL",
+      "why": "The item records a test-coverage gap, not a behaviour change. The `?? \"image/jpeg\"` fallback in book-files.ts already on main stays as it is, and a cover with no content-type header still gets image/jpeg. The diff touches only test files, so no runtime behaviour changes; whether to extend test/fakes/replay-server.ts to kill the surviving mutant is a test-infrastructure Decision."
+    }
+  ]
+}
