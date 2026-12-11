@@ -62,9 +62,11 @@ import type { ContentServer, ContentServerWrites, SetFieldsCall } from "./ports/
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
+type UpdateBooksServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
+
 /** The ports updateBooks reads, writes and signs through. */
 export interface UpdateBooksPorts {
-  server: ContentServer;
+  server: UpdateBooksServer;
   writes: Pick<ContentServerWrites, "setFields">;
   libraries: LibraryResolver;
   /** The Library spelling of a Category item no Book of the Selection carries (ADR-0039). */

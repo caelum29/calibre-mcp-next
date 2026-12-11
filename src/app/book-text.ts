@@ -15,9 +15,11 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { FormatFile, OutlineSourceReader, TextExtractor } from "./ports/converters.js";
 import type { CachedText, TextCache } from "./ports/storage.js";
 
+type BookTextServer = Pick<ContentServer, "book" | "formatFile">;
+
 /** The ports the Book text use-case composes (ADR-0019): no other use-case. */
 export interface BookTextPorts {
-  server: ContentServer;
+  server: BookTextServer;
   extractor: TextExtractor;
   reader: OutlineSourceReader;
   cache: TextCache;

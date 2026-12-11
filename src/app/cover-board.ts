@@ -13,8 +13,10 @@ import type { ContentServer, ContentServerSettings } from "./ports/content-serve
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Signer } from "./ports/runtime.js";
 
+type CoverBoardServer = Pick<ContentServer, "bookSummaries" | "coverThumbnail">;
+
 export interface CoverBoardPorts {
-  server: ContentServer;
+  server: CoverBoardServer;
   libraries: LibraryResolver;
   signer: Signer;
   settings: Pick<ContentServerSettings, "serverUrl">;
@@ -54,7 +56,7 @@ export async function coverBoard(
 const COVERS_AT_ONCE = 4;
 
 /** A Book's cover thumbnail; null without one, or when it cannot be fetched: the tile shows a placeholder. */
-async function coverOf(server: ContentServer, libraryId: string, id: number): Promise<BookCover | null> {
+async function coverOf(server: CoverBoardServer, libraryId: string, id: number): Promise<BookCover | null> {
   const cover = await server.coverThumbnail(libraryId, id);
   return (cover.ok && cover.value) || null;
 }

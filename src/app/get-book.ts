@@ -19,8 +19,10 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer, ContentServerSettings } from "./ports/content-server.js";
 import type { BookResolver } from "./ports/library-resolver.js";
 
+type GetBookServer = Pick<ContentServer, "book" | "dataFiles" | "libraryInfo" | "search">;
+
 export interface GetBookPorts {
-  server: ContentServer;
+  server: GetBookServer;
   libraries: BookResolver;
   settings: Pick<ContentServerSettings, "serverUrl">;
 }
@@ -100,7 +102,7 @@ async function filesOf(
  * Calibre older than 9.18 is never asked, and a failed request leaves them out rather than failing
  * the call (#183).
  */
-async function dataFilesOf(server: ContentServer, libraryId: string, id: number): Promise<DataFile[] | null> {
+async function dataFilesOf(server: GetBookServer, libraryId: string, id: number): Promise<DataFile[] | null> {
   const info = await server.libraryInfo();
   if (!info.ok || isKnownOlder(info.value.calibreVersion, DATA_FILES_SINCE)) return null;
   const listed = await server.dataFiles(libraryId, id);

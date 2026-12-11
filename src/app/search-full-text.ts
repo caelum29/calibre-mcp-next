@@ -20,8 +20,10 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Stemmer } from "./ports/matching.js";
 
+type SearchFullTextServer = Pick<ContentServer, "ftsSearch" | "ftsSnippets" | "search" | "searchTerms">;
+
 export interface SearchFullTextPorts {
-  server: ContentServer;
+  server: SearchFullTextServer;
   libraries: LibraryResolver;
   stemmer: Stemmer;
 }
@@ -105,7 +107,7 @@ async function hitsIn(
  * How many Books `within` selects, which tells an expression that selects none from Books that do not
  * match; undefined without one, or when the count fails: the empty result still stands.
  */
-async function selectedByWithin(server: ContentServer, search: FtsQuery): Promise<number | undefined> {
+async function selectedByWithin(server: SearchFullTextServer, search: FtsQuery): Promise<number | undefined> {
   const restriction = restrictionOf(search);
   if (restriction === undefined) return undefined;
   const counted = await server.search(search.libraryId, restriction, { offset: 0, limit: 0 });
@@ -123,7 +125,7 @@ function restrictionOf({ within }: FtsQuery): string | undefined {
  * the topic. A failed read of the Library's terms costs the hints, not the result.
  */
 async function checkedWithin(
-  server: ContentServer,
+  server: SearchFullTextServer,
   search: FtsQuery,
   selected: number,
 ): Promise<Pick<FullTextHits, "sentWithin" | "hints">> {

@@ -20,9 +20,11 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
+type SearchNotesServer = Pick<ContentServer, "libraryInfo" | "note" | "notes">;
+
 /** The ports searchNotes runs over. */
 export interface SearchNotesPorts {
-  server: ContentServer;
+  server: SearchNotesServer;
   libraries: LibraryResolver;
   /** The Content Server URL a refusal names. */
   settings: Pick<Settings, "serverUrl">;
@@ -112,7 +114,7 @@ function cursorForm(
 
 /** The page of `limit` from the position on: Calibre gives every hit at once. */
 async function searchPage(
-  server: ContentServer,
+  server: SearchNotesServer,
   start: NotePosition,
   limit: number,
 ): Promise<Result<FoundNotes, FailureInLibrary>> {

@@ -34,9 +34,11 @@ import {
   type SafeRegex,
 } from "../domain/passages/safe-regex.js";
 
+type ListCategoryItemsServer = Pick<ContentServer, "categories" | "categoryItems">;
+
 /** The ports listCategoryItems runs over. */
 export interface ListCategoryItemsPorts {
-  server: ContentServer;
+  server: ListCategoryItemsServer;
   libraries: LibraryResolver;
   scanner: RegexScanner;
 }
@@ -139,7 +141,7 @@ function categoryNamed(request: ListCategoryItemsRequest, cursor: CategoryItemsP
 
 /** The page of `limit` items from the position on, each with its query; limit 0 gives only the total. */
 async function pageAt(
-  server: ContentServer,
+  server: ListCategoryItemsServer,
   start: CategoryItemsPosition,
   { category, limit }: { category: Category; limit: number },
 ): Promise<Result<FoundCategoryItems, ContentServerError>> {
@@ -195,7 +197,7 @@ async function matchesAt(
  * count-only request each, as `/ajax/categories` gives no counts.
  */
 async function categoryNotFound(
-  server: ContentServer,
+  server: ListCategoryItemsServer,
   libraryId: string,
   { requested, categories }: { requested: string; categories: readonly Category[] },
 ): Promise<Result<never, ListCategoryItemsError>> {

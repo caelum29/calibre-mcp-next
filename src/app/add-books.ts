@@ -33,12 +33,14 @@ import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
 
+type AddBooksServer = Pick<ContentServer, "book" | "search">;
+
 /** Why a call adds nothing: its Library, its folder, or its input. */
 export type AddBooksError = UnboundResolutionError | FolderRefusal | AddBooksInputError;
 
 /** The ports addBooks reads and writes through. */
 export interface AddBooksPorts {
-  server: ContentServer;
+  server: AddBooksServer;
   writes: ContentServerWrites;
   libraries: LibraryResolver;
   files: LocalFiles;

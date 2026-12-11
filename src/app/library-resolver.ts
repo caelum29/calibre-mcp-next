@@ -15,9 +15,11 @@ import type {
   UnboundResolutionError,
 } from "./ports/library-resolver.js";
 
+type LibraryResolverServer = Pick<ContentServer, "libraryInfo" | "search">;
+
 /** The ports the resolver composes. */
 export interface LibraryResolverPorts {
-  server: ContentServer;
+  server: LibraryResolverServer;
 }
 
 /** A {@link BookResolver}, which is the LibraryResolver too, over the given ports. */
@@ -36,7 +38,7 @@ export function createLibraryResolver(ports: LibraryResolverPorts): BookResolver
 
 /** The numeric book id `ref` names in the Library, searching only for a uuid. */
 async function bookIdIn(
-  server: ContentServer,
+  server: LibraryResolverServer,
   libraryId: string,
   ref: number | string,
 ): Promise<Result<number, ContentServerError | BookNotFound>> {

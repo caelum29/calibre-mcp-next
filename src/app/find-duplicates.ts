@@ -22,9 +22,11 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
+type FindDuplicatesServer = Pick<ContentServer, "bookSummaries" | "search">;
+
 /** What findDuplicates reads through: the Content Server, the Library choice and the Write gate. */
 export interface FindDuplicatesPorts {
-  server: ContentServer;
+  server: FindDuplicatesServer;
   libraries: LibraryResolver;
   settings: Pick<Settings, "writeEnabled">;
 }
@@ -114,7 +116,10 @@ function runPage(
 }
 
 /** Every Book of the Library compared, up to MAX_COMPARED_BOOKS, and the groups of the selection. */
-async function compare(server: ContentServer, start: DuplicatePosition): Promise<Result<Compared, ContentServerError>> {
+async function compare(
+  server: FindDuplicatesServer,
+  start: DuplicatePosition,
+): Promise<Result<Compared, ContentServerError>> {
   const library = await libraryIds(server, start.libraryId);
   if (!library.ok) return library;
   const { total: libraryBooks, ids } = library.value;
@@ -131,7 +136,7 @@ async function compare(server: ContentServer, start: DuplicatePosition): Promise
 
 /** The Books whose Duplicates the run finds: its book_ids, else what its query finds, else every Book. */
 async function selection(
-  server: ContentServer,
+  server: FindDuplicatesServer,
   { libraryId, query, bookIds }: DuplicatePosition,
   books: readonly BookSummaryRecord[],
 ): Promise<Result<{ selected: Set<number>; notFound: number[] }, ContentServerError>> {
@@ -159,7 +164,7 @@ const SUMMARY_BATCH = 100;
 
 /** How many Books the Library holds and, up to MAX_COMPARED_BOOKS of them, their ids, ascending. */
 async function libraryIds(
-  server: ContentServer,
+  server: FindDuplicatesServer,
   libraryId: string,
 ): Promise<Result<{ total: number; ids?: number[] }, ContentServerError>> {
   const first = await server.search(libraryId, "", { offset: 0, limit: FIRST_SEARCH_PAGE });
@@ -178,7 +183,7 @@ async function libraryIds(
 
 /** The Books of `ids` that exist, read in batches, in the order given. */
 async function summariesOf(
-  server: ContentServer,
+  server: FindDuplicatesServer,
   libraryId: string,
   ids: readonly number[],
 ): Promise<Result<BookSummaryRecord[], ContentServerError>> {

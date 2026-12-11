@@ -23,9 +23,11 @@ import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
+type RemoveBooksServer = Pick<ContentServer, "bookSummaries">;
+
 /** The ports removeBooks reads, writes and signs through. */
 export interface RemoveBooksPorts {
-  server: ContentServer;
+  server: RemoveBooksServer;
   writes: Pick<ContentServerWrites, "deleteBooks">;
   libraries: LibraryResolver;
   signer: Signer;

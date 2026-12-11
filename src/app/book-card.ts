@@ -15,8 +15,10 @@ import type { ContentServer, ContentServerSettings } from "./ports/content-serve
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Signer } from "./ports/runtime.js";
 
+type BookCardServer = Pick<ContentServer, "book" | "coverThumbnail">;
+
 export interface BookCardPorts {
-  server: ContentServer;
+  server: BookCardServer;
   libraries: LibraryResolver;
   signer: Signer;
   settings: Pick<ContentServerSettings, "serverUrl">;

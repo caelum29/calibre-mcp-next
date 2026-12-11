@@ -17,8 +17,10 @@ import { continueSearchCursor, nextSearchCursor, type SearchPosition } from "../
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
+type FindBooksServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
+
 export interface FindBooksPorts {
-  server: ContentServer;
+  server: FindBooksServer;
   libraries: LibraryResolver;
 }
 
@@ -89,7 +91,7 @@ export const FIND_BOOKS = Symbol("FindBooks");
  * the Search hints. Every page sends the query rewritten (sentExpression); the Cursor keeps the model's.
  */
 async function pageAt(
-  server: ContentServer,
+  server: FindBooksServer,
   start: SearchPosition,
   limit: number,
 ): Promise<Result<FoundBooks, ContentServerError | UnknownSortField>> {
