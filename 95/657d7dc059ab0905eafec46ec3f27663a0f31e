@@ -1,0 +1,26 @@
+scripts/lib/deviation-backtest/verdicts.mjs
+  s_9e30643a3328d9::t_d537dc23a0c07f 3-45,49-62
+scripts/lib/deviation-backtest/input.mjs
+  s_9e30643a3328d9::t_63e1b603be1355 19-20
+  s_9e30643a3328d9::t_60ea3bde8e7a10 4-18,21-25,28,31-38,40-48
+scripts/lib/deviation-backtest/report.mjs
+  s_9e30643a3328d9::t_2893bf80769251 3-114,117-134
+  s_9e30643a3328d9::t_117ca2c026359d 135-137
+  s_9e30643a3328d9::t_3cd670db44bb4c 138-139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "95657d7dc059ab0905eafec46ec3f27663a0f31e",
+  "prompts": {},
+  "sessions": {
+    "s_9e30643a3328d9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a03eae45-29d6-4737-b73f-64cfbab8e08f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
