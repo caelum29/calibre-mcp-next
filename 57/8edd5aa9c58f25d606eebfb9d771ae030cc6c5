@@ -1,0 +1,85 @@
+src/app/remove-books.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 26-27,30
+src/app/find-duplicates.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 25
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 26,29,119-122,139,167,186
+src/app/book-card.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 19,21
+  s_5defd9c7ea2e2a::t_2408c17df59875 18
+src/app/search-notes.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 24,27,117
+  s_5defd9c7ea2e2a::t_2408c17df59875 23
+src/app/check-metadata.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 29
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 30,33,136,165,187
+src/app/library-resolver.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 18
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 19,22,41
+src/app/status.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 24
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 25,27,78
+src/app/search-annotations.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 21-22,25,108
+src/app/get-book.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 22
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 23,25,105
+src/app/update-books.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 66,69
+  s_5defd9c7ea2e2a::t_2408c17df59875 65
+docs/adr/0046-content-server-port-stays-one-and-its-parts-split-by-capability.md
+  s_5defd9c7ea2e2a::t_85c28f14a70231 8-11
+src/app/add-books.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 36
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 37,43
+src/app/change-category-item.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 51,54
+  s_5defd9c7ea2e2a::t_2408c17df59875 50
+src/app/list-category-items.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 38,41,144,200
+  s_5defd9c7ea2e2a::t_2408c17df59875 37
+src/app/book-text.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 18
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 19,22
+src/app/list-libraries.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 10
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 11,13
+src/app/category-items.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 10
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 11,14
+src/app/search-full-text.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 23
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 24,26,110,128
+src/app/cover-board.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 16
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 17,19,59
+src/app/find-books.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 20
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 21,23,94
+src/app/find-isbn.ts
+  s_5defd9c7ea2e2a::t_2408c17df59875 19
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 20,23
+src/app/update-book.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 35-36,39
+docs/adr/README.md
+  s_5defd9c7ea2e2a::t_aea8e24d2be3d3 64
+src/app/open-in-viewer.ts
+  s_5defd9c7ea2e2a::t_0d418e2a78fd04 13-14,16
+docs/adr/0048-use-cases-name-the-content-server-methods-they-call.md
+  s_5defd9c7ea2e2a::t_85c28f14a70231 1-26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "578edd5aa9c58f25d606eebfb9d771ae030cc6c5",
+  "prompts": {},
+  "sessions": {
+    "s_5defd9c7ea2e2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2684e4b0-714b-453b-afa3-235b289c1dd7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
