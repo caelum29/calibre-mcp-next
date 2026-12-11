@@ -1,0 +1,20 @@
+test/architecture.test.ts
+  s_5defd9c7ea2e2a::t_cfeb8d739a79fb 149-167,468-471,609-623
+  s_5defd9c7ea2e2a::t_4b60c22a445d24 624-625
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b49ae5901609668a6cff1021eeebdcc73bb247f2",
+  "prompts": {},
+  "sessions": {
+    "s_5defd9c7ea2e2a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2684e4b0-714b-453b-afa3-235b289c1dd7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
