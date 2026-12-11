@@ -20,7 +20,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    - Load the `tdd` skill before writing the first test and run its red → green loop. The ticket's `Seams under test` are the seams it asks you to confirm: Artem approving the ticket confirmed them.
    - When the diff touches `src/tools/`, load the `nestjs-mcp` skill before the first test.
    - Commit the failing test first as `test(<scope>): failing test for #<n>` (ADR-0014).
-   - A commit that changes a RED test line waits for Artem's `frozen ok`: ask before it, naming the file and the option it changes, then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: …`). guard-git refuses `gh pr create` until that line is in the body.
+   - A commit that changes a RED test line waits for Artem's `frozen ok`: ask before it, naming the file and the option it changes, then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: …`).
    - Run `pnpm typecheck` and the single test file you are working on after each green step.
 
    Done when `pnpm red <test file>` fails for the reason the ticket names and `pnpm test <test file>` passes on the branch. A ticket with no test seam (tooling, docs) follows its own "Done when" list.
@@ -30,7 +30,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    - Run `pnpm check` and `pnpm frozen:check` after the last change.
 
    Done when both pass and the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
-4. **Open the PR, then walk Artem through the Deviations in one message.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them and `Model: <model> <effort>` in it: `scripts/lib/pr-body-check.mjs` rejects a `Model:` line without the `claude-projects-attribution` comment. A session Artem started by hand writes neither.
+4. **Open the PR, then send Artem the Deviations.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them and `Model: <model> <effort>` in it: `scripts/lib/pr-body-check.mjs` rejects a `Model:` line without the `claude-projects-attribution` comment. A session Artem started by hand writes neither.
 
    Once `node scripts/pr-body-check.mjs <file>` passes, open it: `gh pr create --body-file <file>`.
 
