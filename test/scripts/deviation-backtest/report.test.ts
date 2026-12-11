@@ -84,6 +84,9 @@ describe("renderReport (#587)", () => {
     expect(report).toContain("- Diffs include commits made after an override.");
     expect(report).toContain("- The window is one week of one repo.");
     expect(report).toContain(
+      "- A diff can carry a decision the PR wrote into code or docs, such as a comment that quotes Artem.",
+    );
+    expect(report).toContain(
       "- Bodies edited after a decision: 1 PR had no version before Artem's first decision, so its decision lines were stripped from the final body.",
     );
   });

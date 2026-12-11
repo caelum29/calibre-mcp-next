@@ -108,6 +108,7 @@ const limits = (sources) => [
   "## Limits",
   "",
   "- Diffs include commits made after an override.",
+  "- A diff can carry a decision the PR wrote into code or docs, such as a comment that quotes Artem.",
   "- The window is one week of one repo.",
   `- Bodies edited after a decision: ${plural(sources.stripped, "PR")} had no version before Artem's first decision, so ${sources.stripped === 1 ? "its" : "their"} decision lines were stripped from the final body.`,
   "- Frozen-test items always come from the final body with the approval stripped: guard-git wants the approval when the PR opens.",
