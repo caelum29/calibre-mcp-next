@@ -45,8 +45,12 @@ function ask({ systemPrompt, model, effort, input }) {
     "--setting-sources",
     "",
     "--strict-mcp-config",
+    "--no-session-persistence",
+    "--system-prompt-file",
+    systemPrompt,
+    "--output-format",
+    "json",
   ];
-  args.push("--no-session-persistence", "--system-prompt-file", systemPrompt, "--output-format", "json");
   // an empty folder: nothing to discover there, no CLAUDE.md, no repository
   const cwd = mkdtempSync(join(tmpdir(), "deviation-classifier-"));
   return new Promise((resolve) => {

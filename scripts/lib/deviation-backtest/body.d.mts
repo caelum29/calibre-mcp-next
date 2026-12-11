@@ -20,7 +20,10 @@ export type DecisionOutcome = "accept" | "override" | "unreadable";
 /** Which version of the body the Deviations' text comes from. */
 export type ItemSource = "before-decisions" | "stripped" | "none";
 
-/** The items of `body`'s `## Deviations` and `## Frozen-test exception` sections, in body order. */
+/** The lines under the section's heading up to the next one, comments removed; empty without the section. */
+export function sectionLines(body: string, section: Section): string[];
+
+/** The items of `body`'s `## Deviations` and `## Frozen-test exception` sections, Deviations first. */
 export function parseDecisions(body: string): BodyItem[];
 
 /** Whether Artem's decision `text` accepts what the PR does, overrides it, or cannot be read. */
@@ -28,7 +31,7 @@ export function classifyDecision(text: string): DecisionOutcome;
 
 /**
  * The items of a PR whose body went through `versions` (oldest first, the final body last): each
- * Deviation's text from the last version before Artem's first decision when its Deviations line up with
- * the final body's, else the final body stripped; decisions and Frozen-test items from the final body.
+ * Deviation's text from the last version with no decision yet, when its Deviations line up with the
+ * final body's, else the final body stripped; decisions and Frozen-test items from the final body.
  */
 export function extractItems(versions: readonly string[]): { source: ItemSource; items: BodyItem[] };

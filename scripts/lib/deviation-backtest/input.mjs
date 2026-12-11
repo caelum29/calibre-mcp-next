@@ -37,10 +37,10 @@ const sectionTags = (tag, items) => [
 
 /** The classifier's user message for one PR, in the form the approved rubric reads; decisions never go in. */
 export function classifierInput(items, diff) {
-  const of = (section) => items.filter((item) => item.section === section);
+  const inSection = (section) => items.filter((item) => item.section === section);
   return [
-    ...sectionTags("deviations", of("deviation")),
-    ...sectionTags("frozen_test_exception", of("frozen")),
+    ...sectionTags("deviations", inSection("deviation")),
+    ...sectionTags("frozen_test_exception", inSection("frozen")),
     "<diff>",
     ...(diff === "" ? [] : [diff.replace(/\n$/, "")]),
     "</diff>",

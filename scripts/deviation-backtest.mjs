@@ -5,7 +5,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { renderReport } from "./lib/deviation-backtest/report.mjs";
-import { score } from "./lib/deviation-backtest/score.mjs";
+import { runReport } from "./lib/deviation-backtest/run.mjs";
 import { EXTRACTION, labelsDir } from "./deviation-backtest/paths.mjs";
 
 const USAGE = [
@@ -18,24 +18,10 @@ const USAGE = [
 function runOf(name, prs) {
   const dir = labelsDir(name);
   if (!existsSync(dir)) return undefined;
-  const files = new Map(
-    readdirSync(dir)
-      .filter((file) => file.endsWith(".json"))
-      .map((file) => JSON.parse(readFileSync(join(dir, file), "utf8")))
-      .map((file) => [file.pr, file]),
-  );
-  const labelled = prs.filter(({ items }) => items.length > 0);
-  const verdicts = new Map(
-    labelled.flatMap(({ number }) => (files.get(number)?.verdicts ? [[number, files.get(number).verdicts]] : [])),
-  );
-  return {
-    model: name,
-    score: score(prs, verdicts),
-    retried: labelled
-      .filter(({ number }) => verdicts.has(number) && files.get(number).attempts.length > 1)
-      .map(({ number }) => number),
-    failed: labelled.filter(({ number }) => !verdicts.has(number)).map(({ number }) => number),
-  };
+  const files = readdirSync(dir)
+    .filter((file) => file.endsWith(".json"))
+    .map((file) => JSON.parse(readFileSync(join(dir, file), "utf8")));
+  return runReport(name, prs, files);
 }
 
 /** The report from the committed extraction and labels: opus scored, sonnet indicative when present. */

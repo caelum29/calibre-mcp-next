@@ -11,7 +11,7 @@ import { EXTRACTION, INPUTS, ROOT } from "./paths.mjs";
 
 const REPO = "caelum29/calibre-mcp-next";
 // the triage window of #587: the 100 PRs `gh pr list --state merged --limit 100` gave on 2026-12-11
-export const WINDOW = { first: 349, last: 586, mergedBy: "2026-12-11T10:10:59Z" };
+const WINDOW = { first: 349, last: 586, mergedBy: "2026-12-11T10:10:59Z" };
 const QUERY = `query($n: Int!) { repository(owner: "caelum29", name: "calibre-mcp-next") { pullRequest(number: $n) {
   number title mergedAt body baseRefOid headRefOid
   closingIssuesReferences(first: 10) { nodes { number labels(first: 20) { nodes { name } } } }
