@@ -1,0 +1,39 @@
+test/scripts/merge-gate.test.ts
+  s_b7923d652494c6::t_b202d871265ba2 105
+  s_b7923d652494c6::t_267c1ff5f9acb4 310
+  s_b7923d652494c6::t_d10d1ddc186de4 106
+  s_b7923d652494c6::t_473c312793a91c 3,7,12,18,58-62,65-67,70-71,73,76-77,103-104,107-147,150-189,191-193,221,229,238,249-270,273-300,307-309,311-315
+  s_b7923d652494c6::t_fa55d682d10a55 72
+  s_b7923d652494c6::t_d3e814a6c10096 190
+docs/agents/environment.md
+  s_b7923d652494c6::t_4ae7018f38dd54 58-59
+docs/adr/0048-a-merge-gate-lets-github-auto-merge-prs-on-soft-paths-and-parks-the-rest.md
+  s_b7923d652494c6::t_ffe7363941e0a8 52-60
+.github/workflows/merge-gate.yml
+  s_b7923d652494c6::t_86d8f43278e408 12,15,33
+scripts/merge-gate.mjs
+  s_b7923d652494c6::t_8274994cc0c3c4 3-4,6,14-19,22-24,29,33-35,37-53
+scripts/lib/merge-gate.mjs
+  s_b7923d652494c6::t_294cf4f60dd17a 63
+  s_b7923d652494c6::t_86d8f43278e408 64
+  s_b7923d652494c6::t_ee4b4f2f0f7dd1 3-4,9,11,15-18,25-45,47,55-56,58-59,65-66,69,74,80,84,90-105,107,109,114-115,120-122,126-132,136-147,151-153,155-163
+  s_b7923d652494c6::t_258c321d9a781a 57
+scripts/lib/merge-gate.d.mts
+  s_b7923d652494c6::t_86939644e01ac9 3,5,7,19-20,29-31,35-37,44-47,53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "e8c350fe6f42d5b8641460d2dcddc00da4730696",
+  "prompts": {},
+  "sessions": {
+    "s_b7923d652494c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86b9f003-e7a2-4c2e-a56d-b735946b0f1d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
