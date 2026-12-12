@@ -11,6 +11,7 @@ import type { ExtractionError } from "../book-text/extraction-error.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import { folderLines, type FolderSummary, type PathNotAllowed } from "./add-folder.js";
+import type { FolderPage } from "./add-page.js";
 import type { FieldChanges } from "./field-values.js";
 
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
@@ -73,6 +74,8 @@ export interface AddBooksReport {
   libraryId: string;
   files: FileOutcome[];
   folder?: FolderSummary;
+  /** In a Folder import: the next page's Cursor, or on the last page the run's totals. */
+  page?: FolderPage;
 }
 
 /**

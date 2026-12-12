@@ -197,7 +197,7 @@ describe("calibre_add_books with folder", () => {
 
     expect([tool?.annotations, Object.keys(tool?.inputSchema.properties ?? {}), tool?.inputSchema.required]).toEqual([
       { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-      ["paths", "folder", "library_id", "allow_duplicate"],
+      ["paths", "folder", "cursor", "library_id", "allow_duplicate"],
       undefined,
     ]);
   });

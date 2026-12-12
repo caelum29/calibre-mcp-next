@@ -27,6 +27,8 @@ export interface FolderFile {
 
 /** What a walk of a folder found: the ebook files in path order, and the counts of what it skipped. */
 export interface FolderListing {
+  /** The folder's real path, links resolved: what a Cursor is bound to. */
+  realPath: string;
   files: FolderFile[];
   skipped: SkipCounts;
 }
@@ -114,7 +116,7 @@ export function addModeOf(request: {
 }
 
 /** The refusal of a folder with more ebook files than one call adds, or undefined. */
-export function folderTooLarge(listing: FolderListing): AddBooksInputError | undefined {
+export function folderTooLarge(listing: Pick<FolderListing, "files">): AddBooksInputError | undefined {
   const files = listing.files.length;
   return files > MAX_FOLDER_FILES
     ? { code: "invalid_input", reason: "folder_too_large", files, limit: MAX_FOLDER_FILES }

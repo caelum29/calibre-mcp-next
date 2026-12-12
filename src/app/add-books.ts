@@ -32,6 +32,7 @@ import type { ContentServer, ContentServerWrites } from "./ports/content-server.
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
+import type { Clock } from "./ports/runtime.js";
 
 type AddBooksServer = Pick<ContentServer, "book" | "search">;
 
@@ -46,6 +47,8 @@ export interface AddBooksPorts {
   files: LocalFiles;
   extractor: TextExtractor;
   metadata: MetadataReader;
+  /** Times a folder's page: no file is started after 40 s (ADR-0047). */
+  clock: Clock;
 }
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
@@ -54,10 +57,12 @@ export interface AddBooksRequest {
   paths?: readonly string[] | undefined;
   /** A folder that is an Add root or inside one: its ebook files are added, a Folder import (ADR-0047). */
   folder?: string | undefined;
+  /** The Cursor of the previous page, to continue its folder; a later page needs nothing else. */
+  cursor?: string | undefined;
   /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
   library?: string | undefined;
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
-  allowDuplicate: boolean;
+  allowDuplicate?: boolean | undefined;
 }
 
 /** Add each file of `request`, and report one outcome per file. */
@@ -80,7 +85,13 @@ async function startCall(
 ): Promise<Result<AddCall, UnboundResolutionError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  return ok({ ports, libraryId: library.value, allowDuplicate: request.allowDuplicate, flagNoText, added: [] });
+  return ok({
+    ports,
+    libraryId: library.value,
+    allowDuplicate: request.allowDuplicate ?? false,
+    flagNoText,
+    added: [],
+  });
 }
 
 /** The files a call names, in the order given. */
