@@ -14,6 +14,8 @@ import { FakeLocalFiles, type FakeLocalFilesOptions } from "../fakes/fake-local-
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
 import { ManualClock } from "../fakes/manual-clock.js";
+import { describeAddRefusal, formatAddBooks } from "../../src/domain/write/add-books.js";
+import { describeInvalidAddCursor, type AddCursorReason } from "../../src/domain/write/add-cursor.js";
 
 const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
 const work = aLibrary({ id: "Work", name: "Work" });
@@ -336,5 +338,81 @@ describe("addBooks, a file over Calibre's upload limit in a folder", () => {
     const { add } = world({ files: shelfOf("a.epub", "b.epub", "c.epub"), local: { sizes }, secondsPerFile: 60 });
 
     expect(pathsOf(await add({ folder: SHELF }))).toEqual(["a.epub", "b.epub"]);
+  });
+});
+
+/** LocalFiles whose walk alone uses up a page's time. */
+class SlowWalk extends FakeLocalFiles {
+  constructor(private readonly clock: ManualClock) {
+    super({ roots: ["/books"], files: shelfOf("a.epub", "b.epub") });
+  }
+
+  override async walk(path: string) {
+    await this.clock.sleep(60_000);
+    return super.walk(path);
+  }
+}
+
+/** addBooks over the one Library of a server, so a call may name none. */
+function oneLibrary(clock: ManualClock, files: FakeLocalFiles) {
+  const server = new FakeContentServer({
+    info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+    books: { [testLibrary.id]: [] },
+  });
+  const ports = {
+    server,
+    writes: server,
+    libraries: createLibraryResolver({ server }),
+    files,
+    extractor: new FakeTextExtractor(),
+    metadata: new FakeMetadataReader(),
+    clock,
+  };
+  return (request: AddBooksRequest) => addBooks(ports, request);
+}
+
+describe("addBooks, a folder call with no library_id and a slow walk", () => {
+  it("takes one file even when the walk alone used up the page's time", async () => {
+    const clock = new ManualClock();
+    const add = oneLibrary(clock, new SlowWalk(clock));
+
+    const result = await add({ folder: SHELF });
+
+    expect([pathsOf(result), cursorOf(result) === ""]).toEqual([["a.epub"], false]);
+  });
+});
+
+describe("the texts of a folder page (#572)", () => {
+  it.each<[AddCursorReason, RegExp]>([
+    ["other_library", /another Library\. Pass only the cursor, or the library_id it came from\./],
+    ["other_folder", /another folder\. Pass only the cursor, or the folder it came from/],
+    ["other_options", /another allow_duplicate\. Pass only the cursor/],
+  ])("says why a cursor was refused as %s", (reason, text) => {
+    expect(describeInvalidAddCursor({ code: "invalid_cursor", reason })).toMatch(text);
+  });
+
+  it("says the size and the limit of a file it did not read", () => {
+    const error = { code: "upload_too_large", size: UPLOAD_LIMIT + 1, limit: UPLOAD_LIMIT } as const;
+
+    expect(describeAddRefusal(error)).toBe(
+      "The file is 501 MB, over Calibre's upload limit of 500 MB, so it was not read or uploaded. " +
+        "Ask the user to add it in Calibre itself.",
+    );
+  });
+
+  it("keeps Calibre's own words when Calibre refused the upload as too large", () => {
+    const error = { code: "upload_too_large", retryable: false, url, reason: "Max upload size is 1" } as const;
+
+    expect(describeAddRefusal(error)).toContain("refused the upload as too large: Max upload size is 1.");
+  });
+
+  it("lists no unconfirmed files on a last page that has none", async () => {
+    const result = await world({ files: shelfOf("a.epub") }).add({ folder: SHELF });
+    const text = result.ok ? formatAddBooks(result.value, (title) => title) : "";
+
+    expect([text.includes("Last page: the folder is done."), text.includes("Unconfirmed, not failed")]).toEqual([
+      true,
+      false,
+    ]);
   });
 });

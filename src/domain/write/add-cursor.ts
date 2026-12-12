@@ -1,8 +1,8 @@
 // The Cursor of a Folder import (GLOSSARY: Cursor, ADR-0047, #572): where the next page of
 // calibre_add_books starts, bound to its Library, the folder's real path and allow_duplicate, with what
 // the run did so far, so a later call needs nothing else. Unsigned, as every Cursor: a forged one
-// changes only the totals the caller is told, and the folder is checked against the Add roots on every
-// call. The token format is the kernel's (#389). Pure.
+// changes only what the caller is told and where the folder resumes, and the folder is checked against
+// the Add roots on every call. The token format is the kernel's (#389). Pure.
 import {
   decodePosition,
   describeOtherToolCursor,
@@ -80,7 +80,7 @@ export function describeInvalidAddCursor(error: InvalidCursor<AddCursorReason>):
     case "other_folder":
       return "This cursor continues another folder. Pass only the cursor, or the folder it came from; to start this folder, call without a cursor.";
     case "other_options":
-      return "This cursor continues a run with another allow_duplicate. Pass only the cursor; to change allow_duplicate, call again with folder and no cursor.";
+      return "This cursor continues a Folder import with another allow_duplicate. Pass only the cursor; to change allow_duplicate, call again with folder and no cursor.";
     case "other_tool":
       return describeOtherToolCursor(error.tool, "calibre_add_books");
   }
@@ -90,10 +90,9 @@ const isString = (value: JsonValue | undefined): value is string => typeof value
 
 /** The totals as the token holds them, in the order of {@link encodeAddCursor}. */
 function totalsOf(value: JsonValue | undefined): RunTotals | undefined {
-  if (!Array.isArray(value) || !value.every(isCount)) return undefined;
-  const [added, duplicate, refused, unconfirmed, noText] = value;
-  if (added === undefined || duplicate === undefined || refused === undefined) return undefined;
-  if (unconfirmed === undefined || noText === undefined) return undefined;
+  if (!Array.isArray(value) || value.length !== 5 || !value.every(isCount)) return undefined;
+  // the length is checked, so no default is ever used
+  const [added = 0, duplicate = 0, refused = 0, unconfirmed = 0, noText = 0] = value;
   return { added, duplicate, refused, unconfirmed, noText };
 }
 

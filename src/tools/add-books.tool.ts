@@ -25,6 +25,7 @@ import {
   skipCountsInOrder,
 } from "../domain/write/add-folder.js";
 import { describeInvalidAddCursor } from "../domain/write/add-cursor.js";
+import { PAGE_MS } from "../domain/write/add-page.js";
 import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { toolError } from "./kit/result.js";
@@ -46,7 +47,7 @@ const addBooksInput = z.object({
       `Absolute path of a folder to add instead of paths: its ebook files (${FOLDER_FORMATS.join(", ")}), sub-folders ` +
         `included, up to ${MAX_FOLDER_FILES} (more is invalid_input); hidden, partial and empty files are skipped and counted. It must be in ` +
         "CALIBRE_MCP_ADD_ROOTS, else path_not_allowed: ask the user for the path as their computer shows it. A call " +
-        "starts no file after 40 s: while the result has next_cursor, call again with cursor.",
+        `starts no file after ${PAGE_MS / 1000} s: while the result has next_cursor, call again with cursor.`,
     ),
   cursor: z
     .string()

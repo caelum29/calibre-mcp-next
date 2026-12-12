@@ -33,9 +33,10 @@ import {
   folderTooLarge,
   type AddBooksInputError,
   type AddMode,
+  type FolderFile,
   type FolderRefusal,
 } from "../domain/write/add-folder.js";
-import { filesAfter, folderReport, folderRunOf, takePage } from "../domain/write/add-page.js";
+import { filesAfter, folderReport, folderRunOf, oversizeRefusal, startsFile } from "../domain/write/add-page.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
@@ -148,13 +149,21 @@ async function addFolder(
   const otherLibrary = before && refuseOtherRun(before, { libraryId });
   if (otherLibrary) return err(otherLibrary);
   const rest = filesAfter(listing.value.files, before?.after);
-  const files = await takePage(rest, {
-    startedAt,
-    now: () => ports.clock.now(),
-    add: (path) => addOne(call.value, path),
-  });
+  const files = await addPage(call.value, rest, startedAt);
   const left = rest.length - files.length;
   return ok(folderReport({ libraryId, run: run.value, listing: listing.value, files, left, allowDuplicate }));
+}
+
+/** One page: `files` in turn while the page has time, each outcome under its path relative to the folder. */
+async function addPage(call: AddCall, files: readonly FolderFile[], startedAt: number): Promise<FileOutcome[]> {
+  const taken: FileOutcome[] = [];
+  for (const file of files) {
+    if (!startsFile(taken.length, call.ports.clock.now() - startedAt)) break;
+    // a file over the upload limit is refused unread
+    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path));
+    taken.push({ ...outcome, path: file.relativePath });
+  }
+  return taken;
 }
 
 /** The Library and allow_duplicate of a page: the call's, else the Cursor's. */

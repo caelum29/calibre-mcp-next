@@ -1,6 +1,6 @@
 // The pages of a Folder import (ADR-0047, #572): which files a page takes before the client's tool
 // timeout, which are too big for Calibre to take, what the page says about its run (the next page's
-// Cursor, or the whole folder's totals) and the text of that. Pure: the time comes from the caller.
+// Cursor, or the whole folder's totals) and the text of that. Pure: the use-case reads the clock and adds the files.
 import { decodeAddCursor, encodeAddCursor, type AddPosition, type RunTotals } from "./add-cursor.js";
 import type { AddBooksReport, FileOutcome } from "./add-books.js";
 import { byCodeUnits, type AddMode, type FolderFile, type FolderListing } from "./add-folder.js";
@@ -35,31 +35,13 @@ export function filesAfter(files: readonly FolderFile[], after: string | undefin
   return after === undefined ? files : files.filter((file) => byCodeUnits(file.relativePath, after) > 0);
 }
 
-/** How a page takes files: when its call started, the time now, and how one file is added. */
-export interface PageClock {
-  startedAt: number;
-  now: () => number;
-  add: (path: string) => Promise<FileOutcome>;
-}
+/** Whether a page starts another file: always its first, no further one once {@link PAGE_MS} have passed. */
+export const startsFile = (taken: number, elapsedMs: number): boolean => taken === 0 || elapsedMs < PAGE_MS;
 
-/**
- * The outcomes of one page, by path relative to the folder: files in turn until {@link PAGE_MS} have
- * passed, always at least one. A file over the upload limit is refused by its size, unread.
- */
-export async function takePage(
-  files: readonly FolderFile[],
-  { startedAt, now, add }: PageClock,
-): Promise<FileOutcome[]> {
-  const taken: FileOutcome[] = [];
-  for (const { path, relativePath, size } of files) {
-    if (taken.length > 0 && now() - startedAt >= PAGE_MS) break;
-    const outcome: FileOutcome =
-      size > MAX_UPLOAD_BYTES
-        ? { outcome: "refused", path, error: { code: "upload_too_large", size, limit: MAX_UPLOAD_BYTES } }
-        : await add(path);
-    taken.push({ ...outcome, path: relativePath });
-  }
-  return taken;
+/** The refusal of a file over the upload limit, judged by its size before it is read; undefined when it fits. */
+export function oversizeRefusal({ path, size }: FolderFile): FileOutcome | undefined {
+  if (size <= MAX_UPLOAD_BYTES) return undefined;
+  return { outcome: "refused", path, error: { code: "upload_too_large", size, limit: MAX_UPLOAD_BYTES } };
 }
 
 /** The totals of the pages before, with this page's outcomes added. */
