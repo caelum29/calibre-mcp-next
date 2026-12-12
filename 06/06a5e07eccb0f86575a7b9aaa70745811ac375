@@ -1,0 +1,29 @@
+scripts/deviation-classify.mjs
+  s_3b873b891ac70d::t_522a8b1fc8fd0d 3,5,7-90,109-133,139-161
+  s_3b873b891ac70d::t_b35df201b5af3b 4,6,91-108,134-138
+.github/workflows/deviation-shadow.yml
+  s_3b873b891ac70d::t_f9ac094470597d 1-82
+scripts/lib/deviation-shadow.mjs
+  s_3b873b891ac70d::t_6799f382545ff5 3,7-10,13-18,22-27,31-32,36-38,42-43,47-55
+  s_3b873b891ac70d::t_d979adfda29f07 39-41
+scripts/deviation-backtest/label.mjs
+  s_3b873b891ac70d::t_4e51ce1c9d84d1 4,10,25
+scripts/deviation-backtest/claude.mjs
+  s_3b873b891ac70d::t_ae2009e3f32557 1-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0606a5e07eccb0f86575a7b9aaa70745811ac375",
+  "prompts": {},
+  "sessions": {
+    "s_3b873b891ac70d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c83abc7-e897-45d2-8dea-aed1b3576756",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
