@@ -1,0 +1,22 @@
+test/scripts/deviation-classify-cli.test.ts
+  s_3b873b891ac70d::t_e9eebef19f386f 35-36,296-302
+  s_3b873b891ac70d::t_1d5118c30e0bf5 303-304
+scripts/deviation-classify.mjs
+  s_3b873b891ac70d::t_e9eebef19f386f 110
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "fd59b3d7aef14ab370c455e1bb0341e0f99cf2f9",
+  "prompts": {},
+  "sessions": {
+    "s_3b873b891ac70d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c83abc7-e897-45d2-8dea-aed1b3576756",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
