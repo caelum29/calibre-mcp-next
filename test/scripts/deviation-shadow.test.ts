@@ -78,6 +78,12 @@ describe("artifactName (#598)", () => {
 });
 
 describe("recipientProblem (#598)", () => {
+  it("refuses a recipient with a newline inside it: only a final one is dropped", () => {
+    expect(recipientProblem("age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2el\nw8zmrj2kg5sfn9aqmcac8p")).toBe(
+      "the repository variable DEVIATION_SHADOW_AGE_RECIPIENT is not an age recipient (age1…): no label is written",
+    );
+  });
+
   it.each([undefined, "", "\n"])("fails closed when the recipient is %j", (value) => {
     expect(recipientProblem(value)).toBe(
       "the repository variable DEVIATION_SHADOW_AGE_RECIPIENT is not set: no label is written unencrypted",
@@ -118,6 +124,17 @@ const AUTH_FAILURE = [
 describe("authFailed (#598)", () => {
   it("sees an authentication failure in the result event", () => {
     expect(authFailed(JSON.stringify(AUTH_FAILURE))).toBe(true);
+  });
+
+  it.each([
+    ["the 401 status alone", { type: "result", is_error: true, api_error_status: 401 }],
+    ["the authentication_error type alone", { type: "result", is_error: true, api_error_type: "authentication_error" }],
+  ])("sees one from %s", (_name, result) => {
+    expect(authFailed(JSON.stringify([result]))).toBe(true);
+  });
+
+  it("does not for output with no result event", () => {
+    expect(authFailed(JSON.stringify([{ type: "system", subtype: "init" }]))).toBe(false);
   });
 
   it.each([
