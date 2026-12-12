@@ -22,7 +22,7 @@ permissions:
   pull-requests: read
 
 # A running labelling finishes, so Artem's first decision, an edit, cannot cancel the only labels of a PR;
-# GitHub keeps one pending run per PR, the newest, which skips once a decision is in the body.
+# GitHub keeps one pending run per PR, the newest, which skips once a Deviation decision is in the body.
 concurrency:
   group: deviation-shadow-${{ github.event.pull_request.number || inputs.pr }}
   cancel-in-progress: false
