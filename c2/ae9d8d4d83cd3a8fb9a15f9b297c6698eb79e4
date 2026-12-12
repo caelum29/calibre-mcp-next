@@ -1,0 +1,19 @@
+test/scripts/deviation-shadow.test.ts
+  s_3b873b891ac70d::t_77e3b07792ae42 44-48
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c2ae9d8d4d83cd3a8fb9a15f9b297c6698eb79e4",
+  "prompts": {},
+  "sessions": {
+    "s_3b873b891ac70d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8c83abc7-e897-45d2-8dea-aed1b3576756",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
