@@ -362,6 +362,18 @@ describe.skipIf(AGE === undefined)("scripts/deviation-classify.mjs with the real
     expect(readFileSync(join(result.out, "opus.json.age"), "utf8")).not.toContain("zq7");
   });
 
+  it("asks no model when age rejects the recipient", () => {
+    const result = classify({
+      prBody: body(DEVIATION),
+      vars: { DEVIATION_SHADOW_AGE_RECIPIENT: "age1notarealrecipient" },
+      agePath: join(AGE ?? "/usr/local/bin/age", ".."),
+    });
+    expect({ calls: result.calls, stdout: result.run.stdout }).toEqual({
+      calls: [],
+      stdout: "::error::age refused to encrypt: no label is written\n",
+    });
+  });
+
   it("writes no artifact when age rejects the recipient", () => {
     const result = classify({
       prBody: body(DEVIATION),

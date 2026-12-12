@@ -3,6 +3,9 @@
 /** Why the job labels nothing: no item to label, or Artem already decided one. */
 export type SkipReason = "no-items" | "decided";
 
+/** The commit Artem froze the classifier rubric at. */
+export const PINNED_RUBRIC_COMMIT: string;
+
 /** The git blob of the classifier rubric frozen at 963034e0. */
 export const PINNED_RUBRIC_BLOB: string;
 

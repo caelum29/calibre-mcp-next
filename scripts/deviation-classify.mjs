@@ -1,18 +1,25 @@
 // The live Deviation shadow's CI entry point (#598): labels one PR's Deviation and Frozen-test items with
 // the frozen classifier and writes the labels only encrypted, so nobody but Artem reads them before he decides.
-// Its output says how many items it labelled, never what a label is; it ends green on a failed call.
+// Its output says how many items it labelled, never what a label is; a failed model call or encryption is a
+// `::error::` line and still ends green, since a label never decides a merge.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { devNull, tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { ask, rubricOf } from "./deviation-backtest/claude.mjs";
-import { RUBRIC_COMMIT } from "./deviation-backtest/paths.mjs";
 import { parseDecisions } from "./lib/deviation-backtest/body.mjs";
 import { classifierInput, filterDiff } from "./lib/deviation-backtest/input.mjs";
 import { parseVerdicts } from "./lib/deviation-backtest/verdicts.mjs";
-import { artifactName, authFailed, recipientProblem, rubricProblem, skipReason } from "./lib/deviation-shadow.mjs";
+import {
+  PINNED_RUBRIC_COMMIT,
+  artifactName,
+  authFailed,
+  recipientProblem,
+  rubricProblem,
+  skipReason,
+} from "./lib/deviation-shadow.mjs";
 
 // opus is scored, sonnet indicative and never scored (#587 decision 8)
 const MODELS = ["opus", "sonnet"];
@@ -26,6 +33,8 @@ const SKIPPED = {
 const AUTH_ERROR =
   "claude failed to authenticate: renew the CLAUDE_CODE_OAUTH_TOKEN secret " +
   "(a token lasts one year; this one from 2026-12-12)";
+
+const AGE_REFUSED = "age refused to encrypt: no label is written";
 
 const say = (line) => process.stdout.write(`${line}\n`);
 // a GitHub annotation; the job still ends green, since a label never decides anything
@@ -78,7 +87,7 @@ async function labelAll({ pr, rubric, items, input }) {
   const meta = (model) => ({
     pr: pr.number,
     headSha: pr.head,
-    rubric: RUBRIC_COMMIT,
+    rubric: PINNED_RUBRIC_COMMIT,
     rubricBlob: rubric.blob,
     model,
     effort: EFFORT,
@@ -88,20 +97,29 @@ async function labelAll({ pr, rubric, items, input }) {
   return records.includes(undefined) ? undefined : records;
 }
 
-/**
- * Encrypts each record to `<out>/<model>.json.age` with age, the plaintext only on age's stdin; when age
- * refuses any of them, removes what it wrote and returns false, so no artifact is uploaded.
- */
-function encryptAll(records, { out, recipient }) {
-  // a recipients file: a post-quantum recipient is about 2,000 characters, kept whole but for a final newline
+/** Whether age encrypted `input` to the recipients in `recipients` as `file`; its output never reaches the log. */
+function seal(recipients, file, input) {
+  const args = ["--encrypt", "-R", recipients, "-o", file];
+  return spawnSync("age", args, { input, stdio: ["pipe", "ignore", "ignore"] }).status === 0;
+}
+
+/** The recipients file age encrypts to, or undefined after saying why no label can be written. */
+function recipientsFor(recipient) {
+  const problem = recipientProblem(recipient);
+  if (problem !== undefined) return void fail(problem);
+  // a file, not an argument: a post-quantum recipient is about 2,000 characters, kept whole but a final newline
   const recipients = join(mkdtempSync(join(tmpdir(), "deviation-recipient-")), "recipients.txt");
   writeFileSync(recipients, `${recipient.replace(/\n$/, "")}\n`);
+  // age rejects a recipient it cannot use before any model call is spent
+  if (!seal(recipients, devNull, "")) return void fail(AGE_REFUSED);
+  return recipients;
+}
+
+/** Encrypts each record to `<out>/<model>.json.age`; when age refuses one, removes them all and returns false. */
+function encryptAll(records, { out, recipients }) {
+  mkdirSync(out, { recursive: true });
   const files = records.map(({ model }) => join(out, `${model}.json.age`));
-  const sealed = records.every((record, i) => {
-    const args = ["--encrypt", "-R", recipients, "-o", files[i]];
-    const input = `${JSON.stringify(record, undefined, 2)}\n`;
-    return spawnSync("age", args, { input, stdio: ["pipe", "ignore", "ignore"] }).status === 0;
-  });
+  const sealed = records.every((record, i) => seal(recipients, files[i], `${JSON.stringify(record, undefined, 2)}\n`));
   if (!sealed) for (const file of files) rmSync(file, { force: true });
   return sealed;
 }
@@ -118,9 +136,8 @@ async function classify(number, { dryRun, parity, out }) {
   const pr = readPr(number);
   const skip = skipReason(pr.body, { parity });
   if (skip !== undefined) return say(`skipped #${number}: ${SKIPPED[skip]}`);
-  const recipient = process.env["DEVIATION_SHADOW_AGE_RECIPIENT"];
-  const noRecipient = dryRun ? undefined : recipientProblem(recipient);
-  if (noRecipient !== undefined) return fail(noRecipient);
+  const recipients = dryRun ? undefined : recipientsFor(process.env["DEVIATION_SHADOW_AGE_RECIPIENT"]);
+  if (!dryRun && recipients === undefined) return undefined;
   const items = parseDecisions(pr.body);
   const input = inputOf(pr, items);
   if (dryRun) {
@@ -137,8 +154,7 @@ async function classify(number, { dryRun, parity, out }) {
         : `${model}: labelled ${plural(verdicts.length, "item")} after ${answers}`,
     );
   }
-  mkdirSync(out, { recursive: true });
-  if (!encryptAll(records, { out, recipient })) return fail("age refused to encrypt: no label is written");
+  if (!encryptAll(records, { out, recipients })) return fail(AGE_REFUSED);
   const name = artifactName({ pr: number, headSha: pr.head, parity });
   if (process.env["GITHUB_OUTPUT"]) appendFileSync(process.env["GITHUB_OUTPUT"], `artifact=${name}\n`);
   return say(`encrypted to ${name}`);

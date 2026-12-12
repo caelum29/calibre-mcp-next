@@ -4,7 +4,8 @@ import { parseDecisions } from "./deviation-backtest/body.mjs";
 
 /** The git blob of the classifier rubric frozen at 963034e0. */
 export const PINNED_RUBRIC_BLOB = "5932f6e2f92262d03d38521fd2c1d59b16149677";
-const PINNED_RUBRIC_COMMIT = "963034e0";
+/** The commit Artem froze the classifier rubric at. */
+export const PINNED_RUBRIC_COMMIT = "963034e0";
 const RECIPIENT_VARIABLE = "DEVIATION_SHADOW_AGE_RECIPIENT";
 // an X25519 (`age1…`) or post-quantum (`age1pq1…`) recipient: lowercase Bech32, one line
 const AGE_RECIPIENT = /^age1[0-9a-z]+$/;
