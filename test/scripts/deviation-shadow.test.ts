@@ -41,6 +41,11 @@ describe("skipReason (#598)", () => {
     expect(skipReason(text, { parity: false })).toBe("decided");
   });
 
+  it("skips a body once Artem decided one Deviation of two", () => {
+    const deviations = `${DEVIATION}\n  Decided by Artem 2026-12-12: (a) keep 3\n- **Timeout.** 50 minutes.`;
+    expect(skipReason(body({ deviations }), { parity: false })).toBe("decided");
+  });
+
   // guard-git wants each Frozen-test bullet approved when the PR opens, so an approval freezes nothing (#601, 5b)
   it("labels a body whose Frozen-test item already holds an Approved by Artem line", () => {
     const frozen = "- `test/scripts/red.test.ts`: moved.\n  Approved by Artem 2026-12-12: frozen ok";
