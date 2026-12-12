@@ -3,7 +3,8 @@
 // then the embedded metadata, an ISBN from the first pages and a title from the file name make the
 // probe, and the Library (and this call's earlier files) is searched for a duplicate. A duplicate is
 // not uploaded. A new file goes up once through add-book (ADR-0025); when Calibre stored worse
-// metadata than the probe, one set-fields fixes it. A Folder import flags an added scan as no_text.
+// metadata than the probe, one set-fields fixes it. A Folder import flags an added scan as no_text
+// and runs in pages that end inside the client's timeout, each continued by a Cursor.
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
 import {
   candidateOf,
@@ -17,7 +18,9 @@ import type { CandidateBook } from "../domain/book/normalize.js";
 import type { ExtractionError } from "../domain/book-text/extraction-error.js";
 import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import type { InvalidCursor } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
+import { refuseOtherRun, type AddCursorReason, type AddPosition } from "../domain/write/add-cursor.js";
 import {
   metadataFixes,
   type AddBooksReport,
@@ -25,18 +28,31 @@ import {
   type AddRefusal,
   type FileOutcome,
 } from "../domain/write/add-books.js";
-import { addModeOf, folderTooLarge, type AddBooksInputError, type FolderRefusal } from "../domain/write/add-folder.js";
+import {
+  addModeOf,
+  folderTooLarge,
+  type AddBooksInputError,
+  type AddMode,
+  type FolderFile,
+  type FolderRefusal,
+} from "../domain/write/add-folder.js";
+import { filesAfter, folderReport, folderRunOf, oversizeRefusal, startsFile } from "../domain/write/add-page.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
+import type { Clock } from "./ports/runtime.js";
 
 type AddBooksServer = Pick<ContentServer, "book" | "search">;
 
-/** Why a call adds nothing: its Library, its folder, or its input. */
-export type AddBooksError = UnboundResolutionError | FolderRefusal | AddBooksInputError;
+/** Why a call adds nothing: its Library, its folder, its input, or its Cursor. */
+export type AddBooksError =
+  | UnboundResolutionError
+  | FolderRefusal
+  | AddBooksInputError
+  | InvalidCursor<AddCursorReason>;
 
 /** The ports addBooks reads and writes through. */
 export interface AddBooksPorts {
@@ -46,6 +62,8 @@ export interface AddBooksPorts {
   files: LocalFiles;
   extractor: TextExtractor;
   metadata: MetadataReader;
+  /** Times a folder's page: no file is started after 40 s (ADR-0047). */
+  clock: Clock;
 }
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
@@ -54,10 +72,12 @@ export interface AddBooksRequest {
   paths?: readonly string[] | undefined;
   /** A folder that is an Add root or inside one: its ebook files are added, a Folder import (ADR-0047). */
   folder?: string | undefined;
+  /** The Cursor of the previous page, to continue its folder; a later page needs nothing else. */
+  cursor?: string | undefined;
   /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
   library?: string | undefined;
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
-  allowDuplicate: boolean;
+  allowDuplicate?: boolean | undefined;
 }
 
 /** Add each file of `request`, and report one outcome per file. */
@@ -68,9 +88,9 @@ export async function addBooks(
   // Exactly one of folder and paths, checked before anything is sent or read.
   const mode = addModeOf(request);
   if (!mode.ok) return mode;
-  return mode.value.kind === "folder"
-    ? addFolder(ports, { request, folder: mode.value.folder })
-    : addPaths(ports, { request, paths: mode.value.paths });
+  return mode.value.kind === "paths"
+    ? addPaths(ports, { request, paths: mode.value.paths })
+    : addFolder(ports, { request, mode: mode.value });
 }
 
 /** The call's state once its Library is resolved; a write never falls back on the Default Library while more than one is served (ADR-0026). */
@@ -80,7 +100,13 @@ async function startCall(
 ): Promise<Result<AddCall, UnboundResolutionError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  return ok({ ports, libraryId: library.value, allowDuplicate: request.allowDuplicate, flagNoText, added: [] });
+  return ok({
+    ports,
+    libraryId: library.value,
+    allowDuplicate: request.allowDuplicate ?? false,
+    flagNoText,
+    added: [],
+  });
 }
 
 /** The files a call names, in the order given. */
@@ -97,28 +123,58 @@ async function addPaths(
 }
 
 /**
- * A Folder import (ADR-0047): the ebook files the walk found, each through the same pipeline as a path,
- * reported by its path relative to the folder. The folder is walked before anything is sent, so its
+ * One page of a Folder import (ADR-0047): the ebook files the walk found after the Cursor's position,
+ * each through the same pipeline as a path. The folder is walked before anything is sent, so its
  * refusals and the limit need no Content Server; a folder over the limit uploads nothing.
  */
 async function addFolder(
   ports: AddBooksPorts,
-  { request, folder }: { request: AddBooksRequest; folder: string },
+  { request, mode }: { request: AddBooksRequest; mode: Exclude<AddMode, { kind: "paths" }> },
 ): Promise<Result<AddBooksReport, AddBooksError>> {
+  // the client's timeout counts the whole call, so the page's time starts before the walk
+  const startedAt = ports.clock.now();
+  const run = folderRunOf(mode);
+  if (!run.ok) return run;
+  const { folder, before } = run.value;
   const listing = await ports.files.walk(folder);
   if (!listing.ok) return listing;
+  const otherRun =
+    before && refuseOtherRun(before, { folder: listing.value.realPath, allowDuplicate: request.allowDuplicate });
+  if (otherRun) return err(otherRun);
   const tooLarge = folderTooLarge(listing.value);
   if (tooLarge) return err(tooLarge);
-  const call = await startCall(ports, { request, flagNoText: true });
+  const call = await startCall(ports, { request: { ...request, ...carriedBy(request, before) }, flagNoText: true });
   if (!call.ok) return call;
-  const files: FileOutcome[] = [];
-  for (const file of listing.value.files) {
-    files.push({ ...(await addOne(call.value, file.path)), path: file.relativePath });
+  const { libraryId, allowDuplicate } = call.value;
+  const otherLibrary = before && refuseOtherRun(before, { libraryId });
+  if (otherLibrary) return err(otherLibrary);
+  const rest = filesAfter(listing.value.files, before?.after);
+  const files = await addPage(call.value, rest, startedAt);
+  const left = rest.length - files.length;
+  return ok(folderReport({ libraryId, run: run.value, listing: listing.value, files, left, allowDuplicate }));
+}
+
+/** One page: `files` in turn while the page has time, each outcome under its path relative to the folder. */
+async function addPage(call: AddCall, files: readonly FolderFile[], startedAt: number): Promise<FileOutcome[]> {
+  const taken: FileOutcome[] = [];
+  for (const file of files) {
+    if (!startsFile(taken.length, call.ports.clock.now() - startedAt)) break;
+    // a file over the upload limit is refused unread
+    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path));
+    taken.push({ ...outcome, path: file.relativePath });
   }
-  const noText = files.filter((file) => file.outcome === "added" && file.noText === true).length;
-  const { skipped } = listing.value;
-  const summary = { path: folder, files: files.length, skipped, noText };
-  return ok({ libraryId: call.value.libraryId, files, folder: summary });
+  return taken;
+}
+
+/** The Library and allow_duplicate of a page: the call's, else the Cursor's. */
+function carriedBy(
+  request: AddBooksRequest,
+  before: AddPosition | undefined,
+): Pick<AddBooksRequest, "library" | "allowDuplicate"> {
+  return {
+    library: request.library ?? before?.libraryId,
+    allowDuplicate: request.allowDuplicate ?? before?.allowDuplicate,
+  };
 }
 
 /** One call's state: its ports and Library, and the Books its files added so far. */

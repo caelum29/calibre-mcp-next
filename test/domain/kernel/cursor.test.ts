@@ -11,6 +11,7 @@ import {
   encodeDuplicateCursor,
 } from "../../../src/domain/curation/duplicate-cursor.js";
 import { describe, expect, it } from "vitest";
+import { decodeAddCursor, describeInvalidAddCursor, encodeAddCursor } from "../../../src/domain/write/add-cursor.js";
 import { decodeAnnotationCursor, encodeAnnotationCursor } from "../../../src/domain/annotations/annotation-cursor.js";
 import { describeAnnotationCursor } from "../../../src/domain/annotations/annotation-text.js";
 import { describeInvalidCursor } from "../../../src/domain/book/found-books.js";
@@ -138,6 +139,18 @@ const TOOLS: Record<CursorKind, Tool> = {
     token: encodeDuplicateCursor({ libraryId: "My_Books", query: "", bookIds: [327], after: 327 }),
     decode: decodeDuplicateCursor,
     describe: (tool) => describeInvalidDuplicateCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_add_books: {
+    token: encodeAddCursor({
+      libraryId: "My_Books",
+      folder: "/books/Scans",
+      after: "dune.epub",
+      totals: { added: 1, duplicate: 0, refused: 0, unconfirmed: 0, noText: 0 },
+      unconfirmed: [],
+      allowDuplicate: false,
+    }),
+    decode: decodeAddCursor,
+    describe: (tool) => describeInvalidAddCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
 };
 

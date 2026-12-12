@@ -1,5 +1,5 @@
 // calibre_add_books: add local ebook files as new Books (#33), by paths or by a Folder import of up
-// to 20 files (ADR-0047). Listed only with the Write gate on (ADR-0009). Additive, so no Confirmation
+// to 20 files, in pages a Cursor continues (ADR-0047). Listed only with the Write gate on (ADR-0009). Additive, so no Confirmation
 // (ADR-0003): a duplicate is not uploaded unless the call asks for it. Titles in the result are read
 // from the files, so they sit inside the Untrusted fence.
 import { Inject, Injectable } from "@nestjs/common";
@@ -24,6 +24,8 @@ import {
   MAX_FOLDER_FILES,
   skipCountsInOrder,
 } from "../domain/write/add-folder.js";
+import { describeInvalidAddCursor } from "../domain/write/add-cursor.js";
+import { PAGE_MS } from "../domain/write/add-page.js";
 import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { toolError } from "./kit/result.js";
@@ -44,7 +46,15 @@ const addBooksInput = z.object({
     .describe(
       `Absolute path of a folder to add instead of paths: its ebook files (${FOLDER_FORMATS.join(", ")}), sub-folders ` +
         `included, up to ${MAX_FOLDER_FILES} (more is invalid_input); hidden, partial and empty files are skipped and counted. It must be in ` +
-        "CALIBRE_MCP_ADD_ROOTS, else path_not_allowed: ask the user for the path as their computer shows it.",
+        "CALIBRE_MCP_ADD_ROOTS, else path_not_allowed: ask the user for the path as their computer shows it. A call " +
+        `starts no file after ${PAGE_MS / 1000} s: while the result has next_cursor, call again with cursor.`,
+    ),
+  cursor: z
+    .string()
+    .optional()
+    .describe(
+      "The next_cursor from the previous folder result, to add the folder's next files. Not with paths; folder, " +
+        "library_id and allow_duplicate may be omitted: the cursor holds them.",
     ),
   library_id: z
     .string()
@@ -78,10 +88,21 @@ const folderSummary = z.object({
   no_text: z.number(),
 });
 
+const runTotals = z.object({
+  added: z.number(),
+  duplicate: z.number(),
+  refused: z.number(),
+  unconfirmed: z.number(),
+  no_text: z.number(),
+});
+
 const addBooksOutput = z.object({
   library_id: z.string(),
   files: z.array(fileOutcome),
   folder: folderSummary.optional(),
+  next_cursor: z.string().nullable().optional(),
+  totals: runTotals.optional(),
+  unconfirmed_files: z.array(z.string()).optional(),
 });
 
 type AddBooksInput = z.infer<typeof addBooksInput>;
@@ -117,6 +138,13 @@ function fileWire(file: FileOutcome, wrap: WrapBookText): JsonObject {
   }
 }
 
+/** A folder page under its wire names: the next page's cursor, or null beside the run's totals. */
+function pageWire(page: NonNullable<AddBooksReport["page"]>): JsonObject {
+  if ("nextCursor" in page) return { next_cursor: page.nextCursor };
+  const { noText, ...counts } = page.totals;
+  return { next_cursor: null, totals: { ...counts, no_text: noText }, unconfirmed_files: page.unconfirmed };
+}
+
 function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
   const wire: JsonObject = { library_id: report.libraryId, files: report.files.map((file) => fileWire(file, wrap)) };
   const { folder } = report;
@@ -125,11 +153,12 @@ function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
     const skipped = Object.fromEntries(skipCountsInOrder(folder.skipped));
     wire.folder = { path: folder.path, files: folder.files, skipped, no_text: folder.noText };
   }
-  return wire;
+  return report.page ? { ...wire, ...pageWire(report.page) } : wire;
 }
 
-/** The message of an error that fails the whole call: the folder's, the input's, or the Library's. */
+/** The message of an error that fails the whole call: the Cursor's, the folder's, the input's, or the Library's. */
 function describeAddBooksError(error: AddBooksError): string {
+  if (error.code === "invalid_cursor") return describeInvalidAddCursor(error);
   return isFolderModeError(error) ? describeFolderModeError(error) : describeSharedError(error);
 }
 
@@ -156,6 +185,7 @@ export class AddBooksTool {
       "replaces a title Calibre took from a file name with a readable one and adds the ISBN it found. The result " +
       "gives each file's outcome: added (with its book_id), duplicate, refused (with the reason), or unconfirmed; " +
       "with folder, paths are relative to it, skipped files are counted, and an added PDF with no text is no_text. " +
+      "A folder with next_cursor is not done. " +
       "A call that names no Library while several are served fails with an error that lists them. Not for " +
       "editing a Book already in the Library: use calibre_update_book instead.",
     inputSchema: addBooksInput,
@@ -166,8 +196,9 @@ export class AddBooksTool {
     const report = await this.run({
       paths: input.paths,
       folder: input.folder,
+      cursor: input.cursor,
       library: input.library_id,
-      allowDuplicate: input.allow_duplicate ?? false,
+      allowDuplicate: input.allow_duplicate,
     });
     // The input, the folder and the Library can fail the whole call, each before any file is read;
     // every file failure is in the report.

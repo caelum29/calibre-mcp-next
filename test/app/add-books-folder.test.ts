@@ -12,6 +12,7 @@ import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles, type FakeLocalFilesOptions } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
 const url = "http://localhost:8080";
@@ -52,7 +53,15 @@ function world(folder: Omit<FakeLocalFilesOptions, "roots"> = SCANS_FOLDER) {
       : ok({ text, converter: file.format === "pdf" ? "pdftotext" : "ebook-convert" });
   });
   const metadata = new FakeMetadataReader({ "dune text": { title: "Dune", authors: ["Frank Herbert"] } });
-  const ports = { server, writes: server, libraries: createLibraryResolver({ server }), files, extractor, metadata };
+  const ports = {
+    server,
+    writes: server,
+    libraries: createLibraryResolver({ server }),
+    files,
+    extractor,
+    metadata,
+    clock: new ManualClock(),
+  };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
   return { server, files, add };

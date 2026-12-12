@@ -11,6 +11,7 @@ import type { ExtractionError } from "../book-text/extraction-error.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import { folderLines, type FolderSummary, type PathNotAllowed } from "./add-folder.js";
+import { pageLines, type FolderPage } from "./add-page.js";
 import type { FieldChanges } from "./field-values.js";
 
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
@@ -19,8 +20,20 @@ export const MAX_FILES = 20;
 /** Why a path cannot be read: outside every Add root, or no regular file there. */
 export type PathRefusal = PathNotAllowed | { code: "file_not_found"; path: string };
 
-/** Why a file was not added: its path, a damaged file, the duplicate check's read, or the upload. */
-export type AddRefusal = PathRefusal | Extract<ExtractionError, { code: "file_corrupted" }> | ContentServerError;
+/** A file of a folder over Calibre's upload limit, refused by its size before it is read (ADR-0047). */
+export interface OversizeFile {
+  code: "upload_too_large";
+  /** In bytes, as is the limit. */
+  size: number;
+  limit: number;
+}
+
+/** Why a file was not added: its path, its size, a damaged file, the duplicate check's read, or the upload. */
+export type AddRefusal =
+  | PathRefusal
+  | OversizeFile
+  | Extract<ExtractionError, { code: "file_corrupted" }>
+  | ContentServerError;
 
 /** A file Calibre added as a new Book. */
 export interface AddedFile {
@@ -73,6 +86,8 @@ export interface AddBooksReport {
   libraryId: string;
   files: FileOutcome[];
   folder?: FolderSummary;
+  /** In a Folder import: the next page's Cursor, or on the last page the run's totals. */
+  page?: FolderPage;
 }
 
 /**
@@ -99,6 +114,12 @@ export function metadataFixes(stored: Book, probe: FileProbe): FieldChanges {
   return fixes;
 }
 
+const megabytes = (bytes: number): number => Math.ceil(bytes / (1024 * 1024));
+
+const describeOversize = ({ size, limit }: OversizeFile): string =>
+  `The file is ${megabytes(size)} MB, over Calibre's upload limit of ${megabytes(limit)} MB, so it was not read or ` +
+  "uploaded. Ask the user to add it in Calibre itself.";
+
 /** What the model reads about one refusal: the cause and the next step. */
 export function describeAddRefusal(error: AddRefusal): string {
   switch (error.code) {
@@ -113,6 +134,8 @@ export function describeAddRefusal(error: AddRefusal): string {
       return "No file is at this path. Check the path, then call again.";
     case "file_corrupted":
       return `The file is damaged or is not the format its name says (${error.detail}), so it was not uploaded.`;
+    case "upload_too_large":
+      return "limit" in error ? describeOversize(error) : describeContentServerError(error);
     default:
       return describeContentServerError(error);
   }
@@ -177,5 +200,6 @@ export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => s
   if (titled.length > 0) {
     lines.push(`${UNTRUSTED_FENCE_LEGEND} Titles as read from the files:`, wrap(titled.join("\n")));
   }
+  if (report.page) lines.push(...pageLines(report.page));
   return lines.join("\n");
 }

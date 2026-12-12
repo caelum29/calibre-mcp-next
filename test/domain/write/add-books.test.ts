@@ -143,3 +143,21 @@ describe("MAX_FILES (#404)", () => {
     expect(MAX_FILES).toBe(20);
   });
 });
+
+describe("the refusal of a file too large to upload (#572)", () => {
+  const limit = 500 * 1024 * 1024;
+
+  it("says the size and the limit of a file it did not read", () => {
+    expect(describeAddRefusal({ code: "upload_too_large", size: limit + 1, limit })).toBe(
+      "The file is 501 MB, over Calibre's upload limit of 500 MB, so it was not read or uploaded. " +
+        "Ask the user to add it in Calibre itself.",
+    );
+  });
+
+  it("keeps Calibre's own words when Calibre refused the upload as too large", () => {
+    const url = "http://localhost:8080";
+    const error = { code: "upload_too_large", retryable: false, url, reason: "Max upload size is 1" } as const;
+
+    expect(describeAddRefusal(error)).toContain("refused the upload as too large: Max upload size is 1.");
+  });
+});

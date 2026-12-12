@@ -17,6 +17,7 @@ export const CURSOR_KINDS = [
   "calibre_search_in_book",
   "calibre_check_metadata",
   "calibre_find_duplicates",
+  "calibre_add_books",
 ] as const;
 
 export type CursorKind = (typeof CURSOR_KINDS)[number];

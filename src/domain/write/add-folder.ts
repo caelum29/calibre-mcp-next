@@ -27,6 +27,8 @@ export interface FolderFile {
 
 /** What a walk of a folder found: the ebook files in path order, and the counts of what it skipped. */
 export interface FolderListing {
+  /** The folder's real path, links resolved: what a Cursor is bound to. */
+  realPath: string;
   files: FolderFile[];
   skipped: SkipCounts;
 }
@@ -50,7 +52,7 @@ export type FolderRefusal = PathNotAllowed | FolderUnreadable;
 
 /** A call that gives neither or both of `folder` and `paths`, or a folder over the limit of this version. */
 export type AddBooksInputError =
-  | { code: "invalid_input"; reason: "folder_and_paths" | "no_folder_or_paths" }
+  | { code: "invalid_input"; reason: "folder_and_paths" | "cursor_and_paths" | "no_folder_or_paths" }
   | { code: "invalid_input"; reason: "folder_too_large"; files: number; limit: number };
 
 /** Ebook files one folder call adds; a larger folder waits for the Preview (#574). */
@@ -67,8 +69,11 @@ export interface FolderSummary {
   noText: number;
 }
 
-/** The two modes of a call: the files it names, or one folder. */
-export type AddMode = { kind: "paths"; paths: readonly string[] } | { kind: "folder"; folder: string };
+/** The modes of a call: the files it names, one folder, or the Cursor that continues a folder. */
+export type AddMode =
+  | { kind: "paths"; paths: readonly string[] }
+  | { kind: "folder"; folder: string }
+  | { kind: "cursor"; cursor: string; folder: string | undefined };
 
 const PARTIAL = /\.(part|crdownload)$/i;
 const FORMATS: ReadonlySet<string> = new Set(FOLDER_FORMATS);
@@ -101,20 +106,23 @@ export function inPathOrder(files: readonly FolderFile[]): FolderFile[] {
 /** Compares two names code unit by code unit, not by the locale: the same folder lists the same way on every machine. */
 export const byCodeUnits = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The mode a call asks for: exactly one of `folder` and `paths`. */
+/** The mode a call asks for: `paths`, or a folder by `folder`, `cursor` or both, never beside `paths`. */
 export function addModeOf(request: {
   paths?: readonly string[] | undefined;
   folder?: string | undefined;
+  cursor?: string | undefined;
 }): Result<AddMode, AddBooksInputError> {
-  const { paths, folder } = request;
+  const { paths, folder, cursor } = request;
+  if (cursor !== undefined && paths !== undefined) return err({ code: "invalid_input", reason: "cursor_and_paths" });
   if (folder !== undefined && paths !== undefined) return err({ code: "invalid_input", reason: "folder_and_paths" });
+  if (cursor !== undefined) return ok({ kind: "cursor", cursor, folder });
   if (folder !== undefined) return ok({ kind: "folder", folder });
   if (paths !== undefined) return ok({ kind: "paths", paths });
   return err({ code: "invalid_input", reason: "no_folder_or_paths" });
 }
 
 /** The refusal of a folder with more ebook files than one call adds, or undefined. */
-export function folderTooLarge(listing: FolderListing): AddBooksInputError | undefined {
+export function folderTooLarge(listing: Pick<FolderListing, "files">): AddBooksInputError | undefined {
   const files = listing.files.length;
   return files > MAX_FOLDER_FILES
     ? { code: "invalid_input", reason: "folder_too_large", files, limit: MAX_FOLDER_FILES }
@@ -152,6 +160,8 @@ export function describeFolderModeError(error: FolderRefusal | AddBooksInputErro
   switch (error.reason) {
     case "folder_and_paths":
       return "Give either folder or paths, not both.";
+    case "cursor_and_paths":
+      return "A cursor continues a folder: pass it without paths.";
     case "no_folder_or_paths":
       return "Give the files to add: folder (one folder) or paths (a list of files).";
     case "folder_too_large":

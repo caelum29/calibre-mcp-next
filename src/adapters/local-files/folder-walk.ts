@@ -46,7 +46,7 @@ async function kindAt(real: string): Promise<EntryKind> {
 
 /** One walk: the Add root it stays inside, what it found so far, and the folders it has entered. */
 class FolderWalk {
-  readonly listing: FolderListing = { files: [], skipped: {} };
+  readonly listing: Omit<FolderListing, "realPath"> = { files: [], skipped: {} };
   readonly #entered = new Set<string>();
   #realRoot = "";
 
@@ -112,5 +112,5 @@ export async function walkFolder(
   if (!(await walk.folder(resolve(folder), { real, relative: "" }))) {
     return err({ code: "folder_unreadable", path: folder, reason: "denied" });
   }
-  return ok({ files: inPathOrder(walk.listing.files), skipped: walk.listing.skipped });
+  return ok({ realPath: real, files: inPathOrder(walk.listing.files), skipped: walk.listing.skipped });
 }

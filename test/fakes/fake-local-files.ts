@@ -27,6 +27,8 @@ export interface FakeLocalFilesOptions {
   folders?: string[];
   /** Folders whose entries cannot be read. */
   unreadable?: string[];
+  /** The size the walk reports for a file in place of its content's, by absolute path: a file too big to hold. */
+  sizes?: Record<string, number>;
 }
 
 const bytes = (content: string | Uint8Array<ArrayBuffer>) =>
@@ -40,6 +42,7 @@ export class FakeLocalFiles implements LocalFiles {
   readonly #links: Map<string, string>;
   readonly #folders: Set<string>;
   readonly #unreadable: Set<string>;
+  readonly #sizes: Map<string, number>;
   /** Every path `open` was given, in order. */
   readonly opened: string[] = [];
   /** Every path whose bytes were read, in order. */
@@ -53,6 +56,7 @@ export class FakeLocalFiles implements LocalFiles {
     this.#links = new Map(Object.entries(options.links ?? {}));
     this.#folders = new Set(options.folders ?? []);
     this.#unreadable = new Set(options.unreadable ?? []);
+    this.#sizes = new Map(Object.entries(options.sizes ?? {}));
   }
 
   open(path: string): Promise<Result<LocalFile, PathRefusal>> {
@@ -83,13 +87,13 @@ export class FakeLocalFiles implements LocalFiles {
     }
     if (!this.#isFolder(folder)) return err({ code: "folder_unreadable", path, reason: "missing" });
     if (this.#unreadable.has(folder)) return err({ code: "folder_unreadable", path, reason: "denied" });
-    const listing: FolderListing = { files: [], skipped: {} };
+    const listing: Omit<FolderListing, "realPath"> = { files: [], skipped: {} };
     this.#walkInto(listing, { folder, dir: folder, root });
-    return ok({ files: inPathOrder(listing.files), skipped: listing.skipped });
+    return ok({ realPath: folder, files: inPathOrder(listing.files), skipped: listing.skipped });
   }
 
   /** Adds the entries of `dir` to `listing`, folders recursively. */
-  #walkInto(listing: FolderListing, walk: { folder: string; dir: string; root: string }): void {
+  #walkInto(listing: Omit<FolderListing, "realPath">, walk: { folder: string; dir: string; root: string }): void {
     const { folder, dir, root } = walk;
     for (const name of this.#children(dir)) {
       const path = `${dir}/${name}`;
@@ -112,7 +116,8 @@ export class FakeLocalFiles implements LocalFiles {
   }
 
   #sizeOf(path: string): FolderFile["size"] {
-    return this.#files.get(this.#links.get(path) ?? path)?.length ?? 0;
+    const real = this.#links.get(path) ?? path;
+    return this.#sizes.get(real) ?? this.#files.get(real)?.length ?? 0;
   }
 
   /** The names directly inside `dir`, of files, links and folders alike. */

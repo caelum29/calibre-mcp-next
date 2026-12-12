@@ -33,6 +33,14 @@ export function describeWalkContract(makeWorld: () => Promise<WalkWorld>): void 
     );
   });
 
+  it("gives the folder's real path, however the folder is named", async () => {
+    const { files, places } = await makeWorld();
+
+    const walked = await files.walk(`${places.folder}/../Scans`);
+
+    expect(walked.ok && walked.value.realPath).toBe(places.folder);
+  });
+
   it("counts the hidden, partial, empty and non-ebook entries and the link out of the root", async () => {
     const { files, places } = await makeWorld();
 

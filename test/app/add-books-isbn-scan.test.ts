@@ -10,6 +10,7 @@ import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const shelf = aLibrary({ id: "test-library", name: "test-library" });
 const ISBN = "9780306406157";
@@ -29,6 +30,7 @@ function world(extractor: FakeTextExtractor) {
     files,
     extractor,
     metadata: new FakeMetadataReader(),
+    clock: new ManualClock(),
   };
   const add = () => addBooks(ports, { paths: ["/books/dune.pdf"], library: shelf.id, allowDuplicate: false });
   return { server, add };
