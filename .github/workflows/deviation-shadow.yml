@@ -1,0 +1,82 @@
+# The live Deviation shadow (#598, part of #590): before Artem decides, the frozen classifier labels each PR's
+# Deviation and Frozen-test exception items, and the labels leave the job only encrypted to his age key, so
+# no label shows in a check, a comment, an annotation or the log before every item is decided.
+# `pull_request_target` runs this file and the rubric from main and holds the subscription secret, so the job
+# never checks out or runs the PR's code: it fetches the head's objects only to diff them. It never decides a
+# merge: `continue-on-error`, never a required check, and every failure is a log line.
+# `workflow_dispatch` labels an already-decided PR again under a `parity-` artifact, to compare with #587.
+name: Deviation shadow
+
+on:
+  pull_request_target:
+    types: [opened, edited, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: PR number to label again for the parity check, decided or not
+        required: true
+        type: number
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# A running labelling finishes, so Artem's first decision, an edit, cannot cancel the only labels of a PR;
+# GitHub keeps one pending run per PR, the newest, which skips once a Deviation decision is in the body.
+concurrency:
+  group: deviation-shadow-${{ github.event.pull_request.number || inputs.pr }}
+  cancel-in-progress: false
+
+jobs:
+  label:
+    # PRs from branches of this repository only: a fork's PR would spend the subscription on a stranger's text
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    # two models at once, each up to 3 answers of at most 15 minutes
+    timeout-minutes: 50
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      # no dependency cache: a cache written by another run is not main's code
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: pnpm install --frozen-lockfile
+      # Artem's recipient is post-quantum (age1pq1…), which needs age 1.3 or newer; Ubuntu's apt has an older one
+      - name: Install age from its release binary, checked against the published checksum
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/age.tar.gz" \
+            https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz
+          echo "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd  $RUNNER_TEMP/age.tar.gz" \
+            | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/age.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/age" >> "$GITHUB_PATH"
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.346
+      # prints how many items it labelled, never a label; the plaintext goes only to age's stdin
+      - name: Label the PR's items, encrypted
+        id: label
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          DEVIATION_SHADOW_AGE_RECIPIENT: ${{ vars.DEVIATION_SHADOW_AGE_RECIPIENT }}
+          EVENT: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number || inputs.pr }}
+        run: |
+          parity=()
+          if [ "$EVENT" = workflow_dispatch ]; then parity=(--parity); fi
+          node scripts/deviation-classify.mjs "$PR" "${parity[@]}" --out "$RUNNER_TEMP/deviation-shadow"
+      - name: Upload the ciphertext
+        if: steps.label.outputs.artifact != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.label.outputs.artifact }}
+          path: ${{ runner.temp }}/deviation-shadow/*.json.age
+          retention-days: 90
+          if-no-files-found: error

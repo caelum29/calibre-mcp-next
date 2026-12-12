@@ -1,18 +1,17 @@
 // The #587 backtest's blind labelling: the approved classifier, once per PR in a fresh `claude -p` with no
 // tools, no settings and no CLAUDE.md, reads only that PR's classifier input. A label file that holds
 // verdicts is never run again, so each PR keeps the one scored answer it got.
-import { execFileSync, spawn } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { parseVerdicts } from "../lib/deviation-backtest/verdicts.mjs";
+import { ask, rubricOf } from "./claude.mjs";
 import { EXTRACTION, INPUTS, labelsDir, ROOT, RUBRIC, RUBRIC_COMMIT } from "./paths.mjs";
 
 // a malformed answer is asked again, up to this many answers in all
 const MAX_ATTEMPTS = 3;
-const TIMEOUT_MS = 15 * 60 * 1000;
-const FRONTMATTER = /^---\n([\s\S]*?)\n---\n/;
 
 /** The approved rubric's body and model, refused when the file changed since Artem approved it. */
 function rubric() {
@@ -23,55 +22,7 @@ function rubric() {
       `${RUBRIC} changed since ${RUBRIC_COMMIT}: a run on it is tuning, not the scored run (#587 decision 4)`,
     );
   }
-  const text = readFileSync(RUBRIC, "utf8");
-  const [frontmatter, fields] = FRONTMATTER.exec(text) ?? ["", ""];
-  return {
-    body: text.slice(frontmatter.length),
-    model: /^model:\s*(\S+)$/m.exec(fields)?.[1],
-    blob: execFileSync("git", ["hash-object", RUBRIC], { cwd: ROOT, encoding: "utf8" }).trim(),
-  };
-}
-
-/** One `claude -p` answer: the result text and what the run reports about itself. */
-function ask({ systemPrompt, model, effort, input }) {
-  const args = [
-    "-p",
-    "--model",
-    model,
-    "--effort",
-    effort,
-    "--tools",
-    "",
-    "--setting-sources",
-    "",
-    "--strict-mcp-config",
-    "--no-session-persistence",
-    "--system-prompt-file",
-    systemPrompt,
-    "--output-format",
-    "json",
-  ];
-  // an empty folder: nothing to discover there, no CLAUDE.md, no repository
-  const cwd = mkdtempSync(join(tmpdir(), "deviation-classifier-"));
-  return new Promise((resolve) => {
-    const child = spawn("claude", args, { cwd, stdio: ["pipe", "pipe", "pipe"], timeout: TIMEOUT_MS });
-    let stdout = "";
-    child.stdout.on("data", (chunk) => (stdout += chunk));
-    child.on("close", (code) => resolve(answerOf(stdout, code)));
-    child.stdin.end(input);
-  });
-}
-
-/** The result event of a `--output-format json` run, or the reason there is none. */
-function answerOf(stdout, code) {
-  try {
-    const events = JSON.parse(stdout);
-    const init = events.find(({ type, subtype }) => type === "system" && subtype === "init");
-    const result = events.find(({ type }) => type === "result");
-    return { model: init?.model, text: result?.result ?? "", costUsd: result?.total_cost_usd, error: result?.is_error };
-  } catch {
-    return { text: "", error: `claude exited with ${code} and printed no JSON` };
-  }
+  return rubricOf();
 }
 
 /** Asks until an answer parses, at most MAX_ATTEMPTS times, and returns the label file's content. */

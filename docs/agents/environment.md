@@ -57,6 +57,28 @@
   by `dependabot[bot]` passes with a one-line note. The check reads text: it closes forgotten lines,
   not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
+- **The `Deviation shadow` CI job** (`.github/workflows/deviation-shadow.yml`, #598) labels a PR's
+  `## Deviations` and `## Frozen-test exception` items with the classifier frozen at `963034e0`
+  (`pnpm deviation-classify <pr>`, the same `claude -p` call as `pnpm deviation-backtest label`, on opus,
+  which is scored, and sonnet, which is not). It runs on `pull_request_target`, so the workflow and the
+  rubric come from `main` and it never runs the PR's code, only for PRs from branches of this repository.
+  It skips a body with no item, and one whose Deviation already holds a `Decided by Artem` line, so the
+  labels freeze on the head before Artem's first decision. A Frozen-test item's `Approved by Artem` line
+  does not skip: guard-git wants it before the PR opens. The labels leave the job only as
+  an artifact encrypted with `age` (installed from its release binary, checksum pinned in the workflow) to
+  the repository variable `DEVIATION_SHADOW_AGE_RECIPIENT`: a workflow artifact
+  `deviation-shadow-<pr>-<head sha>` with `opus.json.age` and `sonnet.json.age`, kept 90 days; the newest
+  one of a PR counts. Artem decrypts one with `gh run download <run id> -n <name>`, then
+  `age -d -i <identity file> opus.json.age`. The job authenticates with the repository secret
+  `CLAUDE_CODE_OAUTH_TOKEN` (`claude setup-token`, valid one year, set 2026-12-12); a failed
+  authentication, an unset or refused recipient, or a changed rubric is a `::error::` line, and the log
+  says only how many items each model labelled. It never decides a merge (`continue-on-error`, not a
+  required check). `pnpm deviation-classify <pr> --dry-run` prints the classifier input's sha256 and size
+  with no token. For the parity check, run the workflow by hand (`gh workflow run deviation-shadow.yml
+  -f pr=<n>`) on a decided backtest PR: it labels again under a `parity-` artifact. Pick PRs whose
+  `--dry-run --parity` hash equals the `input` of their `docs/deviation-backtest/labels/opus/<n>.json`
+  (57 of the 65 labelled ones on 2026-12-12; the other 8 had their Deviation text edited with the
+  decision).
 - **Each session gets its own worktree.** A Remote Control session starts in the main checkout,
   and Claude Code creates a worktree for it under `.claude/worktrees/<name>`: the session switches
   that worktree to a fresh `origin/main` and works there, never in the main checkout, which holds
