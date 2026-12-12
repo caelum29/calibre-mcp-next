@@ -416,3 +416,26 @@ describe("the texts of a folder page (#572)", () => {
     ]);
   });
 });
+
+describe("the last page's totals and a tampered Cursor (#572)", () => {
+  it("says every total of the run in one line", async () => {
+    const result = await world({ files: shelfOf("a.epub") }).add({ folder: SHELF });
+
+    expect(result.ok && formatAddBooks(result.value, (title) => title)).toContain(
+      "All its pages: 1 added, 0 duplicate, 0 refused, 0 unconfirmed, 0 no_text.",
+    );
+  });
+
+  it.each([[[0]], [[0, 0, 0, 0, "0"]]])("refuses a Cursor with a list field changed to %j", async (list) => {
+    const decoded = decodeCursor(await firstCursor(), "calibre_add_books");
+    const fields = decoded.ok ? decoded.value : {};
+    const lists = Object.keys(fields).filter((key) => Array.isArray(fields[key]));
+
+    const results = await Promise.all(
+      lists.map((key) => world().add({ cursor: encodeCursor("calibre_add_books", { ...fields, [key]: list }) })),
+    );
+
+    expect(results.length).toBeGreaterThan(0);
+    expect(results).toEqual(results.map(() => err({ code: "invalid_cursor", reason: "unreadable" })));
+  });
+});
