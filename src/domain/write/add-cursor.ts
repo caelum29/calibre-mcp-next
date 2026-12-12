@@ -1,8 +1,9 @@
 // The Cursor of a Folder import (GLOSSARY: Cursor, ADR-0047, #572): where the next page of
 // calibre_add_books starts, bound to its Library, the folder's real path and allow_duplicate, with what
-// the run did so far, so a later call needs nothing else. Unsigned, as every Cursor: a forged one
-// changes only what the caller is told and where the folder resumes, and the folder is checked against
-// the Add roots on every call. The token format is the kernel's (#389). Pure.
+// the run did so far, so a later call needs nothing else. Unsigned, as every Cursor: a forged one names
+// a Library, allow_duplicate and a position, which a call may choose without it, and totals that are only
+// told back; the folder is checked against the Add roots on every call. The token format is the kernel's
+// (#389). Pure.
 import {
   decodePosition,
   describeOtherToolCursor,
