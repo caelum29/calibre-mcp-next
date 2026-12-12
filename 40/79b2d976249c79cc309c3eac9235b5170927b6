@@ -1,0 +1,19 @@
+src/domain/write/add-cursor.ts
+  s_52bebc130f468f::t_6c6b6c3ae34b54 1-4
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4079b2d976249c79cc309c3eac9235b5170927b6",
+  "prompts": {},
+  "sessions": {
+    "s_52bebc130f468f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "420fefa0-4b67-47d2-bd8e-3223bb269dc9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
