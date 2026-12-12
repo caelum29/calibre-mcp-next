@@ -14,8 +14,10 @@ const AGE_RECIPIENT = /^age1[0-9a-z]+$/;
 export function skipReason(body, { parity }) {
   const items = parseDecisions(body);
   if (items.length === 0) return "no-items";
-  // the labels freeze on the head before Artem's first decision, so a later edit cannot relabel it
-  if (!parity && items.some(({ decision }) => decision !== undefined)) return "decided";
+  // the labels freeze on the head before Artem's first Deviation decision, so a later edit cannot relabel it;
+  // a Frozen-test approval freezes nothing: guard-git wants it before the PR opens (#601, decision 5b)
+  const decided = items.some(({ section, decision }) => section === "deviation" && decision !== undefined);
+  if (!parity && decided) return "decided";
   return undefined;
 }
 

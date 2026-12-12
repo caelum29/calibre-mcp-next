@@ -36,12 +36,20 @@ describe("skipReason (#598)", () => {
     expect(skipReason(text, { parity: false })).toBe("no-items");
   });
 
-  it.each([
-    ["Decided by Artem", `${DEVIATION}\n  Decided by Artem 2026-12-12: (a) keep 3`],
-    ["Approved by Artem", "- `test/scripts/red.test.ts`: moved.\n  Approved by Artem 2026-12-12: frozen ok"],
-  ])("skips a body that already holds an %s line, so the labels freeze before his first decision", (_name, item) => {
-    const text = item.startsWith("- `") ? body({ deviations: DEVIATION, frozen: item }) : body({ deviations: item });
+  it("skips a body that already holds a Decided by Artem line, so the labels freeze before his first decision", () => {
+    const text = body({ deviations: `${DEVIATION}\n  Decided by Artem 2026-12-12: (a) keep 3` });
     expect(skipReason(text, { parity: false })).toBe("decided");
+  });
+
+  // guard-git wants each Frozen-test bullet approved when the PR opens, so an approval freezes nothing (#601, 5b)
+  it("labels a body whose Frozen-test item already holds an Approved by Artem line", () => {
+    const frozen = "- `test/scripts/red.test.ts`: moved.\n  Approved by Artem 2026-12-12: frozen ok";
+    expect(skipReason(body({ deviations: DEVIATION, frozen }), { parity: false })).toBeUndefined();
+  });
+
+  it("labels a body with only an approved Frozen-test item", () => {
+    const frozen = "- `test/scripts/red.test.ts`: moved.\n  Approved by Artem 2026-12-12: frozen ok";
+    expect(skipReason(body({ frozen }), { parity: false })).toBeUndefined();
   });
 
   it("labels a decided body on a parity re-run", () => {

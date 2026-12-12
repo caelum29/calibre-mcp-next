@@ -1,6 +1,6 @@
 // Types for deviation-shadow.mjs, so the TypeScript tests can import it without allowJs.
 
-/** Why the job labels nothing: no item to label, or Artem already decided one. */
+/** Why the job labels nothing: no item to label, or Artem already decided a Deviation. */
 export type SkipReason = "no-items" | "decided";
 
 /** The commit Artem froze the classifier rubric at. */

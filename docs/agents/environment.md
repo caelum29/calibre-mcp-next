@@ -62,8 +62,9 @@
   (`pnpm deviation-classify <pr>`, the same `claude -p` call as `pnpm deviation-backtest label`, on opus,
   which is scored, and sonnet, which is not). It runs on `pull_request_target`, so the workflow and the
   rubric come from `main` and it never runs the PR's code, only for PRs from branches of this repository.
-  It skips a body with no item, and one that already holds a `Decided by Artem` or `Approved by Artem`
-  line, so the labels freeze on the head before Artem's first decision. The labels leave the job only as
+  It skips a body with no item, and one whose Deviation already holds a `Decided by Artem` line, so the
+  labels freeze on the head before Artem's first decision. A Frozen-test item's `Approved by Artem` line
+  does not skip: guard-git wants it before the PR opens. The labels leave the job only as
   an artifact encrypted with `age` (installed from its release binary, checksum pinned in the workflow) to
   the repository variable `DEVIATION_SHADOW_AGE_RECIPIENT`: a workflow artifact
   `deviation-shadow-<pr>-<head sha>` with `opus.json.age` and `sonnet.json.age`, kept 90 days; the newest
