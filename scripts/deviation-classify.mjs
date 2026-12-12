@@ -107,7 +107,7 @@ function seal(recipients, file, input) {
 function recipientsFor(recipient) {
   const problem = recipientProblem(recipient);
   if (problem !== undefined) return void fail(problem);
-  // a file, not an argument: a post-quantum recipient is about 2,000 characters, kept whole but a final newline
+  // a file, not an argument: a post-quantum recipient is about 2,000 characters, kept whole but for a final newline
   const recipients = join(mkdtempSync(join(tmpdir(), "deviation-recipient-")), "recipients.txt");
   writeFileSync(recipients, `${recipient.replace(/\n$/, "")}\n`);
   // age rejects a recipient it cannot use before any model call is spent

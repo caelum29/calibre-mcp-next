@@ -32,6 +32,8 @@ const { readFileSync, writeFileSync } = require("node:fs");
 const args = process.argv.slice(2);
 const at = (flag) => args[args.indexOf(flag) + 1];
 const recipients = readFileSync(at("-R"), "utf8");
+// FAKE_AGE_FAIL_ON makes it refuse one output file, as a full disk or a crash would
+if (process.env.FAKE_AGE_FAIL_ON && at("-o").endsWith(process.env.FAKE_AGE_FAIL_ON)) process.exit(1);
 writeFileSync(at("-o"), JSON.stringify({ fake: "age", args, recipients, plaintext: readFileSync(0, "utf8") }));
 `;
 
@@ -289,6 +291,15 @@ describe("scripts/deviation-classify.mjs (#598)", () => {
     });
     expect(result.run.stdout).toContain("opus: no valid answer after 3 answers\n");
     expect(printed(result)).not.toMatch(/critical|zq7/);
+  });
+
+  it("removes the records it encrypted when age fails on a later one, and names no artifact", () => {
+    const result = classify({
+      prBody: body(DEVIATION),
+      vars: { DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT, FAKE_AGE_FAIL_ON: "sonnet.json.age" },
+    });
+    expect({ files: result.files, output: result.output }).toEqual({ files: [], output: "" });
+    expect(result.run.stdout).toContain("::error::age refused to encrypt: no label is written\n");
   });
 
   it("labels a decided PR on a parity re-run, under a parity- artifact", () => {
