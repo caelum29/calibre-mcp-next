@@ -112,5 +112,5 @@ export async function walkFolder(
   if (!(await walk.folder(resolve(folder), { real, relative: "" }))) {
     return err({ code: "folder_unreadable", path: folder, reason: "denied" });
   }
-  return ok({ realPath: folder, files: inPathOrder(walk.listing.files), skipped: walk.listing.skipped });
+  return ok({ realPath: real, files: inPathOrder(walk.listing.files), skipped: walk.listing.skipped });
 }

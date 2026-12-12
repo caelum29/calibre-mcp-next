@@ -164,7 +164,7 @@ describe("calibre_add_books", () => {
     const tool = tools.find((t) => t.name === "calibre_add_books");
     expect([tool?.annotations, Object.keys(tool?.inputSchema.properties ?? {})]).toEqual([
       { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-      ["paths", "folder", "library_id", "allow_duplicate"],
+      ["paths", "folder", "cursor", "library_id", "allow_duplicate"],
     ]);
   });
 });
