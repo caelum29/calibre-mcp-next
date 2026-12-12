@@ -1,0 +1,61 @@
+test/app/add-books-folder.test.ts
+  s_52bebc130f468f::t_fd6a199f3d3b61 56-64
+  s_52bebc130f468f::t_7467ad7db4c21f 15
+src/app/add-books.ts
+  s_52bebc130f468f::t_3011267941deb1 35,50-51,60-61,65,88
+  s_52bebc130f468f::t_b6c948fe80dbcb 89-94
+src/domain/write/add-folder.ts
+  s_52bebc130f468f::t_4d8659838d4263 119
+  s_52bebc130f468f::t_3011267941deb1 30-31
+src/domain/write/add-books.ts
+  s_52bebc130f468f::t_3011267941deb1 14,77-78
+src/write.module.ts
+  s_52bebc130f468f::t_3011267941deb1 35
+test/tools/add-books-folder-cursor.tool.test.ts
+  s_52bebc130f468f::t_2632d93d6fe029 1-8,10-36,45-71,73-79,81,83-172
+  s_52bebc130f468f::t_ab79076bb4a2da 9,37,39-42,44,80,82
+  s_52bebc130f468f::t_fd6a199f3d3b61 72
+  s_52bebc130f468f::t_4d8659838d4263 38,43
+src/domain/kernel/cursor.ts
+  s_52bebc130f468f::t_3011267941deb1 20
+src/adapters/local-files/folder-walk.ts
+  s_52bebc130f468f::t_3011267941deb1 49,115
+test/fakes/fake-local-files.ts
+  s_52bebc130f468f::t_7467ad7db4c21f 30-31,45,59,92,119-120
+  s_52bebc130f468f::t_3011267941deb1 90,96
+test/app/add-books-isbn-scan.test.ts
+  s_52bebc130f468f::t_7467ad7db4c21f 13,33
+test/contracts/local-files-walk.contract.ts
+  s_52bebc130f468f::t_7467ad7db4c21f 36-43
+src/domain/write/add-page.ts
+  s_52bebc130f468f::t_3011267941deb1 1-6
+src/domain/write/add-cursor.ts
+  s_52bebc130f468f::t_3011267941deb1 1-43
+test/app/add-books.test.ts
+  s_52bebc130f468f::t_7467ad7db4c21f 17,268,508
+  s_52bebc130f468f::t_fd6a199f3d3b61 54-62
+test/tools/add-books-folder.tool.test.ts
+  s_52bebc130f468f::t_7467ad7db4c21f 200
+test/domain/kernel/cursor.test.ts
+  s_52bebc130f468f::t_7467ad7db4c21f 14,143-153
+  s_52bebc130f468f::t_d8fc9b374b6416 154
+test/app/add-books-folder-paging.test.ts
+  s_52bebc130f468f::t_ab79076bb4a2da 26,32,34-35,38,265,302
+  s_52bebc130f468f::t_847756609b112c 1-25,27-31,33,36-37,39-264,266-301,303-340
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "4de4aa3250de74bcf630c7f1380c07f971980cc7",
+  "prompts": {},
+  "sessions": {
+    "s_52bebc130f468f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "420fefa0-4b67-47d2-bd8e-3223bb269dc9",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
