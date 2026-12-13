@@ -4,7 +4,6 @@
 // and PR #231 decided a Deviation and deferred work with no issue (#247). PR #373's Frozen-test exception
 // approval had no colon after the date, and only CI's frozen check said so (#408).
 import { basename } from "node:path";
-import { maskCodeSpans } from "./code-spans.mjs";
 
 const REFERENCE = String.raw`((?:[\w.-]+\/[\w.-]+)?#\d+)`;
 // GitHub's closing keywords, then an optional colon, then an issue reference
@@ -51,26 +50,59 @@ const HEADING = /^#{1,6}[ \t]/;
 const DEFERRED = /\bdeferred\b/i;
 const ISSUE = new RegExp(REFERENCE);
 
+// A body quotes the forms of Artem's decision and approval in code spans, and a quoted form is item text,
+// never his word (#603): the readers test their markers on the masked text and cut the original. No code
+// span crosses into or out of a fence line or a heading
+const LONE_LINE = /(^[ \t]*(?:`{3,}[^`\n]*|~{3,}.*|#{1,6}[ \t].*)$)/m;
+// nor into a blank line, or a line that opens a list item, a quote or a table row
+const BLOCK_START = /^(?=[ \t]*$|[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]|[>|]))/m;
+// whichever opens first wins: an escaped character or a comment, left as they are; a run of backticks up
+// to the next run of exactly as many (CommonMark); or a run that nothing closes, which is literal text
+const CODE_SPAN = /\\[\s\S]|<!--[\s\S]*?-->|(`+)(?!`)([\s\S]+?)(?<!`)\1(?!`)|`+/g;
+
+const maskSpan = (match, ticks, content) =>
+  ticks === undefined ? match : `${ticks}${content.replaceAll(/[^\n]/g, "x")}${ticks}`;
+
+/** `text` with each code span's content turned into filler: same length, same line breaks, backticks kept. */
+export function maskCodeSpans(text) {
+  return text
+    .split(LONE_LINE)
+    .flatMap((part) => part.split(BLOCK_START))
+    .map((block) => block.replaceAll(CODE_SPAN, maskSpan))
+    .join("");
+}
+
+/** `text` without its HTML comments; one quoted in a code span is text, so it stays. */
+export function removeComments(text) {
+  let kept = "";
+  let end = 0;
+  for (const match of maskCodeSpans(text).matchAll(COMMENT)) {
+    kept += text.slice(end, match.index);
+    end = match.index + match[0].length;
+  }
+  return kept + text.slice(end);
+}
+
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
 export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
 
 /** Matches `<verb> by Artem <YYYY-MM-DD>: <word>`: a bare "Decided by Artem" records nothing. */
 export const signedByArtem = (verb) => new RegExp(String.raw`\b${verb} by Artem \d{4}-\d{2}-\d{2}:[ \t*]*[^\s*]`);
 
-/**
- * The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed;
- * `view` rewrites the section while its blank lines are still there.
- */
-export function sectionLines(text, heading, view = String) {
+// the section under `heading` up to the next `## ` heading or thematic break, comments removed; its blank
+// lines are kept, since a code span ends at one
+function sectionText(text, heading) {
   const found = heading.exec(text);
-  if (found === null) return [];
+  if (found === null) return "";
   const rest = text.slice(found.index + found[0].length);
   const end = SECTION_END.exec(rest);
-  const section = rest.slice(0, end === null ? undefined : end.index).replaceAll(COMMENT, "");
-  return view(section)
-    .split("\n")
-    .filter((line) => line.trim() !== "");
+  return removeComments(rest.slice(0, end === null ? undefined : end.index));
 }
+
+const nonBlank = (section) => section.split("\n").filter((line) => line.trim() !== "");
+
+/** The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed. */
+export const sectionLines = (text, heading) => nonBlank(sectionText(text, heading));
 
 /** The section's top-level list items, each as its first line's text and the whole item with its indented lines. */
 export function listItems(lines) {
@@ -85,8 +117,9 @@ export function listItems(lines) {
 
 /** The section's listItems, each with `unquoted`: its text with code spans masked, for the marker tests. */
 export function sectionListItems(text, heading) {
-  const masked = listItems(sectionLines(text, heading, maskCodeSpans));
-  return listItems(sectionLines(text, heading)).map((item, i) => ({ ...item, unquoted: masked[i].text }));
+  const section = sectionText(text, heading);
+  const masked = listItems(nonBlank(maskCodeSpans(section)));
+  return listItems(nonBlank(section)).map((item, i) => ({ ...item, unquoted: masked[i].text }));
 }
 
 /** Whether the section opens with `none` and says more: on its line, or below it in prose, not in bullets. */
@@ -197,7 +230,8 @@ export function named(text, path, files) {
 
 /**
  * Whether Artem approved `path` in every list item that names it, and at least one does: PR #340's
- * exception sat in a paragraph outside the decisions he answered (#345).
+ * exception sat in a paragraph outside the decisions he answered (#345). `items` come from
+ * sectionListItems: an approval is read outside code spans only.
  */
 export function approved(items, path, files) {
   const naming = items.filter(({ text }) => named(text, path, files));

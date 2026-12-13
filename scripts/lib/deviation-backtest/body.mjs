@@ -1,6 +1,6 @@
 // The Deviation backtest's body reader (#587): the items of a PR body's `## Deviations` and
 // `## Frozen-test exception` sections, Artem's decision on each, and whether it accepted what the PR did.
-import { maskCodeSpans } from "../code-spans.mjs";
+import { maskCodeSpans, removeComments } from "../pr-body-check.mjs";
 
 const HEADINGS = {
   deviation: /^##[ \t]+deviations[ \t]*$/im,
@@ -9,7 +9,6 @@ const HEADINGS = {
 const PREFIX = { deviation: "D", frozen: "F" };
 // a section ends at the next `## ` heading or at a thematic break, which a footer follows
 const SECTION_END = /^(?:## | {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$)/m;
-const COMMENT = /<!--[\s\S]*?-->/g;
 // a top-level list item; indented lines and unindented prose below it belong to it
 const ITEM = /^(?:[-*+]|\d+[.)])[ \t]+/;
 const NONE = /^(?:[-*+][ \t]+)?none\.?$/i;
@@ -27,10 +26,7 @@ export function sectionLines(body, section) {
   if (found === null) return [];
   const rest = text.slice(found.index + found[0].length);
   const end = SECTION_END.exec(rest);
-  return rest
-    .slice(0, end === null ? undefined : end.index)
-    .replaceAll(COMMENT, "")
-    .split("\n");
+  return removeComments(rest.slice(0, end === null ? undefined : end.index)).split("\n");
 }
 
 /** The section's top-level list items, each with the lines below it; prose before the first one is left out. */
