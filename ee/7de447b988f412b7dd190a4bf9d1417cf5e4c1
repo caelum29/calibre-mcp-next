@@ -1,0 +1,26 @@
+test/hooks/guard-git.test.ts
+  s_702305cf074f99::t_86f55fc253cc90 349,356-358
+test/scripts/frozen-check.test.ts
+  s_702305cf074f99::t_86f55fc253cc90 13,185,374,383,391-392
+test/scripts/frozen-check-cli.test.ts
+  s_702305cf074f99::t_86f55fc253cc90 41
+test/scripts/pr-body-check.test.ts
+  s_702305cf074f99::t_86f55fc253cc90 397,572,575,584,589,604,652-684,688
+  s_702305cf074f99::t_7bea04e59c44da 685-687,689-690
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ee7de447b988f412b7dd190a4bf9d1417cf5e4c1",
+  "prompts": {},
+  "sessions": {
+    "s_702305cf074f99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3904c1cf-f6ba-45f7-8172-3d9251f36ed3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
