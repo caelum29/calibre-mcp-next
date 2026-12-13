@@ -82,10 +82,10 @@
   decision).
 - **Scoring the live shadow** (#599): `pnpm deviation-shadow fetch --labels <dir> --identity <age key file>`
   (or `DEVIATION_SHADOW_AGE_IDENTITY`) decrypts each PR's newest artifact into `<dir>/<pr>.json` (opus) and
-  `<dir>/sonnet/<pr>.json`; it refuses a folder inside the repository and keeps a file labelled later, or one with verdicts over a run
-  that gave none.
-  `pnpm deviation-shadow --labels <dir>` prints the report against the exit rule of #590. It shows and scores
-  labels only for PRs whose every item is decided, and exits 0 whatever the verdict.
+  `<dir>/sonnet/<pr>.json`. It refuses a folder inside the repository, and keeps a file labelled later, or
+  one with verdicts over a run that gave none. `pnpm deviation-shadow --labels <dir>` prints the report
+  against the exit rule of #590. It shows and scores labels only for PRs whose every item is decided, and
+  exits 0 whatever the verdict.
 - **Each session gets its own worktree.** A Remote Control session starts in the main checkout,
   and Claude Code creates a worktree for it under `.claude/worktrees/<name>`: the session switches
   that worktree to a fresh `origin/main` and works there, never in the main checkout, which holds

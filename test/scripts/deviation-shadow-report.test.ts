@@ -327,3 +327,43 @@ describe("the whole report", () => {
     );
   });
 });
+
+describe("what never counts", () => {
+  const file = labels(1, ["critical", "routine"]);
+  const frozen = "\n## Frozen-test exception\n\n- `a.test.ts`: moved.\n  Approved by Artem 2026-12-12: kind 1\n";
+
+  it("matches two items with one first line by their place", () => {
+    const text = report([retitled(["A", "A"], ["A", "A"])], [file]);
+    expect(text).toContain('- #1 D2: decided "(b)", labelled routine');
+    expect(text).toContain("labelled critical: 1 of 2");
+  });
+
+  it("gives a rewritten item no verdict once an item was added", () => {
+    const text = report([retitled(["A", "B"], ["A", "B2", "C"])], [file]);
+    expect(text).toContain("labelled critical: 1 of 3");
+  });
+
+  it("keeps a rewritten item's verdict when only a Frozen-test item was added", () => {
+    const changed = retitled(["A"], ["A2"]);
+    const [opened, decided] = changed.versions;
+    const added = { ...changed, versions: [opened!, { ...decided!, body: `${decided!.body}${frozen}` }] };
+    const text = report([added], [labels(1, ["critical"])]);
+    expect(text).toContain("labelled critical: 1 of 1");
+    expect(text).toContain("- #1 F1: classifier gave no verdict, Artem kind 1");
+  });
+
+  it("ignores a CI run that began after the decision", () => {
+    const late = labels(1, ["critical"], { labelledAt: "2026-12-12T11:30:00.000Z", attempts: [{ ms: 60_000 }] });
+    expect(report([pr(1, ["(b)"])], [late])).toContain("PRs with items but no label: #1");
+  });
+
+  it("counts neither a Frozen-test approval nor an undecided PR towards the 20 overrides", () => {
+    const { prs, opus } = overrides(19, () => "critical");
+    const approved = pr(1, [], { frozen });
+    const open = { editedAt: "2026-12-12T09:00:00Z", body: body([undefined, undefined]) };
+    const waiting = { ...pr(2, []), versions: [open, { editedAt: DECIDED_AT, body: body(["(b)", undefined]) }] };
+    const text = report([approved, waiting, ...prs], opus);
+    expect(text).toContain("**window not complete**");
+    expect(text).toContain("Pending: 1");
+  });
+});

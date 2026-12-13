@@ -68,14 +68,15 @@ const titleOf = ({ text }) => text.split("\n")[0];
 
 /**
  * The labelled head's item that `item` of the final body is, by its first line. A rewritten first line keeps
- * its place only when no item was added or removed and no final item claims the one that stood there.
+ * its place only when the section holds as many items and no final item claims the one that stood there.
  */
 function labelledAs(item, labelled, final) {
   const inSection = (items) => items.filter(({ section }) => section === item.section);
   const before = inSection(labelled);
   const after = inSection(final);
-  const same = before.find((other) => titleOf(other) === titleOf(item));
-  if (same !== undefined) return same;
+  // two items may share a first line: the one at the same place wins
+  const named = before.filter((other) => titleOf(other) === titleOf(item));
+  if (named.length > 0) return named.find(({ id }) => id === item.id) ?? named[0];
   const there = before.length === after.length ? before.find(({ id }) => id === item.id) : undefined;
   const claimed = there !== undefined && after.some((other) => titleOf(other) === titleOf(there));
   return claimed ? undefined : there;
