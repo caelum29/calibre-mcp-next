@@ -19,6 +19,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
 2. **Implement test first.** Read the ticket's `Seams under test`, `GLOSSARY.md` and the ADRs for the area.
    - Load the `tdd` skill before writing the first test and run its red → green loop. The ticket's `Seams under test` are the seams it asks you to confirm: Artem approving the ticket confirmed them.
    - When the diff touches `src/tools/`, load the `nestjs-mcp` skill before the first test.
+   - Before the first edit in a `src/<layer>/` folder or `test/`, read that folder's `AGENTS.md` with the Read tool: it loads by itself only through file tools, so a session editing through Bash never saw it (9 of 44 cases, retro 27).
    - Commit the failing test first as `test(<scope>): failing test for #<n>` (ADR-0014).
    - A commit that changes a RED test line waits for Artem's `frozen ok` and their kind of change: ask for both before it, naming the file, the option it changes and the four kinds. The kind is the number Artem typed: copy it, never choose it, and ask again when the answer has none. Then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, the four kinds, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`).
    - Run `pnpm typecheck` and the single test file you are working on after each green step.
@@ -51,6 +52,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
 
    Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, and the `merge-ready` check reports every Deviation decided.
 5. **After Artem types `мерж`:** the approval is his own message in this thread; quote it.
+   - When the only `мерж` you have seen is a relayed quote, say that his own message arrives next, do not ask him to repeat it, and wait for it: asking again cost three repeats (retro 27).
    - Check the body has `Code review: <sha>`. When a non-Markdown file changed after that commit, run `code-review` again first.
    - Update the branch, so CI runs on the current `main` (a PR green on a stale base once left `main` red for 32 h): note the head sha (`gh api repos/{owner}/{repo}/pulls/<N> --jq .head.sha`), then `gh api -X PUT repos/{owner}/{repo}/pulls/<N>/update-branch`. The old head's green checks still show for a moment, so read the sha again until it differs. HTTP 422 "no new commits on the base branch" means the branch is current. The merge commit needs no new `code-review`.
    - Wait in the foreground: `gh pr checks <N> --watch --required` with Bash `timeout: 600000`. When the call times out, or reports no checks on the new head yet, run it again. A background watch ends the turn before CI does (CI takes 2 to 3 minutes).
