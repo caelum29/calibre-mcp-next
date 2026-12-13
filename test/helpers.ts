@@ -95,7 +95,8 @@ function testLog(
 /**
  * What AppModule and CalibreCoreModule are built from, with no environment read behind the caller:
  * the temp Data directory of test/setup, no converters, a silent log and the fake Signer.
- * Its path is the one thing read from the environment: test/setup points it at the temp dir.
+ * The one exception to the first line is that directory's path, which test/setup puts in
+ * CALIBRE_MCP_DATA_DIR.
  */
 export function aLoadedRuntime(values: Partial<LoadedRuntime> = {}): LoadedRuntime {
   return {
