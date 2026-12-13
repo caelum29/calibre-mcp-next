@@ -1,9 +1,12 @@
 // The live Deviation shadow's decisions (#598): which PR bodies the CI job labels, which rubric it may run,
 // where the encrypted labels go, and when a failed call means the subscription token needs renewing.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   artifactName,
   authFailed,
+  noLabelProblem,
   recipientProblem,
   rubricProblem,
   skipReason,
@@ -172,5 +175,44 @@ describe("skipReason: a marker quoted in a fenced block (#604)", () => {
     ["a column-0 fence", "\n```\nDecided by Artem 2026-01-01: ok\n```"],
   ])("labels a body whose Deviation only quotes a decision in %s", (_label, fence) => {
     expect(skipReason(body({ deviations: `${DEVIATION}${fence}` }), { parity: false })).toBeUndefined();
+  });
+});
+
+describe("authFailed: one result object (#626)", () => {
+  it("sees the failure in the real object 2.1.346 printed for a rejected token", () => {
+    const output = readFileSync(
+      join(import.meta.dirname, "../fixtures/deviation-shadow/claude-2.1.346-rejected-token.json"),
+      "utf8",
+    );
+    expect(authFailed(output)).toBe(true);
+  });
+
+  it.each([
+    ["the 401 status alone", { type: "result", is_error: true, api_error_status: 401 }],
+    ["the authentication_error type alone", { type: "result", is_error: true, api_error_type: "authentication_error" }],
+  ])("sees one from %s", (_name, result) => {
+    expect(authFailed(JSON.stringify(result))).toBe(true);
+  });
+
+  it.each([
+    ["an answer", { type: "result", is_error: false, result: "[]" }],
+    ["an overload", { type: "result", is_error: true, api_error_status: 529, result: "Overloaded" }],
+    ["an object that is not a result event", { type: "system", api_error_status: 401 }],
+  ])("does not for %s", (_name, output) => {
+    expect(authFailed(JSON.stringify(output))).toBe(false);
+  });
+});
+
+describe("noLabelProblem (#626)", () => {
+  it("names each failed model with its distinct problem classes, in order", () => {
+    const failures = [
+      { model: "opus", problems: ["claude printed no result", "claude reported an error", "claude printed no result"] },
+      { model: "sonnet", problems: ["the answer did not parse as verdicts"] },
+    ];
+    expect(noLabelProblem(failures)).toBe(
+      "no model labelled, so no label is written; " +
+        "opus: claude printed no result, claude reported an error; " +
+        "sonnet: the answer did not parse as verdicts",
+    );
   });
 });

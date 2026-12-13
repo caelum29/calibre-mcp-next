@@ -4,6 +4,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { answerOf } from "../lib/deviation-backtest/claude-output.mjs";
 import { ROOT, RUBRIC } from "./paths.mjs";
 
 const TIMEOUT_MS = 15 * 60 * 1000;
@@ -49,16 +50,4 @@ export function ask({ systemPrompt, model, effort, input }) {
     child.on("close", (code) => resolve({ ...answerOf(stdout, code), stdout }));
     child.stdin.end(input);
   });
-}
-
-/** The result event of a `--output-format json` run, or the reason there is none. */
-function answerOf(stdout, code) {
-  try {
-    const events = JSON.parse(stdout);
-    const init = events.find(({ type, subtype }) => type === "system" && subtype === "init");
-    const result = events.find(({ type }) => type === "result");
-    return { model: init?.model, text: result?.result ?? "", costUsd: result?.total_cost_usd, error: result?.is_error };
-  } catch {
-    return { text: "", error: `claude exited with ${code} and printed no JSON` };
-  }
 }

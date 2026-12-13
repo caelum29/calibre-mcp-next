@@ -21,5 +21,11 @@ export function artifactName(run: { pr: number; headSha: string; parity: boolean
 /** Why `value` cannot be the age recipient, or undefined when it can; the value itself is never echoed. */
 export function recipientProblem(value: string | undefined): string | undefined;
 
-/** Whether the `claude -p --output-format json` output `stdout` failed on authentication. */
+/** Whether the `claude -p` JSON output `stdout`, an array of events or one result, failed on authentication. */
 export function authFailed(stdout: string): boolean;
+
+/** The problem class of an answer that came back but did not parse; the parser's own words may name an item. */
+export const NOT_VERDICTS_PROBLEM: string;
+
+/** The annotation when no model labelled: each failed model with its distinct problem classes, never an answer. */
+export function noLabelProblem(failures: readonly { model: string; problems: readonly string[] }[]): string;
