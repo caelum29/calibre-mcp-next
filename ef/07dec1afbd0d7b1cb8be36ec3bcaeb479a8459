@@ -1,0 +1,35 @@
+src/adapters/log/jsonl-log.ts
+  s_e6bc85c0720fef::t_1dd00557953e37 68,77
+src/load-runtime.ts
+  s_e6bc85c0720fef::t_1dd00557953e37 3-7,22-32
+src/main.ts
+  s_e6bc85c0720fef::t_1dd00557953e37 10-16,18-19,21
+src/app.module.ts
+  s_e6bc85c0720fef::t_1dd00557953e37 28,31-32,52
+src/calibre-core.module.ts
+  s_e6bc85c0720fef::t_1dd00557953e37 16,92-93,97,107,120-121,132,149-150,155-156,159,177
+.claude/skills/nestjs-mcp/SKILL.md
+  s_e6bc85c0720fef::t_189f32c3905faa 17,101,162
+AGENTS.md
+  s_e6bc85c0720fef::t_ab8d2c958bb95e 19-23
+docs/adr/0019-use-cases-compose-through-ports-and-modules-follow-slices.md
+  s_e6bc85c0720fef::t_3cd749f72609b5 71-81,84-88
+docs/adr/0020-server-log-written-for-agents.md
+  s_e6bc85c0720fef::t_d2e51e38fc4bd7 73-75
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ef07dec1afbd0d7b1cb8be36ec3bcaeb479a8459",
+  "prompts": {},
+  "sessions": {
+    "s_e6bc85c0720fef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b57484d-aec6-4139-bebb-97d081d55924",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
