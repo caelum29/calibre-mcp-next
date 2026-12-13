@@ -45,7 +45,7 @@ const addBooksInput = z.object({
     .optional()
     .describe(
       `Absolute path of a folder to add instead of paths: its ebook files (${FOLDER_FORMATS.join(", ")}), sub-folders ` +
-        `included, up to ${MAX_FOLDER_FILES} (more is invalid_input); hidden, partial and empty files are skipped and counted. It must be in ` +
+        `included, up to ${MAX_FOLDER_FILES} (more is invalid_input); hidden, partial and empty files are skipped and counted; a file with the same bytes as an earlier one is same_file, not uploaded, even with allow_duplicate. It must be in ` +
         "CALIBRE_MCP_ADD_ROOTS, else path_not_allowed: ask the user for the path as their computer shows it. A call " +
         `starts no file after ${PAGE_MS / 1000} s: while the result has next_cursor, call again with cursor.`,
     ),

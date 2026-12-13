@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { formatAddBooks } from "../../src/domain/write/add-books.js";
+import { decodeCursor, encodeCursor } from "../../src/domain/kernel/cursor.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -193,5 +194,41 @@ describe("the text of a same_file outcome (#573)", () => {
     expect(text).toContain("- b.epub: same_file: the same bytes as a.epub, not uploaded.");
     expect(text).toContain("1 added, 0 duplicate, 0 refused, 0 unconfirmed, 1 same_file, of 2 files.");
     expect(text).toContain("All its pages: 1 added, 0 duplicate, 0 refused, 0 unconfirmed, 1 same_file, 0 no_text.");
+  });
+});
+
+describe("same_file across the pages of a run (#573)", () => {
+  it("carries the same_file count in the Cursor to a later page's totals", async () => {
+    const files = { "a.epub": "Alpha", "b.epub": "Alpha", "c.epub": "Bravo", "d.epub": "Charlie" };
+    const { add } = world({ files, secondsPerFile: 60 });
+
+    const first = await add({ folder: SHELF });
+    const second = await add({ cursor: cursorOf(first) });
+    const third = await add({ cursor: cursorOf(second) });
+
+    expect([pageOf(third)]).toEqual([
+      { totals: { added: 3, duplicate: 0, refused: 0, unconfirmed: 0, noText: 0, sameFile: 1 }, unconfirmed: [] },
+    ]);
+  });
+
+  it("refuses a Cursor whose totals hold something that is no count", async () => {
+    const files = { "a.epub": "Alpha", "b.epub": "Bravo" };
+    const { add } = world({ files, secondsPerFile: 60 });
+    const decoded = decodeCursor(cursorOf(await add({ folder: SHELF })), "calibre_add_books");
+    const fields = decoded.ok ? decoded.value : {};
+
+    const result = await add({
+      cursor: encodeCursor("calibre_add_books", { ...fields, t: [1, 0, 0, 0, 0, "0"] }),
+    });
+
+    expect(result).toEqual(err({ code: "invalid_cursor", reason: "unreadable" }));
+  });
+
+  it("hashes each earlier file once in a page", async () => {
+    const { files, add } = world({ files: { "a.epub": "Alpha", "b.epub": "Bravo", "c.epub": "Delta" } });
+
+    await add({ folder: SHELF });
+
+    expect(files.read).toEqual(["a.epub", "b.epub", "a.epub", "c.epub"].map((name) => `${SHELF}/${name}`));
   });
 });

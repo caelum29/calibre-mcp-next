@@ -156,6 +156,20 @@ describe("calibre_add_books with folder", () => {
     ).toEqual([]);
   });
 
+  it("counts same_file in the last page's totals", async () => {
+    const client = await connect(shelf());
+
+    const result = await client.callTool({
+      name: "calibre_add_books",
+      arguments: { folder: places.folder, library_id: "test-library" },
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      totals: { added: 3, duplicate: 1, refused: 0, unconfirmed: 0, no_text: 1, same_file: 1 },
+    });
+    expect(textOf(result)).toContain("0 unconfirmed, 1 same_file, 1 no_text.");
+  });
+
   it("lists same_file and same_as in the output schema", async () => {
     const { tools } = await (await connect(shelf())).listTools();
     const tool = tools.find((t) => t.name === "calibre_add_books");
