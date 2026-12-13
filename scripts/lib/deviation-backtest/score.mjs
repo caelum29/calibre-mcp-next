@@ -14,8 +14,8 @@ function judged(pr, verdicts) {
   return pr.items.map((item) => ({ pr: pr.number, ...item, verdict: byItem.get(item.id) }));
 }
 
-// decision 5: anything but plainly accepting, an unreadable decision included, is an override
-const isOverride = ({ decision }) => classifyDecision(decision ?? "") !== "accept";
+/** Decision 5: anything but plainly accepting, an unreadable decision included, is an override. */
+export const isOverride = ({ decision }) => classifyDecision(decision ?? "") !== "accept";
 
 /** An item as the report lists it. */
 const listed = ({ pr, id, decision, verdict }) => ({
