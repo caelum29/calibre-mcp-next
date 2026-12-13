@@ -105,12 +105,12 @@ stable; until then the Untrusted fence protects Book text ([ADR-0001](0001-port-
    - **A hard gate.** `pnpm check` fails when `catalogSize`, the characters of the model-facing
      `tools/list` JSON, is over `MAX_CATALOG_CHARS` (`test/catalog/catalog-lint.ts`). The value lives
      only there. Characters are the unit; a token count is at most an orientation.
-   - **The only bound on the number of tools.** The per-tool limits do not bound it
-     (_No tool-count cap_, above).
+   - **The only bound on the number of tools.** There is no tool-count cap (_Shape_, above), and the
+     per-tool limits do not bound that number.
    - **A raise is a Deviation.** A raise of `MAX_CATALOG_CHARS`, or a per-tool exception, is a
-     Deviation of the PR that crosses the limit, decided by Artem like any other. A new total is
-     rounded up to the next multiple of 5,000, and the PR shows the size before and after of each tool
-     it changed.
+     Deviation of the PR that crosses the limit, decided by Artem like any other. A new
+     `MAX_CATALOG_CHARS` is rounded up to the next multiple of 5,000. The PR shows the size before and
+     after of each tool it changed.
    - **Two PRs that each pass alone** are held apart by the strict required checks of the
      `protect main` ruleset: the second is rebased and runs the catalog test again.
 2. **An LLM tool-selection eval** of realistic requests in Ukrainian, English and Russian, each with the
