@@ -2,7 +2,7 @@
 // Folder import's walk (ADR-0047). Per file, before any upload: the path must be inside an Add root,
 // then the embedded metadata, an ISBN from the first pages and a title from the file name make the
 // probe, and the Library (and this call's earlier files) is searched for a duplicate. A duplicate is
-// not uploaded, nor is a folder's file that holds the bytes of an earlier one (same-file.ts). A new
+// not uploaded, nor is a folder's file that holds the bytes of an earlier one (domain/write/same-file.ts). A new
 // file goes up once through add-book (ADR-0025); when Calibre stored worse metadata than the probe,
 // one set-fields fixes it. A Folder import flags an added scan as no_text and runs in pages that end
 // inside the client's timeout, each continued by a Cursor.
@@ -39,13 +39,13 @@ import {
 } from "../domain/write/add-folder.js";
 import { filesAfter, folderReport, folderRunOf, oversizeRefusal, startsFile } from "../domain/write/add-page.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
+import { sameFileCheck } from "../domain/write/same-file.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
 import type { Clock } from "./ports/runtime.js";
-import { sameFileCheck } from "./same-file.js";
 
 type AddBooksServer = Pick<ContentServer, "book" | "search">;
 
@@ -165,7 +165,10 @@ interface PageInput {
 
 /** One page: the files left in turn while the page has time, each outcome under its path relative to the folder. */
 async function addPage(call: AddCall, { rest, all, startedAt }: PageInput): Promise<FileOutcome[]> {
-  const sameFileIn = sameFileCheck(call.ports.files, all);
+  const sameFileIn = sameFileCheck(all, async (path) => {
+    const opened = await call.ports.files.open(path);
+    return opened.ok ? opened.value.bytes : undefined;
+  });
   const taken: FileOutcome[] = [];
   for (const file of rest) {
     if (!startsFile(taken.length, call.ports.clock.now() - startedAt)) break;
