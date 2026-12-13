@@ -1,0 +1,42 @@
+src/load-runtime.ts
+  s_e6bc85c0720fef::t_b637889e418291 1-21
+src/calibre-core.module.ts
+  s_e6bc85c0720fef::t_b637889e418291 51,167
+src/main.ts
+  s_e6bc85c0720fef::t_b637889e418291 9,19
+test/calibre-core-converters.test.ts
+  s_e6bc85c0720fef::t_b637889e418291 5,7,17-18,23-28
+test/calibre-core-module.test.ts
+  s_e6bc85c0720fef::t_b637889e418291 4,9,14,26-27,31-37,57
+test/helpers.ts
+  s_e6bc85c0720fef::t_b637889e418291 17-18,95-109,135-138
+test/load-runtime.test.ts
+  s_e6bc85c0720fef::t_b637889e418291 1-66
+src/app.module.ts
+  s_e6bc85c0720fef::t_b637889e418291 14,31-32,52
+test/architecture.test.ts
+  s_e6bc85c0720fef::t_b637889e418291 52-53,338-354,491-494,681-693
+  s_e6bc85c0720fef::t_016257c025c23f 694-696
+test/calibre-core-shutdown.test.ts
+  s_e6bc85c0720fef::t_b637889e418291 5,7,17-18,40-41
+test/app-module.test.ts
+  s_e6bc85c0720fef::t_b637889e418291 5,20,96-98
+test/e2e/stdio.test.ts
+  s_e6bc85c0720fef::t_b637889e418291 11-15,121-183
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3c2d28cc24af9383aa2d5dd458dd60f2673987f9",
+  "prompts": {},
+  "sessions": {
+    "s_e6bc85c0720fef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b57484d-aec6-4139-bebb-97d081d55924",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
