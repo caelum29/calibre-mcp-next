@@ -29,7 +29,7 @@ with the most of those lines is the origin (the newest on a tie). `14/20` in **l
 the origin wrote 14 of the 20 lines.
 
 - **Fix of a fix:** the origin is itself a `fix:`. It counts against no feature; in the hotspots it
-  counts for the origin of the first fix.
+  counts for the origin of the first fix, or for the first fix itself when that one has no origin.
 - **Hotspot:** an origin with two or more fixes, fixes of a fix included.
 - **Deviations:** the top-level bullets under `## Deviations` of each merged PR. A body without the
   section is counted as "no section", not as 0.
