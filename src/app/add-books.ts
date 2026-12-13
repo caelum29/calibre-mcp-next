@@ -38,7 +38,13 @@ import {
   type FolderRefusal,
 } from "../domain/write/add-folder.js";
 import { filesAfter, folderReport, folderRunOf, oversizeRefusal, startsFile } from "../domain/write/add-page.js";
-import { folderBindingOf, folderGate, type FolderAsk, type FolderGate } from "../domain/write/add-confirmation.js";
+import {
+  folderGate,
+  readFolderConfirmation,
+  type FolderAnswer,
+  type FolderAsk,
+  type FolderGate,
+} from "../domain/write/add-confirmation.js";
 import { OTHER_CALL, type ConfirmationRefused } from "../domain/write/confirmation.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
 import { sameFileCheck } from "../domain/write/same-file.js";
@@ -86,7 +92,7 @@ export interface AddBooksRequest {
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
   allowDuplicate?: boolean | undefined;
   /** The Confirmation token of a folder's Preview and whether the human accepted it; absent = none given. */
-  confirmation?: { token: string; accepted: boolean } | undefined;
+  confirmation?: FolderAnswer | undefined;
 }
 
 /** Add each file of `request`, and report one outcome per file. */
@@ -199,7 +205,7 @@ async function humanGate(
   ask: FolderAsk,
   requested: string | undefined,
 ): Promise<Result<FolderGate, AddBooksError>> {
-  const binding = folderBindingOf(ask);
+  const binding = readFolderConfirmation(ask);
   if (!binding.ok) return binding;
   const boundLibraryId = binding.value?.libraryId;
   const library = await ports.libraries.resolve({ requested, boundLibraryId, purpose: "write" });

@@ -3,8 +3,8 @@
 // nothing; one Confirmation, bound to its file count and size, starts the run. It never says how many
 // files the Library holds already: finding out reads every file. Builds its text and its question. Pure.
 import { byCodeUnits, skippedText, type FolderListing, type FolderSummary } from "./add-folder.js";
-import type { FolderSize, IssuedConfirmation } from "./confirmation.js";
-import type { RefusedCall } from "./confirmation-text.js";
+import type { ConfirmationRefused, FolderSize, IssuedConfirmation } from "./confirmation.js";
+import { describeConfirmationRefused, type RefusedCall } from "./confirmation-text.js";
 
 /** A folder of more ebook files than this asks the human first; a smaller one, and `paths`, ask nothing. */
 export const ASK_ABOVE_FILES = 20;
@@ -151,8 +151,14 @@ export function declinedLine(summary: FolderSummary): string {
 }
 
 /** How a refused Confirmation names calibre_add_books. */
-export const ADD_FOLDER_CALL: RefusedCall = {
+const ADD_FOLDER_CALL: RefusedCall = {
   tool: "calibre_add_books",
   undone: "uploaded",
   callParams: "another folder, Library or allow_duplicate",
 };
+
+/** Why a folder's Confirmation did not apply, and the next step: a new Preview of the folder. */
+export function describeFolderConfirmationRefused(error: ConfirmationRefused): string {
+  // a cursor carries the Confirmation, so passing the cursor again would be refused again
+  return `${describeConfirmationRefused(error, ADD_FOLDER_CALL)} Pass the folder, not the cursor: a cursor carries the old confirmation.`;
+}

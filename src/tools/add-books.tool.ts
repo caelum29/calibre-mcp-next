@@ -24,11 +24,16 @@ import {
   FOLDER_FORMATS,
   isFolderModeError,
   skipCountsInOrder,
+  type FolderSummary,
 } from "../domain/write/add-folder.js";
 import { describeInvalidAddCursor } from "../domain/write/add-cursor.js";
 import { MAX_PAGE_FILES, PAGE_MS } from "../domain/write/add-page.js";
-import { ADD_FOLDER_CALL, ASK_ABOVE_FILES, folderQuestion, type FolderPreview } from "../domain/write/add-preview.js";
-import { describeConfirmationRefused } from "../domain/write/confirmation-text.js";
+import {
+  ASK_ABOVE_FILES,
+  describeFolderConfirmationRefused,
+  folderQuestion,
+  type FolderPreview,
+} from "../domain/write/add-preview.js";
 import { CoercedBool, jsonArray } from "./kit/coerce.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
@@ -201,28 +206,23 @@ function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
 
 /** A report as confirmedWrite reads it: a folder's Preview, which asks the human, or any other report. */
 type Asked =
-  | { outcome: "preview"; confirmation: string; report: AddBooksReport; preview: FolderPreview }
+  | { outcome: "preview"; confirmation: string; report: AddBooksReport; preview: FolderPreview; summary: FolderSummary }
   | { outcome: "report"; report: AddBooksReport };
 
-const askedOf = (report: AddBooksReport): Asked =>
-  report.preview
-    ? { outcome: "preview", confirmation: report.preview.confirmation, report, preview: report.preview }
-    : { outcome: "report", report };
+function askedOf(report: AddBooksReport): Asked {
+  const { preview, folder } = report;
+  if (!preview || !folder) return { outcome: "report", report };
+  return { outcome: "preview", confirmation: preview.confirmation, report, preview, summary: folder };
+}
 
 /** The form message of a folder's Preview. */
-function questionOf({ report, preview }: Extract<Asked, { outcome: "preview" }>): string {
-  // a Preview always reports its folder; the fallback only satisfies the type
-  const summary = report.folder ?? { path: "", files: 0, skipped: {}, noText: 0 };
-  return folderQuestion(report.libraryId, { summary, preview });
-}
+const questionOf = ({ report, preview, summary }: Extract<Asked, { outcome: "preview" }>): string =>
+  folderQuestion(report.libraryId, { summary, preview });
 
 /** The message of an error that fails the whole call: the Cursor's, the folder's, the input's, or the Library's. */
 function describeAddBooksError(error: AddBooksError): string {
   if (error.code === "invalid_cursor") return describeInvalidAddCursor(error);
-  if (error.code === "confirmation_invalid") {
-    // a cursor carries the Confirmation, so passing it again would be refused again
-    return `${describeConfirmationRefused(error, ADD_FOLDER_CALL)} Pass the folder, not the cursor: a cursor carries the old confirmation.`;
-  }
+  if (error.code === "confirmation_invalid") return describeFolderConfirmationRefused(error);
   return isFolderModeError(error) ? describeFolderModeError(error) : describeSharedError(error);
 }
 

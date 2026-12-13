@@ -48,7 +48,7 @@ const callOf = (ask: FolderAsk): string =>
   folderCallDigest(ask.signer, { folder: ask.listing.realPath, allowDuplicate: ask.allowDuplicate });
 
 /** The binding of the call's Confirmation, read before the Library is resolved; undefined when there is none. */
-export function folderBindingOf(ask: FolderAsk): Result<FolderBinding | undefined, ConfirmationRefused> {
+export function readFolderConfirmation(ask: FolderAsk): Result<FolderBinding | undefined, ConfirmationRefused> {
   const answer = answerOf(ask);
   if (!answer) return ok(undefined);
   return readBinding(ask.signer, answer.token, { purpose: "add_books", call: callOf(ask), now: ask.now });
