@@ -713,3 +713,19 @@ describe("checkPrBody: a coordinated session's attribution (#532)", () => {
     expect(checkPrBody("## Summary\n\nRefs #5.\n")).toEqual({ ok: true });
   });
 });
+
+describe("checkPrBody: an approval quoted in a code span (#603)", () => {
+  const QUOTED = "Approved by Artem 2026-12-13: kind 2";
+
+  it.each([
+    ["single backticks", `- a.test.ts: the fixture. The form is \`${QUOTED}\`.`],
+    ["double backticks", `- a.test.ts: the fixture. The form is \`\`${QUOTED}\`\`.`],
+  ])("does not count an approval in %s", (_label, items) => {
+    expect(checkPrBody(`${FROZEN_BODY}${items}\n`)).toEqual({ ok: false, problems: [noApproval("a.test.ts")] });
+  });
+
+  it("counts an approval on a line with code spans", () => {
+    const items = `- \`a.test.ts\`: the fixture of \`a()\`. ${QUOTED} \`toBe(3)\``;
+    expect(checkPrBody(`${FROZEN_BODY}${items}\n`)).toEqual({ ok: true });
+  });
+});

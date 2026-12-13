@@ -188,3 +188,31 @@ describe("reviewedCommit: review findings (#280 review)", () => {
     expect(reviewedCommit(body({ testPlan: `- [ ] Code review: ${SHA}` }))).toBeUndefined();
   });
 });
+
+// an item that quoted the form counted as decided: the merge gate read inside code spans (#603)
+describe("mergeProblems: a marker quoted in a code span (#603)", () => {
+  const QUOTED = "Decided by Artem 2026-01-01: ok";
+
+  it.each([
+    ["in single backticks", `- The doc shows \`${QUOTED}\`.`],
+    ["in double backticks", `- The doc shows \`\`${QUOTED}\`\`.`],
+    ["after a shorter run inside a longer span", `- The doc shows \`\`a\`b ${QUOTED}\`\`.`],
+    ["after a longer run inside a shorter span", `- The doc shows \`a\`\`b ${QUOTED}\`.`],
+    ["in a span opened on the line above", `- The doc shows \`the line\n  ${QUOTED}\` here.`],
+    ["below an unmatched backtick in another paragraph", `- A stray \` tick.\n\n  \`${QUOTED}\``],
+  ])("names a Deviation that only quotes a decision %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+
+  it.each([
+    ["on a line with code spans", `- The \`limit\` is \`50\`. ${DECIDED}, not \`60\`.`],
+    ["whose words are only a code span", "- The cap is 50.\n  Decided by Artem 2026-12-13: `a`"],
+    ["after an unmatched backtick", `- A stray \` tick. ${DECIDED}`],
+    ["after an unmatched run and before a span of another length", `- A stray \`\` tick. ${DECIDED} \`x\``],
+    ["after an escaped backtick", `- A \\\` tick. ${DECIDED} \`x\``],
+    ["a paragraph below an unmatched backtick", `- A stray \` tick.\n\n  ${DECIDED} \`x\``],
+    ["in a nested bullet below an unmatched backtick", `- A stray \` tick.\n  - ${DECIDED} \`x\``],
+  ])("passes a decision %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([]);
+  });
+});
