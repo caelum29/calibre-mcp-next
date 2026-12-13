@@ -1,0 +1,19 @@
+test/scripts/deviation-classify-cli.test.ts
+  s_d5b45ef4691da5::t_6e4edf519eb0ca 373
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0cc804a07190b06c1b9ed10a5b8f524a192fdf70",
+  "prompts": {},
+  "sessions": {
+    "s_d5b45ef4691da5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47e7fd07-a81c-4db2-a6d8-b62902554771",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
