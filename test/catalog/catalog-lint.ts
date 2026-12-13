@@ -65,7 +65,7 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
   calibre_add_books: {
     max: 2200,
     reason:
-      "1490 chars before #574 declared a large folder's Preview (bytes, formats, sub_folders, first_paths) with its confirmation, expires_at and declined, as the other Write tools give their Previews in structuredContent (2192)",
+      "1490 chars before #574 declared a large folder's Preview (bytes, formats, sub_folders, first_paths) with its confirmation, expires_at and declined, as the other Write tools give their Previews in structuredContent (2192; decided with Artem on 2026-12-13, #633)",
   },
 } satisfies Record<string, { max: number; reason: string }>;
 /**
