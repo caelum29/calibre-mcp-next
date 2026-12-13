@@ -1,0 +1,28 @@
+scripts/lib/szz.mjs
+  s_ad5f73fffd8b40::t_37ac4af381acc9 63,70-78,153-155,184-185
+scripts/metrics.mjs
+  s_ad5f73fffd8b40::t_37ac4af381acc9 6,100
+test/scripts/szz.test.ts
+  s_ad5f73fffd8b40::t_37ac4af381acc9 168-169,254-334,337
+  s_ad5f73fffd8b40::t_3223f148b9ee6f 335-336,338
+scripts/lib/szz-report.d.mts
+  s_ad5f73fffd8b40::t_37ac4af381acc9 4-6
+scripts/lib/szz-report.mjs
+  s_ad5f73fffd8b40::t_37ac4af381acc9 4-6,17,19,34,44,52,72
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "7daa4c684ebf6791b458db52be9ae5c953c464ec",
+  "prompts": {},
+  "sessions": {
+    "s_ad5f73fffd8b40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cacd6aef-ee35-4875-8961-e35e38e8fbb5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
