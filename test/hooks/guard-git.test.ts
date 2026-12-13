@@ -346,14 +346,16 @@ const withException = (approval: string) =>
 describe("guard-git hook: the Frozen-test exception format (#408)", () => {
   const dir = mkdtempSync(join(tmpdir(), "guard-git-frozen-exception-"));
   writeFileSync(join(dir, "bad.md"), withException('Approved by Artem 2026-12-05 ("2 a").'));
-  writeFileSync(join(dir, "good.md"), withException('Approved by Artem 2026-12-05: "2 a".'));
+  writeFileSync(join(dir, "good.md"), withException('Approved by Artem 2026-12-05: kind 2 "2 a".'));
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
   it("blocks `gh pr create --body-file` with an approval that has no colon after the date", () => {
     const result = guardIn(dir, "gh pr create --body-file bad.md");
     expect([result.status, result.stderr]).toEqual([
       2,
-      expect.stringContaining("has no approval for test/read/a.test.ts: write `Approved by Artem <YYYY-MM-DD>: …`"),
+      expect.stringContaining(
+        "has no approval with a kind for test/read/a.test.ts: write `Approved by Artem <YYYY-MM-DD>: kind <N> …`",
+      ),
     ]);
   });
 

@@ -394,7 +394,7 @@ describe("checkPrBody: a deferred item names its issue (#247)", () => {
   it("passes PR #231's body once the item names an issue and the Deviations are listed", () => {
     const fixed = PR_231.replace("adapt those modules.", "adapt those modules (#250).")
       .replace("## Left undone", "## Deviations\n\n- a fourth outcome, `unconfirmed`\n\n## Left undone")
-      .replace("is left as it is.", "is left as it is. Approved by Artem 2026-11-29: yes");
+      .replace("is left as it is.", "is left as it is. Approved by Artem 2026-11-29: kind 3 yes");
     expect(checkPrBody(fixed)).toEqual({ ok: true });
   });
 
@@ -569,10 +569,10 @@ describe("checkPrBody: `none`, then prose, then bullets (#266 mutants)", () => {
 const FROZEN_BODY = "## Summary\n\nRefs #5.\n\n## Frozen-test exception\n\n";
 
 const noApproval = (files: string) =>
-  `\`## Frozen-test exception\` has no approval for ${files}: write \`Approved by Artem <YYYY-MM-DD>: …\`, with a colon right after the date, into the list item that names each file, once Artem has approved it.`;
+  `\`## Frozen-test exception\` has no approval with a kind for ${files}: write \`Approved by Artem <YYYY-MM-DD>: kind <N> …\`, with a colon right after the date, into the list item that names each file, once Artem has approved it. N is the kind of change, and Artem types it in his approval: 1 moved word for word, 2 a bug in the test itself, 3 adapted to the code or to another feature, 4 the meaning of the acceptance criterion changed.`;
 
 const NO_TEST_FILE =
-  "`## Frozen-test exception` names no test file: write one list item per changed test file, with its path, why it changed and `Approved by Artem <YYYY-MM-DD>: …`, or drop the section when no RED test line changed.";
+  "`## Frozen-test exception` names no test file: write one list item per changed test file, with its path, why it changed and `Approved by Artem <YYYY-MM-DD>: kind <N> …`, or drop the section when no RED test line changed.";
 
 describe("checkPrBody: the Frozen-test exception format (#408)", () => {
   it("fails PR #373's approval, which has no colon after the date, quoting the expected form", () => {
@@ -581,12 +581,12 @@ describe("checkPrBody: the Frozen-test exception format (#408)", () => {
   });
 
   it("passes an approval with a colon after the date in the list item of each named file", () => {
-    const body = `${FROZEN_BODY}- test/read/a.test.ts: the fixture. Approved by Artem 2026-12-05: "2 a".\n- test/write/b.test.ts: the fixture.\n  Approved by Artem 2026-12-05: "2 a".\n`;
+    const body = `${FROZEN_BODY}- test/read/a.test.ts: the fixture. Approved by Artem 2026-12-05: kind 2 "2 a".\n- test/write/b.test.ts: the fixture.\n  Approved by Artem 2026-12-05: kind 3 "2 a".\n`;
     expect(checkPrBody(body)).toEqual({ ok: true });
   });
 
   it("names only the files whose list item has no approval", () => {
-    const body = `${FROZEN_BODY}- a.test.ts: x. Approved by Artem 2026-12-05: yes\n- b.test.ts: y.\n- c.contract.ts: z. Approved by Artem\n`;
+    const body = `${FROZEN_BODY}- a.test.ts: x. Approved by Artem 2026-12-05: kind 1 yes\n- b.test.ts: y.\n- c.contract.ts: z. Approved by Artem\n`;
     expect(checkPrBody(body)).toEqual({ ok: false, problems: [noApproval("b.test.ts, c.contract.ts")] });
   });
 
@@ -601,7 +601,7 @@ describe("checkPrBody: the Frozen-test exception format (#408)", () => {
 });
 
 describe("checkPrBody: Frozen-test exception edges (#408)", () => {
-  const APPROVED = "Approved by Artem 2026-12-05: yes";
+  const APPROVED = "Approved by Artem 2026-12-05: kind 2 yes";
 
   it.each([
     ["in backticks with a line number", `- \`test/a.test.ts:42\` (RED dc59b34): x. ${APPROVED}`],
@@ -646,6 +646,45 @@ describe("checkPrBody: Frozen-test exception edges (#408)", () => {
   it("reads the section in a body that also closes an issue, after its other problems", () => {
     const body = `## Summary\n\nCloses #5.\n\n## Left undone\n\nnone\n\n## Frozen-test exception\n\n- a.test.ts: x.\n`;
     expect(checkPrBody(body)).toEqual({ ok: false, problems: [missingDeviations("#5"), noApproval("a.test.ts")] });
+  });
+});
+
+/** A body whose one exception item holds Artem's approval with `words` after the colon. */
+const approval = (words: string) => `${FROZEN_BODY}- a.test.ts: the fixture. Approved by Artem 2026-12-13: ${words}\n`;
+
+// Artem's approvals carried no review signal, so each records their own kind of change (#587, #600)
+describe("checkPrBody: a Frozen-test approval records the kind of change (#600)", () => {
+  it.each([
+    "kind 1 the lines moved",
+    "kind 2 the RED guessed the tag",
+    "kind 3 the fake took another port",
+    "kind 4 the limit is now 5",
+    "kind 1",
+    "kind 2. The RED guessed the tag.",
+    "kind 3: the fake took another port",
+    "kind 4, the limit is now 5",
+  ])("passes %j", (words) => {
+    expect(checkPrBody(approval(words))).toEqual({ ok: true });
+  });
+
+  it("passes a kind after a bold label", () => {
+    const body = `${FROZEN_BODY}- a.test.ts: x.\n  **Approved by Artem 2026-12-13:** kind 2\n`;
+    expect(checkPrBody(body)).toEqual({ ok: true });
+  });
+
+  it.each([
+    "the RED guessed the tag",
+    "kind 0 x",
+    "kind 5 x",
+    "kind two x",
+    "kind 12 x",
+    "kind 2-3 x",
+    "kind 2.5 x",
+    "kind2 x",
+    "frozen ok, kind 2",
+    '"kind 2"',
+  ])("fails %j, naming the four kinds", (words) => {
+    expect(checkPrBody(approval(words))).toEqual({ ok: false, problems: [noApproval("a.test.ts")] });
   });
 });
 
