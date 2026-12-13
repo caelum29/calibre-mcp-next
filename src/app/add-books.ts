@@ -2,7 +2,7 @@
 // Folder import's walk (ADR-0047). Per file, before any upload: the path must be inside an Add root,
 // then the embedded metadata, an ISBN from the first pages and a title from the file name make the
 // probe, and the Library (and this call's earlier files) is searched for a duplicate. A duplicate is
-// not uploaded. A new file goes up once through add-book (ADR-0025); when Calibre stored worse
+// not uploaded, nor is a folder's file holding the bytes of an earlier one (same-file.ts). A new file goes up once through add-book (ADR-0025); when Calibre stored worse
 // metadata than the probe, one set-fields fixes it. A Folder import flags an added scan as no_text
 // and runs in pages that end inside the client's timeout, each continued by a Cursor.
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
@@ -44,6 +44,7 @@ import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
 import type { Clock } from "./ports/runtime.js";
+import { sameFileCheck } from "./same-file.js";
 
 type AddBooksServer = Pick<ContentServer, "book" | "search">;
 
@@ -149,18 +150,26 @@ async function addFolder(
   const otherLibrary = before && refuseOtherRun(before, { libraryId });
   if (otherLibrary) return err(otherLibrary);
   const rest = filesAfter(listing.value.files, before?.after);
-  const files = await addPage(call.value, rest, startedAt);
+  const files = await addPage(call.value, { rest, all: listing.value.files, startedAt });
   const left = rest.length - files.length;
   return ok(folderReport({ libraryId, run: run.value, listing: listing.value, files, left, allowDuplicate }));
 }
 
-/** One page: `files` in turn while the page has time, each outcome under its path relative to the folder. */
-async function addPage(call: AddCall, files: readonly FolderFile[], startedAt: number): Promise<FileOutcome[]> {
+/** The folder's files still to do, all of its files, and when the call started. */
+interface Page {
+  rest: readonly FolderFile[];
+  all: readonly FolderFile[];
+  startedAt: number;
+}
+
+/** One page: the files left in turn while the page has time, each outcome under its path relative to the folder. */
+async function addPage(call: AddCall, { rest, all, startedAt }: Page): Promise<FileOutcome[]> {
+  const sameAsOf = sameFileCheck(call.ports.files, all);
   const taken: FileOutcome[] = [];
-  for (const file of files) {
+  for (const file of rest) {
     if (!startsFile(taken.length, call.ports.clock.now() - startedAt)) break;
     // a file over the upload limit is refused unread
-    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path));
+    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path, (bytes) => sameAsOf(file, bytes)));
     taken.push({ ...outcome, path: file.relativePath });
   }
   return taken;
@@ -189,11 +198,20 @@ interface AddCall {
 
 const refused = (path: string, error: AddRefusal): FileOutcome => ({ outcome: "refused", path, error });
 
-/** One file: its path checked, read, checked for a duplicate, then uploaded. */
-async function addOne(call: AddCall, path: string): Promise<FileOutcome> {
+/**
+ * One file: its path checked, read, checked for a duplicate, then uploaded. `sameAsOf`, a folder's,
+ * comes first, so a same_file costs no text scan and no search.
+ */
+async function addOne(
+  call: AddCall,
+  path: string,
+  sameAsOf?: (bytes: Uint8Array<ArrayBuffer>) => Promise<string | undefined>,
+): Promise<FileOutcome> {
   // The Add roots are checked before any byte of the file is read.
   const opened = await call.ports.files.open(path);
   if (!opened.ok) return refused(path, opened.error);
+  const sameAs = await sameAsOf?.(opened.value.bytes);
+  if (sameAs !== undefined) return { outcome: "same_file", path, sameAs };
   const probed = await probeOf(call.ports, opened.value);
   if (!probed.ok) return refused(path, probed.error);
   const { probe } = probed.value;

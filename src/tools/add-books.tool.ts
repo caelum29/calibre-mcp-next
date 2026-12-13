@@ -69,7 +69,7 @@ const addBooksInput = z.object({
 
 const fileOutcome = z.object({
   path: z.string(),
-  outcome: z.enum(["added", "duplicate", "refused", "unconfirmed"]),
+  outcome: z.enum(["added", "duplicate", "refused", "unconfirmed", "same_file"]),
   book_id: z.number().optional(),
   title: z.string().optional(),
   fixed: z.array(z.string()).optional(),
@@ -79,12 +79,14 @@ const fileOutcome = z.object({
   code: z.string().optional(),
   message: z.string().optional(),
   no_text: z.boolean().optional(),
+  same_as: z.string().optional(),
 });
 
 const folderSummary = z.object({
   path: z.string(),
   files: z.number(),
-  skipped: z.record(z.string(), z.number()),
+  // a record by skip reason; z.record would add a propertyNames that says nothing and costs the schema limit
+  skipped: z.object({}).catchall(z.number()),
   no_text: z.number(),
 });
 
@@ -94,6 +96,7 @@ const runTotals = z.object({
   refused: z.number(),
   unconfirmed: z.number(),
   no_text: z.number(),
+  same_file: z.number().optional(),
 });
 
 const addBooksOutput = z.object({
@@ -135,14 +138,18 @@ function fileWire(file: FileOutcome, wrap: WrapBookText): JsonObject {
       return { path, outcome: "refused", code: file.error.code, message: describeAddRefusal(file.error) };
     case "unconfirmed":
       return { path, outcome: "unconfirmed", code: "write_unconfirmed", message: describeUnconfirmedUpload() };
+    case "same_file":
+      return { path, outcome: "same_file", same_as: file.sameAs };
   }
 }
 
 /** A folder page under its wire names: the next page's cursor, or null beside the run's totals. */
 function pageWire(page: NonNullable<AddBooksReport["page"]>): JsonObject {
   if ("nextCursor" in page) return { next_cursor: page.nextCursor };
-  const { noText, ...counts } = page.totals;
-  return { next_cursor: null, totals: { ...counts, no_text: noText }, unconfirmed_files: page.unconfirmed };
+  const { noText, sameFile, ...counts } = page.totals;
+  const totals: JsonObject = { ...counts, no_text: noText };
+  if (sameFile !== undefined) totals.same_file = sameFile;
+  return { next_cursor: null, totals, unconfirmed_files: page.unconfirmed };
 }
 
 function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
@@ -183,7 +190,7 @@ export class AddBooksTool {
       "authors and ISBN and looks for the same book in the Library: a duplicate is not uploaded, and the result " +
       "names the book it matches (call again with allow_duplicate: true to add it anyway). After an upload it " +
       "replaces a title Calibre took from a file name with a readable one and adds the ISBN it found. The result " +
-      "gives each file's outcome: added (with its book_id), duplicate, refused (with the reason), or unconfirmed; " +
+      "gives each file's outcome: added (with its book_id), duplicate, refused (with the reason), unconfirmed or same_file; " +
       "with folder, paths are relative to it, skipped files are counted, and an added PDF with no text is no_text. " +
       "A folder with next_cursor is not done. " +
       "A call that names no Library while several are served fails with an error that lists them. Not for " +

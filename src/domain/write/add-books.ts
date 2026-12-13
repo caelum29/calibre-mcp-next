@@ -1,6 +1,6 @@
 // The outcome of calibre_add_books, one per file (#33): added (with the Fields this server set
-// after Calibre stored worse ones; in a Folder import, flagged no_text when a scan), a duplicate it
-// did not upload, refused, or an Unconfirmed write. Builds the text the tool returns, opened by the
+// after Calibre stored worse ones; in a Folder import, flagged no_text when a scan), a duplicate or,
+// in a Folder import, a same_file it did not upload, refused, or an Unconfirmed write. Builds the text the tool returns, opened by the
 // folder's summary in a Folder import (ADR-0047). Pure.
 import type { Book } from "../book/book.js";
 import type { DuplicateMatch } from "../book/duplicate-check.js";
@@ -75,8 +75,16 @@ export interface UnconfirmedFile {
   path: string;
 }
 
+/** A folder's file not uploaded, because an earlier file of the folder holds the same bytes (ADR-0047). */
+export interface SameFile {
+  outcome: "same_file";
+  path: string;
+  /** The earlier file's path, relative to the folder. */
+  sameAs: string;
+}
+
 /** What happened to one file. */
-export type FileOutcome = AddedFile | DuplicateFile | RefusedFile | UnconfirmedFile;
+export type FileOutcome = AddedFile | DuplicateFile | RefusedFile | UnconfirmedFile | SameFile;
 
 /**
  * The report of one call: its Library and one outcome per path, in the order given; in a Folder import,
@@ -181,6 +189,8 @@ function fileLine(file: FileOutcome): string {
       return `refused [${file.error.code}] ${describeAddRefusal(file.error)}`;
     case "unconfirmed":
       return `unconfirmed [write_unconfirmed] ${UNCONFIRMED}`;
+    case "same_file":
+      return `same_file: the same bytes as ${file.sameAs}, not uploaded.`;
   }
 }
 
@@ -190,6 +200,9 @@ const OUTCOMES: readonly FileOutcome["outcome"][] = ["added", "duplicate", "refu
 export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => string): string {
   const { files } = report;
   const counts = OUTCOMES.map((outcome) => `${files.filter((f) => f.outcome === outcome).length} ${outcome}`);
+  // only a folder has a same_file, so the count is said when there is one
+  const same = files.filter((f) => f.outcome === "same_file").length;
+  if (same > 0) counts.push(`${same} same_file`);
   const lines = [
     ...(report.folder ? folderLines(report.folder) : []),
     `Library ${report.libraryId}: ${counts.join(", ")}, of ${files.length} file${files.length === 1 ? "" : "s"}.`,
