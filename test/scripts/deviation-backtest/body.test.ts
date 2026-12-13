@@ -271,6 +271,12 @@ describe("parseDecisions: Artem's kind of change (#600)", () => {
     );
   });
 
+  it("leaves a Deviation's words after its decision marker as they are", () => {
+    expect(
+      parseDecisions(body("## Deviations\n\n- Cache: Decided by Artem 2026-12-13: kind 2 of eviction stays"))[0]?.text,
+    ).toBe("- Cache: kind 2 of eviction stays");
+  });
+
   it("keeps the kind in the decision", () => {
     const item = "- `a.test.ts`: Approved by Artem 2026-12-13: kind 2 the RED guessed the tag";
     expect(parseDecisions(body(`## Frozen-test exception\n\n${item}`))[0]?.decision).toBe(
