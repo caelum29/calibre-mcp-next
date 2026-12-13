@@ -51,37 +51,35 @@ const DEFERRED = /\bdeferred\b/i;
 const ISSUE = new RegExp(REFERENCE);
 
 // A body quotes the forms of Artem's decision and approval in code spans, and a quoted form is item text,
-// never his word (#603): the readers test their markers on the masked text and cut the original. No code
-// span crosses into or out of a fence line or a heading
-const LONE_LINE = /(^[ \t]*(?:`{3,}[^`\n]*|~{3,}.*|#{1,6}[ \t].*)$)/m;
-// nor into a blank line, or a line that opens a list item, a quote or a table row
-const BLOCK_START = /^(?=[ \t]*$|[ \t]*(?:(?:[-*+]|\d+[.)])[ \t]|[>|]))/m;
-// whichever opens first wins: an escaped character or a comment, left as they are; a run of backticks up
-// to the next run of exactly as many (CommonMark); or a run that nothing closes, which is literal text
-const CODE_SPAN = /\\[\s\S]|<!--[\s\S]*?-->|(`+)(?!`)([\s\S]+?)(?<!`)\1(?!`)|`+/g;
-
-const maskSpan = (match, ticks, content) =>
-  ticks === undefined ? match : `${ticks}${content.replaceAll(/[^\n]/g, "x")}${ticks}`;
+// never his word (#603): the readers test their markers on the masked text and cut the original.
+const FENCE_LINE = "(?:`{3,}[^`\\n]*|~{3,}.*)$";
+// the line breaks no code span crosses: the one that ends a fence or heading line, and one before a blank
+// line, a list item, a quote, a table row, a heading or a fence
+const BLOCK_END = [
+  String.raw`(?<=^[ \t]*(?:#{1,6}[ \t].*|${FENCE_LINE}))\n`,
+  String.raw`\n(?=[ \t]*(?:$|(?:[-*+]|\d+[.)]|#{1,6})[ \t]|>|\|.*\|[ \t]*$|${FENCE_LINE}))`,
+].join("|");
+// read left to right, whichever opens first wins: an escaped character; an HTML comment, over any number
+// of blocks; a run of backticks up to the next run of exactly as many in its block (CommonMark); or a run
+// that nothing closes, which is literal text
+const INLINE = new RegExp(
+  [
+    String.raw`\\[\s\S]`,
+    String.raw`<!--[\s\S]*?-->`,
+    `(\`+)(?!\`)((?:(?!${BLOCK_END})[\\s\\S])+?)(?<!\`)\\1(?!\`)`,
+    "`+",
+  ].join("|"),
+  "gm",
+);
 
 /** `text` with each code span's content turned into filler: same length, same line breaks, backticks kept. */
-export function maskCodeSpans(text) {
-  return text
-    .split(LONE_LINE)
-    .flatMap((part) => part.split(BLOCK_START))
-    .map((block) => block.replaceAll(CODE_SPAN, maskSpan))
-    .join("");
-}
+export const maskCodeSpans = (text) =>
+  text.replaceAll(INLINE, (match, ticks, content) =>
+    ticks === undefined ? match : `${ticks}${content.replaceAll(/[^\n]/g, "x")}${ticks}`,
+  );
 
 /** `text` without its HTML comments; one quoted in a code span is text, so it stays. */
-export function removeComments(text) {
-  let kept = "";
-  let end = 0;
-  for (const match of maskCodeSpans(text).matchAll(COMMENT)) {
-    kept += text.slice(end, match.index);
-    end = match.index + match[0].length;
-  }
-  return kept + text.slice(end);
-}
+export const removeComments = (text) => text.replaceAll(INLINE, (match) => (match.startsWith("<!--") ? "" : match));
 
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
 export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
