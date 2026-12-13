@@ -1,0 +1,21 @@
+test/scripts/pr-merge-check.test.ts
+  s_81846d5e72a923::t_c43f6e9788f8a5 314-324
+scripts/lib/pr-body-check.mjs
+  s_81846d5e72a923::t_c43f6e9788f8a5 42,85-89,119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "78a4a2794d8e553529e689ae1fb3bb4367450cdb",
+  "prompts": {},
+  "sessions": {
+    "s_81846d5e72a923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f1a2ec4-f326-41aa-b44d-0463ebac5b19",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
