@@ -2,7 +2,10 @@
 // lines the fix deleted or changed; no git in here, only parsed commits, diffs and blame counts.
 import { describe, expect, it } from "vitest";
 import { analyze, changedRanges, classifySubject, deviationCount } from "../../scripts/lib/szz.mjs";
+import { addBlame, deviationsByWeek, pullRequestNumber } from "../../scripts/lib/szz.mjs";
+import { markdownReport } from "../../scripts/lib/szz-report.mjs";
 
+const files = ["src/a.ts"];
 const commit = (sha: string, subject: string, date: string) => ({
   sha,
   subject,
@@ -96,5 +99,155 @@ describe("deviationCount (#541)", () => {
     expect(
       deviationCount("## Deviations\n\n- a limit of 5\n  and why\n- a new error code\n\n## Decisions\n\n- z\n"),
     ).toBe(2);
+  });
+});
+
+describe("analyze: the report's numbers (#541)", () => {
+  const since = new Date("2026-12-03T00:00:00Z");
+  const old = commit("f", "fix: before", "2026-12-02T23:00:00Z");
+  const fix = commit("g", "fix: after", "2026-12-07T00:00:00Z");
+
+  it("reports the fixes and features from `since` on, with origins from any time", () => {
+    const report = analyze({ commits: [fix, old, FEAT_X], blames: { f: { x: 1 }, g: { x: 2 } }, since });
+    expect(report.fixes.map((row) => row.sha)).toEqual(["g"]);
+    expect(report.fixes).toMatchObject([{ origin: { sha: "x" } }]);
+    expect(report.summary).toMatchObject({ featureCommits: 0, featureOrigins: 0 });
+    expect(report.hotspots).toEqual([]);
+  });
+
+  it("names the origins that are no feature or fix, and counts no feature that changes no src/ file", () => {
+    const chore = commit("c", "chore: c", "2026-12-01T10:00:00Z");
+    const docsOnly = { ...commit("d", "feat: d", "2026-12-01T11:00:00Z"), files: [] };
+    const report = analyze({ commits: [fix, docsOnly, chore], blames: { g: { c: 1 } } });
+    expect(report.summary).toMatchObject({
+      originTypes: { chore: 1 },
+      otherOrigins: [{ sha: "c", type: "chore" }],
+      featureCommits: 0,
+      featureOrigins: 0,
+    });
+  });
+
+  it("measures hours from origin to fix", () => {
+    const commits = [
+      commit("c", "fix: y", "2026-12-06T10:00:00Z"),
+      commit("b", "fix: y", "2026-12-01T13:00:00Z"),
+      commit("a", "fix: y", "2026-12-01T11:00:00Z"),
+    ];
+    const blames = { a: { x: 1 }, b: { x: 1 }, c: { x: 1 } };
+    const { summary } = analyze({ commits: [...commits, FEAT_X], blames });
+    expect(summary.lag).toEqual({ medianHours: 3, withinHour: 1, afterFourDays: 1, maxDays: 5 });
+  });
+
+  it("has no lag without a linked fix", () => {
+    const { summary } = analyze({ commits: [FEAT_X], blames: {} });
+    expect(summary.lag).toEqual({ medianHours: null, withinHour: 0, afterFourDays: 0, maxDays: null });
+  });
+
+  it("counts fixes with an origin and features per ISO week, in UTC, the year of the week's Thursday", () => {
+    const monday = commit("m", "feat: m", "2027-01-04T01:00:00+02:00");
+    const newYear = commit("n", "feat: n", "2027-01-01T10:00:00Z");
+    const linked = commit("g", "fix: g", "2027-01-05T10:00:00Z");
+    const unlinked = commit("h", "fix: h", "2027-01-06T10:00:00Z");
+    const report = analyze({ commits: [unlinked, linked, monday, newYear], blames: { g: { m: 1 } } });
+    expect(report.weeks).toEqual([
+      { week: "2026-W53", fixes: 0, features: 2 },
+      { week: "2027-W01", fixes: 1, features: 0 },
+    ]);
+  });
+});
+
+describe("parsing git output (#541)", () => {
+  it("takes no file from a removed line that reads like a header, or from a new file", () => {
+    const removedDashes = `${diffOf("src/a.md", "-1 +0,0")}--- a/src/b.ts\n`;
+    const added = "diff --git a/src/c.ts b/src/c.ts\n--- /dev/null\n+++ b/src/c.ts\n@@ -0,0 +1,3 @@\n";
+    expect(changedRanges(removedDashes + added)).toEqual([]);
+  });
+
+  it("adds the lines of each commit in a porcelain blame", () => {
+    const [x, y] = ["a".repeat(40), "b".repeat(40)];
+    const porcelain = `${x} 1 1 2\nauthor A\n\tfirst\n${x} 2 2\n\t${y} 9 9\n${y} 3 3 1\n\tthird\n`;
+    expect(addBlame({ [y]: 1 }, porcelain)).toEqual({ [x]: 2, [y]: 2 });
+  });
+
+  it.each([
+    ["feat(read): x (#19) (#87)", 87],
+    ["Merge pull request #51", 51],
+    ["docs: see (#5) for more", null],
+    ["Add README", null],
+  ])("reads the PR of %s as %s", (subject, number) => {
+    expect(pullRequestNumber(subject)).toBe(number);
+  });
+});
+
+describe("deviationsByWeek (#541)", () => {
+  it("counts a body without the section apart, and the commits that name no merged PR", () => {
+    const commits = [
+      commit("d", "Add README", "2026-12-03T10:00:00Z"),
+      commit("c", "fix: c (#3)", "2026-12-03T10:00:00Z"),
+      commit("b", "feat: b (#2)", "2026-12-02T10:00:00Z"),
+      commit("a", "feat: a (#1)", "2026-12-01T10:00:00Z"),
+    ];
+    const bodies = new Map([
+      [1, "## Summary\n"],
+      [2, "## Deviations\n\n- one\n- two\n"],
+    ]);
+    expect(deviationsByWeek({ commits, bodies })).toEqual({
+      weeks: [{ week: "2026-W49", prs: 2, deviations: 2, noSection: 1 }],
+      noPr: 2,
+    });
+  });
+
+  it("reads `none` with a reason as 0 and a section with neither `none` nor a bullet as no section", () => {
+    expect(deviationCount("## Deviations\n\nnone (Artem's decision)\n")).toBe(0);
+    expect(deviationCount("## Deviations\n\n- none\n")).toBe(0);
+    expect(deviationCount("## Deviations\n\nTo be written.\n")).toBeNull();
+    expect(deviationCount(null)).toBeNull();
+  });
+});
+
+describe("markdownReport (#541)", () => {
+  const fix = commit("f".repeat(40), "fix: a | b", "2026-12-03T10:00:00Z");
+  const second = commit("g".repeat(40), "fix: again", "2026-12-04T10:00:00Z");
+  const feature = { ...FEAT_X, sha: "x".repeat(40) };
+  const blames = { [fix.sha]: { [feature.sha]: 3 }, [second.sha]: { [fix.sha]: 1 } };
+  const commits = [commit("h".repeat(40), "fix: adds", "2026-12-05T10:00:00Z"), second, fix, feature];
+  const markdown = markdownReport({
+    range: "`main`",
+    ...analyze({ commits, blames }),
+    deviations: { weeks: [{ week: "2026-W49", prs: 4, deviations: 2, noSection: 1 }], noPr: 3 },
+  });
+
+  it("states the limits of SZZ, one line each", () => {
+    expect(markdown).toContain(
+      "- Blame names the last commit that touched a line, so a refactor that moved code takes the blame for it.\n- A fix that only adds lines has no origin.\n",
+    );
+  });
+
+  it("prints the summary rows", () => {
+    expect(markdown).toContain(
+      [
+        "| `fix:` commits | 3 |",
+        "| no `src/` line deleted or changed, so no origin | 1 |",
+        "| product fixes with an origin | 2 |",
+        "| origin is not a `fix:` | 1 (1 feat) |",
+        "| origin is another `fix:` (fix of a fix) | 1: `gggggggg` ← `ffffffff` |",
+        "| `feat:`/`refactor:` commits changing `src/` | 1 |",
+        "| of those, the origin of at least one later fix | 1 (100%) |",
+        "| origins that are no `feat:`, `refactor:` or `fix:` | none |",
+        "| hours from origin to fix | median 36; 0 within 1 h; 0 after 4 days or more; longest 2 days |",
+      ].join("\n"),
+    );
+  });
+
+  it("prints each fix with its origin, the lines blamed and the lag, a pipe escaped", () => {
+    expect(markdown).toContain("| `ffffffff` fix: a \\| b | `xxxxxxxx` feat(read): x | 3/3 | 48 |");
+    expect(markdown).toContain("| `hhhhhhhh` fix: adds | no origin | - | - |");
+  });
+
+  it("prints the weeks, the hotspots and the Deviations", () => {
+    expect(markdown).toContain("| 2026-W49 | 2 | 1 |");
+    expect(markdown).toContain("| `xxxxxxxx` feat(read): x | 1 | 1 |");
+    expect(markdown).toContain("| 2026-W49 | 4 | 2 | 1 |");
+    expect(markdown).toContain("left out of this table: 3.");
   });
 });

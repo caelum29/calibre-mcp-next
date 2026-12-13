@@ -63,3 +63,22 @@ export function analyze(input: { commits: Commit[]; blames: Blames; since?: Date
 
 /** The entries of a PR body's `## Deviations` other than `none`; null when it has no section. */
 export function deviationCount(body: string | null): number | null;
+
+/** Merged PRs per ISO week; `noSection` counts the bodies without `## Deviations`, `noPr` the commits left out. */
+export interface DeviationWeeks {
+  weeks: { week: string; prs: number; deviations: number; noSection: number }[];
+  noPr: number;
+}
+
+/** The PR of a squash subject (`… (#N)`) or of an older merge commit; null when the subject names none. */
+export function pullRequestNumber(subject: string): number | null;
+
+/** Adds to `counts` the lines each commit wrote in one `git blame --line-porcelain` output. */
+export function addBlame(counts: Record<string, number>, porcelain: string): Record<string, number>;
+
+/** Deviations per ISO week of the merged PRs behind `commits`; `bodies` maps a PR number to its body. */
+export function deviationsByWeek(input: {
+  commits: Commit[];
+  bodies: Map<number, string>;
+  since?: Date | undefined;
+}): DeviationWeeks;

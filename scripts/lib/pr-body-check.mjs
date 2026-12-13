@@ -42,7 +42,7 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 const FENCE = /^(([`~])\2{2,})(?!(?<=`)[^\n]*`)[\s\S]*?^\1\2*[ \t]*$/gm;
 export const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
-const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
+export const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
 const MISSING = "missing";
 const NONE_WITH_MORE = "none with more";
 // a top-level list item: unindented `-`, `*`, `+` or `1.`; indented lines belong to the item above
