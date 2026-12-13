@@ -296,11 +296,20 @@ describe("mergeProblems: a marker quoted in a fenced block (#604)", () => {
     expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining('for "A.", "B.":')]);
   });
 
-  it("keeps the sections below a fence whose closer is indented", () => {
-    const summary = "```\ncode\n  ```";
-    const notes = "````md\nexample\n````";
-    const text = `${summary}\n\n## Deviations\n\n- A.\n\n## Notes\n\n${notes}\n\n## Test plan\n\n- Code review: ${SHA}\n`;
+  it("keeps the sections between a triple backtick span that opens a line and an indented fence", () => {
+    const text = `\`\`\`ts\`\`\` blocks.\n\n## Deviations\n\n- A.\n  \`\`\`\n  x\n  \`\`\`\n\n## Test plan\n\n- Code review: ${SHA}\n`;
     expect(mergeProblems(text, [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+
+  it("reads no commented-out review line under a fence that is never closed", () => {
+    const testPlan = `\`\`\`\n<!--\n- Code review: ${SHA}\n-->`;
+    expect(mergeProblems(body({ testPlan }), [])).toEqual([NO_REVIEW]);
+  });
+
+  // backtracking over the fence's length took 41 s on this body, the longest GitHub takes
+  it("reads a fence line of tens of thousands of characters", () => {
+    const deviations = `- A.\n  ${"~".repeat(32_000)}\n${"  x\n".repeat(8000)}`;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining('for "A.":')]);
   });
 
   it("still names an item below a fence that is never closed above the first item", () => {

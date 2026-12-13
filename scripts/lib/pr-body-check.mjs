@@ -36,9 +36,10 @@ export const DEVIATIONS = /^##[ \t]+deviations[ \t]*$/im;
 const SECTION_END = /^(?:## | {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$)/m;
 const COMMENT = /<!--[\s\S]*?-->/g;
 // a fenced block may quote a heading, as a diff of the PR template does; its closer may be longer than its
-// opener or indented up to 3 spaces, or it pairs with a later fence and takes what lies between (#604). Column 0 and closed fences only: an
+// opener, or it pairs with a later fence and takes what lies between (#604). An indented closer is not read:
+// a column-0 line wrongly taken as an opener would pair with any indented fence below and take the headings. Column 0 and closed fences only: an
 // indented or unclosed one must not take the headings below it away from the readers
-const FENCE = /^(([`~])\2{2,})[\s\S]*?^ {0,3}\1\2*[ \t]*$/gm;
+const FENCE = /^(([`~])\2{2,})[\s\S]*?^\1\2*[ \t]*$/gm;
 export const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
 const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
@@ -70,7 +71,7 @@ const TOP_ITEM = String.raw`(?:[-*+]|\d+[.)])[ \t]`;
 const LIST_MARKERS = String.raw`(?:(?:[-*+]|\d+[.)])[ \t]+)*`;
 // `id` keeps the group names of the two fence alternatives apart
 const fenceStart = (id) =>
-  `[ \\t]*${LIST_MARKERS}(?<fence${id}>(?<mark${id}>[\`~])\\k<mark${id}>{2,})(?!(?<=\`)[^\\n]*\`).*`;
+  `[ \\t]*${LIST_MARKERS}(?<fence${id}>(?<mark${id}>[\`~])\\k<mark${id}>{2,})(?!\\k<mark${id}>)(?!(?<=\`)[^\\n]*\`).*`;
 const fenceEnd = (id) => `[ \\t]*\\k<fence${id}>\\k<mark${id}>*[ \\t]*$`;
 const CUT_FENCE = `(?<cut>^(?![\`~])${fenceStart("C")}(?:\\n(?!${fenceEnd("C")}|${TOP_ITEM})[^\\n]*)*\\n(?=${TOP_ITEM})[\\s\\S]*)`;
 const FENCED_BLOCK = [
@@ -112,8 +113,17 @@ export const maskCode = (text) =>
     return run === undefined ? match : `${run}${filler(span)}${run}`;
   });
 
-/** `text` without its HTML comments; one quoted in a code span or a fenced block is text, so it stays. */
-export const removeComments = (text) => text.replaceAll(INLINE, (match) => (match.startsWith("<!--") ? "" : match));
+/**
+ * `text` without its HTML comments; one quoted in a code span or a closed fenced block is text, so it stays.
+ * A fence never closed keeps none: a commented-out line below it would count.
+ */
+export const removeComments = (text) =>
+  text.replaceAll(INLINE, (match, ...args) => {
+    if (match.startsWith("<!--")) return "";
+    const { cut, opener, closer } = args.at(-1);
+    const unclosed = cut !== undefined || (opener !== undefined && closer === undefined);
+    return unclosed ? match.replaceAll(COMMENT, "") : match;
+  });
 
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
 export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
