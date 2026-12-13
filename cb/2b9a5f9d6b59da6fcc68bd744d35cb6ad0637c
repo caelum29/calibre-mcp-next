@@ -1,0 +1,22 @@
+test/tools/cover-board.tool.test.ts
+  s_0ea5e43bc290a9::t_c468fde085ca29 135-142
+test/tools/widgets/cover-board-row.test.ts
+  s_0ea5e43bc290a9::t_c468fde085ca29 1-132
+  s_0ea5e43bc290a9::t_7bf9a6907bb9a2 133-142
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "cb2b9a5f9d6b59da6fcc68bd744d35cb6ad0637c",
+  "prompts": {},
+  "sessions": {
+    "s_0ea5e43bc290a9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95548e68-70a1-4481-9398-e8d3fedd7fec",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
