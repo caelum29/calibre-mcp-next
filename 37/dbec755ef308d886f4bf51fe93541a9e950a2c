@@ -1,0 +1,28 @@
+scripts/lib/deviation-shadow-report/report.d.mts
+  s_d200fab4bf56bc::t_6ca6e4b199b497 1-30
+scripts/lib/deviation-shadow-report/report.mjs
+  s_d200fab4bf56bc::t_6ca6e4b199b497 1-6
+test/scripts/deviation-shadow-cli.test.ts
+  s_d200fab4bf56bc::t_b80c13ac125697 1-172
+test/scripts/deviation-shadow-report.test.ts
+  s_d200fab4bf56bc::t_6ca6e4b199b497 1-22,27-56,58-120,122-137,139-174,181-187,191-197,200-206
+  s_d200fab4bf56bc::t_b80c13ac125697 23-26,57,121,138,175-180,188-190,198-199
+scripts/deviation-shadow.mjs
+  s_d200fab4bf56bc::t_a29f88f1585807 1-2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "37dbec755ef308d886f4bf51fe93541a9e950a2c",
+  "prompts": {},
+  "sessions": {
+    "s_d200fab4bf56bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "199e76ba-db1e-4a68-a522-f62e6c1dc7af",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
