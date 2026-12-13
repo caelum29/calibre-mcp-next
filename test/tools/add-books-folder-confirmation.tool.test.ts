@@ -41,10 +41,12 @@ interface Connection {
   mode?: Mode;
   /** The human's answer to each form; undefined = the client declares no elicitation. */
   answer?: ElicitResult;
+  /** Where the Server log's lines go. */
+  logWriter?: (line: string) => void;
 }
 
 /** A Write-gate-on connection over the big folder; the forms the human saw are collected in `asked`. */
-async function connect({ mode = { pin: "2026-07-28" }, answer }: Connection = {}) {
+async function connect({ mode = { pin: "2026-07-28" }, answer, logWriter }: Connection = {}) {
   const server = new FakeContentServer({
     info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
     books: { [testLibrary.id]: [] },
@@ -66,6 +68,7 @@ async function connect({ mode = { pin: "2026-07-28" }, answer }: Connection = {}
       { token: METADATA_READER, value: metadata },
     ],
     ...(answer && { clientCapabilities: { elicitation: { form: {} } } }),
+    ...(logWriter && { logWriter }),
   });
   open.push(connected);
   const asked: ElicitRequest["params"][] = [];
@@ -116,6 +119,18 @@ describe("calibre_add_books, a large folder with elicitation", () => {
       [],
     ]);
     expect(textOf(result)).toContain("The user declined: nothing was uploaded from folder /books/Big.");
+  });
+
+  it("names the Library on the tool call line of the call that asks the human", async () => {
+    const lines: string[] = [];
+    const { client } = await connect({ answer: { action: "decline" }, logWriter: (line) => void lines.push(line) });
+
+    await add(client, { folder: BIG });
+    const calls = lines.flatMap((line) =>
+      line.includes('"tool call"') ? [line.includes('"libraryId":"test-library"')] : [],
+    );
+
+    expect(calls).toEqual([true, true]);
   });
 
   it("asks the human even when the model passes a confirmation of its own", async () => {

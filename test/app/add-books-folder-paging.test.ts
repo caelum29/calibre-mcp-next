@@ -229,6 +229,25 @@ describe("addBooks, a folder page bounded by time", () => {
   });
 });
 
+// Added after the #574 mutation run: a folder call resolves its Library for a write, as paths do (ADR-0026).
+describe("addBooks, a folder naming no Library", () => {
+  it("is refused while two Libraries are served, and reads no file", async () => {
+    const { files, add } = world();
+
+    const result = await add({ folder: SHELF, library: undefined });
+
+    expect([result, files.opened]).toEqual([
+      err({
+        code: "library_not_found",
+        reason: "write_needs_library",
+        libraryId: null,
+        known: ["test-library", "Work"],
+      }),
+      [],
+    ]);
+  });
+});
+
 describe("addBooks continuing a folder with its Cursor", () => {
   it("needs nothing else: the Library, the folder and allow_duplicate are the Cursor's", async () => {
     const books = [aBook({ id: 50, title: "Charlie", authors: ["Ann Author"] })];

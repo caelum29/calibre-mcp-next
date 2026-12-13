@@ -64,6 +64,17 @@ describe("the Preview of a folder", () => {
     ]);
   });
 
+  it("lists every sub-folder in path order, with its files", () => {
+    const two = folderPreview(
+      { files: [file("Alpha/a.pdf", 1), file("Beta/b.pdf", 1), file("Beta/c.pdf", 1)] },
+      { token: "t.sig", expiresAt: 0 },
+    );
+
+    expect(previewLines("Work", { summary: { ...summary, files: 3 }, preview: two })).toContain(
+      "Sub-folders: Alpha (1), Beta (2).",
+    );
+  });
+
   it("asks the human with the folder, its size, what it holds and what was skipped", () => {
     const flat = folderPreview({ files: [file("a.pdf", 10)] }, { token: "t.sig", expiresAt: 0 });
 
