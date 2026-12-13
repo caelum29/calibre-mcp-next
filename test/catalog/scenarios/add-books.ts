@@ -50,6 +50,24 @@ const folderFiles = () => [
   { token: METADATA_READER, value: new FakeMetadataReader() },
 ];
 
+/** 21 PDFs under the add root: more than one folder call adds without asking, so the first call is a Preview (#574). */
+const largeFolderFiles = () => [
+  {
+    token: LOCAL_FILES,
+    value: new FakeLocalFiles({
+      roots: ["/books"],
+      files: Object.fromEntries(
+        Array.from({ length: 21 }, (_, i) => [
+          `/books/Large/paper-${String(i + 1).padStart(2, "0")}.pdf`,
+          `paper ${i + 1}`,
+        ]),
+      ),
+    }),
+  },
+  { token: TEXT_EXTRACTOR, value: new FakeTextExtractor() },
+  { token: METADATA_READER, value: new FakeMetadataReader() },
+];
+
 export const addBooksScenarios: Scenario[] = [
   {
     title: "a duplicate, a new file fixed after upload, and a path outside the add roots",
@@ -89,5 +107,14 @@ export const addBooksScenarios: Scenario[] = [
     server: addShelf,
     ports: folderFiles,
     logged: { ...MY, bookIds: [43] },
+  },
+  {
+    title: "a folder of 21 files: its Preview, nothing uploaded",
+    tool: "calibre_add_books",
+    settings: WRITES_ON,
+    args: { folder: "/books/Large", library_id: "My_Books" },
+    server: addShelf,
+    ports: largeFolderFiles,
+    logged: MY,
   },
 ];

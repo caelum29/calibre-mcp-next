@@ -2,7 +2,7 @@
 // FakeContentServer and a FakeLocalFiles folder under the fixed Add root /books. The ebook files
 // under it are added in path order with paths relative to it; hidden, partial, empty and non-ebook
 // files and links out of the root are counted, never read; a PDF with no text is flagged no_text;
-// the folder's own refusals, the folder/paths exclusivity and the 21-file limit come before any upload.
+// the folder's own refusals and the folder/paths exclusivity come before any upload.
 import { describe, expect, it } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
@@ -12,6 +12,7 @@ import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles, type FakeLocalFilesOptions } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
 import { ManualClock } from "../fakes/manual-clock.js";
 
 const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
@@ -61,6 +62,7 @@ function world(folder: Omit<FakeLocalFilesOptions, "roots"> = SCANS_FOLDER) {
     extractor,
     metadata,
     clock: new ManualClock(),
+    signer: new FakeSigner(),
   };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
@@ -217,18 +219,6 @@ describe("addBooks refuses a folder before reading any file", () => {
     expect(result).toEqual(err({ code: "invalid_input", reason: "no_folder_or_paths" }));
   });
 
-  it("refuses a folder of 21 ebook files as invalid_input, and opens none of them", async () => {
-    const { files, server, add } = world({ files: manyFiles(21) });
-
-    const result = await add({ folder: "/books/Many" });
-
-    expect([result, files.opened, server.uploads]).toEqual([
-      err({ code: "invalid_input", reason: "folder_too_large", files: 21, limit: 20 }),
-      [],
-      [],
-    ]);
-  });
-
   it("adds a folder of 20 ebook files", async () => {
     const { add } = world({ files: manyFiles(20) });
 
@@ -261,12 +251,6 @@ describe("addBooks walks a folder before it resolves the Library", () => {
     const result = await world().add({ folder: "/private", library: "Nope" });
 
     expect(result).toEqual(err({ code: "path_not_allowed", path: "/private", roots: ["/books"] }));
-  });
-
-  it("refuses a folder of 21 ebook files even when the Library is unknown", async () => {
-    const result = await world({ files: manyFiles(21) }).add({ folder: "/books/Many", library: "Nope" });
-
-    expect(result).toMatchObject({ ok: false, error: { code: "invalid_input", reason: "folder_too_large" } });
   });
 
   it("names an unknown Library once the folder is walked", async () => {

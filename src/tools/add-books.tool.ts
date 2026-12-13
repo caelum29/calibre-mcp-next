@@ -1,14 +1,16 @@
-// calibre_add_books: add local ebook files as new Books (#33), by paths or by a Folder import of up
-// to 20 files, in pages a Cursor continues (ADR-0047). Listed only with the Write gate on (ADR-0009). Additive, so no Confirmation
-// (ADR-0003): a duplicate is not uploaded unless the call asks for it. Titles in the result are read
-// from the files, so they sit inside the Untrusted fence.
+// calibre_add_books: add local ebook files as new Books (#33), by paths or by a Folder import in pages
+// a Cursor continues (ADR-0047). Listed only with the Write gate on (ADR-0009). Additive, so paths and a
+// folder of up to 20 files ask nothing; a larger folder first returns a Preview the human confirms once,
+// by elicitation or in-band (ADR-0003, ADR-0034, #574). A duplicate is not uploaded unless the call asks
+// for it. Titles in the result are read from the files, so they sit inside the Untrusted fence.
 import { Inject, Injectable } from "@nestjs/common";
-import { Tool } from "@nestjs/mcp";
+import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { ADD_BOOKS, type AddBooks, type AddBooksError } from "../app/add-books.js";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
+import { ok, type Result } from "../domain/kernel/result.js";
 import {
   describeAddRefusal,
   describeUnconfirmedUpload,
@@ -21,15 +23,22 @@ import {
   describeFolderModeError,
   FOLDER_FORMATS,
   isFolderModeError,
-  MAX_FOLDER_FILES,
   skipCountsInOrder,
+  type FolderSummary,
 } from "../domain/write/add-folder.js";
 import { describeInvalidAddCursor } from "../domain/write/add-cursor.js";
-import { PAGE_MS } from "../domain/write/add-page.js";
+import { MAX_PAGE_FILES, PAGE_MS } from "../domain/write/add-page.js";
+import {
+  ASK_ABOVE_FILES,
+  describeFolderConfirmationRefused,
+  folderQuestion,
+  type FolderPreview,
+} from "../domain/write/add-preview.js";
 import { CoercedBool, jsonArray } from "./kit/coerce.js";
+import { confirmedWrite } from "./kit/confirmed-write.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
-import { toolError } from "./kit/result.js";
-import type { ToolResult } from "./kit/types.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
+import type { InputRequiredResult, ToolResult } from "./kit/types.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const addBooksInput = z.object({
@@ -45,9 +54,10 @@ const addBooksInput = z.object({
     .optional()
     .describe(
       `Absolute path of a folder to add instead of paths: its ebook files (${FOLDER_FORMATS.join(", ")}), sub-folders ` +
-        `included, up to ${MAX_FOLDER_FILES} (more is invalid_input); hidden, partial and empty files are skipped and counted; a file with the same bytes as an earlier one is same_file, not uploaded, even with allow_duplicate. It must be in ` +
+        `included; hidden, partial and empty files are skipped and counted; a file with the same bytes as an earlier one is same_file, not uploaded, even with allow_duplicate. It must be in ` +
         "CALIBRE_MCP_ADD_ROOTS, else path_not_allowed: ask the user for the path as their computer shows it. A call " +
-        `starts no file after ${PAGE_MS / 1000} s: while the result has next_cursor, call again with cursor.`,
+        `starts no file after ${PAGE_MS / 1000} s or ${MAX_PAGE_FILES} files: while the result has next_cursor, call again with cursor. ` +
+        `More than ${ASK_ABOVE_FILES} files first return a Preview and upload nothing.`,
     ),
   cursor: z
     .string()
@@ -65,6 +75,12 @@ const addBooksInput = z.object({
   allow_duplicate: CoercedBool()
     .optional()
     .describe("Upload a file even when the Library already holds the same Book. Default false."),
+  confirmation: z
+    .string()
+    .optional()
+    .describe(
+      "Only when a folder's Preview asked for it: the confirmation it gave, passed with the same folder after the user said yes. Clients that ask the user themselves never need it; a cursor carries it.",
+    ),
 });
 
 const fileOutcome = z.object({
@@ -99,6 +115,13 @@ const runTotals = z.object({
   same_file: z.number().optional(),
 });
 
+const folderPreview = z.object({
+  bytes: z.number(),
+  formats: z.array(z.object({ format: z.string(), files: z.number(), bytes: z.number() })),
+  sub_folders: z.array(z.object({ path: z.string(), files: z.number() })),
+  first_paths: z.array(z.string()),
+});
+
 const addBooksOutput = z.object({
   library_id: z.string(),
   files: z.array(fileOutcome),
@@ -106,6 +129,10 @@ const addBooksOutput = z.object({
   next_cursor: z.string().nullable().optional(),
   totals: runTotals.optional(),
   unconfirmed_files: z.array(z.string()).optional(),
+  preview: folderPreview.optional(),
+  confirmation: z.string().optional(),
+  expires_at: z.string().optional(),
+  declined: z.boolean().optional(),
 });
 
 type AddBooksInput = z.infer<typeof addBooksInput>;
@@ -152,6 +179,18 @@ function pageWire(page: NonNullable<AddBooksReport["page"]>): JsonObject {
   return { next_cursor: null, totals, unconfirmed_files: page.unconfirmed };
 }
 
+/** A folder's Preview under its wire names, with its confirmation beside it as the other Write tools give theirs. */
+function previewWire(preview: FolderPreview): JsonObject {
+  const { bytes, formats, subFolders, firstPaths, confirmation, expiresAt } = preview;
+  const shares = formats.map((share) => ({ format: share.format, files: share.files, bytes: share.bytes }));
+  const subs = subFolders.map((sub) => ({ path: sub.path, files: sub.files }));
+  return {
+    preview: { bytes, formats: shares, sub_folders: subs, first_paths: firstPaths },
+    confirmation,
+    expires_at: expiresAt,
+  };
+}
+
 function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
   const wire: JsonObject = { library_id: report.libraryId, files: report.files.map((file) => fileWire(file, wrap)) };
   const { folder } = report;
@@ -160,12 +199,30 @@ function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
     const skipped = Object.fromEntries(skipCountsInOrder(folder.skipped));
     wire.folder = { path: folder.path, files: folder.files, skipped, no_text: folder.noText };
   }
+  if (report.preview) return { ...wire, ...previewWire(report.preview) };
+  if (report.declined) return { ...wire, declined: true };
   return report.page ? { ...wire, ...pageWire(report.page) } : wire;
 }
+
+/** A report as confirmedWrite reads it: a folder's Preview, which asks the human, or any other report. */
+type Asked =
+  | { outcome: "preview"; confirmation: string; report: AddBooksReport; preview: FolderPreview; summary: FolderSummary }
+  | { outcome: "report"; report: AddBooksReport };
+
+function askedOf(report: AddBooksReport): Asked {
+  const { preview, folder } = report;
+  if (!preview || !folder) return { outcome: "report", report };
+  return { outcome: "preview", confirmation: preview.confirmation, report, preview, summary: folder };
+}
+
+/** The form message of a folder's Preview. */
+const questionOf = ({ report, preview, summary }: Extract<Asked, { outcome: "preview" }>): string =>
+  folderQuestion(report.libraryId, { summary, preview });
 
 /** The message of an error that fails the whole call: the Cursor's, the folder's, the input's, or the Library's. */
 function describeAddBooksError(error: AddBooksError): string {
   if (error.code === "invalid_cursor") return describeInvalidAddCursor(error);
+  if (error.code === "confirmation_invalid") return describeFolderConfirmationRefused(error);
   return isFolderModeError(error) ? describeFolderModeError(error) : describeSharedError(error);
 }
 
@@ -199,23 +256,40 @@ export class AddBooksTool {
     outputSchema: addBooksOutput,
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   })
-  async addBooks(input: AddBooksInput): Promise<ToolResult> {
-    const report = await this.run({
+  /** The files' outcomes, or a large folder's Preview as a form for the human or as an in-band result. */
+  async addBooks(input: AddBooksInput, ctx: McpContext): Promise<ToolResult | InputRequiredResult> {
+    const request = {
       paths: input.paths,
       folder: input.folder,
       cursor: input.cursor,
       library: input.library_id,
       allowDuplicate: input.allow_duplicate,
+    };
+    return confirmedWrite(ctx, input.confirmation, {
+      run: async (confirmation) => {
+        const report = await this.run({ ...request, confirmation });
+        return report.ok ? ok(askedOf(report.value)) : report;
+      },
+      question: questionOf,
+      facts: ({ report }) => ({ libraryId: report.libraryId }),
+      result: (report) => this.#result(report),
     });
-    // The input, the folder and the Library can fail the whole call, each before any file is read;
-    // every file failure is in the report.
-    if (!report.ok) return toolError(report.error.code, describeAddBooksError(report.error));
-    const bookIds = report.value.files.flatMap((file) => (file.outcome === "added" ? [file.bookId] : []));
+  }
+
+  #result(asked: Result<Asked, AddBooksError>): ToolResult {
+    // The input, the folder, the Confirmation and the Library can fail the whole call, each before any
+    // file is uploaded; every file failure is in the report.
+    if (!asked.ok) {
+      const facts = { libraryId: failedLibraryId(asked.error) };
+      return toolError(asked.error.code, describeAddBooksError(asked.error), facts);
+    }
+    const { report } = asked.value;
+    const bookIds = report.files.flatMap((file) => (file.outcome === "added" ? [file.bookId] : []));
     return fencedToolOk(this.nonces, {
-      text: (fence) => formatAddBooks(report.value, (text) => fence.wrap(text)),
-      data: report.value,
+      text: (fence) => formatAddBooks(report, (text) => fence.wrap(text)),
+      data: report,
       fenceData: wireOf,
-      facts: { libraryId: report.value.libraryId, bookIds },
+      facts: { libraryId: report.libraryId, bookIds },
     });
   }
 }

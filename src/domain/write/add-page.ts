@@ -3,12 +3,15 @@
 // Cursor, or the whole folder's totals) and the text of that. Pure: the use-case reads the clock and adds the files.
 import { decodeAddCursor, encodeAddCursor, type AddPosition, type RunTotals } from "./add-cursor.js";
 import type { AddBooksReport, FileOutcome } from "./add-books.js";
-import { byCodeUnits, type AddMode, type FolderFile, type FolderListing } from "./add-folder.js";
+import { byCodeUnits, type AddMode, type FolderFile, type FolderListing, type FolderSummary } from "./add-folder.js";
 import { isInvalidCursor, type InvalidCursor } from "../kernel/cursor.js";
 import { err, ok, type Result } from "../kernel/result.js";
 
 /** No file of a page is started once this much of the call has passed: the client gives a tool 60 s. */
 export const PAGE_MS = 40_000;
+
+/** Files one page takes at most, however fast they go: a folder of tiny files makes no huge result. */
+export const MAX_PAGE_FILES = 50;
 
 /** Calibre's default upload limit (`max_request_body_size`, 500 MB); a bigger file is never read. */
 export const MAX_UPLOAD_BYTES = 500 * 1024 * 1024;
@@ -35,8 +38,9 @@ export function filesAfter(files: readonly FolderFile[], after: string | undefin
   return after === undefined ? files : files.filter((file) => byCodeUnits(file.relativePath, after) > 0);
 }
 
-/** Whether a page starts another file: always its first, no further one once {@link PAGE_MS} have passed. */
-export const startsFile = (taken: number, elapsedMs: number): boolean => taken === 0 || elapsedMs < PAGE_MS;
+/** Whether a page starts another file: always its first, no further one once {@link PAGE_MS} have passed or {@link MAX_PAGE_FILES} were taken. */
+export const startsFile = (taken: number, elapsedMs: number): boolean =>
+  taken === 0 || (elapsedMs < PAGE_MS && taken < MAX_PAGE_FILES);
 
 /** The refusal of a file over the upload limit, judged by its size before it is read; undefined when it fits. */
 export function oversizeRefusal({ path, size }: FolderFile): FileOutcome | undefined {
@@ -64,10 +68,12 @@ export interface DonePage {
   /** Files of the folder left for later pages. */
   left: number;
   allowDuplicate: boolean;
+  /** The Confirmation the next page's Cursor carries, renewed; absent when the folder asked nothing. */
+  confirmation?: string | undefined;
 }
 
 /** The next page's Cursor, or on the last page the totals and unconfirmed files of every page. */
-function pageOf({ libraryId, run, listing, files, left, allowDuplicate }: DonePage): FolderPage {
+function pageOf({ libraryId, run, listing, files, left, allowDuplicate, confirmation }: DonePage): FolderPage {
   const totals = totalsWith(run.before?.totals, files);
   const unconfirmed = [
     ...(run.before?.unconfirmed ?? []),
@@ -76,17 +82,22 @@ function pageOf({ libraryId, run, listing, files, left, allowDuplicate }: DonePa
   const last = files.at(-1);
   if (left === 0 || !last) return { totals, unconfirmed };
   const position = { libraryId, folder: listing.realPath, after: last.path, totals, unconfirmed, allowDuplicate };
-  return { nextCursor: encodeAddCursor(position) };
+  return { nextCursor: encodeAddCursor(confirmation === undefined ? position : { ...position, confirmation }) };
 }
 
 /** The report of one page of a folder: its files, the folder's summary and where the run stands. */
 export function folderReport(done: DonePage): AddBooksReport {
   const { libraryId, run, listing, files } = done;
   const { noText } = totalsWith(undefined, files);
-  const folder = { path: run.folder, files: listing.files.length, skipped: listing.skipped, noText };
+  const folder = folderSummaryOf(run, listing, noText);
   // a folder with nothing to add and no pages before has nothing to total
   if (!run.before && listing.files.length === 0) return { libraryId, files, folder };
   return { libraryId, files, folder, page: pageOf(done) };
+}
+
+/** What a folder call reports of its folder: the path as given, its files, what was skipped, no_text. */
+export function folderSummaryOf(run: FolderRun, listing: FolderListing, noText = 0): FolderSummary {
+  return { path: run.folder, files: listing.files.length, skipped: listing.skipped, noText };
 }
 
 /** The lines that close the text of a folder page. */

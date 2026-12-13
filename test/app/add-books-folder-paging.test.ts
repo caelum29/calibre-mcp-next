@@ -13,6 +13,7 @@ import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles, type FakeLocalFilesOptions } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
 import { ManualClock } from "../fakes/manual-clock.js";
 import { formatAddBooks } from "../../src/domain/write/add-books.js";
 
@@ -81,7 +82,7 @@ function world(given: World = {}) {
     Object.fromEntries(Object.values(TITLES).map((title) => [title, { title, authors: ["Ann Author"] }])),
   );
   const libraries = createLibraryResolver({ server });
-  const ports = { server, writes: server, libraries, files, extractor, metadata, clock };
+  const ports = { server, writes: server, libraries, files, extractor, metadata, clock, signer: new FakeSigner() };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
   return { server, files, add };
@@ -228,6 +229,25 @@ describe("addBooks, a folder page bounded by time", () => {
   });
 });
 
+// Added after the #574 mutation run: a folder call resolves its Library for a write, as paths do (ADR-0026).
+describe("addBooks, a folder naming no Library", () => {
+  it("is refused while two Libraries are served, and reads no file", async () => {
+    const { files, add } = world();
+
+    const result = await add({ folder: SHELF, library: undefined });
+
+    expect([result, files.opened]).toEqual([
+      err({
+        code: "library_not_found",
+        reason: "write_needs_library",
+        libraryId: null,
+        known: ["test-library", "Work"],
+      }),
+      [],
+    ]);
+  });
+});
+
 describe("addBooks continuing a folder with its Cursor", () => {
   it("needs nothing else: the Library, the folder and allow_duplicate are the Cursor's", async () => {
     const books = [aBook({ id: 50, title: "Charlie", authors: ["Ann Author"] })];
@@ -366,6 +386,7 @@ function oneLibrary(clock: ManualClock, files: FakeLocalFiles) {
     extractor: new FakeTextExtractor(),
     metadata: new FakeMetadataReader(),
     clock,
+    signer: new FakeSigner(),
   };
   return (request: AddBooksRequest) => addBooks(ports, request);
 }

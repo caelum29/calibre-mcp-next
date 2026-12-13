@@ -1,6 +1,6 @@
 // The Cursor of a Folder import (GLOSSARY: Cursor, ADR-0047, #572): the next page of calibre_add_books,
-// bound to its Library, the folder's real path and allow_duplicate, with the run's totals and unconfirmed
-// paths, so a later call needs nothing else. Unsigned, as every Cursor: the folder is checked against the
+// bound to its Library, the folder's real path and allow_duplicate, with the run's totals, unconfirmed
+// paths and, for a folder over the limit, the human's signed Confirmation (#574), so a later call needs nothing else. Unsigned, as every Cursor: the folder is checked against the
 // Add roots on every call. The token format is the kernel's (#389). Pure.
 import {
   decodePosition,
@@ -34,6 +34,8 @@ export interface AddPosition {
   /** The relative paths of the files whose upload got no answer. */
   unconfirmed: string[];
   allowDuplicate: boolean;
+  /** The signed Confirmation of a folder over the limit; absent for a folder that asked nothing. */
+  confirmation?: string;
 }
 
 /** Why a Cursor of calibre_add_books was refused, beyond the kernel's reasons. */
@@ -41,10 +43,10 @@ export type AddCursorReason = "other_library" | "other_folder" | "other_options"
 
 /** The token of a position. */
 export function encodeAddCursor(position: AddPosition): string {
-  const { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d } = position;
+  const { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d, confirmation: c } = position;
   const { added, duplicate, refused, unconfirmed, noText, sameFile = 0 } = totals;
   const t = [added, duplicate, refused, unconfirmed, noText, sameFile];
-  return encodeCursor("calibre_add_books", { l, f, a, t, u, d });
+  return encodeCursor("calibre_add_books", { l, f, a, t, u, d, ...(c !== undefined && { c }) });
 }
 
 /** The position a token names, or why it was refused. */
@@ -98,9 +100,12 @@ function totalsOf(value: JsonValue | undefined): RunTotals | undefined {
   return { added, duplicate, refused, unconfirmed, noText, ...(sameFile > 0 && { sameFile }) };
 }
 
-function positionOf({ l, f, a, t, u, d }: JsonObject): AddPosition | undefined {
+function positionOf({ l, f, a, t, u, d, c }: JsonObject): AddPosition | undefined {
   if (!isString(l) || !isString(f) || !isString(a) || typeof d !== "boolean") return undefined;
   const totals = totalsOf(t);
   if (!totals || !Array.isArray(u) || !u.every(isString)) return undefined;
-  return { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d };
+  // a Cursor with a Confirmation of another type is no Cursor this server wrote
+  if (c !== undefined && !isString(c)) return undefined;
+  const position = { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d };
+  return c === undefined ? position : { ...position, confirmation: c };
 }

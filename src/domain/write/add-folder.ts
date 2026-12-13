@@ -50,13 +50,11 @@ export interface FolderUnreadable {
 /** Why a folder is not walked at all. */
 export type FolderRefusal = PathNotAllowed | FolderUnreadable;
 
-/** A call that gives neither or both of `folder` and `paths`, or a folder over the limit of this version. */
-export type AddBooksInputError =
-  | { code: "invalid_input"; reason: "folder_and_paths" | "cursor_and_paths" | "no_folder_or_paths" }
-  | { code: "invalid_input"; reason: "folder_too_large"; files: number; limit: number };
-
-/** Ebook files one folder call adds; a larger folder waits for the Preview (#574). */
-export const MAX_FOLDER_FILES = 20;
+/** A call that gives neither or both of `folder` and `paths`, or a Cursor beside `paths`. */
+export type AddBooksInputError = {
+  code: "invalid_input";
+  reason: "folder_and_paths" | "cursor_and_paths" | "no_folder_or_paths";
+};
 
 /** What a folder call reports beside its files. */
 export interface FolderSummary {
@@ -121,14 +119,6 @@ export function addModeOf(request: {
   return err({ code: "invalid_input", reason: "no_folder_or_paths" });
 }
 
-/** The refusal of a folder with more ebook files than one call adds, or undefined. */
-export function folderTooLarge(listing: Pick<FolderListing, "files">): AddBooksInputError | undefined {
-  const files = listing.files.length;
-  return files > MAX_FOLDER_FILES
-    ? { code: "invalid_input", reason: "folder_too_large", files, limit: MAX_FOLDER_FILES }
-    : undefined;
-}
-
 function describeFolderRefusal(error: FolderRefusal): string {
   if (error.code === "path_not_allowed") {
     const roots = error.roots.length > 0 ? error.roots.join(", ") : "none are set";
@@ -164,11 +154,6 @@ export function describeFolderModeError(error: FolderRefusal | AddBooksInputErro
       return "A cursor continues a folder: pass it without paths.";
     case "no_folder_or_paths":
       return "Give the files to add: folder (one folder) or paths (a list of files).";
-    case "folder_too_large":
-      return (
-        `The folder holds ${error.files} ebook files, and this server adds a folder of up to ${error.limit} for now: ` +
-        "larger folders come with a Preview the user confirms. Pass a smaller sub-folder, or the paths in batches."
-      );
   }
 }
 
@@ -181,7 +166,7 @@ export function skipCountsInOrder(skipped: SkipCounts): [SkipReason, number][] {
 }
 
 /** "2 hidden, 1 empty", in a fixed order; "none" when nothing was skipped. */
-function skippedText(skipped: SkipCounts): string {
+export function skippedText(skipped: SkipCounts): string {
   const parts = skipCountsInOrder(skipped).map(([reason, count]) => `${count} ${reason}`);
   return parts.length > 0 ? parts.join(", ") : "none";
 }

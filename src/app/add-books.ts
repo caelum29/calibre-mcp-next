@@ -5,7 +5,8 @@
 // not uploaded, nor is a folder's file holding an earlier one's bytes (domain/write/same-file.ts).
 // A new file goes up once through add-book (ADR-0025); when Calibre stored worse metadata than the
 // probe, one set-fields fixes it. A Folder import flags an added scan as no_text and runs in pages
-// that end inside the client's timeout, each continued by a Cursor.
+// that end inside the client's timeout, each continued by a Cursor; a folder of more than 20 files
+// first returns a Preview, and its one Confirmation rides in every Cursor (#574).
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
 import {
   candidateOf,
@@ -21,7 +22,7 @@ import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { InvalidCursor } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { refuseOtherRun, type AddCursorReason, type AddPosition } from "../domain/write/add-cursor.js";
+import { refuseOtherRun, type AddCursorReason } from "../domain/write/add-cursor.js";
 import {
   metadataFixes,
   type AddBooksReport,
@@ -31,13 +32,20 @@ import {
 } from "../domain/write/add-books.js";
 import {
   addModeOf,
-  folderTooLarge,
   type AddBooksInputError,
   type AddMode,
   type FolderFile,
   type FolderRefusal,
 } from "../domain/write/add-folder.js";
 import { filesAfter, folderReport, folderRunOf, oversizeRefusal, startsFile } from "../domain/write/add-page.js";
+import {
+  folderGate,
+  readFolderConfirmation,
+  type FolderAnswer,
+  type FolderAsk,
+  type FolderGate,
+} from "../domain/write/add-confirmation.js";
+import { OTHER_CALL, type ConfirmationRefused } from "../domain/write/confirmation.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
 import { sameFileCheck } from "../domain/write/same-file.js";
 import type { NamedBook } from "../domain/write/upload.js";
@@ -45,7 +53,7 @@ import type { ContentServer, ContentServerWrites } from "./ports/content-server.
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
-import type { Clock } from "./ports/runtime.js";
+import type { Clock, Signer } from "./ports/runtime.js";
 
 type AddBooksServer = Pick<ContentServer, "book" | "search">;
 
@@ -54,7 +62,8 @@ export type AddBooksError =
   | UnboundResolutionError
   | FolderRefusal
   | AddBooksInputError
-  | InvalidCursor<AddCursorReason>;
+  | InvalidCursor<AddCursorReason>
+  | ConfirmationRefused;
 
 /** The ports addBooks reads and writes through. */
 export interface AddBooksPorts {
@@ -66,6 +75,8 @@ export interface AddBooksPorts {
   metadata: MetadataReader;
   /** Times a folder's page: no file is started after 40 s (ADR-0047). */
   clock: Clock;
+  /** Signs the Confirmation of a folder over the limit (#574). */
+  signer: Signer;
 }
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
@@ -80,6 +91,8 @@ export interface AddBooksRequest {
   library?: string | undefined;
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
   allowDuplicate?: boolean | undefined;
+  /** The Confirmation token of a folder's Preview and whether the human accepted it; absent = none given. */
+  confirmation?: FolderAnswer | undefined;
 }
 
 /** Add each file of `request`, and report one outcome per file. */
@@ -102,14 +115,14 @@ async function startCall(
 ): Promise<Result<AddCall, UnboundResolutionError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "write" });
   if (!library.ok) return library;
-  return ok({
-    ports,
-    libraryId: library.value,
-    allowDuplicate: request.allowDuplicate ?? false,
-    flagNoText,
-    added: [],
-  });
+  return ok(newCall(ports, { libraryId: library.value, allowDuplicate: request.allowDuplicate ?? false, flagNoText }));
 }
+
+const newCall = (ports: AddBooksPorts, call: Omit<AddCall, "ports" | "added">): AddCall => ({
+  ports,
+  ...call,
+  added: [],
+});
 
 /** The files a call names, in the order given. */
 async function addPaths(
@@ -127,7 +140,7 @@ async function addPaths(
 /**
  * One page of a Folder import (ADR-0047): the ebook files the walk found after the Cursor's position,
  * each through the same pipeline as a path. The folder is walked before anything is sent, so its
- * refusals and the limit need no Content Server; a folder over the limit uploads nothing.
+ * refusals need no Content Server; a folder of more than 20 files uploads nothing before its Confirmation.
  */
 async function addFolder(
   ports: AddBooksPorts,
@@ -143,17 +156,20 @@ async function addFolder(
   const otherRun =
     before && refuseOtherRun(before, { folder: listing.value.realPath, allowDuplicate: request.allowDuplicate });
   if (otherRun) return err(otherRun);
-  const tooLarge = folderTooLarge(listing.value);
-  if (tooLarge) return err(tooLarge);
-  const call = await startCall(ports, { request: { ...request, ...carriedBy(request, before) }, flagNoText: true });
-  if (!call.ok) return call;
-  const { libraryId, allowDuplicate } = call.value;
+  const allowDuplicate = request.allowDuplicate ?? before?.allowDuplicate ?? false;
+  const ask = { signer: ports.signer, now: startedAt, run: run.value, listing: listing.value, allowDuplicate };
+  const gate = await humanGate(ports, { ...ask, answer: request.confirmation }, request.library ?? before?.libraryId);
+  if (!gate.ok) return gate;
+  if ("report" in gate.value) return ok(gate.value.report);
+  const { libraryId, confirmation } = gate.value;
   const otherLibrary = before && refuseOtherRun(before, { libraryId });
   if (otherLibrary) return err(otherLibrary);
+  const call = newCall(ports, { libraryId, allowDuplicate, flagNoText: true });
   const rest = filesAfter(listing.value.files, before?.after);
-  const files = await addPage(call.value, { rest, all: listing.value.files, startedAt });
+  const files = await addPage(call, { rest, all: listing.value.files, startedAt });
   const left = rest.length - files.length;
-  return ok(folderReport({ libraryId, run: run.value, listing: listing.value, files, left, allowDuplicate }));
+  const done = { libraryId, run: run.value, listing: listing.value, files, left, allowDuplicate, confirmation };
+  return ok(folderReport(done));
 }
 
 /** What a page is taken from: the folder's files still to do, all of its files, and when the call started. */
@@ -179,15 +195,22 @@ async function addPage(call: AddCall, { rest, all, startedAt }: PageInput): Prom
   return taken;
 }
 
-/** The Library and allow_duplicate of a page: the call's, else the Cursor's. */
-function carriedBy(
-  request: AddBooksRequest,
-  before: AddPosition | undefined,
-): Pick<AddBooksRequest, "library" | "allowDuplicate"> {
-  return {
-    library: request.library ?? before?.libraryId,
-    allowDuplicate: request.allowDuplicate ?? before?.allowDuplicate,
-  };
+/**
+ * Where a folder call stands with the human (#574): its Confirmation read, its Library resolved (a
+ * Confirmation names its Library, so the confirming call counts as naming it, ADR-0026), then the run,
+ * the human's no, the Preview, or a refusal.
+ */
+async function humanGate(
+  ports: AddBooksPorts,
+  ask: FolderAsk,
+  requested: string | undefined,
+): Promise<Result<FolderGate, AddBooksError>> {
+  const binding = readFolderConfirmation(ask);
+  if (!binding.ok) return binding;
+  const boundLibraryId = binding.value?.libraryId;
+  const library = await ports.libraries.resolve({ requested, boundLibraryId, purpose: "write" });
+  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
+  return folderGate(ask, { libraryId: library.value, binding: binding.value });
 }
 
 /** One call's state: its ports and Library, and the Books its files added so far. */
