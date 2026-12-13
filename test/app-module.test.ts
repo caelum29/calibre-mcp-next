@@ -14,7 +14,14 @@ import { METADATA_READER } from "../src/app/ports/converters.js";
 import { LOCAL_FILES, type LocalFiles } from "../src/app/ports/local-files.js";
 import { WriteModule } from "../src/write.module.js";
 import { loadSettings } from "../src/adapters/runtime/env-settings.js";
+import type { Toolset } from "../src/domain/kernel/toolset.js";
+import { curationToolProviders, toolProviders, writeToolProviders } from "../src/tools/pipeline/registry.js";
+import { appOnlyToolNamesOf, toolNamesOf, toolsetMembers } from "./catalog/tool-identity.js";
 import { connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
+
+// Expected names come from the registry, so a new tool needs no edit here.
+const UNGATED = [...toolProviders, ...curationToolProviders];
+const SHIPPED = [...UNGATED, ...writeToolProviders];
 
 const open: Connected[] = [];
 afterEach(async () => {
@@ -39,25 +46,7 @@ describe.each([
   it("lists the registry's tools in registry order", async () => {
     const client = await connect(mode);
     const { tools } = await client.listTools();
-    expect(tools.map((t) => t.name)).toEqual([
-      "calibre_status",
-      "calibre_list_libraries",
-      "calibre_find_books",
-      "calibre_get_book",
-      "calibre_search_full_text",
-      "calibre_read_book",
-      "calibre_search_in_book",
-      "calibre_get_book_outline",
-      "calibre_search_annotations",
-      "calibre_search_notes",
-      "calibre_list_category_items",
-      "calibre_cover_board",
-      "calibre_book_card",
-      "calibre_open_book",
-      "calibre_check_metadata",
-      "calibre_find_isbn",
-      "calibre_find_duplicates",
-    ]);
+    expect(tools.map((t) => t.name)).toEqual(UNGATED.flatMap(toolNamesOf));
   });
 
   it("advertises calibre_status's output schema and read-only hints", async () => {
@@ -163,56 +152,38 @@ async function listed(raw: string | undefined, writeEnabled = false): Promise<st
   return (await connected.client.listTools()).tools.map((t) => t.name);
 }
 
+/** The names of the Read tools in `toolsets`, app-only ones included, in registry order. */
+const readNames = (...toolsets: Toolset[]): string[] =>
+  toolProviders.filter((provider) => toolsets.includes(provider.toolset)).flatMap(toolNamesOf);
+
 // #178: CALIBRE_MCP_TOOLSETS picks which tool providers the Slice modules register, once per process.
 describe("Toolsets (#178)", () => {
-  const CORE = [
-    "calibre_status",
-    "calibre_list_libraries",
-    "calibre_find_books",
-    "calibre_get_book",
-    "calibre_read_book",
-  ];
-  const APP_ONLY = ["calibre_cover_board", "calibre_book_card", "calibre_open_book"];
-  const WRITE = [
-    "calibre_add_books",
-    "calibre_remove_books",
-    "calibre_rename_category_item",
-    "calibre_remove_category_item",
-    "calibre_update_books",
-    "calibre_update_book",
-  ];
-
-  it("lists all 11 model-facing Read tools, the 3 app-only ones, the Curation tool and the 6 Write tools when unset", async () => {
+  const members = toolsetMembers(SHIPPED);
+  const APP_ONLY = SHIPPED.flatMap(appOnlyToolNamesOf);
+  const CORE = (members.core ?? []).filter((name) => !APP_ONLY.includes(name));
+  const WRITE = writeToolProviders.flatMap(toolNamesOf);
+  it("lists every Read, app-only, Curation and Write tool when unset", async () => {
     const names = await listed(undefined, true);
-    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([23, 6]);
-  });
-
-  it("lists only the 5 core tools and the 3 app-only ones for core", async () => {
-    expect((await listed("core")).toSorted()).toEqual([...CORE, ...APP_ONLY].toSorted());
-  });
-
-  it("lists the 8 core and reading tools and the 3 app-only ones for core,reading, in registry order", async () => {
-    expect(await listed("core,reading")).toEqual([
-      "calibre_status",
-      "calibre_list_libraries",
-      "calibre_find_books",
-      "calibre_get_book",
-      "calibre_search_full_text",
-      "calibre_read_book",
-      "calibre_search_in_book",
-      "calibre_get_book_outline",
-      ...APP_ONLY,
+    expect([names.length, names.filter((n) => WRITE.includes(n)).length]).toEqual([
+      SHIPPED.flatMap(toolNamesOf).length,
+      WRITE.length,
     ]);
   });
 
-  it("still lists the 5 core tools for reading alone", async () => {
+  it("lists only the core tools and the app-only ones for core", async () => {
+    expect((await listed("core")).toSorted()).toEqual([...CORE, ...APP_ONLY].toSorted());
+  });
+
+  it("lists the core and reading tools and the app-only ones for core,reading, in registry order", async () => {
+    expect(await listed("core,reading")).toEqual(readNames("core", "reading"));
+  });
+
+  it("still lists the core tools for reading alone", async () => {
     expect(await listed("reading")).toEqual(expect.arrayContaining(CORE));
   });
 
-  it("lists the core tools, calibre_list_category_items and the app-only ones for browse", async () => {
-    expect((await listed("browse")).toSorted()).toEqual(
-      [...CORE, "calibre_list_category_items", ...APP_ONLY].toSorted(),
-    );
+  it("lists the core tools, the browse ones and the app-only ones for browse", async () => {
+    expect((await listed("browse")).toSorted()).toEqual([...CORE, ...(members.browse ?? []), ...APP_ONLY].toSorted());
   });
 
   it("lists the annotations tools for annotations", async () => {
