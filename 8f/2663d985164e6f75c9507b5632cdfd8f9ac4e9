@@ -1,0 +1,27 @@
+scripts/lib/pr-body-check.mjs
+  s_b5bf2dfe6f40f1::t_fbd60601cc8936 7,60-64,70-72,86-91,204,225
+scripts/lib/frozen-check.mjs
+  s_b5bf2dfe6f40f1::t_fbd60601cc8936 15,160-161,165,174-176
+scripts/lib/deviation-backtest/body.mjs
+  s_b5bf2dfe6f40f1::t_fbd60601cc8936 3,67-69
+scripts/lib/code-spans.mjs
+  s_b5bf2dfe6f40f1::t_fbd60601cc8936 1-19
+scripts/lib/pr-merge-check.mjs
+  s_b5bf2dfe6f40f1::t_fbd60601cc8936 4,37,41
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8f2663d985164e6f75c9507b5632cdfd8f9ac4e9",
+  "prompts": {},
+  "sessions": {
+    "s_b5bf2dfe6f40f1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69f32b71-0858-40e6-81ac-2267334ed944",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
