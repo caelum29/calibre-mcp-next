@@ -1,0 +1,23 @@
+docs/agents/environment.md
+  s_d200fab4bf56bc::t_5ea2cdaddc9cc6 85-88
+scripts/lib/deviation-shadow-report/score.mjs
+  s_d200fab4bf56bc::t_5ea2cdaddc9cc6 71,77-79
+test/scripts/deviation-shadow-report.test.ts
+  s_d200fab4bf56bc::t_5ea2cdaddc9cc6 330-369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "12f9b1f08d99a7895b530b393b4618058eada052",
+  "prompts": {},
+  "sessions": {
+    "s_d200fab4bf56bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "199e76ba-db1e-4a68-a522-f62e6c1dc7af",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
