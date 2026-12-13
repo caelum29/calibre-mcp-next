@@ -1,0 +1,22 @@
+scripts/lib/deviation-backtest/body.mjs
+  s_81846d5e72a923::t_7bb4051c8c5d5f 3,32-35,37,39-41,43,46-51,70-71
+scripts/lib/pr-body-check.mjs
+  s_81846d5e72a923::t_7bb4051c8c5d5f 38-40,54-56,64-68,71,73-74,79-80,85-93,98-99,125-129,131,133-137,142,145,257
+  s_81846d5e72a923::t_f376d9c4510a51 69-70,94-97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "0dc18529036a8a6d7e82b3dab3905122db32f22e",
+  "prompts": {},
+  "sessions": {
+    "s_81846d5e72a923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f1a2ec4-f326-41aa-b44d-0463ebac5b19",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
