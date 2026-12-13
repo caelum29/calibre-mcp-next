@@ -1,0 +1,19 @@
+scripts/lib/deviation-backtest/body.mjs
+  s_702305cf074f99::t_31624effe289bd 58-59
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f001a24855b63460a67450e0e075129b16c7f2be",
+  "prompts": {},
+  "sessions": {
+    "s_702305cf074f99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3904c1cf-f6ba-45f7-8172-3d9251f36ed3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
