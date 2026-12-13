@@ -1,0 +1,19 @@
+test/helpers.ts
+  s_e6bc85c0720fef::t_6c818fa9fbfb03 98-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d97fd227e7a65923fdd507adc413162ee8275650",
+  "prompts": {},
+  "sessions": {
+    "s_e6bc85c0720fef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b57484d-aec6-4139-bebb-97d081d55924",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
