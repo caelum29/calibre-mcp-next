@@ -264,6 +264,13 @@ describe("parseDecisions: Artem's kind of change (#600)", () => {
     expect(parsed?.text).toContain("the RED guessed the tag");
   });
 
+  it("keeps the bold label's markers around the dropped kind", () => {
+    const item = "- `a.test.ts`: **Approved by Artem 2026-12-13:** kind 2 the RED guessed the tag";
+    expect(parseDecisions(body(`## Frozen-test exception\n\n${item}`))[0]?.text).toBe(
+      "- `a.test.ts`: **** the RED guessed the tag",
+    );
+  });
+
   it("keeps the kind in the decision", () => {
     const item = "- `a.test.ts`: Approved by Artem 2026-12-13: kind 2 the RED guessed the tag";
     expect(parseDecisions(body(`## Frozen-test exception\n\n${item}`))[0]?.decision).toBe(
