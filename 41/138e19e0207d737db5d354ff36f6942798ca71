@@ -1,0 +1,19 @@
+scripts/lib/pr-body-check.mjs
+  s_8427a168cf5dfe::t_2c4e0f7485f36d 328
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "41138e19e0207d737db5d354ff36f6942798ca71",
+  "prompts": {},
+  "sessions": {
+    "s_8427a168cf5dfe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f19b96d6-61de-4db9-9d8b-9fb13bc22c10",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
