@@ -251,3 +251,23 @@ describe("parseDecisions: a comment inside an item (#587)", () => {
     );
   });
 });
+
+// the classifier reads an item's text, so Artem's kind of change must not stay in it (#600)
+describe("parseDecisions: Artem's kind of change (#600)", () => {
+  it.each([
+    ["inside a sentence", "- `a.test.ts`: Approved by Artem 2026-12-13: kind 2 the RED guessed the tag"],
+    ["with a colon after it", "- `a.test.ts`: Approved by Artem 2026-12-13: kind 2: the RED guessed the tag"],
+    ["after a bold label", "- `a.test.ts`: **Approved by Artem 2026-12-13:** kind 2 the RED guessed the tag"],
+  ])("keeps the reason and drops the kind written %s", (_label, item) => {
+    const [parsed] = parseDecisions(body(`## Frozen-test exception\n\n${item}`));
+    expect(parsed?.text).not.toContain("kind");
+    expect(parsed?.text).toContain("the RED guessed the tag");
+  });
+
+  it("keeps the kind in the decision", () => {
+    const item = "- `a.test.ts`: Approved by Artem 2026-12-13: kind 2 the RED guessed the tag";
+    expect(parseDecisions(body(`## Frozen-test exception\n\n${item}`))[0]?.decision).toBe(
+      "kind 2 the RED guessed the tag",
+    );
+  });
+});
