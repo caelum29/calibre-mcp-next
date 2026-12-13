@@ -1,9 +1,9 @@
 // The Markdown form of the `pnpm metrics` report (#541): what Artem reads, and posts on an issue.
 
 // each limit of SZZ on one line, so a reader weighs a row before acting on it
-const LIMITS = [
-  "- Blame names the last commit that touched a line, so a refactor that moved code takes the blame for it.",
-  "- A fix that only adds lines has no origin.",
+export const LIMITS = [
+  "Blame names the last commit that touched a line, so a refactor that moved code takes the blame for it.",
+  "A fix that only adds lines has no origin.",
 ];
 
 const short = (sha) => `\`${sha.slice(0, 8)}\``;
@@ -14,9 +14,9 @@ const table = (header, rows) => [
   `|${"---|".repeat(header.length)}`,
   ...rows.map((row) => `| ${row.join(" | ")} |`),
 ];
-const whole = (value) => (value === null ? "-" : String(Math.round(value)));
+const rounded = (value) => (value === null ? "-" : String(Math.round(value)));
 
-function originsRow({ withOrigin, originTypes, fixOfFix }) {
+function originsCell({ withOrigin, originTypes, fixOfFix }) {
   const types = Object.entries(originTypes)
     .toSorted(([, a], [, b]) => b - a)
     .map(([type, count]) => `${count} ${type}`);
@@ -31,7 +31,7 @@ function summaryRows(summary) {
     ["`fix:` commits", summary.fixes],
     ["no `src/` line deleted or changed, so no origin", summary.noOrigin],
     ["product fixes with an origin", summary.withOrigin],
-    ["origin is not a `fix:`", originsRow(summary)],
+    ["origin is not a `fix:`", originsCell(summary)],
     [
       "origin is another `fix:` (fix of a fix)",
       `${fixOfFix.length}${chains.length === 0 ? "" : `: ${chains.join(", ")}`}`,
@@ -41,7 +41,7 @@ function summaryRows(summary) {
     ["origins that are no `feat:`, `refactor:` or `fix:`", otherOrigins.map(commit).join(", ") || "none"],
     [
       "hours from origin to fix",
-      `median ${whole(lag.medianHours)}; ${lag.withinHour} within 1 h; ${lag.afterFourDays} after 4 days or more; longest ${whole(lag.maxDays)} days`,
+      `median ${rounded(lag.medianHours)}; ${lag.withinHour} within 1 h; ${lag.afterFourDays} after 4 days or more; longest ${rounded(lag.maxDays)} days`,
     ],
   ];
 }
@@ -49,7 +49,7 @@ function summaryRows(summary) {
 const fixRow = (fix) =>
   fix.origin === null
     ? [commit(fix), "no origin", "-", "-"]
-    : [commit(fix), commit(fix.origin), `${fix.blamed}/${fix.total}`, whole(fix.lagHours)];
+    : [commit(fix), commit(fix.origin), `${fix.blamed}/${fix.total}`, rounded(fix.lagHours)];
 
 function deviationLines({ weeks, noPr }) {
   return [
@@ -69,7 +69,7 @@ export function markdownReport({ range, summary, weeks, fixes, hotspots, deviati
     "",
     `${range}. ISO weeks are in UTC.`,
     "",
-    ...LIMITS,
+    ...LIMITS.map((limit) => `- ${limit}`),
     "",
     ...table(["", ""], summaryRows(summary)),
     "",

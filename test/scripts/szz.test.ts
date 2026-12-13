@@ -165,8 +165,8 @@ describe("parsing git output (#541)", () => {
 
   it("adds the lines of each commit in a porcelain blame", () => {
     const [x, y] = ["a".repeat(40), "b".repeat(40)];
-    const porcelain = `${x} 1 1 2\nauthor A\n\tfirst\n${x} 2 2\n\t${y} 9 9\n${y} 3 3 1\n\tthird\n`;
-    expect(addBlame({ [y]: 1 }, porcelain)).toEqual({ [x]: 2, [y]: 2 });
+    const porcelain = `${x} 1 1 2\n${x} 12 34\nauthor A\n\tfirst\n${x} 2 2\n\t${y} 9 9\n${y} 3 3 1\n\tthird\n`;
+    expect(addBlame({ [y]: 1 }, porcelain)).toEqual({ [x]: 3, [y]: 2 });
   });
 
   it.each([
@@ -249,5 +249,90 @@ describe("markdownReport (#541)", () => {
     expect(markdown).toContain("| `xxxxxxxx` feat(read): x | 1 | 1 |");
     expect(markdown).toContain("| 2026-W49 | 4 | 2 | 1 |");
     expect(markdown).toContain("left out of this table: 3.");
+  });
+});
+
+const fixAt = (sha: string, date: string) => commit(sha, "fix: y", date);
+
+describe("edges of the numbers (#541)", () => {
+  it("orders the hotspots by their fixes, a fix of a fix included, and counts no fix among the origin types", () => {
+    const commits = [
+      fixAt("e", "2026-12-07T10:00:00Z"),
+      fixAt("d", "2026-12-06T10:00:00Z"),
+      fixAt("c", "2026-12-05T10:00:00Z"),
+      fixAt("b", "2026-12-04T10:00:00Z"),
+      fixAt("a", "2026-12-03T10:00:00Z"),
+      FEAT_Y,
+      { ...FEAT_X, subject: "refactor: x" },
+    ];
+    const blames = { a: { x: 1 }, b: { x: 1 }, c: { y: 1 }, d: { y: 1 }, e: { d: 1 } };
+    const { hotspots, summary } = analyze({ commits, blames });
+    expect(hotspots).toMatchObject([
+      { sha: "y", fixes: 2, fixesOfFix: 1 },
+      { sha: "x", fixes: 2, fixesOfFix: 0 },
+    ]);
+    expect(summary).toMatchObject({ originTypes: { feat: 2, refactor: 2 }, featureCommits: 2, otherOrigins: [] });
+  });
+
+  it("counts a fix of a fix that has no origin of its own as a fix of a fix in the hotspots too", () => {
+    const commits = [
+      fixAt("c", "2026-12-05T10:00:00Z"),
+      fixAt("b", "2026-12-04T10:00:00Z"),
+      fixAt("a", "2026-12-03T10:00:00Z"),
+    ];
+    const { hotspots } = analyze({ commits, blames: { b: { a: 1 }, c: { a: 1 } } });
+    expect(hotspots).toMatchObject([{ sha: "a", fixes: 0, fixesOfFix: 2 }]);
+  });
+
+  it("counts a lag of exactly 1 h as within 1 h, and of exactly 96 h as after four days", () => {
+    const commits = [fixAt("b", "2026-12-05T10:00:00Z"), fixAt("a", "2026-12-01T11:00:00Z"), FEAT_X];
+    const { summary } = analyze({ commits, blames: { a: { x: 1 }, b: { x: 1 } } });
+    expect(summary.lag).toMatchObject({ withinHour: 1, afterFourDays: 1 });
+  });
+
+  it("reads `since` as its own instant included, for fixes and for Deviations", () => {
+    const since = new Date("2026-12-03T10:00:00Z");
+    const commits = [
+      commit("b", "fix: b (#2)", "2026-12-03T10:00:00Z"),
+      commit("a", "feat: a (#1)", "2026-12-01T10:00:00Z"),
+    ];
+    const bodies = new Map([
+      [1, "## Deviations\n\n- old\n"],
+      [2, "## Deviations\n\n- one\n- two\n"],
+    ]);
+    expect(analyze({ commits, blames: {}, since }).summary.fixes).toBe(1);
+    expect(deviationsByWeek({ commits, bodies, since })).toEqual({
+      weeks: [{ week: "2026-W49", prs: 1, deviations: 2, noSection: 0 }],
+      noPr: 0,
+    });
+  });
+
+  it("splits a diff only at its own headers, not at a line that quotes one", () => {
+    const quoting = `${diffOf("src/a.ts", "-1 +1")}-const x = "diff --git @@ ";\n@@ -9 +9 @@\n`;
+    expect(changedRanges(quoting).map((range) => range.start)).toEqual([1, 9]);
+  });
+
+  it("reads an indented `none` as 0, and a `none` bullet with its reason below as the merge check does", () => {
+    expect(deviationCount("## Deviations\n\n  none\n")).toBe(0);
+    expect(deviationCount("## Deviations\n\n- none\n  and a reason\n")).toBe(1);
+  });
+
+  it("prints several origin types, the most frequent first, and dashes where there is nothing to measure", () => {
+    const empty = { weeks: [], noPr: 0 };
+    const nothing = markdownReport({ range: "r", ...analyze({ commits: [], blames: {} }), deviations: empty });
+    expect(nothing).toContain("| origin is not a `fix:` | 0 |");
+    expect(nothing).toContain("| origin is another `fix:` (fix of a fix) | 0 |");
+    expect(nothing).toContain("| of those, the origin of at least one later fix | 0 |");
+    expect(nothing).toContain("median -; 0 within 1 h; 0 after 4 days or more; longest - days");
+
+    const commits = [
+      fixAt("c", "2026-12-05T10:00:00Z"),
+      fixAt("b", "2026-12-04T10:00:00Z"),
+      fixAt("a", "2026-12-03T10:00:00Z"),
+    ];
+    const chore = commit("h", "chore: h", "2026-12-01T10:00:00Z");
+    const blames = { a: { h: 1 }, b: { x: 1 }, c: { y: 1 } };
+    const report = analyze({ commits: [...commits, chore, FEAT_Y, FEAT_X], blames });
+    expect(markdownReport({ range: "r", ...report, deviations: empty })).toContain("| 3 (2 feat, 1 chore) |");
   });
 });

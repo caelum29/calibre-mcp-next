@@ -3,7 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { parseArgs } from "node:util";
 import { addBlame, analyze, changedRanges, classifySubject, deviationsByWeek } from "./lib/szz.mjs";
-import { markdownReport } from "./lib/szz-report.mjs";
+import { LIMITS, markdownReport } from "./lib/szz-report.mjs";
 
 const USAGE = "usage: pnpm metrics [--since <date>] [--ref <ref>] [--json]";
 const BUFFER = 64 * 1024 * 1024;
@@ -97,6 +97,7 @@ function main() {
   const range = `\`${ref}\` at \`${commits[0].sha.slice(0, 8)}\`, ${from}`;
   const report = {
     range,
+    limits: LIMITS,
     ...analyze({ commits, blames, since }),
     deviations: deviationsByWeek({ commits, bodies: mergedBodies(), since }),
   };

@@ -60,14 +60,22 @@ function linkOf(counts, commits) {
     origin: { sha: top.sha, subject: top.subject, type: typeOf(top) },
     blamed: counts[top.sha],
     total: Object.values(counts).reduce((sum, lines) => sum + lines, 0),
-    date: top.date,
+    originDate: top.date,
   };
 }
 
 function fixRow({ sha, subject, date }, link) {
   if (link === null) return { sha, subject, date, origin: null, blamed: 0, total: 0, lagHours: null };
   const { origin, blamed, total } = link;
-  return { sha, subject, date, origin, blamed, total, lagHours: (Date.parse(date) - Date.parse(link.date)) / HOUR };
+  return {
+    sha,
+    subject,
+    date,
+    origin,
+    blamed,
+    total,
+    lagHours: (Date.parse(date) - Date.parse(link.originDate)) / HOUR,
+  };
 }
 
 function median(sorted) {
@@ -142,11 +150,9 @@ function hotspotsOf(fixes, links) {
   const spots = new Map();
   for (const fix of fixes.filter((row) => row.origin !== null)) {
     let { origin } = fix;
-    let chained = false;
-    while (origin.type === "fix" && links.get(origin.sha)) {
-      ({ origin } = links.get(origin.sha));
-      chained = true;
-    }
+    // an earlier fix with no origin of its own stays the origin, and this one is still a fix of a fix
+    const chained = origin.type === "fix";
+    while (origin.type === "fix" && links.get(origin.sha)) ({ origin } = links.get(origin.sha));
     const spot = spots.get(origin.sha) ?? { sha: origin.sha, subject: origin.subject, fixes: 0, fixesOfFix: 0 };
     spots.set(origin.sha, spot);
     spot[chained ? "fixesOfFix" : "fixes"]++;
@@ -175,7 +181,8 @@ export function analyze({ commits, blames, since }) {
 /** The entries of a PR body's `## Deviations` other than `none`; null when it has no section. */
 export function deviationCount(body) {
   const text = proseOf(body ?? "");
-  const entries = sectionListItems(text, DEVIATIONS).filter(({ bullet }) => !NONE.test(bullet));
+  // the entries `merge-ready` asks Artem to decide (pr-merge-check.mjs)
+  const entries = sectionListItems(text, DEVIATIONS).filter((item) => !NONE.test(item.text.trim()));
   if (entries.length > 0) return entries.length;
   return NONE_FIRST.test(sectionLines(text, DEVIATIONS)[0]?.trim() ?? "") ? 0 : null;
 }
