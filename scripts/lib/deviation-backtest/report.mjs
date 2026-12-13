@@ -2,8 +2,10 @@
 // the dangerous cell listed, Frozen-test labels marked not scored and a sonnet run marked indicative.
 import { SHARE_BAR } from "./score.mjs";
 
-const percent = (share) => `${(share * 100).toFixed(1)}%`;
-const prList = (numbers) => (numbers.length === 0 ? "none" : numbers.map((n) => `#${n}`).join(", "));
+/** A share as a percentage with one decimal. */
+export const percent = (share) => `${(share * 100).toFixed(1)}%`;
+/** PR numbers as `#1, #2`, or `none`. */
+export const prList = (numbers) => (numbers.length === 0 ? "none" : numbers.map((n) => `#${n}`).join(", "));
 const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** The lines that decide decision 6, and Artem's load. */
@@ -19,7 +21,7 @@ function summary({ score }) {
 }
 
 /** A listed Deviation: its decision, and the verdict when there is one. */
-function itemLine({ pr, item, decision, label, rule, why }) {
+export function itemLine({ pr, item, decision, label, rule, why }) {
   const verdict = label === undefined ? "no verdict" : `labelled ${label} by \`${rule}\`: ${why}`;
   return `- #${pr} ${item}: decided "${decision}", ${verdict}`;
 }
