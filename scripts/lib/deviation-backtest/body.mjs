@@ -45,13 +45,18 @@ function listItems(lines) {
   });
 }
 
-/** `line` without Artem's marker, or undefined when the marker was all the line held. */
+// Artem's kind of change opens their approval: the classifier is scored against it, so never reads it (#600)
+const KIND = /^([*_ \t]*)kind [1-4](?![\w-])[.,:;]?[ \t]*/;
+
+/** `line` without Artem's marker and kind, or undefined when the marker was all the line held. */
 function withoutMarker(line, marker) {
   const before = line.slice(0, marker.index);
   if (OPENS_LINE.test(before)) return undefined;
   if (AFTER_SENTENCE.test(before)) return before.trimEnd();
   // a marker inside a sentence (`file.test.ts`: Approved by Artem …: <reason>) keeps the reason
-  return `${before}${line.slice(marker.index + marker[0].length).trimStart()}`;
+  const after = line.slice(marker.index + marker[0].length).trimStart();
+  // only an approval carries a kind: a `Decided by Artem` line keeps its words
+  return `${before}${marker[0].startsWith("Approved") ? after.replace(KIND, "$1") : after}`;
 }
 
 /** The item's text without Artem's markers, and the words after the last one. */

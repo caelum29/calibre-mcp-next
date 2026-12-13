@@ -20,7 +20,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    - Load the `tdd` skill before writing the first test and run its red → green loop. The ticket's `Seams under test` are the seams it asks you to confirm: Artem approving the ticket confirmed them.
    - When the diff touches `src/tools/`, load the `nestjs-mcp` skill before the first test.
    - Commit the failing test first as `test(<scope>): failing test for #<n>` (ADR-0014).
-   - A commit that changes a RED test line waits for Artem's `frozen ok`: ask before it, naming the file and the option it changes, then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: …`).
+   - A commit that changes a RED test line waits for Artem's `frozen ok` and their kind of change: ask for both before it, naming the file, the option it changes and the four kinds. The kind is the number Artem typed: copy it, never choose it, and ask again when the answer has none. Then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, the four kinds, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`).
    - Run `pnpm typecheck` and the single test file you are working on after each green step.
 
    Done when `pnpm red <test file>` fails for the reason the ticket names and `pnpm test <test file>` passes on the branch. A ticket with no test seam (tooling, docs) follows its own "Done when" list.

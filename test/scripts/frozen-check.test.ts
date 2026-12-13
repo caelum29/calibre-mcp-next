@@ -9,8 +9,8 @@ import { git, tempDir, write } from "../hooks/temp-repo.js";
 
 const TEST = 'it("a", () => {\n  expect(a()).toBe(1);\n  expect(a()).toBe(2);\n});\n';
 const FIX =
-  'Restore it, or ask Artem and add a "## Frozen-test exception" section to the PR body that names each file, why, and his approval (ADR-0014).';
-const APPROVED = "Approved by Artem 2026-12-02: yes";
+  'Restore it, or ask Artem and add a "## Frozen-test exception" section to the PR body that names each file, why, and his approval with the kind of change (ADR-0014).';
+const APPROVED = "Approved by Artem 2026-12-02: kind 2 yes";
 
 /** A repository with one commit on `main` and a branch `feature` checked out on top of it. */
 function repo(): string {
@@ -182,7 +182,7 @@ describe("frozenCheck", () => {
     it("passes when the section names each changed file, and still lists the lines", () => {
       const { root, red } = changed();
       const body =
-        "## Summary\n\nx\n\n## Frozen-test exception\n\n- `a.test.ts`: the RED guessed the fixture wrong.\n  Approved by Artem 2026-12-02: yes\n";
+        "## Summary\n\nx\n\n## Frozen-test exception\n\n- `a.test.ts`: the RED guessed the fixture wrong.\n  Approved by Artem 2026-12-02: kind 2 yes\n";
       expect(check(root, body)).toEqual({
         code: 0,
         report: [
@@ -371,7 +371,7 @@ describe("frozenCheck, edge cases", () => {
 /** A PR body with `items` under its Frozen-test exception section. */
 const exception = (items: string) => `## Frozen-test exception\n\n${items}\n\n## Test plan\n\nran\n`;
 const askFor = (files: string) =>
-  `frozen-check: the PR body's "## Frozen-test exception" section has no approval for ${files}: ask Artem and write \`Approved by Artem <YYYY-MM-DD>: …\` into the list item that names each file`;
+  `frozen-check: the PR body's "## Frozen-test exception" section has no approval with a kind for ${files}: ask Artem and write \`Approved by Artem <YYYY-MM-DD>: kind <N> …\` into the list item that names each file. N is the kind of change, and Artem types it in his approval: 1 moved word for word, 2 a bug in the test itself, 3 adapted to the code or to another feature, 4 the meaning of the acceptance criterion changed.`;
 const lastLine = (root: string, body: string) => check(root, body).report.split("\n").at(-1);
 
 // PR #340 and PR #321 changed RED lines under an exception nobody approved (retro 18, #345)
@@ -380,7 +380,7 @@ describe("frozenCheck: Artem approves each excepted file (#345)", () => {
     ["on the item's line", `- a.test.ts: the fixture. ${APPROVED}`],
     ["on an indented line", `- a.test.ts: the fixture.\n  ${APPROVED}`],
     ["in a nested bullet", `- a.test.ts: the fixture.\n  - ${APPROVED}`],
-    ["with a bold label", "- a.test.ts: the fixture.\n  **Approved by Artem 2026-12-02:** yes"],
+    ["with a bold label", "- a.test.ts: the fixture.\n  **Approved by Artem 2026-12-02:** kind 2 yes"],
     ["in a body with CRLF line ends", `- a.test.ts: the fixture.\r\n  ${APPROVED}`],
   ])("passes an approval %s", (_label, items) => {
     expect(check(changedFiles("test/a.test.ts"), exception(items)).code).toBe(0);
@@ -388,6 +388,8 @@ describe("frozenCheck: Artem approves each excepted file (#345)", () => {
 
   it.each([
     ["no approval", "- a.test.ts: the fixture."],
+    ["an approval without a kind (#600)", "- a.test.ts: the fixture. Approved by Artem 2026-12-13: frozen ok"],
+    ["a kind out of range (#600)", "- a.test.ts: the fixture. Approved by Artem 2026-12-13: kind 5"],
     ["a bare approval", "- a.test.ts: the fixture. Approved by Artem"],
     ["an approval without a date", "- a.test.ts: the fixture. Approved by Artem: yes"],
     ["an approval without a word", "- a.test.ts: the fixture. Approved by Artem 2026-12-02:"],

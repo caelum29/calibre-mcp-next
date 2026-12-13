@@ -38,7 +38,7 @@ describe("pnpm frozen:check", () => {
   });
 
   it.each([
-    ["exits 0 when the PR body file approves the exception", " Approved by Artem 2026-12-02: yes", 0],
+    ["exits 0 when the PR body file approves the exception", " Approved by Artem 2026-12-02: kind 2 yes", 0],
     ["exits 1 when the exception in the PR body file has no approval (#345)", "", 1],
   ])("%s", (_label, approval, status) => {
     const root = changedRed();
