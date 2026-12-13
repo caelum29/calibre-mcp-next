@@ -121,7 +121,7 @@ describe("calibre_add_books with folder", () => {
         { path: "go-in-practice.pdf", outcome: "added" },
         { path: "scan-0001.pdf", outcome: "added", no_text: true },
         { path: "the-lighthouse (1).epub", outcome: "added" },
-        { path: "the-lighthouse.epub", outcome: "duplicate", reason: "title" },
+        { path: "the-lighthouse.epub", outcome: "same_file", same_as: "the-lighthouse (1).epub" },
       ],
       folder: {
         path: places.folder,
@@ -154,6 +154,22 @@ describe("calibre_add_books with folder", () => {
         (name) => text.includes(name),
       ),
     ).toEqual([]);
+  });
+
+  it("lists same_file and same_as in the output schema", async () => {
+    const { tools } = await (await connect(shelf())).listTools();
+    const tool = tools.find((t) => t.name === "calibre_add_books");
+
+    expect(tool?.outputSchema?.["properties"]).toMatchObject({
+      files: {
+        items: {
+          properties: {
+            outcome: { enum: ["added", "duplicate", "refused", "unconfirmed", "same_file"] },
+            same_as: { type: "string" },
+          },
+        },
+      },
+    });
   });
 
   it("refuses folder with paths as invalid_input, sending nothing", async () => {
