@@ -101,12 +101,18 @@ stable; until then the Untrusted fence protects Book text ([ADR-0001](0001-port-
 1. **Catalog lint in CI on every PR.** Built with the first real tool of the Read slice. It checks
    description and `outputSchema` limits, a description on every parameter, snake_case wire names and
    the canonical parameter names, all annotations present, "use X instead" naming a real tool, and the
-   total catalog size: up to 65,000 characters of model-facing tools, which is about 25 tools at the
-   ~2,500 characters each measured on 2026-12-02. Decided with Artem on 2026-12-02 (retro 17, #329);
-   a later raise needs the same kind of decision by Artem. Decided with Artem on 2026-12-09: raised to
-   70,000, when `calibre_find_duplicates` (#490) brought the catalog to 68,840. Decided with Artem on
-   2026-12-10: raised to 75,000, when `name_filter` (#582) and the folder import (#584) brought it
-   to 70,223.
+   total catalog size. The rule for the total, decided with Artem on 2026-12-13 (#607):
+   - **A hard gate.** `pnpm check` fails when `catalogSize`, the characters of the model-facing
+     `tools/list` JSON, is over `MAX_CATALOG_CHARS` (`test/catalog/catalog-lint.ts`). The value lives
+     only there. Characters are the unit; a token count is at most an orientation.
+   - **The only bound on the number of tools.** The per-tool limits do not bound it
+     (_No tool-count cap_, above).
+   - **A raise is a Deviation.** A raise of `MAX_CATALOG_CHARS`, or a per-tool exception, is a
+     Deviation of the PR that crosses the limit, decided by Artem like any other. A new total is
+     rounded up to the next multiple of 5,000, and the PR shows the size before and after of each tool
+     it changed.
+   - **Two PRs that each pass alone** are held apart by the strict required checks of the
+     `protect main` ruleset: the second is rebased and runs the catalog test again.
 2. **An LLM tool-selection eval** of realistic requests in Ukrainian, English and Russian, each with the
    expected tool or chain (G14). It runs when a PR changes tool names, descriptions or schemas, and on
    demand, in two modes: all tools loaded, and deferred behind tool search, since that is how Claude
