@@ -62,6 +62,11 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
     reason:
       "each group's Books with their Formats, ISBN, date and languages, and two fact lists, so a client that reads only structuredContent needs no calibre_get_book per Book; absent values are left out rather than null to save 150 chars (1944; decided with Artem on 2026-12-09, #490)",
   },
+  calibre_add_books: {
+    max: 2200,
+    reason:
+      "1490 chars before #574 declared a large folder's Preview (bytes, formats, sub_folders, first_paths) with its confirmation, expires_at and declined, as the other Write tools give their Previews in structuredContent (2192)",
+  },
 } satisfies Record<string, { max: number; reason: string }>;
 /**
  * The model-facing `tools/list` result, as JSON. About 25 tools at the ~2,500 characters per tool

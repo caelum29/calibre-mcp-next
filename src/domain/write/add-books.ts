@@ -12,7 +12,7 @@ import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import { folderLines, type FolderSummary, type PathNotAllowed } from "./add-folder.js";
 import { pageLines, type FolderPage } from "./add-page.js";
-import type { FolderPreview } from "./add-preview.js";
+import { declinedLine, previewLines, type FolderPreview } from "./add-preview.js";
 import type { FieldChanges } from "./field-values.js";
 
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
@@ -199,10 +199,19 @@ function fileLine(file: FileOutcome): string {
   }
 }
 
+/** The text of a folder's Preview or of the human's no, which upload nothing; undefined for any other report. */
+function askedLines({ libraryId, folder, preview, declined }: AddBooksReport): string[] | undefined {
+  if (!folder) return undefined;
+  if (preview) return [...folderLines(folder), ...previewLines(libraryId, { summary: folder, preview })];
+  return declined ? [...folderLines(folder), declinedLine(folder)] : undefined;
+}
+
 const OUTCOMES: readonly FileOutcome["outcome"][] = ["added", "duplicate", "refused", "unconfirmed"];
 
 /** The text of the report; `wrap` puts text read from a file inside the result's Untrusted fence. */
 export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => string): string {
+  const asked = askedLines(report);
+  if (asked) return asked.join("\n");
   const { files } = report;
   const counts = OUTCOMES.map((outcome) => `${files.filter((f) => f.outcome === outcome).length} ${outcome}`);
   // only a folder has a same_file, so the count is said when there is one

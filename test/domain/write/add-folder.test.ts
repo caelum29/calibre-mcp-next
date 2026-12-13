@@ -7,7 +7,6 @@ import {
   byCodeUnits,
   describeFolderModeError,
   folderLines,
-  folderTooLarge,
   inPathOrder,
   isFolderModeError,
   skipReasonOf,
@@ -93,27 +92,6 @@ describe("addModeOf", () => {
   });
 });
 
-/** A listing of `count` files. */
-const listing = (count: number) => ({
-  files: Array.from({ length: count }, (_, i) => file(`${i}.pdf`)),
-  skipped: {},
-});
-
-describe("folderTooLarge", () => {
-  it("lets 20 files through", () => {
-    expect(folderTooLarge(listing(20))).toBeUndefined();
-  });
-
-  it("refuses 21, naming the count and the limit", () => {
-    expect(folderTooLarge(listing(21))).toEqual({
-      code: "invalid_input",
-      reason: "folder_too_large",
-      files: 21,
-      limit: 20,
-    });
-  });
-});
-
 describe("isFolderModeError", () => {
   it.each([
     ["path_not_allowed", true],
@@ -152,10 +130,6 @@ describe("describeFolderModeError", () => {
     [
       { code: "invalid_input", reason: "no_folder_or_paths" },
       "Give the files to add: folder (one folder) or paths (a list of files).",
-    ],
-    [
-      { code: "invalid_input", reason: "folder_too_large", files: 21, limit: 20 },
-      "The folder holds 21 ebook files, and this server adds a folder of up to 20 for now: larger folders come with a Preview the user confirms. Pass a smaller sub-folder, or the paths in batches.",
     ],
   ] as const)("words %j", (error, message) => {
     expect(describeFolderModeError(error)).toBe(message);

@@ -1,6 +1,6 @@
 // Why a Confirmation did not apply, as the model reads it: one text for every Write tool that asks for
 // a Confirmation (#289), so each refusal leads to the same next step, a new Preview. Pure.
-import type { ConfirmationRefused } from "./confirmation.js";
+import type { ConfirmationRefused, FolderSize } from "./confirmation.js";
 import { bookCount } from "./report-lines.js";
 
 /** How a refused Confirmation names the call: its tool, what it did not do and its parameters. */
@@ -28,7 +28,17 @@ function causeOf(error: ConfirmationRefused, call: RefusedCall): string {
       return `The confirmation is for ${call.callParams} than this call names.`;
     case "books_changed":
       return error.found ? searchChanged(error.found) : booksChanged(error);
+    case "folder_changed":
+      return folderChanged(error.previewed, error.now);
   }
+}
+
+/** What a folder's Confirmation can name: its file count and size at the Preview and now. */
+function folderChanged(previewed: FolderSize, now: FolderSize): string {
+  return (
+    `The folder changed since the Preview: it held ${previewed.files} ebook files of ${previewed.bytes} bytes, ` +
+    `and now holds ${now.files} of ${now.bytes} bytes.`
+  );
 }
 
 /** The Books a Preview listed that are no longer as it showed them. */

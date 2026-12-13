@@ -1,7 +1,8 @@
 // The Confirmation of a Preview (GLOSSARY, ADR-0003 point 2): a token that carries what the Preview
 // showed under an explicit shape (each Book's last_modified, or for a search the count and one digest
 // of the Books, so it stays small for 500: ADR-0035), its Library, one digest of the call and an
-// expiry, signed through the Signer port because it comes back from the client. Three operations:
+// expiry, signed through the Signer port because it comes back from the client; a Folder import's binds
+// the folder's file count and size instead (#574). Three operations:
 // issue a binding's token, read one for a call, and judge whether its yes still holds (#288). Pure.
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
@@ -19,6 +20,7 @@ const SHAPES = {
   update_books: ["books", "search"],
   rename_category_item: ["carriers"],
   remove_category_item: ["carriers"],
+  add_books: ["folder"],
 } as const;
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
@@ -62,8 +64,15 @@ export interface CarriersBinding extends BindingBase {
   digest: string;
 }
 
+/** Binds a folder by how many ebook files it holds and their total size; the call's digest names the folder (#574). */
+export interface FolderBinding extends BindingBase {
+  shape: "folder";
+  files: number;
+  bytes: number;
+}
+
 /** What a Confirmation binds, tagged by its shape. */
-export type ConfirmationBinding = BooksBinding | SearchBinding | CarriersBinding;
+export type ConfirmationBinding = BooksBinding | SearchBinding | CarriersBinding | FolderBinding;
 
 /** The bindings a Confirmation of one purpose may hold. */
 export type BindingFor<P extends ConfirmationPurpose> = Extract<ConfirmationBinding, { shape: ShapeFor<P> }>;
@@ -72,7 +81,8 @@ export type BindingFor<P extends ConfirmationPurpose> = Extract<ConfirmationBind
 type PreviewedBooks =
   | { shape: "books"; books: readonly PreviewedBook[] }
   | { shape: "search"; books: readonly PreviewedBook[] }
-  | { shape: "carriers"; bookIds: readonly number[] };
+  | { shape: "carriers"; bookIds: readonly number[] }
+  | ({ shape: "folder" } & FolderSize);
 
 /** What a Preview showed, for its Confirmation to bind in the shape named. */
 export type PreviewToBind<P extends ConfirmationPurpose> = {
@@ -81,6 +91,12 @@ export type PreviewToBind<P extends ConfirmationPurpose> = {
   /** {@link callDigest} of the call the Preview is for. */
   call: string;
 } & Extract<PreviewedBooks, { shape: ShapeFor<P> }>;
+
+/** A folder's ebook files: how many, and their total size in bytes. */
+export interface FolderSize {
+  files: number;
+  bytes: number;
+}
 
 /** How long a Preview can wait for its Confirmation: a human reads it, so minutes, not seconds. */
 export const CONFIRMATION_TTL_MS = 10 * 60_000;
@@ -95,7 +111,8 @@ export type ConfirmationRefused =
       gone: number[];
       /** For a search Selection: how many Books it found at the Preview and now; its digest names no Book. */
       found?: { previewed: number; now: number };
-    };
+    }
+  | { code: "confirmation_invalid"; reason: "folder_changed"; previewed: FolderSize; now: FolderSize };
 
 /** A signed Confirmation and the moment it expires. */
 export interface IssuedConfirmation {
@@ -123,6 +140,12 @@ export function callDigest(signer: ConfirmationSigner, call: ConfirmedCall): str
   // ":" is no base64url character, so a digest is never the signature of a token's payload.
   return signer.sign(`call:${JSON.stringify({ ...selection, change: call.change })}`);
 }
+
+/** The digest of a Folder import: its real path and allow_duplicate; the Library is the binding's. */
+export const folderCallDigest = (
+  signer: ConfirmationSigner,
+  { folder, allowDuplicate }: { folder: string; allowDuplicate: boolean },
+): string => callDigest(signer, { change: JSON.stringify({ folder, allowDuplicate }) });
 
 /** Bump when the token's claims change: older tokens are then refused, never misread (3: an explicit shape and the call's digest, #288). */
 const VERSION = 3;
@@ -152,6 +175,8 @@ function shownBooks(signer: ConfirmationSigner, shown: PreviewedBooks): JsonObje
       return { found: shown.books.length, digest: booksDigest(signer, shown.books) };
     case "carriers":
       return { found: shown.bookIds.length, digest: idsDigest(signer, shown.bookIds) };
+    case "folder":
+      return { files: shown.files, bytes: shown.bytes };
   }
 }
 
@@ -205,6 +230,8 @@ function bindingOf(payload: string, purpose: ConfirmationPurpose): ConfirmationB
     case "search":
     case "carriers":
       return digestBindingOf(parsed, parsed["shape"], base);
+    case "folder":
+      return folderBindingOf(parsed, base);
     default:
       return undefined;
   }
@@ -222,6 +249,25 @@ function digestBindingOf(
 ): SearchBinding | CarriersBinding | undefined {
   if (!Number.isSafeInteger(found) || typeof digest !== "string") return undefined;
   return { ...base, shape, found: Number(found), digest };
+}
+
+function folderBindingOf({ files, bytes }: JsonObject, base: BindingBase): FolderBinding | undefined {
+  if (!isSize(files) || !isSize(bytes)) return undefined;
+  return { ...base, shape: "folder", files, bytes };
+}
+
+const isSize = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
+
+/** Whether the human's yes still holds: the folder holds as many files of the same total size as the Preview showed. */
+export function folderHeld(binding: FolderBinding, now: FolderSize): "held" | ConfirmationRefused {
+  if (now.files === binding.files && now.bytes === binding.bytes) return "held";
+  const previewed = { files: binding.files, bytes: binding.bytes };
+  return {
+    code: "confirmation_invalid",
+    reason: "folder_changed",
+    previewed,
+    now: { files: now.files, bytes: now.bytes },
+  };
 }
 
 /** What the use-case read again for an accepted Confirmation: how many Books it found, and the Books read. */

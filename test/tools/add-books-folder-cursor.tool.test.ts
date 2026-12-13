@@ -165,8 +165,19 @@ describe("calibre_add_books with cursor", () => {
       Object.keys(tool?.inputSchema.properties ?? {}),
       Object.keys(tool?.outputSchema?.["properties"] ?? {}),
     ]).toEqual([
-      ["paths", "folder", "cursor", "library_id", "allow_duplicate"],
-      ["library_id", "files", "folder", "next_cursor", "totals", "unconfirmed_files"],
+      ["paths", "folder", "cursor", "library_id", "allow_duplicate", "confirmation"],
+      [
+        "library_id",
+        "files",
+        "folder",
+        "next_cursor",
+        "totals",
+        "unconfirmed_files",
+        "preview",
+        "confirmation",
+        "expires_at",
+        "declined",
+      ],
     ]);
   });
 });
