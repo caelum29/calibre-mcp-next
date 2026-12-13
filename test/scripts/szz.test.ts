@@ -211,20 +211,22 @@ describe("markdownReport (#541)", () => {
   const feature = { ...FEAT_X, sha: "x".repeat(40) };
   const blames = { [fix.sha]: { [feature.sha]: 3 }, [second.sha]: { [fix.sha]: 1 } };
   const commits = [commit("h".repeat(40), "fix: adds", "2026-12-05T10:00:00Z"), second, fix, feature];
-  const markdown = markdownReport({
-    range: "`main`",
-    ...analyze({ commits, blames }),
-    deviations: { weeks: [{ week: "2026-W49", prs: 4, deviations: 2, noSection: 1 }], noPr: 3 },
-  });
+  // rendered inside each test: a mutation run does not see what a describe body calls
+  const markdown = () =>
+    markdownReport({
+      range: "`main`",
+      ...analyze({ commits, blames }),
+      deviations: { weeks: [{ week: "2026-W49", prs: 4, deviations: 2, noSection: 1 }], noPr: 3 },
+    });
 
   it("states the limits of SZZ, one line each", () => {
-    expect(markdown).toContain(
+    expect(markdown()).toContain(
       "- Blame names the last commit that touched a line, so a refactor that moved code takes the blame for it.\n- A fix that only adds lines has no origin.\n",
     );
   });
 
   it("prints the summary rows", () => {
-    expect(markdown).toContain(
+    expect(markdown()).toContain(
       [
         "| `fix:` commits | 3 |",
         "| no `src/` line deleted or changed, so no origin | 1 |",
@@ -240,15 +242,15 @@ describe("markdownReport (#541)", () => {
   });
 
   it("prints each fix with its origin, the lines blamed and the lag, a pipe escaped", () => {
-    expect(markdown).toContain("| `ffffffff` fix: a \\| b | `xxxxxxxx` feat(read): x | 3/3 | 48 |");
-    expect(markdown).toContain("| `hhhhhhhh` fix: adds | no origin | - | - |");
+    expect(markdown()).toContain("| `ffffffff` fix: a \\| b | `xxxxxxxx` feat(read): x | 3/3 | 48 |");
+    expect(markdown()).toContain("| `hhhhhhhh` fix: adds | no origin | - | - |");
   });
 
   it("prints the weeks, the hotspots and the Deviations", () => {
-    expect(markdown).toContain("| 2026-W49 | 2 | 1 |");
-    expect(markdown).toContain("| `xxxxxxxx` feat(read): x | 1 | 1 |");
-    expect(markdown).toContain("| 2026-W49 | 4 | 2 | 1 |");
-    expect(markdown).toContain("left out of this table: 3.");
+    expect(markdown()).toContain("| 2026-W49 | 2 | 1 |");
+    expect(markdown()).toContain("| `xxxxxxxx` feat(read): x | 1 | 1 |");
+    expect(markdown()).toContain("| 2026-W49 | 4 | 2 | 1 |");
+    expect(markdown()).toContain("left out of this table: 3.");
   });
 });
 
