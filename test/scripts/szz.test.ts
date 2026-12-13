@@ -338,3 +338,101 @@ describe("edges of the numbers (#541)", () => {
     expect(markdownReport({ range: "r", ...report, deviations: empty })).toContain("| 3 (2 feat, 1 chore) |");
   });
 });
+
+describe("markdownReport: the whole document (#541)", () => {
+  const feat = { sha: "a".repeat(40), subject: "feat: a" };
+  const chore = { sha: "c".repeat(40), subject: "chore: c", type: "chore" };
+  const docs = { sha: "d".repeat(40), subject: "docs: d", type: "docs" };
+  const lone = { sha: "e".repeat(40), subject: "fix: e", date: "2026-12-03T10:00:00Z" };
+  const linked = { ...lone, sha: "f".repeat(40), subject: "fix: f", origin: { ...feat, type: "feat" } };
+  const report = {
+    range: "`main` at `abc`, all commits",
+    summary: {
+      fixes: 9,
+      noOrigin: 2,
+      withOrigin: 7,
+      originTypes: { chore: 1, feat: 4 },
+      fixOfFix: [
+        { fix: lone.sha, origin: linked.sha },
+        { fix: feat.sha, origin: chore.sha },
+      ],
+      featureCommits: 4,
+      featureOrigins: 2,
+      otherOrigins: [chore, docs],
+      lag: { medianHours: 2.4, withinHour: 1, afterFourDays: 3, maxDays: 7.6 },
+    },
+    weeks: [{ week: "2026-W49", fixes: 7, features: 4 }],
+    fixes: [
+      { ...linked, blamed: 2, total: 5, lagHours: 26.5 },
+      { ...lone, origin: null, blamed: 0, total: 0, lagHours: null },
+    ],
+    hotspots: [{ ...feat, fixes: 4, fixesOfFix: 1 }],
+    deviations: { weeks: [{ week: "2026-W49", prs: 6, deviations: 8, noSection: 1 }], noPr: 2 },
+  };
+
+  it("is the summary, the weeks, the fixes, the hotspots and the Deviations", () => {
+    expect(markdownReport(report)).toBe(
+      [
+        "# Escaped defects (SZZ) and Deviations",
+        "",
+        "`main` at `abc`, all commits. ISO weeks are in UTC.",
+        "",
+        "- Blame names the last commit that touched a line, so a refactor that moved code takes the blame for it.",
+        "- A fix that only adds lines has no origin.",
+        "",
+        "|  |  |",
+        "|---|---|",
+        "| `fix:` commits | 9 |",
+        "| no `src/` line deleted or changed, so no origin | 2 |",
+        "| product fixes with an origin | 7 |",
+        "| origin is not a `fix:` | 5 (4 feat, 1 chore) |",
+        "| origin is another `fix:` (fix of a fix) | 2: `eeeeeeee` ← `ffffffff`, `aaaaaaaa` ← `cccccccc` |",
+        "| `feat:`/`refactor:` commits changing `src/` | 4 |",
+        "| of those, the origin of at least one later fix | 2 (50%) |",
+        "| origins that are no `feat:`, `refactor:` or `fix:` | `cccccccc` chore: c, `dddddddd` docs: d |",
+        "| hours from origin to fix | median 2; 1 within 1 h; 3 after 4 days or more; longest 8 days |",
+        "",
+        "## Per ISO week",
+        "",
+        "| ISO week | fixes with an origin | `feat:`/`refactor:` commits changing `src/` |",
+        "|---|---|---|",
+        "| 2026-W49 | 7 | 4 |",
+        "",
+        "## Fixes",
+        "",
+        "| fix | origin | lines blamed | lag (h) |",
+        "|---|---|---|---|",
+        "| `ffffffff` fix: f | `aaaaaaaa` feat: a | 2/5 | 27 |",
+        "| `eeeeeeee` fix: e | no origin | - | - |",
+        "",
+        "## Hotspots (origins with two or more fixes)",
+        "",
+        "| origin | fixes | fixes of a fix |",
+        "|---|---|---|",
+        "| `aaaaaaaa` feat: a | 4 | 1 |",
+        "",
+        "## Deviations per merged PR",
+        "",
+        "| ISO week | merged PRs | Deviations | PRs with no section |",
+        "|---|---|---|---|",
+        "| 2026-W49 | 6 | 8 | 1 |",
+        "",
+        "Commits that name no merged PR, left out of this table: 2.",
+        "",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("edges the order of the input hides (#541)", () => {
+  it("puts the origin with more fixes first, also when a smaller one is met first", () => {
+    const commits = ["e", "d", "c", "b", "a"].map((sha) => fixAt(sha, "2026-12-03T10:00:00Z"));
+    const blames = { e: { x: 1 }, d: { x: 1 }, c: { y: 1 }, b: { y: 1 }, a: { y: 1 } };
+    const { hotspots } = analyze({ commits: [...commits, FEAT_Y, FEAT_X], blames });
+    expect(hotspots.map((spot) => spot.sha)).toEqual(["y", "x"]);
+  });
+
+  it("reads a `none` bullet with trailing spaces as none", () => {
+    expect(deviationCount("## Deviations\n\n- none  \n")).toBe(0);
+  });
+});
