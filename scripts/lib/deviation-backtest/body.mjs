@@ -55,7 +55,8 @@ function withoutMarker(line, marker) {
   if (AFTER_SENTENCE.test(before)) return before.trimEnd();
   // a marker inside a sentence (`file.test.ts`: Approved by Artem …: <reason>) keeps the reason
   const after = line.slice(marker.index + marker[0].length).trimStart();
-  return `${before}${after.replace(KIND, "$1")}`;
+  // only an approval carries a kind: a `Decided by Artem` line keeps its words
+  return `${before}${marker[0].startsWith("Approved") ? after.replace(KIND, "$1") : after}`;
 }
 
 /** The item's text without Artem's markers, and the words after the last one. */
