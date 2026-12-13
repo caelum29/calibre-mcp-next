@@ -1,0 +1,27 @@
+scripts/lib/pr-body-check.mjs
+  s_702305cf074f99::t_f3c6e7a2416f3d 168-175,199,202,250-251
+scripts/lib/frozen-check.mjs
+  s_702305cf074f99::t_f3c6e7a2416f3d 4,7-17,167
+.claude/skills/run-ticket/SKILL.md
+  s_702305cf074f99::t_bd76a711e57bdb 23
+scripts/lib/pr-body-check.d.mts
+  s_702305cf074f99::t_f3c6e7a2416f3d 7,15-16
+docs/agents/environment.md
+  s_702305cf074f99::t_bd76a711e57bdb 30-31,116-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6093d361532e9c97a96b34685833203a88e312bf",
+  "prompts": {},
+  "sessions": {
+    "s_702305cf074f99": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3904c1cf-f6ba-45f7-8172-3d9251f36ed3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
