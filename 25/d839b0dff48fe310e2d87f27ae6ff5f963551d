@@ -1,0 +1,23 @@
+scripts/lib/szz.mjs
+  s_ad5f73fffd8b40::t_bd7dd7585bc865 1-21
+scripts/lib/szz.d.mts
+  s_ad5f73fffd8b40::t_bd7dd7585bc865 1-65
+test/scripts/szz.test.ts
+  s_ad5f73fffd8b40::t_bd7dd7585bc865 1-100
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "25d839b0dff48fe310e2d87f27ae6ff5f963551d",
+  "prompts": {},
+  "sessions": {
+    "s_ad5f73fffd8b40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cacd6aef-ee35-4875-8961-e35e38e8fbb5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
