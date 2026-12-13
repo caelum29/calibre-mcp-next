@@ -370,7 +370,7 @@ describe.skipIf(AGE === undefined)("scripts/deviation-classify.mjs with the real
       pq: true,
       verdicts: SECRET_WHY,
     });
-    expect(readFileSync(join(result.out, "opus.json.age"), "utf8")).not.toContain("zq7");
+    expect(readFileSync(join(result.out, "opus.json.age"), "utf8")).not.toContain(SECRET_WHY);
   });
 
   it("asks no model when age rejects the recipient", () => {
