@@ -326,3 +326,57 @@ describe("parseDecisions: a comment quoted in a code span (#603)", () => {
     ]);
   });
 });
+
+describe("parseDecisions: a marker quoted in a fenced block (#604)", () => {
+  const Q = "Decided by Artem 2026-01-01: ok";
+
+  it.each([
+    ["indented inside the item", ["- **A cap.**", "  ```", `  ${Q}`, "  ```"]],
+    ["of tildes", ["- **A cap.**", "  ~~~", `  ${Q}`, "  ~~~"]],
+    ["at column 0", ["- **A cap.**", "```", Q, "```"]],
+    ["at column 0 with list lines", ["- **A cap.**", "```md", "- x", `- ${Q}`, "```"]],
+    ["that is never closed", ["- **A cap.**", "  ```", `  ${Q}`]],
+    ["closed by a longer line", ["- **A cap.**", "```", Q, "````"]],
+    ["that holds a comment", ["- **A cap.**", "  ```", "  <!-- a -->", "  ```"]],
+  ])("keeps a fence %s in the text and reads no decision", (_label, lines) => {
+    const item = lines.join("\n");
+    expect(itemsOf(item)).toEqual([{ id: "D1", section: "deviation", text: item }]);
+  });
+
+  it("reads the real decision below a fence that quotes one", () => {
+    const item = `- **A cap.**\n  \`\`\`\n  ${Q}\n  \`\`\``;
+    expect(itemsOf(`${item}\n  Decided by Artem 2026-12-13: (a)`)).toEqual([
+      { id: "D1", section: "deviation", text: item, decision: "(a)" },
+    ]);
+  });
+
+  it("keeps the items below a fence that is never closed, with no decision", () => {
+    expect(itemsOf(`- **A.**\n  \`\`\`\n  x\n- **B.** ${Q}`)).toEqual([
+      { id: "D1", section: "deviation", text: "- **A.**\n  ```\n  x" },
+      { id: "D2", section: "deviation", text: `- **B.** ${Q}` },
+    ]);
+  });
+
+  it("does not close a fence of one item with the opener in the next", () => {
+    const second = `- **B.**\n  \`\`\`\n  ${Q}\n  \`\`\``;
+    expect(itemsOf(`- **A.**\n  \`\`\`\n  x\n${second}`)).toEqual([
+      { id: "D1", section: "deviation", text: "- **A.**\n  ```\n  x" },
+      { id: "D2", section: "deviation", text: second },
+    ]);
+  });
+
+  it("keeps a numbered item below a fence that is never closed", () => {
+    const texts = itemsOf("- **A.**\n  ```\n  x\n10. **B.**").map(({ text }) => text);
+    expect(texts).toEqual(["- **A.**\n  ```\n  x", "10. **B.**"]);
+  });
+
+  it("keeps an item below a fence that is never closed above the first item", () => {
+    expect(itemsOf("```\n\n- **A.**")).toEqual([{ id: "D1", section: "deviation", text: "- **A.**" }]);
+  });
+});
+
+describe("parseDecisions: a none bullet (#604)", () => {
+  it("reads no item from a `- none` bullet followed by another section", () => {
+    expect(parseDecisions(body("## Deviations\n\n- none", "## Test plan\n\n- ran"))).toEqual([]);
+  });
+});

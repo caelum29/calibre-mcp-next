@@ -35,8 +35,11 @@ export const DEVIATIONS = /^##[ \t]+deviations[ \t]*$/im;
 // a section ends at the next heading or at a CommonMark thematic break, which a footer follows
 const SECTION_END = /^(?:## | {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$)/m;
 const COMMENT = /<!--[\s\S]*?-->/g;
-// a fenced block may quote a heading, as a diff of the PR template does
-const FENCE = /^(`{3,}|~{3,})[\s\S]*?^\1[ \t]*$/gm;
+// a fenced block may quote a heading, as a diff of the PR template does; its closer may be longer than its
+// opener, or it pairs with a later fence and takes what lies between (#604). An indented closer is not read:
+// a column-0 line wrongly taken as an opener would pair with any indented fence below and take the headings. Column 0 and closed fences only: an
+// indented or unclosed one must not take the headings below it away from the readers
+const FENCE = /^(([`~])\2{2,})(?!(?<=`)[^\n]*`)[\s\S]*?^\1\2*[ \t]*$/gm;
 export const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
 const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
@@ -50,8 +53,9 @@ const HEADING = /^#{1,6}[ \t]/;
 const DEFERRED = /\bdeferred\b/i;
 const ISSUE = new RegExp(REFERENCE);
 
-// A body quotes the forms of Artem's decision and approval in code spans, and a quoted form is item text,
-// never his word (#603): the readers test their markers on the masked text and cut the original.
+// A body quotes the forms of Artem's decision and approval in code spans and fenced blocks, and a quoted
+// form is item text, never his word (#603, #604): the readers test their markers on the masked text and cut
+// the original.
 const FENCE_LINE = "(?:`{3,}[^`\\n]*|~{3,}.*)$";
 // the line breaks no code span crosses: the one that ends a fence or heading line, and one before a blank
 // line, a list item, a quote, a table row, a heading, a comment or a fence
@@ -59,27 +63,61 @@ const BLOCK_END = [
   String.raw`(?<=^[ \t]*(?:#{1,6}[ \t].*|${FENCE_LINE}))\n`,
   String.raw`\n(?=[ \t]*(?:$|(?:[-*+]|\d+[.)]|#{1,6})[ \t]|>|<!--|\|.*\|[ \t]*$|${FENCE_LINE}))`,
 ].join("|");
+// A fenced block as CommonMark reads it, but at any indentation and after list markers: an item's content
+// indent is not tracked. A closer is the opener's character, at least as long, alone on its line; without one
+// the block runs to the end of the text. An indented block lies in a list item, so it closes before the next
+// top-level item or not at all: else it pairs with that item's fence and shows its content.
+const TOP_ITEM = String.raw`(?:[-*+]|\d+[.)])[ \t]`;
+const LIST_MARKERS = String.raw`(?:(?:[-*+]|\d+[.)])[ \t]+)*`;
+// `id` keeps the group names of the two fence alternatives apart
+const fenceStart = (id) =>
+  `[ \\t]*${LIST_MARKERS}(?<fence${id}>(?<mark${id}>[\`~])\\k<mark${id}>{2,})(?!\\k<mark${id}>)(?!(?<=\`)[^\\n]*\`).*`;
+const fenceEnd = (id) => `[ \\t]*\\k<fence${id}>\\k<mark${id}>*[ \\t]*$`;
+const CUT_FENCE = `(?<cut>^(?![\`~])${fenceStart("C")}(?:\\n(?!${fenceEnd("C")}|${TOP_ITEM})[^\\n]*)*\\n(?=${TOP_ITEM})[\\s\\S]*)`;
+const FENCED_BLOCK = [
+  `(?<opener>^${fenceStart("")})`,
+  `(?<block>(?:\\n(?!${fenceEnd("")})[^\\n]*)*)`,
+  String.raw`(?<closer>\n.*)?`,
+].join("");
 // read left to right, whichever opens first wins: an escaped character; an HTML comment, over any number
-// of blocks; a run of backticks up to the next run of exactly as many in its block (CommonMark); or a run
-// that nothing closes, which is literal text
-const INLINE = new RegExp(
-  [
-    String.raw`\\[\s\S]`,
-    String.raw`<!--[\s\S]*?-->`,
-    `(\`+)(?!\`)((?:(?!${BLOCK_END})[\\s\\S])+?)(?<!\`)\\1(?!\`)`,
-    "`+",
-  ].join("|"),
-  "gm",
-);
+// of blocks; a fenced block; a run of backticks up to the next run of exactly as many in its block
+// (CommonMark); or a run that nothing closes, which is literal text
+const ESCAPE_OR_COMMENT = [String.raw`\\[\s\S]`, String.raw`<!--[\s\S]*?-->`];
+const SPAN_OR_TICKS = [`(?<run>\`+)(?!\`)(?<span>(?:(?!${BLOCK_END})[\\s\\S])+?)(?<!\`)\\k<run>(?!\`)`, "`+"];
+const INLINE = new RegExp([...ESCAPE_OR_COMMENT, CUT_FENCE, FENCED_BLOCK, ...SPAN_OR_TICKS].join("|"), "gm");
+// the same without the fences, for the text of a block that never closes
+const WITHIN_BLOCK = new RegExp([...ESCAPE_OR_COMMENT, ...SPAN_OR_TICKS].join("|"), "gm");
+// whitespace is kept, so a blank line stays blank
+const filler = (text) => text.replaceAll(/\S/g, "x");
+// a fence never closed keeps its list markers, so the items below it are still items, undecided
+const unclosedFiller = (text) => text.replaceAll(/(^(?:[-*+]|\d+[.)])(?=[ \t]))|\S/gm, (_, marker) => marker ?? "x");
 
-/** `text` with each code span's content turned into filler: same length, same line breaks, backticks kept. */
-export const maskCodeSpans = (text) =>
-  text.replaceAll(INLINE, (match, ticks, content) =>
-    ticks === undefined ? match : `${ticks}${content.replaceAll(/[^\n]/g, "x")}${ticks}`,
-  );
+/** `text` with what code spans and fenced blocks quote turned into filler: same length, same line breaks. */
+export const maskCode = (text) =>
+  text.replaceAll(INLINE, (match, ...args) => {
+    const { cut, opener, block, closer, run, span } = args.at(-1);
+    if (cut !== undefined) {
+      const opened = cut.indexOf("\n");
+      return cut.slice(0, opened) + unclosedFiller(cut.slice(opened));
+    }
+    if (opener !== undefined) {
+      const masked = closer === undefined ? unclosedFiller(block) : filler(block);
+      return `${opener}${masked}${closer ?? ""}`;
+    }
+    return run === undefined ? match : `${run}${filler(span)}${run}`;
+  });
 
-/** `text` without its HTML comments; one quoted in a code span is text, so it stays. */
-export const removeComments = (text) => text.replaceAll(INLINE, (match) => (match.startsWith("<!--") ? "" : match));
+/**
+ * `text` without its HTML comments; one quoted in a code span or a closed fenced block is text, so it stays.
+ * A fence never closed keeps none: a commented-out line below it would count.
+ */
+export const removeComments = (text) =>
+  text.replaceAll(INLINE, (match, ...args) => {
+    if (match.startsWith("<!--")) return "";
+    const { cut, opener, closer } = args.at(-1);
+    const unclosed = cut !== undefined || (opener !== undefined && closer === undefined);
+    return unclosed ? match.replaceAll(WITHIN_BLOCK, (part) => (part.startsWith("<!--") ? "" : part)) : match;
+  });
 
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
 export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE, "");
@@ -102,22 +140,27 @@ const nonBlank = (section) => section.split("\n").filter((line) => line.trim() !
 /** The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed. */
 export const sectionLines = (text, heading) => nonBlank(sectionText(text, heading));
 
-/** The section's top-level list items, each as its first line's text and the whole item with its indented lines. */
-export function listItems(lines) {
+/**
+ * The section's top-level list items, each as its first line's text and the whole item with its indented
+ * lines; `unquoted` is the same lines of `masked`.
+ */
+export function listItems(lines, masked = lines) {
   const items = [];
-  for (const line of lines) {
+  for (const [i, line] of lines.entries()) {
     const item = ITEM.exec(line);
-    if (item) items.push({ bullet: item[1].trim(), text: line });
-    else if (items.length > 0) items.at(-1).text += `\n${line}`;
+    if (item) items.push({ bullet: item[1].trim(), text: line, unquoted: masked[i] });
+    else if (items.length > 0) {
+      items.at(-1).text += `\n${line}`;
+      items.at(-1).unquoted += `\n${masked[i]}`;
+    }
   }
   return items;
 }
 
-/** The section's listItems, each with `unquoted`: its text with code spans masked, for the marker tests. */
+/** The section's listItems, each with `unquoted`: its text with code masked, for the marker tests. */
 export function sectionListItems(text, heading) {
   const section = sectionText(text, heading);
-  const masked = listItems(nonBlank(maskCodeSpans(section)));
-  return listItems(nonBlank(section)).map((item, i) => ({ ...item, unquoted: masked[i].text }));
+  return listItems(nonBlank(section), nonBlank(maskCode(section)));
 }
 
 /** Whether the section opens with `none` and says more: on its line, or below it in prose, not in bullets. */
@@ -229,7 +272,7 @@ export function named(text, path, files) {
 /**
  * Whether Artem approved `path` in every list item that names it, and at least one does: PR #340's
  * exception sat in a paragraph outside the decisions he answered (#345). `items` come from
- * sectionListItems: an approval is read outside code spans only.
+ * sectionListItems: an approval is read outside code spans and fenced blocks only.
  */
 export function approved(items, path, files) {
   const naming = items.filter(({ text }) => named(text, path, files));

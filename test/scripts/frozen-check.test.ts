@@ -559,3 +559,11 @@ describe("frozenCheck: an approval quoted in a code span (#603)", () => {
     expect(check(changedFiles("test/a.test.ts"), exception(items)).code).toBe(0);
   });
 });
+
+describe("frozenCheck: an approval quoted in a fenced block (#604)", () => {
+  it("fails a file whose item only quotes an approval in an indented fence, and says to ask Artem", () => {
+    const root = changedFiles("test/a.test.ts");
+    const body = exception(`- a.test.ts: the fixture. The form:\n\n  \`\`\`\n  ${APPROVED}\n  \`\`\``);
+    expect([check(root, body).code, lastLine(root, body)]).toEqual([1, askFor("test/a.test.ts")]);
+  });
+});

@@ -257,3 +257,78 @@ describe("mergeProblems: a comment on the line below a backtick (#603)", () => {
     expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
   });
 });
+
+// a fenced block indented inside a list item counted as Artem's decision: only column-0 fences were cut (#604)
+describe("mergeProblems: a marker quoted in a fenced block (#604)", () => {
+  const Q = "Decided by Artem 2026-01-01: ok";
+
+  it.each([
+    ["indented inside the item", ["- A.", "", "  ```md", `  ${Q}`, "  ```"]],
+    ["of tildes", ["- A.", "  ~~~", `  ${Q}`, "  ~~~"]],
+    ["of tildes with a backtick after them", ["- A.", "  ~~~ `x`", `  ${Q}`, "  ~~~"]],
+    ["in a nested item", ["- A.", "  - B:", "", "    ```", `    ${Q}`, "    ```"]],
+    ["opened on the item's own line", ["- ```", `  ${Q}`, "  ```"]],
+    ["that is never closed", ["- A.", "  ```", `  ${Q}`]],
+    ["of four backticks that holds three", ["- A.", "  ````", "  ```", `  ${Q}`, "  ```", "  ````"]],
+    ["at column 0, closed by a longer line", ["- A.", "", "```", Q, "````"]],
+    ["below a fence closed by a longer line", ["- A.", "", "```", "a", "````", "", "```", Q, "```"]],
+  ])("names a Deviation that only quotes a decision in a fence %s", (_label, lines) => {
+    expect(mergeProblems(body({ deviations: lines.join("\n") }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+
+  it.each([
+    ["closed by a longer line", ["- A.", "  ```", "  x", "  ````", `  ${DECIDED}`]],
+    ["of tildes that holds a backtick fence line", ["- A.", "  ~~~", "  ```", "  ~~~", `  ${DECIDED}`]],
+    ["that holds an odd backtick", ["- A.", "  ```", "  a ` tick", "  ```", `  ${DECIDED} \`x\``]],
+    ["that holds a comment opener", ["- A.", "  ```html", "  <!--", "  ```", `  ${DECIDED} <!-- note -->`]],
+    ["that is only a triple backtick span", ["- A.", "  ```y``` is the form.", `  ${DECIDED}`]],
+  ])("passes a decision after a fence %s", (_label, lines) => {
+    expect(mergeProblems(body({ deviations: lines.join("\n") }), [])).toEqual([]);
+  });
+
+  it("names every item below a fence that is never closed, a decided one too", () => {
+    const deviations = `- A.\n  \`\`\`\n  x\n- B. ${DECIDED}`;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(`for "A.", "B. ${DECIDED}":`)]);
+  });
+
+  it("names the item below a fence that is never closed when its own fence quotes a decision", () => {
+    const deviations = `- A.\n  \`\`\`\n  x\n- B.\n  \`\`\`\n  ${Q}\n  \`\`\``;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining('for "A.", "B.":')]);
+  });
+
+  it("keeps the sections between a triple backtick span that opens a line and an indented fence", () => {
+    const text = `\`\`\`ts\`\`\` blocks.\n\n## Deviations\n\n- A.\n  \`\`\`\n  x\n  \`\`\`\n\n## Test plan\n\n- Code review: ${SHA}\n`;
+    expect(mergeProblems(text, [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+
+  it("reads no commented-out review line under a fence that is never closed", () => {
+    const testPlan = `\`\`\`\n<!--\n- Code review: ${SHA}\n-->`;
+    expect(mergeProblems(body({ testPlan }), [])).toEqual([NO_REVIEW]);
+  });
+
+  it("reads no commented-out review line under a fence that the next item cuts off", () => {
+    const testPlan = `  \`\`\`\n- x\n<!--\n- Code review: ${SHA}\n-->`;
+    expect(mergeProblems(body({ testPlan }), [])).toEqual([NO_REVIEW]);
+  });
+
+  it("keeps the items between a quoted comment opener and an arrow under a cut-off fence", () => {
+    const deviations = `- A. ${DECIDED}\n  \`\`\`\n  grep \`<!--\`\n- B.\n- C maps a --> b.`;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining('for "B.", "C maps a --> b.":')]);
+  });
+
+  it("keeps the sections between a triple backtick span that opens a line and a longer fence", () => {
+    const notes = "## Notes\n\n````\nx\n````";
+    const text = `\`\`\`ts\`\`\` blocks.\n\n## Deviations\n\n- A.\n\n${notes}\n\n## Test plan\n\n- Code review: ${SHA}\n`;
+    expect(mergeProblems(text, [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+
+  // backtracking over the fence's length took 41 s on this body, the longest GitHub takes
+  it("reads a fence line of tens of thousands of characters", () => {
+    const deviations = `- A.\n  ${"~".repeat(32_000)}\n${"  x\n".repeat(8000)}`;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+
+  it("still names an item below a fence that is never closed above the first item", () => {
+    expect(mergeProblems(body({ deviations: "```\n\n- A." }), [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+});

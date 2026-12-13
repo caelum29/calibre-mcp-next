@@ -1,6 +1,6 @@
 // The Deviation backtest's body reader (#587): the items of a PR body's `## Deviations` and
 // `## Frozen-test exception` sections, Artem's decision on each, and whether it accepted what the PR did.
-import { maskCodeSpans, removeComments } from "../pr-body-check.mjs";
+import { maskCode, removeComments } from "../pr-body-check.mjs";
 
 const HEADINGS = {
   deviation: /^##[ \t]+deviations[ \t]*$/im,
@@ -29,17 +29,26 @@ export function sectionLines(body, section) {
   return removeComments(rest.slice(0, end === null ? undefined : end.index)).split("\n");
 }
 
-/** The section's top-level list items, each with the lines below it; prose before the first one is left out. */
+/**
+ * The section's top-level list items, each as its lines paired with their masked forms; prose before the
+ * first one is left out. A list line quoted in a fenced block starts no item.
+ */
 function listItems(lines) {
+  const masked = maskCode(lines.join("\n")).split("\n");
   const items = [];
-  for (const line of lines) {
-    if (ITEM.test(line)) items.push([line]);
-    else items.at(-1)?.push(line);
+  for (const [i, line] of lines.entries()) {
+    if (ITEM.test(masked[i])) items.push([[line, masked[i]]]);
+    else items.at(-1)?.push([line, masked[i]]);
   }
-  return items.flatMap((lines) => {
-    const item = lines.join("\n").trimEnd();
-    return NONE.test(item.trim()) ? [] : [item];
-  });
+  return items.filter(
+    (item) =>
+      !NONE.test(
+        item
+          .map(([line]) => line)
+          .join("\n")
+          .trim(),
+      ),
+  );
 }
 
 // Artem's kind of change opens their approval: the classifier is scored against it, so never reads it (#600)
@@ -60,9 +69,8 @@ function withoutMarker(line, marker) {
 function splitDecision(item) {
   const lines = [];
   let decision;
-  const unquoted = maskCodeSpans(item).split("\n");
-  for (const [i, line] of item.split("\n").entries()) {
-    const marker = MARKER.exec(unquoted[i]);
+  for (const [line, unquoted] of item) {
+    const marker = MARKER.exec(unquoted);
     if (marker === null) {
       lines.push(line);
       continue;
