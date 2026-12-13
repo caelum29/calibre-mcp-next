@@ -9,7 +9,7 @@ import { git, tempDir, write } from "../hooks/temp-repo.js";
 
 const TEST = 'it("a", () => {\n  expect(a()).toBe(1);\n  expect(a()).toBe(2);\n});\n';
 const FIX =
-  'Restore it, or ask Artem and add a "## Frozen-test exception" section to the PR body that names each file, why, and his approval (ADR-0014).';
+  'Restore it, or ask Artem and add a "## Frozen-test exception" section to the PR body that names each file, why, and his approval with the kind of change (ADR-0014).';
 const APPROVED = "Approved by Artem 2026-12-02: kind 2 yes";
 
 /** A repository with one commit on `main` and a branch `feature` checked out on top of it. */

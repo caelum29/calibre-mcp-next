@@ -1,14 +1,14 @@
 // Frozen RED tests (ADR-0014, #100): a RED commit, `test(<scope>): failing test for #<n>`, writes the
 // test as the spec before the code. Each line it adds to a test file must still be in that file at
 // HEAD, unless the PR body's Frozen-test exception section names the file, says why and holds Artem's
-// approval of it with their kind of change (#345, #600). The pre-commit hook checks the staged index the same way, before the edit
-// lands (#247).
+// approval of it with their kind of change (#345, #600). The pre-commit hook checks the staged index the
+// same way, before the edit lands (#247).
 import { spawnSync } from "node:child_process";
 import {
   APPROVAL_FORM,
   approved,
   FROZEN_EXCEPTION,
-  KINDS,
+  KIND_ADVICE,
   listItems,
   named,
   proseOf,
@@ -23,7 +23,7 @@ const RED = /^test(?:\([^)]*\))?: failing test for #\d+\b/;
 const HUNK = /^@@ -\S+ \+(\d+)(?:,(\d+))? @@/;
 /** The PR body section that explains a changed RED line, as the reports quote it. */
 export const HEADING = '"## Frozen-test exception"';
-const FIX = `Restore it, or ask Artem and add a ${HEADING} section to the PR body that names each file, why, and his approval (ADR-0014).`;
+const FIX = `Restore it, or ask Artem and add a ${HEADING} section to the PR body that names each file, why, and his approval with the kind of change (ADR-0014).`;
 // #34 added a name to a RED commit's import line; a second import line leaves the RED one intact
 const IMPORT_HINT =
   "  an import line: leave it as it is and put the new name on a second import line from the same module";
@@ -164,7 +164,7 @@ function exceptionProblem(lines, files) {
   const items = listItems(lines);
   const unapproved = files.filter((path) => !approved(items, path, files));
   if (unapproved.length === 0) return undefined;
-  return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KINDS}`;
+  return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KIND_ADVICE}`;
 }
 
 // a section that names each changed file makes the reviewer see which tests moved, and read why

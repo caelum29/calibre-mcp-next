@@ -166,12 +166,12 @@ export const FROZEN_EXCEPTION = /^##[ \t]+Frozen-test exception\b.*$/im;
 /** The files whose lines a RED commit freezes. */
 export const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
 // `kind <N>` opens an approval: Artem's own kind of change, which scores the classifier's (#587, #600).
-// A number that goes on (`12`, `2-3`, `2.5`) is not one of the four.
-const APPROVAL = /\bApproved by Artem \d{4}-\d{2}-\d{2}:[ \t*]*kind [1-4](?![\w-]|[./]\d)/;
+// A number that goes on (`12`, `2-3`, `2,3`, `2.5`) is not one of the four.
+const APPROVAL = /\bApproved by Artem \d{4}-\d{2}-\d{2}:[ \t*]*kind [1-4](?![\w-]|[./,+–—]\d)/;
 /** The form of a Frozen-test approval, as the refusals quote it. */
 export const APPROVAL_FORM = "`Approved by Artem <YYYY-MM-DD>: kind <N> …`";
 /** The four kinds of change to a RED line (#587 decision 7), as the refusals name them. */
-export const KINDS =
+export const KIND_ADVICE =
   "N is the kind of change, and Artem types it in his approval: 1 moved word for word, 2 a bug in the test itself, 3 adapted to the code or to another feature, 4 the meaning of the acceptance criterion changed.";
 // a word of the section that may be a path: markdown and punctuation around it are not part of it
 const WORD = /[^\s`'"()[\]{},;:*<>|]+/g;
@@ -199,7 +199,7 @@ const testFilesIn = (text) =>
 const NO_TEST_FILE_ADVICE = `\`## Frozen-test exception\` names no test file: write one list item per changed test file, with its path, why it changed and ${APPROVAL_FORM}, or drop the section when no RED test line changed.`;
 
 const noApprovalAdvice = (files) =>
-  `\`## Frozen-test exception\` has no approval with a kind for ${files.join(", ")}: write ${APPROVAL_FORM}, with a colon right after the date, into the list item that names each file, once Artem has approved it. ${KINDS}`;
+  `\`## Frozen-test exception\` has no approval with a kind for ${files.join(", ")}: write ${APPROVAL_FORM}, with a colon right after the date, into the list item that names each file, once Artem has approved it. ${KIND_ADVICE}`;
 
 /**
  * What the `## Frozen-test exception` section's format lacks: a test file it names, and Artem's approval
