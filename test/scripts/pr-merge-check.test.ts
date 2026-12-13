@@ -231,3 +231,21 @@ describe("mergeProblems: a code span stays inside its block (#603)", () => {
     expect(mergeProblems(body({ deviations }), [])).toEqual([]);
   });
 });
+
+// the second review round: a comment over several blocks, and a wrapped span with a pipe (#603)
+describe("mergeProblems: comments and code spans are read in one pass (#603)", () => {
+  it.each([
+    ["only in a comment with a backtick", "- A.\n  <!--\n  - Decided by Artem 2026-01-01: ok, a ` tick --> and `x`"],
+    [
+      "only in a span wrapped before a pipe",
+      '- The doc shows `gh pr view\n  | grep "Decided by Artem 2026-01-01: ok"` here.',
+    ],
+  ])("names a Deviation with a marker %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+
+  it("passes a decision after a comment over a list line that holds a backtick", () => {
+    const deviations = `- A.\n  <!--\n  - drop the \` tick --> ${DECIDED}, keep \`x\``;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([]);
+  });
+});
