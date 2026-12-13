@@ -145,7 +145,10 @@ describe("stdio process", () => {
       expect(status.structuredContent).toMatchObject({
         converters: expect.arrayContaining([{ name: "pdftotext", found: true, path: pdftotext }]),
       });
-      const found = await client.callTool({ name: "calibre_find_books", arguments: {} });
+      const found = await client.callTool({
+        name: "calibre_find_books",
+        arguments: { query: 'authors:"=Arthur Conan Doyle"' },
+      });
       const { widget_handle } = z.object({ widget_handle: z.string() }).parse(found.structuredContent);
       const signer = createHmacSigner({ env, dataDir: { root: () => join(dir, "unused") } });
       expect(readWidgetHandle(signer, widget_handle).ok).toBe(true);
