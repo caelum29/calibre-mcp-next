@@ -1,0 +1,19 @@
+test/app/add-books-folder-confirmation.test.ts
+  s_60059d465250ab::t_d9d2f27b6d3b43 187,199
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "32b951aa67c5ff93805a6d24c32ea2ad252645c9",
+  "prompts": {},
+  "sessions": {
+    "s_60059d465250ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ca41653d-e440-4728-8761-ad8a35c0d2f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
