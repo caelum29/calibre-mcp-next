@@ -27,10 +27,12 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
 3. **Review and verify.**
    - Run `code-review`.
    - When `src/` or `scripts/lib/` lines changed, run `pnpm mutate` (foreground, Bash `timeout: 600000`, as AGENTS.md "Commands" says).
-   - Run `pnpm check` and `pnpm frozen:check` after the last change.
+   - Run `pnpm check` (Bash `timeout: 600000`) and `pnpm frozen:check` after the last change.
+   - When `pnpm check` runs longer than 10 minutes (the foreground `timeout: 600000` ends first), commit (asking ends the turn, and the Stop hook would rerun the check on uncommitted changes), report the elapsed time and the Mac load (`uptime`) to Artem and ask whether to keep waiting: a session that waited silently cost an evening. On yes, run it with `run_in_background: true`.
+   - Send a re-review after fixes (here or in step 5) to the same two `code-review` agents with `SendMessage`, which keeps their context (this replaces the fresh start `code-review` asks for); when the tool cannot reach them, launch new ones. Tell Artem which it was.
 
    Done when both pass and the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
-4. **Open the PR, then send Artem the Deviations.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them and `Model: <model> <effort>` in it: `scripts/lib/pr-body-check.mjs` rejects a `Model:` line without the `claude-projects-attribution` comment. A session Artem started by hand writes neither.
+4. **Open the PR, then send Artem the Deviations.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them in it. A session Artem started by hand writes none.
 
    Once `node scripts/pr-body-check.mjs <file>` passes, open it: `gh pr create --body-file <file>`.
 
@@ -50,11 +52,15 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, and the `merge-ready` check reports every Deviation decided.
 5. **After Artem types `мерж`:** the approval is his own message in this thread; quote it.
    - Check the body has `Code review: <sha>`. When a non-Markdown file changed after that commit, run `code-review` again first.
-   - Wait in the foreground: `gh pr checks <N> --watch --required` with Bash `timeout: 600000`. When the call times out, run it again. A background watch ends the turn before CI does (CI takes 2 to 3 minutes).
-   - When a required check fails, fix it on the branch, run `code-review` again, and tell Artem before the next merge attempt.
-   - Merge once the required checks pass: `gh pr merge <N> --squash`, never `--auto` (GitHub would merge later with no hook looking).
+   - Update the branch, so CI runs on the current `main` (a PR green on a stale base once left `main` red for 32 h): note the head sha (`gh api repos/{owner}/{repo}/pulls/<N> --jq .head.sha`), then `gh api -X PUT repos/{owner}/{repo}/pulls/<N>/update-branch`. The old head's green checks still show for a moment, so read the sha again until it differs. HTTP 422 "no new commits on the base branch" means the branch is current. The merge commit needs no new `code-review`.
+   - Wait in the foreground: `gh pr checks <N> --watch --required` with Bash `timeout: 600000`. When the call times out, or reports no checks on the new head yet, run it again. A background watch ends the turn before CI does (CI takes 2 to 3 minutes).
+   - When a required check fails, `git pull origin <branch>` (the update added a commit), fix it on the branch, run `code-review` again, and tell Artem before the next merge attempt.
+   - Merge once the required checks pass: `gh pr merge <N> --squash`, never `--auto` (GitHub would merge later with no hook looking). When GitHub refuses because `main` moved again, update the branch again.
+   - When the PR added or changed a file in `.github/workflows/`, get one real run with the workflow's own trigger after the merge and report its result in this thread: a workflow that is not a required check can fail at startup and leave every PR green. For `deviation-shadow.yml` (`pull_request_target`) that means editing the body of an open PR (add an HTML comment, which keeps its text), not `workflow_dispatch`. With no open PR, say plainly "first run not checked yet".
 
-   Done when you have reported, in one reply, the merge commit; when `.claude/hooks/` changed, that it takes effect after Artem pulls the main checkout and runs `pnpm desktop`; and that `pnpm worktree:clean` in his terminal removes this worktree once this session ends.
+   Done when you have reported, in one reply, the merge commit; when a workflow file changed, the first run's result or "first run not checked yet"; when `.claude/hooks/` changed, that it takes effect after Artem pulls the main checkout and runs `pnpm desktop`; and that `pnpm worktree:clean` in his terminal removes this worktree once this session ends.
+
+A further change starts a new thread once the PR is merged: when Artem asks for one here, say so, ask for a fresh thread and edit nothing in this session. A small change in an old, large context cost more than twice a fresh session.
 
 ## Pruning
 
