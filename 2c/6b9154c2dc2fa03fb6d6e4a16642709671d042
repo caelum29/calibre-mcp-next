@@ -1,0 +1,23 @@
+test/app-module.test.ts
+  s_35595f885ffae9::t_323e9c9f99df46 17-19,22-25,49,161-165,167-170,173,177-178,181,185-186
+  s_35595f885ffae9::t_41e5a0e58bfa9e 155-158
+test/catalog/tool-identity.ts
+  s_35595f885ffae9::t_323e9c9f99df46 25-31,33-34,40,44-54
+  s_35595f885ffae9::t_e971c85af6d7a2 55
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c6b9154c2dc2fa03fb6d6e4a16642709671d042",
+  "prompts": {},
+  "sessions": {
+    "s_35595f885ffae9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fba6ccf5-cfc4-4598-9f74-b1c69ce6e88a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
