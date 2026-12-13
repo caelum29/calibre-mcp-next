@@ -1,0 +1,61 @@
+src/domain/write/confirmation.ts
+  s_60059d465250ab::t_04fd669c3a01aa 4-5,23,67-73,75,84-85,95-100,114-115,178-179,233-234,254-264,271
+  s_60059d465250ab::t_7140bdd3b9acce 144-149
+  s_60059d465250ab::t_60efa33208b43f 265-270
+  s_60059d465250ab::t_08e05cc0ececc4 272
+src/domain/write/add-folder.ts
+  s_60059d465250ab::t_2848851c5a893b 169
+  s_60059d465250ab::t_7140bdd3b9acce 53-57
+test/app/add-books-folder.test.ts
+  s_60059d465250ab::t_19f2d7875e0809 5
+test/catalog/catalog-lint.ts
+  s_60059d465250ab::t_4aa98528846edf 65-69
+test/tools/add-books-folder-cursor.tool.test.ts
+  s_60059d465250ab::t_2b3a21ccc53ea8 168-180
+src/domain/write/add-cursor.ts
+  s_60059d465250ab::t_439a65d81cb860 2-3,37-38,46,49,103,107-110
+src/tools/add-books.tool.ts
+  s_60059d465250ab::t_e526268f2279f4 1-5,7,13,29-31,33,35-36,52,54-55,73-78,113-119,127-130,177-188,197-198,202-218,222-225
+  s_60059d465250ab::t_60efa33208b43f 259-261,267-275,277-287,289-290,292
+test/tools/add-books.tool.test.ts
+  s_60059d465250ab::t_2b3a21ccc53ea8 167
+test/tools/add-books-folder.tool.test.ts
+  s_60059d465250ab::t_2b3a21ccc53ea8 230
+src/domain/write/add-page.ts
+  s_60059d465250ab::t_c2445c51d2a2fc 6,13-15,41-43,71-72,76,85,92,98-100
+  s_60059d465250ab::t_20bb340e66ed72 101-102
+src/domain/write/confirmation-text.ts
+  s_60059d465250ab::t_f49aed1f7c5752 3,31-32,36-41
+  s_60059d465250ab::t_501c78ddce22c2 42-43
+src/domain/write/add-books.ts
+  s_60059d465250ab::t_7140bdd3b9acce 15,202-208,213-214
+src/domain/write/add-confirmation.ts
+  s_60059d465250ab::t_43a720e4fa462e 65-72
+  s_60059d465250ab::t_449f3faf1d42fa 1-64,73-81
+src/domain/write/add-preview.ts
+  s_60059d465250ab::t_bf02eca19c8c84 3-5,9-13,41-153,155-158
+  s_60059d465250ab::t_2848851c5a893b 6-7,154
+  s_60059d465250ab::t_5209c0267660a8 8
+src/app/add-books.ts
+  s_60059d465250ab::t_81ef619cb3245e 25
+  s_60059d465250ab::t_d4c932b2e60936 41,137,155,192-207
+  s_60059d465250ab::t_43a720e4fa462e 42,153-154
+  s_60059d465250ab::t_1376b4118fb9d8 8-9,59-60,112,115-120,158,161,163,165-166
+  s_60059d465250ab::t_14d829b98eaf7c 156-157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "45c2e362af3e55f993326841d5f9cab54e6ea84e",
+  "prompts": {},
+  "sessions": {
+    "s_60059d465250ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ca41653d-e440-4728-8761-ad8a35c0d2f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
