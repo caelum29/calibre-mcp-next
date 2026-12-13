@@ -40,14 +40,16 @@ function listItems(lines) {
     if (ITEM.test(masked[i])) items.push([[line, masked[i]]]);
     else items.at(-1)?.push([line, masked[i]]);
   }
-  return items.filter((item) => !NONE.test(textOf(item).trim()));
+  return items.filter(
+    (item) =>
+      !NONE.test(
+        item
+          .map(([line]) => line)
+          .join("\n")
+          .trim(),
+      ),
+  );
 }
-
-const textOf = (item) =>
-  item
-    .map(([line]) => line)
-    .join("\n")
-    .trimEnd();
 
 // Artem's kind of change opens their approval: the classifier is scored against it, so never reads it (#600)
 const KIND = /^([*_ \t]*)kind [1-4](?![\w-])[.,:;]?[ \t]*/;

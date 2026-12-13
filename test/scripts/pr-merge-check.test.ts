@@ -291,6 +291,18 @@ describe("mergeProblems: a marker quoted in a fenced block (#604)", () => {
     expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(`for "A.", "B. ${DECIDED}":`)]);
   });
 
+  it("names the item below a fence that is never closed when its own fence quotes a decision", () => {
+    const deviations = `- A.\n  \`\`\`\n  x\n- B.\n  \`\`\`\n  ${Q}\n  \`\`\``;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining('for "A.", "B.":')]);
+  });
+
+  it("keeps the sections below a fence whose closer is indented", () => {
+    const summary = "```\ncode\n  ```";
+    const notes = "````md\nexample\n````";
+    const text = `${summary}\n\n## Deviations\n\n- A.\n\n## Notes\n\n${notes}\n\n## Test plan\n\n- Code review: ${SHA}\n`;
+    expect(mergeProblems(text, [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+
   it("still names an item below a fence that is never closed above the first item", () => {
     expect(mergeProblems(body({ deviations: "```\n\n- A." }), [])).toEqual([expect.stringContaining('for "A.":')]);
   });

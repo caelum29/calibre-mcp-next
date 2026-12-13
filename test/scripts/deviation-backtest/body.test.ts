@@ -357,6 +357,19 @@ describe("parseDecisions: a marker quoted in a fenced block (#604)", () => {
     ]);
   });
 
+  it("does not close a fence of one item with the opener in the next", () => {
+    const second = `- **B.**\n  \`\`\`\n  ${Q}\n  \`\`\``;
+    expect(itemsOf(`- **A.**\n  \`\`\`\n  x\n${second}`)).toEqual([
+      { id: "D1", section: "deviation", text: "- **A.**\n  ```\n  x" },
+      { id: "D2", section: "deviation", text: second },
+    ]);
+  });
+
+  it("keeps a numbered item below a fence that is never closed", () => {
+    const texts = itemsOf("- **A.**\n  ```\n  x\n10. **B.**").map(({ text }) => text);
+    expect(texts).toEqual(["- **A.**\n  ```\n  x", "10. **B.**"]);
+  });
+
   it("keeps an item below a fence that is never closed above the first item", () => {
     expect(itemsOf("```\n\n- **A.**")).toEqual([{ id: "D1", section: "deviation", text: "- **A.**" }]);
   });

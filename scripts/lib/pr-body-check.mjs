@@ -36,8 +36,9 @@ export const DEVIATIONS = /^##[ \t]+deviations[ \t]*$/im;
 const SECTION_END = /^(?:## | {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$)/m;
 const COMMENT = /<!--[\s\S]*?-->/g;
 // a fenced block may quote a heading, as a diff of the PR template does; its closer may be longer than its
-// opener, or the next fence pairs with it and shows its content (#604)
-const FENCE = /^(([`~])\2{2,})[\s\S]*?^\1\2*[ \t]*$/gm;
+// opener or indented up to 3 spaces, or it pairs with a later fence and takes what lies between (#604). Column 0 and closed fences only: an
+// indented or unclosed one must not take the headings below it away from the readers
+const FENCE = /^(([`~])\2{2,})[\s\S]*?^ {0,3}\1\2*[ \t]*$/gm;
 export const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
 const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
@@ -62,11 +63,19 @@ const BLOCK_END = [
   String.raw`\n(?=[ \t]*(?:$|(?:[-*+]|\d+[.)]|#{1,6})[ \t]|>|<!--|\|.*\|[ \t]*$|${FENCE_LINE}))`,
 ].join("|");
 // A fenced block as CommonMark reads it, but at any indentation and after list markers: an item's content
-// indent is not tracked, so a line indented as code may open a fence, which only hides more. A closer is the
-// opener's character, at least as long, alone on its line; without one the block runs to the end of the text.
+// indent is not tracked. A closer is the opener's character, at least as long, alone on its line; without one
+// the block runs to the end of the text. An indented block lies in a list item, so it closes before the next
+// top-level item or not at all: else it pairs with that item's fence and shows its content.
+const TOP_ITEM = String.raw`(?:[-*+]|\d+[.)])[ \t]`;
+const LIST_MARKERS = String.raw`(?:(?:[-*+]|\d+[.)])[ \t]+)*`;
+// `id` keeps the group names of the two fence alternatives apart
+const fenceStart = (id) =>
+  `[ \\t]*${LIST_MARKERS}(?<fence${id}>(?<mark${id}>[\`~])\\k<mark${id}>{2,})(?!(?<=\`)[^\\n]*\`).*`;
+const fenceEnd = (id) => `[ \\t]*\\k<fence${id}>\\k<mark${id}>*[ \\t]*$`;
+const CUT_FENCE = `(?<cut>^(?![\`~])${fenceStart("C")}(?:\\n(?!${fenceEnd("C")}|${TOP_ITEM})[^\\n]*)*\\n(?=${TOP_ITEM})[\\s\\S]*)`;
 const FENCED_BLOCK = [
-  "(?<opener>^[ \\t]*(?:(?:[-*+]|\\d+[.)])[ \\t]+)*(?<fence>(?<tick>[`~])\\k<tick>{2,})(?!(?<=`)[^\\n]*`).*)",
-  String.raw`(?<block>(?:\n(?![ \t]*\k<fence>\k<tick>*[ \t]*$)[^\n]*)*)`,
+  `(?<opener>^${fenceStart("")})`,
+  `(?<block>(?:\\n(?!${fenceEnd("")})[^\\n]*)*)`,
   String.raw`(?<closer>\n.*)?`,
 ].join("");
 // read left to right, whichever opens first wins: an escaped character; an HTML comment, over any number
@@ -76,6 +85,7 @@ const INLINE = new RegExp(
   [
     String.raw`\\[\s\S]`,
     String.raw`<!--[\s\S]*?-->`,
+    CUT_FENCE,
     FENCED_BLOCK,
     `(?<run>\`+)(?!\`)(?<span>(?:(?!${BLOCK_END})[\\s\\S])+?)(?<!\`)\\k<run>(?!\`)`,
     "`+",
@@ -90,7 +100,11 @@ const unclosedFiller = (text) => text.replaceAll(/(^(?:[-*+]|\d+[.)])(?=[ \t]))|
 /** `text` with what code spans and fenced blocks quote turned into filler: same length, same line breaks. */
 export const maskCode = (text) =>
   text.replaceAll(INLINE, (match, ...args) => {
-    const { opener, block, closer, run, span } = args.at(-1);
+    const { cut, opener, block, closer, run, span } = args.at(-1);
+    if (cut !== undefined) {
+      const opened = cut.indexOf("\n");
+      return cut.slice(0, opened) + unclosedFiller(cut.slice(opened));
+    }
     if (opener !== undefined) {
       const masked = closer === undefined ? unclosedFiller(block) : filler(block);
       return `${opener}${masked}${closer ?? ""}`;
@@ -98,7 +112,7 @@ export const maskCode = (text) =>
     return run === undefined ? match : `${run}${filler(span)}${run}`;
   });
 
-/** `text` without its HTML comments; one quoted in a code span is text, so it stays. */
+/** `text` without its HTML comments; one quoted in a code span or a fenced block is text, so it stays. */
 export const removeComments = (text) => text.replaceAll(INLINE, (match) => (match.startsWith("<!--") ? "" : match));
 
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */
