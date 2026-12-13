@@ -249,3 +249,11 @@ describe("mergeProblems: comments and code spans are read in one pass (#603)", (
     expect(mergeProblems(body({ deviations }), [])).toEqual([]);
   });
 });
+
+// an HTML comment that opens a line ends the paragraph above it (#603 review)
+describe("mergeProblems: a comment on the line below a backtick (#603)", () => {
+  it("names a Deviation with a marker only in that comment", () => {
+    const deviations = "- A stray ` tick.\n  <!-- ` Decided by Artem 2026-01-01: ok -->";
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+});
