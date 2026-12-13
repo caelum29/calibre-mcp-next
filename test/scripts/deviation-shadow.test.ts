@@ -158,3 +158,10 @@ describe("authFailed (#598)", () => {
     expect(authFailed(typeof output === "string" ? output : JSON.stringify(output))).toBe(false);
   });
 });
+
+describe("skipReason: a marker quoted in a code span (#603)", () => {
+  it("labels a body whose Deviation only quotes a decision", () => {
+    const deviations = `${DEVIATION} The doc shows \`Decided by Artem 2026-01-01: ok\`.`;
+    expect(skipReason(body({ deviations }), { parity: false })).toBeUndefined();
+  });
+});

@@ -546,3 +546,16 @@ describe("frozenCheck against the index: several files (#247 mutants)", () => {
     );
   });
 });
+
+describe("frozenCheck: an approval quoted in a code span (#603)", () => {
+  it("fails a file whose item only quotes an approval, and says to ask Artem", () => {
+    const root = changedFiles("test/a.test.ts");
+    const body = exception(`- a.test.ts: the fixture. The form is \`${APPROVED}\`.`);
+    expect([check(root, body).code, lastLine(root, body)]).toEqual([1, askFor("test/a.test.ts")]);
+  });
+
+  it("passes an approval on a line with code spans", () => {
+    const items = `- \`a.test.ts\`: the fixture of \`a()\`. ${APPROVED}`;
+    expect(check(changedFiles("test/a.test.ts"), exception(items)).code).toBe(0);
+  });
+});

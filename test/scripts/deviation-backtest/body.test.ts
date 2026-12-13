@@ -284,3 +284,45 @@ describe("parseDecisions: Artem's kind of change (#600)", () => {
     );
   });
 });
+
+/** The items of a body whose `## Deviations` section is `section`. */
+const itemsOf = (section: string) => parseDecisions(body(`## Deviations\n\n${section}`));
+
+describe("parseDecisions: a marker quoted in a code span (#603)", () => {
+  const QUOTED = "`Decided by Artem 2026-01-01: ok`";
+
+  it.each([
+    `- **A cap.** The doc shows ${QUOTED}.`,
+    `- **A cap.** The doc shows \`${QUOTED}\`.`,
+    "- **A cap.** The doc shows `Approved by Artem 2026-01-01: kind 2`.",
+    `- **A cap.**\n  - The form:\n    ${QUOTED}`,
+  ])("keeps the quoted marker in the text and reads no decision: %j", (item) => {
+    expect(itemsOf(item)).toEqual([{ id: "D1", section: "deviation", text: item }]);
+  });
+
+  it("reads the real decision after a quoted marker on one line", () => {
+    expect(itemsOf(`- **A cap.** Not ${QUOTED}. Decided by Artem 2026-12-13: (a)`)).toEqual([
+      { id: "D1", section: "deviation", text: `- **A cap.** Not ${QUOTED}.`, decision: "(a)" },
+    ]);
+  });
+
+  it("reads decision words that are only a code span", () => {
+    expect(itemsOf("- **A cap.**\n  Decided by Artem 2026-12-13: `a`")).toEqual([
+      { id: "D1", section: "deviation", text: "- **A cap.**", decision: "`a`" },
+    ]);
+  });
+});
+
+describe("parseDecisions: a comment quoted in a code span (#603)", () => {
+  it("keeps the quoted comments in the text and reads the decision between them", () => {
+    const item = "- **A cap.** The `<!-- a -->` form. Decided by Artem 2026-12-13: (a), keep `<!-- b -->`";
+    expect(itemsOf(item)).toEqual([
+      {
+        id: "D1",
+        section: "deviation",
+        text: "- **A cap.** The `<!-- a -->` form.",
+        decision: "(a), keep `<!-- b -->`",
+      },
+    ]);
+  });
+});

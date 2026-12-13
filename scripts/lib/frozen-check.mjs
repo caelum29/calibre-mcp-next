@@ -9,10 +9,10 @@ import {
   approved,
   FROZEN_EXCEPTION,
   KIND_ADVICE,
-  listItems,
   named,
   proseOf,
   sectionLines,
+  sectionListItems,
   TEST_FILE,
 } from "./pr-body-check.mjs";
 
@@ -157,11 +157,12 @@ function countLines(text) {
 }
 
 /** What the exception section lacks for the changed `files`, or undefined when it names and approves each. */
-function exceptionProblem(lines, files) {
+function exceptionProblem(prose, files) {
+  const lines = sectionLines(prose, FROZEN_EXCEPTION);
   const section = lines.join("\n");
   const unnamed = files.filter((path) => !named(section, path, files));
   if (unnamed.length > 0) return `does not name ${unnamed.join(", ")}: name each changed file and why`;
-  const items = listItems(lines);
+  const items = sectionListItems(prose, FROZEN_EXCEPTION);
   const unapproved = files.filter((path) => !approved(items, path, files));
   if (unapproved.length === 0) return undefined;
   return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KIND_ADVICE}`;
@@ -170,9 +171,9 @@ function exceptionProblem(lines, files) {
 // a section that names each changed file makes the reviewer see which tests moved, and read why
 function verdict(missing, total, body) {
   const counted = `${missing.length} of ${total} RED test lines changed or removed`;
-  const lines = sectionLines(proseOf(body ?? ""), FROZEN_EXCEPTION);
-  if (lines.length === 0) return { code: 1, summary: `${counted}. ${FIX}` };
-  const problem = exceptionProblem(lines, [...new Set(missing.map(({ path }) => path))]);
+  const prose = proseOf(body ?? "");
+  if (sectionLines(prose, FROZEN_EXCEPTION).length === 0) return { code: 1, summary: `${counted}. ${FIX}` };
+  const problem = exceptionProblem(prose, [...new Set(missing.map(({ path }) => path))]);
   if (problem !== undefined) return { code: 1, summary: `the PR body's ${HEADING} section ${problem}` };
   return { code: 0, summary: `${counted}, excepted by the PR body's ${HEADING} section` };
 }

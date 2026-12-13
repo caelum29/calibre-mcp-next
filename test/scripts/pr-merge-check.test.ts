@@ -188,3 +188,72 @@ describe("reviewedCommit: review findings (#280 review)", () => {
     expect(reviewedCommit(body({ testPlan: `- [ ] Code review: ${SHA}` }))).toBeUndefined();
   });
 });
+
+// an item that quoted the form counted as decided: the merge gate read inside code spans (#603)
+describe("mergeProblems: a marker quoted in a code span (#603)", () => {
+  const QUOTED = "Decided by Artem 2026-01-01: ok";
+
+  it.each([
+    ["in single backticks", `- The doc shows \`${QUOTED}\`.`],
+    ["in double backticks", `- The doc shows \`\`${QUOTED}\`\`.`],
+    ["after a shorter run inside a longer span", `- The doc shows \`\`a\`b ${QUOTED}\`\`.`],
+    ["after a longer run inside a shorter span", `- The doc shows \`a\`\`b ${QUOTED}\`.`],
+    ["in a span opened on the line above", `- The doc shows \`the line\n  ${QUOTED}\` here.`],
+    ["below an unmatched backtick in another paragraph", `- A stray \` tick.\n\n  \`${QUOTED}\``],
+  ])("names a Deviation that only quotes a decision %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+
+  it.each([
+    ["on a line with code spans", `- The \`limit\` is \`50\`. ${DECIDED}, not \`60\`.`],
+    ["whose words are only a code span", "- The cap is 50.\n  Decided by Artem 2026-12-13: `a`"],
+    ["after an unmatched backtick", `- A stray \` tick. ${DECIDED}`],
+    ["after an unmatched run and before a span of another length", `- A stray \`\` tick. ${DECIDED} \`x\``],
+    ["after an escaped backtick", `- A \\\` tick. ${DECIDED} \`x\``],
+    ["a paragraph below an unmatched backtick", `- A stray \` tick.\n\n  ${DECIDED} \`x\``],
+    ["in a nested bullet below an unmatched backtick", `- A stray \` tick.\n  - ${DECIDED} \`x\``],
+  ])("passes a decision %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([]);
+  });
+});
+
+// the Spec review's probes of the first fix: each hid a real decision (#603)
+describe("mergeProblems: a code span stays inside its block (#603)", () => {
+  it.each([
+    ["between code spans that quote comments", `- \`<!-- a -->\` is kept. ${DECIDED}, keep \`<!-- b -->\` too.`],
+    ["after a comment that holds a backtick", `- A <!-- \` --> tick. ${DECIDED} \`x\``],
+    ["between two indented fences", `- A.\n  \`\`\`diff\n  - old\n  \`\`\`\n  ${DECIDED}\n  \`\`\`sh\n  ls\n  \`\`\``],
+    ["after a fence, before a triple backtick span", `- A.\n  \`\`\`\n\n  \`\`\`\n  ${DECIDED} \`\`\`y\`\`\``],
+    ["below a heading under an unmatched backtick", `- A stray \` tick.\n  ### Note\n  ${DECIDED} \`x\``],
+    ["in a quote below an unmatched backtick", `- A stray \` tick.\n  > ${DECIDED} \`x\``],
+    ["in a table below an unmatched backtick", `- A stray \` tick.\n  | ${DECIDED} \`x\` |`],
+  ])("passes a decision %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([]);
+  });
+});
+
+// the second review round: a comment over several blocks, and a wrapped span with a pipe (#603)
+describe("mergeProblems: comments and code spans are read in one pass (#603)", () => {
+  it.each([
+    ["only in a comment with a backtick", "- A.\n  <!--\n  - Decided by Artem 2026-01-01: ok, a ` tick --> and `x`"],
+    [
+      "only in a span wrapped before a pipe",
+      '- The doc shows `gh pr view\n  | grep "Decided by Artem 2026-01-01: ok"` here.',
+    ],
+  ])("names a Deviation with a marker %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+
+  it("passes a decision after a comment over a list line that holds a backtick", () => {
+    const deviations = `- A.\n  <!--\n  - drop the \` tick --> ${DECIDED}, keep \`x\``;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([]);
+  });
+});
+
+// an HTML comment that opens a line ends the paragraph above it (#603 review)
+describe("mergeProblems: a comment on the line below a backtick (#603)", () => {
+  it("names a Deviation with a marker only in that comment", () => {
+    const deviations = "- A stray ` tick.\n  <!-- ` Decided by Artem 2026-01-01: ok -->";
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+});
