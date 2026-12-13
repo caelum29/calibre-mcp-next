@@ -1,0 +1,25 @@
+test/helpers.ts
+  s_e6bc85c0720fef::t_0d96e9fd913a02 98
+test/setup/temp-data-dir.ts
+  s_e6bc85c0720fef::t_0d96e9fd913a02 2
+src/load-runtime.ts
+  s_e6bc85c0720fef::t_0d96e9fd913a02 2
+test/data-dir-guard.test.ts
+  s_e6bc85c0720fef::t_0d96e9fd913a02 2
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1764d5c8fcfb51c943a83a196fcd44dae2890fdd",
+  "prompts": {},
+  "sessions": {
+    "s_e6bc85c0720fef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b57484d-aec6-4139-bebb-97d081d55924",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
