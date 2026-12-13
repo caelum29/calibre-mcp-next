@@ -27,7 +27,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
 3. **Review and verify.**
    - Run `code-review`.
    - When `src/` or `scripts/lib/` lines changed, run `pnpm mutate` (foreground, Bash `timeout: 600000`, as AGENTS.md "Commands" says).
-   - Run `pnpm check` and `pnpm frozen:check` after the last change.
+   - Run `pnpm check` (Bash `timeout: 600000`) and `pnpm frozen:check` after the last change.
    - When `pnpm check` runs longer than 10 minutes (the foreground `timeout: 600000` ends first), report the elapsed time and the Mac load (`uptime`) to Artem and ask whether to keep waiting: a session that waited silently cost an evening. On yes, run it with `run_in_background: true`.
    - Send a re-review after fixes (here or in step 5) to the same two `code-review` agents with `SendMessage`, which keeps their context (this replaces the fresh start `code-review` asks for); when the tool cannot reach them, launch new ones. Tell Artem which it was.
 
