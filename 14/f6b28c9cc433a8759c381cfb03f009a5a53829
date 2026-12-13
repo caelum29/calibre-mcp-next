@@ -1,0 +1,45 @@
+scripts/lib/szz.d.mts
+  s_ad5f73fffd8b40::t_86c462a94aed1a 66-84
+scripts/lib/szz.mjs
+  s_ad5f73fffd8b40::t_86c462a94aed1a 100-102,159,164,167-172,185
+  s_ad5f73fffd8b40::t_3ad5d36454d9d5 36-39,138-139,150-152,154-156
+  s_ad5f73fffd8b40::t_e26320561207c7 2-3,5-16,18-27,30,32-35,40-85,88-99,103-107,110-136,140-149,153,157-158,160-163,165-166,173-175,177-184,186-195
+  s_ad5f73fffd8b40::t_0c30609233b06b 137
+scripts/lib/szz-report.mjs
+  s_ad5f73fffd8b40::t_e26320561207c7 1-11,17-34,39-99
+  s_ad5f73fffd8b40::t_86c462a94aed1a 12-16,35-38
+docs/metrics.md
+  s_ad5f73fffd8b40::t_473abac1c4fcfc 1-14,20-43
+  s_ad5f73fffd8b40::t_65931c2432d06e 15-19
+scripts/lib/szz-report.d.mts
+  s_ad5f73fffd8b40::t_86c462a94aed1a 1-5
+test/scripts/szz.test.ts
+  s_ad5f73fffd8b40::t_473abac1c4fcfc 5-6,8,104-131,137-252
+  s_ad5f73fffd8b40::t_65931c2432d06e 132-136
+  s_ad5f73fffd8b40::t_3eb94189c8155f 253
+README.md
+  s_ad5f73fffd8b40::t_65931c2432d06e 84
+scripts/metrics.mjs
+  s_ad5f73fffd8b40::t_86c462a94aed1a 5,18-27,47-50,94-97
+  s_ad5f73fffd8b40::t_e26320561207c7 1-4,6-17,28-46,51-93,98-106
+scripts/lib/pr-body-check.mjs
+  s_ad5f73fffd8b40::t_e26320561207c7 45
+package.json
+  s_ad5f73fffd8b40::t_86c462a94aed1a 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "14f6b28c9cc433a8759c381cfb03f009a5a53829",
+  "prompts": {},
+  "sessions": {
+    "s_ad5f73fffd8b40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cacd6aef-ee35-4875-8961-e35e38e8fbb5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
