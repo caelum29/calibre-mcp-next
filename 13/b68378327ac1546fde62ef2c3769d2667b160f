@@ -1,0 +1,42 @@
+test/app/add-books-folder-same-file.test.ts
+  s_60059d465250ab::t_8906dbb7d7914f 16,59
+src/domain/write/add-preview.ts
+  s_60059d465250ab::t_edcdcfdde8f5df 1-30
+test/app/add-books-isbn-scan.test.ts
+  s_60059d465250ab::t_8906dbb7d7914f 13,35
+src/domain/write/add-books.ts
+  s_60059d465250ab::t_6d3c5ebf5caf1a 15
+  s_60059d465250ab::t_9d0154a22e7c1e 100-103
+test/app/add-books-folder.test.ts
+  s_60059d465250ab::t_8906dbb7d7914f 15,65
+test/app/add-books-folder-confirmation.test.ts
+  s_60059d465250ab::t_19aac21e403bb5 1-38,40-47,49-91,95-117,119-233,256-316,325,327-329,331-340,342-348
+  s_60059d465250ab::t_0d2bff107142ef 39,48,118
+  s_60059d465250ab::t_5bffaa23ebbf6a 92-94,330,341
+  s_60059d465250ab::t_1d9af11fbb9435 234-255,317-324,326
+test/app/add-books.test.ts
+  s_60059d465250ab::t_8906dbb7d7914f 17,63,271,512
+test/app/add-books-folder-paging.test.ts
+  s_60059d465250ab::t_07e7380653c8ea 370
+  s_60059d465250ab::t_8906dbb7d7914f 16,85
+src/app/add-books.ts
+  s_60059d465250ab::t_9934eaf82fab56 48,69-70,85-86
+src/write.module.ts
+  s_60059d465250ab::t_35227ad772af20 36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "13b68378327ac1546fde62ef2c3769d2667b160f",
+  "prompts": {},
+  "sessions": {
+    "s_60059d465250ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ca41653d-e440-4728-8761-ad8a35c0d2f6",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
