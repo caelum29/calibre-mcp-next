@@ -24,6 +24,19 @@ describe("answerOf (#626)", () => {
     expect(answerOf(JSON.stringify(events), 0)).toEqual({ model: "claude-haiku-5-5", text: "[]", costUsd: 0.0001834 });
   });
 
+  it("takes the model from the init event, not from a system event before it", () => {
+    const events = [
+      { type: "system", subtype: "api_retry", attempt: 1, error_status: 529 },
+      { type: "system", subtype: "init", model: "claude-sonnet-5-5" },
+      { type: "result", is_error: false, result: "[]" },
+    ];
+    expect(answerOf(JSON.stringify(events), 0).model).toBe("claude-sonnet-5-5");
+  });
+
+  it("reads an empty answer from a result event with no text", () => {
+    expect(answerOf(JSON.stringify({ type: "result", is_error: false }), 0)).toEqual({ text: "" });
+  });
+
   it("reads an answer from one result object, with no model name", () => {
     const result = { type: "result", subtype: "success", is_error: false, result: "[]", total_cost_usd: 0.02 };
     expect(answerOf(JSON.stringify(result), 0)).toEqual({ text: "[]", costUsd: 0.02 });

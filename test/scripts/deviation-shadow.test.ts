@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import {
   artifactName,
   authFailed,
+  noLabelProblem,
   recipientProblem,
   rubricProblem,
   skipReason,
@@ -199,5 +200,19 @@ describe("authFailed: one result object (#626)", () => {
     ["an object that is not a result event", { type: "system", api_error_status: 401 }],
   ])("does not for %s", (_name, output) => {
     expect(authFailed(JSON.stringify(output))).toBe(false);
+  });
+});
+
+describe("noLabelProblem (#626)", () => {
+  it("names each failed model with its distinct problem classes, in order", () => {
+    const failures = [
+      { model: "opus", problems: ["claude printed no result", "claude reported an error", "claude printed no result"] },
+      { model: "sonnet", problems: ["the answer did not parse as verdicts"] },
+    ];
+    expect(noLabelProblem(failures)).toBe(
+      "no model labelled, so no label is written; " +
+        "opus: claude printed no result, claude reported an error; " +
+        "sonnet: the answer did not parse as verdicts",
+    );
   });
 });
