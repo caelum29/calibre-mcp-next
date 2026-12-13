@@ -81,6 +81,7 @@ handshake; `calibre_status` reports which one this connection uses.
 ## Develop
 
 See [AGENTS.md](AGENTS.md) for the layers and invariants. `pnpm check` runs everything CI runs.
+[docs/metrics.md](docs/metrics.md) describes the report on escaped defects, for the maintainer.
 
 ## License
 
