@@ -1,0 +1,20 @@
+test/catalog/tool-identity.ts
+  s_35595f885ffae9::t_59fb06ba7fbee0 5,28,47
+  s_35595f885ffae9::t_4f35e0175c59dd 50-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "85a1d3999afc27bb0ec3c7d901f10006ae2ddad2",
+  "prompts": {},
+  "sessions": {
+    "s_35595f885ffae9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fba6ccf5-cfc4-4598-9f74-b1c69ce6e88a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
