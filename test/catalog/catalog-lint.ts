@@ -65,7 +65,8 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
 } satisfies Record<string, { max: number; reason: string }>;
 /**
  * The model-facing `tools/list` result, as JSON. About 25 tools at the ~2,500 characters per tool
- * measured on 2026-12-02 (15 tools, 37,687 characters). Raising it needs Artem's decision (ADR-0008):
+ * measured on 2026-12-02 (15 tools, 37,687 characters). The rule for the cap and its raises is in
+ * ADR-0008. Raised:
  * 65,000 to 70,000 on 2026-12-09, when calibre_find_duplicates (#490) brought it to 68,840;
  * 70,000 to 75,000 on 2026-12-10, when #582 (name_filter) and #584 (folder import) brought it to 70,223.
  */
