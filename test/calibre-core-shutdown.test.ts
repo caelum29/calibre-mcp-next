@@ -2,9 +2,9 @@
 // flight, closing the application settles both at once and leaves no converter process behind.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { Test } from "@nestjs/testing";
-import { afterAll, afterEach, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 import { createJsonlLog } from "../src/adapters/log/jsonl-log.js";
 import {
   OUTLINE_SOURCE_READER,
@@ -14,15 +14,14 @@ import {
 } from "../src/app/ports/converters.js";
 import { SERVER_LOG } from "../src/app/ports/log.js";
 import { CalibreCoreModule } from "../src/calibre-core.module.js";
+import { aLoadedRuntime } from "./helpers.js";
+import { findConverters } from "../src/adapters/converters/local-text-extractor.js";
 import { allGone, killStartedConverters, slowConverter } from "./fakes/slow-converter.js";
 
 const bin = mkdtempSync(join(tmpdir(), "core-shutdown-"));
 afterAll(() => {
   killStartedConverters();
   rmSync(bin, { recursive: true, force: true });
-});
-afterEach(() => {
-  vi.unstubAllEnvs();
 });
 
 const silentLog = createJsonlLog({
@@ -38,9 +37,8 @@ describe.skipIf(process.platform === "win32")("CalibreCoreModule on shutdown", (
   it("kills the converters in flight when the application closes", async () => {
     const ebookConvert = slowConverter(bin, "ebook-convert");
     const pdftohtml = slowConverter(bin, "pdftohtml");
-    // the converter lookup searches PATH first
-    vi.stubEnv("PATH", `${bin}${delimiter}${process.env["PATH"] ?? ""}`);
-    const app = await Test.createTestingModule({ imports: [CalibreCoreModule.forRoot()] })
+    const runtime = aLoadedRuntime({ converters: findConverters({ PATH: bin }, { extraDirs: [] }) });
+    const app = await Test.createTestingModule({ imports: [CalibreCoreModule.forRoot(runtime)] })
       .overrideProvider(SERVER_LOG)
       .useValue(silentLog)
       .compile();

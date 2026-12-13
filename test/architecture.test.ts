@@ -49,6 +49,8 @@ const LAYER_OF: [RegExp, Layer][] = [
   [/^src\/tools\//, "tools"],
   [/^src\/adapters\//, "adapters"],
   [/^src\/(?:app|calibre-core|read|write|curation)\.module\.ts$/, "root"],
+  // what the environment decides, built from the adapters once for AppModule.forRoot (#596)
+  [/^src\/load-runtime\.ts$/, "root"],
   // the binding helper of the Slice modules (ADR-0021): root, so app/ and tools/ never see a Nest provider
   [/^src\/provide-over-ports\.ts$/, "root"],
   [/^src\/main\.ts$/, "entry"],
@@ -333,6 +335,23 @@ function kernelViolations(files: readonly SourceFile[]): string[] {
     );
 }
 
+// ── one reader of the environment (ADR-0019, #596) ───────────────────────────────────
+
+const ENV_READER = "src/main.ts";
+// process.env, process["env"] and `const { env } = process`
+const ENV_READ = /\bprocess\s*(?:\??\.\s*env\b|\[\s*["'`]env["'`]\s*\])|\benv\b[^{}=]*\}\s*=\s*process\b/;
+
+/** Only the process entry reads the environment; everything else is handed the values. */
+function envReadViolations(files: readonly SourceFile[]): string[] {
+  return files.flatMap((f) =>
+    f.path !== ENV_READER && ENV_READ.test(stripComments(f.source))
+      ? [
+          `${f.path}: reads the environment. Only ${ENV_READER} does: it hands process.env to loadRuntime (src/load-runtime.ts). Build the value there, add it to LoadedRuntime and take it through forRoot.`,
+        ]
+      : [],
+  );
+}
+
 // ── documentation ───────────────────────────────────────────────────────────────────
 
 // An optional shebang line, then a `//` line comment or a `/** */` block (#105).
@@ -467,6 +486,10 @@ describe("architecture", () => {
 
   it("a use-case names the Content Server methods it calls", () => {
     expect(contentServerViolations(files)).toEqual([]);
+  });
+
+  it("only main.ts reads the environment", () => {
+    expect(envReadViolations(readSources())).toEqual([]);
   });
 
   it("every file starts with a header comment", () => {
@@ -653,6 +676,22 @@ describe("architecture detectors", () => {
     expect(injectViolations([file("src/tools/x.ts", ok)])).toEqual([]);
     expect(injectViolations([file("src/tools/x.ts", `constructor() {}`)])).toEqual([]);
     expect(injectViolations([file("src/tools/x.ts", bad)])).toHaveLength(1);
+  });
+
+  it("flags an environment read outside main.ts with the fix, but not comments about it", () => {
+    const reads = ["const a = process.env;", 'const b = process["env"];', "const { env } = process;"].map(
+      (source, i) => ({ path: `src/adapters/x/${i}.ts`, source }),
+    );
+    const clean = [
+      { path: "src/main.ts", source: "loadRuntime(process.env);" },
+      { path: "src/adapters/x/comment.ts", source: "// process.env is read in main.ts\nconst pid = process.pid;" },
+    ];
+    expect(envReadViolations([...reads, ...clean])).toEqual(
+      reads.map(
+        ({ path }) =>
+          `${path}: reads the environment. Only src/main.ts does: it hands process.env to loadRuntime (src/load-runtime.ts). Build the value there, add it to LoadedRuntime and take it through forRoot.`,
+      ),
+    );
   });
 
   it("flags provider wiring in the tools layer but not elsewhere or in comments", () => {

@@ -2,7 +2,7 @@
 // and the module graph the Write gate picks.
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { Test } from "@nestjs/testing";
 import { createJsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { AppModule } from "../src/app.module.js";
@@ -17,7 +17,7 @@ import { loadSettings } from "../src/adapters/runtime/env-settings.js";
 import type { Toolset } from "../src/domain/kernel/toolset.js";
 import { curationToolProviders, toolProviders, writeToolProviders } from "../src/tools/pipeline/registry.js";
 import { appOnlyToolNamesOf, toolNamesOf, toolsetMembers } from "./catalog/tool-identity.js";
-import { connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
+import { aLoadedRuntime, connectStdio, fakeSettings, type Connected, type Mode } from "./helpers.js";
 
 // Expected names come from the registry, so a new tool needs no edit here.
 const UNGATED = [...toolProviders, ...curationToolProviders];
@@ -93,7 +93,9 @@ describe("Write gate (ADR-0009)", () => {
   });
 
   async function graph(writeEnabled: boolean) {
-    return Test.createTestingModule({ imports: [AppModule.forRoot({ ...fakeSettings, writeEnabled })] })
+    return Test.createTestingModule({
+      imports: [AppModule.forRoot(aLoadedRuntime({ settings: { ...fakeSettings, writeEnabled } }))],
+    })
       .overrideProvider(SERVER_LOG)
       .useValue(silentLog)
       .compile();
@@ -202,14 +204,5 @@ describe("Toolsets (#178)", () => {
 
   it("lists no write tool for write with the Write gate off", async () => {
     expect((await listed("write")).filter((n) => WRITE.includes(n))).toEqual([]);
-  });
-
-  it("stops startup for an unknown name, naming the valid ones", () => {
-    vi.stubEnv("CALIBRE_MCP_TOOLSETS", "core,raeding");
-    try {
-      expect(() => AppModule.forRoot()).toThrow(/"raeding"\. Valid names: core, reading, browse/);
-    } finally {
-      vi.unstubAllEnvs();
-    }
   });
 });

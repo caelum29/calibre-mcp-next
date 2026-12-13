@@ -7,14 +7,13 @@ import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule, type McpExtension, type McpModuleOptions } from "@nestjs/mcp";
 import { tapStdio, type StdioStreams } from "./adapters/log/wire-tap.js";
 import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports/log.js";
-import type { Settings } from "./app/ports/runtime.js";
 import { createWireWatcher } from "./domain/diagnosis/wire-frames.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
 import { CurationModule } from "./curation.module.js";
+import type { LoadedRuntime } from "./load-runtime.js";
 import { ReadModule } from "./read.module.js";
 import { WriteModule } from "./write.module.js";
-import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { MCP_EXTENSIONS, mcpExtensions } from "./tools/extensions/registry.js";
 import { InternalErrorFilter } from "./tools/pipeline/internal-error.filter.js";
 import { RegistryToolSchemas } from "./tools/pipeline/registry-tool-schemas.js";
@@ -26,10 +25,11 @@ const runtime = createNodeRuntime();
 @Module({})
 export class AppModule {
   /**
-   * The root module for these settings, read once before the module graph is built: the Write
+   * The root module over the values main.ts loaded before the module graph is built: the Write
    * module joins only with the Write gate on, so with it off no write tool is listed (ADR-0009).
    */
-  static forRoot(settings: Settings = loadSettings(process.env)): DynamicModule {
+  static forRoot(loaded: LoadedRuntime): DynamicModule {
+    const { settings } = loaded;
     return {
       module: AppModule,
       imports: [
@@ -49,7 +49,7 @@ export class AppModule {
             extensions,
           }),
         }),
-        CalibreCoreModule.forRoot(settings),
+        CalibreCoreModule.forRoot(loaded),
         ReadModule.forRoot(settings),
         // read-only proposals: registered whatever the Write gate says (ADR-0041)
         CurationModule.forRoot(settings),

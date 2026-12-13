@@ -2,9 +2,9 @@
 // PATH, and the metadata reader runs the pdfinfo of that same lookup.
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { delimiter, join } from "node:path";
+import { join } from "node:path";
 import { Test } from "@nestjs/testing";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
   CONVERTER_LOOKUP,
   METADATA_READER,
@@ -14,14 +14,18 @@ import {
 import { SERVER_LOG } from "../src/app/ports/log.js";
 import { CalibreCoreModule } from "../src/calibre-core.module.js";
 import { FakeServerLog } from "./fakes/fake-server-log.js";
-import { fakeSettings } from "./helpers.js";
+import { aLoadedRuntime, fakeSettings } from "./helpers.js";
+import { findConverters } from "../src/adapters/converters/local-text-extractor.js";
 
 const bin = mkdtempSync(join(tmpdir(), "core-converters-"));
 
 const core = () => {
-  // the converter lookup searches PATH first
-  vi.stubEnv("PATH", `${bin}${delimiter}${process.env["PATH"] ?? ""}`);
-  return Test.createTestingModule({ imports: [CalibreCoreModule.forRoot({ ...fakeSettings, writeEnabled: true })] })
+  const runtime = aLoadedRuntime({
+    settings: { ...fakeSettings, writeEnabled: true },
+    // the stand-ins above, found as the converter lookup finds them on PATH
+    converters: findConverters({ PATH: bin }, { extraDirs: [] }),
+  });
+  return Test.createTestingModule({ imports: [CalibreCoreModule.forRoot(runtime)] })
     .overrideProvider(SERVER_LOG)
     .useValue(new FakeServerLog())
     .compile();
@@ -31,9 +35,6 @@ describe.skipIf(process.platform === "win32")("CalibreCoreModule, converters", (
   beforeAll(() => {
     for (const name of ["pdftotext", "pdftohtml", "ebook-convert"]) writeFileSync(join(bin, name), "");
     writeFileSync(join(bin, "pdfinfo"), "#!/bin/sh\necho 'Title:          Stub title'\n", { mode: 0o755 });
-  });
-  afterEach(() => {
-    vi.unstubAllEnvs();
   });
   afterAll(() => {
     rmSync(bin, { recursive: true, force: true });

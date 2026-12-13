@@ -1,5 +1,5 @@
 // vitest setup (#69 review): every test file runs with a fresh temp CALIBRE_MCP_DATA_DIR unless it set
-// one, so nothing built from process.env (CalibreCoreModule, processLog, the text cache) reaches the
+// one, so nothing built from process.env (loadRuntime, processLog, the text cache) reaches the
 // real Data directory in the home directory.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

@@ -16,8 +16,11 @@ src/*.module.ts   composition: calibre-core binds adapters to port tokens; each 
                   binds its use-cases with provide-over-ports.ts and lists its tool providers
                   (ADR-0021); app.module.ts is the root: core and Slice modules, the tool safety
                   net and call interceptor, McpModule config.
-src/main.ts       process entry: installs the log adapter, Nest application context +
-                  McpStdioServer.listen(). Nothing else.
+src/load-runtime.ts  builds from an env object what both forRoot take: Settings, the one Server log,
+                  DataDir, converter paths, Signer (ADR-0019).
+src/main.ts       process entry: hands process.env to loadRuntime (the only read of the environment in
+                  src/), installs the log it returns, Nest application context + McpStdioServer.listen().
+                  Nothing else.
 ```
 
 Each layer and `test/` has an `AGENTS.md` with its own rules, loaded when you work there
