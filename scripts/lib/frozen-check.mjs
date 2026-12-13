@@ -1,10 +1,20 @@
 // Frozen RED tests (ADR-0014, #100): a RED commit, `test(<scope>): failing test for #<n>`, writes the
 // test as the spec before the code. Each line it adds to a test file must still be in that file at
 // HEAD, unless the PR body's Frozen-test exception section names the file, says why and holds Artem's
-// approval of it (#345). The pre-commit hook checks the staged index the same way, before the edit
+// approval of it with their kind of change (#345, #600). The pre-commit hook checks the staged index the same way, before the edit
 // lands (#247).
 import { spawnSync } from "node:child_process";
-import { approved, FROZEN_EXCEPTION, listItems, named, proseOf, sectionLines, TEST_FILE } from "./pr-body-check.mjs";
+import {
+  APPROVAL_FORM,
+  approved,
+  FROZEN_EXCEPTION,
+  KINDS,
+  listItems,
+  named,
+  proseOf,
+  sectionLines,
+  TEST_FILE,
+} from "./pr-body-check.mjs";
 
 // the pre-commit hook reads which staged files are tests from here
 export { TEST_FILE };
@@ -154,7 +164,7 @@ function exceptionProblem(lines, files) {
   const items = listItems(lines);
   const unapproved = files.filter((path) => !approved(items, path, files));
   if (unapproved.length === 0) return undefined;
-  return `has no approval for ${unapproved.join(", ")}: ask Artem and write \`Approved by Artem <YYYY-MM-DD>: …\` into the list item that names each file`;
+  return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KINDS}`;
 }
 
 // a section that names each changed file makes the reviewer see which tests moved, and read why

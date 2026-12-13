@@ -165,7 +165,14 @@ function deferredProblems(text, closed) {
 export const FROZEN_EXCEPTION = /^##[ \t]+Frozen-test exception\b.*$/im;
 /** The files whose lines a RED commit freezes. */
 export const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
-const APPROVAL = signedByArtem("Approved");
+// `kind <N>` opens an approval: Artem's own kind of change, which scores the classifier's (#587, #600).
+// A number that goes on (`12`, `2-3`, `2.5`) is not one of the four.
+const APPROVAL = /\bApproved by Artem \d{4}-\d{2}-\d{2}:[ \t*]*kind [1-4](?![\w-]|[./]\d)/;
+/** The form of a Frozen-test approval, as the refusals quote it. */
+export const APPROVAL_FORM = "`Approved by Artem <YYYY-MM-DD>: kind <N> …`";
+/** The four kinds of change to a RED line (#587 decision 7), as the refusals name them. */
+export const KINDS =
+  "N is the kind of change, and Artem types it in his approval: 1 moved word for word, 2 a bug in the test itself, 3 adapted to the code or to another feature, 4 the meaning of the acceptance criterion changed.";
 // a word of the section that may be a path: markdown and punctuation around it are not part of it
 const WORD = /[^\s`'"()[\]{},;:*<>|]+/g;
 
@@ -189,11 +196,10 @@ export function approved(items, path, files) {
 const testFilesIn = (text) =>
   [...new Set((text.match(WORD) ?? []).map((word) => word.replace(/\.+$/, "")))].filter((word) => TEST_FILE.test(word));
 
-const NO_TEST_FILE_ADVICE =
-  "`## Frozen-test exception` names no test file: write one list item per changed test file, with its path, why it changed and `Approved by Artem <YYYY-MM-DD>: …`, or drop the section when no RED test line changed.";
+const NO_TEST_FILE_ADVICE = `\`## Frozen-test exception\` names no test file: write one list item per changed test file, with its path, why it changed and ${APPROVAL_FORM}, or drop the section when no RED test line changed.`;
 
 const noApprovalAdvice = (files) =>
-  `\`## Frozen-test exception\` has no approval for ${files.join(", ")}: write \`Approved by Artem <YYYY-MM-DD>: …\`, with a colon right after the date, into the list item that names each file, once Artem has approved it.`;
+  `\`## Frozen-test exception\` has no approval with a kind for ${files.join(", ")}: write ${APPROVAL_FORM}, with a colon right after the date, into the list item that names each file, once Artem has approved it. ${KINDS}`;
 
 /**
  * What the `## Frozen-test exception` section's format lacks: a test file it names, and Artem's approval
@@ -241,7 +247,8 @@ const attributionProblems = (prose) =>
  * Checks a PR body for a closing keyword that closes an issue the body says it does not close, and, when
  * the body closes an issue, for a `## Left undone` section whose every bullet names its follow-up issue,
  * a `## Deviations` section, and an issue on every list item that says "deferred"; and, in any body, for
- * a `## Frozen-test exception` section that names its test files with Artem's approval in each; and
+ * a `## Frozen-test exception` section that names its test files with Artem's approval, and their kind
+ * of change, in each; and
  * for a `Model:` line without the `claude-projects-attribution` comment.
  */
 export function checkPrBody(body) {
