@@ -123,6 +123,11 @@ describe("the Cover board's row for a search without a query", () => {
     expect(row).toBe("all Books · Library Humanities");
   });
 
+  it("keeps the order of a cursor call that repeats its sort", async () => {
+    const { row } = await board({ cursor: "c1", sort: "newest" }, null);
+    expect(row).toBe("all Books · newest first · Library Humanities");
+  });
+
   it("sends no description with Search inside", async () => {
     const { searchInside } = await board({ sort: "newest" }, null);
     expect(searchInside()).toBe('Search inside "Dune" (book id 7) for: ');
