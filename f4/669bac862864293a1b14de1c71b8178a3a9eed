@@ -1,0 +1,19 @@
+test/scripts/deviation-backtest/body.test.ts
+  s_81846d5e72a923::t_4af362b79d2bd7 377-382
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f4669bac862864293a1b14de1c71b8178a3a9eed",
+  "prompts": {},
+  "sessions": {
+    "s_81846d5e72a923": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "9f1a2ec4-f326-41aa-b44d-0463ebac5b19",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
