@@ -22,17 +22,35 @@ export interface ToolIdentity {
 const MCP_PRIMITIVE_METADATA = "nestjs:mcp:primitive";
 
 /** What @Tool records; a @Resource records another kind. */
-const toolMetadata = z.object({ kind: z.literal("tool"), options: z.object({ name: z.string().optional() }) });
+const toolMetadata = z.object({
+  kind: z.literal("tool"),
+  options: z.object({
+    name: z.string().optional(),
+    _meta: z.object({ ui: z.object({ visibility: z.array(z.string()).optional() }).optional() }).optional(),
+  }),
+});
 
-/** The tool names a class's @Tool methods register. */
-function toolNamesOf(cls: ToolClass): string[] {
+/** Each of a class's @Tool methods, with what its decorator recorded. */
+function toolMethodsOf(cls: ToolClass) {
   const proto = cls.prototype;
   return Object.getOwnPropertyNames(proto).flatMap((key) => {
     const method: unknown = Object.getOwnPropertyDescriptor(proto, key)?.value;
     if (typeof method !== "function") return [];
     const meta = toolMetadata.safeParse(Reflect.getOwnMetadata(MCP_PRIMITIVE_METADATA, method));
-    return meta.success ? [meta.data.options.name ?? key] : [];
+    return meta.success ? [{ name: meta.data.options.name ?? key, options: meta.data.options }] : [];
   });
+}
+
+/** The tool names a class's @Tool methods register. */
+export function toolNamesOf(cls: ToolClass): string[] {
+  return toolMethodsOf(cls).map((tool) => tool.name);
+}
+
+/** The tool names of a class that only the Widgets call (ADR-0012), from their `_meta.ui.visibility`. */
+export function appOnlyToolNamesOf(cls: ToolClass): string[] {
+  return toolMethodsOf(cls)
+    .filter((tool) => tool.options._meta?.ui?.visibility?.join() === "app")
+    .map((tool) => tool.name);
 }
 
 /** The tool names each Toolset holds, from the static `toolset` of each class; a Toolset with none is absent. */
