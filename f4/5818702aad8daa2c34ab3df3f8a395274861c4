@@ -1,0 +1,21 @@
+scripts/lib/pr-body-check.mjs
+  s_b5bf2dfe6f40f1::t_630c0953f12677 53-85,92-94,96,99,102-106,120-122,233-234
+scripts/lib/deviation-backtest/body.mjs
+  s_b5bf2dfe6f40f1::t_630c0953f12677 3,29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f45818702aad8daa2c34ab3df3f8a395274861c4",
+  "prompts": {},
+  "sessions": {
+    "s_b5bf2dfe6f40f1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "69f32b71-0858-40e6-81ac-2267334ed944",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
