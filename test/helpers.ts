@@ -14,6 +14,8 @@ import {
 } from "../src/app/ports/content-server.js";
 import { CONVERTER_LOOKUP } from "../src/app/ports/converters.js";
 import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
+import { createDataDir } from "../src/adapters/storage/data-dir.js";
+import type { LoadedRuntime } from "../src/load-runtime.js";
 import {
   BOOK_VIEWER,
   CLOCK,
@@ -90,6 +92,21 @@ function testLog(
   return createJsonlLog(logDir === undefined ? deps : { ...deps, logDir });
 }
 
+/**
+ * What AppModule and CalibreCoreModule are built from, with no environment read behind the caller:
+ * the temp Data directory of test/setup, no converters, a silent log and the fake Signer.
+ */
+export function aLoadedRuntime(values: Partial<LoadedRuntime> = {}): LoadedRuntime {
+  return {
+    settings: fakeSettings,
+    log: testLog(() => undefined),
+    dataDir: createDataDir(process.env),
+    converters: {},
+    signer: new FakeSigner(),
+    ...values,
+  };
+}
+
 /** How the test client opens the connection: `legacy` = the 2025 `initialize` handshake. */
 export type Mode = "legacy" | { pin: string };
 
@@ -115,7 +132,10 @@ export async function connectStdio(
   const log = testLog(ports.logWriter ?? (() => undefined), ports.logNow, ports.logDir);
   const server = ports.serverWith?.(log) ?? ports.server ?? new FakeContentServer();
   const writes = ports.writes ?? (isWritePort(server) ? server : new FakeContentServer());
-  const defaults = Test.createTestingModule({ imports: [AppModule.forRoot(settings)], providers: extraProviders })
+  const defaults = Test.createTestingModule({
+    imports: [AppModule.forRoot(aLoadedRuntime({ settings, log }))],
+    providers: extraProviders,
+  })
     .overrideProvider(SERVER_LOG)
     .useValue(log)
     .overrideProvider(RUNTIME_INFO)

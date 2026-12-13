@@ -1,24 +1,18 @@
 // The shared core binds the Book text ports (#20, ADR-0019): any Slice injects BookTextSource and
 // DataDir by token. Nothing here touches the real Data directory or a converter.
-import { mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { Test } from "@nestjs/testing";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createJsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { BOOK_TEXT_SOURCE, type BookTextSource } from "../src/app/ports/book-text.js";
 import { CONTENT_SERVER } from "../src/app/ports/content-server.js";
 import { LIBRARY_RESOLVER, type LibraryResolver } from "../src/app/ports/library-resolver.js";
-import { SERVER_LOG } from "../src/app/ports/log.js";
+import { SERVER_LOG, type ServerLog } from "../src/app/ports/log.js";
 import { CLOCK, SIGNER, type Clock, type Signer } from "../src/app/ports/runtime.js";
 import { DATA_DIR, type DataDir } from "../src/app/ports/storage.js";
 import { CalibreCoreModule } from "../src/calibre-core.module.js";
 import { aLibrary } from "./fakes/builders.js";
+import { aLoadedRuntime } from "./helpers.js";
 import { FakeContentServer } from "./fakes/fake-content-server.js";
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-});
 
 // A silent Server log without a file sink: the process logger would write logs/ into the Data directory (#69).
 const silentLog = createJsonlLog({
@@ -29,33 +23,18 @@ const silentLog = createJsonlLog({
   logLevel: "error",
 });
 
-async function core() {
-  return Test.createTestingModule({ imports: [CalibreCoreModule.forRoot()] })
-    .overrideProvider(SERVER_LOG)
-    .useValue(silentLog)
-    .compile();
+async function core(runtime = aLoadedRuntime({ log: silentLog })) {
+  return Test.createTestingModule({ imports: [CalibreCoreModule.forRoot(runtime)] }).compile();
 }
 
 describe("CalibreCoreModule", () => {
-  it("binds DataDir to CALIBRE_MCP_DATA_DIR when it is set", async () => {
-    vi.stubEnv("CALIBRE_MCP_DATA_DIR", "/srv/calibre-mcp-test");
-    const dataDir = (await core()).get<DataDir>(DATA_DIR);
-    expect(dataDir.root()).toBe("/srv/calibre-mcp-test");
-  });
-
-  it("binds the HMAC Signer over the Data directory, so a second process verifies what the first signed (#34)", async () => {
-    const root = mkdtempSync(join(tmpdir(), "core-signer-"));
-    try {
-      vi.stubEnv("CALIBRE_MCP_DATA_DIR", root);
-      vi.stubEnv("CALIBRE_MCP_SECRET", "");
-      const signature = (await core()).get<Signer>(SIGNER).sign("payload");
-      expect([readdirSync(root), (await core()).get<Signer>(SIGNER).verify("payload", signature)]).toEqual([
-        ["signer.key"],
-        true,
-      ]);
-    } finally {
-      rmSync(root, { recursive: true, force: true });
-    }
+  // one logger, DataDir and Signer per process: the core binds the very objects main.ts was handed (#596)
+  it("binds the Server log, the DataDir and the Signer it is given", async () => {
+    const runtime = aLoadedRuntime({ log: silentLog, dataDir: { root: () => "/srv/calibre-mcp-test" } });
+    const app = await core(runtime);
+    expect(app.get<ServerLog>(SERVER_LOG)).toBe(runtime.log);
+    expect(app.get<DataDir>(DATA_DIR)).toBe(runtime.dataDir);
+    expect(app.get<Signer>(SIGNER)).toBe(runtime.signer);
   });
 
   it("binds the system Clock (#34)", async () => {
@@ -75,13 +54,11 @@ describe("CalibreCoreModule", () => {
     // A provider outside the core injects the token: only an exported token resolves here.
     const SLICE = Symbol("slice");
     const moduleRef = await Test.createTestingModule({
-      imports: [CalibreCoreModule.forRoot()],
+      imports: [CalibreCoreModule.forRoot(aLoadedRuntime({ log: silentLog }))],
       providers: [
         { provide: SLICE, useFactory: (libraries: LibraryResolver) => libraries, inject: [LIBRARY_RESOLVER] },
       ],
     })
-      .overrideProvider(SERVER_LOG)
-      .useValue(silentLog)
       .overrideProvider(CONTENT_SERVER)
       .useValue(server)
       .compile();

@@ -13,7 +13,6 @@ import { createDataDir } from "./adapters/storage/data-dir.js";
 import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
 import { createHmacSigner } from "./adapters/runtime/hmac-signer.js";
 import { createSystemClock } from "./adapters/runtime/system-clock.js";
-import { loadSettings } from "./adapters/runtime/env-settings.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
 import {
@@ -49,6 +48,7 @@ import {
   SIGNER,
   type Settings,
 } from "./app/ports/runtime.js";
+import type { LoadedRuntime } from "./load-runtime.js";
 import { createCalibreViewer } from "./adapters/runtime/calibre-viewer.js";
 import { DATA_DIR, TEXT_CACHE, type DataDir } from "./app/ports/storage.js";
 
@@ -164,7 +164,7 @@ const coreProviders = (settings: Settings): Provider[] => [
 @Module({})
 export class CalibreCoreModule {
   /** The core for these settings; the environment's when none are given. */
-  static forRoot(settings: Settings = loadSettings(process.env)): DynamicModule {
+  static forRoot({ settings }: LoadedRuntime): DynamicModule {
     return {
       module: CalibreCoreModule,
       providers: coreProviders(settings),

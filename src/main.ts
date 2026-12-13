@@ -6,6 +6,7 @@ import { NestFactory } from "@nestjs/core";
 import { McpStdioServer } from "@nestjs/mcp";
 import { AppModule, tappedStdio } from "./app.module.js";
 import { processLog } from "./adapters/log/jsonl-log.js";
+import { loadRuntime } from "./load-runtime.js";
 
 // Installed before Nest starts, so its startup lines are Server log records too (ADR-0020).
 const logger = processLog(process.env);
@@ -15,7 +16,7 @@ process.on("uncaughtException", (err) => {
   process.exit(1);
 });
 
-const app = await NestFactory.createApplicationContext(AppModule.forRoot(), { logger });
+const app = await NestFactory.createApplicationContext(AppModule.forRoot(loadRuntime(process.env)), { logger });
 app.enableShutdownHooks();
 logger.log(`listening on stdio (node ${process.version})`, "Main");
 // The wire tap logs what the SDK refuses before or after Nest (#72); removed by #64.

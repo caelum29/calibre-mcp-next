@@ -8,6 +8,11 @@ import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { afterAll, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { TEST_TIMEOUT_ENV, e2eTestTimeout } from "../../scripts/lib/test-timeout.mjs";
+import { delimiter } from "node:path";
+import { writeFileSync } from "node:fs";
+import { createHmacSigner } from "../../src/adapters/runtime/hmac-signer.js";
+import { readWidgetHandle } from "../../src/domain/widget/widget-handle.js";
+import { startReplayServer } from "../fakes/replay-server.js";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const PREFIX = "[calibre-mcp] ";
@@ -112,5 +117,68 @@ describe("stdio process", () => {
     } finally {
       rmSync(dataDir, { recursive: true, force: true });
     }
+  });
+
+  // #596: main.ts reads the environment once; what a user sets on the process still reaches every part
+  it("takes the Data directory, secret, log level and PATH from its process", E2E_OPTIONS, async () => {
+    const dir = mkdtempSync(join(tmpdir(), "cmcp-e2e-env-"));
+    const pdftotext = join(dir, process.platform === "win32" ? "pdftotext.exe" : "pdftotext");
+    writeFileSync(pdftotext, "");
+    const calibre = await startReplayServer();
+    const client = new Client({ name: "e2e", version: "0" }, { versionNegotiation: { mode: "auto" } });
+    const env = {
+      ...process.env,
+      PATH: `${dir}${delimiter}${process.env["PATH"] ?? ""}`,
+      CALIBRE_MCP_SERVER_URL: calibre.url,
+      CALIBRE_MCP_DATA_DIR: join(dir, "data"),
+      CALIBRE_MCP_SECRET: "e2e-secret",
+      CALIBRE_MCP_LOG_LEVEL: "warn",
+    };
+    const transport = new StdioClientTransport({ ...SERVER, env, stderr: "pipe" });
+    let stderr = "";
+    transport.stderr?.on("data", (chunk: Buffer) => {
+      stderr += chunk.toString("utf8");
+    });
+    try {
+      await client.connect(transport);
+      const status = await client.callTool({ name: "calibre_status", arguments: {} });
+      expect(status.structuredContent).toMatchObject({
+        converters: expect.arrayContaining([{ name: "pdftotext", found: true, path: pdftotext }]),
+      });
+      const found = await client.callTool({ name: "calibre_find_books", arguments: {} });
+      const { widget_handle } = z.object({ widget_handle: z.string() }).parse(found.structuredContent);
+      const signer = createHmacSigner({ env, dataDir: { root: () => join(dir, "unused") } });
+      expect(readWidgetHandle(signer, widget_handle).ok).toBe(true);
+      expect(existsSync(join(dir, "data", "signer.key"))).toBe(false);
+      expect(readdirSync(join(dir, "data", "logs"))).toContain("README.md");
+      // at `warn`, neither Nest's startup lines nor the tool call lines are written
+      expect(stderr).not.toContain('"lvl":"info"');
+    } finally {
+      await client.close();
+      await calibre.close();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  // ADR-0020: a value the settings refuse stops startup with one Server log record
+  it("reports a refused environment value as a Server log record and exits 1", E2E_OPTIONS, async () => {
+    const env = { ...ENV, CALIBRE_MCP_TOOLSETS: "core,raeding" };
+    const child = spawn(SERVER.command, SERVER.args, { cwd: ROOT, env, stdio: ["pipe", "ignore", "pipe"] });
+    let stderr = "";
+    child.stderr.setEncoding("utf8");
+    child.stderr.on("data", (chunk: string) => {
+      stderr += chunk;
+    });
+    const code = await new Promise<number | null>((resolve) => {
+      child.once("close", resolve);
+    });
+    expect(code).toBe(1);
+    const lines = stderr.split("\n").filter((l) => l.length > 0);
+    expect(lines).toHaveLength(1);
+    expect(LINE.parse(JSON.parse(lines[0]!.slice(PREFIX.length)))).toMatchObject({
+      lvl: "error",
+      msg: "uncaught exception, exiting",
+      meta: { context: "Main", stack: expect.stringContaining('unknown Toolset: "raeding"') },
+    });
   });
 });

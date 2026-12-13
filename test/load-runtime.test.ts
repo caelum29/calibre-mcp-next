@@ -1,0 +1,66 @@
+// loadRuntime is the one place an environment becomes values (#596, ADR-0019): each variable the
+// server takes is handed to it here, never set on the test process.
+import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { loadSettings } from "../src/adapters/runtime/env-settings.js";
+import { loadRuntime } from "../src/load-runtime.js";
+
+let root: string;
+beforeEach(() => {
+  root = mkdtempSync(join(tmpdir(), "cmcp-runtime-"));
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  rmSync(root, { recursive: true, force: true });
+});
+
+const load = (env: NodeJS.ProcessEnv = {}) => loadRuntime({ CALIBRE_MCP_DATA_DIR: root, ...env });
+
+describe("loadRuntime", () => {
+  it("parses Settings from the environment it is given", () => {
+    const env = { CALIBRE_MCP_SERVER_URL: "http://127.0.0.1:9", CALIBRE_MCP_ENABLE_WRITE: "1" };
+    expect(load(env).settings).toEqual(loadSettings(env));
+  });
+
+  it("puts the Data directory and the log file under CALIBRE_MCP_DATA_DIR", () => {
+    const { dataDir, log } = load();
+    expect(dataDir.root()).toBe(root);
+    expect(log.snapshot().logFile).toContain(join(root, "logs"));
+  });
+
+  it("filters the Server log by CALIBRE_MCP_LOG_LEVEL", () => {
+    const written = vi.spyOn(process.stderr, "write").mockImplementation(() => true);
+    const { log } = load({ CALIBRE_MCP_LOG_LEVEL: "error" });
+    log.warn("filtered out");
+    log.error("kept");
+    expect(written.mock.calls.map(([line]) => String(line))).toEqual([expect.stringContaining('"msg":"kept"')]);
+  });
+
+  it("signs with CALIBRE_MCP_SECRET, so no key file is made", () => {
+    const signature = load({ CALIBRE_MCP_SECRET: "shared" }).signer.sign("payload");
+    expect(load({ CALIBRE_MCP_SECRET: "shared" }).signer.verify("payload", signature)).toBe(true);
+    expect(readdirSync(root)).not.toContain("signer.key");
+  });
+
+  it("keeps the key in the Data directory, so a second process verifies what the first signed (#34)", () => {
+    const signature = load().signer.sign("payload");
+    expect(load().signer.verify("payload", signature)).toBe(true);
+    expect(readdirSync(root)).toContain("signer.key");
+  });
+
+  it("looks the converters up on the PATH it is given", () => {
+    const pdftotext = join(root, process.platform === "win32" ? "pdftotext.exe" : "pdftotext");
+    writeFileSync(pdftotext, "");
+    expect(load({ PATH: root }).converters.pdftotext).toBe(pdftotext);
+  });
+
+  // main.ts installs its uncaughtException handler here, so a bad value is a Server log record (ADR-0020)
+  it("hands the log over before it refuses a value", () => {
+    const handed: unknown[] = [];
+    const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_TOOLSETS: "core,raeding" };
+    expect(() => loadRuntime(env, (log) => handed.push(log))).toThrow(/"raeding"\. Valid names: core, reading, browse/);
+    expect(handed).toHaveLength(1);
+  });
+});
