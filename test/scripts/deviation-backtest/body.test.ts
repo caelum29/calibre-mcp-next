@@ -374,3 +374,9 @@ describe("parseDecisions: a marker quoted in a fenced block (#604)", () => {
     expect(itemsOf("```\n\n- **A.**")).toEqual([{ id: "D1", section: "deviation", text: "- **A.**" }]);
   });
 });
+
+describe("parseDecisions: a none bullet (#604)", () => {
+  it("reads no item from a `- none` bullet followed by another section", () => {
+    expect(parseDecisions(body("## Deviations\n\n- none", "## Test plan\n\n- ran"))).toEqual([]);
+  });
+});
