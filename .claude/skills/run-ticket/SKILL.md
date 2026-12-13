@@ -28,7 +28,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    - Run `code-review`.
    - When `src/` or `scripts/lib/` lines changed, run `pnpm mutate` (foreground, Bash `timeout: 600000`, as AGENTS.md "Commands" says).
    - Run `pnpm check` (Bash `timeout: 600000`) and `pnpm frozen:check` after the last change.
-   - When `pnpm check` runs longer than 10 minutes (the foreground `timeout: 600000` ends first), report the elapsed time and the Mac load (`uptime`) to Artem and ask whether to keep waiting: a session that waited silently cost an evening. On yes, run it with `run_in_background: true`.
+   - When `pnpm check` runs longer than 10 minutes (the foreground `timeout: 600000` ends first), commit (asking ends the turn, and the Stop hook would rerun the check on uncommitted changes), report the elapsed time and the Mac load (`uptime`) to Artem and ask whether to keep waiting: a session that waited silently cost an evening. On yes, run it with `run_in_background: true`.
    - Send a re-review after fixes (here or in step 5) to the same two `code-review` agents with `SendMessage`, which keeps their context (this replaces the fresh start `code-review` asks for); when the tool cannot reach them, launch new ones. Tell Artem which it was.
 
    Done when both pass and the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
@@ -59,6 +59,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
    - When the PR added or changed a file in `.github/workflows/`, get one real run with the workflow's own trigger after the merge and report its result in this thread: a workflow that is not a required check can fail at startup and leave every PR green. For `deviation-shadow.yml` (`pull_request_target`) that means editing the body of an open PR, not `workflow_dispatch`. With no open PR, say plainly "first run not checked yet".
 
    Done when you have reported, in one reply, the merge commit; when a workflow file changed, the first run's result or "first run not checked yet"; when `.claude/hooks/` changed, that it takes effect after Artem pulls the main checkout and runs `pnpm desktop`; and that `pnpm worktree:clean` in his terminal removes this worktree once this session ends.
+
 A further change starts a new thread once the PR is merged: when Artem asks for one here, say so, ask for a fresh thread and edit nothing in this session. A small change in an old, large context cost more than twice a fresh session.
 
 ## Pruning
