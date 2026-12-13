@@ -1,0 +1,22 @@
+test/scripts/deviation-shadow.test.ts
+  s_2d1790bf814caf::t_08d1eb0942c850 9,205-216
+  s_2d1790bf814caf::t_838b15d5c56b76 217-218
+test/scripts/deviation-backtest/claude-output.test.ts
+  s_2d1790bf814caf::t_08d1eb0942c850 27-39
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "78c767d0dbb3d1456b4e130d388e243ce11ab4db",
+  "prompts": {},
+  "sessions": {
+    "s_2d1790bf814caf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "79317471-679c-48e4-9165-e6afa79af491",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
