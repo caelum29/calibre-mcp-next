@@ -16,14 +16,15 @@ const CLI = join(import.meta.dirname, "../../scripts/deviation-classify.mjs");
 const FAKE_GH = String.raw`#!/usr/bin/env node
 process.stdout.write(process.env.FAKE_PR);
 `;
-// logs each call with its stdin, then prints FAKE_CLAUDE and exits with FAKE_CLAUDE_EXIT
+// logs each call with its stdin, then prints FAKE_CLAUDE_<MODEL> or FAKE_CLAUDE and exits with FAKE_CLAUDE_EXIT
 const FAKE_CLAUDE = String.raw`#!/usr/bin/env node
 const { appendFileSync, readFileSync } = require("node:fs");
 const { join } = require("node:path");
 const stdin = readFileSync(0, "utf8");
 const model = process.argv[process.argv.indexOf("--model") + 1];
 appendFileSync(join(__dirname, "claude.log"), JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), stdin }) + "\n");
-process.stdout.write(process.env.FAKE_CLAUDE.replaceAll("MODEL", model));
+const output = process.env["FAKE_CLAUDE_" + model.toUpperCase()] ?? process.env.FAKE_CLAUDE;
+process.stdout.write(output.replaceAll("MODEL", model));
 process.exitCode = Number(process.env.FAKE_CLAUDE_EXIT ?? 0);
 `;
 // "encrypts" by writing a header, the recipients file and the plaintext, so the test can read the record
@@ -283,11 +284,10 @@ describe("scripts/deviation-classify.mjs (#598)", () => {
       vars: { DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT },
       claude: JSON.stringify([{ type: "result", is_error: false, result: "D1 is critical, zq7" }]),
     });
-    const record = LABEL.parse(JSON.parse(sealedIn(result.out, "opus.json.age").plaintext));
-    expect({ calls: result.calls.length, attempts: record.attempts.length, verdicts: record.verdicts }).toEqual({
+    expect({ calls: result.calls.length, files: result.files, output: result.output }).toEqual({
       calls: 6,
-      attempts: 3,
-      verdicts: null,
+      files: [],
+      output: "",
     });
     expect(result.run.stdout).toContain("opus: no valid answer after 3 answers\n");
     expect(printed(result)).not.toMatch(/critical|zq7/);
@@ -398,5 +398,130 @@ describe.skipIf(AGE === undefined)("scripts/deviation-classify.mjs with the real
     });
     expect(result.run.stdout).toContain("::error::age refused to encrypt: no label is written\n");
     expect(printed(result)).not.toMatch(/critical|zq7/);
+  });
+});
+
+// what 2.1.346 printed on 2026-12-13 for an invalid OAuth token: one result object, no init event
+const REJECTED_TOKEN = readFileSync(
+  join(import.meta.dirname, "../fixtures/deviation-shadow/claude-2.1.346-rejected-token.json"),
+  "utf8",
+);
+// a sentence only a failing answer carries: it must reach no log line
+const SECRET = "the shadow label of D1 is purple walrus 4k9";
+
+/** One result object, the shape the pinned CLI prints when it failed before a turn. */
+const resultObject = (fields: object) => JSON.stringify({ type: "result", subtype: "success", ...fields });
+const objectAnswer = (label: string) =>
+  resultObject({
+    is_error: false,
+    result: JSON.stringify([{ item: "D1", kind: "deviation", label, rule: "D-OPEN", why: SECRET_WHY }]),
+    total_cost_usd: 0.01,
+  });
+const unparsable = { is_error: false, result: SECRET, total_cost_usd: 0.01 };
+const NOT_VERDICTS = "the answer did not parse as verdicts";
+
+describe("scripts/deviation-classify.mjs reads one result object (#626)", () => {
+  it("labels and encrypts a valid answer, with no model name in its attempts", () => {
+    const result = classify({
+      prBody: body(DEVIATION),
+      vars: { DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT },
+      claude: objectAnswer("critical"),
+    });
+    const record = z.unknown().parse(JSON.parse(sealedIn(result.out, "opus.json.age").plaintext));
+    expect({ files: result.files, record, output: result.output }).toEqual({
+      files: ["opus.json.age", "sonnet.json.age"],
+      record: expect.objectContaining({
+        model: "opus",
+        attempts: [{ costUsd: 0.01, ms: expect.any(Number) }],
+        verdicts: [{ item: "D1", kind: "deviation", label: "critical", rule: "D-OPEN", why: SECRET_WHY }],
+      }) as unknown,
+      output: `artifact=deviation-shadow-598-${result.head}\n`,
+    });
+  });
+
+  it("stops with the authentication message on the object a rejected token printed", () => {
+    const result = classify({
+      prBody: body(DEVIATION),
+      vars: { DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT },
+      claude: REJECTED_TOKEN,
+      claudeExit: 1,
+    });
+    expect({ calls: result.calls.length, files: result.files, output: result.output }).toEqual({
+      calls: 2,
+      files: [],
+      output: "",
+    });
+    expect(result.run.stdout).toContain(
+      "::error::claude failed to authenticate: renew the CLAUDE_CODE_OAUTH_TOKEN secret (a token lasts one year; this one from 2026-12-12)\n",
+    );
+  });
+
+  it("ends an unparsable answer as a failed model: each answer logged, no record, an error naming both", () => {
+    const result = classify({
+      prBody: body(DEVIATION),
+      vars: { DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT },
+      claude: resultObject(unparsable),
+    });
+    expect({ calls: result.calls.length, files: result.files, output: result.output }).toEqual({
+      calls: 6,
+      files: [],
+      output: "",
+    });
+    expect(result.run.stdout.split("\n").toSorted()).toEqual([
+      "",
+      `::error::no model labelled, so no label is written; opus: ${NOT_VERDICTS}; sonnet: ${NOT_VERDICTS}`,
+      `opus: answer 1 of 3 failed: ${NOT_VERDICTS}`,
+      `opus: answer 2 of 3 failed: ${NOT_VERDICTS}`,
+      `opus: answer 3 of 3 failed: ${NOT_VERDICTS}`,
+      "opus: no valid answer after 3 answers",
+      `sonnet: answer 1 of 3 failed: ${NOT_VERDICTS}`,
+      `sonnet: answer 2 of 3 failed: ${NOT_VERDICTS}`,
+      `sonnet: answer 3 of 3 failed: ${NOT_VERDICTS}`,
+      "sonnet: no valid answer after 3 answers",
+    ]);
+  });
+
+  it("names each failed model's problem classes: no JSON, an error with its status", () => {
+    const result = classify({
+      prBody: body(DEVIATION),
+      vars: {
+        DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT,
+        FAKE_CLAUDE_OPUS: `Error: ${SECRET}`,
+      },
+      claude: resultObject({ is_error: true, api_error_status: 529, result: SECRET }),
+      claudeExit: 1,
+    });
+    expect({ files: result.files, output: result.output }).toEqual({ files: [], output: "" });
+    expect(result.run.stdout).toContain(
+      "::error::no model labelled, so no label is written; " +
+        "opus: claude exited with 1 and printed no JSON; " +
+        "sonnet: claude reported an error (api_error_status 529)\n",
+    );
+  });
+
+  it("still writes and names the other model's record when one model fails", () => {
+    const result = classify({
+      prBody: body(DEVIATION),
+      vars: { DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT, FAKE_CLAUDE_OPUS: resultObject(unparsable) },
+      claude: objectAnswer("routine"),
+    });
+    expect({ files: result.files, output: result.output }).toEqual({
+      files: ["sonnet.json.age"],
+      output: `artifact=deviation-shadow-598-${result.head}\n`,
+    });
+    expect(result.run.stdout).toContain("opus: no valid answer after 3 answers\n");
+    expect(result.run.stdout).toContain("sonnet: labelled 1 item after 1 answer\n");
+    expect(result.run.stdout).not.toContain("::error::");
+  });
+
+  it.each([
+    ["an unparsable answer in one object", resultObject(unparsable)],
+    ["an error in one object", resultObject({ is_error: true, api_error_status: 500, result: SECRET })],
+    ["an unparsable answer in the array", JSON.stringify([{ type: "result", is_error: false, result: SECRET }])],
+    ["an error in the array", JSON.stringify([{ type: "result", is_error: true, result: SECRET }])],
+  ])("prints nothing of %s", (_name, claude) => {
+    const result = classify({ prBody: body(DEVIATION), vars: { DEVIATION_SHADOW_AGE_RECIPIENT: RECIPIENT }, claude });
+    expect(result.run.stdout).toContain("::error::no model labelled");
+    expect(printed(result)).not.toMatch(/walrus|4k9|zq7/);
   });
 });
