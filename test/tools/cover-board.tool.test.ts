@@ -132,6 +132,14 @@ describe("calibre_cover_board", () => {
     expect(parityGaps(board.structuredContent, textOf(board))).toEqual([]);
   });
 
+  it("carries no label for a search without a query, and names none in its text (#527)", async () => {
+    const client = await instance(shelf(), dataDir());
+    const found = await client.callTool({ name: "calibre_find_books", arguments: { sort: "newest" } });
+    const board = await client.callTool({ name: "calibre_cover_board", arguments: { handle: handleOf(found) } });
+    expect(board.structuredContent).toMatchObject({ label: null });
+    expect(textOf(board)).toContain("Cover board in Library My_Books: 3 Books.");
+  });
+
   it("answers a garbage handle with invalid_handle, showing no Books", async () => {
     const client = await instance(shelf(), dataDir());
     const board = await client.callTool({ name: "calibre_cover_board", arguments: { handle: "garbage" } });

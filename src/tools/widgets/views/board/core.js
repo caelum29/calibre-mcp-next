@@ -149,18 +149,32 @@
   /* ================= query label — what the model searched for ================= */
   var MODE_LABEL = { meta: "metadata", fts: "full-text", hybrid: "semantic", vector: "semantic \u00b7 vector", keyword: "keyword" };
   function renderQueryLabel(p) {
-    var q = payloadQuery();
+    var text = payloadQuery() || describeAllBooks(p.libraryId);
     var label = document.getElementById("qLabel");
-    label.classList.toggle("has-q", q !== "");
+    label.classList.add("has-q");
     label.classList.remove("expanded");
-    document.getElementById("qText").textContent = q;
+    document.getElementById("qText").textContent = text;
     // Older servers send no searchMode — fall back to the semantic/keyword kind.
     var parts = [MODE_LABEL[p.searchMode] || (p.kind === "semantic" ? "semantic" : "")];
     if (p.filter) parts.push("in " + p.filter);
     if (p.exclusionsApplied && p.exclusionsApplied.length) parts.push("minus " + p.exclusionsApplied.join(", "));
     var mode = parts.filter(Boolean).join(" \u00b7 ");
     document.getElementById("qMode").textContent = mode;
-    label.title = q + (mode ? " (" + mode + ")" : ""); // full text when the query is clamped
+    label.title = text + (mode ? " (" + mode + ")" : ""); // full text when the row is clamped
+  }
+  // A search without a query has no text of its own, so the row names it from the tool call (#527).
+  // For the row only: "Search inside" keeps payloadQuery(), the Search expression.
+  function describeAllBooks(libraryId) {
+    var parts = ["all Books"];
+    // A cursor call may omit the sort its page is in: leave it out rather than name the default one.
+    if (toolArgs && (toolArgs.sort || !toolArgs.cursor)) parts.push(sortWords(toolArgs.sort));
+    parts.push("Library " + libraryId);
+    return parts.join(" \u00b7 ");
+  }
+  function sortWords(sort) {
+    var written = String(sort || "").trim();
+    if (written === "newest") return "newest first";
+    return written === "" || written === "title" ? "by title" : written;
   }
   // Mark the query clickable only when the 2-line clamp actually cuts it (needs layout, so
   // it runs after the label is visible and on resize).
