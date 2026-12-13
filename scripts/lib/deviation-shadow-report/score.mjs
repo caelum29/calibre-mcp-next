@@ -1,7 +1,7 @@
 // What the live shadow's report counts (#599): the window of #590, the labels of the head that stood before
 // each PR's first decision, and the backtest's score over the PRs whose every item Artem has decided.
-import { classifyDecision, parseDecisions } from "../deviation-backtest/body.mjs";
-import { score } from "../deviation-backtest/score.mjs";
+import { parseDecisions } from "../deviation-backtest/body.mjs";
+import { isOverride, score } from "../deviation-backtest/score.mjs";
 import { hardTriggers } from "../deviation-backtest/triggers.mjs";
 import { parseVerdicts } from "../deviation-backtest/verdicts.mjs";
 
@@ -14,10 +14,12 @@ export const OVERRIDES_NEEDED = 20;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** The last moment a PR may merge and still count. */
+export const WINDOW_DEADLINE = new Date(Date.parse(WINDOW_START) + WINDOW_DAYS * DAY_MS).toISOString();
+
 const finalItems = (pr) => parseDecisions(pr.versions.at(-1).body);
 const isDecided = (items) => items.every(({ decision }) => decision !== undefined);
-const overridesIn = (items) =>
-  items.filter((item) => item.section === "deviation" && classifyDecision(item.decision ?? "") !== "accept").length;
+const overridesIn = (items) => items.filter((item) => item.section === "deviation" && isOverride(item)).length;
 
 /**
  * The PRs merged inside the window, oldest first, how many of them still wait for a decision, where the
@@ -25,7 +27,7 @@ const overridesIn = (items) =>
  */
 export function windowOf(prs, now) {
   const start = Date.parse(WINDOW_START);
-  const deadline = start + WINDOW_DAYS * DAY_MS;
+  const deadline = Date.parse(WINDOW_DEADLINE);
   const merged = prs
     .map((pr) => ({ ...pr, at: Date.parse(pr.mergedAt), items: finalItems(pr) }))
     .filter(({ at }) => at >= start && at <= deadline)
@@ -64,12 +66,19 @@ function firstDecisionAt(versions) {
 
 const titleOf = ({ text }) => text.split("\n")[0];
 
-/** The labelled head's item that `item` of the final body is: by position, or by first line when one was added. */
+/**
+ * The labelled head's item that `item` of the final body is, by its first line. A rewritten first line keeps
+ * its place only when no item was added or removed and no final item claims the one that stood there.
+ */
 function labelledAs(item, labelled, final) {
   const inSection = (items) => items.filter(({ section }) => section === item.section);
   const before = inSection(labelled);
-  if (before.length === inSection(final).length) return before.find(({ id }) => id === item.id);
-  return before.find((other) => titleOf(other) === titleOf(item));
+  const after = inSection(final);
+  const same = before.find((other) => titleOf(other) === titleOf(item));
+  if (same !== undefined) return same;
+  const there = before.length === after.length ? before.find(({ id }) => id === item.id) : undefined;
+  const claimed = there !== undefined && after.some((other) => titleOf(other) === titleOf(there));
+  return claimed ? undefined : there;
 }
 
 /** The file's verdicts under the final body's item ids, or undefined when it holds none that count. */

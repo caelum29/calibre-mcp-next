@@ -204,3 +204,70 @@ describe("the other blocks", () => {
     expect(text).toContain("- #1 F1: classifier kind 4, Artem kind 1");
   });
 });
+
+/** A body with one Deviation per title, each followed by `marker`. */
+const titled = (titles: string[], marker: string) =>
+  `## Deviations\n\n${titles.map((title) => `- **${title}.**${marker}`).join("\n")}\n`;
+
+/** PR 1 opened with items titled `before`, then decided with items titled `after`, each overridden. */
+function retitled(before: string[], after: string[]): MergedPr {
+  return {
+    ...pr(1, ["(b)"]),
+    versions: [
+      { editedAt: "2026-12-12T09:00:00Z", body: titled(before, "") },
+      { editedAt: DECIDED_AT, body: titled(after, "\n  Decided by Artem 2026-12-12: (b)") },
+    ],
+  };
+}
+
+describe("matching the labelled head's items", () => {
+  const file = labels(1, ["critical", "routine"]);
+
+  it("follows reordered items by their first line", () => {
+    const text = report([retitled(["A", "B"], ["B", "A"])], [file]);
+    expect(text).toContain('- #1 D1: decided "(b)", labelled routine');
+    expect(text).toContain("labelled critical: 1 of 2");
+  });
+
+  it("gives an item that replaced a dropped one at another place no verdict", () => {
+    const text = report([retitled(["A", "B"], ["B", "C"])], [file]);
+    expect(text).toContain('- #1 D2: decided "(b)", no verdict');
+    expect(text).toContain("labelled critical: 0 of 2");
+  });
+
+  it("keeps the verdict of an item whose first line was rewritten in place", () => {
+    expect(report([retitled(["A", "B"], ["A2", "B"])], [file])).toContain("labelled critical: 1 of 2");
+  });
+
+  it("reads a run with no valid answer, and verdicts that do not fit the items, as unlabelled", () => {
+    for (const bad of [labels(1, [], { verdicts: null }), labels(1, ["critical", "critical"])]) {
+      expect(report([pr(1, ["(b)"])], [bad])).toContain("PRs with items but no label: #1");
+    }
+  });
+});
+
+const mergedOn = (mergedAt: string) => ({ ...pr(1, ["(a)"]), mergedAt });
+
+describe("the edges of the window", () => {
+  it("takes in a PR merged at its start and at its 30th day, and completes on that day", () => {
+    const now = new Date("2027-01-10T19:29:00Z");
+    const first = report([mergedOn("2026-12-11T19:29:00Z")], [], { now });
+    expect(first).toContain("PRs counted: #1");
+    expect(first).toContain("Window: 2026-12-11 19:29 UTC to 2027-01-10 19:29 UTC, day 30 of 30");
+    expect(report([mergedOn("2027-01-10T19:29:00Z")], [], { now })).toContain("PRs counted: #1");
+  });
+
+  it("is open a moment before, and lists a PR without items as neither unlabelled nor pending", () => {
+    const text = report([pr(1, [])], [], { now: new Date("2027-01-10T19:28:00Z") });
+    expect(text).toContain("to open, day 29 of 30");
+    expect(text).toContain("PRs with items but no label: none");
+    expect(text).toContain("Pending: 0");
+    expect(text).not.toContain("## sonnet");
+  });
+
+  it("says when the classifier or Artem gave a Frozen-test item no kind", () => {
+    const frozen = "\n## Frozen-test exception\n\n- `a.test.ts`: moved.\n  Approved by Artem 2026-12-12: fine\n";
+    const text = report([pr(1, [], { frozen })], []);
+    expect(text).toContain("- #1 F1: classifier gave no verdict, Artem gave no kind");
+  });
+});

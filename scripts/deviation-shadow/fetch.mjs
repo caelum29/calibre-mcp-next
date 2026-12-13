@@ -47,10 +47,16 @@ function recordsOf({ name, run: id }, identity) {
   }
 }
 
-/** Writes `record` unless the file there was labelled later, as a manual run may have been. */
+/** Whether `old` is worth more than `record`: it holds verdicts the new one lacks, or was labelled later. */
+function outranks(old, record) {
+  if (Boolean(old.verdicts) !== Boolean(record.verdicts)) return Boolean(old.verdicts);
+  return Date.parse(old.labelledAt) >= Date.parse(record.labelledAt);
+}
+
+/** Writes `record` unless the file there outranks it, as a manual run may. */
 function keepNewest(file, record) {
   const old = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
-  if (old !== undefined && Date.parse(old.labelledAt) >= Date.parse(record.labelledAt)) return false;
+  if (old !== undefined && outranks(old, record)) return false;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, `${JSON.stringify(record, undefined, 2)}\n`);
   return true;

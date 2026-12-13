@@ -119,6 +119,18 @@ describe("deviation-shadow fetch", () => {
     expect(headOf(join(labels, "sonnet/5.json"))).toBe("new");
   });
 
+  it("never replaces a file that holds verdicts with a run that gave none, and does replace the reverse", () => {
+    const { root, labels, identity } = setup();
+    const failed = { ...record(5, "new", "2026-12-12T11:00:00.000Z"), verdicts: null };
+    const fake = { ...FAKE, records: { "deviation-shadow-5-new": { opus: failed } } };
+    write(labels, "5.json", JSON.stringify(record(5, "manual", "2026-12-12T10:00:00.000Z")));
+    expect(run(root, ["fetch", "--labels", labels, "--identity", identity], { fake }).status).toBe(0);
+    expect(headOf(join(labels, "5.json"))).toBe("manual");
+    write(labels, "5.json", JSON.stringify({ ...failed, headSha: "null", labelledAt: "2026-12-12T11:30:00.000Z" }));
+    expect(run(root, ["fetch", "--labels", labels, "--identity", identity]).status).toBe(0);
+    expect(headOf(join(labels, "5.json"))).toBe("new");
+  });
+
   it("fails without writing when age cannot decrypt", () => {
     const { root, labels } = setup();
     write(root, "wrong.txt", "NO");

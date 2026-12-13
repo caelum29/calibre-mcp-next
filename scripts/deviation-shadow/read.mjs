@@ -1,7 +1,7 @@
 // The merged PRs the live shadow's report scores (#599), from `gh`: each body's versions and changed paths.
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import { WINDOW_START } from "../lib/deviation-shadow-report/score.mjs";
+import { WINDOW_DEADLINE, WINDOW_START } from "../lib/deviation-shadow-report/score.mjs";
 
 const ROOT = join(import.meta.dirname, "..", "..");
 const LIMIT = 500;
@@ -37,9 +37,9 @@ function readPr({ number, mergedAt }) {
   return { number, mergedAt, versions, files: paths.split("\n").filter(Boolean) };
 }
 
-/** Every PR merged since the window started. */
+/** Every PR merged inside the window at its longest, so a later run does not grow without end. */
 export function mergedPrs() {
-  const search = `merged:>=${WINDOW_START}`;
+  const search = `merged:${WINDOW_START}..${WINDOW_DEADLINE}`;
   const args = ["pr", "list", "--state", "merged", "--search", search, "--limit", String(LIMIT)];
   const listed = JSON.parse(gh([...args, "--json", "number,mergedAt"]));
   if (listed.length === LIMIT) {
