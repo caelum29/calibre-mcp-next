@@ -1,7 +1,7 @@
 // The same_file check of a Folder import (#573, ADR-0047): is a file of the folder byte for byte an
 // earlier one? Only a file of the same size can be, so no other file is read again or hashed. Every
 // page walks the whole folder, so the earlier file is found whichever page took it: no hash travels in
-// the Cursor, and hashes are kept for one page only. Pure: the use-case passes the read in.
+// the Cursor, and hashes are kept for one page only. No I/O of its own: the use-case passes the read in.
 import type { FolderFile } from "./add-folder.js";
 
 /** The bytes of the file at a path, or undefined when it can no longer be read: it then matches nothing. */

@@ -2,10 +2,10 @@
 // Folder import's walk (ADR-0047). Per file, before any upload: the path must be inside an Add root,
 // then the embedded metadata, an ISBN from the first pages and a title from the file name make the
 // probe, and the Library (and this call's earlier files) is searched for a duplicate. A duplicate is
-// not uploaded, nor is a folder's file that holds the bytes of an earlier one (domain/write/same-file.ts). A new
-// file goes up once through add-book (ADR-0025); when Calibre stored worse metadata than the probe,
-// one set-fields fixes it. A Folder import flags an added scan as no_text and runs in pages that end
-// inside the client's timeout, each continued by a Cursor.
+// not uploaded, nor is a folder's file holding an earlier one's bytes (domain/write/same-file.ts).
+// A new file goes up once through add-book (ADR-0025); when Calibre stored worse metadata than the
+// probe, one set-fields fixes it. A Folder import flags an added scan as no_text and runs in pages
+// that end inside the client's timeout, each continued by a Cursor.
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
 import {
   candidateOf,
