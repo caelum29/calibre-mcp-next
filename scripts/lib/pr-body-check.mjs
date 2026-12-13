@@ -54,10 +54,10 @@ const ISSUE = new RegExp(REFERENCE);
 // never his word (#603): the readers test their markers on the masked text and cut the original.
 const FENCE_LINE = "(?:`{3,}[^`\\n]*|~{3,}.*)$";
 // the line breaks no code span crosses: the one that ends a fence or heading line, and one before a blank
-// line, a list item, a quote, a table row, a heading or a fence
+// line, a list item, a quote, a table row, a heading, a comment or a fence
 const BLOCK_END = [
   String.raw`(?<=^[ \t]*(?:#{1,6}[ \t].*|${FENCE_LINE}))\n`,
-  String.raw`\n(?=[ \t]*(?:$|(?:[-*+]|\d+[.)]|#{1,6})[ \t]|>|\|.*\|[ \t]*$|${FENCE_LINE}))`,
+  String.raw`\n(?=[ \t]*(?:$|(?:[-*+]|\d+[.)]|#{1,6})[ \t]|>|<!--|\|.*\|[ \t]*$|${FENCE_LINE}))`,
 ].join("|");
 // read left to right, whichever opens first wins: an escaped character; an HTML comment, over any number
 // of blocks; a run of backticks up to the next run of exactly as many in its block (CommonMark); or a run
