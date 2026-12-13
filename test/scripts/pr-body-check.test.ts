@@ -691,26 +691,10 @@ describe("checkPrBody: a Frozen-test approval records the kind of change (#600)"
   });
 });
 
-// PR #522 carried a `Model: sonnet medium` line and no attribution comment, and merged unnoticed (#532)
-const ATTRIBUTION = '<!-- claude-projects-attribution: {"github_login":"caelum29"} -->';
-
-const NO_ATTRIBUTION =
-  "A `Model: <model> <effort>` line is there but the `claude-projects-attribution` comment is missing: start the body with the two attribution lines the session's instructions give.";
-
-describe("checkPrBody: a coordinated session's attribution (#532)", () => {
-  it("fails a body with a Model line and no attribution comment, naming the comment", () => {
-    expect(checkPrBody("## Summary\n\nRefs #5.\n\nModel: sonnet medium\n")).toEqual({
-      ok: false,
-      problems: [NO_ATTRIBUTION],
-    });
-  });
-
-  it("passes a body with a Model line and the attribution comment", () => {
-    expect(checkPrBody(`${ATTRIBUTION}\n\n## Summary\n\nRefs #5.\n\nModel: sonnet medium\n`)).toEqual({ ok: true });
-  });
-
-  it("passes a body with neither", () => {
-    expect(checkPrBody("## Summary\n\nRefs #5.\n")).toEqual({ ok: true });
+// sessions are told to keep model identifiers out of a PR body, so no rule reads a Model line (#606)
+describe("checkPrBody: a Model line (#606)", () => {
+  it("passes a body with a Model line and no attribution comment", () => {
+    expect(checkPrBody("## Summary\n\nRefs #5.\n\nModel: sonnet medium\n")).toEqual({ ok: true });
   });
 });
 
