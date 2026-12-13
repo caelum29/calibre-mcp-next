@@ -95,6 +95,7 @@ function testLog(
 /**
  * What AppModule and CalibreCoreModule are built from, with no environment read behind the caller:
  * the temp Data directory of test/setup, no converters, a silent log and the fake Signer.
+ * Its path is the one thing read from the environment: test/setup points it at the temp dir.
  */
 export function aLoadedRuntime(values: Partial<LoadedRuntime> = {}): LoadedRuntime {
   return {

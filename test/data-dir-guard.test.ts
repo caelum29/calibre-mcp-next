@@ -1,5 +1,5 @@
 // #69 review: no test reaches the real Data directory. vitest's setup gives every test file a temp
-// CALIBRE_MCP_DATA_DIR, so a module or logger built from process.env lands under the temp dir.
+// CALIBRE_MCP_DATA_DIR, so a Data directory or logger built from process.env lands under the temp dir.
 import { homedir, tmpdir } from "node:os";
 import { realpathSync } from "node:fs";
 import { describe, expect, it } from "vitest";
