@@ -1,7 +1,8 @@
 // The live Deviation shadow's CI entry point (#598): labels one PR's Deviation and Frozen-test items with
 // the frozen classifier and writes the labels only encrypted, so nobody but Artem reads them before he decides.
-// Its output says how many items it labelled, never what a label is; a failed model call or encryption is a
-// `::error::` line and still ends green, since a label never decides a merge.
+// Its output says how many items it labelled and why an answer failed, never what a label is; a model with no
+// valid answer leaves no record, and when none labelled, or encryption fails, an `::error::` line says so and the
+// job still ends green, since a label never decides a merge.
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -13,9 +14,11 @@ import { parseDecisions } from "./lib/deviation-backtest/body.mjs";
 import { classifierInput, filterDiff } from "./lib/deviation-backtest/input.mjs";
 import { parseVerdicts } from "./lib/deviation-backtest/verdicts.mjs";
 import {
+  NOT_VERDICTS,
   PINNED_RUBRIC_COMMIT,
   artifactName,
   authFailed,
+  noLabelProblem,
   recipientProblem,
   rubricProblem,
   skipReason,
@@ -66,21 +69,27 @@ function inputOf(pr, items) {
   return classifierInput(items, filterDiff(git("diff", ...plain, `${pr.base}...${pr.head}`)));
 }
 
-/** One model's label record: asks until an answer parses, or undefined when the token failed. */
+/**
+ * One model's label record, asking until an answer parses; a failure with its problem classes after
+ * MAX_ATTEMPTS answers, or undefined when the token failed. Each failed answer is logged by its class alone.
+ */
 async function labelWith(model, run) {
   const attempts = [];
-  for (let i = 0; i < MAX_ATTEMPTS; i += 1) {
+  const problems = [];
+  for (let i = 1; i <= MAX_ATTEMPTS; i += 1) {
     const started = Date.now();
     const answer = await ask({ systemPrompt: run.systemPrompt, model, effort: EFFORT, input: run.input });
     if (authFailed(answer.stdout)) return undefined;
-    const parsed = answer.error ? { problem: `claude failed: ${answer.error}` } : parseVerdicts(answer.text, run.items);
+    const parsed = answer.error === undefined ? parseVerdicts(answer.text, run.items) : { problem: answer.error };
     attempts.push({ problem: parsed.problem, model: answer.model, costUsd: answer.costUsd, ms: Date.now() - started });
     if (parsed.verdicts !== undefined) return { ...run.meta(model), attempts, verdicts: parsed.verdicts };
+    problems.push(answer.error ?? NOT_VERDICTS);
+    say(`${model}: answer ${i} of ${MAX_ATTEMPTS} failed: ${problems.at(-1)}`);
   }
-  return { ...run.meta(model), attempts, verdicts: null };
+  return { model, problems };
 }
 
-/** Labels the input with every model at once; undefined when the token failed. */
+/** Labels the input with every model at once, a record or a failure each; undefined when the token failed. */
 async function labelAll({ pr, rubric, items, input }) {
   const systemPrompt = join(mkdtempSync(join(tmpdir(), "deviation-rubric-")), "rubric.md");
   writeFileSync(systemPrompt, rubric.body);
@@ -144,16 +153,18 @@ async function classify(number, { dryRun, parity, out }) {
     const sha = createHash("sha256").update(input).digest("hex");
     return say(`input sha256 ${sha}, ${Buffer.byteLength(input)} bytes`);
   }
-  const records = await labelAll({ pr, rubric, items, input });
-  if (records === undefined) return fail(AUTH_ERROR);
-  for (const { model, attempts, verdicts } of records) {
-    const answers = plural(attempts.length, "answer");
+  const results = await labelAll({ pr, rubric, items, input });
+  if (results === undefined) return fail(AUTH_ERROR);
+  const records = results.filter(({ verdicts }) => verdicts !== undefined);
+  for (const { model, attempts, verdicts, problems } of results) {
     say(
-      verdicts === null
-        ? `${model}: no valid answer after ${answers}`
-        : `${model}: labelled ${plural(verdicts.length, "item")} after ${answers}`,
+      verdicts === undefined
+        ? `${model}: no valid answer after ${plural(problems.length, "answer")}`
+        : `${model}: labelled ${plural(verdicts.length, "item")} after ${plural(attempts.length, "answer")}`,
     );
   }
+  // a record with no verdicts is not written, so an uploaded artifact always holds a label
+  if (records.length === 0) return fail(noLabelProblem(results));
   if (!encryptAll(records, { out, recipients })) return fail(AGE_REFUSED);
   const name = artifactName({ pr: number, headSha: pr.head, parity });
   if (process.env["GITHUB_OUTPUT"]) appendFileSync(process.env["GITHUB_OUTPUT"], `artifact=${name}\n`);

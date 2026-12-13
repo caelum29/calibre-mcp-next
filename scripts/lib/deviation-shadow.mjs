@@ -1,6 +1,7 @@
 // The live Deviation shadow's decisions (#598): which PR bodies the CI job labels, which rubric it may run,
 // where the encrypted labels go, and when a failed call means the subscription token needs renewing.
 import { parseDecisions } from "./deviation-backtest/body.mjs";
+import { runOf } from "./deviation-backtest/claude-output.mjs";
 
 /** The git blob of the classifier rubric frozen at 963034e0. */
 export const PINNED_RUBRIC_BLOB = "5932f6e2f92262d03d38521fd2c1d59b16149677";
@@ -46,14 +47,17 @@ export function recipientProblem(value) {
   return `the repository variable ${RECIPIENT_VARIABLE} is not an age recipient (age1…): no label is written`;
 }
 
-/** Whether the `claude -p --output-format json` output `stdout` failed on authentication. */
+/** Whether the `claude -p` JSON output `stdout`, an array of events or one result, failed on authentication. */
 export function authFailed(stdout) {
-  let events;
-  try {
-    events = JSON.parse(stdout);
-  } catch {
-    return false;
-  }
-  const result = Array.isArray(events) ? events.find(({ type }) => type === "result") : undefined;
+  const result = runOf(stdout)?.result;
   return result?.api_error_status === 401 || result?.api_error_type === "authentication_error";
+}
+
+/** The problem class of an answer that came back but did not parse; the parser's own words may name an item. */
+export const NOT_VERDICTS = "the answer did not parse as verdicts";
+
+/** The annotation when no model labelled: each failed model with its distinct problem classes, never an answer. */
+export function noLabelProblem(failures) {
+  const models = failures.map(({ model, problems }) => `${model}: ${[...new Set(problems)].join(", ")}`);
+  return `no model labelled, so no label is written; ${models.join("; ")}`;
 }
