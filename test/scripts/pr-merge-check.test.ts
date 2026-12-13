@@ -216,3 +216,18 @@ describe("mergeProblems: a marker quoted in a code span (#603)", () => {
     expect(mergeProblems(body({ deviations }), [])).toEqual([]);
   });
 });
+
+// the Spec review's probes of the first fix: each hid a real decision (#603)
+describe("mergeProblems: a code span stays inside its block (#603)", () => {
+  it.each([
+    ["between code spans that quote comments", `- \`<!-- a -->\` is kept. ${DECIDED}, keep \`<!-- b -->\` too.`],
+    ["after a comment that holds a backtick", `- A <!-- \` --> tick. ${DECIDED} \`x\``],
+    ["between two indented fences", `- A.\n  \`\`\`diff\n  - old\n  \`\`\`\n  ${DECIDED}\n  \`\`\`sh\n  ls\n  \`\`\``],
+    ["after a fence, before a triple backtick span", `- A.\n  \`\`\`\n\n  \`\`\`\n  ${DECIDED} \`\`\`y\`\`\``],
+    ["below a heading under an unmatched backtick", `- A stray \` tick.\n  ### Note\n  ${DECIDED} \`x\``],
+    ["in a quote below an unmatched backtick", `- A stray \` tick.\n  > ${DECIDED} \`x\``],
+    ["in a table below an unmatched backtick", `- A stray \` tick.\n  | ${DECIDED} \`x\` |`],
+  ])("passes a decision %s", (_label, deviations) => {
+    expect(mergeProblems(body({ deviations }), [])).toEqual([]);
+  });
+});

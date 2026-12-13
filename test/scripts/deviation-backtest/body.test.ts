@@ -312,3 +312,17 @@ describe("parseDecisions: a marker quoted in a code span (#603)", () => {
     ]);
   });
 });
+
+describe("parseDecisions: a comment quoted in a code span (#603)", () => {
+  it("keeps the quoted comments in the text and reads the decision between them", () => {
+    const item = "- **A cap.** The `<!-- a -->` form. Decided by Artem 2026-12-13: (a), keep `<!-- b -->`";
+    expect(itemsOf(item)).toEqual([
+      {
+        id: "D1",
+        section: "deviation",
+        text: "- **A cap.** The `<!-- a -->` form.",
+        decision: "(a), keep `<!-- b -->`",
+      },
+    ]);
+  });
+});
