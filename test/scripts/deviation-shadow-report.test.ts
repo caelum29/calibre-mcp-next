@@ -1,0 +1,206 @@
+// The live Deviation shadow's report (#599) on fixture bodies and label files: the window, recall and share
+// from the head before the first Deviation decision, the exit rule of #590, and no label of an undecided PR.
+import { describe, expect, it } from "vitest";
+import { shadowReport } from "../../scripts/lib/deviation-shadow-report/report.mjs";
+import type { LabelFile, MergedPr } from "../../scripts/lib/deviation-shadow-report/report.mjs";
+
+const NOW = new Date("2026-12-20T00:00:00Z");
+const LABELLED = "2026-12-12T10:00:00.000Z";
+const DECIDED_AT = "2026-12-12T11:00:00Z";
+
+/** A body with one Deviation bullet per entry, decided with the entry's words when it has any. */
+function body(decisions: (string | undefined)[], frozen = ""): string {
+  const items = decisions.map((decision, i) => {
+    const marker = decision === undefined ? "" : `\n  Decided by Artem 2026-12-12: ${decision}`;
+    return `- **Item ${i + 1}.** The PR does thing ${i + 1}.${marker}`;
+  });
+  const section = items.length === 0 ? "none" : items.join("\n");
+  return `## Summary\n\nx\n\n## Deviations\n\n${section}\n${frozen}\n## Test plan\n\n- pass\n`;
+}
+
+/** A merged PR opened with undecided items, then edited once with `decisions`. */
+function pr(number: number, decisions: string[], options: { files?: string[]; frozen?: string } = {}): MergedPr {
+  const open = body(
+    decisions.map(() => undefined),
+    options.frozen,
+  );
+  return {
+    number,
+    mergedAt: `2026-12-12T12:${String(number % 60).padStart(2, "0")}:00Z`,
+    versions: [
+      { editedAt: "2026-12-12T09:00:00Z", body: open },
+      { editedAt: DECIDED_AT, body: body(decisions, options.frozen) },
+    ],
+    files: options.files ?? ["src/a.ts"],
+  };
+}
+
+/** A label file with one verdict per label, `D1` on. */
+function labels(number: number, verdicts: ("critical" | "routine")[], extra: Partial<LabelFile> = {}): LabelFile {
+  return {
+    pr: number,
+    headSha: "abc",
+    model: "opus",
+    labelledAt: LABELLED,
+    attempts: 1,
+    verdicts: verdicts.map((label, i) => ({
+      item: `D${i + 1}`,
+      kind: "deviation" as const,
+      label,
+      rule: "D-OPEN",
+      why: `why-${number}-${i + 1}`,
+    })),
+    ...extra,
+  };
+}
+
+const report = (prs: MergedPr[], opus: LabelFile[], { sonnet = [] as LabelFile[], now = NOW } = {}) =>
+  shadowReport({ prs, opus, sonnet, now });
+
+/** `count` PRs with one overridden Deviation each, numbered from `first`, labelled as `label` says. */
+function overrides(count: number, label: (i: number) => "critical" | "routine", first = 100) {
+  const numbers = Array.from({ length: count }, (_, i) => first + i);
+  return {
+    prs: numbers.map((number) => pr(number, ["(b)"], { files: [".github/x.yml"] })),
+    opus: numbers.map((number, i) => labels(number, [label(i)])),
+  };
+}
+
+/** PRs no hard trigger reaches: `critical` of the `total` carry a critical label, all accepted. */
+function quiet(total: number, critical: number) {
+  const numbers = Array.from({ length: total }, (_, i) => 200 + i);
+  return {
+    prs: numbers.map((number) => pr(number, ["(a)"])),
+    opus: numbers.map((number, i) => labels(number, [i < critical ? "critical" : "routine"])),
+  };
+}
+
+const joined = (a: { prs: MergedPr[]; opus: LabelFile[] }, b: { prs: MergedPr[]; opus: LabelFile[] }) =>
+  report([...a.prs, ...b.prs], [...a.opus, ...b.opus]);
+
+describe("the exit rule", () => {
+  it("passes with recall at the bar and share under it", () => {
+    const text = joined(
+      overrides(20, (i) => (i < 18 ? "critical" : "routine")),
+      quiet(10, 3),
+    );
+    expect(text).toContain("**PASS**");
+    expect(text).toContain("Overridden Deviations labelled critical: 18 of 20 (90.0%");
+    expect(text).toContain("no hard trigger reaches: 3 of 10 (30.0%");
+    expect(text).toContain("Artem's total load: 23 of 30 PRs (20 with a hard trigger, 3 classifier-critical)");
+  });
+
+  it("asks for a tuning round when recall passes and the share fails", () => {
+    const text = joined(
+      overrides(20, () => "critical"),
+      quiet(10, 4),
+    );
+    expect(text).toContain("**tune `D-OPEN`/`D-DETAIL`, then a new window**");
+  });
+
+  it("says no live merge when recall fails", () => {
+    const text = joined(
+      overrides(20, (i) => (i < 17 ? "critical" : "routine")),
+      quiet(10, 0),
+    );
+    expect(text).toContain("**no live merge**");
+    expect(text).toContain('- #117 D1: decided "(b)", labelled routine by `D-OPEN`: why-117-1');
+  });
+
+  it("gives no verdict while the window is not complete", () => {
+    const text = joined(
+      overrides(19, () => "critical"),
+      quiet(10, 0),
+    );
+    expect(text).toContain("**window not complete**");
+    expect(text).not.toContain("**PASS**");
+  });
+
+  it("does not pass a window that closed by days with under 20 overrides", () => {
+    const { prs, opus } = overrides(5, () => "critical");
+    const text = report(prs, opus, { now: new Date("2027-01-11T00:00:00Z") });
+    expect(text).toContain("**not passed: 5 overridden Deviations, a pass needs at least 20**");
+  });
+});
+
+describe("the window", () => {
+  it("closes on the PR that brings the overrides to 20 and leaves later PRs out", () => {
+    const { prs, opus } = overrides(20, () => "critical");
+    const late = { ...pr(300, ["(b)"]), mergedAt: "2026-12-14T00:00:00Z" };
+    const text = report([...prs, late], opus);
+    expect(text).toContain("20 of 20");
+    expect(text).not.toContain("#300");
+  });
+
+  it("leaves out a PR merged after 30 days or before the start", () => {
+    const after = { ...pr(1, ["(b)"]), mergedAt: "2027-01-11T00:00:00Z" };
+    const before = { ...pr(2, ["(b)"]), mergedAt: "2026-12-11T19:00:00Z" };
+    const text = report([after, before, pr(3, ["(a)"])], [], { now: new Date("2027-02-01T00:00:00Z") });
+    expect(text).toContain("PRs counted: #3");
+    expect(text).not.toMatch(/#1\b|#2\b/);
+  });
+});
+
+describe("the head before the first decision", () => {
+  it("ignores a label made after the first decision", () => {
+    const late = labels(1, ["critical"], { labelledAt: "2026-12-12T11:30:00.000Z" });
+    const text = report([pr(1, ["(b)"])], [late]);
+    expect(text).toContain("Overridden Deviations labelled critical: 0 of 1");
+    expect(text).toContain("PRs with items but no label: #1");
+    expect(text).not.toContain("why-1-1");
+  });
+
+  it("counts a run that started before the decision and finished after it", () => {
+    const slow = labels(1, ["critical"], { labelledAt: "2026-12-12T11:05:00.000Z", attempts: [{ ms: 600_000 }] });
+    expect(report([pr(1, ["(b)"])], [slow])).toContain("labelled critical: 1 of 1");
+  });
+
+  it("treats an item added after the labelled head as unlabelled", () => {
+    const one = pr(1, ["(b)"]);
+    const versions = [one.versions[0]!, { editedAt: DECIDED_AT, body: body(["(b)", "(b)"]) }];
+    const text = report([{ ...one, versions }], [labels(1, ["critical"])]);
+    expect(text).toContain("labelled critical: 1 of 2");
+    expect(text).toContain('- #1 D2: decided "(b)", no verdict');
+  });
+
+  it("counts a PR with items and no label file as unlabelled and as going to Artem", () => {
+    const text = report([pr(1, ["(a)"])], []);
+    expect(text).toContain("no hard trigger reaches: 1 of 1 (100.0%");
+    expect(text).toContain("PRs with items but no label: #1");
+  });
+});
+
+describe("secrecy", () => {
+  it("keeps every label of a PR with an undecided item out, and only counts it as pending", () => {
+    const open = { editedAt: "2026-12-12T09:00:00Z", body: body([undefined, undefined]) };
+    const half = { editedAt: DECIDED_AT, body: body(["(b)", undefined]) };
+    const undecided = { ...pr(7, ["(b)"]), versions: [open, half] };
+    const text = report([undecided], [labels(7, ["critical", "routine"])], {
+      sonnet: [labels(7, ["routine", "critical"])],
+    });
+    expect(text).toContain("Pending: 1");
+    expect(text).not.toMatch(/#7\b|why-7|D-OPEN/);
+  });
+});
+
+describe("the other blocks", () => {
+  it("scores opus and shows sonnet as indicative, without a verdict", () => {
+    const text = report([pr(1, ["(b)"])], [labels(1, ["critical"])], {
+      sonnet: [labels(1, ["routine"], { model: "sonnet" })],
+    });
+    const [scored, indicative] = text.split("## sonnet run (indicative only)");
+    expect(scored).toContain("labelled critical: 1 of 1");
+    expect(indicative).toContain("labelled critical: 0 of 1");
+    expect(indicative).not.toContain("**");
+  });
+
+  it("puts the classifier's Frozen-test kind next to Artem's", () => {
+    const frozen =
+      "\n## Frozen-test exception\n\n- `a.test.ts`: moved.\n  Approved by Artem 2026-12-12: kind 1 moved\n";
+    const file = labels(1, [], {
+      verdicts: [{ item: "F1", kind: "frozen", label: "critical", rule: "F-4", why: "w", frozenKind: 4 }],
+    });
+    const text = report([pr(1, [], { frozen })], [file]);
+    expect(text).toContain("- #1 F1: classifier kind 4, Artem kind 1");
+  });
+});
