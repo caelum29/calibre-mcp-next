@@ -1,7 +1,10 @@
 // What the process environment decides, built once and handed to AppModule.forRoot as values
 // (ADR-0019, #596): only main.ts reads the environment, and nothing below it sees it.
-import type { ConverterPaths } from "./adapters/converters/local-text-extractor.js";
-import type { JsonlLog } from "./adapters/log/jsonl-log.js";
+import { findConverters, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
+import { processLog, type JsonlLog } from "./adapters/log/jsonl-log.js";
+import { loadSettings } from "./adapters/runtime/env-settings.js";
+import { createHmacSigner } from "./adapters/runtime/hmac-signer.js";
+import { createDataDir } from "./adapters/storage/data-dir.js";
 import type { ServerLog } from "./app/ports/log.js";
 import type { Settings, Signer } from "./app/ports/runtime.js";
 import type { DataDir } from "./app/ports/storage.js";
@@ -16,6 +19,15 @@ export interface LoadedRuntime {
 }
 
 /** Build the values from `env`; `logReady` gets the log before anything in `env` can be refused. */
-export function loadRuntime(_env: NodeJS.ProcessEnv, _logReady?: (log: LoadedRuntime["log"]) => void): LoadedRuntime {
-  throw new Error("not implemented");
+export function loadRuntime(env: NodeJS.ProcessEnv, logReady?: (log: LoadedRuntime["log"]) => void): LoadedRuntime {
+  const log = processLog(env);
+  logReady?.(log);
+  const dataDir = createDataDir(env);
+  return {
+    settings: loadSettings(env),
+    log,
+    dataDir,
+    converters: findConverters(env),
+    signer: createHmacSigner({ env, dataDir }),
+  };
 }

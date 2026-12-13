@@ -9,21 +9,14 @@ import {
   type Provider,
 } from "@nestjs/common";
 import { createContentServerPorts, type ContentServerPorts } from "./adapters/content-server/content-server-writes.js";
-import { createDataDir } from "./adapters/storage/data-dir.js";
 import { createCryptoNonceSource } from "./adapters/runtime/crypto-nonce.js";
-import { createHmacSigner } from "./adapters/runtime/hmac-signer.js";
 import { createSystemClock } from "./adapters/runtime/system-clock.js";
 import { createFileTextCache } from "./adapters/storage/file-text-cache.js";
 import { createLocalOutlineSourceReader } from "./adapters/converters/local-outline-source-reader.js";
-import {
-  createLocalTextExtractor,
-  findConverters,
-  type ConverterPaths,
-} from "./adapters/converters/local-text-extractor.js";
+import { createLocalTextExtractor, type ConverterPaths } from "./adapters/converters/local-text-extractor.js";
 import { createLocalMetadataReader } from "./adapters/converters/local-metadata-reader.js";
 import { createConverterLookup } from "./adapters/converters/converter-lookup.js";
 import { createLocalFiles } from "./adapters/local-files/local-files.js";
-import { processLog } from "./adapters/log/jsonl-log.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { createSnowballStemmer } from "./adapters/matching/snowball-stemmer.js";
 import { createVmRegexScanner } from "./adapters/matching/vm-regex-scanner.js";
@@ -96,12 +89,12 @@ const writeProviders = (settings: Settings): Provider[] =>
 /** The tokens of {@link writeProviders}, exported with them. */
 const WRITE_TOKENS = [CONTENT_SERVER_WRITES, LOCAL_FILES, METADATA_READER];
 
-/** Every port of the core, bound to its adapter for these settings. */
-const coreProviders = (settings: Settings): Provider[] => [
+/** Every port of the core, bound to its adapter for these values. */
+const coreProviders = ({ settings, log, dataDir, converters, signer }: LoadedRuntime): Provider[] => [
   { provide: RUNTIME_INFO, useValue: createNodeRuntime() },
   // Read once, before the module graph is built: it decides whether the Write module joins (ADR-0009).
   { provide: SETTINGS, useValue: settings },
-  { provide: DATA_DIR, useFactory: () => createDataDir(process.env) },
+  { provide: DATA_DIR, useValue: dataDir },
   { provide: TEXT_CACHE, useFactory: (dataDir: DataDir) => createFileTextCache({ dataDir }), inject: [DATA_DIR] },
   ConverterShutdown,
   {
@@ -111,7 +104,7 @@ const coreProviders = (settings: Settings): Provider[] => [
     inject: [CONVERTER_PATHS, ConverterShutdown],
   },
   // calibre_status names the very paths the extractor and the Outline source reader run (ADR-0004, #111).
-  { provide: CONVERTER_PATHS, useFactory: () => findConverters(process.env) },
+  { provide: CONVERTER_PATHS, useValue: converters },
   { provide: CONVERTER_LOOKUP, useFactory: createConverterLookup, inject: [CONVERTER_PATHS] },
   // Book text is shared by read, outline and search inside a Book, so it is a port here (ADR-0019).
   provideOverPorts(BOOK_TEXT_SOURCE, createBookTextSource, {
@@ -124,8 +117,8 @@ const coreProviders = (settings: Settings): Provider[] => [
   provideOverPorts(LIBRARY_RESOLVER, createLibraryResolver, { server: CONTENT_SERVER }),
   // Both update tools and the Category item tools find an item's Library spelling in one place (ADR-0039).
   provideOverPorts(CATEGORY_ITEMS, createCategoryItems, { server: CONTENT_SERVER }),
-  // Same sink and level as main.ts's logger; the call scope is shared, so both write `tool` and `call`.
-  { provide: SERVER_LOG, useFactory: () => processLog(process.env) },
+  // The logger main.ts gives Nest: one per process (ADR-0020).
+  { provide: SERVER_LOG, useValue: log },
   // One transport for the read and the write port, so they share one login (ADR-0025).
   {
     provide: CONTENT_SERVER_HTTP,
@@ -136,11 +129,7 @@ const coreProviders = (settings: Settings): Provider[] => [
   { provide: STEMMER, useFactory: createSnowballStemmer },
   { provide: NONCE_SOURCE, useFactory: createCryptoNonceSource },
   // One key per Data directory, so every server process verifies the others' Confirmations (ADR-0019).
-  {
-    provide: SIGNER,
-    useFactory: (dataDir: DataDir) => createHmacSigner({ env: process.env, dataDir }),
-    inject: [DATA_DIR],
-  },
+  { provide: SIGNER, useValue: signer },
   { provide: CLOCK, useFactory: createSystemClock },
   // the Widgets' Open button: the Calibre viewer this computer has (#24)
   { provide: BOOK_VIEWER, useFactory: () => createCalibreViewer() },
@@ -157,17 +146,17 @@ const coreProviders = (settings: Settings): Provider[] => [
 
 /**
  * The ports every Slice shares, bound to their adapters; exports DI tokens only (ADR-0019). Global,
- * so the Slice modules inject its tokens without importing it: AppModule registers it once with the
- * settings it read before choosing the Slices.
+ * so the Slice modules inject its tokens without importing it: AppModule registers it once, with the
+ * values it was given.
  */
 @Global()
 @Module({})
 export class CalibreCoreModule {
-  /** The core for these settings; the environment's when none are given. */
-  static forRoot({ settings }: LoadedRuntime): DynamicModule {
+  /** The core over the values main.ts loaded. */
+  static forRoot(runtime: LoadedRuntime): DynamicModule {
     return {
       module: CalibreCoreModule,
-      providers: coreProviders(settings),
+      providers: coreProviders(runtime),
       exports: [
         RUNTIME_INFO,
         SETTINGS,
@@ -185,7 +174,7 @@ export class CalibreCoreModule {
         REGEX_SCANNER,
         TEXT_EXTRACTOR,
         CONVERTER_LOOKUP,
-        ...(settings.writeEnabled ? WRITE_TOKENS : []),
+        ...(runtime.settings.writeEnabled ? WRITE_TOKENS : []),
       ],
     };
   }

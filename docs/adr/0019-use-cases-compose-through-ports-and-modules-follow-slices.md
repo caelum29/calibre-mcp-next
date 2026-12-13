@@ -68,8 +68,24 @@ secret directly:
   `CALIBRE_MCP_SECRET`; when it is unset, it generates one, stores it in the data directory with mode
   `0600`, and reuses it, so two server processes on one data directory verify each other's handles.
 
+## The environment is read once
+
+Decided with Artem on 2026-12-13, in the triage of [#596](https://github.com/caelum29/calibre-mcp-next/issues/596).
+
+`src/main.ts` is the only `src/` file that reads `process.env`; an architecture test enforces it. It hands
+the object to `loadRuntime` (`src/load-runtime.ts`), which builds what the environment decides, once:
+`Settings`, the `ProcessLog`, the `DataDir`, the converter paths and the `Signer`.
+`AppModule.forRoot` and `CalibreCoreModule.forRoot` take those values and have no default, and
+`CalibreCoreModule` binds the very objects to their port tokens. `Settings` stays a pure parse of the
+environment, with no file-system lookup in it.
+
 ## Considered
 
+- **Nest `useFactory` providers for the settings and the log.** Rejected: `main.ts` needs the log before
+  Nest starts, so a second logger would stay, and the environment would still be read inside a module.
+- **The env object as a second `forRoot` argument**, or the data directory, converters and secret moved
+  into `Settings`. Rejected: the first keeps the environment a module dependency, the second makes
+  `loadSettings` look at the file system.
 - **Use-cases calling use-cases through a shared "application service" layer.** Rejected: it moves the
   hidden dependency up one level instead of removing it.
 - **A single `AppModule` with every provider.** Rejected: the Write gate would be a runtime flag in

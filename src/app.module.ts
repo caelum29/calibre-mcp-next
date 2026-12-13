@@ -25,11 +25,11 @@ const runtime = createNodeRuntime();
 @Module({})
 export class AppModule {
   /**
-   * The root module for these settings, read once before the module graph is built: the Write
+   * The root module over the values main.ts loaded before the module graph is built: the Write
    * module joins only with the Write gate on, so with it off no write tool is listed (ADR-0009).
    */
-  static forRoot(runtime_: LoadedRuntime): DynamicModule {
-    const { settings } = runtime_;
+  static forRoot(loaded: LoadedRuntime): DynamicModule {
+    const { settings } = loaded;
     return {
       module: AppModule,
       imports: [
@@ -49,7 +49,7 @@ export class AppModule {
             extensions,
           }),
         }),
-        CalibreCoreModule.forRoot(runtime_),
+        CalibreCoreModule.forRoot(loaded),
         ReadModule.forRoot(settings),
         // read-only proposals: registered whatever the Write gate says (ADR-0041)
         CurationModule.forRoot(settings),

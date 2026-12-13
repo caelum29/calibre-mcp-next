@@ -65,7 +65,7 @@ export const SERVER_LOG_EVENTS = {
   invalidFrame: "invalid frame",
 } as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "snapshot">, string>;
 
-// One sink per directory per process: main.ts's logger and the ServerLog provider are two instances,
+// One sink per directory per process: two adapters on one directory (tests build several) share it,
 // and a broken directory must cost one warning, not one per instance.
 const logFiles = new Map<string, LogFile>();
 
@@ -74,8 +74,7 @@ interface CallScope {
   call: string;
 }
 
-// Module-wide, not per instance: main.ts's logger (Nest's lines) and the ServerLog provider are two
-// instances, and both must see the call in progress.
+// Module-wide, not per instance: every adapter of the process must see the call in progress.
 const callScope = new AsyncLocalStorage<CallScope>();
 
 interface LogEvent {

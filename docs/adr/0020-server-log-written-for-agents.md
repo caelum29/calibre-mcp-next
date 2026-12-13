@@ -70,7 +70,9 @@ calibre-mcp built this already (`src/logging.ts`, `src/call-log.ts`; its issues 
 
 - `src/adapters/log/jsonl-log.ts` is one adapter with two faces. It is the Nest `LoggerService` that
   `main.ts` installs in place of `McpStdioLogger`, so `new Logger(context)` lines and Nest's own use
-  the record above. And it implements the **`ServerLog`** port in `src/app/ports/log.ts`, whose methods
+  the record above. There is one instance per process: `loadRuntime` builds it and `SERVER_LOG` is bound
+  to that same object ([ADR-0019](0019-use-cases-compose-through-ports-and-modules-follow-slices.md),
+  decided with Artem on 2026-12-13). And it implements the **`ServerLog`** port in `src/app/ports/log.ts`, whose methods
   are the closed set of events: `withCall(tool, fn)`, `toolCallEnded(record)`,
   `contentServerRetry(...)`, `contentServerGaveUp(...)`, `snapshot()`. The `call` id lives in an
   `AsyncLocalStorage` inside the adapter, so the Content Server adapter never handles it.
