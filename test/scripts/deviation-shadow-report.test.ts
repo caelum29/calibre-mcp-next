@@ -287,3 +287,43 @@ describe("the body the labels saw", () => {
     expect(text).toContain("; the bar is 30%)");
   });
 });
+
+describe("the whole report", () => {
+  it("prints both runs' blocks in this form", () => {
+    const text = report([pr(1, ["(a)"])], [labels(1, ["routine"])], { sonnet: [labels(1, ["routine"])] });
+    const block = [
+      "- Overridden Deviations labelled critical: 0 of 0 (n/a; the bar is 90%, with at least 20 overrides)",
+      "- Critical labels on the PRs no hard trigger reaches: 0 of 1 (0.0%; the bar is 30%)",
+      "- Artem's total load: 0 of 1 PRs (0 with a hard trigger, 0 classifier-critical)",
+      "- PRs counted: #1",
+      "- PRs with items but no label: none",
+    ];
+    const lists = [
+      "",
+      "### Overridden but not labelled critical",
+      "",
+      "none",
+      "",
+      "### Frozen-test exception items (not scored)",
+      "",
+      "none",
+    ];
+    expect(text).toBe(
+      `${[
+        "# Deviation shadow (#590)",
+        "",
+        "**window not complete**",
+        "",
+        "- Window: 2026-12-11 19:29 UTC to open, day 8 of 30",
+        ...block,
+        "- Pending: 0",
+        ...lists,
+        "",
+        "## sonnet run (indicative only)",
+        "",
+        ...block,
+        ...lists,
+      ].join("\n")}\n`,
+    );
+  });
+});
