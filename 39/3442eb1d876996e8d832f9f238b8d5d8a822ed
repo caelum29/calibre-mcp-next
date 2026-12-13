@@ -1,0 +1,19 @@
+docs/metrics.md
+  s_ad5f73fffd8b40::t_f5075146492201 32
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "393442eb1d876996e8d832f9f238b8d5d8a822ed",
+  "prompts": {},
+  "sessions": {
+    "s_ad5f73fffd8b40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cacd6aef-ee35-4875-8961-e35e38e8fbb5",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
