@@ -54,7 +54,7 @@ export function authFailed(stdout) {
 }
 
 /** The problem class of an answer that came back but did not parse; the parser's own words may name an item. */
-export const NOT_VERDICTS = "the answer did not parse as verdicts";
+export const NOT_VERDICTS_PROBLEM = "the answer did not parse as verdicts";
 
 /** The annotation when no model labelled: each failed model with its distinct problem classes, never an answer. */
 export function noLabelProblem(failures) {

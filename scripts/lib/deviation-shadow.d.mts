@@ -25,7 +25,7 @@ export function recipientProblem(value: string | undefined): string | undefined;
 export function authFailed(stdout: string): boolean;
 
 /** The problem class of an answer that came back but did not parse; the parser's own words may name an item. */
-export const NOT_VERDICTS: string;
+export const NOT_VERDICTS_PROBLEM: string;
 
 /** The annotation when no model labelled: each failed model with its distinct problem classes, never an answer. */
 export function noLabelProblem(failures: readonly { model: string; problems: readonly string[] }[]): string;

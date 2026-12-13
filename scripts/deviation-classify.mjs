@@ -14,7 +14,7 @@ import { parseDecisions } from "./lib/deviation-backtest/body.mjs";
 import { classifierInput, filterDiff } from "./lib/deviation-backtest/input.mjs";
 import { parseVerdicts } from "./lib/deviation-backtest/verdicts.mjs";
 import {
-  NOT_VERDICTS,
+  NOT_VERDICTS_PROBLEM,
   PINNED_RUBRIC_COMMIT,
   artifactName,
   authFailed,
@@ -83,7 +83,7 @@ async function labelWith(model, run) {
     const parsed = answer.error === undefined ? parseVerdicts(answer.text, run.items) : { problem: answer.error };
     attempts.push({ problem: parsed.problem, model: answer.model, costUsd: answer.costUsd, ms: Date.now() - started });
     if (parsed.verdicts !== undefined) return { ...run.meta(model), attempts, verdicts: parsed.verdicts };
-    problems.push(answer.error ?? NOT_VERDICTS);
+    problems.push(answer.error ?? NOT_VERDICTS_PROBLEM);
     say(`${model}: answer ${i} of ${MAX_ATTEMPTS} failed: ${problems.at(-1)}`);
   }
   return { model, problems };
