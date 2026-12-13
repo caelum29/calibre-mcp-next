@@ -271,3 +271,19 @@ describe("the edges of the window", () => {
     expect(text).toContain("- #1 F1: classifier gave no verdict, Artem gave no kind");
   });
 });
+
+describe("the body the labels saw", () => {
+  it("reads the items as they stood when the labelling began, not as the PR opened", () => {
+    const opened = { editedAt: "2026-12-12T09:00:00Z", body: body([]) };
+    const listed = { editedAt: "2026-12-12T09:30:00Z", body: body([undefined]) };
+    const decided = { editedAt: DECIDED_AT, body: body(["(b)"]) };
+    const later = { ...pr(1, ["(b)"]), versions: [opened, listed, decided] };
+    expect(report([later], [labels(1, ["critical"])])).toContain("labelled critical: 1 of 1");
+  });
+
+  it("names both bars, and no recall without an override", () => {
+    const text = report([pr(1, ["(a)"])], []);
+    expect(text).toContain("0 of 0 (n/a; the bar is 90%, with at least 20 overrides)");
+    expect(text).toContain("; the bar is 30%)");
+  });
+});
