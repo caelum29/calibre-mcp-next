@@ -257,3 +257,41 @@ describe("mergeProblems: a comment on the line below a backtick (#603)", () => {
     expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
   });
 });
+
+// a fenced block indented inside a list item counted as Artem's decision: only column-0 fences were cut (#604)
+describe("mergeProblems: a marker quoted in a fenced block (#604)", () => {
+  const Q = "Decided by Artem 2026-01-01: ok";
+
+  it.each([
+    ["indented inside the item", ["- A.", "", "  ```md", `  ${Q}`, "  ```"]],
+    ["of tildes", ["- A.", "  ~~~", `  ${Q}`, "  ~~~"]],
+    ["of tildes with a backtick after them", ["- A.", "  ~~~ `x`", `  ${Q}`, "  ~~~"]],
+    ["in a nested item", ["- A.", "  - B:", "", "    ```", `    ${Q}`, "    ```"]],
+    ["opened on the item's own line", ["- ```", `  ${Q}`, "  ```"]],
+    ["that is never closed", ["- A.", "  ```", `  ${Q}`]],
+    ["of four backticks that holds three", ["- A.", "  ````", "  ```", `  ${Q}`, "  ```", "  ````"]],
+    ["at column 0, closed by a longer line", ["- A.", "", "```", Q, "````"]],
+    ["below a fence closed by a longer line", ["- A.", "", "```", "a", "````", "", "```", Q, "```"]],
+  ])("names a Deviation that only quotes a decision in a fence %s", (_label, lines) => {
+    expect(mergeProblems(body({ deviations: lines.join("\n") }), [])).toEqual([expect.stringContaining(ASK_ARTEM)]);
+  });
+
+  it.each([
+    ["closed by a longer line", ["- A.", "  ```", "  x", "  ````", `  ${DECIDED}`]],
+    ["of tildes that holds a backtick fence line", ["- A.", "  ~~~", "  ```", "  ~~~", `  ${DECIDED}`]],
+    ["that holds an odd backtick", ["- A.", "  ```", "  a ` tick", "  ```", `  ${DECIDED} \`x\``]],
+    ["that holds a comment opener", ["- A.", "  ```html", "  <!--", "  ```", `  ${DECIDED} <!-- note -->`]],
+    ["that is only a triple backtick span", ["- A.", "  ```y``` is the form.", `  ${DECIDED}`]],
+  ])("passes a decision after a fence %s", (_label, lines) => {
+    expect(mergeProblems(body({ deviations: lines.join("\n") }), [])).toEqual([]);
+  });
+
+  it("names every item below a fence that is never closed, a decided one too", () => {
+    const deviations = `- A.\n  \`\`\`\n  x\n- B. ${DECIDED}`;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining(`for "A.", "B. ${DECIDED}":`)]);
+  });
+
+  it("still names an item below a fence that is never closed above the first item", () => {
+    expect(mergeProblems(body({ deviations: "```\n\n- A." }), [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+});

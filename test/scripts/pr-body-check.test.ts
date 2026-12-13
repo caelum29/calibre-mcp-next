@@ -729,3 +729,21 @@ describe("checkPrBody: an approval quoted in a code span (#603)", () => {
     expect(checkPrBody(`${FROZEN_BODY}${items}\n`)).toEqual({ ok: true });
   });
 });
+
+describe("checkPrBody: an approval quoted in a fenced block (#604)", () => {
+  const QUOTED = "Approved by Artem 2026-12-13: kind 2";
+
+  it.each([
+    ["indented backtick fence", `  \`\`\`\n  ${QUOTED}\n  \`\`\``],
+    ["indented tilde fence", `  ~~~\n  ${QUOTED}\n  ~~~`],
+    ["fence that is never closed", `  \`\`\`\n  ${QUOTED}`],
+  ])("does not count an approval in an %s", (_label, fence) => {
+    const body = `${FROZEN_BODY}- a.test.ts: the fixture. The form:\n\n${fence}\n`;
+    expect(checkPrBody(body)).toEqual({ ok: false, problems: [noApproval("a.test.ts")] });
+  });
+
+  it("counts an approval below a fence", () => {
+    const body = `${FROZEN_BODY}- a.test.ts: the fixture.\n  \`\`\`\n  x\n  \`\`\`\n  ${QUOTED}\n`;
+    expect(checkPrBody(body)).toEqual({ ok: true });
+  });
+});

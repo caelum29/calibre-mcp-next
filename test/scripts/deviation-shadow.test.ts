@@ -165,3 +165,12 @@ describe("skipReason: a marker quoted in a code span (#603)", () => {
     expect(skipReason(body({ deviations }), { parity: false })).toBeUndefined();
   });
 });
+
+describe("skipReason: a marker quoted in a fenced block (#604)", () => {
+  it.each([
+    ["an indented fence", "\n  ```\n  Decided by Artem 2026-01-01: ok\n  ```"],
+    ["a column-0 fence", "\n```\nDecided by Artem 2026-01-01: ok\n```"],
+  ])("labels a body whose Deviation only quotes a decision in %s", (_label, fence) => {
+    expect(skipReason(body({ deviations: `${DEVIATION}${fence}` }), { parity: false })).toBeUndefined();
+  });
+});
