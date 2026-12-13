@@ -1,7 +1,7 @@
 // What guard-git and the merge-ready CI job hold against a merge (#280, #345): no code review on record,
 // a file other than Markdown changed after it, or a Deviation Artem has not decided. PR #277 merged a
 // `src/` change made after its review, and PR #273 merged eight Deviations with no decision recorded.
-import { DEVIATIONS, listItems, NONE, proseOf, sectionLines, signedByArtem } from "./pr-body-check.mjs";
+import { DEVIATIONS, NONE, proseOf, sectionLines, sectionListItems, signedByArtem } from "./pr-body-check.mjs";
 
 const TEST_PLAN = /^##[ \t]+test plan[ \t]*$/im;
 // a line of its own, maybe a bullet or ticked checkbox, with a bold label or backticks; of a range
@@ -34,11 +34,11 @@ function reviewProblems(body, changedFiles) {
 
 /** The Deviations the body lists; a `none` bullet is none. */
 const deviationsOf = (body) =>
-  listItems(sectionLines(proseOf(body), DEVIATIONS)).filter(({ text }) => !NONE.test(text.trim()));
+  sectionListItems(proseOf(body), DEVIATIONS).filter(({ text }) => !NONE.test(text.trim()));
 
 /** The Deviations with no decision from Artem, in one reason; a request to merge is not a decision. */
 function deviationProblems(body) {
-  const undecided = deviationsOf(body).filter(({ text }) => !DECISION.test(text));
+  const undecided = deviationsOf(body).filter(({ unquoted }) => !DECISION.test(unquoted));
   if (undecided.length === 0) return [];
   const names = undecided.map(({ bullet }) => `"${bullet}"`).join(", ");
   return [

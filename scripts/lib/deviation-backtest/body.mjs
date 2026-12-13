@@ -1,5 +1,6 @@
 // The Deviation backtest's body reader (#587): the items of a PR body's `## Deviations` and
 // `## Frozen-test exception` sections, Artem's decision on each, and whether it accepted what the PR did.
+import { maskCodeSpans } from "../code-spans.mjs";
 
 const HEADINGS = {
   deviation: /^##[ \t]+deviations[ \t]*$/im,
@@ -63,8 +64,9 @@ function withoutMarker(line, marker) {
 function splitDecision(item) {
   const lines = [];
   let decision;
-  for (const line of item.split("\n")) {
-    const marker = MARKER.exec(line);
+  const unquoted = maskCodeSpans(item).split("\n");
+  for (const [i, line] of item.split("\n").entries()) {
+    const marker = MARKER.exec(unquoted[i]);
     if (marker === null) {
       lines.push(line);
       continue;

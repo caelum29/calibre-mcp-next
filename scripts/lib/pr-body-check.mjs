@@ -4,6 +4,7 @@
 // and PR #231 decided a Deviation and deferred work with no issue (#247). PR #373's Frozen-test exception
 // approval had no colon after the date, and only CI's frozen check said so (#408).
 import { basename } from "node:path";
+import { maskCodeSpans } from "./code-spans.mjs";
 
 const REFERENCE = String.raw`((?:[\w.-]+\/[\w.-]+)?#\d+)`;
 // GitHub's closing keywords, then an optional colon, then an issue reference
@@ -56,14 +57,19 @@ export const proseOf = (body) => body.replaceAll("\r\n", "\n").replaceAll(FENCE,
 /** Matches `<verb> by Artem <YYYY-MM-DD>: <word>`: a bare "Decided by Artem" records nothing. */
 export const signedByArtem = (verb) => new RegExp(String.raw`\b${verb} by Artem \d{4}-\d{2}-\d{2}:[ \t*]*[^\s*]`);
 
-/** The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed. */
-export function sectionLines(text, heading) {
+/**
+ * The non-blank lines under `heading` up to the next `## ` heading or thematic break, comments removed;
+ * `view` rewrites the section while its blank lines are still there.
+ */
+export function sectionLines(text, heading, view = String) {
   const found = heading.exec(text);
   if (found === null) return [];
   const rest = text.slice(found.index + found[0].length);
   const end = SECTION_END.exec(rest);
   const section = rest.slice(0, end === null ? undefined : end.index).replaceAll(COMMENT, "");
-  return section.split("\n").filter((line) => line.trim() !== "");
+  return view(section)
+    .split("\n")
+    .filter((line) => line.trim() !== "");
 }
 
 /** The section's top-level list items, each as its first line's text and the whole item with its indented lines. */
@@ -75,6 +81,12 @@ export function listItems(lines) {
     else if (items.length > 0) items.at(-1).text += `\n${line}`;
   }
   return items;
+}
+
+/** The section's listItems, each with `unquoted`: its text with code spans masked, for the marker tests. */
+export function sectionListItems(text, heading) {
+  const masked = listItems(sectionLines(text, heading, maskCodeSpans));
+  return listItems(sectionLines(text, heading)).map((item, i) => ({ ...item, unquoted: masked[i].text }));
 }
 
 /** Whether the section opens with `none` and says more: on its line, or below it in prose, not in bullets. */
@@ -189,7 +201,7 @@ export function named(text, path, files) {
  */
 export function approved(items, path, files) {
   const naming = items.filter(({ text }) => named(text, path, files));
-  return naming.length > 0 && naming.every(({ text }) => APPROVAL.test(text));
+  return naming.length > 0 && naming.every(({ unquoted }) => APPROVAL.test(unquoted));
 }
 
 /** The test files `text` names, each once, in the order it names them. */
@@ -210,7 +222,7 @@ function frozenExceptionProblems(text) {
   const lines = sectionLines(text, FROZEN_EXCEPTION);
   const files = testFilesIn(lines.join("\n"));
   if (files.length === 0) return [NO_TEST_FILE_ADVICE];
-  const items = listItems(lines);
+  const items = sectionListItems(text, FROZEN_EXCEPTION);
   const unapproved = files.filter((path) => !approved(items, path, files));
   return unapproved.length === 0 ? [] : [noApprovalAdvice(unapproved)];
 }
