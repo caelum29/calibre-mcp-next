@@ -33,6 +33,7 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       extractor: TEXT_EXTRACTOR,
       metadata: METADATA_READER,
       clock: CLOCK,
+      signer: SIGNER,
     }),
     provideOverPorts(REMOVE_BOOKS, createRemoveBooks, {
       server: CONTENT_SERVER,

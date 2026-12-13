@@ -12,6 +12,7 @@ import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import { folderLines, type FolderSummary, type PathNotAllowed } from "./add-folder.js";
 import { pageLines, type FolderPage } from "./add-page.js";
+import type { FolderPreview } from "./add-preview.js";
 import type { FieldChanges } from "./field-values.js";
 
 /** Files per call: each one is read, searched for and uploaded in turn, inside the client's timeout. */
@@ -96,6 +97,10 @@ export interface AddBooksReport {
   folder?: FolderSummary;
   /** In a Folder import: the next page's Cursor, or on the last page the run's totals. */
   page?: FolderPage;
+  /** A folder over the limit with no Confirmation yet: what it holds; nothing was uploaded (#574). */
+  preview?: FolderPreview;
+  /** The human said no to the Preview; nothing was uploaded. */
+  declined?: true;
 }
 
 /**

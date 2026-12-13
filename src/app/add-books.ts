@@ -45,7 +45,7 @@ import type { ContentServer, ContentServerWrites } from "./ports/content-server.
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
-import type { Clock } from "./ports/runtime.js";
+import type { Clock, Signer } from "./ports/runtime.js";
 
 type AddBooksServer = Pick<ContentServer, "book" | "search">;
 
@@ -66,6 +66,8 @@ export interface AddBooksPorts {
   metadata: MetadataReader;
   /** Times a folder's page: no file is started after 40 s (ADR-0047). */
   clock: Clock;
+  /** Signs the Confirmation of a folder over the limit (#574). */
+  signer: Signer;
 }
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
@@ -80,6 +82,8 @@ export interface AddBooksRequest {
   library?: string | undefined;
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
   allowDuplicate?: boolean | undefined;
+  /** The Confirmation token of a folder's Preview and whether the human accepted it; absent = none given. */
+  confirmation?: { token: string; accepted: boolean } | undefined;
 }
 
 /** Add each file of `request`, and report one outcome per file. */

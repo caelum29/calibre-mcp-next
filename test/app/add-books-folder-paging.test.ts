@@ -13,6 +13,7 @@ import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles, type FakeLocalFilesOptions } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
 import { ManualClock } from "../fakes/manual-clock.js";
 import { formatAddBooks } from "../../src/domain/write/add-books.js";
 
@@ -81,7 +82,7 @@ function world(given: World = {}) {
     Object.fromEntries(Object.values(TITLES).map((title) => [title, { title, authors: ["Ann Author"] }])),
   );
   const libraries = createLibraryResolver({ server });
-  const ports = { server, writes: server, libraries, files, extractor, metadata, clock };
+  const ports = { server, writes: server, libraries, files, extractor, metadata, clock, signer: new FakeSigner() };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
   return { server, files, add };
@@ -366,6 +367,7 @@ function oneLibrary(clock: ManualClock, files: FakeLocalFiles) {
     extractor: new FakeTextExtractor(),
     metadata: new FakeMetadataReader(),
     clock,
+    signer: new FakeSigner(),
   };
   return (request: AddBooksRequest) => addBooks(ports, request);
 }

@@ -10,6 +10,7 @@ import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
 import { ManualClock } from "../fakes/manual-clock.js";
 
 const shelf = aLibrary({ id: "test-library", name: "test-library" });
@@ -31,6 +32,7 @@ function world(extractor: FakeTextExtractor) {
     extractor,
     metadata: new FakeMetadataReader(),
     clock: new ManualClock(),
+    signer: new FakeSigner(),
   };
   const add = () => addBooks(ports, { paths: ["/books/dune.pdf"], library: shelf.id, allowDuplicate: false });
   return { server, add };

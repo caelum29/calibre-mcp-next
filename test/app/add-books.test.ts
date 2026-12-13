@@ -14,6 +14,7 @@ import { FakeContentServer, type UploadedMetadata } from "../fakes/fake-content-
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
 import { FakeMetadataReader } from "../fakes/fake-metadata-reader.js";
 import { FakeTextExtractor } from "../fakes/fake-text-extractor.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
 import { ManualClock } from "../fakes/manual-clock.js";
 
 const testLibrary = aLibrary({ id: "test-library", name: "test-library" });
@@ -59,6 +60,7 @@ function world(given: World = {}) {
     extractor,
     metadata,
     clock: new ManualClock(),
+    signer: new FakeSigner(),
   };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { paths: [], library: testLibrary.id, allowDuplicate: false, ...request });
@@ -266,6 +268,7 @@ describe("addBooks before the upload", () => {
       extractor,
       metadata: new FakeMetadataReader(),
       clock: new ManualClock(),
+      signer: new FakeSigner(),
     };
 
     const result = await addBooks(ports, { paths: ["/books/big.pdf"], library: testLibrary.id, allowDuplicate: false });
@@ -506,6 +509,7 @@ describe("addBooks edges", () => {
       extractor,
       metadata: new FakeMetadataReader(),
       clock: new ManualClock(),
+      signer: new FakeSigner(),
     };
     const result = await addBooks(ports, {
       paths: ["/books/dune.epub"],
