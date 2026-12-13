@@ -1,0 +1,19 @@
+test/scripts/deviation-shadow-report.test.ts
+  s_d200fab4bf56bc::t_920a6d8fc9e470 290-329
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a534d4b2158c903b522441068a4e899aff6d085b",
+  "prompts": {},
+  "sessions": {
+    "s_d200fab4bf56bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "199e76ba-db1e-4a68-a522-f62e6c1dc7af",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
