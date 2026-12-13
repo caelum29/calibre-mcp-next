@@ -184,7 +184,7 @@ describe("addBooks, a confirmed folder", () => {
     expect([pages.length, asked(pages), lastPageOf(pages), server.uploads.length]).toEqual([
       7,
       false,
-      { totals: { added: 21, duplicate: 0, refused: 0, unconfirmed: 0, noText: 0 }, unconfirmed: [] },
+      { totals: { added: 21, duplicate: 0, refused: 0, unconfirmed: 0, noText: 15 }, unconfirmed: [] },
       21,
     ]);
   });
@@ -196,7 +196,7 @@ describe("addBooks, a confirmed folder", () => {
     const pages = await pagesFrom(add, await add({ folder: BIG, confirmation: yes(token) }));
 
     expect(lastPageOf(pages)).toEqual({
-      totals: { added: 21, duplicate: 0, refused: 0, unconfirmed: 0, noText: 0 },
+      totals: { added: 21, duplicate: 0, refused: 0, unconfirmed: 0, noText: 15 },
       unconfirmed: [],
     });
   });
