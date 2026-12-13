@@ -39,7 +39,7 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 // opener, or it pairs with a later fence and takes what lies between (#604). An indented closer is not read:
 // a column-0 line wrongly taken as an opener would pair with any indented fence below and take the headings. Column 0 and closed fences only: an
 // indented or unclosed one must not take the headings below it away from the readers
-const FENCE = /^(([`~])\2{2,})[\s\S]*?^\1\2*[ \t]*$/gm;
+const FENCE = /^(([`~])\2{2,})(?!(?<=`)[^\n]*`)[\s\S]*?^\1\2*[ \t]*$/gm;
 export const NONE = /^(?:[-*+][ \t]+)?none$/i;
 // `none.` and a reason, or `none` and a paragraph below it: `none` the reader meant, written with more
 const NONE_FIRST = /^(?:[-*+][ \t]+)?none\b(.*)$/i;
@@ -82,17 +82,11 @@ const FENCED_BLOCK = [
 // read left to right, whichever opens first wins: an escaped character; an HTML comment, over any number
 // of blocks; a fenced block; a run of backticks up to the next run of exactly as many in its block
 // (CommonMark); or a run that nothing closes, which is literal text
-const INLINE = new RegExp(
-  [
-    String.raw`\\[\s\S]`,
-    String.raw`<!--[\s\S]*?-->`,
-    CUT_FENCE,
-    FENCED_BLOCK,
-    `(?<run>\`+)(?!\`)(?<span>(?:(?!${BLOCK_END})[\\s\\S])+?)(?<!\`)\\k<run>(?!\`)`,
-    "`+",
-  ].join("|"),
-  "gm",
-);
+const ESCAPE_OR_COMMENT = [String.raw`\\[\s\S]`, String.raw`<!--[\s\S]*?-->`];
+const SPAN_OR_TICKS = [`(?<run>\`+)(?!\`)(?<span>(?:(?!${BLOCK_END})[\\s\\S])+?)(?<!\`)\\k<run>(?!\`)`, "`+"];
+const INLINE = new RegExp([...ESCAPE_OR_COMMENT, CUT_FENCE, FENCED_BLOCK, ...SPAN_OR_TICKS].join("|"), "gm");
+// the same without the fences, for the text of a block that never closes
+const WITHIN_BLOCK = new RegExp([...ESCAPE_OR_COMMENT, ...SPAN_OR_TICKS].join("|"), "gm");
 // whitespace is kept, so a blank line stays blank
 const filler = (text) => text.replaceAll(/\S/g, "x");
 // a fence never closed keeps its list markers, so the items below it are still items, undecided
@@ -122,7 +116,7 @@ export const removeComments = (text) =>
     if (match.startsWith("<!--")) return "";
     const { cut, opener, closer } = args.at(-1);
     const unclosed = cut !== undefined || (opener !== undefined && closer === undefined);
-    return unclosed ? match.replaceAll(COMMENT, "") : match;
+    return unclosed ? match.replaceAll(WITHIN_BLOCK, (part) => (part.startsWith("<!--") ? "" : part)) : match;
   });
 
 /** `body` as its sections are read: LF line ends (GitHub's web form types CRLF), fenced blocks removed. */

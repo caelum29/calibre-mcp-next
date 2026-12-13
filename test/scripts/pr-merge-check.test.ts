@@ -311,6 +311,17 @@ describe("mergeProblems: a marker quoted in a fenced block (#604)", () => {
     expect(mergeProblems(body({ testPlan }), [])).toEqual([NO_REVIEW]);
   });
 
+  it("keeps the items between a quoted comment opener and an arrow under a cut-off fence", () => {
+    const deviations = `- A. ${DECIDED}\n  \`\`\`\n  grep \`<!--\`\n- B.\n- C maps a --> b.`;
+    expect(mergeProblems(body({ deviations }), [])).toEqual([expect.stringContaining('for "B.", "C maps a --> b.":')]);
+  });
+
+  it("keeps the sections between a triple backtick span that opens a line and a longer fence", () => {
+    const notes = "## Notes\n\n````\nx\n````";
+    const text = `\`\`\`ts\`\`\` blocks.\n\n## Deviations\n\n- A.\n\n${notes}\n\n## Test plan\n\n- Code review: ${SHA}\n`;
+    expect(mergeProblems(text, [])).toEqual([expect.stringContaining('for "A.":')]);
+  });
+
   // backtracking over the fence's length took 41 s on this body, the longest GitHub takes
   it("reads a fence line of tens of thousands of characters", () => {
     const deviations = `- A.\n  ${"~".repeat(32_000)}\n${"  x\n".repeat(8000)}`;
