@@ -306,6 +306,11 @@ describe("mergeProblems: a marker quoted in a fenced block (#604)", () => {
     expect(mergeProblems(body({ testPlan }), [])).toEqual([NO_REVIEW]);
   });
 
+  it("reads no commented-out review line under a fence that the next item cuts off", () => {
+    const testPlan = `  \`\`\`\n- x\n<!--\n- Code review: ${SHA}\n-->`;
+    expect(mergeProblems(body({ testPlan }), [])).toEqual([NO_REVIEW]);
+  });
+
   // backtracking over the fence's length took 41 s on this body, the longest GitHub takes
   it("reads a fence line of tens of thousands of characters", () => {
     const deviations = `- A.\n  ${"~".repeat(32_000)}\n${"  x\n".repeat(8000)}`;
