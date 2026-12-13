@@ -339,7 +339,7 @@ describe("what never counts", () => {
   });
 
   it("gives a rewritten item no verdict once an item was added", () => {
-    const text = report([retitled(["A", "B"], ["A", "B2", "C"])], [file]);
+    const text = report([retitled(["A", "B"], ["A", "B2", "C"])], [labels(1, ["critical", "critical"])]);
     expect(text).toContain("labelled critical: 1 of 3");
   });
 
@@ -365,5 +365,30 @@ describe("what never counts", () => {
     const text = report([approved, waiting, ...prs], opus);
     expect(text).toContain("**window not complete**");
     expect(text).toContain("Pending: 1");
+  });
+});
+
+/** A Frozen-test exception section with one item and `approval` under it. */
+const exceptionWith = (approval: string) => `\n## Frozen-test exception\n\n- \`a.test.ts\`: moved.\n  ${approval}\n`;
+
+describe("the final body", () => {
+  it("fires the Frozen-test trigger when only a later edit added the section", () => {
+    const one = pr(1, ["(a)"]);
+    const frozen = exceptionWith("Approved by Artem 2026-12-12: kind 1");
+    const later = { editedAt: "2026-12-12T11:30:00Z", body: body(["(a)"], frozen) };
+    const text = report([{ ...one, versions: [...one.versions, later] }], [labels(1, ["routine"])]);
+    expect(text).toContain("(1 with a hard trigger, 0 classifier-critical)");
+  });
+
+  it("shows each Frozen-test item its own kind, and reads Artem's only where the approval starts with it", () => {
+    const frozen = exceptionWith("Approved by Artem 2026-12-12: not kind 2");
+    const file = labels(1, [], {
+      verdicts: [
+        { item: "D1", kind: "deviation", label: "routine", rule: "D", why: "w" },
+        { item: "F1", kind: "frozen", label: "critical", rule: "F", why: "w", frozenKind: 3 },
+      ],
+    });
+    const text = report([pr(1, ["(a)"], { frozen })], [file]);
+    expect(text).toContain("- #1 F1: classifier kind 3, Artem gave no kind");
   });
 });
