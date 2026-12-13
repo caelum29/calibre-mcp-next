@@ -1,0 +1,20 @@
+test/e2e/stdio.test.ts
+  s_e6bc85c0720fef::t_9846b6e8ed7ea5 148-149,151
+  s_e6bc85c0720fef::t_084616962fa882 150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "d3d54b2eb359c9b0022f3019cb6b04e7d9413759",
+  "prompts": {},
+  "sessions": {
+    "s_e6bc85c0720fef": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "1b57484d-aec6-4139-bebb-97d081d55924",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
