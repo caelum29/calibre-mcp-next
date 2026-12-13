@@ -48,7 +48,8 @@ export function oversizeRefusal({ path, size }: FolderFile): FileOutcome | undef
 function totalsWith(before: RunTotals | undefined, files: readonly FileOutcome[]): RunTotals {
   const totals: RunTotals = { added: 0, duplicate: 0, refused: 0, unconfirmed: 0, noText: 0, ...before };
   for (const file of files) {
-    totals[file.outcome] += 1;
+    if (file.outcome === "same_file") totals.sameFile = (totals.sameFile ?? 0) + 1;
+    else totals[file.outcome] += 1;
     if (file.outcome === "added" && file.noText) totals.noText += 1;
   }
   return totals;
@@ -95,10 +96,11 @@ export function pageLines(page: FolderPage): string[] {
       `Not the last page: files of the folder are left. To add them, call calibre_add_books again with cursor: ${page.nextCursor}`,
     ];
   }
-  const { added, duplicate, refused, unconfirmed, noText } = page.totals;
+  const { added, duplicate, refused, unconfirmed, noText, sameFile } = page.totals;
+  const same = sameFile === undefined ? "" : `${sameFile} same_file, `;
   const lines = [
     `Last page: the folder is done. All its pages: ${added} added, ${duplicate} duplicate, ${refused} refused, ` +
-      `${unconfirmed} unconfirmed, ${noText} no_text.`,
+      `${unconfirmed} unconfirmed, ${same}${noText} no_text.`,
   ];
   if (page.unconfirmed.length === 0) return lines;
   return [

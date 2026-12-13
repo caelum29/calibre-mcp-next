@@ -2,9 +2,10 @@
 // Folder import's walk (ADR-0047). Per file, before any upload: the path must be inside an Add root,
 // then the embedded metadata, an ISBN from the first pages and a title from the file name make the
 // probe, and the Library (and this call's earlier files) is searched for a duplicate. A duplicate is
-// not uploaded. A new file goes up once through add-book (ADR-0025); when Calibre stored worse
-// metadata than the probe, one set-fields fixes it. A Folder import flags an added scan as no_text
-// and runs in pages that end inside the client's timeout, each continued by a Cursor.
+// not uploaded, nor is a folder's file holding an earlier one's bytes (domain/write/same-file.ts).
+// A new file goes up once through add-book (ADR-0025); when Calibre stored worse metadata than the
+// probe, one set-fields fixes it. A Folder import flags an added scan as no_text and runs in pages
+// that end inside the client's timeout, each continued by a Cursor.
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
 import {
   candidateOf,
@@ -38,6 +39,7 @@ import {
 } from "../domain/write/add-folder.js";
 import { filesAfter, folderReport, folderRunOf, oversizeRefusal, startsFile } from "../domain/write/add-page.js";
 import type { FieldChanges } from "../domain/write/field-values.js";
+import { sameFileCheck } from "../domain/write/same-file.js";
 import type { NamedBook } from "../domain/write/upload.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
@@ -149,18 +151,29 @@ async function addFolder(
   const otherLibrary = before && refuseOtherRun(before, { libraryId });
   if (otherLibrary) return err(otherLibrary);
   const rest = filesAfter(listing.value.files, before?.after);
-  const files = await addPage(call.value, rest, startedAt);
+  const files = await addPage(call.value, { rest, all: listing.value.files, startedAt });
   const left = rest.length - files.length;
   return ok(folderReport({ libraryId, run: run.value, listing: listing.value, files, left, allowDuplicate }));
 }
 
-/** One page: `files` in turn while the page has time, each outcome under its path relative to the folder. */
-async function addPage(call: AddCall, files: readonly FolderFile[], startedAt: number): Promise<FileOutcome[]> {
+/** What a page is taken from: the folder's files still to do, all of its files, and when the call started. */
+interface PageInput {
+  rest: readonly FolderFile[];
+  all: readonly FolderFile[];
+  startedAt: number;
+}
+
+/** One page: the files left in turn while the page has time, each outcome under its path relative to the folder. */
+async function addPage(call: AddCall, { rest, all, startedAt }: PageInput): Promise<FileOutcome[]> {
+  const sameFileIn = sameFileCheck(all, async (path) => {
+    const opened = await call.ports.files.open(path);
+    return opened.ok ? opened.value.bytes : undefined;
+  });
   const taken: FileOutcome[] = [];
-  for (const file of files) {
+  for (const file of rest) {
     if (!startsFile(taken.length, call.ports.clock.now() - startedAt)) break;
     // a file over the upload limit is refused unread
-    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path));
+    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path, (bytes) => sameFileIn(file, bytes)));
     taken.push({ ...outcome, path: file.relativePath });
   }
   return taken;
@@ -189,11 +202,20 @@ interface AddCall {
 
 const refused = (path: string, error: AddRefusal): FileOutcome => ({ outcome: "refused", path, error });
 
-/** One file: its path checked, read, checked for a duplicate, then uploaded. */
-async function addOne(call: AddCall, path: string): Promise<FileOutcome> {
+/**
+ * One file: its path checked, read, checked for a duplicate, then uploaded. `twinOf`, given for a
+ * folder's file, comes first, so a same_file costs no text scan and no search.
+ */
+async function addOne(
+  call: AddCall,
+  path: string,
+  twinOf?: (bytes: Uint8Array<ArrayBuffer>) => Promise<string | undefined>,
+): Promise<FileOutcome> {
   // The Add roots are checked before any byte of the file is read.
   const opened = await call.ports.files.open(path);
   if (!opened.ok) return refused(path, opened.error);
+  const sameAs = await twinOf?.(opened.value.bytes);
+  if (sameAs !== undefined) return { outcome: "same_file", path, sameAs };
   const probed = await probeOf(call.ports, opened.value);
   if (!probed.ok) return refused(path, probed.error);
   const { probe } = probed.value;

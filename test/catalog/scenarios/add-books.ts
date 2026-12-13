@@ -38,6 +38,8 @@ const folderFiles = () => [
       roots: ["/books"],
       files: {
         "/books/Inbox/fluent-python.epub": "Fluent Python",
+        // the same bytes as the file above: a same_file (#573)
+        "/books/Inbox/fluent-python copy.epub": "Fluent Python",
         "/books/Inbox/Scans/scan-0001.pdf": " ",
         "/books/Inbox/.DS_Store": "finder",
         "/books/Inbox/notes.txt": "a note",
@@ -80,7 +82,7 @@ export const addBooksScenarios: Scenario[] = [
     logged: {},
   },
   {
-    title: "a folder: a duplicate, a scan with no text, and skipped entries",
+    title: "a folder: a duplicate, a same_file, a scan with no text, and skipped entries",
     tool: "calibre_add_books",
     settings: WRITES_ON,
     args: { folder: "/books/Inbox", library_id: "My_Books" },

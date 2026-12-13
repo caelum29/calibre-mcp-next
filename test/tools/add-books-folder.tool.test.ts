@@ -121,7 +121,7 @@ describe("calibre_add_books with folder", () => {
         { path: "go-in-practice.pdf", outcome: "added" },
         { path: "scan-0001.pdf", outcome: "added", no_text: true },
         { path: "the-lighthouse (1).epub", outcome: "added" },
-        { path: "the-lighthouse.epub", outcome: "duplicate", reason: "title" },
+        { path: "the-lighthouse.epub", outcome: "same_file", same_as: "the-lighthouse (1).epub" },
       ],
       folder: {
         path: places.folder,
@@ -154,6 +154,36 @@ describe("calibre_add_books with folder", () => {
         (name) => text.includes(name),
       ),
     ).toEqual([]);
+  });
+
+  it("counts same_file in the last page's totals", async () => {
+    const client = await connect(shelf());
+
+    const result = await client.callTool({
+      name: "calibre_add_books",
+      arguments: { folder: places.folder, library_id: "test-library" },
+    });
+
+    expect(result.structuredContent).toMatchObject({
+      totals: { added: 3, duplicate: 1, refused: 0, unconfirmed: 0, no_text: 1, same_file: 1 },
+    });
+    expect(textOf(result)).toContain("0 unconfirmed, 1 same_file, 1 no_text.");
+  });
+
+  it("lists same_file and same_as in the output schema", async () => {
+    const { tools } = await (await connect(shelf())).listTools();
+    const tool = tools.find((t) => t.name === "calibre_add_books");
+
+    expect(tool?.outputSchema?.["properties"]).toMatchObject({
+      files: {
+        items: {
+          properties: {
+            outcome: { enum: ["added", "duplicate", "refused", "unconfirmed", "same_file"] },
+            same_as: { type: "string" },
+          },
+        },
+      },
+    });
   });
 
   it("refuses folder with paths as invalid_input, sending nothing", async () => {

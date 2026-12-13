@@ -19,6 +19,8 @@ export interface RunTotals {
   refused: number;
   unconfirmed: number;
   noText: number;
+  /** Absent while no file was a same_file. */
+  sameFile?: number;
 }
 
 /** Where the next page of a Folder import starts, and what its run did so far. */
@@ -40,7 +42,8 @@ export type AddCursorReason = "other_library" | "other_folder" | "other_options"
 /** The token of a position. */
 export function encodeAddCursor(position: AddPosition): string {
   const { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d } = position;
-  const t = [totals.added, totals.duplicate, totals.refused, totals.unconfirmed, totals.noText];
+  const { added, duplicate, refused, unconfirmed, noText, sameFile = 0 } = totals;
+  const t = [added, duplicate, refused, unconfirmed, noText, sameFile];
   return encodeCursor("calibre_add_books", { l, f, a, t, u, d });
 }
 
@@ -89,10 +92,10 @@ const isString = (value: JsonValue | undefined): value is string => typeof value
 
 /** The totals as the token holds them, in the order of {@link encodeAddCursor}. */
 function totalsOf(value: JsonValue | undefined): RunTotals | undefined {
-  if (!Array.isArray(value) || value.length !== 5 || !value.every(isCount)) return undefined;
+  if (!Array.isArray(value) || value.length !== 6 || !value.every(isCount)) return undefined;
   // the length is checked, so no default is ever used
-  const [added = 0, duplicate = 0, refused = 0, unconfirmed = 0, noText = 0] = value;
-  return { added, duplicate, refused, unconfirmed, noText };
+  const [added = 0, duplicate = 0, refused = 0, unconfirmed = 0, noText = 0, sameFile = 0] = value;
+  return { added, duplicate, refused, unconfirmed, noText, ...(sameFile > 0 && { sameFile }) };
 }
 
 function positionOf({ l, f, a, t, u, d }: JsonObject): AddPosition | undefined {
