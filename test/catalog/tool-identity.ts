@@ -2,6 +2,7 @@
 // from outside its @Tool (its Toolset, a CursorKind) must be names the server registers. A renamed tool
 // or a typo in CURSOR_KINDS compiles, so this check runs over the served catalog and the tool classes.
 import { z } from "zod";
+import { modelVisible } from "../../scripts/lib/tool-eval/server-tools.mjs";
 import { isToolset, TOOLSETS, type Toolset } from "../../src/domain/kernel/toolset.js";
 import type { ListedTool } from "./catalog-lint.js";
 
@@ -24,10 +25,7 @@ const MCP_PRIMITIVE_METADATA = "nestjs:mcp:primitive";
 /** What @Tool records; a @Resource records another kind. */
 const toolMetadata = z.object({
   kind: z.literal("tool"),
-  options: z.object({
-    name: z.string().optional(),
-    _meta: z.object({ ui: z.object({ visibility: z.array(z.string()).optional() }).optional() }).optional(),
-  }),
+  options: z.object({ name: z.string().optional(), _meta: z.record(z.string(), z.unknown()).optional() }),
 });
 
 /** Each of a class's @Tool methods, with what its decorator recorded. */
@@ -46,10 +44,13 @@ export function toolNamesOf(cls: ToolClass): string[] {
   return toolMethodsOf(cls).map((tool) => tool.name);
 }
 
-/** The tool names of a class that only the Widgets call (ADR-0012), from their `_meta.ui.visibility`. */
+/** The tool names of a class that a host does not show the model: the ones only the Widgets call (ADR-0012). */
 export function appOnlyToolNamesOf(cls: ToolClass): string[] {
   return toolMethodsOf(cls)
-    .filter((tool) => tool.options._meta?.ui?.visibility?.join() === "app")
+    .filter(
+      (tool) =>
+        modelVisible([{ name: tool.name, inputSchema: { type: "object" }, _meta: tool.options._meta }]).length === 0,
+    )
     .map((tool) => tool.name);
 }
 
