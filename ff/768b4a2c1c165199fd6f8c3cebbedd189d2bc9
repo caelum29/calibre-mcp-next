@@ -1,0 +1,21 @@
+docs/adr/0010-results-readable-in-both-channels.md
+  s_53949c4b0a7be7::t_54ca2874679283 31
+test/catalog/catalog-lint.ts
+  s_53949c4b0a7be7::t_9b9369a7a64161 68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ff768b4a2c1c165199fd6f8c3cebbedd189d2bc9",
+  "prompts": {},
+  "sessions": {
+    "s_53949c4b0a7be7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "844b14b7-f1c1-49e9-82f5-f46190465fc7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
