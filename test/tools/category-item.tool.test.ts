@@ -414,3 +414,51 @@ describe("the Category item tools in tools/list", () => {
     expect(names.filter((name) => name.endsWith("_category_item"))).toEqual([]);
   });
 });
+
+describe("the Search hints of a Category item query (#639)", () => {
+  const query = "genre:x or tags:python";
+  const hint = "`genre:` is not a Field this server can see";
+
+  /** The small Library, where the unknown `genre:` word leaves Book 7 of Fiction. */
+  function hintedLibrary(): FakeContentServer {
+    return new FakeContentServer({
+      url,
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [aBook({ id: 7, tags: ["Fiction"] }), aBook({ id: 9, tags: ["Fiction"] })] },
+      matches: { [testLibrary.id]: { [`tags:"=Fiction" and (${query})`]: [7] } },
+    });
+  }
+
+  it.each([
+    { name: RENAME, args: { field: "tags", item: "Fiction", new_name: "Novel", query } },
+    { name: REMOVE, args: { field: "tags", item: "Fiction", query } },
+  ])("$name puts them in the Preview's text and structuredContent, not in the result of the yes", async (tool) => {
+    const { call } = await connect(hintedLibrary());
+
+    const { preview, applied } = await confirmed(call, tool.name, tool.args);
+
+    expect(preview.data).toMatchObject({ hints: [expect.stringContaining(hint)] });
+    expect(preview.text).toContain(hint);
+    expect(parityGaps(preview.data, preview.text)).toEqual([]);
+    expect(applied.isError).toBe(false);
+    expect(applied.data).not.toHaveProperty("hints");
+    expect(applied.text).not.toContain(hint);
+  });
+
+  it("asks the human with a form that shows them", async () => {
+    const { call, asked } = await connect(hintedLibrary(), { answer: yes });
+
+    await call(RENAME, { field: "tags", item: "Fiction", new_name: "Novel", query });
+
+    expect(asked[0]).toContain(hint);
+  });
+
+  it("adds them to category_item_not_found when the query finds none of the item's Books", async () => {
+    const { call } = await connect(hintedLibrary());
+
+    const result = await call(REMOVE, { field: "tags", item: "Fiction", query: "genre:y" });
+
+    expect(result.text).toMatch(/^\[category_item_not_found\] /);
+    expect(result.text).toContain(hint);
+  });
+});
