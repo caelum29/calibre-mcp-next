@@ -62,7 +62,11 @@ export interface EvalCase {
     chain: ExpectedCall[];
     /** Most tool calls allowed; the chain's length plus one when unset. */
     budget?: number | undefined;
+    /** Substrings, one of which the model's final answer must contain, in any case. */
+    answer?: { $contains: string[] } | undefined;
   };
+  /** `off`: the model is offered the tools of a server with no write tool (#36). On when unset. */
+  writeGate?: "on" | "off" | undefined;
   split: Split;
   /** The case file, relative to the repository. */
   file: string;

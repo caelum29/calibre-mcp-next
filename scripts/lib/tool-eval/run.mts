@@ -47,6 +47,8 @@ export interface ModelTurn {
   calls: ModelCall[];
   searches?: ToolSearch[];
   lateResults?: LateSearchResult[];
+  /** The turn's text blocks: the answer, when the turn makes no call. */
+  text?: string;
   usage: Usage;
 }
 
@@ -76,6 +78,8 @@ export interface ToolRunner {
 export interface ToolEvalPorts {
   model: SelectionModel;
   tools: ToolRunner;
+  /** The server with the Write gate off, for the cases that ask for it. */
+  writesOff?: { catalog: readonly CatalogTool[]; tools: ToolRunner } | undefined;
 }
 
 /** What to run. */

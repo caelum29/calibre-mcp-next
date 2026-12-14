@@ -42,3 +42,11 @@ describe("formatStatus, converters", () => {
     ]);
   });
 });
+
+describe("formatStatus, the Write gate", () => {
+  it("names the variable that turns writes on when the gate is off (#36)", () => {
+    expect(formatStatus(report).split("\n")).toContain(
+      "Write gate: off (write tools are not listed; the user can set CALIBRE_MCP_ENABLE_WRITE=1 and restart this server to list them).",
+    );
+  });
+});
