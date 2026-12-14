@@ -29,8 +29,10 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
      (`scripts/lib/tool-eval/path-filter.mts`).
 
 The runner starts this server from `src/` with the Write gate on, so write tools are listed and a
-wrong pick shows. It sends the server **read calls only**: a write call is answered with a refusal
-and never reaches Calibre.
+wrong pick shows. It sends the server **read calls only**. A case ends at the first turn that holds a
+write call (any tool not annotated read-only): every call of that turn is recorded and scored, none
+of them runs, the write gets no reply and the model is not asked for another turn
+([#646](https://github.com/caelum29/calibre-mcp-next/issues/646)).
 
 The model gets the tools a host shows it, in both modes: a tool whose `_meta.ui.visibility` does not
 name `model` (the Widget-only `calibre_cover_board`, `calibre_book_card` and `calibre_open_book`) is left

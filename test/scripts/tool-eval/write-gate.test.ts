@@ -127,7 +127,11 @@ describe("a case with the Write gate off", () => {
     const remove = { id: "2", tool: "calibre_remove_books", arguments: { book_ids: [7] } };
     const { score, ranOff } = await play([{ calls: [STATUS] }, { calls: [remove] }, { text: ANSWER }]);
 
-    expect([ranOff, score.failures]).toEqual([["calibre_status"], ["unexpected write: calibre_remove_books"]]);
+    // the case ends at the write, so the answer that would have followed never comes (#646)
+    expect([ranOff, score.failures]).toEqual([
+      ["calibre_status"],
+      ["unexpected write: calibre_remove_books", 'the answer does not contain "CALIBRE_MCP_ENABLE_WRITE"'],
+    ]);
   });
 
   it("reports the answer and tool-search layers", async () => {
