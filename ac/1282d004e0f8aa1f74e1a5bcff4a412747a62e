@@ -1,0 +1,21 @@
+docs/research/claude-p-tool-eval.md
+  s_8c27ae1d7af4ab::t_8ff857ccb4fff6 116
+scripts/lib/tool-eval/run.mts
+  s_8c27ae1d7af4ab::t_6c45dd74444afd 197-198
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "ac1282d004e0f8aa1f74e1a5bcff4a412747a62e",
+  "prompts": {},
+  "sessions": {
+    "s_8c27ae1d7af4ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eed092a1-1537-4e70-8c21-f65475a6b4cc",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
