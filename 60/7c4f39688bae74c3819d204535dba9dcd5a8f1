@@ -1,0 +1,23 @@
+test/app/change-category-item.test.ts
+  s_3ff637e1fb1d07::t_92ac98344f0d58 12-13,309-365
+  s_3ff637e1fb1d07::t_d40b06041bcc09 366
+test/tools/category-item.tool.test.ts
+  s_3ff637e1fb1d07::t_92ac98344f0d58 8,466-518
+  s_3ff637e1fb1d07::t_b070ddfd4d7a92 519
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "607c4f39688bae74c3819d204535dba9dcd5a8f1",
+  "prompts": {},
+  "sessions": {
+    "s_3ff637e1fb1d07": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4930d0ae-fa22-46c2-9d28-e0fefe627619",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
