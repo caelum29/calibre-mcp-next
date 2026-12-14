@@ -1,0 +1,30 @@
+test/fakes/fake-content-server/state.ts
+  s_53949c4b0a7be7::t_22d357534db065 32-33,124-126,129-134
+  s_53949c4b0a7be7::t_d0518ad11dec92 135
+test/tools/add-books-folder-next-step.tool.test.ts
+  s_53949c4b0a7be7::t_22d357534db065 1-79
+src/domain/write/add-books.ts
+  s_53949c4b0a7be7::t_22d357534db065 100-101
+test/app/add-books-folder-next-step.test.ts
+  s_53949c4b0a7be7::t_939b10738f80a9 31-32,35,42
+  s_53949c4b0a7be7::t_22d357534db065 1-30,33-34,36-41,43-131
+  s_53949c4b0a7be7::t_740cc345d9bded 132
+test/tools/add-books-folder-cursor.tool.test.ts
+  s_53949c4b0a7be7::t_22d357534db065 176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6808c6a9ffba28e00fe1a1ca2ae5263a5570305d",
+  "prompts": {},
+  "sessions": {
+    "s_53949c4b0a7be7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "844b14b7-f1c1-49e9-82f5-f46190465fc7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
