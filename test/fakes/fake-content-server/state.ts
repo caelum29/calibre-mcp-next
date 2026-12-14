@@ -29,8 +29,8 @@ export interface FakeStateOptions {
   /**
    * The book ids a search expression matches, per Library ID then expression. The fake cannot
    * evaluate Calibre's search language: an expression not named here matches nothing, except the
-   * exact search of a Category item, alone or with a query (#240), and the empty expression, which
-   * matches every Book of the Library.
+   * exact search of a Category item, alone or with a query (#240), `id:>=N` (#575), and the empty
+   * expression, which matches every Book of the Library.
    */
   matches?: Record<string, Record<string, number[]>>;
   /** The URL errors carry, as the adapter does. */
@@ -121,6 +121,15 @@ export class FakeContentServerState {
     if (query === "") return books.map((book) => book.id);
     // A Map, so an expression such as `valueOf` finds no Object.prototype member.
     const named = mapOf(this.namedMatches.get(libraryId));
-    return named.get(query) ?? itemSearch(books, query, (limit) => this.matched(libraryId, limit));
+    return (
+      named.get(query) ?? idsFrom(books, query) ?? itemSearch(books, query, (limit) => this.matched(libraryId, limit))
+    );
   }
+}
+
+/** The ids of `id:>=N`, computed so that it finds the Books a test added; undefined for any other expression. */
+function idsFrom(books: readonly FakeBook[], query: string): number[] | undefined {
+  const from = /^id:>=(\d+)$/.exec(query)?.[1];
+  if (from === undefined) return undefined;
+  return books.flatMap((book) => (book.id >= Number(from) ? [book.id] : []));
 }

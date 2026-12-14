@@ -27,8 +27,9 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
   `calibre_status` limit rose to 1,910, for its converters (#111). On 2026-12-08 the
   `calibre_update_books` limit rose to 1,600, for the Search hints of its Preview (#464). On 2026-12-09
   `calibre_find_duplicates` joined it at 1,950, for its groups' Books and facts (#490). On 2026-12-13
-  `calibre_add_books` joined it at 2,200, for a large folder's Preview and its confirmation (#574). On
-  2026-12-14 the `calibre_find_duplicates` limit rose to 2,000, for the Search hints of its query (#635).
+  `calibre_add_books` joined it at 2,200, for a large folder's Preview and its confirmation (#574).
+  On 2026-12-14 its limit rose to 2,230, for the query of a Folder import's closing line (#575), and the
+  `calibre_find_duplicates` limit rose to 2,000, for the Search hints of its query (#635).
 - **A result stays under about 8K tokens.** Longer results paginate and say how to get more ("Showing 20
   of 212. Next: cursor …"), with a server-issued Cursor where position matters.
 - **No `_meta["anthropic/maxResultSizeChars"]`**: results are kept small instead of raising the host's

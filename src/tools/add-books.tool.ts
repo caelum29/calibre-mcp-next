@@ -129,6 +129,7 @@ const addBooksOutput = z.object({
   next_cursor: z.string().nullable().optional(),
   totals: runTotals.optional(),
   unconfirmed_files: z.array(z.string()).optional(),
+  check_query: z.string().optional(),
   preview: folderPreview.optional(),
   confirmation: z.string().optional(),
   expires_at: z.string().optional(),
@@ -201,6 +202,7 @@ function wireOf(report: AddBooksReport, wrap: WrapBookText): JsonObject {
   }
   if (report.preview) return { ...wire, ...previewWire(report.preview) };
   if (report.declined) return { ...wire, declined: true };
+  if (report.checkQuery !== undefined) wire.check_query = report.checkQuery;
   return report.page ? { ...wire, ...pageWire(report.page) } : wire;
 }
 
