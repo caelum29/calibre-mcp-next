@@ -5,6 +5,7 @@
 import type { ElicitResult } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { sentExpressionLine } from "../../src/domain/book/sent-expression.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
@@ -460,5 +461,59 @@ describe("the Search hints of a Category item query (#639)", () => {
 
     expect(result.text).toMatch(/^\[category_item_not_found\] /);
     expect(result.text).toContain(hint);
+  });
+});
+
+describe("a Category item query with regex parentheses (#647, ADR-0042)", () => {
+  const query = String.raw`tags:"~^scanned \(no text\)$"`;
+  const sent = String.raw`tags:"~^scanned \\(no text\\)$"`;
+  const line = sentExpressionLine(query, sent);
+  const rename = { name: RENAME, args: { field: "tags", item: "Fiction", new_name: "Novel", query } };
+  const remove = { name: REMOVE, args: { field: "tags", item: "Fiction", query } };
+
+  /** Book 7 of the two Fiction Books is scanned, and only the sent expression finds it. */
+  function scannedLibrary(): FakeContentServer {
+    return new FakeContentServer({
+      url,
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [aBook({ id: 7, tags: ["Fiction"] }), aBook({ id: 9, tags: ["Fiction"] })] },
+      matches: { [testLibrary.id]: { [sent]: [7], [`tags:"=Fiction" and (${sent})`]: [7] } },
+    });
+  }
+
+  it.each([rename, remove])(
+    "$name names what was sent in the Preview's text, and keeps the query as written",
+    async (tool) => {
+      const server = scannedLibrary();
+      const { call } = await connect(server);
+
+      const { preview, applied } = await confirmed(call, tool.name, tool.args);
+
+      expect(preview.data).toMatchObject({ outcome: "preview", query, book_count: 1, other_book_count: 1 });
+      expect(preview.data).not.toHaveProperty("sent_query");
+      expect(preview.text).toContain(`the query "${query}"`);
+      expect(preview.text.split("\n")).toContain(line);
+      expect(parityGaps(preview.data, preview.text)).toEqual([]);
+      expect(applied.data).toMatchObject({ query, book_count: 1 });
+      expect(applied.text).toContain(`the query "${query}"`);
+      expect(server.itemChanges).toMatchObject([{ query: sent }]);
+    },
+  );
+
+  it.each([rename, remove])("$name shows the line in the form the human answers", async (tool) => {
+    const { call, asked } = await connect(scannedLibrary(), { answer: yes });
+
+    await call(tool.name, tool.args);
+
+    expect(asked[0]?.split("\n")).toContain(line);
+  });
+
+  it.each([rename, remove])("$name has no such line when the query goes as written", async (tool) => {
+    const { call } = await connect(smallLibrary());
+
+    const preview = await call(tool.name, { ...tool.args, query: 'tags:"=Christmas"' });
+
+    expect(preview.data).toMatchObject({ outcome: "preview" });
+    expect(preview.text).not.toContain("to Calibre as");
   });
 });
