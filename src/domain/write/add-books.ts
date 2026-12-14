@@ -45,7 +45,7 @@ export interface AddedFile {
   title: string;
   /** The Fields this server set after the upload, because Calibre stored worse ones. */
   fixed: string[];
-  /** The set-fields write of the fix failed with this code; the Book stays as Calibre stored it. */
+  /** Part of the fix failed with this code (a read, a tag lookup or the write); `fixed` lists what was still set. */
   fixFailed?: ContentServerError["code"] | undefined;
   /** Folder mode only: a PDF whose first pages gave no text (a scan); added as it is (ADR-0047). */
   noText?: true;

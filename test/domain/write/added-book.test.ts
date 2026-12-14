@@ -7,6 +7,7 @@ import type { ContentServerError } from "../../../src/domain/content-server/cont
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
 import { formatAddBooks } from "../../../src/domain/write/add-books.js";
 import { settleAddedBook, type AddedBookCalls } from "../../../src/domain/write/added-book.js";
+import { describeFolderConfirmationRefused } from "../../../src/domain/write/add-preview.js";
 import type { FieldChanges } from "../../../src/domain/write/field-values.js";
 import { aBook } from "../../fakes/builders.js";
 
@@ -63,5 +64,13 @@ describe("settleAddedBook with folder tags", () => {
 
     expect(outcome).toEqual({ outcome: "added", path: "A/x.pdf", bookId: 7, title: "x", fixed: [] });
     expect(writes).toEqual([]);
+  });
+});
+
+describe("the refusal of a folder's Confirmation given without tags_from_folders (#576)", () => {
+  it("says to give the option as the Preview call did", () => {
+    const text = describeFolderConfirmationRefused({ code: "confirmation_invalid", reason: "other_call" });
+
+    expect(text).toContain("Give tags_from_folders as the Preview call did.");
   });
 });

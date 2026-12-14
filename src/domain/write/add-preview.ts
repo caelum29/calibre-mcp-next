@@ -167,6 +167,8 @@ const ADD_FOLDER_CALL: RefusedCall = {
 
 /** Why a folder's Confirmation did not apply, and the next step: a new Preview of the folder. */
 export function describeFolderConfirmationRefused(error: ConfirmationRefused): string {
+  // the call's digest binds tags_from_folders too, which the shared wording does not name (#576)
+  const tags = error.reason === "other_call" ? " Give tags_from_folders as the Preview call did." : "";
   // a cursor carries the Confirmation, so passing the cursor again would be refused again
-  return `${describeConfirmationRefused(error, ADD_FOLDER_CALL)} Pass the folder, not the cursor: a cursor carries the old confirmation.`;
+  return `${describeConfirmationRefused(error, ADD_FOLDER_CALL)}${tags} Pass the folder, not the cursor: a cursor carries the old confirmation.`;
 }
