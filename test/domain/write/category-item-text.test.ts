@@ -194,6 +194,16 @@ describe("the failures", () => {
     expect(describeItemNotFound({ ...missing, elsewhere: 2 })).toContain("2 Books carry the tags item");
   });
 
+  it("adds each Search hint of the query on its own line, and nothing when there is none (#639)", () => {
+    const missing = { code: "category_item_not_found", field: "tags", item: "Fiction", libraryId: "lib" } as const;
+    const alone = describeItemNotFound({ ...missing, elsewhere: 2 });
+
+    expect(alone).toMatch(/leave it out to change every Book\.$/);
+    expect(describeItemNotFound({ ...missing, elsewhere: 2, hints: ["first", "second"] })).toBe(
+      `${alone}\nfirst\nsecond`,
+    );
+  });
+
   it("says what the Content Server answered to a change that may have been applied", () => {
     const lost = {
       code: "write_unconfirmed",

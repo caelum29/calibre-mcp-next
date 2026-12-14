@@ -71,6 +71,7 @@ function effectLines(preview: ItemChangePreview, wrap: WrapMetadata): string[] {
   const { change, otherBookCount: others } = preview;
   const lines = [
     `It reaches ${reachOf(change)}; ${others} other Book${others === 1 ? " keeps" : "s keep"} it.`,
+    ...(preview.hints ?? []),
     ...mergeLines(change, others),
   ];
   if (changesCase(change)) lines.push(caseLine(preview.ignoredQuery));
@@ -148,8 +149,12 @@ export function formatItemDeclined({ libraryId, plan }: ItemChangeDeclined): str
   return `The user declined: 0 Books changed. The ${plan.field} item "${plan.item}" of Library ${libraryId} stays as it was${to}${limit}. Do not call again unless the user asks.`;
 }
 
-/** No Book the call reaches carries the item. */
+/** No Book the call reaches carries the item, with the Search hints of a query that may be why. */
 export function describeItemNotFound(error: CategoryItemNotFound & { libraryId: string }): string {
+  return [itemNotFoundLine(error), ...(error.hints ?? [])].join("\n");
+}
+
+function itemNotFoundLine(error: CategoryItemNotFound & { libraryId: string }): string {
   const item = `the ${error.field} item "${error.item}"`;
   if (error.elsewhere > 0) {
     return `In Library ${error.libraryId}, ${bookCount(error.elsewhere)} ${error.elsewhere === 1 ? "carries" : "carry"} ${item}, but the query finds none of them. Check the query with calibre_find_books, or leave it out to change every Book.`;

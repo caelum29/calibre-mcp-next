@@ -226,3 +226,81 @@ describe("changeCategoryItem", () => {
     });
   });
 });
+
+describe("changeCategoryItem's Search hints (#639)", () => {
+  const UNKNOWN = "genre:x or tags:python";
+  const found = `tags:"=Fiction" and (${UNKNOWN})`;
+  const genre = expect.stringMatching(/^`genre:` is not a Field .* Nearest: tags:\.$/);
+  const search = { ...rename, query: UNKNOWN };
+
+  it("gives a Preview the hints of its query", async () => {
+    const server = shelf(fiction(1, 2), { [found]: [1] });
+
+    expect((await previewOf(server, search)).hints).toEqual([genre]);
+  });
+
+  it("gives the new Preview after other Books the hints too", async () => {
+    const call = await accept(shelf(fiction(1, 2), { [found]: [1] }), search);
+
+    expect(await run(shelf(fiction(1, 2), { [found]: [1, 2] }), call)).toMatchObject({
+      value: { outcome: "preview", changedSincePreview: true, hints: [genre] },
+    });
+  });
+
+  it("gives category_item_not_found the hints when the query finds none of the item's Books", async () => {
+    const report = await run(shelf(fiction(1, 2)), search);
+
+    expect(report).toMatchObject({ error: { code: "category_item_not_found", elsewhere: 2, hints: [genre] } });
+  });
+
+  it("gives no hints, and reads no search term, when no Book at all carries the item", async () => {
+    const server = shelf(fiction(1));
+    const report = await run(server, { ...search, item: "Nothing" });
+
+    expect(report).toMatchObject({ error: { code: "category_item_not_found", elsewhere: 0 } });
+    expect(report).not.toHaveProperty("error.hints");
+    expect(server.searchTermCalls).toEqual([]);
+  });
+
+  it("has no hints field when the query has nothing to hint", async () => {
+    const server = shelf(fiction(1, 2), { 'tags:"=Fiction" and (id:1)': [1] });
+
+    expect(await previewOf(server, { ...rename, query: "id:1" })).not.toHaveProperty("hints");
+    expect(await run(server, { ...rename, query: "id:9" })).not.toHaveProperty("error.hints");
+  });
+
+  it("leaves filler words unhinted, as a write Selection does", async () => {
+    const server = shelf(fiction(1, 2), { 'tags:"=Fiction" and (the books)': [1] });
+
+    expect(await previewOf(server, { ...rename, query: "the books" })).not.toHaveProperty("hints");
+  });
+
+  it("gives no hints when only the case changes, since the query is ignored", async () => {
+    const server = shelf(fiction(1, 2));
+
+    expect(await previewOf(server, { ...search, newName: "fiction" })).not.toHaveProperty("hints");
+    expect(server.searchTermCalls).toEqual([]);
+  });
+
+  it("gives no hints on a declined change", async () => {
+    const call = await accept(shelf(fiction(1, 2), { [found]: [1] }), search);
+    const server = shelf(fiction(1, 2), { [found]: [1] });
+
+    const done = await run(server, { ...call, confirmation: { ...call.confirmation, accepted: false } });
+
+    expect(done).toMatchObject({ value: { outcome: "declined" } });
+    expect(done).not.toHaveProperty("value.hints");
+    expect(server.searchTermCalls).toEqual([]);
+  });
+
+  it("applies the yes to a hinted Preview even when the hint can no longer be read", async () => {
+    const server = shelf(fiction(1, 2), { [found]: [1] });
+    const call = await accept(server, search);
+    server.failSearchTermsWith(down);
+
+    const done = await run(server, call);
+
+    expect(done).toMatchObject({ value: { outcome: "applied", bookIds: [1] } });
+    expect(done).not.toHaveProperty("value.hints");
+  });
+});

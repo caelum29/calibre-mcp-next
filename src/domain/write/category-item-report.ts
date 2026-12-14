@@ -36,6 +36,8 @@ export interface ItemChangePreview {
   authorRename?: AuthorRenamePreview;
   /** A Confirmation came for another set of Books, so this is a new Preview. */
   changedSincePreview: boolean;
+  /** The Search hints of the query (#639); absent when there are none. */
+  hints?: string[];
   /** The signed Confirmation token of this Preview. */
   confirmation: string;
   /** ISO time from which the Confirmation is refused. */
@@ -81,6 +83,8 @@ export interface CategoryItemNotFound {
   field: string;
   item: string;
   elsewhere: number;
+  /** The Search hints of a query that finds none of the item's Books (#639); absent when there are none. */
+  hints?: string[];
 }
 
 /** A change sent with no answer, or answered 5xx, that one read did not confirm (ADR-0027). */
