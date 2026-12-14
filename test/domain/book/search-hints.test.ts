@@ -182,6 +182,16 @@ describe("searchHints: a short word gets fewer spelling neighbours (#636)", () =
   });
 });
 
+describe("searchHints: the spelling budget, beyond the first cases (#636)", () => {
+  it("names a Field 2 edits from a word of 5 letters", () => {
+    expect(hints("autrs:x")).toEqual([unknown("autrs", "autrs:x", "Nearest: authors:.")]);
+  });
+
+  it("counts a swap only when both letters changed places", () => {
+    expect(hints("toa:x")).toEqual([unknown("toa", "toa:x", MAIN_FIELDS)]);
+  });
+});
+
 const filler = (names: string): string =>
   `Every word must appear somewhere in a Book's metadata, so ${names} narrowed this search. Drop them, or search inside Book text with calibre_search_full_text.`;
 
