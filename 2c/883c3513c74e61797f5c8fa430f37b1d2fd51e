@@ -1,0 +1,27 @@
+src/tools/kit/category-item-wire.ts
+  s_3ff637e1fb1d07::t_b1657f165fbf9d 13-16,126-127
+  s_3ff637e1fb1d07::t_4b400471bcdc95 12
+docs/adr/0042-search-expressions-go-to-calibre-as-written-with-search-hints.md
+  s_3ff637e1fb1d07::t_b1657f165fbf9d 30-32
+src/domain/write/category-item-report.ts
+  s_3ff637e1fb1d07::t_b1657f165fbf9d 6,20-21,133,138-145
+  s_3ff637e1fb1d07::t_f9d113823b5c9c 146
+src/domain/write/category-item-text.ts
+  s_3ff637e1fb1d07::t_b1657f165fbf9d 4,9,50-57,82,129-130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "2c883c3513c74e61797f5c8fa430f37b1d2fd51e",
+  "prompts": {},
+  "sessions": {
+    "s_3ff637e1fb1d07": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4930d0ae-fa22-46c2-9d28-e0fefe627619",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
