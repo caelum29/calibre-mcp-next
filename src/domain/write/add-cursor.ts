@@ -33,6 +33,8 @@ export interface AddPosition {
   totals: RunTotals;
   /** The relative paths of the files whose upload got no answer. */
   unconfirmed: string[];
+  /** The id of the first Book the run added, what its closing line selects by; absent while it added none. */
+  firstAdded?: number;
   allowDuplicate: boolean;
   /** The signed Confirmation of a folder over the limit; absent for a folder that asked nothing. */
   confirmation?: string;
@@ -44,9 +46,11 @@ export type AddCursorReason = "other_library" | "other_folder" | "other_options"
 /** The token of a position. */
 export function encodeAddCursor(position: AddPosition): string {
   const { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d, confirmation: c } = position;
+  const { firstAdded: i } = position;
   const { added, duplicate, refused, unconfirmed, noText, sameFile = 0 } = totals;
   const t = [added, duplicate, refused, unconfirmed, noText, sameFile];
-  return encodeCursor("calibre_add_books", { l, f, a, t, u, d, ...(c !== undefined && { c }) });
+  const optional = { ...(c !== undefined && { c }), ...(i !== undefined && { i }) };
+  return encodeCursor("calibre_add_books", { l, f, a, t, u, d, ...optional });
 }
 
 /** The position a token names, or why it was refused. */
@@ -100,12 +104,18 @@ function totalsOf(value: JsonValue | undefined): RunTotals | undefined {
   return { added, duplicate, refused, unconfirmed, noText, ...(sameFile > 0 && { sameFile }) };
 }
 
-function positionOf({ l, f, a, t, u, d, c }: JsonObject): AddPosition | undefined {
+/** The keys a Cursor may lack; one of another type makes it no Cursor this server wrote. */
+function optionalOf({ c, i }: JsonObject): Pick<AddPosition, "confirmation" | "firstAdded"> | undefined {
+  if (c !== undefined && !isString(c)) return undefined;
+  if (i !== undefined && !isCount(i)) return undefined;
+  return { ...(c !== undefined && { confirmation: c }), ...(i !== undefined && { firstAdded: i }) };
+}
+
+function positionOf(token: JsonObject): AddPosition | undefined {
+  const { l, f, a, t, u, d } = token;
   if (!isString(l) || !isString(f) || !isString(a) || typeof d !== "boolean") return undefined;
   const totals = totalsOf(t);
   if (!totals || !Array.isArray(u) || !u.every(isString)) return undefined;
-  // a Cursor with a Confirmation of another type is no Cursor this server wrote
-  if (c !== undefined && !isString(c)) return undefined;
-  const position = { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d };
-  return c === undefined ? position : { ...position, confirmation: c };
+  const optional = optionalOf(token);
+  return optional && { libraryId: l, folder: f, after: a, totals, unconfirmed: u, allowDuplicate: d, ...optional };
 }

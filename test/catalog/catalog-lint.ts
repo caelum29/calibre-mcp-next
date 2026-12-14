@@ -63,9 +63,9 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
       "each group's Books with their Formats, ISBN, date and languages, and two fact lists, so a client that reads only structuredContent needs no calibre_get_book per Book; absent values are left out rather than null to save 150 chars (1944; decided with Artem on 2026-12-09, #490)",
   },
   calibre_add_books: {
-    max: 2200,
+    max: 2230,
     reason:
-      "1490 chars before #574 declared a large folder's Preview (bytes, formats, sub_folders, first_paths) with its confirmation, expires_at and declined, as the other Write tools give their Previews in structuredContent (2192; decided with Artem on 2026-12-13, #633)",
+      "1490 chars before #574 declared a large folder's Preview (bytes, formats, sub_folders, first_paths) with its confirmation, expires_at and declined, as the other Write tools give their Previews in structuredContent (2192; decided with Artem on 2026-12-13, #633); #575 asks for the closing line's query in structuredContent too, check_query (2224)",
   },
 } satisfies Record<string, { max: number; reason: string }>;
 /**

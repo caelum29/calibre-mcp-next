@@ -72,8 +72,14 @@ export interface DonePage {
   confirmation?: string | undefined;
 }
 
+/** The id of the first Book the run added, on this page or one before; undefined while it added none. */
+function firstAddedOf({ run, files }: DonePage): number | undefined {
+  return run.before?.firstAdded ?? files.flatMap((file) => (file.outcome === "added" ? [file.bookId] : []))[0];
+}
+
 /** The next page's Cursor, or on the last page the totals and unconfirmed files of every page. */
-function pageOf({ libraryId, run, listing, files, left, allowDuplicate, confirmation }: DonePage): FolderPage {
+function pageOf(done: DonePage): FolderPage {
+  const { libraryId, run, listing, files, left, allowDuplicate, confirmation } = done;
   const totals = totalsWith(run.before?.totals, files);
   const unconfirmed = [
     ...(run.before?.unconfirmed ?? []),
@@ -81,8 +87,18 @@ function pageOf({ libraryId, run, listing, files, left, allowDuplicate, confirma
   ];
   const last = files.at(-1);
   if (left === 0 || !last) return { totals, unconfirmed };
-  const position = { libraryId, folder: listing.realPath, after: last.path, totals, unconfirmed, allowDuplicate };
-  return { nextCursor: encodeAddCursor(confirmation === undefined ? position : { ...position, confirmation }) };
+  const position: AddPosition = {
+    libraryId,
+    folder: listing.realPath,
+    after: last.path,
+    totals,
+    unconfirmed,
+    allowDuplicate,
+  };
+  if (confirmation !== undefined) position.confirmation = confirmation;
+  const firstAdded = firstAddedOf(done);
+  if (firstAdded !== undefined) position.firstAdded = firstAdded;
+  return { nextCursor: encodeAddCursor(position) };
 }
 
 /** The report of one page of a folder: its files, the folder's summary and where the run stands. */
@@ -92,7 +108,13 @@ export function folderReport(done: DonePage): AddBooksReport {
   const folder = folderSummaryOf(run, listing, noText);
   // a folder with nothing to add and no pages before has nothing to total
   if (!run.before && listing.files.length === 0) return { libraryId, files, folder };
-  return { libraryId, files, folder, page: pageOf(done) };
+  const page = pageOf(done);
+  const firstAdded = firstAddedOf(done);
+  const report = { libraryId, files, folder, page };
+  // only a finished run has a next call, and only one that added a Book
+  if ("nextCursor" in page || firstAdded === undefined) return report;
+  // #570: Calibre takes id:>=N; the run's Books are the ones from its first id on
+  return { ...report, checkQuery: `id:>=${firstAdded}` };
 }
 
 /** What a folder call reports of its folder: the path as given, its files, what was skipped, no_text. */
@@ -120,3 +142,9 @@ export function pageLines(page: FolderPage): string[] {
     ...page.unconfirmed.map((path) => `- ${path}`),
   ];
 }
+
+/** The line that closes a finished Folder import: the Curation calls over the Books it added (ADR-0047). */
+export const nextCheckLine = (libraryId: string, query: string): string =>
+  `Next: calibre_check_metadata with library_id ${libraryId} and query "${query}" checks the metadata of the new ` +
+  "Books and lists each problem with its fix; then calibre_find_duplicates with the same library_id and query " +
+  "finds duplicate books among them, against the whole Library.";
