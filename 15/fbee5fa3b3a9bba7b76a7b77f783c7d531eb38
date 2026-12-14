@@ -1,0 +1,23 @@
+scripts/lib/tool-eval/run.mts
+  s_a8ff3757685687::t_de4c97a06cdb27 69-75,95
+test/scripts/tool-eval/write-gate.test.ts
+  s_a8ff3757685687::t_9099fe2eb5a741 177-196
+test/tools/server-instructions.tool.test.ts
+  s_a8ff3757685687::t_64c9d63ec1e9ee 1-28
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "15fbee5fa3b3a9bba7b76a7b77f783c7d531eb38",
+  "prompts": {},
+  "sessions": {
+    "s_a8ff3757685687": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a3715f8-e170-4571-835a-5a3f967e6fab",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
