@@ -48,9 +48,9 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
       "1476 chars before #223 declared write_access ({access, reason}) in full, so a client that reads only the schema sees Write access's shape (1683; decided with Artem on 2026-12-01); #111 asks for converters in the schema too (1901)",
   },
   calibre_rename_category_item: {
-    max: 1720,
+    max: 1780,
     reason:
-      "1106 chars before #276 declared author_rename, what an author rename does beyond a tag rename (moved Books, own sort, reordered Books with their count), null for any other Field (1711; asked of Artem in #276)",
+      "1106 chars before #276 declared author_rename, what an author rename does beyond a tag rename (moved Books, own sort, reordered Books with their count), null for any other Field (1711; asked of Artem in #276); #639 puts its query's Search hints in structuredContent too (1762; asked of Artem in #639)",
   },
   calibre_update_books: {
     max: 1600,

@@ -62,6 +62,8 @@ export const itemOutput = {
   other_book_count: z.number().nullable(),
   books: z.array(z.object({ book_id: z.number(), title: z.string(), authors: z.string(), link: z.string() })),
   changed_since_preview: z.boolean(),
+  // A Preview's query's Search hints (#639); absent when there are none.
+  hints: z.array(z.string()).optional(),
   confirmation: z.string().nullable(),
   expires_at: z.string().nullable(),
   confirmed_by_reread: z.boolean(),
@@ -150,6 +152,7 @@ const previewWire = (preview: ItemChangePreview, wrap: WrapBookText): JsonObject
     link,
   })),
   changed_since_preview: preview.changedSincePreview,
+  ...(preview.hints && { hints: preview.hints }),
   confirmation: preview.confirmation,
   expires_at: preview.expiresAt,
 });

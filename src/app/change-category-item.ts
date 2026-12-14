@@ -5,6 +5,7 @@
 import type { BookSnapshot } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import { isTemplateSearch, isWholeExpression } from "../domain/book/search-expression.js";
+import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { templateSearchRefused, type ContentServerError } from "../domain/content-server/content-server-error.js";
 import { carriersQuery, type CategoryField } from "../domain/library/category-item.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -47,7 +48,7 @@ import type { ContentServer, ContentServerWrites } from "./ports/content-server.
 import type { LibraryResolutionError, LibraryResolver } from "./ports/library-resolver.js";
 import type { Clock, Settings, Signer } from "./ports/runtime.js";
 
-type ChangeCategoryItemServer = Pick<ContentServer, "bookSummaries" | "search">;
+type ChangeCategoryItemServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
 
 /** The ports changeCategoryItem reads, writes and signs through. */
 export interface ChangeCategoryItemPorts {
@@ -213,11 +214,26 @@ async function findChange(
   const bookIds = carriers.value;
   // The two searches run one after the other, so a Book can come between them.
   const otherBookCount = Math.max(0, item.value.bookCount - bookIds.length);
-  return bookIds.length === 0 ? notFound(plan, otherBookCount) : ok({ change, bookIds, otherBookCount });
+  if (bookIds.length > 0) return ok({ change, bookIds, otherBookCount });
+  return notFound(plan, otherBookCount, await queryHints(scope, change, 0));
 }
 
-const notFound = ({ field, item }: ItemChangePlan, elsewhere: number) =>
-  err<CategoryItemNotFound>({ code: "category_item_not_found", field, item, elsewhere });
+const notFound = ({ field, item }: ItemChangePlan, elsewhere: number, hints: { hints?: string[] } = {}) =>
+  err<CategoryItemNotFound>({ code: "category_item_not_found", field, item, elsewhere, ...hints });
+
+/**
+ * The Search hints of the query that limits the change (#639), as the field a report carries. Filler words
+ * stay unhinted, as for any write Selection. They are output only, so the Confirmation never binds them.
+ */
+async function queryHints(
+  { ports, libraryId }: Scope,
+  { query }: ItemChange,
+  total: number,
+): Promise<{ hints?: string[] }> {
+  if (query === undefined) return {};
+  const hints = await searchHintsOf(ports.server, { libraryId, query, total }, { fillerWords: false });
+  return hints.length > 0 ? { hints } : {};
+}
 
 /** The call's Field; a name that is no built-in one is looked for among the Library's custom columns. */
 async function fieldOf(
@@ -272,6 +288,7 @@ async function reportFound(
     otherBookCount,
     ...(plan.query !== undefined && change.query === undefined && { ignoredQuery: plan.query }),
     ...(authorRename && { authorRename }),
+    ...(await queryHints({ ports, libraryId }, change, bookIds.length)),
     changedSincePreview,
     confirmation: issued.token,
     expiresAt: new Date(issued.expiresAt).toISOString(),
