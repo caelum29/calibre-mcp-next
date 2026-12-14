@@ -1,0 +1,19 @@
+src/domain/write/bulk-selection.ts
+  s_d2e19f068eb613::t_fea046f5fb74e6 175-176
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "799d0c3689d223f83c89dafd7746f2090fd845c9",
+  "prompts": {},
+  "sessions": {
+    "s_d2e19f068eb613": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5493e800-2701-4b50-a61e-982d6c22f23c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
