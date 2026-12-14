@@ -27,7 +27,9 @@ Books, and `\\(` finds 26; `\.`, `\+`, `\d` work either way.
   An agent that follows Calibre's manual (`\\(`) and one that writes a Python regex (`\(`) both get the
   regex they meant. The expression sent is shown as `sent_query`, as for ISBN forms (#237).
 - **The same rules hold wherever an expression reaches Calibre**: `calibre_find_books`, the Selection
-  of the bulk Write tools, and the `within` scope of `calibre_search_full_text`.
+  of the bulk Write tools, the `within` scope of `calibre_search_full_text`, and the `query` of
+  `calibre_rename_category_item` and `calibre_remove_category_item` (its Preview names the expression
+  sent in the text alone, with no `sent_query`; #647).
 
 ## Considered options
 

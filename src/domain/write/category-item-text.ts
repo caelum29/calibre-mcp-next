@@ -1,10 +1,12 @@
 // The text of a calibre_rename_category_item or calibre_remove_category_item result (#240): the in-band
 // Preview, the form the human answers, the applied change and each failure with its next call. Every
 // fact of structuredContent is in it too (ADR-0010); titles and authors are fenced. Pure.
+import { sentExpressionLine } from "../book/sent-expression.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import type { ItemAction, ItemChangeInvalid } from "./category-item-change.js";
 import {
   changesCase,
+  writtenQueryOf,
   type CategoryItemNotFound,
   type ItemChange,
   type ItemChangeApplied,
@@ -45,8 +47,14 @@ const itemOf = ({ field, item }: Pick<ItemChange, "field" | "item">): string => 
 const changeOf = (change: ItemChange): string =>
   change.newName === undefined ? `${itemOf(change)} from` : `${itemOf(change)} to "${change.newName}" on`;
 
-const reachOf = ({ query }: ItemChange): string =>
-  query === undefined ? "every Book that carries it" : `only the Books the query "${query}" finds`;
+function reachOf(change: ItemChange): string {
+  const query = writtenQueryOf(change);
+  return query === undefined ? "every Book that carries it" : `only the Books the query "${query}" finds`;
+}
+
+/** The line naming the expression the query was sent as, when it differs (ADR-0042). */
+const sentLine = ({ query, writtenQuery }: ItemChange): string[] =>
+  query === undefined || writtenQuery === undefined ? [] : [sentExpressionLine(writtenQuery, query)];
 
 /** What a merge does to the two items. */
 function mergeLines({ mergesInto, field, item, newName }: ItemChange, otherBooks: number): string[] {
@@ -71,6 +79,7 @@ function effectLines(preview: ItemChangePreview, wrap: WrapMetadata): string[] {
   const { change, otherBookCount: others } = preview;
   const lines = [
     `It reaches ${reachOf(change)}; ${others} other Book${others === 1 ? " keeps" : "s keep"} it.`,
+    ...sentLine(change),
     ...(preview.hints ?? []),
     ...mergeLines(change, others),
   ];
@@ -117,7 +126,8 @@ export function formatItemQuestion(preview: ItemChangePreview): string {
 export function formatItemApplied(applied: ItemChangeApplied): string {
   const { change, bookIds } = applied;
   const verb = change.action === "rename" ? "Renamed" : "Removed";
-  const limit = change.query === undefined ? "" : `, among the ones the query "${change.query}" finds`;
+  const query = writtenQueryOf(change);
+  const limit = query === undefined ? "" : `, among the ones the query "${query}" finds`;
   const lines = [`${verb} ${changeOf(change)} ${bookCount(applied.bookCount)} of Library ${change.libraryId}${limit}.`];
   if (change.mergesInto !== undefined) {
     lines.push(`Before it, ${bookCount(change.mergesInto)} carried "${change.newName}".`);

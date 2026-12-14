@@ -3,6 +3,7 @@
 // tools have. One report type for both tools; a remove's report also names the Books. Pure.
 import type { BookVersion } from "../book/book.js";
 import { webUiLink } from "../book/book-details.js";
+import { escapeRegexParens } from "../book/search-expression.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import type { CategoryField } from "../library/category-item.js";
 import type { AuthorRename } from "./author-rename.js";
@@ -16,6 +17,8 @@ export const LISTED_BOOKS = 20;
 /** One change in one Library, every name as the Library spells it or as it is to be written. */
 export interface ItemChange extends CategoryItemChange {
   libraryId: string;
+  /** The call's query, when `query`, the one Calibre gets, had to differ from it (ADR-0042). */
+  writtenQuery?: string;
   /** How many Books already carry the new name: the rename merges the two items; absent when it does not. */
   mergesInto?: number;
 }
@@ -127,10 +130,19 @@ export function itemChangeOf(
     item: item.spelling ?? plan.item,
     ...(newName !== undefined && { newName }),
     // Calibre changes the case on every Book whatever the search, so the search is not sent and its count is true.
-    ...(query !== undefined && !changesCase(plan) && { query }),
+    ...(query !== undefined && !changesCase(plan) && limitOf(query)),
     ...(target && target.bookCount > 0 && { mergesInto: target.bookCount }),
   };
 }
+
+/** The query as Calibre gets it: a regex keeps the backslash Calibre's parser would take from \( and \). */
+function limitOf(written: string): Pick<ItemChange, "query" | "writtenQuery"> {
+  const query = escapeRegexParens(written);
+  return { query, ...(query !== written && { writtenQuery: written }) };
+}
+
+/** The query as the call wrote it: what a result names. */
+export const writtenQueryOf = ({ query, writtenQuery }: ItemChange): string | undefined => writtenQuery ?? query;
 
 /** The change as the write port takes it. */
 export function itemsCommandOf({ action, field, item, newName, query }: ItemChange): CategoryItemChange {
