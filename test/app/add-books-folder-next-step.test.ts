@@ -119,6 +119,14 @@ describe("addBooks, the next call after a Folder import", () => {
     expect([addedIds(first), reportOf(last).checkQuery]).toEqual([[], "id:>=6"]);
   });
 
+  it("skips a duplicate that comes before the first Book added on the same page", async () => {
+    const { add } = world(["dune.epub", "e.epub"]);
+
+    const result = await add({ folder: SHELF });
+
+    expect(reportOf(result).checkQuery).toBe("id:>=6");
+  });
+
   it("has no line when the run added no Book", async () => {
     const { add } = world(["dune-1.epub", "dune-2.epub"]);
 
