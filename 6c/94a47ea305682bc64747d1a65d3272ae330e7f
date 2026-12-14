@@ -1,0 +1,21 @@
+src/tools/update-books.tool.ts
+  s_8ffa200844d88e::t_71eaa36b226b5f 134
+  s_8ffa200844d88e::t_879cc4fd14ccea 46,52,141-142
+  s_8ffa200844d88e::t_257422fd5f9745 132-133,137
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "6c94a47ea305682bc64747d1a65d3272ae330e7f",
+  "prompts": {},
+  "sessions": {
+    "s_8ffa200844d88e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fb0dc3e4-24d6-4316-b340-615c17ce510d",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
