@@ -11,7 +11,7 @@ import type { ExtractionError } from "../book-text/extraction-error.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import { folderLines, type FolderSummary, type PathNotAllowed } from "./add-folder.js";
-import { nextCheckLine, pageLines, type FolderPage } from "./add-page.js";
+import { nextCallsLine, pageLines, type FolderPage } from "./add-page.js";
 import { declinedLine, previewLines, type FolderPreview } from "./add-preview.js";
 import type { FieldChanges } from "./field-values.js";
 
@@ -230,6 +230,6 @@ export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => s
     lines.push(`${UNTRUSTED_FENCE_LEGEND} Titles as read from the files:`, wrap(titled.join("\n")));
   }
   if (report.page) lines.push(...pageLines(report.page));
-  if (report.checkQuery !== undefined) lines.push(nextCheckLine(report.libraryId, report.checkQuery));
+  if (report.checkQuery !== undefined) lines.push(nextCallsLine(report.libraryId, report.checkQuery));
   return lines.join("\n");
 }

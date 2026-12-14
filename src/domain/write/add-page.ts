@@ -78,7 +78,7 @@ function firstAddedOf({ run, files }: DonePage): number | undefined {
 }
 
 /** The next page's Cursor, or on the last page the totals and unconfirmed files of every page. */
-function pageOf(done: DonePage): FolderPage {
+function pageOf(done: DonePage, firstAdded: number | undefined): FolderPage {
   const { libraryId, run, listing, files, left, allowDuplicate, confirmation } = done;
   const totals = totalsWith(run.before?.totals, files);
   const unconfirmed = [
@@ -96,7 +96,6 @@ function pageOf(done: DonePage): FolderPage {
     allowDuplicate,
   };
   if (confirmation !== undefined) position.confirmation = confirmation;
-  const firstAdded = firstAddedOf(done);
   if (firstAdded !== undefined) position.firstAdded = firstAdded;
   return { nextCursor: encodeAddCursor(position) };
 }
@@ -108,8 +107,8 @@ export function folderReport(done: DonePage): AddBooksReport {
   const folder = folderSummaryOf(run, listing, noText);
   // a folder with nothing to add and no pages before has nothing to total
   if (!run.before && listing.files.length === 0) return { libraryId, files, folder };
-  const page = pageOf(done);
   const firstAdded = firstAddedOf(done);
+  const page = pageOf(done, firstAdded);
   const report = { libraryId, files, folder, page };
   // only a finished run has a next call, and only one that added a Book
   if ("nextCursor" in page || firstAdded === undefined) return report;
@@ -144,7 +143,7 @@ export function pageLines(page: FolderPage): string[] {
 }
 
 /** The line that closes a finished Folder import: the Curation calls over the Books it added (ADR-0047). */
-export const nextCheckLine = (libraryId: string, query: string): string =>
+export const nextCallsLine = (libraryId: string, query: string): string =>
   `Next: calibre_check_metadata with library_id ${libraryId} and query "${query}" checks the metadata of the new ` +
   "Books and lists each problem with its fix; then calibre_find_duplicates with the same library_id and query " +
   "finds duplicate books among them, against the whole Library.";
