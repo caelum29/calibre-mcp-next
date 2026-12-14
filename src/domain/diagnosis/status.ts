@@ -63,7 +63,7 @@ export function formatStatus(report: StatusReport): string {
     cs.reachable
       ? `Content Server at ${cs.url}: reachable. Calibre version ${report.calibreVersion}. Login: ${report.login}.`
       : `Content Server at ${cs.url}: unreachable. ${cs.problem?.message ?? ""} Calibre version unknown. Libraries unknown.`,
-    `Write gate: ${report.writeGate} (write tools are ${report.writeGate === "on" ? "listed" : "not listed"}).`,
+    renderWriteGate(report.writeGate),
     renderWriteAccess(report.writeAccess),
     ...renderConfirmation(report),
     renderToolsets(report),
@@ -75,6 +75,12 @@ export function formatStatus(report: StatusReport): string {
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
   lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");
+}
+
+/** The gate, and with writes off what turns them on: the answer a refused write request needs (#36). */
+function renderWriteGate(writeGate: StatusReport["writeGate"]): string {
+  if (writeGate === "on") return "Write gate: on (write tools are listed).";
+  return "Write gate: off (write tools are not listed; the user can set CALIBRE_MCP_ENABLE_WRITE=1 and restart this server to list them).";
 }
 
 /** Calibre's own answer, next to the Write gate it is not (#223). */

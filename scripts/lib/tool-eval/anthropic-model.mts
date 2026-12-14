@@ -130,6 +130,7 @@ export function turnOf(messages: readonly Anthropic.Message[]): ModelTurn {
     calls,
     searches,
     lateResults,
+    text: blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n"),
     usage: messages.map((message) => usageOf(message.usage)).reduce(addUsage, ZERO_USAGE),
   };
 }

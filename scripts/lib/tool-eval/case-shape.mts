@@ -16,6 +16,7 @@ import type {
 const LANGUAGES: readonly [Language, ...Language[]] = ["uk", "en", "ru"];
 const DIFFICULTIES: readonly [Difficulty, ...Difficulty[]] = ["easy", "medium", "hard"];
 const SOURCES: readonly [Source, ...Source[]] = ["session", "synthetic", "adversarial"];
+const GATES = ["on", "off"] as const;
 
 /** A case read from JSON, or why it cannot be. */
 export type CaseShape = { ok: true; value: EvalCase } | { ok: false; caseId: string | undefined; problems: string[] };
@@ -94,17 +95,40 @@ function readCall(value: JsonValue, index: number, problems: string[]): Expected
   return { tool: value["tool"] };
 }
 
+const isSubstrings = (value: JsonValue | undefined): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string");
+
+/** The substrings the final answer must hold one of, when the case names any. */
+function readAnswer(value: JsonValue | undefined, problems: string[]): { $contains: string[] } | undefined {
+  if (value === undefined) return undefined;
+  const contains = isObject(value) ? value["$contains"] : undefined;
+  if (isSubstrings(contains)) return { $contains: contains };
+  problems.push("expect.answer is not a $contains list of strings");
+  return undefined;
+}
+
+/** `write_gate`, when the case sets it. */
+function readWriteGate(object: JsonObject, problems: string[]): Pick<EvalCase, "writeGate"> {
+  if (object["write_gate"] === undefined) return {};
+  return { writeGate: pick(oneOf(object, "write_gate", GATES), problems) };
+}
+
+/** The most calls a case allows, when it says. */
+function readBudget(value: JsonValue | undefined, problems: string[]): Pick<EvalCase["expect"], "budget"> {
+  if (value === undefined) return {};
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) return { budget: value };
+  problems.push("expect.budget is not a whole number");
+  return {};
+}
+
 function readExpect(value: JsonValue | undefined, problems: string[]): EvalCase["expect"] {
   if (!isObject(value) || !Array.isArray(value["chain"])) {
     problems.push("expect.chain is missing");
     return { chain: [] };
   }
   const chain = value["chain"].map((call, index) => readCall(call, index, problems));
-  const budget = value["budget"];
-  if (budget === undefined) return { chain };
-  if (typeof budget === "number" && Number.isInteger(budget) && budget >= 0) return { chain, budget };
-  problems.push("expect.budget is not a whole number");
-  return { chain };
+  const answer = readAnswer(value["answer"], problems);
+  return { chain, ...readBudget(value["budget"], problems), ...(answer !== undefined && { answer }) };
 }
 
 /** One case from its JSON, tagged with its file and split. */
@@ -117,6 +141,7 @@ export function readCase(value: JsonValue, where: { file: string; split: Split }
     request: text(value, "request", problems),
     tags: readTags(value["tags"], problems),
     expect: readExpect(value["expect"], problems),
+    ...readWriteGate(value, problems),
     ...where,
   };
   return problems.length === 0 ? { ok: true, value: evalCase } : { ok: false, caseId: id || undefined, problems };

@@ -4,7 +4,7 @@
 // the tools are ports: a stub in tests, the Claude API and the server live.
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import { costOf } from "./cost.mjs";
-import { scoreCase, summarize, type CaseScore, type RecordedCall, type Summary } from "./score.mjs";
+import { scoreCase, summarize, withOutput, type CaseScore, type RecordedCall, type Summary } from "./score.mjs";
 
 /** How the model meets the tools: all loaded up front, or deferred behind tool search. */
 export type Mode = "all" | "deferred";
@@ -79,7 +79,13 @@ export interface ToolEvalPorts {
   model: SelectionModel;
   tools: ToolRunner;
   /** The server with the Write gate off, for the cases that ask for it. */
-  writesOff?: { catalog: readonly CatalogTool[]; tools: ToolRunner } | undefined;
+  writesOff?: ServerSide | undefined;
+}
+
+/** What one case meets of a server: the tools offered to the model, and the runner of its reads. */
+export interface ServerSide {
+  catalog: readonly CatalogTool[];
+  tools: ToolRunner;
 }
 
 /** What to run. */
@@ -157,16 +163,25 @@ function settle(searches: readonly ToolSearch[], late: readonly LateSearchResult
   });
 }
 
+/** The server a case runs against: the one with writes off only when the case asks for it. */
+function sideOf(ports: ToolEvalPorts, evalCase: EvalCase, catalog: readonly CatalogTool[]): ServerSide {
+  if (evalCase.writeGate !== "off") return { catalog, tools: ports.tools };
+  if (ports.writesOff === undefined) throw new Error(`${evalCase.id}: no server with the Write gate off was given`);
+  return ports.writesOff;
+}
+
 /** One case in one mode: the model's turns until it calls nothing, or until it is past its budget. */
 async function playCase(
   ports: ToolEvalPorts,
   conversation: { evalCase: EvalCase; mode: Mode; catalog: readonly CatalogTool[] },
 ) {
   const { evalCase, mode, catalog } = conversation;
-  const session = ports.model.start({ request: evalCase.request, mode, catalog });
+  const side = sideOf(ports, evalCase, catalog);
+  const session = ports.model.start({ request: evalCase.request, mode, catalog: side.catalog });
   // one call past the budget is enough to fail it; more would only cost tokens
   const cap = (evalCase.expect.budget ?? evalCase.expect.chain.length + 1) + 1;
-  const reads = readTools(catalog);
+  const reads = readTools(side.catalog);
+  let answerText = "";
   const calls: RecordedCall[] = [];
   let searches: ToolSearch[] = [];
   let usage = ZERO_USAGE;
@@ -177,13 +192,14 @@ async function playCase(
     // before the break: the model can search and then answer without a call
     const made = (turn.searches ?? []).map((s) => ({ ...s, callsBefore: s.callsBefore + calls.length }));
     searches = [...settle(searches, turn.lateResults), ...made];
+    answerText = turn.text ?? "";
     if (turn.calls.length === 0) break;
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
     if (calls.length >= cap) break;
     results = [];
-    for (const call of turn.calls) results.push(await answer(ports.tools, call, reads));
+    for (const call of turn.calls) results.push(await answer(side.tools, call, reads));
   }
-  return { calls, searches, usage };
+  return { calls, searches, usage, answer: answerText };
 }
 
 /** Every case in one mode, scored and priced. */
@@ -193,7 +209,9 @@ async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mod
   for (const evalCase of request.cases) {
     const played = await playCase(ports, { evalCase, mode, catalog: request.catalog });
     usage = addUsage(usage, played.usage);
-    scores.push({ ...scoreCase(evalCase, played.calls, request.catalog), searches: played.searches });
+    // writes are judged by the whole catalog: a write tool the case was not offered is still a write
+    const scored = scoreCase(evalCase, played.calls, request.catalog);
+    scores.push({ ...withOutput(scored, evalCase, played), searches: played.searches });
     request.onProgress?.(scores.length, request.cases.length);
   }
   return { mode, scores, summary: summarize(scores), usage, costUsd: costOf(ports.model.id, usage) };
