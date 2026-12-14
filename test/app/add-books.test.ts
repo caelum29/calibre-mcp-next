@@ -4,6 +4,7 @@
 // can fail without stopping the others: refused, too large, unconfirmed (ADR-0025, ADR-0027).
 import { describe, expect, it } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { Book } from "../../src/domain/book/book.js";
 import type { EmbeddedMetadata } from "../../src/domain/book/file-probe.js";
@@ -61,6 +62,7 @@ function world(given: World = {}) {
     metadata,
     clock: new ManualClock(),
     signer: new FakeSigner(),
+    items: createCategoryItems({ server }),
   };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { paths: [], library: testLibrary.id, allowDuplicate: false, ...request });
@@ -269,6 +271,7 @@ describe("addBooks before the upload", () => {
       metadata: new FakeMetadataReader(),
       clock: new ManualClock(),
       signer: new FakeSigner(),
+      items: createCategoryItems({ server }),
     };
 
     const result = await addBooks(ports, { paths: ["/books/big.pdf"], library: testLibrary.id, allowDuplicate: false });
@@ -510,6 +513,7 @@ describe("addBooks edges", () => {
       metadata: new FakeMetadataReader(),
       clock: new ManualClock(),
       signer: new FakeSigner(),
+      items: createCategoryItems({ server }),
     };
     const result = await addBooks(ports, {
       paths: ["/books/dune.epub"],

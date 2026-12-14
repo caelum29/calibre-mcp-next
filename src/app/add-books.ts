@@ -23,13 +23,7 @@ import type { ContentServerError } from "../domain/content-server/content-server
 import type { InvalidCursor } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { refuseOtherRun, type AddCursorReason } from "../domain/write/add-cursor.js";
-import {
-  metadataFixes,
-  type AddBooksReport,
-  type AddedFile,
-  type AddRefusal,
-  type FileOutcome,
-} from "../domain/write/add-books.js";
+import type { AddBooksReport, AddedFile, AddRefusal, FileOutcome } from "../domain/write/add-books.js";
 import {
   addModeOf,
   type AddBooksInputError,
@@ -46,9 +40,11 @@ import {
   type FolderGate,
 } from "../domain/write/add-confirmation.js";
 import { OTHER_CALL, type ConfirmationRefused } from "../domain/write/confirmation.js";
-import type { FieldChanges } from "../domain/write/field-values.js";
+import { settleAddedBook } from "../domain/write/added-book.js";
+import type { AddedBookCalls, NewBook } from "../domain/write/added-book.js";
 import { sameFileCheck } from "../domain/write/same-file.js";
 import type { NamedBook } from "../domain/write/upload.js";
+import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
@@ -77,6 +73,8 @@ export interface AddBooksPorts {
   clock: Clock;
   /** Signs the Confirmation of a folder over the limit (#574). */
   signer: Signer;
+  /** The Library spelling of a folder tag (ADR-0039, #576). */
+  items: CategoryItems;
 }
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
@@ -89,6 +87,8 @@ export interface AddBooksRequest {
   cursor?: string | undefined;
   /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
   library?: string | undefined;
+  /** Folder mode: give each added Book its parent folders inside the folder as tags (#576). */
+  tagsFromFolders?: boolean | undefined;
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
   allowDuplicate?: boolean | undefined;
   /** The Confirmation token of a folder's Preview and whether the human accepted it; absent = none given. */
@@ -352,47 +352,21 @@ async function calibreDuplicate(call: AddCall, path: string, answer: NamedBook):
   return { outcome: "duplicate", path, title: answer.title, duplicateOf, reason: "calibre" };
 }
 
-/** A Book Calibre added, before its metadata is checked. */
-interface NewBook extends Probed {
-  path: string;
-  bookId: number;
-  /** As Calibre's answer gives it. */
-  title: string;
-}
+/** The calls on the Library that settle a new Book's metadata. */
+const addedBookCalls = ({ ports: { server, writes }, libraryId }: AddCall): AddedBookCalls => ({
+  read: (bookId) => server.book(libraryId, bookId),
+  write: (bookId, changes) => writes.setFields({ libraryId, bookId, changes }),
+});
 
-/** What the metadata fix did: the Fields it set and the title after it, or the code it failed with. */
-type Fix = Pick<AddedFile, "title" | "fixed" | "fixFailed">;
-
-/** One set-fields with `fixes`, when there are any; `title` is the Book's title before it. */
-async function fix(
-  call: AddCall,
-  bookId: number,
-  { fixes, title }: { fixes: FieldChanges; title: string },
-): Promise<Fix> {
-  if (Object.keys(fixes).length === 0) return { title, fixed: [] };
-  const sent = await call.ports.writes.setFields({ libraryId: call.libraryId, bookId, changes: fixes });
-  // The Book is added either way; the model learns the fix did not land.
-  if (!sent.ok) return { title, fixed: [], fixFailed: sent.error.code };
-  return { title: typeof fixes["title"] === "string" ? fixes["title"] : title, fixed: Object.keys(fixes) };
-}
-
-/** The added outcome, after one set-fields when Calibre stored worse metadata than the probe. */
-async function added(call: AddCall, { path, bookId, title, probe, noText }: NewBook): Promise<AddedFile> {
-  const read = await call.ports.server.book(call.libraryId, bookId);
-  const stored = read.ok ? read.value : undefined;
-  const fixes = stored ? metadataFixes(stored, probe) : {};
-  const outcome: AddedFile = {
-    outcome: "added",
-    path,
-    bookId,
-    ...(await fix(call, bookId, { fixes, title: stored?.title ?? title })),
-  };
+/** The added outcome, its metadata settled; the Book counts for this call's later files. */
+async function added(call: AddCall, { noText, ...book }: NewBook & { noText: boolean }): Promise<AddedFile> {
+  const { outcome, stored } = await settleAddedBook(addedBookCalls(call), book);
   // the server sets no tag for a scan: the agent may propose one to the human (ADR-0047)
   if (call.flagNoText && noText) outcome.noText = true;
   // The file's ISBN counts for this call's later files even when the fix did not land.
   const identifiers: CandidateBook["identifiers"] = { ...stored?.identifiers };
-  if (probe.isbn !== undefined) identifiers.isbn = probe.isbn;
-  call.added.push({ id: bookId, title: outcome.title, authors: stored?.authors ?? [], identifiers });
+  if (book.probe.isbn !== undefined) identifiers.isbn = book.probe.isbn;
+  call.added.push({ id: book.bookId, title: outcome.title, authors: stored?.authors ?? [], identifiers });
   return outcome;
 }
 

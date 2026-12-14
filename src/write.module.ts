@@ -34,6 +34,7 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       metadata: METADATA_READER,
       clock: CLOCK,
       signer: SIGNER,
+      items: CATEGORY_ITEMS,
     }),
     provideOverPorts(REMOVE_BOOKS, createRemoveBooks, {
       server: CONTENT_SERVER,

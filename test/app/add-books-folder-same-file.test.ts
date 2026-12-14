@@ -4,6 +4,7 @@
 // manual clock; a file is hashed only when an earlier one has its size, and no hash is in the Cursor.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { formatAddBooks } from "../../src/domain/write/add-books.js";
 import { decodeCursor, encodeCursor } from "../../src/domain/kernel/cursor.js";
@@ -56,7 +57,17 @@ function world(given: World) {
     Object.fromEntries(Object.values(given.files).map((title) => [title, { title, authors: ["Ann Author"] }])),
   );
   const libraries = createLibraryResolver({ server });
-  const ports = { server, writes: server, libraries, files, extractor, metadata, clock, signer: new FakeSigner() };
+  const ports = {
+    server,
+    writes: server,
+    libraries,
+    files,
+    extractor,
+    metadata,
+    clock,
+    signer: new FakeSigner(),
+    items: createCategoryItems({ server }),
+  };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
   return { server, files, extractor, add };

@@ -5,6 +5,7 @@
 // the folder's own refusals and the folder/paths exclusivity come before any upload.
 import { describe, expect, it } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
@@ -63,6 +64,7 @@ function world(folder: Omit<FakeLocalFilesOptions, "roots"> = SCANS_FOLDER) {
     metadata,
     clock: new ManualClock(),
     signer: new FakeSigner(),
+    items: createCategoryItems({ server }),
   };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
