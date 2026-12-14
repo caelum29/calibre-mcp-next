@@ -1,0 +1,19 @@
+src/domain/write/category-item-report.ts
+  s_3ff637e1fb1d07::t_56506ece112bb0 133,139
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b29810fcebd907705f0a8b587e20bdaae8f1fce2",
+  "prompts": {},
+  "sessions": {
+    "s_3ff637e1fb1d07": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4930d0ae-fa22-46c2-9d28-e0fefe627619",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
