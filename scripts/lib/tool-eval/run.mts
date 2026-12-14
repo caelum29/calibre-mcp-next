@@ -66,7 +66,13 @@ export interface ModelSession {
 /** The model under test. */
 export interface SelectionModel {
   readonly id: string;
-  start(conversation: { request: string; mode: Mode; catalog: readonly CatalogTool[] }): ModelSession;
+  start(conversation: {
+    request: string;
+    mode: Mode;
+    catalog: readonly CatalogTool[];
+    /** The server's `instructions`, when it sends any. */
+    instructions?: string | undefined;
+  }): ModelSession;
 }
 
 /** Runs a read tool call against the server; the runner never hands it a write. */
@@ -86,6 +92,7 @@ export interface ToolEvalPorts {
 export interface ServerSide {
   catalog: readonly CatalogTool[];
   tools: ToolRunner;
+  instructions?: string | undefined;
 }
 
 /** What to run. */

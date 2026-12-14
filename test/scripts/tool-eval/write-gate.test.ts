@@ -174,3 +174,23 @@ describe("turnOf and the model's answer", () => {
     expect(turnOf([{ ...message, content }]).text).toBe("Writes are off.\nSet the variable.");
   });
 });
+
+describe("a server's instructions", () => {
+  it("reach the model of a gate-off case, as a host puts them in the prompt", async () => {
+    const started: (string | undefined)[] = [];
+    const model: SelectionModel = {
+      id: "claude-haiku-5-5",
+      start({ instructions }): ModelSession {
+        started.push(instructions);
+        return { next: async () => ({ calls: [], usage: USAGE }) };
+      },
+    };
+    const writesOff = { catalog: OFF_CATALOG, tools: runner(), instructions: "Writes are off." };
+    await runToolEval(
+      { model, tools: runner(), writesOff },
+      { cases: [gateOff()], catalog: CATALOG, modes: ["all"], datasetVersion: "abc" },
+    );
+
+    expect(started).toEqual(["Writes are off."]);
+  });
+});
