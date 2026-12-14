@@ -57,6 +57,16 @@ describe("settleAddedBook with folder tags", () => {
     expect(text).toContain("this server then set title, but the rest of the fix failed [timeout].");
   });
 
+  it("names every Field it did set beside the failed tags", async () => {
+    const { settle } = library(aBook({ id: 7, title: "Good Title" }));
+    const { outcome } = await settle([]);
+    const partial = { ...outcome, fixed: ["title", "identifiers"], fixFailed: "timeout" as const };
+
+    const text = formatAddBooks({ libraryId: "lib", files: [partial] }, (title) => title);
+
+    expect(text).toContain("this server then set title, identifiers, but the rest of the fix failed [timeout].");
+  });
+
   it("reports a plain added Book when the Library no longer has it", async () => {
     const { writes, settle } = library(undefined);
 
