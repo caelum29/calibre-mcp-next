@@ -37,6 +37,7 @@ export function formatDuplicateRun(run: DuplicateRun): string {
   return [
     `Compared ${run.compared} of the ${plural(run.libraryBooks, "Book")} in Library ${run.libraryId} to find the Duplicates of ${selectionWords(run)}: ${plural(run.total, "Duplicate group")}.`,
     ...sentLine(run),
+    ...run.hints,
     ...cappedLine(run),
     ...notFoundLine(run),
     ...(run.total === 0 && !run.capped ? [`No Duplicates found among the ${run.compared} Books compared.`] : []),

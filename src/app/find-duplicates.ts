@@ -2,6 +2,7 @@
 // #490): reads every Book's summary of a Library of up to MAX_COMPARED_BOOKS, groups them with the one
 // Duplicate rule and gives one page of the groups that hold a selected Book. Read-only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
+import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { distinctIds } from "../domain/curation/check-cursor.js";
@@ -22,7 +23,7 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
-type FindDuplicatesServer = Pick<ContentServer, "bookSummaries" | "search">;
+type FindDuplicatesServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
 
 /** What findDuplicates reads through: the Content Server, the Library choice and the Write gate. */
 export interface FindDuplicatesPorts {
@@ -91,6 +92,7 @@ interface Compared {
   groups: DuplicateGroupReport[];
   selected: number;
   notFound: number[];
+  hints: string[];
 }
 
 /** The page of groups after the run's position, with what the run compared. */
@@ -123,15 +125,18 @@ async function compare(
   const library = await libraryIds(server, start.libraryId);
   if (!library.ok) return library;
   const { total: libraryBooks, ids } = library.value;
-  if (ids === undefined) return ok({ libraryBooks, compared: 0, capped: true, groups: [], selected: 0, notFound: [] });
+  // Capped: the query is never sent, so it has no total to hint by.
+  if (ids === undefined) {
+    return ok({ libraryBooks, compared: 0, capped: true, groups: [], selected: 0, notFound: [], hints: [] });
+  }
   const books = await summariesOf(server, start.libraryId, ids);
   if (!books.ok) return books;
   const chosen = await selection(server, start, books.value);
   if (!chosen.ok) return chosen;
-  const { selected, notFound } = chosen.value;
+  const { selected, notFound, hints } = chosen.value;
   const groups = duplicateReports(books.value, selected);
   const compared = books.value.length;
-  return ok({ libraryBooks, compared, capped: false, groups, selected: selected.size, notFound });
+  return ok({ libraryBooks, compared, capped: false, groups, selected: selected.size, notFound, hints });
 }
 
 /** The Books whose Duplicates the run finds: its book_ids, else what its query finds, else every Book. */
@@ -139,21 +144,26 @@ async function selection(
   server: FindDuplicatesServer,
   { libraryId, query, bookIds }: DuplicatePosition,
   books: readonly BookSummaryRecord[],
-): Promise<Result<{ selected: Set<number>; notFound: number[] }, ContentServerError>> {
+): Promise<Result<{ selected: Set<number>; notFound: number[]; hints: string[] }, ContentServerError>> {
   const held = new Set(books.map((book) => book.id));
   if (bookIds.length > 0) {
     return ok({
       selected: new Set(bookIds.filter((id) => held.has(id))),
       notFound: bookIds.filter((id) => !held.has(id)),
+      hints: [],
     });
   }
-  if (query === "") return ok({ selected: held, notFound: [] });
+  if (query === "") return ok({ selected: held, notFound: [], hints: [] });
   // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
   const found = await server.search(libraryId, sentExpression(query).query, {
     offset: 0,
     limit: Math.max(1, held.size),
   });
-  return found.ok ? ok({ selected: new Set(found.value.bookIds), notFound: [] }) : found;
+  if (!found.ok) return found;
+  // A filler-word hint would send the model to a search of Book text, which finds no Duplicates.
+  const search = { libraryId, query, total: found.value.total };
+  const hints = await searchHintsOf(server, search, { fillerWords: false });
+  return ok({ selected: new Set(found.value.bookIds), notFound: [], hints });
 }
 
 /** The first search page: it gives the Library's size, so the rest comes in one more request. */

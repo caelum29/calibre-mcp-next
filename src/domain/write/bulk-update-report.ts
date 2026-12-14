@@ -86,6 +86,8 @@ export interface NothingToChange {
   notFound: number[];
   /** The search that named the Books, for a search Selection. */
   query?: string;
+  /** The Search hints of that search, when it has any (#635). */
+  hints?: string[];
 }
 
 /** The human said no to the Preview: nothing changed. */

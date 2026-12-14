@@ -39,6 +39,7 @@ const run = (over: Partial<DuplicateRun> = {}): DuplicateRun => ({
   libraryId: "My_Books",
   query: null,
   sentQuery: null,
+  hints: [],
   bookIds: null,
   libraryBooks: 2,
   compared: 2,

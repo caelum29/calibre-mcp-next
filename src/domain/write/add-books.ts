@@ -11,7 +11,7 @@ import type { ExtractionError } from "../book-text/extraction-error.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../book-text/untrusted-fence.js";
 import { describeContentServerError, type ContentServerError } from "../content-server/content-server-error.js";
 import { folderLines, type FolderSummary, type PathNotAllowed } from "./add-folder.js";
-import { pageLines, type FolderPage } from "./add-page.js";
+import { nextCallsLine, pageLines, type FolderPage } from "./add-page.js";
 import { declinedLine, previewLines, type FolderPreview } from "./add-preview.js";
 import type { FieldChanges } from "./field-values.js";
 
@@ -97,6 +97,8 @@ export interface AddBooksReport {
   folder?: FolderSummary;
   /** In a Folder import: the next page's Cursor, or on the last page the run's totals. */
   page?: FolderPage;
+  /** On the last page of a Folder import that added Books: the Calibre query that selects them. */
+  checkQuery?: string;
   /** A folder over the limit with no Confirmation yet: what it holds; nothing was uploaded (#574). */
   preview?: FolderPreview;
   /** The human said no to the Preview; nothing was uploaded. */
@@ -228,5 +230,6 @@ export function formatAddBooks(report: AddBooksReport, wrap: (text: string) => s
     lines.push(`${UNTRUSTED_FENCE_LEGEND} Titles as read from the files:`, wrap(titled.join("\n")));
   }
   if (report.page) lines.push(...pageLines(report.page));
+  if (report.checkQuery !== undefined) lines.push(nextCallsLine(report.libraryId, report.checkQuery));
   return lines.join("\n");
 }

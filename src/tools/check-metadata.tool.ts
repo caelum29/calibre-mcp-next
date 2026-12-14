@@ -55,6 +55,8 @@ const checkMetadataOutput = z.object({
   library_id: z.string(),
   query: z.string().nullable(),
   sent_query: z.string().nullable(),
+  // absent when there are none, as in calibre_update_books
+  hints: z.array(z.string()).optional(),
   book_ids: z.array(z.number()).nullable(),
   matched: z.number(),
   books_read: z.number(),
@@ -89,7 +91,8 @@ type ChangesWire = { identifiers: Record<string, string> } | { author_sort: stri
 type IssueWire = Omit<DeclaredWire["issues"][number], "fix"> & {
   fix: { advice: string; tool: string | null; changes: ChangesWire | null };
 };
-type CheckMetadataWire = Omit<DeclaredWire, "issues"> & { issues: IssueWire[] };
+// `hints?` without `| undefined`, as a JsonObject takes it.
+type CheckMetadataWire = Omit<DeclaredWire, "issues" | "hints"> & { issues: IssueWire[]; hints?: string[] };
 
 /** A fix's change under its wire name. */
 function changesWire(changes: FixChanges): ChangesWire {
@@ -115,6 +118,7 @@ function wireOf(run: MetadataCheckRun): CheckMetadataWire {
     library_id: run.libraryId,
     query: run.query,
     sent_query: run.sentQuery,
+    ...(run.hints.length > 0 && { hints: run.hints }),
     book_ids: run.bookIds,
     matched: run.matched,
     books_read: run.booksRead,
