@@ -141,11 +141,19 @@ export function callDigest(signer: ConfirmationSigner, call: ConfirmedCall): str
   return signer.sign(`call:${JSON.stringify({ ...selection, change: call.change })}`);
 }
 
-/** The digest of a Folder import: its real path and allow_duplicate; the Library is the binding's. */
+/** The digest of a Folder import: its real path and options; the Library is the binding's. */
 export const folderCallDigest = (
   signer: ConfirmationSigner,
-  { folder, allowDuplicate }: { folder: string; allowDuplicate: boolean },
-): string => callDigest(signer, { change: JSON.stringify({ folder, allowDuplicate }) });
+  {
+    folder,
+    allowDuplicate,
+    tagsFromFolders,
+  }: { folder: string; allowDuplicate: boolean; tagsFromFolders?: boolean | undefined },
+): string =>
+  // an option that is off leaves the digest as it was, so it names only what the run changes
+  callDigest(signer, {
+    change: JSON.stringify({ folder, allowDuplicate, ...(tagsFromFolders && { tagsFromFolders }) }),
+  });
 
 /** Bump when the token's claims change: older tokens are then refused, never misread (3: an explicit shape and the call's digest, #288). */
 const VERSION = 3;

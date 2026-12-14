@@ -68,6 +68,7 @@ export interface DonePage {
   /** Files of the folder left for later pages. */
   left: number;
   allowDuplicate: boolean;
+  tagsFromFolders?: boolean;
   /** The Confirmation the next page's Cursor carries, renewed; absent when the folder asked nothing. */
   confirmation?: string | undefined;
 }
@@ -97,6 +98,7 @@ function pageOf(done: DonePage, firstAdded: number | undefined): FolderPage {
   };
   if (confirmation !== undefined) position.confirmation = confirmation;
   if (firstAdded !== undefined) position.firstAdded = firstAdded;
+  if (done.tagsFromFolders) position.tagsFromFolders = true;
   return { nextCursor: encodeAddCursor(position) };
 }
 
