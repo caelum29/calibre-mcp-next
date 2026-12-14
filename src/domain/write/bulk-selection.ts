@@ -172,8 +172,8 @@ export function previewOf(
   const hints = selected.hints?.length ? { hints: selected.hints } : {};
   // Nothing to approve: the human is not asked to confirm a no-op.
   if (changed.length === 0) {
-    const named = { ...queryOf(plan), ...hints };
-    return { outcome: "nothing_to_change", libraryId, unchanged, notFound: selected.notFound, ...named };
+    const search = { ...queryOf(plan), ...hints };
+    return { outcome: "nothing_to_change", libraryId, unchanged, notFound: selected.notFound, ...search };
   }
   const issued = confirmationOf(signer, content, now);
   const spellings = differingSpellings(content.librarySpellings);
