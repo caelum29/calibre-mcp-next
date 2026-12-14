@@ -19,6 +19,7 @@ export function formatCheckRun(run: MetadataCheckRun): string {
   return [
     `Checked ${run.booksRead} of ${plural(run.matched, "Book")} matched by ${selectionWords(run)} in Library ${run.libraryId}: ${plural(run.total, "issue")}.`,
     ...sentLine(run),
+    ...run.hints,
     `Counts: ${run.counts.map(({ check, count }) => `${check} ${count}`).join(", ")}.`,
     ...cappedLine(run),
     ...notFoundLine(run),

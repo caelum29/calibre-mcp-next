@@ -5,7 +5,7 @@
 // call with an accepted one reads the Selection again, writes each changed Book with its own set-fields
 // in id order (ADR-0035), and stops at the first failed or Unconfirmed write (ADR-0027). Domain + ports only.
 import type { BookSnapshot, BookVersion } from "../domain/book/book.js";
-import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
+import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { escapeRegexParens } from "../domain/book/search-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
@@ -179,16 +179,10 @@ async function selectBooks(scope: Scope, plan: SelectionPlan): Promise<Result<Se
   if (!read.ok) return read;
   const { total } = read.value;
   // The refusal over the cap carries no hint, so it costs no read.
-  const hints = total > MAX_QUERY_BOOKS ? [] : await hintsOf(scope, plan.query, total);
-  return searchSelection(plan.query, { ...read.value, hints });
-}
-
-/** The Search hints of a query, as calibre_find_books gives them (#464). */
-async function hintsOf({ ports, libraryId }: Scope, query: string, total: number): Promise<string[]> {
-  // A failed read costs the hint, not the Preview.
-  const terms = needsLibraryTerms(query) ? await ports.server.searchTerms(libraryId) : undefined;
   // Filler words narrow a read, not a write Selection the human confirms from its Preview (#466).
-  return searchHints({ query, total }, terms?.ok ? terms.value : undefined, { fillerWords: false });
+  const search = { libraryId: scope.libraryId, query: plan.query, total };
+  const hints = total > MAX_QUERY_BOOKS ? [] : await searchHintsOf(scope.ports.server, search, { fillerWords: false });
+  return searchSelection(plan.query, { ...read.value, hints });
 }
 
 /** The Books of a confirmed Selection, read again; books_changed when they are not the Preview's. */

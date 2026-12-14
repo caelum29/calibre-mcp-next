@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
+import { sentExpressionLine } from "../../src/domain/book/sent-expression.js";
 import { toolParityGaps } from "../catalog/channel-parity.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
@@ -167,5 +170,38 @@ describe("calibre_find_duplicates over the recorded Test library", () => {
     });
     expect(result.isError).toBe(true);
     expect(textOf(result)).toContain("invalid_input");
+  });
+});
+
+describe("calibre_find_duplicates: the Search hints of its query (#635)", () => {
+  const QUERY = String.raw`genre:x or tags:"~^a \(b\)$"`;
+  const SENT = String.raw`genre:x or tags:"~^a \\(b\\)$"`;
+
+  async function connectShelf(): Promise<Connected["client"]> {
+    const library = aLibrary({ id: "My_Books", name: "My Books" });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { [library.id]: [aBook({ id: 1 })] },
+      matches: { [library.id]: { [SENT]: [1] } },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server });
+    open.push(connected);
+    return connected.client;
+  }
+
+  it("gives the hint lines of calibre_find_books, after the sent-expression line, in both channels", async () => {
+    const client = await connectShelf();
+    const found = await client.callTool({ name: "calibre_find_books", arguments: { query: QUERY } });
+    const { hints } = z.object({ hints: z.array(z.string()).length(1) }).parse(found.structuredContent);
+    const result = await client.callTool({ name: "calibre_find_duplicates", arguments: { query: QUERY } });
+    expect(result.structuredContent).toMatchObject({ sent_query: SENT, hints });
+    expect(textOf(result).split("\n").slice(1, 3)).toEqual([sentExpressionLine(QUERY, SENT), ...hints]);
+  });
+
+  it("leaves hints out of structuredContent when there are none", async () => {
+    const client = await connectShelf();
+    const result = await client.callTool({ name: "calibre_find_duplicates", arguments: { book_ids: [1] } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).not.toHaveProperty("hints");
   });
 });

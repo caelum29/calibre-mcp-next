@@ -76,6 +76,8 @@ export interface DuplicateRun {
   query: string | null;
   /** The expression sent to Calibre for `query` when it differs from it; null otherwise. */
   sentQuery: string | null;
+  /** The Search hints of `query` (#635); empty when there are none or it was not a query. */
+  hints: string[];
   /** The book_ids that selected the Books; null when it was not book_ids. */
   bookIds: number[] | null;
   /** How many Books the Library holds. */

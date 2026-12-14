@@ -169,9 +169,11 @@ export function previewOf(
   const changed = planned
     .filter((p) => p.changes)
     .map((p) => changedBookOf(bulkBookOf(content.serverUrl, libraryId, p.book), p));
+  const hints = selected.hints?.length ? { hints: selected.hints } : {};
   // Nothing to approve: the human is not asked to confirm a no-op.
   if (changed.length === 0) {
-    return { outcome: "nothing_to_change", libraryId, unchanged, notFound: selected.notFound, ...queryOf(plan) };
+    const search = { ...queryOf(plan), ...hints };
+    return { outcome: "nothing_to_change", libraryId, unchanged, notFound: selected.notFound, ...search };
   }
   const issued = confirmationOf(signer, content, now);
   const spellings = differingSpellings(content.librarySpellings);
@@ -193,7 +195,7 @@ export function previewOf(
     books: changed.slice(0, PREVIEW_BOOKS),
     unlistedCount: Math.max(0, changed.length - PREVIEW_BOOKS),
     unchangedCount: unchanged.length,
-    ...(selected.hints?.length && { hints: selected.hints }),
+    ...hints,
   };
 }
 

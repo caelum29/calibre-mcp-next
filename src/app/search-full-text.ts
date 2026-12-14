@@ -7,7 +7,7 @@
 // a word no standard term explains costs a read of the Library's terms. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { ErrorCode } from "../domain/kernel/error-codes.js";
-import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
+import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { repairSnippets } from "../domain/full-text/fts-highlight.js";
 import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hits.js";
@@ -132,11 +132,8 @@ async function checkedWithin(
   const { libraryId, within } = search;
   if (within === undefined) return {};
   const sent = sentExpression(within);
-  const terms = needsLibraryTerms(within) ? await server.searchTerms(libraryId) : undefined;
-  return {
-    sentWithin: sent.rewritten ? sent.query : null,
-    hints: searchHints({ query: within, total: selected }, terms?.ok ? terms.value : undefined, { fillerWords: false }),
-  };
+  const hints = await searchHintsOf(server, { libraryId, query: within, total: selected }, { fillerWords: false });
+  return { sentWithin: sent.rewritten ? sent.query : null, hints };
 }
 
 /**

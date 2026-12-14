@@ -3,6 +3,7 @@
 // batches, runs the checks and gives one page of the Metadata issues with the counts over the whole
 // run. A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
+import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import {
@@ -26,7 +27,7 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
-type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search">;
+type CheckMetadataServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
 
 /** What checkMetadata reads through: the Content Server, the Library choice and the Write gate. */
 export interface CheckMetadataPorts {
@@ -91,7 +92,11 @@ export async function checkMetadata(
   };
   const selected = await selectBooks(ports.server, start);
   if (!selected.ok) return inLibrary(library.value, selected);
-  return ok(runPage(start, selected.value, { limit: request.limit, writesOff: !ports.settings.writeEnabled }));
+  // A filler-word hint would send the model to a search of Book text, which checks nothing.
+  const search = { libraryId: start.libraryId, query: start.query, total: selected.value.matched };
+  const hints = await searchHintsOf(ports.server, search, { fillerWords: false });
+  const page = { limit: request.limit, writesOff: !ports.settings.writeEnabled, hints };
+  return ok(runPage(start, selected.value, page));
 }
 
 /** The Books a run checks, read, with how many its selection names. */
@@ -105,7 +110,7 @@ interface SelectedBooks {
 function runPage(
   start: CheckPosition,
   { books, matched, notFound }: SelectedBooks,
-  { limit, writesOff }: { limit: number; writesOff: boolean },
+  { limit, writesOff, hints }: { limit: number; writesOff: boolean; hints: string[] },
 ): MetadataCheckRun {
   const narrowed = start.query !== "" || start.bookIds.length > 0;
   const issues = runMetadataChecks(books, { checks: start.checks, narrowed });
@@ -116,6 +121,7 @@ function runPage(
     // a run names Books one way (selection_both), so a query and book_ids never meet here
     query: start.query === "" ? null : start.query,
     sentQuery: sent.rewritten ? sent.query : null,
+    hints,
     bookIds: start.bookIds.length === 0 ? null : start.bookIds,
     checks: start.checks,
     matched,

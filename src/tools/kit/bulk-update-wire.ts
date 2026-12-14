@@ -137,6 +137,7 @@ export function bulkUpdateWireOf(report: BulkUpdateReport, wrap: WrapBookText): 
         not_found: report.notFound,
         ...NO_CONFIRMATION,
         ...queryWire(report.query),
+        ...(report.hints && { hints: report.hints }),
       };
     case "preview":
       return { ...base, ...previewWire(report, wrap) };
