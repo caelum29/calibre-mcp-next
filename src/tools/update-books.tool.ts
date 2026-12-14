@@ -43,13 +43,13 @@ const updateBooksInput = z.object({
   book_ids: jsonArray(CoercedInt())
     .optional()
     .describe(
-      `Chosen Books only, not a condition (that is query): book_ids as calibre_find_books or calibre_get_book gives them, up to ${MAX_BOOK_IDS} ([12, 15, 40]).`,
+      `For chosen Books (a condition goes in query): book_ids as calibre_find_books or calibre_get_book gives them, up to ${MAX_BOOK_IDS} ([12, 15, 40]).`,
     ),
   query: z
     .string()
     .optional()
     .describe(
-      `The user's condition as a Calibre search, instead of book_ids, up to ${MAX_QUERY_BOOKS} Books (formats:"=MOBI", tags:"=python" and not identifiers:isbn:true).`,
+      `The user's condition as a Calibre search, instead of book_ids, up to ${MAX_QUERY_BOOKS} Books (formats:"=MOBI" and not identifiers:isbn:true).`,
     ),
   library_id: z
     .string()
@@ -129,17 +129,17 @@ export class UpdateBooksTool {
     name: "calibre_update_books",
     title: "Update many books",
     description:
-      "Change tags or other metadata of many books at once. When the user names the books by a condition " +
-      `(a format, a tag, an author), make this one call with it as query, a Calibre search (up to ${MAX_QUERY_BOOKS} ` +
-      `books), without calibre_find_books first: the Preview lists them. Pass book_ids (up to ${MAX_BOOK_IDS}) only for books the user named ` +
+      "Change tags or other metadata of many books at once. When the user names books by a condition " +
+      `(a format, a tag, an author), make one call with it as query, a Calibre search (up to ${MAX_QUERY_BOOKS} ` +
+      `), without calibre_find_books first: the Preview counts them and lists the first. Pass book_ids (up to ${MAX_BOOK_IDS}) only for books the user named ` +
       "or picked from a list. Use it to add, remove or rename tags, or to give the books one publisher, series, " +
       "rating, language, pubdate or custom column: a value the Library holds keeps its Library spelling, " +
-      "and other tags stay in their order. Not for renaming or removing a tag, series or publisher " +
+      "and other tags keep their order. Not for renaming or removing a tag, series or publisher " +
       "on every Book that has it: use calibre_rename_category_item or calibre_remove_category_item instead. " +
       "Nothing changes without the user's yes: a client that can ask shows each changing Book's Fields " +
       "before and after; else the first call returns a Preview linking each Book in Calibre and a " +
-      "confirmation to pass back in a second call once the user agrees. " +
-      "A write that fails stops the rest, and the result gives every Book's outcome and the retry_ids. " +
+      "confirmation to pass back in a second call only after the user agrees. " +
+      "A write that fails stops the rest, and the result gives each Book's outcome and retry_ids. " +
       "Not for one Book's title, ISBN or other Fields: use calibre_update_book instead.",
     inputSchema: updateBooksInput,
     outputSchema: updateBooksOutput,
