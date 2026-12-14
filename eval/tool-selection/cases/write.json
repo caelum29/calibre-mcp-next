@@ -427,5 +427,174 @@
       ],
       "budget": 4
     }
+  },
+  {
+    "id": "en-update-book-author",
+    "request": "Fix the author of book 9: it should be Herbert George Wells",
+    "tags": {
+      "intent": "update",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 9,
+            "authors": {
+              "$contains": ["Herbert George Wells"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-update-book-title",
+    "request": "Исправь название книги 7 на «A Christmas Carol»",
+    "tags": {
+      "intent": "update",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_book",
+          "arguments": {
+            "book_id": 7,
+            "title": {
+              "$contains": ["A Christmas Carol"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-update-books-query",
+    "request": "Постав усім книгам з тегом Detective тег to-check",
+    "tags": {
+      "intent": "update-many",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_books",
+          "arguments": {
+            "query": {
+              "$contains": ["Detective"]
+            },
+            "add_tags": {
+              "$contains": ["to-check"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-update-books-query",
+    "request": "Add the tag to-reread to every EPUB book",
+    "tags": {
+      "intent": "update-many",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_update_books",
+          "arguments": {
+            "query": {
+              "$contains": ["epub"]
+            },
+            "add_tags": {
+              "$contains": ["to-reread"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-add-folder",
+    "request": "Додай у Calibre всі книжки з папки /books",
+    "tags": {
+      "intent": "add",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_add_books",
+          "arguments": {
+            "folder": {
+              "$contains": ["books"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-add-folder",
+    "request": "Import my whole /scans folder into the library",
+    "tags": {
+      "intent": "add",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_add_books",
+          "arguments": {
+            "folder": {
+              "$contains": ["scans"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-add-folder",
+    "request": "Закинь в библиотеку всё, что лежит в папке /inbox",
+    "tags": {
+      "intent": "add",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_add_books",
+          "arguments": {
+            "folder": {
+              "$contains": ["inbox"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]

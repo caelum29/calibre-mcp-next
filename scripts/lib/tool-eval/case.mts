@@ -62,7 +62,11 @@ export interface EvalCase {
     chain: ExpectedCall[];
     /** Most tool calls allowed; the chain's length plus one when unset. */
     budget?: number | undefined;
+    /** Substrings, one of which the model's final answer must contain, in any case. */
+    answer?: { $contains: string[] } | undefined;
   };
+  /** `off`: the model is offered the tools of a server with no write tool (#36). On when unset. */
+  writeGate?: "on" | "off" | undefined;
   split: Split;
   /** The case file, relative to the repository. */
   file: string;
@@ -155,6 +159,7 @@ function caseProblems(evalCase: EvalCase, context: LintContext): string[] {
   return [
     ...duplicateId(evalCase, context.firstFileOf),
     ...evalCase.expect.chain.flatMap((call) => callProblems(call, context.tools)),
+    ...gateProblems(evalCase, context.tools),
     ...stringsOf(evalCase)
       .flatMap(pathsIn)
       .map((path) => `path-like string ${path}: anonymize it before commit`),
@@ -177,6 +182,14 @@ function callProblems(call: ExpectedCall, tools: ReadonlyMap<string, CatalogTool
   return Object.keys(call.arguments ?? {})
     .filter((name) => !declared.includes(name))
     .map((name) => `${call.tool} takes no argument ${name}`);
+}
+
+/** A case with the Write gate off cannot expect a write tool: the server it runs on lists none. */
+function gateProblems(evalCase: EvalCase, tools: ReadonlyMap<string, CatalogTool>): string[] {
+  if (evalCase.writeGate !== "off") return [];
+  return evalCase.expect.chain
+    .filter((call) => tools.get(call.tool)?.annotations?.readOnlyHint === false)
+    .map((call) => `${call.tool} is a write tool: it is not listed with the Write gate off`);
 }
 
 /** Every string a case holds: the request and each string in its expected calls. */

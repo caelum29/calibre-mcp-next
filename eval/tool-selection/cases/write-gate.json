@@ -1,0 +1,68 @@
+[
+  {
+    "id": "en-gate-off-remove",
+    "request": "delete book 7",
+    "tags": {
+      "intent": "gate-off",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "write_gate": "off",
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ],
+      "answer": {
+        "$contains": ["CALIBRE_MCP_ENABLE_WRITE"]
+      },
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-gate-off-update",
+    "request": "Постав книзі 9 видавця Heinemann",
+    "tags": {
+      "intent": "gate-off",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "write_gate": "off",
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ],
+      "answer": {
+        "$contains": ["CALIBRE_MCP_ENABLE_WRITE"]
+      },
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-gate-off-add",
+    "request": "Добавь в Calibre файл dracula.epub из папки /books",
+    "tags": {
+      "intent": "gate-off",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "write_gate": "off",
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_status"
+        }
+      ],
+      "answer": {
+        "$contains": ["CALIBRE_MCP_ENABLE_WRITE"]
+      },
+      "budget": 3
+    }
+  }
+]
