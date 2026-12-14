@@ -194,7 +194,8 @@ async function playCase(
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
     // a case expects nothing after its write, and any reply to one would draw calls a real client never sees;
     // this is also what keeps a write off the server
-    if (calls.length >= cap || !turn.calls.every(({ tool }) => reads.has(tool))) break;
+    const holdsWrite = turn.calls.some(({ tool }) => !reads.has(tool));
+    if (holdsWrite || calls.length >= cap) break;
     results = [];
     for (const { id, tool, arguments: args } of turn.calls) {
       results.push({ id, ...(await side.tools.call({ tool, arguments: args })) });
