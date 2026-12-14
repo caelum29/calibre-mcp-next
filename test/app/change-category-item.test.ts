@@ -9,6 +9,8 @@ import type { ContentServer } from "../../src/app/ports/content-server.js";
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { err } from "../../src/domain/kernel/result.js";
+import { canonicalItemChange } from "../../src/domain/write/category-item-change.js";
+import { callDigest, issueBinding } from "../../src/domain/write/confirmation.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeSigner } from "../fakes/fake-signer.js";
@@ -302,5 +304,63 @@ describe("changeCategoryItem's Search hints (#639)", () => {
 
     expect(done).toMatchObject({ value: { outcome: "applied", bookIds: [1] } });
     expect(done).not.toHaveProperty("value.hints");
+  });
+});
+
+describe("changeCategoryItem's regex parentheses (#647, ADR-0042)", () => {
+  const WRITTEN = String.raw`tags:"~^scanned \(no text\)$"`;
+  const SENT = String.raw`tags:"~^scanned \\(no text\\)$"`;
+  const carriers = `tags:"=Fiction" and (${SENT})`;
+  /** Calibre finds Book 1 only by the sent expression; the written one finds nothing. */
+  const scanned = () => shelf(fiction(1, 2), { [SENT]: [1], [carriers]: [1] });
+  const lost = { code: "write_unconfirmed", retryable: false, url } as const;
+  const removal = { action: "remove", field: "tags", item: "Fiction", query: WRITTEN } as const;
+  const renaming = { ...rename, query: WRITTEN } as const;
+
+  it.each([renaming, removal])(
+    "sends the rewritten query to every carrier search and the write: $action",
+    async (change) => {
+      const server = scanned();
+
+      const call = await accept(server, change);
+      const done = await run(server, call);
+
+      expect(done).toMatchObject({ ok: true, value: { outcome: "applied", bookCount: 1, bookIds: [1] } });
+      expect(server.searches.filter(({ limit }) => limit === 1000).map(({ query }) => query)).toEqual([
+        carriers,
+        carriers,
+      ]);
+      expect(server.itemChanges).toMatchObject([{ action: change.action, query: SENT }]);
+    },
+  );
+
+  it.each([renaming, removal])("searches with it again after a lost answer: $action", async (change) => {
+    const server = scanned();
+    const call = await accept(server, change);
+    server.failNext("changeCategoryItem", lost);
+
+    const done = await run(server, call);
+
+    expect(server.searches.at(-1)).toMatchObject({ query: carriers, limit: 1 });
+    expect(done).toMatchObject({ ok: false, error: { code: "write_unconfirmed", bookCount: 1 } });
+  });
+
+  it("accepts a Confirmation bound to the call as written, as one issued before the rewrite was", async () => {
+    const signer = new FakeSigner();
+    const issued = issueBinding(
+      signer,
+      {
+        purpose: "remove_category_item",
+        shape: "carriers",
+        libraryId: LIB,
+        call: callDigest(signer, { change: canonicalItemChange(removal) }),
+        bookIds: [1],
+      },
+      Date.parse("2026-12-02T12:00:00Z"),
+    );
+
+    const done = await run(scanned(), { ...removal, confirmation: { token: issued.token, accepted: true } });
+
+    expect(done).toMatchObject({ ok: true, value: { outcome: "applied", bookIds: [1] } });
   });
 });

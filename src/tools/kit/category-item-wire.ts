@@ -9,7 +9,11 @@ import type { JsonObject } from "../../domain/kernel/json.js";
 import type { Result } from "../../domain/kernel/result.js";
 import type { AuthorRename } from "../../domain/write/author-rename.js";
 import type { ItemAction } from "../../domain/write/category-item-change.js";
-import type { ItemChangePreview, ItemChangeReport } from "../../domain/write/category-item-report.js";
+import {
+  writtenQueryOf,
+  type ItemChangePreview,
+  type ItemChangeReport,
+} from "../../domain/write/category-item-report.js";
 import {
   describeItemInvalid,
   describeItemNotFound,
@@ -119,7 +123,8 @@ function wireOf(report: ItemChangeReport, wrap: WrapBookText): JsonObject {
       ...actionWire(action, report.plan),
     };
   }
-  const { action, libraryId, field, item, query = null } = report.change;
+  const { action, libraryId, field, item } = report.change;
+  const query = writtenQueryOf(report.change) ?? null;
   const base = { ...NOTHING, outcome: report.outcome, library_id: libraryId, field, item, query };
   switch (report.outcome) {
     case "nothing_to_change":
