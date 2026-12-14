@@ -95,8 +95,7 @@ async function main(): Promise<void> {
   if (!only.ok) fail(`${serverUrl} serves ${JSON.stringify(only.serves)}; the eval runs on the Test library only`);
   const files = caseFiles();
   const server = await connectServer(REPO_ROOT, serverUrl);
-  // the same server with the Write gate off, for the cases that ask for it (#36)
-  const gateOff = await connectServerWith(REPO_ROOT, serverUrl, {});
+  let gateOff: Awaited<ReturnType<typeof connectServer>> | undefined;
   try {
     // what a host shows the model: the Widget-only tools are never offered to it (#537)
     const catalog = modelVisible(server.catalog);
@@ -104,18 +103,20 @@ async function main(): Promise<void> {
     if (findings.length > 0) fail(findings.map((f) => `${f.file} ${f.caseId ?? ""}: ${f.message}`).join("\n"));
     const all = parseCases(files);
     const cases = caseIds === undefined ? all : all.filter((c) => caseIds.includes(c.id));
+    // the same server with the Write gate off, only for the cases that ask for it (#36)
+    if (cases.some((c) => c.writeGate === "off")) gateOff = await connectServerWith(REPO_ROOT, serverUrl, {});
     const run = await runToolEval(
       {
         model: anthropicModel(model, server.alwaysLoaded),
         tools: server.runner,
-        writesOff: { catalog: modelVisible(gateOff.catalog), tools: gateOff.runner },
+        writesOff: gateOff && { catalog: modelVisible(gateOff.catalog), tools: gateOff.runner },
       },
       { cases, catalog, modes, datasetVersion: datasetVersion(files), onProgress },
     );
     process.stderr.write("\n");
     process.stdout.write(renderReport(run));
   } finally {
-    await Promise.all([server.close(), gateOff.close()]);
+    await Promise.all([server.close(), gateOff?.close()]);
   }
 }
 

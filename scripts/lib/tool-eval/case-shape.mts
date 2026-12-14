@@ -24,6 +24,10 @@ export type CaseShape = { ok: true; value: EvalCase } | { ok: false; caseId: str
 const isObject = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+/** A `$contains` list: at least one substring, strings only. */
+const isSubstrings = (value: JsonValue | undefined): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string");
+
 /** A non-empty string field, or the problem with it. */
 function text(object: JsonObject, key: string, problems: string[]): string {
   const value = object[key];
@@ -71,9 +75,9 @@ function matcherProblems(args: JsonObject, where: string): string[] {
     const contains = expected["$contains"];
     const problems: string[] = [];
     if (options !== undefined && !Array.isArray(options)) problems.push(`${where}.${name}: $one_of is not a list`);
-    const strings =
-      Array.isArray(contains) && contains.length > 0 && contains.every((part) => typeof part === "string");
-    if (contains !== undefined && !strings) problems.push(`${where}.${name}: $contains is not a list of strings`);
+    if (contains !== undefined && !isSubstrings(contains)) {
+      problems.push(`${where}.${name}: $contains is not a list of strings`);
+    }
     const absent = expected["$absent"];
     if (absent !== undefined && absent !== true) problems.push(`${where}.${name}: $absent is not true`);
     return problems;
@@ -94,9 +98,6 @@ function readCall(value: JsonValue, index: number, problems: string[]): Expected
   problems.push(`expect.chain[${index}].arguments is not an object`);
   return { tool: value["tool"] };
 }
-
-const isSubstrings = (value: JsonValue | undefined): value is string[] =>
-  Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string");
 
 /** The substrings the final answer must hold one of, when the case names any. */
 function readAnswer(value: JsonValue | undefined, problems: string[]): { $contains: string[] } | undefined {
