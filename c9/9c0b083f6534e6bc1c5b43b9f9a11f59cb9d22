@@ -1,0 +1,19 @@
+test/app/add-books-folder-tags.test.ts
+  s_2634d9b1b088db::t_641d8384a3b157 76,80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "c99c0b083f6534e6bc1c5b43b9f9a11f59cb9d22",
+  "prompts": {},
+  "sessions": {
+    "s_2634d9b1b088db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d59c4c75-fa71-4b65-b23f-5c26e0c3baf4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
