@@ -173,6 +173,7 @@ describe("calibre_add_books with cursor", () => {
         "next_cursor",
         "totals",
         "unconfirmed_files",
+        "check_query",
         "preview",
         "confirmation",
         "expires_at",
