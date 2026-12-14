@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { createContentServer } from "../../src/adapters/content-server/content-server.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
+import { sentExpressionLine } from "../../src/domain/book/sent-expression.js";
 import { toolParityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -187,5 +188,38 @@ describe("calibre_check_metadata with a Python-style regex (#509)", () => {
       String.raw`Sent to Calibre as tags:"~^scanned \\(no text\\)$", so a regex keeps the backslash Calibre's parser takes from \( and \).`,
     );
     expect(toolParityGaps("calibre_check_metadata", result.structuredContent, textOf(result))).toEqual([]);
+  });
+});
+
+describe("calibre_check_metadata: the Search hints of its query (#635)", () => {
+  const QUERY = String.raw`genre:x or tags:"~^a \(b\)$"`;
+  const SENT = String.raw`genre:x or tags:"~^a \\(b\\)$"`;
+
+  async function connectShelf(): Promise<Connected["client"]> {
+    const library = aLibrary({ id: "My_Books", name: "My Books" });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { [library.id]: [aBook({ id: 1 })] },
+      matches: { [library.id]: { [SENT]: [1] } },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server });
+    open.push(connected);
+    return connected.client;
+  }
+
+  it("gives the hint lines of calibre_find_books, after the sent-expression line, in both channels", async () => {
+    const client = await connectShelf();
+    const found = await client.callTool({ name: "calibre_find_books", arguments: { query: QUERY } });
+    const { hints } = z.object({ hints: z.array(z.string()).length(1) }).parse(found.structuredContent);
+    const result = await client.callTool({ name: "calibre_check_metadata", arguments: { query: QUERY } });
+    expect(result.structuredContent).toMatchObject({ sent_query: SENT, hints });
+    expect(textOf(result).split("\n").slice(1, 3)).toEqual([sentExpressionLine(QUERY, SENT), ...hints]);
+  });
+
+  it("leaves hints out of structuredContent when there are none", async () => {
+    const client = await connectShelf();
+    const result = await client.callTool({ name: "calibre_check_metadata", arguments: { book_ids: [1] } });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).not.toHaveProperty("hints");
   });
 });

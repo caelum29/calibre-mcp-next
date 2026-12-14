@@ -327,3 +327,42 @@ describe("checkMetadata: the expression sent to Calibre (#509)", () => {
     expect(result.sentQuery).toBeNull();
   });
 });
+
+describe("checkMetadata: the Search hints of its query (#635)", () => {
+  const QUERY = "genre:x or tags:python";
+  const UNKNOWN_GENRE = /^`genre:` is not a Field .* Nearest: tags:\.$/;
+  const SUPER_QUOTED = String.raw`tags:"""~\\(a\\)"""`;
+
+  it("hints a word that names no Field, on every page of the run", async () => {
+    const server = serving([aBook({ id: 1 }), aBook({ id: 2 })], { [QUERY]: [1, 2] });
+    const hints = [expect.stringMatching(UNKNOWN_GENRE)];
+    const first = await run(server, { query: QUERY, limit: 1 });
+    expect(first).toMatchObject({ matched: 2, hints });
+    expect(await run(server, { cursor: first.nextCursor ?? "", limit: 1 })).toMatchObject({ offset: 1, hints });
+  });
+
+  it("hints by how many Books the query finds", async () => {
+    const none = serving([aBook({ id: 1 })], { [SUPER_QUOTED]: [] });
+    expect(await run(none, { query: SUPER_QUOTED })).toMatchObject({
+      hints: [expect.stringMatching(/one backslash is enough/)],
+    });
+    const one = serving([aBook({ id: 1 })], { [SUPER_QUOTED]: [1] });
+    expect(await run(one, { query: SUPER_QUOTED })).toMatchObject({ hints: [] });
+  });
+
+  it("gives no filler-word hint, which points at a search of Book text", async () => {
+    const server = serving([aBook({ id: 1 })], { "books about python": [1] });
+    expect(await run(server, { query: "books about python" })).toMatchObject({ matched: 1, hints: [] });
+  });
+
+  it("gives no hints for a run by book_ids", async () => {
+    const server = serving([aBook({ id: 1 })]);
+    expect(await run(server, { bookIds: [1] })).toMatchObject({ hints: [] });
+  });
+
+  it("gives the page without the hint when the read of the search terms fails", async () => {
+    const server = serving([aBook({ id: 1 })], { [QUERY]: [1] });
+    server.failSearchTermsWith({ code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 1 });
+    expect(await run(server, { query: QUERY })).toMatchObject({ matched: 1, hints: [] });
+  });
+});

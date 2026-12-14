@@ -323,3 +323,29 @@ describe("updateBooks over a query with filler words (#466)", () => {
     expect(result).not.toHaveProperty("value.hints");
   });
 });
+
+describe("updateBooks over a query that changes nothing (#635)", () => {
+  const UNKNOWN = "genre:x or tags:python";
+  const tagged = (): FakeContentServer =>
+    new FakeContentServer({
+      info: { libraries: [aLibrary({ id: LIB, name: LIB })], defaultLibraryId: LIB },
+      books: { [LIB]: [book(1, ["to-check"])] },
+      matches: { [LIB]: { [UNKNOWN]: [1] } },
+    });
+
+  it("keeps the Search hints of its query", async () => {
+    expect(await run(tagged(), { query: UNKNOWN, addTags: ["to-check"] })).toMatchObject({
+      ok: true,
+      value: {
+        outcome: "nothing_to_change",
+        hints: [expect.stringMatching(/^`genre:` is not a Field .* Nearest: tags:\.$/)],
+      },
+    });
+  });
+
+  it("has no hints for a book_ids Selection", async () => {
+    const result = await run(tagged(), { ids: [1], addTags: ["to-check"] });
+    expect(result).toMatchObject({ ok: true, value: { outcome: "nothing_to_change" } });
+    expect(result).not.toHaveProperty("value.hints");
+  });
+});

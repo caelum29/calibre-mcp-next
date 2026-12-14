@@ -378,3 +378,42 @@ describe("findDuplicates: the Write gate", () => {
     expect(off.ok && off.value.groups).toEqual(on.ok && on.value.groups);
   });
 });
+
+/** Two Books that are Duplicates of each other. */
+const sameTitle = () => [aBook({ id: 1, title: "Same" }), aBook({ id: 2, title: "Same" })];
+
+describe("findDuplicates: the Search hints of its query (#635)", () => {
+  const QUERY = "genre:x or tags:python";
+  const UNKNOWN_GENRE = /^`genre:` is not a Field .* Nearest: tags:\.$/;
+  const SUPER_QUOTED = String.raw`tags:"""~\\(a\\)"""`;
+
+  it("hints a word that names no Field, beside the groups of the Books the query finds", async () => {
+    const result = await run(serving(sameTitle(), { [QUERY]: [1] }), { query: QUERY });
+    expect(result).toMatchObject({ selected: 1, total: 1, hints: [expect.stringMatching(UNKNOWN_GENRE)] });
+  });
+
+  it("hints by how many Books the query finds", async () => {
+    expect(await run(serving(sameTitle(), { [SUPER_QUOTED]: [] }), { query: SUPER_QUOTED })).toMatchObject({
+      hints: [expect.stringMatching(/one backslash is enough/)],
+    });
+    expect(await run(serving(sameTitle(), { [SUPER_QUOTED]: [1] }), { query: SUPER_QUOTED })).toMatchObject({
+      hints: [],
+    });
+  });
+
+  it("gives no filler-word hint, which points at a search of Book text", async () => {
+    const server = serving(sameTitle(), { "books about python": [1] });
+    expect(await run(server, { query: "books about python" })).toMatchObject({ selected: 1, hints: [] });
+  });
+
+  it("gives no hints for a run by book_ids", async () => {
+    expect(await run(serving(sameTitle()), { bookIds: [1] })).toMatchObject({ hints: [] });
+  });
+
+  it("gives no hints in a capped run, whose query is not sent to Calibre", async () => {
+    const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1, title: "Same" }));
+    const server = serving(books, { [QUERY]: [1] });
+    expect(await run(server, { query: QUERY })).toMatchObject({ capped: true, hints: [] });
+    expect(server.searchTermCalls).toEqual([]);
+  });
+});

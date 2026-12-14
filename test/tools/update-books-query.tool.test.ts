@@ -297,3 +297,19 @@ describe("calibre_update_books with a regex written as Python writes it (#465)",
     );
   });
 });
+
+describe("calibre_update_books with a query that changes nothing (#635)", () => {
+  it("puts the hint after the first line and in structuredContent", async () => {
+    const result = await update(await connect(yearShelf()), { query: "year:2020", add_tags: ["Python"] });
+    expect(result.structuredContent).toMatchObject({ outcome: "nothing_to_change" });
+    const line = textOf(result).split("\n")[1];
+    expect(line).toMatch(/^`year:` is not a Field .* Nearest: pubdate:\.$/);
+    expect(result.structuredContent).toMatchObject({ hints: [line] });
+  });
+
+  it("has no hints for a book_ids call", async () => {
+    const result = await update(await connect(yearShelf()), { book_ids: [1], add_tags: ["Python"] });
+    expect(result.structuredContent).toMatchObject({ outcome: "nothing_to_change" });
+    expect(result.structuredContent).not.toHaveProperty("hints");
+  });
+});
