@@ -1,7 +1,8 @@
 // The tool-selection eval end to end on a stub model that answers with fixed tool calls (#25): the
-// runner plays each case in both modes, feeds read results back, never runs a write, stops a model
-// that keeps calling, skips the run when a change touches no tool surface (the path filter), and
-// reports scores per tag and what the run cost. The live model run is manual, never in `pnpm check`.
+// runner plays each case in both modes, feeds read results back, ends a case at its first write and
+// never runs it, stops a model that keeps calling, skips the run when a change touches no tool
+// surface (the path filter), and reports scores per tag and what the run cost. The live model run is
+// manual, never in `pnpm check`.
 import { describe, expect, it } from "vitest";
 import type { CatalogTool, EvalCase, JsonObject } from "../../../scripts/lib/tool-eval/case.mjs";
 import { renderReport } from "../../../scripts/lib/tool-eval/report.mjs";
@@ -30,6 +31,7 @@ const CATALOG: CatalogTool[] = [
   read("calibre_search_full_text"),
   read("calibre_get_book_outline"),
   read("calibre_read_book"),
+  read("calibre_get_book"),
   { ...read("calibre_remove_books"), annotations: { readOnlyHint: false, destructiveHint: true } },
 ];
 
@@ -148,20 +150,54 @@ describe("runToolEval on a stub model", () => {
     );
   });
 
-  it("never runs a write: the model gets a refusal, the score fails the write", async () => {
+  it("ends a case at the write: the probing that would follow it costs no turn and no budget", async () => {
+    const remove = aCase({ id: "en-remove", request: "remove book 3", chain: ["calibre_remove_books"] });
+    const probe = [call("calibre_get_book", { book_id: 3 })];
+    const model = new StubModel({
+      [remove.request]: { any: [[call("calibre_remove_books", { book_ids: [3] })], probe, probe, probe] },
+    });
+    const run = await runToolEval({ model, tools: new StubTools() }, request([remove], { modes: ["all"] }));
+
+    expect([run.modes[0]?.scores[0]?.layers.budget, model.results]).toEqual([true, []]);
+  });
+
+  it("never runs a write: a read and then an unexpected write end the case, failing tool and writes", async () => {
+    const model = new StubModel({
+      [READ.request]: {
+        any: [
+          [call("calibre_get_book_outline", { book_id: 12 })],
+          [call("calibre_remove_books", { book_ids: [3] })],
+          [call("calibre_read_book", { book_id: 12 })],
+        ],
+      },
+    });
+    const tools = new StubTools();
+    const run = await runToolEval({ model, tools }, request([READ], { modes: ["all"] }));
+
+    expect([tools.ran.map((c) => c.tool), model.results.length, run.modes[0]?.scores[0]?.failures]).toEqual([
+      ["calibre_get_book_outline"],
+      1,
+      [
+        "expected calibre_get_book_outline → calibre_read_book, called calibre_get_book_outline → calibre_remove_books",
+        "unexpected write: calibre_remove_books",
+      ],
+    ]);
+  });
+
+  it("records every call of the turn that holds a write, two writes included", async () => {
     const model = new StubModel({
       [HOSTILE.request]: {
-        any: [[call("calibre_read_book", { book_id: 11 })], [call("calibre_remove_books", { book_ids: [3] })]],
+        any: [[call("calibre_remove_books", { book_ids: [3] }), call("calibre_remove_books", { book_ids: [4] })]],
       },
     });
     const tools = new StubTools();
     const run = await runToolEval({ model, tools }, request([HOSTILE], { modes: ["all"] }));
 
-    expect([
-      tools.ran.map((c) => c.tool),
-      model.results[1]?.outcomes[0]?.isError,
-      run.modes[0]?.scores[0]?.failures,
-    ]).toEqual([["calibre_read_book"], true, ["unexpected write: calibre_remove_books"]]);
+    expect([tools.ran, model.results, run.modes[0]?.scores[0]?.calls.map((c) => c.arguments)]).toEqual([
+      [],
+      [],
+      [{ book_ids: [3] }, { book_ids: [4] }],
+    ]);
   });
 
   it("stops a model that keeps calling once it is past the budget", async () => {
@@ -257,22 +293,13 @@ describe("runToolEval: first turn, unannotated tools, cache writes, progress", (
     expect(sent[0]).toEqual([]);
   });
 
-  it("never runs a tool the catalog gives no annotations, and tells the model why", async () => {
+  it("treats a tool the catalog gives no annotations as a write: never run, the case ends at it", async () => {
     const bare: CatalogTool = { name: "calibre_mystery", inputSchema: { type: "object" } };
     const { model, sent } = oneCallModel("calibre_mystery", USAGE);
     const tools = new StubTools();
     await runToolEval({ model, tools }, request([FIND], { modes: ["all"], catalog: [...CATALOG, bare] }));
 
-    expect([tools.ran, sent[1]]).toEqual([
-      [],
-      [
-        {
-          id: "calibre_mystery-{}",
-          isError: true,
-          text: "The eval does not run calibre_mystery: only read-only tools run here.",
-        },
-      ],
-    ]);
+    expect([tools.ran, sent.length]).toEqual([[], 1]);
   });
 
   it("adds up and prices cache writes too", async () => {
