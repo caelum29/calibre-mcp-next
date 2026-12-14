@@ -109,7 +109,12 @@ async function main(): Promise<void> {
       {
         model: anthropicModel(model, server.alwaysLoaded),
         tools: server.runner,
-        writesOff: gateOff && { catalog: modelVisible(gateOff.catalog), tools: gateOff.runner },
+        instructions: server.instructions,
+        writesOff: gateOff && {
+          catalog: modelVisible(gateOff.catalog),
+          tools: gateOff.runner,
+          instructions: gateOff.instructions,
+        },
       },
       { cases, catalog, modes, datasetVersion: datasetVersion(files), onProgress },
     );

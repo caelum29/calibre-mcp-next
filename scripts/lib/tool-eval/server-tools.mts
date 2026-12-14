@@ -17,6 +17,8 @@ export interface ServerTools {
   catalog: CatalogTool[];
   alwaysLoaded: ReadonlySet<string>;
   runner: ToolRunner;
+  /** The server's `instructions`, when it sends any. */
+  instructions?: string | undefined;
   close(): Promise<void>;
 }
 
@@ -80,5 +82,5 @@ export async function connectServerWith(
       return { text: textOf(content), isError: result.isError === true };
     },
   };
-  return { catalog: tools, alwaysLoaded, runner, close: () => client.close() };
+  return { catalog: tools, alwaysLoaded, runner, instructions: client.getInstructions(), close: () => client.close() };
 }

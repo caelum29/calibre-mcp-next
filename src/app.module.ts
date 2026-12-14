@@ -7,6 +7,7 @@ import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { McpModule, type McpExtension, type McpModuleOptions } from "@nestjs/mcp";
 import { tapStdio, type StdioStreams } from "./adapters/log/wire-tap.js";
 import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports/log.js";
+import { serverInstructionsOf } from "./domain/diagnosis/status.js";
 import { createWireWatcher } from "./domain/diagnosis/wire-frames.js";
 import { createNodeRuntime } from "./adapters/runtime/node-runtime.js";
 import { CalibreCoreModule } from "./calibre-core.module.js";
@@ -30,6 +31,7 @@ export class AppModule {
    */
   static forRoot(loaded: LoadedRuntime): DynamicModule {
     const { settings } = loaded;
+    const instructions = serverInstructionsOf(settings.writeEnabled);
     return {
       module: AppModule,
       imports: [
@@ -42,6 +44,7 @@ export class AppModule {
           useFactory: (extensions: McpExtension[]): McpModuleOptions => ({
             name: runtime.serverName(),
             version: runtime.serverVersion(),
+            ...(instructions !== undefined && { instructions }),
             // Answer 2025 `initialize` clients too, until Claude Desktop, Claude Code and Cowork are
             // confirmed to open 2026-07-28 connections.
             stdio: { legacy: "serve" },

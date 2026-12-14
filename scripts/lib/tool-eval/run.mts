@@ -84,6 +84,7 @@ export interface ToolRunner {
 export interface ToolEvalPorts {
   model: SelectionModel;
   tools: ToolRunner;
+  instructions?: string | undefined;
   /** The server with the Write gate off, for the cases that ask for it. */
   writesOff?: ServerSide | undefined;
 }
@@ -172,7 +173,7 @@ function settle(searches: readonly ToolSearch[], late: readonly LateSearchResult
 
 /** The server a case runs against: the one with writes off only when the case asks for it. */
 function sideOf(ports: ToolEvalPorts, evalCase: EvalCase, catalog: readonly CatalogTool[]): ServerSide {
-  if (evalCase.writeGate !== "off") return { catalog, tools: ports.tools };
+  if (evalCase.writeGate !== "off") return { catalog, tools: ports.tools, instructions: ports.instructions };
   if (ports.writesOff === undefined) throw new Error(`${evalCase.id}: no server with the Write gate off was given`);
   return ports.writesOff;
 }
@@ -184,7 +185,8 @@ async function playCase(
 ) {
   const { evalCase, mode, catalog } = conversation;
   const side = sideOf(ports, evalCase, catalog);
-  const session = ports.model.start({ request: evalCase.request, mode, catalog: side.catalog });
+  const { instructions } = side;
+  const session = ports.model.start({ request: evalCase.request, mode, catalog: side.catalog, instructions });
   // one call past the budget is enough to fail it; more would only cost tokens
   const cap = (evalCase.expect.budget ?? evalCase.expect.chain.length + 1) + 1;
   const reads = readTools(side.catalog);

@@ -20,7 +20,8 @@ import {
 
 /**
  * The host's part of the prompt, short, fixed and neutral: it names no tool or library, so the tool
- * names and descriptions do all the steering (the server sends no `instructions`).
+ * names and descriptions do all the steering (the server sends `instructions` only with the Write
+ * gate off, and they follow this).
  */
 const SYSTEM = "You are a helpful assistant. Use a tool when the request needs one; answer directly when it does not.";
 
@@ -140,14 +141,15 @@ export function anthropicModel(model: string, alwaysLoaded: ReadonlySet<string>)
   const client = new Anthropic();
   return {
     id: model,
-    start({ request, mode, catalog }) {
+    start({ request, mode, catalog, instructions }) {
       // no fallbacks: a refused request scores as no call, instead of another model answering
       return new ApiSession(
         client,
         {
           model,
           max_tokens: 16_000,
-          system: SYSTEM,
+          // a host puts a server's instructions in the prompt, after its own part
+          system: instructions === undefined ? SYSTEM : `${SYSTEM}\n\n${instructions}`,
           tools: toolsFor(catalog, mode, alwaysLoaded),
           // the tools and system are the same for every case: cache them
           cache_control: { type: "ephemeral" },
