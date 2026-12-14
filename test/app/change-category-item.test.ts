@@ -282,6 +282,17 @@ describe("changeCategoryItem's Search hints (#639)", () => {
     expect(server.searchTermCalls).toEqual([]);
   });
 
+  it("gives no hints on a declined change", async () => {
+    const call = await accept(shelf(fiction(1, 2), { [found]: [1] }), search);
+    const server = shelf(fiction(1, 2), { [found]: [1] });
+
+    const done = await run(server, { ...call, confirmation: { ...call.confirmation, accepted: false } });
+
+    expect(done).toMatchObject({ value: { outcome: "declined" } });
+    expect(done).not.toHaveProperty("value.hints");
+    expect(server.searchTermCalls).toEqual([]);
+  });
+
   it("applies the yes to a hinted Preview even when the hint can no longer be read", async () => {
     const server = shelf(fiction(1, 2), { [found]: [1] });
     const call = await accept(server, search);
