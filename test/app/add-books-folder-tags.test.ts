@@ -73,11 +73,11 @@ describe("addBooks with tags_from_folders (#576)", () => {
     const result = await add({ tagsFromFolders: true });
 
     expect(tagWrites()).toEqual([["Programming", "Kafka"]]);
-    expect(result.ok && result.value.files[0]).toMatchObject({ outcome: "added", fixed: ["title", "tags"] });
+    expect(result.ok && result.value.files[0]).toMatchObject({ outcome: "added", fixed: ["tags"] });
   });
 
   it("sets the tags in the one fix write, together with the title", async () => {
-    const { server, add } = world();
+    const { server, add } = world({ files: ["Programming/Kafka/kafka-in-action.pdf"] });
 
     await add({ tagsFromFolders: true });
 
