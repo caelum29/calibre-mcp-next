@@ -131,7 +131,7 @@ export class UpdateBooksTool {
     description:
       "Change tags or other metadata of many books at once. When the user names books by a condition " +
       `(a format, a tag, an author), make one call with it as query, a Calibre search (up to ${MAX_QUERY_BOOKS} ` +
-      `), without calibre_find_books first: the Preview counts them and lists the first. Pass book_ids (up to ${MAX_BOOK_IDS}) only for books the user named ` +
+      `books), without calibre_find_books first: the Preview counts them and lists the first. Pass book_ids (up to ${MAX_BOOK_IDS}) only for books the user named ` +
       "or picked from a list. Use it to add, remove or rename tags, or to give the books one publisher, series, " +
       "rating, language, pubdate or custom column: a value the Library holds keeps its Library spelling, " +
       "and other tags keep their order. Not for renaming or removing a tag, series or publisher " +
