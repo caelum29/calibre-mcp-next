@@ -251,6 +251,7 @@ export function formatNothingToChange(nothing: NothingToChange): string {
       : `the ${bookCount(nothing.unchanged.length)} ${namedQuery(nothing.query)} finds in Library ${nothing.libraryId} (${idList(nothing.unchanged)})`;
   return [
     `Nothing to change (nothing_to_change), so no confirmation is needed: ${books} already are as the change would leave them.`,
+    ...(nothing.hints ?? []),
     ...notFoundLine(nothing.libraryId, nothing.notFound),
   ].join("\n");
 }

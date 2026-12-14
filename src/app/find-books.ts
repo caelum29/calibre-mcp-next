@@ -6,7 +6,7 @@
 // Sort, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { FoundBooks, InvalidSearchCursor } from "../domain/book/found-books.js";
-import { needsLibraryTerms, searchHints } from "../domain/book/search-hints.js";
+import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { DEFAULT_BOOK_SORT } from "../domain/book/search.js";
 import { parseSort, type InvalidSort, type UnknownSortField } from "../domain/book/sort.js";
@@ -106,8 +106,7 @@ async function pageAt(
   const { total, bookIds } = page.value;
   const books = bookIds.length === 0 ? ok([]) : await server.bookSummaries(libraryId, bookIds);
   if (!books.ok) return books;
-  // Read only for a word no standard term explains; a failed read costs the hint, not the page.
-  const terms = needsLibraryTerms(query) ? await server.searchTerms(libraryId) : undefined;
+  const hints = await searchHintsOf(server, { libraryId, query, total });
   return ok({
     libraryId,
     query,
@@ -116,7 +115,7 @@ async function pageAt(
     offset,
     books: books.value,
     nextCursor: nextSearchCursor(start, bookIds.length, total),
-    hints: searchHints({ query, total }, terms?.ok ? terms.value : undefined),
+    hints,
     sentQuery: sent.rewritten ? sent.query : null,
   });
 }
