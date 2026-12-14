@@ -1,0 +1,28 @@
+scripts/lib/tool-eval/run.mts
+  s_a8ff3757685687::t_04f28d591cdd88 50-51,81-82
+scripts/lib/tool-eval/case.mts
+  s_a8ff3757685687::t_04f28d591cdd88 65-66,68-69
+test/scripts/tool-eval/write-gate.test.ts
+  s_a8ff3757685687::t_04f28d591cdd88 1-173
+  s_a8ff3757685687::t_181e16a957eea9 174-176
+test/scripts/tool-eval/write-matrix.test.ts
+  s_a8ff3757685687::t_04f28d591cdd88 1-51
+test/domain/diagnosis/status.test.ts
+  s_a8ff3757685687::t_04f28d591cdd88 45-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "1714cdaaf4bd2e5f4a8270b7955f29015f9507ad",
+  "prompts": {},
+  "sessions": {
+    "s_a8ff3757685687": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a3715f8-e170-4571-835a-5a3f967e6fab",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
