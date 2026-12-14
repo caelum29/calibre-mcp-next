@@ -1,0 +1,19 @@
+test/app/find-duplicates.test.ts
+  s_d2e19f068eb613::t_f517fa9302ec72 413-416
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "5d9922f778d940e42e2cc0a692aa60499979e0e0",
+  "prompts": {},
+  "sessions": {
+    "s_d2e19f068eb613": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5493e800-2701-4b50-a61e-982d6c22f23c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
