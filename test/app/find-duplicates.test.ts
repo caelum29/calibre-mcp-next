@@ -410,6 +410,10 @@ describe("findDuplicates: the Search hints of its query (#635)", () => {
     expect(await run(serving(sameTitle()), { bookIds: [1] })).toMatchObject({ hints: [] });
   });
 
+  it("gives no hints for a run over the whole Library", async () => {
+    expect(await run(serving(sameTitle()))).toMatchObject({ selected: 2, hints: [] });
+  });
+
   it("gives no hints in a capped run, whose query is not sent to Calibre", async () => {
     const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1, title: "Same" }));
     const server = serving(books, { [QUERY]: [1] });
