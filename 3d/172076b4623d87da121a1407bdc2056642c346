@@ -1,0 +1,20 @@
+test/domain/book/search-hints.test.ts
+  s_2051b7ef8d398b::t_328285136b267f 49,106-107,147-182
+  s_2051b7ef8d398b::t_a15c94a9384587 183-184
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3d172076b4623d87da121a1407bdc2056642c346",
+  "prompts": {},
+  "sessions": {
+    "s_2051b7ef8d398b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "56577c66-0fdc-4b1b-99ef-a1ed28355803",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
