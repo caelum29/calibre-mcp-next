@@ -130,13 +130,13 @@ export function itemChangeOf(
     item: item.spelling ?? plan.item,
     ...(newName !== undefined && { newName }),
     // Calibre changes the case on every Book whatever the search, so the search is not sent and its count is true.
-    ...(query !== undefined && !changesCase(plan) && limitOf(query)),
+    ...(query !== undefined && !changesCase(plan) && sentQueryFields(query)),
     ...(target && target.bookCount > 0 && { mergesInto: target.bookCount }),
   };
 }
 
 /** The query as Calibre gets it: a regex keeps the backslash Calibre's parser would take from \( and \). */
-function limitOf(written: string): Pick<ItemChange, "query" | "writtenQuery"> {
+function sentQueryFields(written: string): Pick<ItemChange, "query" | "writtenQuery"> {
   const query = escapeRegexParens(written);
   return { query, ...(query !== written && { writtenQuery: written }) };
 }
