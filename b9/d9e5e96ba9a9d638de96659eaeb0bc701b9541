@@ -1,0 +1,38 @@
+scripts/lib/tool-eval/anthropic-model.mts
+  s_a8ff3757685687::t_b08813237368ad 133
+scripts/lib/tool-eval/run.mts
+  s_a8ff3757685687::t_b08813237368ad 7,82-88,166-172,179-180,183-184,195,200,202,212-214
+scripts/lib/tool-eval/score.mts
+  s_a8ff3757685687::t_b08813237368ad 18-23,30,46,198-235,258-261,266-273
+scripts/lib/tool-eval/case-shape.mts
+  s_a8ff3757685687::t_71bc541bf59b16 111,117
+  s_a8ff3757685687::t_b08813237368ad 19,98-110,112-116,118-123,130-131,144
+scripts/tool-eval.mts
+  s_a8ff3757685687::t_b08813237368ad 21-26,98-99,108-112,118
+scripts/lib/tool-eval/case.mts
+  s_a8ff3757685687::t_b08813237368ad 162,187-192
+  s_a8ff3757685687::t_2e42acdc32abd4 193-194
+src/domain/diagnosis/status.ts
+  s_a8ff3757685687::t_b08813237368ad 66,80-83
+  s_a8ff3757685687::t_85c211716899f7 84-85
+eval/tool-selection/cases/write.json
+  s_a8ff3757685687::t_71bc541bf59b16 430-598
+eval/tool-selection/cases/write-gate.json
+  s_a8ff3757685687::t_71bc541bf59b16 1-68
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b9d9e5e96ba9a9d638de96659eaeb0bc701b9541",
+  "prompts": {},
+  "sessions": {
+    "s_a8ff3757685687": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a3715f8-e170-4571-835a-5a3f967e6fab",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
