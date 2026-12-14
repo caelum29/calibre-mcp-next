@@ -1,0 +1,30 @@
+scripts/lib/tool-eval/case-shape.mts
+  s_a8ff3757685687::t_c8cba022ae6453 78,80
+  s_a8ff3757685687::t_c2c5ea2d924a13 27-30,79
+scripts/tool-eval.mts
+  s_a8ff3757685687::t_c2c5ea2d924a13 98,106-107,112,119
+scripts/lib/tool-eval/server-tools.mts
+  s_a8ff3757685687::t_c2c5ea2d924a13 3-4,56
+src/domain/diagnosis/status.ts
+  s_a8ff3757685687::t_c2c5ea2d924a13 80-86
+  s_a8ff3757685687::t_c8cba022ae6453 66,87-91
+src/tools/status.tool.ts
+  s_a8ff3757685687::t_c8cba022ae6453 163
+  s_a8ff3757685687::t_c2c5ea2d924a13 12,19-20,78,130
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "a42814d6faba3a0348271c26ba94ae2ea654a5a3",
+  "prompts": {},
+  "sessions": {
+    "s_a8ff3757685687": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a3715f8-e170-4571-835a-5a3f967e6fab",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
