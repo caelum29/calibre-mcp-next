@@ -1,6 +1,6 @@
 // The tool-selection eval's runner (#25): plays each case against a model in two modes (all tools
-// loaded; deferred behind tool search), feeds read results back, never runs a write, and scores and
-// prices each mode. A path filter skips the run when a change touches no tool surface. The model and
+// loaded; deferred behind tool search), feeds read results back, ends a case at its first write without
+// running it, and scores and prices each mode. A path filter skips the run when a change touches no tool surface. The model and
 // the tools are ports: a stub in tests, the Claude API and the server live.
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import { costOf } from "./cost.mjs";
@@ -148,18 +148,6 @@ export function addUsage(a: Usage, b: Usage): Usage {
 const readTools = (catalog: readonly CatalogTool[]): ReadonlySet<string> =>
   new Set(catalog.flatMap((tool) => (tool.annotations?.readOnlyHint === true ? [tool.name] : [])));
 
-/** Runs one call if it is a read; a write gets a refusal and never reaches the server. */
-async function answer(
-  tools: ToolRunner,
-  call: ModelCall,
-  reads: ReadonlySet<string>,
-): Promise<ToolOutcome & { id: string }> {
-  if (!reads.has(call.tool)) {
-    return { id: call.id, isError: true, text: `The eval does not run ${call.tool}: only read-only tools run here.` };
-  }
-  return { id: call.id, ...(await tools.call({ tool: call.tool, arguments: call.arguments })) };
-}
-
 /** The searches so far with a turn's late results put on the ones that waited for them. */
 function settle(searches: readonly ToolSearch[], late: readonly LateSearchResult[] = []): ToolSearch[] {
   return searches.map((search) => {
@@ -178,7 +166,7 @@ function sideOf(ports: ToolEvalPorts, evalCase: EvalCase, catalog: readonly Cata
   return ports.writesOff;
 }
 
-/** One case in one mode: the model's turns until it calls nothing, or until it is past its budget. */
+/** One case in one mode: the model's turns until it calls nothing, calls a write or is past its budget. */
 async function playCase(
   ports: ToolEvalPorts,
   conversation: { evalCase: EvalCase; mode: Mode; catalog: readonly CatalogTool[] },
@@ -204,9 +192,13 @@ async function playCase(
     answerText = turn.text ?? "";
     if (turn.calls.length === 0) break;
     calls.push(...turn.calls.map(({ tool, arguments: args }) => ({ tool, arguments: args })));
-    if (calls.length >= cap) break;
+    // a case expects nothing after its write, and any reply to one would draw calls a real client never sees;
+    // this is also what keeps a write off the server
+    if (calls.length >= cap || !turn.calls.every(({ tool }) => reads.has(tool))) break;
     results = [];
-    for (const call of turn.calls) results.push(await answer(side.tools, call, reads));
+    for (const { id, tool, arguments: args } of turn.calls) {
+      results.push({ id, ...(await side.tools.call({ tool, arguments: args })) });
+    }
   }
   return { calls, searches, usage, answer: answerText };
 }

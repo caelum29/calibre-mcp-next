@@ -10,8 +10,10 @@ spike is not on `main`: it stays on branch `research/claude-p-tool-eval`, in `sp
 ## The seam
 
 Today the runner owns the loop ([`run.mts`](../../scripts/lib/tool-eval/run.mts)): the model is a
-`SelectionModel` that returns one turn, and the runner runs reads through the `ToolRunner` and refuses
-writes. `claude -p` owns its own loop and calls MCP servers itself, so it cannot implement
+`SelectionModel` that returns one turn, and the runner runs reads through the `ToolRunner`. At the date
+of this note it answered a write with a refusal; since
+[#646](https://github.com/caelum29/calibre-mcp-next/issues/646) a case ends at the first turn that
+holds a write, which gets no reply. `claude -p` owns its own loop and calls MCP servers itself, so it cannot implement
 `SelectionModel`. The spike puts the seam one level up and keeps `score.mts`, the cases and the report
 untouched:
 
@@ -21,7 +23,7 @@ untouched:
 - **A write-gate proxy** ([`spike/claude-p/write-gate-proxy.mts`](https://github.com/caelum29/calibre-mcp-next/blob/7f5803191872ea4f0b60f6d5fd6e8b3123837b48/spike/claude-p/write-gate-proxy.mts)):
   an MCP stdio server in front of this server that plays the `ToolRunner` role. It lists the server's
   tools unchanged (`_meta` included), forwards calls whose tool has `readOnlyHint: true`, answers every
-  other call with the runner's own refusal text, and logs each call to JSONL.
+  other call with the refusal text the runner used then, and logs each call to JSONL.
 - **The trace** comes from `--output-format stream-json --verbose`: `tool_use` blocks named
   `mcp__calibre__*` are the calls, `ToolSearch` blocks and their `tool_result` are the searches, and the
   `result` event (or, for a stopped run, the `usage` on each assistant message) gives the tokens. The
@@ -102,6 +104,10 @@ round. It is the more realistic test for Claude Code alone, and Claude Code is n
 
 ### 3. Writes
 
+The API runner no longer answers a write: it ends the case at the first turn that holds one
+([#646](https://github.com/caelum29/calibre-mcp-next/issues/646)). A CLI player would have to stop
+`claude -p` there, as it does at the cap (Q4). What the spike saw:
+
 Both refusals work; neither lets a write reach Calibre (and the Content Server ran without
 `--enable-local-write`, as a second guard).
 
@@ -110,9 +116,9 @@ Both refusals work; neither lets a write reach Calibre (and the Content Server r
 | Proxy (`--allowedTools mcp__calibre`, proxy refuses non-read tools)                    | Yes, `tool_use` in the stream; proxy log `refused: true`        | Yes, refused there | The runner's own text: "The eval does not run calibre_update_book: only read-only tools run here." (verified)                                                                                     |
 | Permission (`--allowedTools` = read tools + `ToolSearch`, `--permission-mode dontAsk`) | Yes, `tool_use` in the stream; also `result.permission_denials` | No                 | Claude Code's text: "Permission to use … has been denied because Claude Code is running in don't ask mode. IMPORTANT: You _may_ attempt to accomplish this action using other tools …" (verified) |
 
-Recommendation if the CLI were kept: the proxy. It keeps the runner's refusal text, so the turn after a
-refused write is the same as in the API run; Claude Code's denial text invites a workaround. The write
-layer scored the same with both (`uk-copy-shelf` passed in all 4 permission runs).
+Recommendation if the CLI were kept: the proxy, so that no write reaches Calibre even before the
+player stops the run; Claude Code's denial text invites a workaround. The write layer scored the same
+with both (`uk-copy-shelf` passed in all 4 permission runs).
 
 ### 4. Budget and turns
 
