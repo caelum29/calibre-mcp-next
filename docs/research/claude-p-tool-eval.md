@@ -13,8 +13,8 @@ Today the runner owns the loop ([`run.mts`](../../scripts/lib/tool-eval/run.mts)
 `SelectionModel` that returns one turn, and the runner runs reads through the `ToolRunner`. At the date
 of this note it answered a write with a refusal; since
 [#646](https://github.com/caelum29/calibre-mcp-next/issues/646) a case ends at the first turn that
-holds a write, which gets no reply. `claude -p` owns its own loop and calls MCP servers itself, so it cannot implement
-`SelectionModel`. The spike puts the seam one level up and keeps `score.mts`, the cases and the report
+holds a write, which gets no reply. `claude -p` owns its own loop and calls
+MCP servers itself, so it cannot implement `SelectionModel`. The spike puts the seam one level up and keeps `score.mts`, the cases and the report
 untouched:
 
 - **A case player** ([`spike/claude-p/cli-player.mts`](https://github.com/caelum29/calibre-mcp-next/blob/7f5803191872ea4f0b60f6d5fd6e8b3123837b48/spike/claude-p/cli-player.mts)): plays one

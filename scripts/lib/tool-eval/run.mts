@@ -1,7 +1,7 @@
 // The tool-selection eval's runner (#25): plays each case against a model in two modes (all tools
 // loaded; deferred behind tool search), feeds read results back, ends a case at its first write without
-// running it, and scores and prices each mode. A path filter skips the run when a change touches no tool surface. The model and
-// the tools are ports: a stub in tests, the Claude API and the server live.
+// running it, and scores and prices each mode. A path filter skips the run when a change touches no
+// tool surface. The model and the tools are ports: a stub in tests, the Claude API and the server live.
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import { costOf } from "./cost.mjs";
 import { scoreCase, summarize, withOutput, type CaseScore, type RecordedCall, type Summary } from "./score.mjs";
