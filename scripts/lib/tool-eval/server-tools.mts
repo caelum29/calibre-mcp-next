@@ -1,6 +1,7 @@
 // The live tools of the tool-selection eval (#25): this server, started from src/ over stdio with the
 // Write gate on (so write tools are listed and a wrong pick can be seen), and pointed at a Content
-// Server that serves only the Test library. The runner sends it read calls only (run.mts).
+// Server that serves only the Test library. The runner sends it read calls only (run.mts). A second
+// server with the gate off serves the cases that ask for it (#36).
 import { Client } from "@modelcontextprotocol/client";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { asJson, type CatalogTool } from "./case.mjs";
@@ -16,6 +17,8 @@ export interface ServerTools {
   catalog: CatalogTool[];
   alwaysLoaded: ReadonlySet<string>;
   runner: ToolRunner;
+  /** The server's `instructions`, when it sends any. */
+  instructions?: string | undefined;
   close(): Promise<void>;
 }
 
@@ -52,7 +55,7 @@ export function connectServer(repoRoot: string, serverUrl: string): Promise<Serv
   return connectServerWith(repoRoot, serverUrl, { CALIBRE_MCP_ENABLE_WRITE: "1" });
 }
 
-/** As `connectServer`, with `gate` as the only extra environment the server gets (`pnpm test-library:call`). */
+/** As `connectServer`, with `gate` as the only extra environment the server gets (`pnpm test-library:call`, and the eval's server with the gate off). */
 export async function connectServerWith(
   repoRoot: string,
   serverUrl: string,
@@ -79,5 +82,5 @@ export async function connectServerWith(
       return { text: textOf(content), isError: result.isError === true };
     },
   };
-  return { catalog: tools, alwaysLoaded, runner, close: () => client.close() };
+  return { catalog: tools, alwaysLoaded, runner, instructions: client.getInstructions(), close: () => client.close() };
 }

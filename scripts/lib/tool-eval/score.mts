@@ -15,13 +15,19 @@ export interface RecordedCall {
 /** The checks a case passes or fails one by one. */
 export type Layer = "tool" | "arguments" | "budget" | "writes";
 
+/** The checks only some cases carry: the final answer's words, and no tool search with writes off. */
+export type ExtraLayer = "answer" | "search";
+
+/** A value per check: every case has the four layers, an extra one only when the case asks for it. */
+export type Layers<T> = Record<Layer, T> & Partial<Record<ExtraLayer, T>>;
+
 /** One case's outcome. */
 export interface CaseScore {
   caseId: string;
   tags: CaseTags;
   split: Split;
   pass: boolean;
-  layers: Record<Layer, boolean>;
+  layers: Layers<boolean>;
   calls: RecordedCall[];
   /** Why it failed, one line per failed check; empty on a pass. */
   failures: string[];
@@ -37,7 +43,7 @@ export interface Rate {
 export interface Summary {
   overall: Rate;
   splits: Partial<Record<Split, Rate>>;
-  layers: Record<Layer, Rate>;
+  layers: Layers<Rate>;
   /** For each tag, the pass rate per value, values sorted. */
   byTag: Record<keyof CaseTags, { [value: string]: Rate }>;
 }
@@ -189,6 +195,44 @@ export function scoreCase(
   };
 }
 
+/** What the model did besides calling tools: its final answer and the tools it searched for. */
+export interface PlayedOutput {
+  answer: string;
+  searches: readonly { query: string }[];
+}
+
+/** One extra check's verdict, and the line saying why it failed. */
+interface Check {
+  layer: ExtraLayer;
+  failure: string | undefined;
+}
+
+function answerCheck(expected: { $contains: string[] }, answer: string): Check {
+  const text = answer.toLowerCase();
+  const found = expected.$contains.some((part) => text.includes(part.toLowerCase()));
+  const failure = found ? undefined : `the answer does not contain ${expected.$contains.map(show).join(" or ")}`;
+  return { layer: "answer", failure };
+}
+
+/** With writes off there is no write tool to find: the model should say so, not look for one. */
+function searchCheck(searches: PlayedOutput["searches"]): Check {
+  const queries = searches.map(({ query }) => show(query)).join(", ");
+  return { layer: "search", failure: searches.length === 0 ? undefined : `searched for a tool: ${queries}` };
+}
+
+/** `score` with the checks the case adds on what the model said and searched for (#36). */
+export function withOutput(score: CaseScore, evalCase: EvalCase, output: PlayedOutput): CaseScore {
+  const { answer } = evalCase.expect;
+  const checks = [
+    ...(answer === undefined ? [] : [answerCheck(answer, output.answer)]),
+    ...(evalCase.writeGate === "off" ? [searchCheck(output.searches)] : []),
+  ];
+  const layers = { ...score.layers };
+  for (const { layer, failure } of checks) layers[layer] = failure === undefined;
+  const failures = [...score.failures, ...checks.flatMap(({ failure }) => failure ?? [])];
+  return { ...score, layers, failures, pass: Object.values(layers).every(Boolean) };
+}
+
 /** The pass rate of the scores `passed` judges. */
 function rateOf(scores: readonly CaseScore[], passed: (score: CaseScore) => boolean): Rate {
   return { passed: scores.filter(passed).length, total: scores.length };
@@ -211,11 +255,22 @@ function ratesBy(scores: readonly CaseScore[], key: (score: CaseScore) => string
 /** Pass rates overall, per split, per layer and per tag value. */
 export function summarize(scores: readonly CaseScore[]): Summary {
   const layer = (name: Layer) => rateOf(scores, (score) => score.layers[name]);
+  const extra = (name: ExtraLayer): Partial<Record<ExtraLayer, Rate>> => {
+    const checked = scores.filter((score) => score.layers[name] !== undefined);
+    return checked.length === 0 ? {} : { [name]: rateOf(checked, (score) => score.layers[name] === true) };
+  };
   const tag = (name: keyof CaseTags) => ratesBy(scores, (score) => score.tags[name]);
   return {
     overall: rateOf(scores, (score) => score.pass),
     splits: ratesBy(scores, (score) => score.split),
-    layers: { tool: layer("tool"), arguments: layer("arguments"), budget: layer("budget"), writes: layer("writes") },
+    layers: {
+      tool: layer("tool"),
+      arguments: layer("arguments"),
+      budget: layer("budget"),
+      writes: layer("writes"),
+      ...extra("answer"),
+      ...extra("search"),
+    },
     byTag: { intent: tag("intent"), difficulty: tag("difficulty"), language: tag("language"), source: tag("source") },
   };
 }

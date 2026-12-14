@@ -63,7 +63,7 @@ export function formatStatus(report: StatusReport): string {
     cs.reachable
       ? `Content Server at ${cs.url}: reachable. Calibre version ${report.calibreVersion}. Login: ${report.login}.`
       : `Content Server at ${cs.url}: unreachable. ${cs.problem?.message ?? ""} Calibre version unknown. Libraries unknown.`,
-    `Write gate: ${report.writeGate} (write tools are ${report.writeGate === "on" ? "listed" : "not listed"}).`,
+    ...renderWriteGate(report),
     renderWriteAccess(report.writeAccess),
     ...renderConfirmation(report),
     renderToolsets(report),
@@ -75,6 +75,29 @@ export function formatStatus(report: StatusReport): string {
   for (const warning of report.warnings) lines.push(`Warning: ${warning}`);
   lines.push(...renderServerLog(report.serverLog));
   return lines.join("\n");
+}
+
+// What turns writes on: the answer a write request with the gate off needs (#36).
+const WRITES_ON_FIX = "the user can set CALIBRE_MCP_ENABLE_WRITE=1 and restart this server to list them";
+
+/**
+ * The server's `instructions` with the Write gate off (ADR-0013: cross-tool guidance lives there):
+ * no tool can say why it is missing, so these send the agent to calibre_status. None with the gate on.
+ */
+export const serverInstructionsOf = (writeEnabled: boolean): string | undefined =>
+  writeEnabled
+    ? undefined
+    : "Calibre ebook library. Writes are off, so no tool here adds, edits or deletes Books: do not search for one. Call calibre_status and tell the user how it says to turn writes on.";
+
+/** The structured form's note on the Write gate; the text says the same in the Write gate line. */
+export const writesOffNoteOf = ({ writeGate }: Pick<StatusReport, "writeGate">): string | null =>
+  writeGate === "off" ? `Write tools are not listed: ${WRITES_ON_FIX}.` : null;
+
+/** The gate's line, with what turns writes on when it is off; then the note structuredContent carries. */
+function renderWriteGate(report: StatusReport): string[] {
+  const note = writesOffNoteOf(report);
+  if (note === null) return ["Write gate: on (write tools are listed)."];
+  return [`Write gate: off (write tools are not listed; ${WRITES_ON_FIX}).`, note];
 }
 
 /** Calibre's own answer, next to the Write gate it is not (#223). */
