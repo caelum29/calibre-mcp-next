@@ -478,7 +478,7 @@
   },
   {
     "id": "uk-update-books-query",
-    "request": "Постав усім книгам з тегом python тег to-check",
+    "request": "Постав усім книгам з тегом Detective тег to-check",
     "tags": {
       "intent": "update-many",
       "difficulty": "medium",
@@ -491,7 +491,7 @@
           "tool": "calibre_update_books",
           "arguments": {
             "query": {
-              "$contains": ["python"]
+              "$contains": ["Detective"]
             },
             "add_tags": {
               "$contains": ["to-check"]
@@ -504,7 +504,7 @@
   },
   {
     "id": "en-update-books-query",
-    "request": "Add the tag victorian to every book by Charles Dickens",
+    "request": "Add the tag to-reread to every EPUB book",
     "tags": {
       "intent": "update-many",
       "difficulty": "medium",
@@ -517,10 +517,10 @@
           "tool": "calibre_update_books",
           "arguments": {
             "query": {
-              "$contains": ["Dickens"]
+              "$contains": ["epub"]
             },
             "add_tags": {
-              "$contains": ["victorian"]
+              "$contains": ["to-reread"]
             }
           }
         }
