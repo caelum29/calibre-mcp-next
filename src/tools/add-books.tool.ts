@@ -66,6 +66,11 @@ const addBooksInput = z.object({
       "The next_cursor from the previous folder result, to add the folder's next files. Not with paths; folder, " +
         "library_id and allow_duplicate may be omitted: the cursor holds them.",
     ),
+  tags_from_folders: CoercedBool()
+    .optional()
+    .describe(
+      "Only with folder: give each added Book its parent folders inside folder as tags (Programming/Kafka/x.pdf: Programming, Kafka). Default false. A cursor carries it; with a confirmation, pass it as the Preview call did.",
+    ),
   library_id: z
     .string()
     .optional()
@@ -264,6 +269,7 @@ export class AddBooksTool {
       paths: input.paths,
       folder: input.folder,
       cursor: input.cursor,
+      tagsFromFolders: input.tags_from_folders,
       library: input.library_id,
       allowDuplicate: input.allow_duplicate,
     };

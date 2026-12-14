@@ -37,6 +37,8 @@ export interface FolderPreview {
   firstPaths: string[];
   confirmation: string;
   expiresAt: string;
+  /** The run makes tags of the folders (#576): the Preview says so, and the confirming call repeats it. */
+  tagsFromFolders?: true;
 }
 
 /** Whether a folder asks the human before its first upload. */
@@ -72,8 +74,13 @@ function subFolders(listing: Pick<FolderListing, "files">): SubFolder[] {
 }
 
 /** The Preview of a folder, with its signed Confirmation. */
-export function folderPreview(listing: Pick<FolderListing, "files">, issued: IssuedConfirmation): FolderPreview {
+export function folderPreview(
+  listing: Pick<FolderListing, "files">,
+  issued: IssuedConfirmation,
+  tagsFromFolders?: boolean,
+): FolderPreview {
   return {
+    ...(tagsFromFolders && { tagsFromFolders }),
     bytes: folderSize(listing).bytes,
     formats: formatShares(listing),
     subFolders: subFolders(listing),
@@ -107,6 +114,7 @@ function contentLines(summary: FolderSummary, preview: FolderPreview): string[] 
   if (preview.subFolders.length > 0) {
     lines.push(`Sub-folders: ${preview.subFolders.map((sub) => `${sub.path} (${sub.files})`).join(", ")}.`);
   }
+  if (preview.tagsFromFolders) lines.push("Each added Book gets its folders inside this folder as tags.");
   lines.push(
     `First ${preview.firstPaths.length} of ${summary.files} paths:`,
     ...preview.firstPaths.map((path) => `- ${path}`),
@@ -127,7 +135,7 @@ export function previewLines(
     `This is a preview, nothing uploaded yet: the ${summary.files} ebook files, ${sizeText(preview.bytes)} in all, would be added to Library ${libraryId}.`,
     ...contentLines(summary, preview),
     ONCE_PER_FILE,
-    `Show this to the user. Only after the user says yes, call calibre_add_books again with the same folder and confirmation "${preview.confirmation}". ` +
+    `Show this to the user. Only after the user says yes, call calibre_add_books again with the same folder${preview.tagsFromFolders ? ", tags_from_folders: true" : ""} and confirmation "${preview.confirmation}". ` +
       `It expires at ${preview.expiresAt} and is refused if the folder's files change first; every next_cursor after it carries it, so the user is asked once.`,
   ];
 }
@@ -159,6 +167,8 @@ const ADD_FOLDER_CALL: RefusedCall = {
 
 /** Why a folder's Confirmation did not apply, and the next step: a new Preview of the folder. */
 export function describeFolderConfirmationRefused(error: ConfirmationRefused): string {
+  // the call's digest binds tags_from_folders too, which the shared wording does not name (#576)
+  const tags = error.reason === "other_call" ? " Give tags_from_folders as the Preview call did." : "";
   // a cursor carries the Confirmation, so passing the cursor again would be refused again
-  return `${describeConfirmationRefused(error, ADD_FOLDER_CALL)} Pass the folder, not the cursor: a cursor carries the old confirmation.`;
+  return `${describeConfirmationRefused(error, ADD_FOLDER_CALL)}${tags} Pass the folder, not the cursor: a cursor carries the old confirmation.`;
 }

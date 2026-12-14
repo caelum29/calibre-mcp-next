@@ -31,6 +31,7 @@ export interface FolderAsk {
   run: FolderRun;
   listing: FolderListing;
   allowDuplicate: boolean;
+  tagsFromFolders?: boolean;
   /** The answer the call gives; absent = the Cursor's Confirmation, if it carries one. */
   answer?: FolderAnswer | undefined;
 }
@@ -45,7 +46,11 @@ function answerOf({ answer, run }: FolderAsk): FolderAnswer | undefined {
 }
 
 const callOf = (ask: FolderAsk): string =>
-  folderCallDigest(ask.signer, { folder: ask.listing.realPath, allowDuplicate: ask.allowDuplicate });
+  folderCallDigest(ask.signer, {
+    folder: ask.listing.realPath,
+    allowDuplicate: ask.allowDuplicate,
+    tagsFromFolders: ask.tagsFromFolders,
+  });
 
 /** The binding of the call's Confirmation, read before the Library is resolved; undefined when there is none. */
 export function readFolderConfirmation(ask: FolderAsk): Result<FolderBinding | undefined, ConfirmationRefused> {
@@ -70,7 +75,9 @@ export function folderGate(
       ...folderSize(ask.listing),
     } as const;
     const issued = issueBinding(ask.signer, shown, ask.now);
-    return ok({ report: { libraryId, files: [], folder, preview: folderPreview(ask.listing, issued) } });
+    return ok({
+      report: { libraryId, files: [], folder, preview: folderPreview(ask.listing, issued, ask.tagsFromFolders) },
+    });
   }
   if (!answerOf(ask)?.accepted) return ok({ report: { libraryId, files: [], folder, declined: true } });
   const held = folderHeld(binding, folderSize(ask.listing));

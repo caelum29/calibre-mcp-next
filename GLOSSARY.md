@@ -239,7 +239,7 @@ The human's yes to one Preview. It is bound to what that Preview showed: if the 
 the Confirmation no longer applies. It travels as a signed token that names the Preview's Library,
 ids and each Book's `last_modified` (for a Selection named by a search: the search and one digest of
 those; for a change to one Category item on every Book that carries it: the item and one digest of
-those Books' ids; for a **Folder import**: the Library, the folder and the number and size of its files), and expires minutes later. A client that declares form
+those Books' ids; for a **Folder import**: the Library, the folder, the number and size of its files, and whether it uploads duplicates or makes tags of the folders), and expires minutes later. A client that declares form
 elicitation asks the human for it; on any other connection the model passes the token back after the
 human said yes in the conversation (the in-band path).
 _Avoid_: approval (by the model)

@@ -45,7 +45,7 @@ export interface AddedFile {
   title: string;
   /** The Fields this server set after the upload, because Calibre stored worse ones. */
   fixed: string[];
-  /** The set-fields write of the fix failed with this code; the Book stays as Calibre stored it. */
+  /** Part of the fix failed with this code (a read, a tag lookup or the write); `fixed` lists what was still set. */
   fixFailed?: ContentServerError["code"] | undefined;
   /** Folder mode only: a PDF whose first pages gave no text (a scan); added as it is (ADR-0047). */
   noText?: true;
@@ -179,6 +179,9 @@ function duplicateLine({ duplicateOf, reason }: DuplicateFile): string {
 
 function addedLine(file: AddedFile): string {
   const noText = file.noText ? " no_text: its first pages gave no text (a scan)." : "";
+  if (file.fixFailed !== undefined && file.fixed.length > 0) {
+    return `added as Book ${file.bookId}; this server then set ${file.fixed.join(", ")}, but the rest of the fix failed [${file.fixFailed}].${noText}`;
+  }
   if (file.fixFailed !== undefined) {
     return `added as Book ${file.bookId}; fixing its metadata failed [${file.fixFailed}], so it keeps what Calibre stored.${noText}`;
   }

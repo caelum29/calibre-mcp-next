@@ -165,7 +165,7 @@ describe("calibre_add_books with cursor", () => {
       Object.keys(tool?.inputSchema.properties ?? {}),
       Object.keys(tool?.outputSchema?.["properties"] ?? {}),
     ]).toEqual([
-      ["paths", "folder", "cursor", "library_id", "allow_duplicate", "confirmation"],
+      ["paths", "folder", "cursor", "tags_from_folders", "library_id", "allow_duplicate", "confirmation"],
       [
         "library_id",
         "files",

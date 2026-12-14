@@ -5,6 +5,7 @@
 // FakeContentServer, a FakeLocalFiles folder, FakeSigner and a manual clock each file moves on.
 import { describe, expect, it } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { decodeCursor, encodeCursor } from "../../src/domain/kernel/cursor.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
@@ -81,7 +82,17 @@ function world(given: World = {}) {
   const libraries = createLibraryResolver({ server });
   // one key for every world: two processes on one Data directory verify each other's tokens
   const signer = new FakeSigner();
-  const ports = { server, writes: server, libraries, files, extractor, metadata, clock, signer };
+  const ports = {
+    server,
+    writes: server,
+    libraries,
+    files,
+    extractor,
+    metadata,
+    clock,
+    signer,
+    items: createCategoryItems({ server }),
+  };
   const add = (request: Partial<AddBooksRequest>) =>
     addBooks(ports, { library: testLibrary.id, allowDuplicate: false, ...request });
   return { server, files, clock, add };

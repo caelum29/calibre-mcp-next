@@ -3,6 +3,7 @@
 // means no ISBN: the title search and the upload still happen.
 import { describe, expect, it } from "vitest";
 import { addBooks } from "../../src/app/add-books.js";
+import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
@@ -33,6 +34,7 @@ function world(extractor: FakeTextExtractor) {
     metadata: new FakeMetadataReader(),
     clock: new ManualClock(),
     signer: new FakeSigner(),
+    items: createCategoryItems({ server }),
   };
   const add = () => addBooks(ports, { paths: ["/books/dune.pdf"], library: shelf.id, allowDuplicate: false });
   return { server, add };

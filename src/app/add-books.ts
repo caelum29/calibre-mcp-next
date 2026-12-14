@@ -22,14 +22,8 @@ import { hasTextLayer } from "../domain/book-text/text-layer.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { InvalidCursor } from "../domain/kernel/cursor.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { refuseOtherRun, type AddCursorReason } from "../domain/write/add-cursor.js";
-import {
-  metadataFixes,
-  type AddBooksReport,
-  type AddedFile,
-  type AddRefusal,
-  type FileOutcome,
-} from "../domain/write/add-books.js";
+import { refuseOtherRun, type AddCursorReason, type AddPosition } from "../domain/write/add-cursor.js";
+import type { AddBooksReport, AddedFile, AddRefusal, FileOutcome } from "../domain/write/add-books.js";
 import {
   addModeOf,
   type AddBooksInputError,
@@ -46,9 +40,12 @@ import {
   type FolderGate,
 } from "../domain/write/add-confirmation.js";
 import { OTHER_CALL, type ConfirmationRefused } from "../domain/write/confirmation.js";
-import type { FieldChanges } from "../domain/write/field-values.js";
+import { settleAddedBook } from "../domain/write/added-book.js";
+import type { AddedBookCalls, NewBook } from "../domain/write/added-book.js";
+import { folderTags } from "../domain/write/folder-tags.js";
 import { sameFileCheck } from "../domain/write/same-file.js";
 import type { NamedBook } from "../domain/write/upload.js";
+import type { CategoryItems } from "./ports/category-items.js";
 import type { ContentServer, ContentServerWrites } from "./ports/content-server.js";
 import type { MetadataReader, TextExtractor } from "./ports/converters.js";
 import type { LibraryResolver, UnboundResolutionError } from "./ports/library-resolver.js";
@@ -77,6 +74,8 @@ export interface AddBooksPorts {
   clock: Clock;
   /** Signs the Confirmation of a folder over the limit (#574). */
   signer: Signer;
+  /** The Library spelling of a folder tag (ADR-0039, #576). */
+  items: CategoryItems;
 }
 
 /** One call: the files, their Library, and whether a duplicate is uploaded anyway. */
@@ -89,6 +88,8 @@ export interface AddBooksRequest {
   cursor?: string | undefined;
   /** Library ID or display name; omitted = the only Library, refused while more are served (ADR-0026). */
   library?: string | undefined;
+  /** Folder mode: give each added Book its parent folders inside the folder as tags (#576). */
+  tagsFromFolders?: boolean | undefined;
   /** Upload a file even when the Library holds the same Book; Calibre's own check is off too. */
   allowDuplicate?: boolean | undefined;
   /** The Confirmation token of a folder's Preview and whether the human accepted it; absent = none given. */
@@ -153,24 +154,33 @@ async function addFolder(
   const { folder, before } = run.value;
   const listing = await ports.files.walk(folder);
   if (!listing.ok) return listing;
-  const otherRun =
-    before && refuseOtherRun(before, { folder: listing.value.realPath, allowDuplicate: request.allowDuplicate });
+  const otherRun = before && refuseOtherRun(before, { ...repeatedBy(request), folder: listing.value.realPath });
   if (otherRun) return err(otherRun);
-  const allowDuplicate = request.allowDuplicate ?? before?.allowDuplicate ?? false;
-  const ask = { signer: ports.signer, now: startedAt, run: run.value, listing: listing.value, allowDuplicate };
+  const options = { run: run.value, listing: listing.value, ...optionsOf(request, before) };
+  const ask = { signer: ports.signer, now: startedAt, ...options };
   const gate = await humanGate(ports, { ...ask, answer: request.confirmation }, request.library ?? before?.libraryId);
   if (!gate.ok) return gate;
   if ("report" in gate.value) return ok(gate.value.report);
   const { libraryId, confirmation } = gate.value;
+  const { allowDuplicate, tagsFromFolders } = options;
   const otherLibrary = before && refuseOtherRun(before, { libraryId });
   if (otherLibrary) return err(otherLibrary);
-  const call = newCall(ports, { libraryId, allowDuplicate, flagNoText: true });
+  const call = newCall(ports, { libraryId, allowDuplicate, flagNoText: true, tagsFromFolders });
   const rest = filesAfter(listing.value.files, before?.after);
   const files = await addPage(call, { rest, all: listing.value.files, startedAt });
   const left = rest.length - files.length;
-  const done = { libraryId, run: run.value, listing: listing.value, files, left, allowDuplicate, confirmation };
+  const done = { libraryId, ...options, files, left, confirmation };
   return ok(folderReport(done));
 }
+
+/** The options a call names, for its Cursor to be checked against. */
+const repeatedBy = ({ allowDuplicate, tagsFromFolders }: AddBooksRequest) => ({ allowDuplicate, tagsFromFolders });
+
+/** The run's options: what the call names, else what its Cursor holds, else off. */
+const optionsOf = (request: AddBooksRequest, before: AddPosition | undefined) => ({
+  allowDuplicate: request.allowDuplicate ?? before?.allowDuplicate ?? false,
+  tagsFromFolders: request.tagsFromFolders ?? before?.tagsFromFolders ?? false,
+});
 
 /** What a page is taken from: the folder's files still to do, all of its files, and when the call started. */
 interface PageInput {
@@ -189,7 +199,11 @@ async function addPage(call: AddCall, { rest, all, startedAt }: PageInput): Prom
   for (const file of rest) {
     if (!startsFile(taken.length, call.ports.clock.now() - startedAt)) break;
     // a file over the upload limit is refused unread
-    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path, (bytes) => sameFileIn(file, bytes)));
+    const inFolder: InFolder = {
+      twinOf: (bytes) => sameFileIn(file, bytes),
+      tags: call.tagsFromFolders ? folderTags(file.relativePath) : [],
+    };
+    const outcome = oversizeRefusal(file) ?? (await addOne(call, file.path, inFolder));
     taken.push({ ...outcome, path: file.relativePath });
   }
   return taken;
@@ -220,24 +234,28 @@ interface AddCall {
   allowDuplicate: boolean;
   /** A Folder import flags an added PDF with no text (ADR-0047); a call with paths does not. */
   flagNoText: boolean;
+  /** A Folder import with tags_from_folders (#576). */
+  tagsFromFolders?: boolean;
   added: CandidateBook[];
 }
 
 const refused = (path: string, error: AddRefusal): FileOutcome => ({ outcome: "refused", path, error });
 
+/** What a folder adds to one file's handling: its earlier twin, and the tags of its parent folders. */
+interface InFolder {
+  twinOf: (bytes: Uint8Array<ArrayBuffer>) => Promise<string | undefined>;
+  tags: readonly string[];
+}
+
 /**
- * One file: its path checked, read, checked for a duplicate, then uploaded. `twinOf`, given for a
- * folder's file, comes first, so a same_file costs no text scan and no search.
+ * One file: its path checked, read, checked for a duplicate, then uploaded. A folder's file is checked
+ * for a twin first, so a same_file costs no text scan and no search.
  */
-async function addOne(
-  call: AddCall,
-  path: string,
-  twinOf?: (bytes: Uint8Array<ArrayBuffer>) => Promise<string | undefined>,
-): Promise<FileOutcome> {
+async function addOne(call: AddCall, path: string, inFolder?: InFolder): Promise<FileOutcome> {
   // The Add roots are checked before any byte of the file is read.
   const opened = await call.ports.files.open(path);
   if (!opened.ok) return refused(path, opened.error);
-  const sameAs = await twinOf?.(opened.value.bytes);
+  const sameAs = await inFolder?.twinOf(opened.value.bytes);
   if (sameAs !== undefined) return { outcome: "same_file", path, sameAs };
   const probed = await probeOf(call.ports, opened.value);
   if (!probed.ok) return refused(path, probed.error);
@@ -250,7 +268,7 @@ async function addOne(
       return { outcome: "duplicate", path, title: probe.title, duplicateOf: of, reason };
     }
   }
-  return upload(call, { path, file: opened.value, ...probed.value });
+  return upload(call, { path, file: opened.value, folderTags: inFolder?.tags, ...probed.value });
 }
 
 // the bound of the ISBN scan is shared with calibre_find_isbn, so it lives in the domain (ADR-0019)
@@ -324,11 +342,13 @@ async function candidates(
 interface Upload extends Probed {
   path: string;
   file: LocalFile;
+  folderTags: readonly string[] | undefined;
 }
 
 /** Send the file once (ADR-0025) and say what Calibre made of it. */
-async function upload(call: AddCall, { path, file, probe, noText }: Upload): Promise<FileOutcome> {
+async function upload(call: AddCall, { file, ...checked }: Upload): Promise<FileOutcome> {
   const { writes } = call.ports;
+  const { path } = checked;
   const sent = await writes.addBook(call.libraryId, { name: file.name, bytes: file.bytes }, call.allowDuplicate);
   if (!sent.ok) {
     // No answer: one read cannot tell this file's Book from an earlier copy, so it stays unconfirmed.
@@ -336,7 +356,7 @@ async function upload(call: AddCall, { path, file, probe, noText }: Upload): Pro
   }
   const answer = sent.value;
   if (!answer.added) return calibreDuplicate(call, path, answer);
-  return added(call, { path, bookId: answer.bookId, title: answer.title, probe, noText });
+  return added(call, { ...checked, bookId: answer.bookId, title: answer.title });
 }
 
 /**
@@ -352,47 +372,25 @@ async function calibreDuplicate(call: AddCall, path: string, answer: NamedBook):
   return { outcome: "duplicate", path, title: answer.title, duplicateOf, reason: "calibre" };
 }
 
-/** A Book Calibre added, before its metadata is checked. */
-interface NewBook extends Probed {
-  path: string;
-  bookId: number;
-  /** As Calibre's answer gives it. */
-  title: string;
-}
+/** The calls on the Library that settle a new Book's metadata. */
+const addedBookCalls = ({ ports: { server, writes, items }, libraryId }: AddCall): AddedBookCalls => ({
+  spellingOf: async (name) => {
+    const found = await items.lookup(libraryId, { field: "tags", name });
+    return found.ok ? ok(found.value.spelling) : found;
+  },
+  read: (bookId) => server.book(libraryId, bookId),
+  write: (bookId, changes) => writes.setFields({ libraryId, bookId, changes }),
+});
 
-/** What the metadata fix did: the Fields it set and the title after it, or the code it failed with. */
-type Fix = Pick<AddedFile, "title" | "fixed" | "fixFailed">;
-
-/** One set-fields with `fixes`, when there are any; `title` is the Book's title before it. */
-async function fix(
-  call: AddCall,
-  bookId: number,
-  { fixes, title }: { fixes: FieldChanges; title: string },
-): Promise<Fix> {
-  if (Object.keys(fixes).length === 0) return { title, fixed: [] };
-  const sent = await call.ports.writes.setFields({ libraryId: call.libraryId, bookId, changes: fixes });
-  // The Book is added either way; the model learns the fix did not land.
-  if (!sent.ok) return { title, fixed: [], fixFailed: sent.error.code };
-  return { title: typeof fixes["title"] === "string" ? fixes["title"] : title, fixed: Object.keys(fixes) };
-}
-
-/** The added outcome, after one set-fields when Calibre stored worse metadata than the probe. */
-async function added(call: AddCall, { path, bookId, title, probe, noText }: NewBook): Promise<AddedFile> {
-  const read = await call.ports.server.book(call.libraryId, bookId);
-  const stored = read.ok ? read.value : undefined;
-  const fixes = stored ? metadataFixes(stored, probe) : {};
-  const outcome: AddedFile = {
-    outcome: "added",
-    path,
-    bookId,
-    ...(await fix(call, bookId, { fixes, title: stored?.title ?? title })),
-  };
+/** The added outcome, its metadata settled; the Book counts for this call's later files. */
+async function added(call: AddCall, { noText, ...book }: NewBook & { noText: boolean }): Promise<AddedFile> {
+  const { outcome, stored } = await settleAddedBook(addedBookCalls(call), book);
   // the server sets no tag for a scan: the agent may propose one to the human (ADR-0047)
   if (call.flagNoText && noText) outcome.noText = true;
   // The file's ISBN counts for this call's later files even when the fix did not land.
   const identifiers: CandidateBook["identifiers"] = { ...stored?.identifiers };
-  if (probe.isbn !== undefined) identifiers.isbn = probe.isbn;
-  call.added.push({ id: bookId, title: outcome.title, authors: stored?.authors ?? [], identifiers });
+  if (book.probe.isbn !== undefined) identifiers.isbn = book.probe.isbn;
+  call.added.push({ id: book.bookId, title: outcome.title, authors: stored?.authors ?? [], identifiers });
   return outcome;
 }
 
