@@ -97,6 +97,8 @@ export interface AddBooksReport {
   folder?: FolderSummary;
   /** In a Folder import: the next page's Cursor, or on the last page the run's totals. */
   page?: FolderPage;
+  /** On the last page of a Folder import that added Books: the Calibre query that selects them. */
+  checkQuery?: string;
   /** A folder over the limit with no Confirmation yet: what it holds; nothing was uploaded (#574). */
   preview?: FolderPreview;
   /** The human said no to the Preview; nothing was uploaded. */
