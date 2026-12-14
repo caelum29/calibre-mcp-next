@@ -49,7 +49,7 @@ const updateBooksInput = z.object({
     .string()
     .optional()
     .describe(
-      `The user's condition as a Calibre search, instead of book_ids, up to ${MAX_QUERY_BOOKS} Books (formats:"=MOBI" and not identifiers:isbn:true).`,
+      `The user's condition as a Calibre search, instead of book_ids, up to ${MAX_QUERY_BOOKS} Books (formats:"=MOBI" and not identifiers:isbn:true). Pass it here directly, with no calibre_find_books call first: the Preview counts what it finds.`,
     ),
   library_id: z
     .string()
