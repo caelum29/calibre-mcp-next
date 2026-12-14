@@ -75,7 +75,9 @@ export function folderGate(
       ...folderSize(ask.listing),
     } as const;
     const issued = issueBinding(ask.signer, shown, ask.now);
-    return ok({ report: { libraryId, files: [], folder, preview: folderPreview(ask.listing, issued) } });
+    return ok({
+      report: { libraryId, files: [], folder, preview: folderPreview(ask.listing, issued, ask.tagsFromFolders) },
+    });
   }
   if (!answerOf(ask)?.accepted) return ok({ report: { libraryId, files: [], folder, declined: true } });
   const held = folderHeld(binding, folderSize(ask.listing));

@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
 import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
+import { encodeCursor } from "../../src/domain/kernel/cursor.js";
+import { decodeAddCursor, describeInvalidAddCursor } from "../../src/domain/write/add-cursor.js";
+import { formatAddBooks } from "../../src/domain/write/add-books.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { FakeLocalFiles } from "../fakes/fake-local-files.js";
@@ -185,5 +188,56 @@ describe("addBooks with tags_from_folders (#576)", () => {
       fixFailed: "timeout",
     });
     expect(server.writes).toEqual([]);
+  });
+});
+
+describe("the Preview and the Cursor of a run with tags_from_folders (#576)", () => {
+  const names = Array.from({ length: 21 }, (_, i) => `A/${String(i).padStart(2, "0")}.pdf`);
+
+  it("tells the Preview's reader about the tags and to repeat the option", async () => {
+    const { add } = world({ files: names });
+
+    const first = await add({ tagsFromFolders: true });
+    const text = first.ok ? formatAddBooks(first.value, (title) => title) : "";
+
+    expect(text).toContain("Each added Book gets its folders inside this folder as tags.");
+    expect(text).toContain("the same folder, tags_from_folders: true and confirmation");
+  });
+
+  it("says nothing of tags in a Preview without the option", async () => {
+    const { add } = world({ files: names });
+
+    const first = await add();
+
+    expect(first.ok && formatAddBooks(first.value, (title) => title)).not.toContain("tags");
+  });
+
+  it("refuses a later page that turns the option on, and says how to go on", async () => {
+    const { add } = world({ files: ["A/a.pdf", "B/b.pdf"], secondsPerFile: 60 });
+    const first = await add();
+    const page = first.ok ? first.value.page : undefined;
+    const cursor = page && "nextCursor" in page ? page.nextCursor : "";
+
+    const result = await add({ folder: undefined, cursor, tagsFromFolders: true });
+
+    expect(!result.ok && result.error.code === "invalid_cursor" && describeInvalidAddCursor(result.error)).toBe(
+      "This cursor continues a Folder import with another tags_from_folders. Pass only the cursor; to change tags_from_folders, call again with folder and no cursor.",
+    );
+  });
+});
+
+describe("a Cursor whose tags option was edited (#576)", () => {
+  it("is refused as unreadable", () => {
+    const token = encodeCursor("calibre_add_books", {
+      l: "l",
+      f: "/f",
+      a: "a",
+      t: [0, 0, 0, 0, 0, 0],
+      u: [],
+      d: false,
+      g: "yes",
+    });
+
+    expect(decodeAddCursor(token)).toEqual({ code: "invalid_cursor", reason: "unreadable" });
   });
 });

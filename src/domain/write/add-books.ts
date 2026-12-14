@@ -179,6 +179,9 @@ function duplicateLine({ duplicateOf, reason }: DuplicateFile): string {
 
 function addedLine(file: AddedFile): string {
   const noText = file.noText ? " no_text: its first pages gave no text (a scan)." : "";
+  if (file.fixFailed !== undefined && file.fixed.length > 0) {
+    return `added as Book ${file.bookId}; this server then set ${file.fixed.join(", ")}, but the rest of the fix failed [${file.fixFailed}].${noText}`;
+  }
   if (file.fixFailed !== undefined) {
     return `added as Book ${file.bookId}; fixing its metadata failed [${file.fixFailed}], so it keeps what Calibre stored.${noText}`;
   }

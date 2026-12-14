@@ -70,17 +70,24 @@ async function tagList(
   return ok([...stored.tags, ...spelled]);
 }
 
-/** Every Field to set on a Book as stored: the probe's fixes and the folder tags. */
+/** The Fields to set, and the code the tags' spelling lookup failed with, when it did. */
+interface Fixes {
+  changes: FieldChanges;
+  tagsFailed?: ContentServerError["code"];
+}
+
+/** Every Field to set on a Book as stored: the probe's fixes, and the folder tags when they can be spelled. */
 async function fixesFor(
   calls: AddedBookCalls,
   stored: Book,
   { probe, folderTags: wanted = [] }: NewBook,
-): Promise<Result<FieldChanges, ContentServerError>> {
-  const fixes = metadataFixes(stored, probe);
+): Promise<Fixes> {
+  const changes = metadataFixes(stored, probe);
   const tags = await tagList(calls, stored, wanted);
-  if (!tags.ok) return tags;
-  if (tags.value !== undefined) fixes["tags"] = tags.value;
-  return ok(fixes);
+  // a failed lookup costs only the tags: the other fixes do not depend on it
+  if (!tags.ok) return { changes, tagsFailed: tags.error.code };
+  if (tags.value !== undefined) changes["tags"] = tags.value;
+  return { changes };
 }
 
 /** The added outcome, after one set-fields when the Book lacks something this server knows. */
@@ -93,7 +100,7 @@ export async function settleAddedBook(calls: AddedBookCalls, book: NewBook): Pro
   // without the stored Book a tag write could drop its own tags, so asked tags that cannot be set are said
   if (!read.ok && book.folderTags?.length) return added({ title, fixed: [], fixFailed: read.error.code });
   if (!stored) return added({ title, fixed: [] });
-  const fixes = await fixesFor(calls, stored, book);
-  if (!fixes.ok) return added({ title, fixed: [], fixFailed: fixes.error.code });
-  return added(await fix(calls, bookId, { fixes: fixes.value, title }));
+  const { changes, tagsFailed } = await fixesFor(calls, stored, book);
+  const fixed = await fix(calls, bookId, { fixes: changes, title });
+  return added(tagsFailed === undefined ? fixed : { fixFailed: tagsFailed, ...fixed });
 }
