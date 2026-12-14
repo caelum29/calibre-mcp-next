@@ -1,0 +1,25 @@
+.mcp.json
+  s_0bc6bca65e6c7f::t_d59864a30c2ba1 1-8
+docs/architecture/README.md
+  s_0bc6bca65e6c7f::t_0cdb45fb141b8e 1-33
+.gitignore
+  s_0bc6bca65e6c7f::t_bbdb486b9a02e5 21-23
+docs/architecture/workspace.dsl
+  s_0bc6bca65e6c7f::t_836b5fb3c5f819 1-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "8e92bf81863c25d787e794d7bbe492f00af82963",
+  "prompts": {},
+  "sessions": {
+    "s_0bc6bca65e6c7f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fc2cd22e-697e-4bf5-9ea2-0f651670239c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
