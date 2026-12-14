@@ -9,14 +9,15 @@ import type { WriteAccess } from "../domain/content-server/write-access.js";
 import type { ConverterStatus } from "../domain/diagnosis/converters.js";
 import type { ServerSnapshot } from "../domain/diagnosis/recent-errors.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
-import { formatStatus, type StatusReport } from "../domain/diagnosis/status.js";
+import { formatStatus, writesOffNoteOf, type StatusReport } from "../domain/diagnosis/status.js";
 import { clientCapabilitiesOf } from "./kit/elicitation.js";
 import { toolOk } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 
 const fullTextSearch = z.enum(["enabled", "disabled", "unknown"]);
 
-// Loose at the top: client_capabilities (string[] or "unknown"), confirmation_path ("elicitation" or
+// Loose at the top: writes_off_note (string, or null with the Write gate on; #36),
+// client_capabilities (string[] or "unknown"), confirmation_path ("elicitation" or
 // "in_band", ADR-0003 point 4), toolsets and empty_toolsets (the Toolsets that are on, and those of
 // them with no tools yet, #178) ride undeclared to stay inside the ADR-0010 schema budget; StatusWire
 // types them, and the text carries them all.
@@ -74,6 +75,7 @@ type StatusWire = Omit<z.infer<typeof declaredStatus>, "server_log" | "write_acc
   converters: ConverterWire[];
   write_access: WriteAccess;
   server_log: ServerLogWire;
+  writes_off_note: string | null;
   client_capabilities: string[] | "unknown";
   confirmation_path: "elicitation" | "in_band";
   toolsets: Toolset[];
@@ -125,6 +127,7 @@ function wireOf(report: StatusReport): StatusWire {
           })),
     login: report.login,
     write_gate: report.writeGate,
+    writes_off_note: writesOffNoteOf(report),
     toolsets: [...report.toolsets],
     empty_toolsets: [...report.emptyToolsets],
     write_access: report.writeAccess,

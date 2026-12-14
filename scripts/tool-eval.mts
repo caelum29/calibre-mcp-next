@@ -18,7 +18,12 @@ import { PRICED_MODELS } from "./lib/tool-eval/cost.mjs";
 import { changeNeedsEval } from "./lib/tool-eval/path-filter.mjs";
 import { renderReport } from "./lib/tool-eval/report.mjs";
 import { runToolEval, type Mode } from "./lib/tool-eval/run.mjs";
-import { connectServer, modelVisible, servesOnlyTestLibrary } from "./lib/tool-eval/server-tools.mjs";
+import {
+  connectServer,
+  connectServerWith,
+  modelVisible,
+  servesOnlyTestLibrary,
+} from "./lib/tool-eval/server-tools.mjs";
 import { toolsListAt } from "./lib/tool-eval/tools-list-at.mjs";
 
 const REPO_ROOT = join(import.meta.dirname, "..");
@@ -90,6 +95,7 @@ async function main(): Promise<void> {
   if (!only.ok) fail(`${serverUrl} serves ${JSON.stringify(only.serves)}; the eval runs on the Test library only`);
   const files = caseFiles();
   const server = await connectServer(REPO_ROOT, serverUrl);
+  let gateOff: Awaited<ReturnType<typeof connectServer>> | undefined;
   try {
     // what a host shows the model: the Widget-only tools are never offered to it (#537)
     const catalog = modelVisible(server.catalog);
@@ -97,14 +103,25 @@ async function main(): Promise<void> {
     if (findings.length > 0) fail(findings.map((f) => `${f.file} ${f.caseId ?? ""}: ${f.message}`).join("\n"));
     const all = parseCases(files);
     const cases = caseIds === undefined ? all : all.filter((c) => caseIds.includes(c.id));
+    // the same server with the Write gate off, only for the cases that ask for it (#36)
+    if (cases.some((c) => c.writeGate === "off")) gateOff = await connectServerWith(REPO_ROOT, serverUrl, {});
     const run = await runToolEval(
-      { model: anthropicModel(model, server.alwaysLoaded), tools: server.runner },
+      {
+        model: anthropicModel(model, server.alwaysLoaded),
+        tools: server.runner,
+        instructions: server.instructions,
+        writesOff: gateOff && {
+          catalog: modelVisible(gateOff.catalog),
+          tools: gateOff.runner,
+          instructions: gateOff.instructions,
+        },
+      },
       { cases, catalog, modes, datasetVersion: datasetVersion(files), onProgress },
     );
     process.stderr.write("\n");
     process.stdout.write(renderReport(run));
   } finally {
-    await server.close();
+    await Promise.all([server.close(), gateOff?.close()]);
   }
 }
 

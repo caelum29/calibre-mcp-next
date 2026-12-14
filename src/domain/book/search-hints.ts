@@ -41,8 +41,6 @@ const FILLER_WORDS = new Set(
 /** What a hint lists when no name is near the word. */
 const MAIN_FIELDS = "title authors tags series publisher pubdate date rating languages identifiers comments".split(" ");
 
-/** The most edits between a word and the term it was probably meant to be. */
-const TYPO_EDITS = 2;
 const NEAREST = 3;
 
 /** An odd number of `"` not escaped with a backslash: one quote is never closed. */
@@ -69,28 +67,38 @@ function unknownTerms(query: string, known: ReadonlySet<string>): LocationTerm[]
   return [...unknown.values()];
 }
 
-/** The single-letter changes between two words (Levenshtein). */
+/** The edits between two words: Levenshtein, but a swap of two adjacent letters counts as one (OSA). */
 function editsBetween(a: string, b: string): number {
+  let twoBack: number[] = [];
   let previous = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i += 1) {
     const row = [i];
     for (let j = 1; j <= b.length; j += 1) {
       const substituted = (previous[j - 1] ?? 0) + (a[i - 1] === b[j - 1] ? 0 : 1);
-      row.push(Math.min(substituted, (previous[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1));
+      const swapped = a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1] ? (twoBack[j - 2] ?? 0) + 1 : Infinity;
+      row.push(Math.min(substituted, swapped, (previous[j] ?? 0) + 1, (row[j - 1] ?? 0) + 1));
     }
+    twoBack = previous;
     previous = row;
   }
   return previous[b.length] ?? 0;
 }
 
+/** The most edits between a word and the term it was probably meant to be: a short word is near anything. */
+function typoEdits(word: string): number {
+  if (word.length <= 2) return 0;
+  return word.length <= 4 ? 1 : 2;
+}
+
 /** Up to NEAREST terms the word may have meant: its alias, then the closest spellings. */
 function nearestTerms(word: string, terms: ReadonlySet<string>): string[] {
   const alias = ALIASES.get(word);
+  const budget = typoEdits(word);
   const spelled = [...terms]
     .flatMap((term) => {
       // This server refuses a template search, so it never points at one.
       const edits = term === "template" ? Infinity : editsBetween(word, term);
-      return edits <= TYPO_EDITS ? [{ term, edits }] : [];
+      return edits <= budget ? [{ term, edits }] : [];
     })
     .toSorted((a, b) => a.edits - b.edits)
     .map(({ term }) => term);

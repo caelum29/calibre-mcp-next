@@ -46,7 +46,7 @@ describe("searchHints: a word that names no Field", () => {
     ["subject", "tags:."],
     ["topic", "tags:."],
     ["added", "date:."],
-    ["lang", "languages:, tag:."],
+    ["lang", "languages:."],
     ["Genre", "tags:."],
   ])("names the nearest Fields for %s", (word, names) => {
     expect(hints(`${word}:x`)).toEqual([unknown(word, `${word}:x`, `Nearest: ${names}`)]);
@@ -103,8 +103,8 @@ describe("searchHints: a word that names no Field", () => {
   });
 
   it("puts a closer spelling before a farther one, whatever the Library's order", () => {
-    const terms = [...LIBRARY_TERMS, "#abxy", "#abcd"];
-    expect(hints("#abc:x", 0, terms)).toEqual([unknown("#abc", "#abc:x", "Nearest: #abcd:, #abxy:.")]);
+    const terms = [...LIBRARY_TERMS, "#abcxy", "#abcde"];
+    expect(hints("#abcd:x", 0, terms)).toEqual([unknown("#abcd", "#abcd:x", "Nearest: #abcde:, #abcxy:.")]);
   });
 
   it("keeps two columns of the Library that differ by an s", () => {
@@ -141,6 +141,54 @@ describe("searchHints: a word that names no Field", () => {
 
   it("reads no Field after an unclosed quote, as Calibre does", () => {
     expect(hints('title:"detective genre:x')).toEqual([searchHint('title:"detective genre:x', 0)]);
+  });
+});
+
+describe("searchHints: a short word gets fewer spelling neighbours (#636)", () => {
+  it.each([
+    ["C: programming", "C"],
+    ["go: x", "go"],
+    ["r: stats", "r"],
+    ["ai: ethics", "ai"],
+  ])("lists the main Fields for %s", (query, word) => {
+    expect(hints(query)).toEqual([unknown(word, `${word}:`, MAIN_FIELDS)]);
+  });
+
+  it.each([
+    ["tite", "title:."],
+    ["tga", "tag:."],
+    ["titel", "title:."],
+    ["isbm", "isbn:."],
+    ["pubdat", "pubdate:."],
+    ["year", "pubdate:."],
+    ["lang", "languages:."],
+  ])("names the nearest Fields for %s", (word, names) => {
+    expect(hints(`${word}:x`)).toEqual([unknown(word, `${word}:x`, `Nearest: ${names}`)]);
+  });
+
+  it("lists the main Fields for doi", () => {
+    expect(hints("doi:10.1000/x")).toEqual([unknown("doi", "doi:10.1000/x", MAIN_FIELDS)]);
+  });
+
+  it("starts spelling neighbours at 3 letters", () => {
+    expect(hints("ta:x")).toEqual([unknown("ta", "ta:x", MAIN_FIELDS)]);
+    expect(hints("tak:x")).toEqual([unknown("tak", "tak:x", "Nearest: tag:.")]);
+  });
+
+  it("allows 2 edits from 5 letters, not at 4", () => {
+    const terms = [...LIBRARY_TERMS, "#abxy"];
+    expect(hints("#abc:x", 0, terms)).toEqual([unknown("#abc", "#abc:x", MAIN_FIELDS)]);
+    expect(hints("#abcd:x", 0, terms)).toEqual([unknown("#abcd", "#abcd:x", "Nearest: #abxy:.")]);
+  });
+});
+
+describe("searchHints: the spelling budget, beyond the first cases (#636)", () => {
+  it("names a Field 2 edits from a word of 5 letters", () => {
+    expect(hints("autrs:x")).toEqual([unknown("autrs", "autrs:x", "Nearest: authors:.")]);
+  });
+
+  it("counts a swap only when both letters changed places", () => {
+    expect(hints("toa:x")).toEqual([unknown("toa", "toa:x", MAIN_FIELDS)]);
   });
 });
 

@@ -206,3 +206,18 @@ describe("calibre_status, Toolsets", () => {
     );
   });
 });
+
+// #36: Claude Code shows the model structuredContent, so what turns writes on is in both channels
+describe("calibre_status, the Write gate", () => {
+  it.each([
+    [
+      false,
+      "Write tools are not listed: the user can set CALIBRE_MCP_ENABLE_WRITE=1 and restart this server to list them.",
+    ],
+    [true, null],
+  ])("says in structuredContent what turns writes on, writes enabled: %s", async (writeEnabled, note) => {
+    const result = await callStatus(new FakeContentServer(), { ...fakeSettings, writeEnabled });
+
+    expect(result.structuredContent).toMatchObject({ writes_off_note: note });
+  });
+});
