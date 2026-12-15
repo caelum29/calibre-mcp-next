@@ -11,7 +11,7 @@ It is model-invoked because `implement` is user-only and the Skill tool refuses 
 
 ## Flow
 
-After any question to Artem, end the turn and do nothing else until his reply arrives: his typed answer queues until the turn ends, and a session that kept working after a question cost 875 s (#574, retro 28). Ask with a clean working tree: the Stop hook (`.claude/hooks/check-on-stop.mjs`) runs `pnpm check` on uncommitted changes under `src/`, `test/` or config when the turn ends. Every question gives the exact line Artem can type back.
+After any question to Artem, end the turn and do nothing else until his reply arrives: his typed answer queues until the turn ends.
 
 1. **Setup.** Work only in this session's own worktree (the main checkout is Claude Desktop's build).
    - `git fetch`, then `git switch -c <type>/<n>-<slug> origin/main` (`feat/577-name-filter`; `<type>` is the Conventional Commits type the PR title will carry), then `pnpm worktree:setup`.
@@ -23,7 +23,7 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    - When the diff touches `src/tools/`, load the `nestjs-mcp` skill before the first test.
    - Before the first edit in a `src/<layer>/` folder or `test/`, read that folder's `AGENTS.md` with the Read tool: it loads by itself only through file tools, so a session editing through Bash never saw it (9 of 44 cases, retro 27).
    - Commit the failing test first as `test(<scope>): failing test for #<n>` (ADR-0014).
-   - A commit that changes a RED test line waits for Artem's `frozen ok` and their kind of change: ask for both before it, naming the file, the option it changes and the four kinds, then end the turn. Ask before you edit the RED test lines, so nothing uncommitted is left when the turn ends. The question ends with the reply line `frozen ok <1-4>` and the four kinds spelled out next to it; never pre-fill the kind. The kind is the number Artem typed: copy it, never choose it, and ask again when the answer has none. Then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, the four kinds, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`).
+   - A commit that changes a RED test line waits for Artem's `frozen ok` and their kind of change: ask for both before it, naming the file, the option it changes and the four kinds, then end the turn. Ask before you edit the RED test lines, so nothing uncommitted is left when the turn ends (the Stop hook runs `pnpm check` on uncommitted changes). The question ends with the reply line `frozen ok <1-4>` and the four kinds from `docs/agents/environment.md` spelled out next to it; never pre-fill the kind. The kind is the number Artem typed: copy it, never choose it, and ask again when the answer has none. Then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, the four kinds, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`).
    - Run `pnpm typecheck` and the single test file you are working on after each green step.
 
    Done when `pnpm red <test file>` fails for the reason the ticket names and `pnpm test <test file>` passes on the branch. A ticket with no test seam (tooling, docs) follows its own "Done when" list.
