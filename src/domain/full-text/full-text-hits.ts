@@ -32,7 +32,7 @@ export type FullTextHits = {
   withinSelects?: number;
   /** How many Books match in all. */
   total: number;
-  /** Where this page starts in the ranked list; absent on the first page. */
+  /** Where this page starts in the ranked list; absent on the first page and on a count (limit 0). */
   offset?: number;
   /** The Cursor for the next page; absent on the last. */
   nextCursor?: string;

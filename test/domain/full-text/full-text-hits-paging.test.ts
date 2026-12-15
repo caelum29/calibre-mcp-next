@@ -152,3 +152,9 @@ describe("describeFullTextCursor", () => {
     );
   });
 });
+
+describe("formatFullTextHits for a page past the end", () => {
+  it("is not a count: it does not say limit 0 listed none", () => {
+    expect(text({ ...page, total: 15, offset: 20, books: [] })).not.toContain("None listed");
+  });
+});
