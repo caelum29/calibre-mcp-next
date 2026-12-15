@@ -110,6 +110,12 @@ describe("scoreAccuracy: success", () => {
     ]);
   });
 
+  it("names an empty answer as none", () => {
+    expect(scoreAccuracy(FIXED, played({ expected: found(13), answer: found() })).failure).toBe(
+      "answer none: missing 13",
+    );
+  });
+
   it("matches an empty expected set with an empty answer", () => {
     expect(scoreAccuracy(REFERENCE, played({ expected: found(), answer: found() })).success).toBe(true);
   });

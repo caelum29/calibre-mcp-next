@@ -52,7 +52,8 @@ export function answerCall(evalCase: AccuracyCase, calls: readonly RecordedCall[
   return calls.findLast((call) => call.tool === tool);
 }
 
-const ids = (books: readonly number[]): string => [...books].sort((a, b) => a - b).join(", ");
+const ids = (books: readonly number[]): string =>
+  books.length === 0 ? "none" : [...books].sort((a, b) => a - b).join(", ");
 
 /** Why the answer does not hold the expected Books, or undefined when it does. */
 function mismatch(evalCase: AccuracyCase, expected: readonly number[], answer: readonly number[]): string | undefined {
