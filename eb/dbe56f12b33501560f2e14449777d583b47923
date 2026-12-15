@@ -1,0 +1,42 @@
+test/domain/full-text/full-text-cursor.test.ts
+  s_5421117d6853c1::t_04fb29e19671ff 1-145
+test/tools/search-full-text-cursor.tool.test.ts
+  s_5421117d6853c1::t_44a19932be23cc 58-64,84,87-88,129,138
+  s_5421117d6853c1::t_b67a910d8ac601 1-57,65-83,85-86,89-128,130-137,139-152
+test/app/search-full-text.test.ts
+  s_5421117d6853c1::t_f23cfb5798babe 13,57
+  s_5421117d6853c1::t_c9283159f6ba87 58-62
+src/read.module.ts
+  s_5421117d6853c1::t_36fcee2f713220 19,52
+src/app/search-full-text.ts
+  s_5421117d6853c1::t_f23cfb5798babe 65
+  s_5421117d6853c1::t_36fcee2f713220 22,30-31,37-38,41,43-44
+src/domain/full-text/full-text-hits.ts
+  s_5421117d6853c1::t_36fcee2f713220 34-39,44,47-51
+  s_5421117d6853c1::t_e7bfe5a8af9ed6 52
+src/domain/full-text/full-text-cursor.ts
+  s_5421117d6853c1::t_36fcee2f713220 1-45
+test/app/failure-library-id.test.ts
+  s_5421117d6853c1::t_f23cfb5798babe 19,75,94,173-178
+test/app/search-full-text-paging.test.ts
+  s_5421117d6853c1::t_2909384c7c3e5c 1-264,266,269-273
+  s_5421117d6853c1::t_ea81a4d783f883 265,267-268
+test/domain/full-text/full-text-hits-paging.test.ts
+  s_5421117d6853c1::t_ea81a4d783f883 1-103
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ebdbe56f12b33501560f2e14449777d583b47923",
+  "prompts": {},
+  "sessions": {
+    "s_5421117d6853c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce837fe4-1e1a-44a0-b897-503e0be2daba",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
