@@ -303,8 +303,8 @@ server at `89faf1e` (every Search hint ticket merged). Lower is better for calls
 | `89faf1e` main     | 11/15   | 43         | 18990      | $0.0154 |
 
 Failures of the baseline: `uk-qa-many-tags` (it listed every Book with a tag instead of `tags:#>=4`, 15 calls
-in one turn) and `ru-qa-added-recently` (Book 13 too). Failures on `main`: `uk-qa-many-tags` (the same, 20
+in one turn) and `ru-qa-added-recently` (Book 13 extra: its query did not keep out the Book added in 2024). Failures on `main`: `uk-qa-many-tags` (the same, 20
 calls), `ru-qa-topic-statistics` (its last search found nothing), `uk-qa-topic-programming` (its last search
-was every Book) and `ru-qa-passage-scrooge` (no full-text search ran). The two runs share only one failure:
+was every Book) and `ru-qa-passage-scrooge` (no full-text search ran). By the comparison rule the baseline ranks first (13 against 11 successes). The two runs share only one failure:
 with one run of 15 cases the difference is within the noise of a single run, so compare a change against
 several runs of each before reading a direction into it.
