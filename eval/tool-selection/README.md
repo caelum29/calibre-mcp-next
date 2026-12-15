@@ -273,8 +273,7 @@ Three per case, and no combined score:
   through the server under test without its cursor and paged to the end, so `limit` and paging do not
   matter: the query does. For a `passages` case, every expected Book is among the hits of the agent's
   **last `calibre_search_full_text` call that ran**, re-run as the agent sent it; other hits are allowed.
-  A case with no
-  such call fails.
+  A case with no such call fails.
 - **tool calls**: every call of the run, the answer call included.
 - **characters**: the characters (code points) of the text content of every result of the server's tools
   the model was shown in the run. The API's own tool-search results (deferred mode) are not counted: they
