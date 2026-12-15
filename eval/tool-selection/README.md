@@ -294,5 +294,17 @@ CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --suite accuracy -
 CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --suite accuracy --mode deferred > main.md
 ```
 
-Not run yet: the baseline and one run on `main` wait for the API balance (hitl step 2 of #469); their
-numbers go here.
+One run each on 2026-12-15, dataset `e3dd4c4f8e51`, `--mode deferred`, `claude-haiku-5-5`; `main` is the
+server at `89faf1e` (every Search hint ticket merged). Lower is better for calls and characters.
+
+| server             | success | tool calls | characters | USD     |
+| ------------------ | ------- | ---------- | ---------- | ------- |
+| `acbaa6c` baseline | 13/15   | 38         | 14862      | $0.0139 |
+| `89faf1e` main     | 11/15   | 43         | 18990      | $0.0154 |
+
+Failures of the baseline: `uk-qa-many-tags` (it listed every Book with a tag instead of `tags:#>=4`, 15 calls
+in one turn) and `ru-qa-added-recently` (Book 13 too). Failures on `main`: `uk-qa-many-tags` (the same, 20
+calls), `ru-qa-topic-statistics` (its last search found nothing), `uk-qa-topic-programming` (its last search
+was every Book) and `ru-qa-passage-scrooge` (no full-text search ran). The two runs share only one failure:
+with one run of 15 cases the difference is within the noise of a single run, so compare a change against
+several runs of each before reading a direction into it.
