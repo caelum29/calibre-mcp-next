@@ -32,7 +32,9 @@ export type FieldRefusal =
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
   | MalformedCustomDate
   | RatingOffHalfStep
-  | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] };
+  | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] }
+  /** comments_md holds calibre_get_book's cut mark: written back, it would drop the rest (ADR-0045). */
+  | { code: "invalid_input"; reason: "cut_comments" };
 
 const FIELD_REFUSAL_REASONS: readonly string[] = [
   "comma_in_tag",
@@ -42,6 +44,7 @@ const FIELD_REFUSAL_REASONS: readonly string[] = [
   "malformed_custom_date",
   "rating_off_half_step",
   "unknown_language",
+  "cut_comments",
 ] satisfies FieldRefusal["reason"][];
 
 /** Whether an invalid_input is a Field refusal, which {@link describeFieldRefusal} words. */
@@ -218,5 +221,7 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
       return `${refusal.field ?? "rating"} ${JSON.stringify(refusal.value)} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
     case "unknown_language":
       return `These languages entries are not languages Calibre stores, and it would drop them: ${refusal.languages.map(unreadText).join(", ")}. Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.`;
+    case "cut_comments":
+      throw new Error("not implemented: the cut_comments refusal text");
   }
 }

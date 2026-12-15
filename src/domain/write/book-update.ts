@@ -23,6 +23,7 @@ import {
   type MalformedCustomDate,
   type RatingOffHalfStep,
 } from "./field-edit-rules.js";
+import type { CommentsDiff } from "./comments-diff.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { spellingLine } from "./spelling-text.js";
 
@@ -49,6 +50,8 @@ export interface FieldEdits {
   identifiers?: Record<string, string | null> | undefined;
   /** By lookup name with its `#` (`#shelf`). */
   customFields?: Record<string, CustomValue> | undefined;
+  /** The Book's Comments as Markdown, replacing them whole; whitespace clears them (ADR-0045). */
+  commentsMd?: string | undefined;
 }
 
 /**
@@ -85,6 +88,8 @@ export type BookUpdate = {
   title: string;
   /** Only the Fields whose stored value changed; empty when each already held the value asked for. */
   changed: FieldDiff[];
+  /** What the write did to the Comments; absent when it did not change them (ADR-0045). */
+  comments?: CommentsDiff;
   /** The write's answer was lost, and one read of the Book showed every Field it set (ADR-0027). */
   confirmedByReRead: boolean;
   /** The values written in the Library's spelling, not the case asked for; absent when there are none. Text only (ADR-0039). */
