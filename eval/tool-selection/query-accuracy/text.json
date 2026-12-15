@@ -1,0 +1,30 @@
+[
+  {
+    "id": "en-qa-passage-morlocks",
+    "request": "In which of my books do the Morlocks appear?",
+    "tags": {
+      "intent": "passage",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "passages": [9],
+      "budget": 2
+    }
+  },
+  {
+    "id": "ru-qa-passage-scrooge",
+    "request": "В какой книге Скрудж говорит «Humbug»? Найди это место в тексте",
+    "tags": {
+      "intent": "passage",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "passages": [7],
+      "budget": 3
+    }
+  }
+]

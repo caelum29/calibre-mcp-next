@@ -43,25 +43,67 @@ export interface AccuracyTotals extends Ranked {
 
 /** The tool whose last call is the case's answer. */
 export function answerTool(evalCase: AccuracyCase): string {
-  throw new Error(`not implemented: answerTool of ${evalCase.id}`);
+  return evalCase.expect.kind === "passages" ? "calibre_search_full_text" : "calibre_find_books";
 }
 
 /** The last call of the case's answer tool, which the runner re-runs live. */
 export function answerCall(evalCase: AccuracyCase, calls: readonly RecordedCall[]): RecordedCall | undefined {
-  throw new Error(`not implemented: answerCall of ${evalCase.id} over ${calls.length} calls`);
+  const tool = answerTool(evalCase);
+  return calls.findLast((call) => call.tool === tool);
 }
+
+const ids = (books: readonly number[]): string => [...books].sort((a, b) => a - b).join(", ");
+
+/** Why the answer does not hold the expected Books, or undefined when it does. */
+function mismatch(evalCase: AccuracyCase, expected: readonly number[], answer: readonly number[]): string | undefined {
+  const missing = expected.filter((id) => !answer.includes(id));
+  // a passage task asks for the expected Books among the hits; others may come with them
+  const extra = evalCase.expect.kind === "passages" ? [] : answer.filter((id) => !expected.includes(id));
+  if (missing.length === 0 && extra.length === 0) return undefined;
+  const parts = [
+    ...(missing.length > 0 ? [`missing ${ids(missing)}`] : []),
+    ...(extra.length > 0 ? [`extra ${ids(extra)}`] : []),
+  ];
+  return `${evalCase.expect.kind === "passages" ? "hits" : "answer"} ${ids(answer)}: ${parts.join(", ")}`;
+}
+
+/** Why the case did not succeed, or undefined when it did. */
+function failureOf(evalCase: AccuracyCase, played: PlayedSearch): string | undefined {
+  const { expected, answer } = played;
+  const { expect } = evalCase;
+  if (!expected.ok) return `reference ${expect.kind === "reference" ? expect.reference : ""} failed: ${expected.error}`;
+  if (answer === undefined) return `no ${answerTool(evalCase)} call`;
+  if (!answer.ok) return `the last ${answerTool(evalCase)} call failed: ${answer.error}`;
+  return mismatch(evalCase, expected.books, answer.books);
+}
+
+// code points: a character outside the BMP is one, not two UTF-16 units
+const characters = (texts: readonly string[]): number => texts.reduce((sum, text) => sum + Array.from(text).length, 0);
 
 /** Scores one case. */
 export function scoreAccuracy(evalCase: AccuracyCase, played: PlayedSearch): AccuracyScore {
-  throw new Error(`not implemented: scoreAccuracy of ${evalCase.id} with ${played.calls.length} calls`);
+  const failure = failureOf(evalCase, played);
+  return {
+    caseId: evalCase.id,
+    tags: evalCase.tags,
+    success: failure === undefined,
+    calls: played.calls.length,
+    characters: characters(played.results),
+    ...(failure !== undefined && { failure }),
+  };
 }
 
 /** The sums of a run's scores. */
 export function accuracyTotals(scores: readonly AccuracyScore[]): AccuracyTotals {
-  throw new Error(`not implemented: accuracyTotals of ${scores.length} scores`);
+  return {
+    succeeded: scores.filter((score) => score.success).length,
+    total: scores.length,
+    calls: scores.reduce((sum, score) => sum + score.calls, 0),
+    characters: scores.reduce((sum, score) => sum + score.characters, 0),
+  };
 }
 
 /** Below 0 when `a` ranks first: more successes, then fewer calls, then fewer characters. */
 export function compareAccuracy(a: Ranked, b: Ranked): number {
-  throw new Error(`not implemented: compareAccuracy of ${a.calls} and ${b.calls}`);
+  return b.succeeded - a.succeeded || a.calls - b.calls || a.characters - b.characters;
 }
