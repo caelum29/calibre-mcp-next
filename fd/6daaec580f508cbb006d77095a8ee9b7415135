@@ -1,0 +1,41 @@
+scripts/lib/tool-eval/detail-run.mts
+  s_9d4d8385155ca6::t_68b5ce7b9780ca 1-20,23-25,27-42
+  s_9d4d8385155ca6::t_9b38dd9d9a8aa4 21-22,26
+scripts/lib/tool-eval/accuracy-score.mts
+  s_9d4d8385155ca6::t_68b5ce7b9780ca 82-84
+scripts/lib/tool-eval/detail-score.mts
+  s_9d4d8385155ca6::t_68b5ce7b9780ca 4,28-52,54-64
+scripts/lib/tool-eval/accuracy-report.mts
+  s_9d4d8385155ca6::t_9b38dd9d9a8aa4 4-5,31-60
+scripts/lib/tool-eval/accuracy-case.mts
+  s_9d4d8385155ca6::t_1579807d4bbff1 4-6,36-38,40-42,92-117,122,128,160-161,172,174-176,178,181-182
+  s_9d4d8385155ca6::t_68b5ce7b9780ca 123-127,173,177
+  s_9d4d8385155ca6::t_aff74e90537814 179
+scripts/lib/tool-eval/play.mts
+  s_9d4d8385155ca6::t_68b5ce7b9780ca 26-27,68,90,94
+scripts/lib/tool-eval/run.mts
+  s_9d4d8385155ca6::t_9b38dd9d9a8aa4 11,221-222,225-228,231
+scripts/lib/tool-eval/report.mts
+  s_9d4d8385155ca6::t_9b38dd9d9a8aa4 4,98,107-108
+  s_9d4d8385155ca6::t_df876b090361a1 109
+scripts/tool-eval.mts
+  s_9d4d8385155ca6::t_dd67d2397f705c 1,9,18-23,44-45,118-122,126-129
+  s_9d4d8385155ca6::t_974ffb9f7cd77b 2-4,48-49
+  s_9d4d8385155ca6::t_27f736a5c048a0 5-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fd6daaec580f508cbb006d77095a8ee9b7415135",
+  "prompts": {},
+  "sessions": {
+    "s_9d4d8385155ca6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98942435-5fc3-437c-ab99-20ad92eb998a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
