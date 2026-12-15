@@ -1,0 +1,23 @@
+scripts/lib/tool-eval/accuracy-case.mts
+  s_9d4d8385155ca6::t_57c5ab6297aabb 37-40,114
+scripts/lib/tool-eval/accuracy-score.mts
+  s_9d4d8385155ca6::t_fa01868dc12872 81
+scripts/tool-eval.mts
+  s_9d4d8385155ca6::t_b8c465c4bccb83 19,119-120
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "97d39ffdef6b9b870fe525aec4e4b375a59d8ea3",
+  "prompts": {},
+  "sessions": {
+    "s_9d4d8385155ca6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "98942435-5fc3-437c-ab99-20ad92eb998a",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
