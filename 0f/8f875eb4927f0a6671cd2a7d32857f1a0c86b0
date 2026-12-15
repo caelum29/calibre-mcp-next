@@ -1,0 +1,19 @@
+test/domain/write/comments-diff.test.ts
+  s_927a12eb376745::t_af01b92bb9bb8c 28-31
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0f8f875eb4927f0a6671cd2a7d32857f1a0c86b0",
+  "prompts": {},
+  "sessions": {
+    "s_927a12eb376745": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f4e734f5-c2df-41ef-a626-65a72bec7d0e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
