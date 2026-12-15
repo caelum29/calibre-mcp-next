@@ -1,0 +1,21 @@
+test/fakes/record-targets.ts
+  s_124b79052973a2::t_56cbdd2515863f 106-107
+test/fakes/write-recordings.test.ts
+  s_124b79052973a2::t_5bdaaeb516f51c 25,116-117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "838bd6370e0009a494121b8fe5d13f3fa6556c08",
+  "prompts": {},
+  "sessions": {
+    "s_124b79052973a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38bb2c7e-5931-4192-a8d6-2c5fa41f84f2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
