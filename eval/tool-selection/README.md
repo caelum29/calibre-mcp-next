@@ -415,8 +415,8 @@ runs 1, 2 and 3). The one cheap case, `en-detail-doyle-years`, took 1 call and a
 characters in this Library, and **the Comments were 11% to 30% of one** (the Comments block, with its heading and
 fence lines, is 116 to 417 characters): 2179 of 13980 `get_book` characters in run 1 (16%), 3011 of 17116 in run 2
 (18%) and 1828 of 11383 in run 3 (16%). The 6,000-character Comments cap of `get_book` is never reached here (see
-the gaps below), so a Library with long Comments would put more of the characters there. The costliest runs are
-the over-budget ones: `en-detail-holmes-ratings` made 4 calls on runs 2 and 3 (budget 3: four `find_books`, no
+the gaps below), so a Library with long Comments would put more of the characters there. The runs that spent the most calls for the fewest
+characters are the over-budget ones: `en-detail-holmes-ratings` made 4 calls on runs 2 and 3 (budget 3: four `find_books`, no
 `get_book`) and `en-detail-publication-years` 7 on runs 1 and 3 (budget 6, only `find_books`), so the model searched
 again instead of reading the Books, and both ended with no answer.
 
