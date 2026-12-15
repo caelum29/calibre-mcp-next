@@ -33,7 +33,7 @@
     "books:dump": "tsx test/fixtures/books/dump.ts",
     "record:fixtures": "tsx --env-file-if-exists=.env scripts/record-fixtures.ts",
     "isbn:eval": "tsx --env-file-if-exists=.env scripts/isbn-eval.mts",
-    "tool:eval": "tsx scripts/tool-eval.mts",
+    "tool:eval": "tsx --env-file-if-exists=.env scripts/tool-eval.mts",
     "test-library:serve": "tsx scripts/test-library-serve.mts",
     "test-library:call": "tsx scripts/test-library-call.mts",
     "worktree:setup": "node scripts/worktree-setup.mjs",

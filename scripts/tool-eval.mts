@@ -5,7 +5,7 @@
 // (`pnpm test-library:serve` prints one's URL). Never part of `pnpm check`.
 //
 //   ANTHROPIC_API_KEY=… CALIBRE_MCP_SERVER_URL=<the URL test-library:serve printed> \
-//   pnpm tool:eval [--model claude-haiku-5-5] [--mode all|deferred] [--suite selection|accuracy]
+//   pnpm tool:eval [--model <id>; else TOOL_EVAL_MODEL; else claude-haiku-5-5] [--mode all|deferred] [--suite selection|accuracy]
 //     [--case <id>]… [--server-ref <sha>] [--changed-since origin/main]
 //
 // The report goes to stdout, progress to stderr. With --changed-since, a change that leaves tools/list
@@ -16,6 +16,7 @@ import { join } from "node:path";
 import { parseArgs } from "node:util";
 import { lintAccuracyCases, parseAccuracyCases } from "./lib/tool-eval/accuracy-case.mjs";
 import { liveAccuracy } from "./lib/tool-eval/accuracy-live.mjs";
+import { resolveEvalModel } from "./lib/tool-eval/eval-model.mjs";
 import { anthropicModel } from "./lib/tool-eval/anthropic-model.mjs";
 import { datasetVersion, lintCases, parseCases, type CaseFile, type LintFinding } from "./lib/tool-eval/case.mjs";
 import { PRICED_MODELS } from "./lib/tool-eval/cost.mjs";
@@ -58,7 +59,7 @@ function chosen<T extends string>(name: string, given: string[] | undefined, kno
 function options() {
   const { values } = parseArgs({
     options: {
-      model: { type: "string", default: "claude-haiku-5-5" },
+      model: { type: "string" },
       mode: { type: "string", multiple: true },
       suite: { type: "string", multiple: true },
       case: { type: "string", multiple: true },
@@ -66,11 +67,12 @@ function options() {
       "changed-since": { type: "string" },
     },
   });
-  if (!PRICED_MODELS.includes(values.model)) {
-    process.stderr.write(`tool-eval: no price for ${values.model}; the report shows tokens only\n`);
+  const model = resolveEvalModel(values.model, process.env);
+  if (!PRICED_MODELS.includes(model)) {
+    process.stderr.write(`tool-eval: no price for ${model}; the report shows tokens only\n`);
   }
   return {
-    model: values.model,
+    model,
     modes: chosen("mode", values.mode, MODES),
     suites: chosen<Suite>("suite", values.suite, SUITES),
     caseIds: values.case,

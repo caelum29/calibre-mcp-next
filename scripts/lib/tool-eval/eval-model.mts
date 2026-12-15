@@ -6,5 +6,6 @@ export const DEFAULT_EVAL_MODEL = "claude-haiku-5-5";
 
 /** The run's model: `--model`, else a non-empty `TOOL_EVAL_MODEL`, else the default. */
 export function resolveEvalModel(flag: string | undefined, env: Record<string, string | undefined>): string {
-  throw new Error(`not implemented: ${String(flag)} ${String(env["TOOL_EVAL_MODEL"])}`);
+  const fromEnv = env["TOOL_EVAL_MODEL"];
+  return flag ?? (fromEnv === undefined || fromEnv === "" ? DEFAULT_EVAL_MODEL : fromEnv);
 }
