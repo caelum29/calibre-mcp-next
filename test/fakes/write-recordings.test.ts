@@ -16,9 +16,13 @@ import {
   type WriteTarget,
   writeRecordingName,
 } from "./record-targets.js";
+import { COMMENT_CASES, COMMENT_COLUMNS, FIRST_JOB, FIRST_PROBE_BOOK } from "./record-targets/comments.js";
 import { WRITE_ACCESS_PROBE } from "./record-targets.js";
 import { WRITE_SERVER_FLAGS } from "./record-targets.js";
 import { startReplayServer, type ReplayServer } from "./replay-server.js";
+
+// one Book per case of each column (#514)
+const PROBE_CASES = COMMENT_COLUMNS.flatMap(() => COMMENT_CASES);
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const ANONYMOUS_REFUSAL = "Anonymous users are not allowed to make changes";
@@ -108,12 +112,17 @@ describe("the write targets", () => {
         "cmd/items",
         "cmd/annotations",
         "cmd/notes",
+        // #514: a Book added and a Comments value written to it, for each case of each column
+        ...PROBE_CASES.map((_, index) => `add-book/${FIRST_JOB + index}`),
+        ...PROBE_CASES.map((_, index) => `set-fields/${FIRST_PROBE_BOOK + index}`),
       ]),
     );
   });
 
   it("are each answered by their own recording", async () => {
-    const statuses = await Promise.all(WRITE_TARGETS.map(async (write) => (await send(write)).status));
+    // one at a time: macOS refuses connections past 128 waiting ones, which the targets outgrew (#514)
+    const statuses: number[] = [];
+    for (const write of WRITE_TARGETS) statuses.push((await send(write)).status);
     expect(statuses).toEqual(WRITE_TARGETS.map((write) => recordingOf(write).status));
   });
 });

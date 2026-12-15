@@ -1,0 +1,59 @@
+{
+  "method": "POST",
+  "target": "/cdb/set-fields/40/test-library",
+  "request": {
+    "json": {
+      "changes": {
+        "#review": ""
+      },
+      "loaded_book_ids": [
+        40
+      ]
+    }
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "570",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "40": {
+      "formats": [
+        "EPUB"
+      ],
+      "format_sizes": {
+        "EPUB": 5583
+      },
+      "format_mtimes": {
+        "EPUB": "2026-12-15T11:43:41.893859+00:00"
+      },
+      "authors": [
+        "Probe Author"
+      ],
+      "languages": [
+        "eng"
+      ],
+      "identifiers": {
+        "test": "write-probe"
+      },
+      "author_sort": "Author, Probe",
+      "last_modified": "2026-12-15T11:43:41.897678+00:00",
+      "series_index": 1,
+      "sort": "Write Probe",
+      "size": 5583,
+      "timestamp": "2026-12-15T11:43:41.882718+00:00",
+      "title": "Write Probe",
+      "uuid": "a3e0186f-433d-4dea-8694-1dc9d4e48a69",
+      "#label": "Write Probe ()",
+      "urls_from_identifiers": [],
+      "lang_names": {
+        "eng": "English"
+      }
+    }
+  }
+}

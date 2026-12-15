@@ -10,6 +10,7 @@ import { ANNOTATION_TARGETS } from "./record-targets/annotations.js";
 import { BOOK_FILE_OPEN_TARGETS, DATA_FILE_WRITE_TARGETS, FORMAT_FILE } from "./record-targets/book-files.js";
 import { BOOK_RECORD_OPEN_TARGETS, TEMPLATE_SEARCH } from "./record-targets/book-records.js";
 import { CATEGORY_OPEN_TARGETS } from "./record-targets/categories.js";
+import { COMMENT_TARGETS } from "./record-targets/comments.js";
 import { FULL_TEXT_OPEN_TARGETS } from "./record-targets/full-text.js";
 import { LIBRARY_OPEN_TARGETS, WRITE_ACCESS_TARGETS } from "./record-targets/library.js";
 import { LOOKUP_TARGETS } from "./record-targets/metadata-lookup.js";
@@ -102,7 +103,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
  * as a duplicate, Book 22 deleted and then listed in Calibre's trash, a delete of a Book that never
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
  * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
- * with `items` (#360), and a day written into a custom date column (#431). Calibre's metadata lookups
+ * with `items` (#360), a day written into a custom date column (#431), and Comments written to one new
+ * Book per case and column (#514). Calibre's metadata lookups
  * (#457) run last, on their own server.
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
@@ -113,6 +115,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...STORAGE_RULE_TARGETS,
   ...AUTHOR_TARGETS,
   ...CUSTOM_DATE_TARGETS,
+  ...COMMENT_TARGETS,
   ...LOOKUP_TARGETS,
 ];
 
