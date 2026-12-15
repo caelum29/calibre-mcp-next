@@ -1,0 +1,20 @@
+test/test-library-comments-doc.test.ts
+  s_124b79052973a2::t_3b5880a9df5d2d 1-81,94,97-99,102,105-114,120-127,133-136,140-147,154-169,171-183
+  s_124b79052973a2::t_90226103b493db 82-93,95-96,100-101,103-104,115-119,128-132,137-139,148-153,170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2c97d018a5fa24c97994fa130b6ee0f368216b62",
+  "prompts": {},
+  "sessions": {
+    "s_124b79052973a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38bb2c7e-5931-4192-a8d6-2c5fa41f84f2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
