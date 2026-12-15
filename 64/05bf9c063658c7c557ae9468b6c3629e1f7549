@@ -1,0 +1,20 @@
+test/scripts/tool-eval/report-searches.test.ts
+  s_9358b8d34690db::t_76c0e4abe9cb3a 146-153,160-163
+  s_9358b8d34690db::t_048d2269c95e90 154-159
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6405bf9c063658c7c557ae9468b6c3629e1f7549",
+  "prompts": {},
+  "sessions": {
+    "s_9358b8d34690db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f292b205-97fc-4947-9ae0-85defca756e7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
