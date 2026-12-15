@@ -79,7 +79,9 @@ function failureOf(evalCase: AccuracyCase, played: PlayedSearch): string | undef
 }
 
 // code points: a character outside the BMP is one, not two UTF-16 units
-const characters = (texts: readonly string[]): number => texts.reduce((sum, text) => sum + Array.from(text).length, 0);
+/** The characters of `texts`, as the scores count them. */
+export const characters = (texts: readonly string[]): number =>
+  texts.reduce((sum, text) => sum + Array.from(text).length, 0);
 
 /** Scores one case. */
 export function scoreAccuracy(evalCase: AccuracyCase, played: PlayedSearch): AccuracyScore {

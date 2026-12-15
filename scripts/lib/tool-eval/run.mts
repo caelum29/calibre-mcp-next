@@ -8,6 +8,7 @@ import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import type { DetailScore } from "./detail-score.mjs";
 import { costOf } from "./cost.mjs";
 import { runAccuracy } from "./accuracy-run.mjs";
+import { runDetail } from "./detail-run.mjs";
 import { playCase } from "./play.mjs";
 import { scoreCase, summarize, withOutput, type CaseScore, type RecordedCall, type Summary } from "./score.mjs";
 import { addUsage, ZERO_USAGE } from "./usage.mjs";
@@ -217,12 +218,15 @@ async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mod
 /** Play every case in every mode and score it. */
 export async function runToolEval(ports: ToolEvalPorts, request: ToolEvalRequest): Promise<ToolEvalRun> {
   const modes: ModeRun[] = [];
-  // a run of query-accuracy cases alone plays no tool-selection mode, not even an empty one
-  const selection = request.cases.length > 0 || request.accuracy === undefined;
+  // a run of query-accuracy or detail cases alone plays no tool-selection mode, not even an empty one
+  const selection = request.cases.length > 0 || (request.accuracy === undefined && request.detail === undefined);
   for (const mode of selection ? request.modes : []) modes.push(await runMode(ports, request, mode));
   const accuracy = request.accuracy && (await runAccuracy(ports, request, request.accuracy));
-  const usage = [...modes, ...(accuracy?.modes ?? [])].map((run) => run.usage).reduce(addUsage, ZERO_USAGE);
+  const detail = request.detail && (await runDetail(ports, request, request.detail));
+  const usage = [...modes, ...(accuracy?.modes ?? []), ...(detail?.modes ?? [])]
+    .map((run) => run.usage)
+    .reduce(addUsage, ZERO_USAGE);
   const { datasetVersion } = request;
   const run = { model: ports.model.id, datasetVersion, caseCount: request.cases.length, modes, usage };
-  return { ...run, ...(accuracy && { accuracy }), costUsd: costOf(ports.model.id, usage) };
+  return { ...run, ...(accuracy && { accuracy }), ...(detail && { detail }), costUsd: costOf(ports.model.id, usage) };
 }

@@ -1,7 +1,9 @@
 // The case format of the query-accuracy eval (#469): a search task and the Book set that answers it,
 // as a Calibre Search expression run live on the Test library (`reference`), fixed Book ids (`books`),
 // or the Book ids a full-text search must hit (`passages`), plus a call budget. Its files live apart
-// from the tool-selection cases, so they never enter that pass rate or its dataset version.
+// from the tool-selection cases, so they never enter that pass rate or its dataset version. A detail
+// case (#660) asks for Field values of several Books and lists the facts (`facts`) the answer must hold;
+// it lives in detail.json alone, so the Book-set cases' dataset version does not move with it.
 import { asJson, type CaseFile, type CaseTags, type JsonObject, type JsonValue, type LintFinding } from "./case.mjs";
 import { isObject, readTags, text } from "./case-shape.mjs";
 
@@ -31,8 +33,13 @@ export interface DetailCase {
   file: string;
 }
 
+/** The one file that holds detail cases, and no other case. */
+export const DETAIL_FILE = "detail.json";
+
 /** A case read from JSON, or why it cannot be. */
-type Shape = { ok: true; value: AccuracyCase } | { ok: false; caseId: string | undefined; problems: string[] };
+type Shape =
+  | { ok: true; value: AccuracyCase | DetailCase }
+  | { ok: false; caseId: string | undefined; problems: string[] };
 
 const KINDS = ["reference", "books", "passages"] as const;
 const NOT_A_LIST = "not a JSON list of cases";
@@ -82,17 +89,43 @@ function readExpect(value: JsonValue | undefined, problems: string[]): AccuracyC
   return { ...readSet(value, problems), budget: readBudget(value["budget"], problems) };
 }
 
+const isFacts = (value: JsonValue | undefined): value is string[] =>
+  Array.isArray(value) && value.length > 0 && value.every((fact) => typeof fact === "string" && fact.trim() !== "");
+
+/** The `expect` of a detail case: its facts and budget, and the problem of a second expected set. */
+function readDetailExpect(expect: JsonObject, problems: string[]): DetailCase["expect"] {
+  if (KINDS.some((kind) => expect[kind] !== undefined)) {
+    problems.push(`expect needs only one of ${KINDS.join(", ")}, facts`);
+  }
+  const { facts } = expect;
+  if (!isFacts(facts)) problems.push("expect.facts is not a non-empty list of strings");
+  return { facts: isFacts(facts) ? facts : [], budget: readBudget(expect["budget"], problems) };
+}
+
+/** Whether a case's `expect` names facts: it is a detail case, whatever else is wrong with it. */
+const hasFacts = (expect: JsonValue | undefined): expect is JsonObject =>
+  isObject(expect) && expect["facts"] !== undefined;
+
+/** Detail cases live in detail.json and it holds nothing else, so the Book-set dataset version is theirs alone. */
+function placeProblem(detail: boolean, file: string): string | undefined {
+  const inDetailFile = file.split("/").at(-1) === DETAIL_FILE;
+  if (detail === inDetailFile) return undefined;
+  return detail
+    ? `a case with expect.facts lives in ${DETAIL_FILE}`
+    : `${DETAIL_FILE} holds cases with expect.facts only`;
+}
+
 function readAccuracyCase(value: JsonValue, file: string): Shape {
   if (!isObject(value)) return { ok: false, caseId: undefined, problems: ["a case is not an object"] };
   const problems: string[] = [];
   const id = text(value, "id", problems);
-  const evalCase: AccuracyCase = {
-    id,
-    request: text(value, "request", problems),
-    tags: readTags(value["tags"], problems),
-    expect: readExpect(value["expect"], problems),
-    file,
-  };
+  const base = { id, request: text(value, "request", problems), tags: readTags(value["tags"], problems), file };
+  const given = value["expect"];
+  const evalCase: AccuracyCase | DetailCase = hasFacts(given)
+    ? { ...base, expect: readDetailExpect(given, problems) }
+    : { ...base, expect: readExpect(given, problems) };
+  const place = placeProblem(hasFacts(given), file);
+  if (place !== undefined) problems.push(place);
   return problems.length === 0 ? { ok: true, value: evalCase } : { ok: false, caseId: id || undefined, problems };
 }
 
@@ -124,8 +157,8 @@ export function lintAccuracyCases(files: readonly CaseFile[]): LintFinding[] {
   });
 }
 
-/** The cases of every file; throws on a file the lint fails. */
-export function parseAccuracyCases(files: readonly CaseFile[]): AccuracyCase[] {
+/** Every case of every file; throws on a file the lint fails. */
+function parseAll(files: readonly CaseFile[]): (AccuracyCase | DetailCase)[] {
   return files.flatMap((file) => {
     const read = readFile(file);
     if (typeof read === "string") throw new Error(`${file.path}: ${read}; run the case lint first`);
@@ -136,7 +169,15 @@ export function parseAccuracyCases(files: readonly CaseFile[]): AccuracyCase[] {
   });
 }
 
+const isDetailCase = (evalCase: AccuracyCase | DetailCase): evalCase is DetailCase => "facts" in evalCase.expect;
+const isBookSetCase = (evalCase: AccuracyCase | DetailCase): evalCase is AccuracyCase => !isDetailCase(evalCase);
+
+/** The Book-set cases of every file; throws on a file the lint fails. */
+export function parseAccuracyCases(files: readonly CaseFile[]): AccuracyCase[] {
+  return parseAll(files).filter(isBookSetCase);
+}
+
 /** The detail cases of every file; throws on a file the lint fails. */
-export function parseDetailCases(_files: readonly CaseFile[]): DetailCase[] {
-  throw new Error("not implemented");
+export function parseDetailCases(files: readonly CaseFile[]): DetailCase[] {
+  return parseAll(files).filter(isDetailCase);
 }
