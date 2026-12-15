@@ -352,7 +352,7 @@ description says. This measures a tool; it changes none.
   (`e1406e695cf5`), and the Book-set version (`e3dd4c4f8e51`) did not change.
 - Run it with `pnpm tool:eval --suite detail --mode deferred`. Deferred mode counts; mode all was not run.
 
-Three deferred runs on 2026-12-15, `claude-haiku-5-5`, the server at `ef239d17` (current `main`; the change
+Three deferred runs on 2026-12-15, `claude-haiku-5-5`, the server at `ef239d17` (`main` at that time; the change
 adds no `src/` line). One run is noise, so all three are here; the three together cost $0.0164 ($0.0077,
 $0.0046 and $0.0041, the first with the cold prompt cache).
 
@@ -406,29 +406,27 @@ Per-tool sums over the 8 cases:
 | 2   | 6/8     | 25         | 21973      | 17116 (13 calls)   | 4857                 |
 | 3   | 5/8     | 27         | 16796      | 11383 (9 calls)    | 5413                 |
 
-What the numbers show for #479 (the README does not decide it):
+What the numbers show for #479 (this README does not decide it): a Field question over several Books took 3.1 to
+3.4 tool calls on average (25 to 27 over 8 cases) and `calibre_get_book` made 68% to 78% of the characters. It was
+one `find_books` plus one `get_book` per Book: 2 `get_book` calls for the Sherlock Holmes Books, 3 for the
+three-Book tag count, 4 for the publication years of three named Books in run 2 (11, 13 and 9 `get_book` calls in
+runs 1, 2 and 3). The one cheap case, `en-detail-doyle-years`, took 1 call and about 465 characters, because
+`find_books` with `sort` by `pubdate` shows each Book's date after its title. A `get_book` result is 1050 to 1581
+characters in this Library, and **the Comments were 11% to 30% of one** (the Comments block, with its heading and
+fence lines, is 116 to 417 characters): 2179 of 13980 `get_book` characters in run 1 (16%), 3011 of 17116 in run 2
+(18%) and 1828 of 11383 in run 3 (16%). The 6,000-character Comments cap of `get_book` is never reached here (see
+the gaps below), so a Library with long Comments would put more of the characters there. The costliest runs are
+the over-budget ones: `en-detail-holmes-ratings` made 4 calls on runs 2 and 3 (budget 3: four `find_books`, no
+`get_book`) and `en-detail-publication-years` 7 on runs 1 and 3 (budget 6, only `find_books`), so the model searched
+again instead of reading the Books, and both ended with no answer.
 
-- A Field question over several Books took 3.1 to 3.4 tool calls on average (25 to 27 over 8 cases) and
-  `calibre_get_book` made 68% to 78% of the characters. It was one `find_books` plus one `get_book` per Book:
-  2 for the Sherlock Holmes Books, 3 for the three-Book tag count, 4 for the publication years of three named Books
-  (in run 2, which also opened Book 21, the second Discrete Mathematics). The one cheap case,
-  `en-detail-doyle-years`, took 1 call and about 465 characters: `find_books` with `sort` by `pubdate` shows
-  each Book's date after its title, so one call answered it.
-- A `get_book` result is 1050 to 1581 characters in this Library. **The Comments were 11% to 30% of one:** the
-  Comments block (heading, fence lines and text) is 116 to 417 characters. Over the runs, the Comments were
-  2179 of 13980 `get_book` characters in run 1 (16%), 3011 of 17116 in run 2 (18%) and 1828 of 11383 in
-  run 3 (16%). The Book sizes are the Test library's: the 6,000-character Comments cap of `get_book` is never
-  reached here (see the gaps below), so a Library with long Comments would put more of the characters there.
-- The over-budget stops are the real cost signal: `en-detail-holmes-ratings` made 4 calls on runs 2 and 3
-  (budget 3, no `get_book`, 4 `find_books`) and `en-detail-publication-years` 7 on runs 1 and 3 (budget 6, only
-  `find_books`), so the model searched again instead of reading the Books. Both ended with no answer.
-- Two failures are the cases', not the tools'. `uk-detail-federalist-description` fails in all three runs
-  because the model answers in Ukrainian ("ратифікації Конституції США") and the facts `ratification` and
-  `Constitution` are English: a description is translated, a tag or a year is not. `ru-detail-most-tags` failed
-  once, missing `4` (the answer text was not read); the digit facts `5` and `4` are weak facts, as a digit can
-  also be written as a word or appear by chance.
-  Run 1's 5/8 and run 2's 6/8 differ on cases that fail by wording, so the success column says little about the
-  tools; the calls and characters columns are the measurement.
+Reading the success column: two failures are the cases', not the tools'. `uk-detail-federalist-description` fails in
+all three runs because the model answers in Ukrainian ("ратифікації Конституції США") while the facts
+`ratification` and `Constitution` are English: a description is translated, a tag or a year is not.
+`ru-detail-most-tags` failed once, missing `4`; the digit facts `5` and `4` are weak, as a digit can also be written
+as a word or appear by chance. The series of `ru-detail-series-publisher` is not a fact either, because its only
+value, `Sherlock Holmes`, is already in the request. So the success column says little about the tools; the calls
+and characters columns are the measurement.
 
 Gaps in the Test library for [#352](https://github.com/caelum29/calibre-mcp-next/issues/352) (the Library is
 not changed here):

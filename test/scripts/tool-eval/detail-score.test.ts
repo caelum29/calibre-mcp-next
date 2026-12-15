@@ -130,3 +130,9 @@ describe("scoreDetail: tool calls and characters", () => {
     expect(accuracyTotals(scores)).toEqual({ succeeded: 1, total: 2, calls: 3, characters: 15 });
   });
 });
+
+describe("scoreDetail: the failure line", () => {
+  it("names a missing fact without the white space around it", () => {
+    expect(scoreDetail(aCase([" Textbook "]), played({ answer: "Tags: Fiction" })).failure).toBe('missing "Textbook"');
+  });
+});
