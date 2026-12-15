@@ -1,0 +1,143 @@
+test/fixtures/content-server/ajax-book-23-test-library-b1f40829.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-21-y-write-probe-epub-test-library-e945eef5.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-add-book-13-y-write-probe-epub-test-library-023c9d0a.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/post-cdb-set-fields-26-test-library-2885f4b0.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/ajax-book-33-test-library-2719ba86.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fakes/record-targets.ts
+  s_124b79052973a2::t_ad75a111cccdbb 13,106-107,118
+docs/test-library.md
+  s_124b79052973a2::t_7085ba7b4cce5f 298-349
+test/fixtures/content-server/ajax-book-31-test-library-7ef8cbf4.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-27-y-write-probe-epub-test-library-46cb4a1f.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-set-fields-27-test-library-abe7767e.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-set-fields-39-test-library-affe482b.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-59
+test/fixtures/content-server/post-cdb-set-fields-30-test-library-87c35e58.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-set-fields-38-test-library-02f1930e.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-59
+test/fixtures/content-server/ajax-book-39-test-library-d0f1a31c.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-26-y-write-probe-epub-test-library-c77ab576.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-set-fields-25-test-library-78c28cac.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+docs/content-server-coverage.md
+  s_124b79052973a2::t_7085ba7b4cce5f 66-73
+test/fixtures/content-server/ajax-book-32-test-library-9b60eb57.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/ajax-book-38-test-library-03b7ec1d.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-11-y-write-probe-epub-test-library-327d3d8c.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/post-cdb-add-book-18-y-write-probe-epub-test-library-fc263065.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/post-cdb-set-fields-39-test-library-f9ae7f35.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/ajax-book-28-test-library-2b971602.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-19-y-write-probe-epub-test-library-f1c43574.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/ajax-book-37-test-library-fad9f762.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-set-fields-23-test-library-792fc4e5.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-set-fields-33-test-library-299ba9d0.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-set-fields-40-test-library-2ad7c3c1.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-59
+test/fixtures/content-server/ajax-book-36-test-library-672f5183.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/ajax-book-24-test-library-b88ef4ae.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-set-fields-30-test-library-8c404978.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-59
+test/fixtures/content-server/ajax-book-27-test-library-2dbb8b3d.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-24-y-write-probe-epub-test-library-0935fbf8.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-add-book-22-y-write-probe-epub-test-library-ce06c642.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-set-fields-31-test-library-ef46727f.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-59
+test/fixtures/content-server/post-cdb-set-fields-29-test-library-f9a126dd.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-59
+test/fixtures/content-server/post-cdb-set-fields-36-test-library-43d0c4fd.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fakes/record-targets/comments.ts
+  s_124b79052973a2::t_ad75a111cccdbb 1-72
+test/fixtures/content-server/ajax-book-29-test-library-c13cd523.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/ajax-book-40-test-library-7d1c275c.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-20-y-write-probe-epub-test-library-1d0fbc84.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-add-book-23-y-write-probe-epub-test-library-f306aabb.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-set-fields-37-test-library-87e37f6c.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fakes/write-recordings.test.ts
+  s_124b79052973a2::t_89bb1f0d444760 111-113,119-121
+test/fixtures/content-server/ajax-book-34-test-library-514e9ca1.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-set-fields-32-test-library-6b9df66f.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-add-book-14-y-write-probe-epub-test-library-47fcd281.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/post-cdb-set-fields-34-test-library-1c9d04a5.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-set-fields-35-test-library-77dcaa4b.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-add-book-10-y-write-probe-epub-test-library-fa51a01d.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/post-cdb-add-book-12-y-write-probe-epub-test-library-3f807803.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/ajax-book-26-test-library-7c4ef0bc.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-add-book-16-y-write-probe-epub-test-library-dac6afa7.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/ajax-book-30-test-library-87c08515.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-set-fields-24-test-library-e4d45bfb.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-add-book-15-y-write-probe-epub-test-library-6a797600.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/post-cdb-add-book-17-y-write-probe-epub-test-library-1fbb68fe.json
+  s_124b79052973a2::t_2a37d3766d719c 1-29
+test/fixtures/content-server/post-cdb-add-book-25-y-write-probe-epub-test-library-b0aeda99.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-29
+test/fixtures/content-server/post-cdb-set-fields-28-test-library-523c3897.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/post-cdb-set-fields-38-test-library-4da5ec5b.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/ajax-book-25-test-library-c76e853f.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+test/fixtures/content-server/post-cdb-set-fields-29-test-library-7f41c952.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-60
+test/fixtures/content-server/ajax-book-35-test-library-f1748f60.json
+  s_124b79052973a2::t_dfd6db095a51b8 1-362
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1aba2f71bb0113c2f9633312f598f5d73ef95cbd",
+  "prompts": {},
+  "sessions": {
+    "s_124b79052973a2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "38bb2c7e-5931-4192-a8d6-2c5fa41f84f2",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
