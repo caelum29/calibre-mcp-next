@@ -75,14 +75,14 @@ string `traceparent` appears in none of the 70+ files in `~/Library/Logs/Claude/
 ### What the real Server log holds (counted)
 
 All seven daily files in the Data directory (`~/Library/Application Support/calibre-mcp-next/logs/`,
-2026-12-09 to 2026-12-15), counted with `jq` over `msg == "tool call"`:
+2026-12-09 to 2026-12-15), counting the `tool call` lines:
 
 | `client` | `tool call` lines | with a non-empty `traceId` |
 | -------- | ----------------- | -------------------------- |
 | (empty)  | 1155              | 0                          |
 
 - Every line has an empty `client`: `client` is set only from the 2026-07-28 envelope
-  (`src/tools/pipeline/tool-call.interceptor.ts`, and the log README says so), so none of these calls
+  (`src/tools/pipeline/tool-call.interceptor.ts`; the log README that `src/adapters/log/log-file.ts` writes says so too), so none of these calls
   came over a 2026-07-28 connection, and the log cannot say which client made them. 123 distinct `pid`s
   made them.
 - The file is not only real use. `pnpm tool:eval` and `pnpm test-library:call` start the server with
@@ -93,7 +93,7 @@ All seven daily files in the Data directory (`~/Library/Application Support/cali
 
 **Confidence:** high that no call in the existing log carried a valid `traceparent` (the parser drops
 an invalid one silently, so "absent" and "malformed" look the same) and that Claude Code 2.1.347 sends
-none over stdio, telemetry beta on or off. Low for Claude Desktop: not probed; a user report in
+none over stdio, telemetry beta on or off: seen both on the probe (which made it fall back to `initialize`, 2025-11-25) and against this server (a 2026-07-28 connection), one run each. Low for Claude Desktop: not probed; a user report in
 anthropics/claude-code#108638 (unverified, secondary) says its local connectors send no `_meta`.
 
 ## 2. What `pnpm tool:eval` records per run
@@ -131,9 +131,9 @@ The report is Markdown on stdout only; no JSON of the run is written.
 **What a server-side trace would add to it:** the server sees one `tools/call` at a time with no case
 or conversation id (Claude Code's `claudecode/toolUseId` is per call, and the eval's own client sends no
 `_meta`). The eval already holds the conversation: the calls in order, their arguments, the searches
-and the tokens. What it does not hold is time, inside or around a call; that is the only thing a server
-trace would add, and only if the case could be joined to the server's lines (today it cannot: no shared
-id, and the eval's server log is the shared default file).
+and the tokens. What it does not hold is time, inside or around a call. Joining a case to the server's
+lines needs an id both sides share, and there is none today; the eval's server also writes to the
+shared default log file.
 
 **Confidence:** high (read in code at a pinned commit); the turn/latency gaps are read, not seen in a
 run, since the eval calls the paid API and was not run.
@@ -237,32 +237,32 @@ to the call whose wall-time window held its start. 5 runs, each a new server pro
 directory; the table gives the median (and the range of the wall time). "Other" is wall time minus the
 three measured steps: JSON-RPC, Nest, use-case code, text matching, rendering.
 
-| Call (Test library)                        | Pass  | Wall ms, median (range) | Content Server HTTP ms (requests) | Converter ms              | Text cache IO ms | Other ms |
-| ------------------------------------------ | ----- | ----------------------- | --------------------------------- | ------------------------- | ---------------- | -------- |
-| `calibre_status`                           | cold  | 33 (27–67)              | 26 (3)                            | –                         | –                | 7        |
-|                                            | warm  | 9 (9–11)                | 9 (3)                             | –                         | –                | 0        |
-| `calibre_find_books` `authors:Doyle`       | cold  | 15 (12–22)              | 6 (3)                             | –                         | –                | 9        |
-|                                            | warm  | 7 (5–8)                 | 5 (3)                             | –                         | –                | 2        |
-| `calibre_get_book` 3                       | cold  | 12 (10–15)              | 7 (5)                             | –                         | –                | 5        |
-|                                            | warm  | 9 (6–11)                | 7 (5)                             | –                         | –                | 2        |
-| `calibre_list_category_items` tags         | cold  | 8 (6–11)                | 4 (3)                             | –                         | –                | 4        |
-|                                            | warm  | 5 (4–6)                 | 3 (3)                             | –                         | –                | 2        |
-| `calibre_check_metadata` Books 3–5         | cold  | 14 (12–14)              | 4 (2)                             | –                         | –                | 9        |
-|                                            | warm  | 7 (5–7)                 | 4 (2)                             | –                         | –                | 2        |
-| `calibre_search_full_text` `freedom`       | cold  | 702 (658–839)           | 694 (7)                           | –                         | –                | 8        |
-|                                            | warm  | 738 (588–982)           | 734 (7)                           | –                         | –                | 5        |
-| `calibre_read_book` 15 (EPUB)              | cold  | 795 (748–1954)          | 4 (3)                             | 691 ebook-convert         | 1.9              | 98       |
-|                                            | warm  | 8 (8–12)                | 5 (2)                             | –                         | 0.5              | 3        |
-| `calibre_read_book` 12 (PDF, 400 pages)    | cold  | 1870 (1599–2497)        | 7 (3)                             | 1826 pdftotext, pdftohtml | 2.6              | 35       |
-|                                            | warm  | 9 (9–11)                | 3 (2)                             | –                         | 1.4              | 4        |
-| `calibre_search_in_book` 14 (PDF) `lambda` | cold  | 1431 (1378–1781)        | 17 (3)                            | 1276 pdftotext, pdftohtml | 4.0              | 134      |
-|                                            | warm  | 87 (83–92)              | 4 (2)                             | –                         | 3.7              | 79       |
-| `calibre_get_book_outline` 12 (PDF)        | cold¹ | 30 (28–32)              | 3 (2)                             | –                         | 1.5              | 26       |
-|                                            | warm  | 22 (20–23)              | 3 (2)                             | –                         | 1.4              | 17       |
-| `calibre_find_isbn` 8 (EPUB)               | cold  | 1416 (1131–1586)        | 5 (3)                             | 1396 ebook-convert        | –                | 15       |
-|                                            | warm  | 1300 (1124–1434)        | 6 (3)                             | 1282 ebook-convert        | –                | 12       |
+| Call (Test library)                        | Pass  | Wall ms, median (range) | Content Server HTTP ms (requests) | Converter ms              | Book text cache IO ms | Other ms |
+| ------------------------------------------ | ----- | ----------------------- | --------------------------------- | ------------------------- | --------------------- | -------- |
+| `calibre_status`                           | cold  | 33 (27–67)              | 26 (3)                            | –                         | –                     | 7        |
+|                                            | warm  | 9 (9–11)                | 9 (3)                             | –                         | –                     | 0        |
+| `calibre_find_books` `authors:Doyle`       | cold  | 15 (12–22)              | 6 (3)                             | –                         | –                     | 9        |
+|                                            | warm  | 7 (5–8)                 | 5 (3)                             | –                         | –                     | 2        |
+| `calibre_get_book` 3                       | cold  | 12 (10–15)              | 7 (5)                             | –                         | –                     | 5        |
+|                                            | warm  | 9 (6–11)                | 7 (5)                             | –                         | –                     | 2        |
+| `calibre_list_category_items` tags         | cold  | 8 (6–11)                | 4 (3)                             | –                         | –                     | 4        |
+|                                            | warm  | 5 (4–6)                 | 3 (3)                             | –                         | –                     | 2        |
+| `calibre_check_metadata` Books 3–5         | cold  | 14 (12–14)              | 4 (2)                             | –                         | –                     | 9        |
+|                                            | warm  | 7 (5–7)                 | 4 (2)                             | –                         | –                     | 2        |
+| `calibre_search_full_text` `freedom`       | cold  | 702 (658–839)           | 694 (7)                           | –                         | –                     | 8        |
+|                                            | warm  | 738 (588–982)           | 734 (7)                           | –                         | –                     | 5        |
+| `calibre_read_book` 15 (EPUB)              | cold  | 795 (748–1954)          | 4 (3)                             | 691 ebook-convert         | 1.9                   | 98       |
+|                                            | warm  | 8 (8–12)                | 5 (2)                             | –                         | 0.5                   | 3        |
+| `calibre_read_book` 12 (PDF, 400 pages)    | cold  | 1870 (1599–2497)        | 7 (3)                             | 1826 pdftotext, pdftohtml | 2.6                   | 35       |
+|                                            | warm  | 9 (9–11)                | 3 (2)                             | –                         | 1.4                   | 4        |
+| `calibre_search_in_book` 14 (PDF) `lambda` | cold  | 1431 (1378–1781)        | 17 (3)                            | 1276 pdftotext, pdftohtml | 4.0                   | 134      |
+|                                            | warm  | 87 (83–92)              | 4 (2)                             | –                         | 3.7                   | 79       |
+| `calibre_get_book_outline` 12 (PDF)        | cold¹ | 30 (28–32)              | 3 (2)                             | –                         | 1.5                   | 26       |
+|                                            | warm  | 22 (20–23)              | 3 (2)                             | –                         | 1.4                   | 17       |
+| `calibre_find_isbn` 8 (EPUB)               | cold  | 1416 (1131–1586)        | 5 (3)                             | 1396 ebook-convert        | –                     | 15       |
+|                                            | warm  | 1300 (1124–1434)        | 6 (3)                             | 1282 ebook-convert        | –                     | 12       |
 
-¹ After `calibre_read_book` 12 had filled the text cache, so not cold for the Book text.
+¹ After `calibre_read_book` 12 had filled the Book text cache, so not cold for the Book text.
 
 Server start (spawn to the `initialize` answer, `tsx` from source): median 769 ms, 624 to 1164 ms.
 
@@ -270,11 +270,11 @@ What the steps are in this code (read):
 
 - **Content Server HTTP**: every read goes through it (`src/adapters/content-server/http/transport.ts`,
   `fetch`); `/ajax/library-info` opens nearly every call. `calibre_status` also sends the write probe
-  `POST /cdb/cmd/set_metadata/999` (#223, changes nothing).
+  `POST /cdb/cmd/set_metadata/999` ([#223](https://github.com/caelum29/calibre-mcp-next/issues/223), changes nothing).
 - **Database read**: none in this server. It never opens `metadata.db`; the Content Server does.
-- **Embedding**: none. No Semantic slice code exists on `main` (no embedding or index module in `src/`).
+- **Embedding**: none. No Semantic search Slice code exists on `main` (no embedding or index module in `src/`).
 - **Reading a Book**: download the Format over HTTP, then a converter (`ebook-convert` for EPUB,
-  `pdftotext` + `pdftohtml` for PDF), then the text cache in the Data directory. `calibre_find_isbn`
+  `pdftotext` + `pdftohtml` for PDF), then the Book text cache in the Data directory. `calibre_find_isbn`
   runs `ebook-convert` on every call, warm or not.
 
 **The real log, end to end** (the `tool call` lines of section 1 on the Library that is not
@@ -300,15 +300,15 @@ existing lines, not a controlled measurement.
 1. **"Count per client" cannot be answered from the log.** `client` comes only from the 2026-07-28
    envelope, and it is empty on all 1155 lines, so every call in the log came over a legacy
    connection. Claude Code 2.1.347 does open a 2026-07-28 connection to this server (seen, section 1),
-   which bears on the AGENTS.md invariant "keep `stdio: { legacy: "serve" }` until the clients we target
+   a fact for the `AGENTS.md` invariant "keep `stdio: { legacy: "serve" }` until the clients we target
    are confirmed to open 2026-07-28 connections"; Claude Desktop and Cowork are not confirmed.
 2. **The "real" Server log is mostly the Test library.** `pnpm tool:eval` and `pnpm test-library:call`
    do not set `CALIBRE_MCP_DATA_DIR`, so they write into the default Data directory's log: 797 of 1155
-   `tool call` lines name `test-library`. ADR-0020 does not mention it; any count "from real use" has to
+   `tool call` lines name `test-library`. [ADR-0020](../adr/0020-server-log-written-for-agents.md) does not mention it; any count "from real use" has to
    filter on `meta.libraryId`.
 3. **Two of the four steps in research item 4 do not exist.** This server has no database read (it
    never opens `metadata.db`; everything goes through the Content Server) and no embedding (no Semantic
-   slice code on `main`). The steps that exist are Content Server HTTP, a converter run, the text cache
+   search Slice code on `main`). The steps that exist are Content Server HTTP, a converter run, the Book text cache
    in the Data directory, and in-process text work.
 4. **"The id plumbing for traces exists"** holds for reading only: the interceptor parses `traceparent`
    into `traceId` and `parentSpanId` on the closing line; the server creates no span id of its own,
@@ -319,13 +319,11 @@ existing lines, not a controlled measurement.
    time (no clock call in `src/adapters/log/wire-tap.ts`).
 6. **Built-in OpenTelemetry needs an SDK upgrade.** The TypeScript SDK's `openTelemetry` option starts
    at 2.5.0; this server pins 2.4.0, and `@nestjs/mcp` 0.0.5, which builds the SDK server, has no option
-   for it (no `openTelemetry` string in its `dist/`). ADR-0038's patch of `@nestjs/mcp` is the precedent
-   for passing an SDK option through.
-7. **The Haiku vs Sonnet result is not recorded** in the repository, and the eval as written takes one
+   for it (no `openTelemetry` string in its `dist/`).7. **The Haiku vs Sonnet result is not recorded** in the repository, and the eval as written takes one
    sample per case at the API's default temperature (section 2), so the ticket's "close to Sonnet" cannot
    be checked from HEAD.
-8. **Side fact from the timings:** `calibre_find_isbn` runs `ebook-convert` on every call (about 1.3 s
-   warm on Book 8); the probe saw no text cache read or write for it.
+7. **Side fact from the timings:** `calibre_find_isbn` runs `ebook-convert` on every call (about 1.3 s
+   warm on Book 8); the probe saw no Book text cache read or write for it.
 
 ## Sources
 
