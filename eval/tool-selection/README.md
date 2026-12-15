@@ -18,7 +18,8 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
    CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --model claude-haiku-5-5 > report.md
    ```
 
-   - `--model` defaults to `claude-haiku-5-5`, the only model the evals run on.
+   - The model is `--model <id>`, else `TOOL_EVAL_MODEL` (set it in `.env`; `pnpm tool:eval` loads `.env`, and
+     a variable already in the shell wins), else `claude-haiku-5-5`, the only model the evals run on.
    - `--mode all` or `--mode deferred` runs one mode (default both).
    - `--suite selection` or `--suite accuracy` runs the tool-selection cases or the
      [query-accuracy cases](#query-accuracy) only (default both).
