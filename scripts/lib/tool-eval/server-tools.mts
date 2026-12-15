@@ -5,6 +5,7 @@
 import { Client } from "@modelcontextprotocol/client";
 import { getDefaultEnvironment, StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 import { asJson, type CatalogTool } from "./case.mjs";
+import { isObject } from "./case-shape.mjs";
 import type { ToolOutcome, ToolRunner } from "./run.mjs";
 import type { RecordedCall } from "./score.mjs";
 
@@ -79,7 +80,8 @@ export async function connectServerWith(
     async call(recorded: RecordedCall): Promise<ToolOutcome> {
       const result = await client.callTool({ name: recorded.tool, arguments: recorded.arguments });
       const content = Array.isArray(result.content) ? result.content : [];
-      return { text: textOf(content), isError: result.isError === true };
+      const structured = asJson(result.structuredContent ?? null);
+      return { text: textOf(content), isError: result.isError === true, ...(isObject(structured) && { structured }) };
     },
   };
   return { catalog: tools, alwaysLoaded, runner, instructions: client.getInstructions(), close: () => client.close() };

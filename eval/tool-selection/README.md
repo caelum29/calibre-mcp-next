@@ -15,10 +15,15 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
 2. Run, with an Anthropic API key in the environment:
 
    ```bash
-   CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --model claude-opus-5-5 > report.md
+   CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --model claude-haiku-5-5 > report.md
    ```
 
+   - `--model` defaults to `claude-haiku-5-5`, the only model the evals run on.
    - `--mode all` or `--mode deferred` runs one mode (default both).
+   - `--suite selection` or `--suite accuracy` runs the tool-selection cases or the
+     [query-accuracy cases](#query-accuracy) only (default both).
+   - `--server-ref <sha>` starts the server from that commit, checked out in a throwaway worktree on this
+     checkout's `node_modules`, while the runner and the cases stay this checkout's: how a baseline runs.
    - `--case <id>` (repeatable) runs some cases only, to try a change cheaply.
    - `--changed-since origin/main` skips the run, at no cost, when the change leaves `tools/list` and
      the eval as they were: it lists the tools of this checkout and of the merge-base (a throwaway
@@ -207,3 +212,99 @@ All 113 cases of dataset `bee1ec463547`, deferred only, 2026-12-08 (#184's secon
 | model            | mode     | input tokens | output tokens | cache read | cache write | USD     |
 | ---------------- | -------- | ------------ | ------------- | ---------- | ----------- | ------- |
 | claude-haiku-5-5 | deferred | 914          | 78271         | 1275387    | 819996      | $0.1545 |
+
+## Query accuracy
+
+Does the agent find the right Books or passages, in how many tool calls, and with how much tool-result
+text? Ticket [#469](https://github.com/caelum29/calibre-mcp-next/issues/469), from the grilling of
+[#452](https://github.com/caelum29/calibre-mcp-next/issues/452) (Q8, Q9, R2-Q8). It measures the Search
+hints of #452 and every later search change against one baseline. Its cases live in `query-accuracy/*.json`,
+its scores in their own report section ("Query accuracy: <mode>"): they never enter the tool-selection pass
+rate, the dataset version in the report's title, or the deferred-mode gate. Same safety as the rest: Test
+library only, read calls only.
+
+### Cases
+
+```json
+{
+  "id": "uk-qa-series",
+  "request": "Покажи всі книги серії Sherlock Holmes",
+  "tags": { "intent": "series", "difficulty": "easy", "language": "uk", "source": "synthetic" },
+  "expect": { "reference": "series:\"=Sherlock Holmes\"", "budget": 2 }
+}
+```
+
+- `expect` holds exactly one expected set:
+  - `reference`: a Calibre Search expression run live on the Test library (`/ajax/search`, straight on the
+    Content Server, never through the server under test); its Books are the expected set, so
+    `date:>3monthsago` stays right as time passes. It is read just before the agent runs. The lint
+    refuses `template:`, which the Content Server answers with 400.
+  - `books`: fixed Book ids, for a task no expression states (a topic worded unlike the metadata).
+  - `passages`: the Book ids whose text must be among the hits of a full-text search.
+- `budget`: the most tool calls the case allows (required). The runner stops the model one call past it and
+  does not run that call; going over the budget shows in the tool calls, it does not fail success.
+- `tags` as in the tool-selection cases.
+
+The case lint (`test/scripts/tool-eval/accuracy-case-lint.test.ts`, in `pnpm check`) fails a missing or
+second expected set, an empty reference, `template:`, a Book id that is not a whole number above 0, a
+missing budget, the tag problems of the tool-selection lint and a repeated id.
+
+The first 15 cases (5 uk, 6 en, 4 ru): no cover, at least 4 tags, added in the last 3 months, rating 4 or
+more, an exact series, one publisher, a language, a year, a tag that needs a regex, two topics worded
+unlike the metadata, a count, no tags, and two passage questions.
+
+The Test library lacks Books for some tasks; these wait for
+[#352](https://github.com/caelum29/calibre-mcp-next/issues/352) (grow the Test library) rather than a
+change here:
+
+- **More than 4 tags**: no Book has more than 4, so the case asks for at least 4 (`tags:#>=4`, Books 3, 9,
+  10 and 13).
+- **A tag that needs a regex for parentheses** (`tags:"~^scanned \\(no text\\)$"`, the regex rewrite of
+  #465): no tag holds `(` or `)`; the regex case uses `tags:"~fiction$"`.
+- **A larger set than one page**: the Library has 18 Books, below `calibre_find_books`' default page of
+  20, so no case makes the agent page.
+
+### Scores
+
+Three per case, and no combined score:
+
+- **success**: for a `reference` or `books` case, the agent's answer holds exactly the expected Book set.
+  The answer is the Book set of the agent's **last `calibre_find_books` call that ran**, re-run live
+  through the server under test without its cursor and paged to the end, so `limit` and paging do not
+  matter: the query does. For a `passages` case, every expected Book is among the hits of the agent's
+  **last `calibre_search_full_text` call that ran**, re-run as the agent sent it; other hits are allowed.
+  A case with no such call fails.
+- **tool calls**: every call of the run, the answer call included.
+- **characters**: the characters (code points) of the text content of every result of the server's tools
+  the model was shown in the run. The API's own tool-search results (deferred mode) are not counted: they
+  are not this server's output.
+
+The report gives the three per case, their sums per mode, and why a case failed (`answer 3, 4: missing 10,
+extra 4`). **Two runs compare lexicographically**: more successes first; on a tie, fewer tool calls; then
+fewer characters (`compareAccuracy` in `scripts/lib/tool-eval/accuracy-score.mts`).
+
+### Model and baseline
+
+The model is `claude-haiku-5-5`, as for the tool-selection baseline (decided with Artem on 2026-12-08 and
+2026-12-14). The baseline runs the server from `acbaa6c`, the last commit on `main` before the first Search
+hint merged ([#503](https://github.com/caelum29/calibre-mcp-next/pull/503)):
+
+```bash
+CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --suite accuracy --mode deferred --server-ref acbaa6c > baseline.md
+CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --suite accuracy --mode deferred > main.md
+```
+
+One run each on 2026-12-15, dataset `e3dd4c4f8e51`, `--mode deferred`, `claude-haiku-5-5`; `main` is the
+server at `89faf1e` (every Search hint ticket merged). Lower is better for calls and characters.
+
+| server             | success | tool calls | characters | USD     |
+| ------------------ | ------- | ---------- | ---------- | ------- |
+| `acbaa6c` baseline | 13/15   | 38         | 14862      | $0.0139 |
+| `89faf1e` main     | 11/15   | 43         | 18990      | $0.0154 |
+
+Failures of the baseline: `uk-qa-many-tags` (it listed every Book with a tag instead of `tags:#>=4`, 15 calls
+in one turn) and `ru-qa-added-recently` (Book 13 extra: its query did not keep out the Book added in 2024). Failures on `main`: `uk-qa-many-tags` (the same, 20
+calls), `ru-qa-topic-statistics` (its last search found nothing), `uk-qa-topic-programming` (its last search
+was every Book) and `ru-qa-passage-scrooge` (no full-text search ran). By the comparison rule the baseline ranks first (13 against 11 successes). The two runs share only one failure:
+with one run of 15 cases the difference is within the noise of a single run, so compare a change against
+several runs of each before reading a direction into it.

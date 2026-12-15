@@ -1,0 +1,184 @@
+[
+  {
+    "id": "en-qa-no-cover",
+    "request": "Which of my books have no cover?",
+    "tags": {
+      "intent": "no-cover",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "cover:false",
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-qa-many-tags",
+    "request": "Які книги мають щонайменше 4 теги?",
+    "tags": {
+      "intent": "tag-count",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "tags:#>=4",
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-qa-added-recently",
+    "request": "Какие книги я добавил за последние 3 месяца?",
+    "tags": {
+      "intent": "added-date",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "date:>3monthsago",
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-qa-rating",
+    "request": "Show me the books I rated 4 stars or higher",
+    "tags": {
+      "intent": "rating",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "rating:>=4",
+      "budget": 2
+    }
+  },
+  {
+    "id": "uk-qa-series",
+    "request": "Покажи всі книги серії Sherlock Holmes",
+    "tags": {
+      "intent": "series",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "series:\"=Sherlock Holmes\"",
+      "budget": 2
+    }
+  },
+  {
+    "id": "ru-qa-publisher",
+    "request": "Какие книги у меня от издательства OpenIntro?",
+    "tags": {
+      "intent": "publisher",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "publisher:\"=OpenIntro\"",
+      "budget": 2
+    }
+  },
+  {
+    "id": "en-qa-language",
+    "request": "Which of my books are in Russian?",
+    "tags": {
+      "intent": "language",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "languages:rus",
+      "budget": 2
+    }
+  },
+  {
+    "id": "uk-qa-year",
+    "request": "Які книги видані у 2004 році?",
+    "tags": {
+      "intent": "published-year",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "pubdate:2004",
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-qa-tag-regex",
+    "request": "Find books with any tag that ends in \"fiction\", like Science fiction or Nonfiction",
+    "tags": {
+      "intent": "tag-regex",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "tags:\"~fiction$\"",
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-qa-topic-statistics",
+    "request": "Есть ли у меня что-нибудь по статистике и анализу данных?",
+    "tags": {
+      "intent": "topic",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "books": [13],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-qa-topic-programming",
+    "request": "Що в мене є про програмування? Усі видання",
+    "tags": {
+      "intent": "topic",
+      "difficulty": "hard",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "books": [14, 17, 18],
+      "budget": 4
+    }
+  },
+  {
+    "id": "uk-qa-count-author",
+    "request": "Скільки в мене книг Артура Конан Дойла?",
+    "tags": {
+      "intent": "count",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "authors:\"=Arthur Conan Doyle\"",
+      "budget": 2
+    }
+  },
+  {
+    "id": "en-qa-no-tags",
+    "request": "Which books have no tags at all?",
+    "tags": {
+      "intent": "no-tags",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "reference": "tags:false",
+      "budget": 2
+    }
+  }
+]

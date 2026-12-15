@@ -21,7 +21,7 @@ const GATES = ["on", "off"] as const;
 /** A case read from JSON, or why it cannot be. */
 export type CaseShape = { ok: true; value: EvalCase } | { ok: false; caseId: string | undefined; problems: string[] };
 
-const isObject = (value: JsonValue | undefined): value is JsonObject =>
+export const isObject = (value: JsonValue | undefined): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** A `$contains` list: at least one substring, strings only. */
@@ -29,7 +29,7 @@ const isSubstrings = (value: JsonValue | undefined): value is string[] =>
   Array.isArray(value) && value.length > 0 && value.every((part) => typeof part === "string");
 
 /** A non-empty string field, or the problem with it. */
-function text(object: JsonObject, key: string, problems: string[]): string {
+export function text(object: JsonObject, key: string, problems: string[]): string {
   const value = object[key];
   if (typeof value === "string" && value.trim() !== "") return value;
   problems.push(value === undefined ? `${key} is missing` : `${key} is not a non-empty string`);
@@ -51,7 +51,7 @@ function pick<T extends string>(found: [T, string?], problems: string[]): T {
   return found[0];
 }
 
-function readTags(value: JsonValue | undefined, problems: string[]): CaseTags {
+export function readTags(value: JsonValue | undefined, problems: string[]): CaseTags {
   if (!isObject(value)) {
     problems.push("tags is missing");
     return { intent: "", difficulty: "easy", language: "uk", source: "synthetic" };
