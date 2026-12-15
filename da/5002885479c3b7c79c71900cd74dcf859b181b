@@ -1,0 +1,19 @@
+test/scripts/tool-eval/case-lint.test.ts
+  s_512865eff24e7a::t_b84e0aaa6784ce 214-222
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "da5002885479c3b7c79c71900cd74dcf859b181b",
+  "prompts": {},
+  "sessions": {
+    "s_512865eff24e7a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eeadf9a8-3848-4952-a2f6-fe97e84331da",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
