@@ -1,0 +1,19 @@
+test/domain/notes/note-text.test.ts
+  s_3ca7d139639cd9::t_3e89fbce5aa2c1 65-76
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4975051234ec3e592644a42880326f3c41a8ec49",
+  "prompts": {},
+  "sessions": {
+    "s_3ca7d139639cd9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80433c5b-aaa1-41cc-bbc0-f7aa41e338c8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
