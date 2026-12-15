@@ -21,6 +21,16 @@ export interface AccuracyCase {
   file: string;
 }
 
+/** One Field question over several Books and the facts its answer text must hold (#660). */
+export interface DetailCase {
+  id: string;
+  request: string;
+  tags: CaseTags;
+  expect: { facts: string[]; budget: number };
+  /** The case file, relative to the repository. */
+  file: string;
+}
+
 /** A case read from JSON, or why it cannot be. */
 type Shape = { ok: true; value: AccuracyCase } | { ok: false; caseId: string | undefined; problems: string[] };
 
@@ -124,4 +134,9 @@ export function parseAccuracyCases(files: readonly CaseFile[]): AccuracyCase[] {
       return shape.value;
     });
   });
+}
+
+/** The detail cases of every file; throws on a file the lint fails. */
+export function parseDetailCases(_files: readonly CaseFile[]): DetailCase[] {
+  throw new Error("not implemented");
 }

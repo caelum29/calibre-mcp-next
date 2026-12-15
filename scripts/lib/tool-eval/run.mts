@@ -2,9 +2,10 @@
 // loaded; deferred behind tool search), feeds read results back, ends a case at its first write without
 // running it, and scores and prices each mode. A path filter skips the run when a change touches no
 // tool surface. The model and the tools are ports: a stub in tests, the Claude API and the server live.
-import type { AccuracyCase } from "./accuracy-case.mjs";
+import type { AccuracyCase, DetailCase } from "./accuracy-case.mjs";
 import type { AccuracyScore, AccuracyTotals, BookSet } from "./accuracy-score.mjs";
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
+import type { DetailScore } from "./detail-score.mjs";
 import { costOf } from "./cost.mjs";
 import { runAccuracy } from "./accuracy-run.mjs";
 import { playCase } from "./play.mjs";
@@ -124,6 +125,8 @@ export interface ToolEvalRequest {
   onProgress?: ((done: number, total: number) => void) | undefined;
   /** The query-accuracy cases, played in the same modes, scored and reported apart (#469). */
   accuracy?: { cases: readonly AccuracyCase[]; datasetVersion: string } | undefined;
+  /** The detail cases (#660), played in the same modes and reported apart from every other score. */
+  detail?: { cases: readonly DetailCase[]; datasetVersion: string } | undefined;
 }
 
 /** One mode's query-accuracy scores, their sums, tokens and cost. */
@@ -140,6 +143,22 @@ export interface AccuracyRun {
   datasetVersion: string;
   caseCount: number;
   modes: AccuracyModeRun[];
+}
+
+/** One mode's detail scores, their sums, tokens and cost (#660). */
+export interface DetailModeRun {
+  mode: Mode;
+  scores: DetailScore[];
+  totals: AccuracyTotals;
+  usage: Usage;
+  costUsd: number | undefined;
+}
+
+/** The detail part of a run (#660). */
+export interface DetailRun {
+  datasetVersion: string;
+  caseCount: number;
+  modes: DetailModeRun[];
 }
 
 /** A case's score with the tool searches behind its calls; `callsBefore` counts the whole case. */
@@ -166,6 +185,8 @@ export interface ToolEvalRun {
   modes: ModeRun[];
   /** Set when the request held query-accuracy cases. */
   accuracy?: AccuracyRun | undefined;
+  /** Set when the request held detail cases (#660). */
+  detail?: DetailRun | undefined;
   usage: Usage;
   costUsd: number | undefined;
 }
