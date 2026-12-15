@@ -62,6 +62,18 @@ describe("formatFoundNotes", () => {
     );
   });
 
+  it("names the one Note counted by limit 0 in the singular", () => {
+    expect(formatFoundNotes(page({ total: 1, notes: [] }), fence, 0)).toBe(
+      "1 Note matching intro in Library My_Books. None listed for limit 0: pass a limit above 0 to list them.",
+    );
+  });
+
+  it("says a search with no match found none, also for limit 0", () => {
+    expect(formatFoundNotes(page({ total: 0, notes: [] }), fence, 0)).toMatch(
+      /^No Notes matching intro in Library My_Books\. 0 found, offset 0\. /,
+    );
+  });
+
   it("gives one item's whole Note with how to go on", () => {
     const austen = { category: "authors", item: "Jane Austen" };
     const found = page({
