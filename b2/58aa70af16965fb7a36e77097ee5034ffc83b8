@@ -1,0 +1,21 @@
+test/scripts/tool-eval/accuracy-score.test.ts
+  s_a7075a61107cc1::t_e4276ecc04b36d 113-118
+scripts/lib/tool-eval/accuracy-score.mts
+  s_a7075a61107cc1::t_e4276ecc04b36d 55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b258aa70af16965fb7a36e77097ee5034ffc83b8",
+  "prompts": {},
+  "sessions": {
+    "s_a7075a61107cc1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bde961a2-5e8a-4429-9424-c386d3094dbf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
