@@ -119,7 +119,7 @@ Per Book, the edits from Book text positions back to the converter's raw output 
 
 **Cursor**:
 An opaque, server-issued handle that names a position: in one Book text, bound to its Book and Format; in
-the results of one search, bound to its Library, search expression and its [Sort](#sort); in the Passages of one search inside a Book text, bound to both; in the items of one Category,
+the results of one search, bound to its Library, search expression and its [Sort](#sort); in the Books of one full-text search, bound to its Library, query and `within`; in the Passages of one search inside a Book text, bound to both; in the items of one Category,
 bound to its Library, Category and sort; or in the files of one **Folder import**, bound to its Library and
 folder. A cursor from another Book, Format, search, Category or folder, or from another tool, is refused, never silently restarted at the
 beginning.

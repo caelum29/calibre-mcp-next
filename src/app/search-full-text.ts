@@ -1,17 +1,24 @@
-// Use-case: Calibre full-text search over one Library. One `/fts/search` ranks the matching Books;
-// then snippets are fetched one shown Book at a time (Calibre holds the Library's lock while it
+// Use-case: Calibre full-text search over one Library, a page at a time (#447). One `/fts/search`
+// ranks the matching Books and the page is cut here; a Cursor names where the next one starts. Then
+// snippets are fetched for the page's Books only, one at a time, within a time budget (Calibre holds the Library's lock while it
 // builds them) and their highlights repaired (calibre-mcp #308). Snippets are a nicety on top of
-// the matches: the first snippet failure stops the loop and keeps the matches. `within` goes to
+// the matches: the first snippet failure, or the spent budget, stops the loop and keeps the matches. `within` goes to
 // Calibre as the search's restriction (#467), rewritten as every Search expression is (#468,
 // ADR-0042), with its Search hints; only no match costs one count of the Books it selects, and only
 // a word no standard term explains costs a read of the Library's terms. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import type { ErrorCode } from "../domain/kernel/error-codes.js";
+import { givenText, type InvalidCursor } from "../domain/kernel/cursor.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { repairSnippets } from "../domain/full-text/fts-highlight.js";
-import type { FullTextHit, FullTextHits } from "../domain/full-text/full-text-hits.js";
-import { CALIBRE_HIGHLIGHT, type InvalidWithin } from "../domain/full-text/full-text-matches.js";
+import { continueFullTextCursor, nextFullTextCursor } from "../domain/full-text/full-text-cursor.js";
+import {
+  FULL_TEXT_SNIPPET_BUDGET_MS,
+  type FullTextHit,
+  type FullTextHits,
+  type SnippetsStop,
+} from "../domain/full-text/full-text-hits.js";
+import { CALIBRE_HIGHLIGHT, type InvalidWithin, type NoFullTextQuery } from "../domain/full-text/full-text-matches.js";
 import type { BookSummary } from "../domain/book/book.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
@@ -19,6 +26,7 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Stemmer } from "./ports/matching.js";
+import type { Clock } from "./ports/runtime.js";
 
 type SearchFullTextServer = Pick<ContentServer, "ftsSearch" | "ftsSnippets" | "search" | "searchTerms">;
 
@@ -26,20 +34,29 @@ export interface SearchFullTextPorts {
   server: SearchFullTextServer;
   libraries: LibraryResolver;
   stemmer: Stemmer;
+  /** Starts the time budget of a page's snippets. */
+  clock: Pick<Clock, "now">;
 }
 
 export interface SearchFullTextRequest {
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
-  /** FTS5 query, sent to Calibre unchanged. */
-  query: string;
+  /** FTS5 query, sent to Calibre unchanged; omitted or blank with a `cursor` = the cursor's. */
+  query?: string | undefined;
   /** Calibre Search expression that limits the Books searched; omitted or blank = every Book. */
   within?: string | undefined;
-  /** How many of the best-matching Books to give, with snippets. */
+  /** How many of the best-matching Books to give, with snippets; 0 = only the count. */
   limit: number;
+  /** The `nextCursor` of the previous page of this search. */
+  cursor?: string | undefined;
 }
 
-export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | InvalidWithin>;
+export type SearchFullTextError =
+  | ContentServerError
+  | LibraryNotFound
+  | InvalidCursor<"other_search">
+  | NoFullTextQuery
+  | InLibrary<ContentServerError | InvalidWithin>;
 
 /** One full-text search: the Library it runs in, its query and the expression that limits it. */
 interface FtsQuery {
@@ -48,17 +65,48 @@ interface FtsQuery {
   within?: string;
 }
 
-/** The best `limit` Books matching `query`, with their repaired snippets, and the total. */
+/** Which page of the ranked list a call asks for, and what its Cursor knew of the list. */
+interface PageAsked {
+  limit: number;
+  offset: number;
+  /** How many Books matched on the page the Cursor came from; absent without a Cursor. */
+  previousTotal?: number;
+}
+
+const NO_QUERY: NoFullTextQuery = { code: "invalid_input", reason: "no_query" };
+
+/**
+ * One page of the Books matching `query`, with their repaired snippets, and the total. A Cursor
+ * continues its own search: its query and `within` stand when the call repeats none.
+ */
 export async function searchFullText(
   ports: SearchFullTextPorts,
   request: SearchFullTextRequest,
 ): Promise<Result<FullTextHits, SearchFullTextError>> {
-  const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
-  if (!library.ok) return library;
+  const position =
+    request.cursor === undefined
+      ? ok(undefined)
+      : continueFullTextCursor(request.cursor, { query: request.query, within: request.within });
+  if (!position.ok) return position;
+  const held = position.value;
+  const query = held?.query ?? givenText(request.query);
+  if (query === undefined) return err(NO_QUERY);
+  const library = await ports.libraries.resolve({
+    requested: request.library,
+    boundLibraryId: held?.libraryId,
+    purpose: "read",
+  });
+  // The LibraryResolver answers in its own terms; a Cursor bound elsewhere is another search here.
+  if (!library.ok) {
+    return library.error.code === "bound_to_other_library"
+      ? err({ code: "invalid_cursor", reason: "other_search" })
+      : err(library.error);
+  }
   // a blank `within` limits nothing
-  const within = request.within?.trim() ? request.within : undefined;
-  const search = { libraryId: library.value, query: request.query, ...(within !== undefined && { within }) };
-  return inLibrary(search.libraryId, await hitsIn(ports, search, request.limit));
+  const within = held ? held.within : givenText(request.within);
+  const search = { libraryId: library.value, query, ...(within !== undefined && { within }) };
+  const page = { limit: request.limit, offset: held?.offset ?? 0, ...(held && { previousTotal: held.total }) };
+  return inLibrary(search.libraryId, await hitsIn(ports, search, page));
 }
 
 /** searchFullText bound to its ports: what the tool injects (ADR-0021). */
@@ -73,11 +121,11 @@ export const createSearchFullText =
 /** DI token for {@link SearchFullText}. */
 export const SEARCH_FULL_TEXT = Symbol("SearchFullText");
 
-/** The best `limit` matches of `search` in its Library, with their snippets. */
+/** The page of `search` that `asked` names, with its snippets and the Cursor of the page after it. */
 async function hitsIn(
   ports: SearchFullTextPorts,
   search: FtsQuery,
-  limit: number,
+  asked: PageAsked,
 ): Promise<Result<FullTextHits, ContentServerError | InvalidWithin>> {
   const matches = await ports.server.ftsSearch(search.libraryId, search.query, restrictionOf(search));
   if (!matches.ok) {
@@ -87,17 +135,25 @@ async function hitsIn(
       : matches;
   }
   const { books, indexing } = matches.value;
-  const hits = await withSnippets(ports, search, books.slice(0, limit));
+  const { limit, offset, previousTotal } = asked;
+  // Calibre ranks every Book in one request; the page is cut here, and only its Books get snippets.
+  const hits = await withSnippets(ports, search, books.slice(offset, offset + limit));
   if (!hits.ok) return hits;
   const withinSelects = books.length === 0 ? await selectedByWithin(ports.server, search) : undefined;
   // The hints judge `within` by the Books it selects: any match means it selected some.
   const checked = await checkedWithin(ports.server, search, withinSelects ?? books.length);
+  const total = books.length;
+  const nextCursor = nextFullTextCursor({ ...search, total, offset }, hits.value.books.length, total);
   return ok({
     ...search,
     ...checked,
     ...(withinSelects !== undefined && { withinSelects }),
-    total: books.length,
+    total,
+    // a count (limit 0) has no page, so no offset to show
+    ...(offset > 0 && limit > 0 && { offset }),
+    ...(previousTotal !== undefined && previousTotal !== total && { previousTotal }),
     books: hits.value.books,
+    ...(nextCursor !== null && { nextCursor }),
     indexing,
     snippetsStoppedBy: hits.value.stop,
   });
@@ -137,21 +193,26 @@ async function checkedWithin(
 }
 
 /**
- * Each Book with its snippets, in order. After the first failure the rest get none (null), except
- * that full-text search turning off fails the whole search: the matches would be stale.
+ * Each Book with its snippets, in order. After the first failure, or once the page has spent its
+ * time budget (#447), the rest get none (null), except that full-text search turning off fails the
+ * whole search: the matches would be stale.
  */
 async function withSnippets(
   ports: SearchFullTextPorts,
   search: FtsQuery,
   books: BookSummary[],
-): Promise<Result<{ books: FullTextHit[]; stop: ErrorCode | null }, ContentServerError>> {
+): Promise<Result<{ books: FullTextHit[]; stop: SnippetsStop | null }, ContentServerError>> {
   const hits: FullTextHit[] = [];
-  let stop: ErrorCode | null = null;
+  let stop: SnippetsStop | null = null;
+  let startedAt: number | undefined;
   for (const book of books) {
+    // the budget runs from the page's first snippet request, so a page of small Books never meets it
+    if (stop === null && budgetSpent(startedAt, ports.clock.now())) stop = "time_budget";
     if (stop !== null) {
       hits.push({ ...book, snippets: null });
       continue;
     }
+    startedAt ??= ports.clock.now();
     const snippets: Result<string[], ContentServerError> = await ports.server.ftsSnippets(
       search.libraryId,
       book.id,
@@ -166,6 +227,10 @@ async function withSnippets(
   }
   return ok({ books: hits, stop });
 }
+
+/** Whether the snippets of a page, begun at `startedAt`, have used their time budget by `now`. */
+const budgetSpent = (startedAt: number | undefined, now: number): boolean =>
+  startedAt !== undefined && now - startedAt >= FULL_TEXT_SNIPPET_BUDGET_MS;
 
 /** Repair Calibre's highlights, then show them as `>>match<<`. */
 function displayedSnippets(query: string, snippets: string[], stemmer: Stemmer): string[] {

@@ -47,7 +47,7 @@ describe("tools/list limit parameters (#426)", () => {
     [
       "calibre_search_full_text",
       "limit",
-      "How many of the best-matching Books to show with snippets, up to 10; default 5. The total counts them all.",
+      "How many of the best-matching Books to show with snippets, up to 50; default 5. 0 gives only the count. The total counts them all.",
     ],
     ["calibre_search_notes", "limit", "Notes per page of a search, up to 50; default 20. The total counts them all."],
     ["calibre_search_annotations", "limit", "Annotations per page, up to 50; default 20. The total counts them all."],

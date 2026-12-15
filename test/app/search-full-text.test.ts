@@ -10,6 +10,7 @@ import { templateSearchRefused } from "../../src/domain/content-server/content-s
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { fakeNonce } from "../fakes/fake-nonce-source.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const work = aLibrary({ id: "Work", name: "Work" });
@@ -53,7 +54,12 @@ function architectureShelf(): FakeContentServer {
 
 const search = (server: FakeContentServer, request: Partial<SearchFullTextRequest> = {}) =>
   searchFullText(
-    { server, libraries: createLibraryResolver({ server }), stemmer: createSnowballStemmer() },
+    {
+      server,
+      libraries: createLibraryResolver({ server }),
+      stemmer: createSnowballStemmer(),
+      clock: new ManualClock(),
+    },
     { query: QUERY, limit: 5, ...request },
   );
 
