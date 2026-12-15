@@ -1,0 +1,21 @@
+scripts/lib/tool-eval/run.mts
+  s_9358b8d34690db::t_4ba6139f88c2dc 148-149,190
+scripts/lib/tool-eval/report.mts
+  s_9358b8d34690db::t_4ba6139f88c2dc 36-45,62-64
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "03a63f019d2e5bacc1bfd50afa264996cef3ec40",
+  "prompts": {},
+  "sessions": {
+    "s_9358b8d34690db": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f292b205-97fc-4947-9ae0-85defca756e7",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
