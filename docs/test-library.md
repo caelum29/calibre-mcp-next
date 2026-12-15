@@ -295,6 +295,58 @@ series-like and fixed-set columns as Categories by heading (My rating, Reading l
 items are not recorded.
 Adding the columns and restarting the GUI gave every Book a new `last_modified`.
 
+## Comments written through set-fields
+
+Recorded for [#514](https://github.com/caelum29/calibre-mcp-next/issues/514) on 2026-12-15 with Calibre 9.20
+(`calibre-server`), for the Comments write of [#477](https://github.com/caelum29/calibre-mcp-next/issues/477)
+([ADR-0045](adr/0045-comments-are-written-as-markdown-or-sanitised-html-in-separate-parameters.md)).
+Each row is one write of `POST /cdb/set-fields/<id>/test-library` with
+`{"changes": {<column>: <sent>}, "loaded_book_ids": [<id>]}`, followed by `GET /ajax/book/<id>/test-library`,
+on a new Book of its own (the recorder's probe EPUB added again, with no Comments), so that each read-back
+has a target no other recording names. `test/test-library-comments-doc.test.ts` holds the table to the
+recordings, cell for cell.
+
+The columns are the built-in `comments` and the custom column `#review` (datatype `comments`,
+`interpret_as: html`). The Test library has no `markdown`, `long-text` or `short-text` column of that
+datatype, so the refusal of a `markdown` column and the as-given write of the other two are tested on the
+fake only. Cells are JSON strings (non-ASCII as `\uXXXX`); `—` is "no value": `set-fields` leaves the key
+out of its answer, and `/ajax/book` gives `null`.
+
+| Column     | Case               | Book | Sent                                  | `set-fields` answer                                        | `/ajax/book` after                    |
+| ---------- | ------------------ | ---- | ------------------------------------- | ---------------------------------------------------------- | ------------------------------------- |
+| `comments` | html               | 23   | `"<p>A <b>bold</b> claim.</p>"`       | `"<p>A <b>bold</b> claim.</p>"`                            | `"<p>A <b>bold</b> claim.</p>"`       |
+| `comments` | script             | 24   | `"<p>x</p><script>alert(1)</script>"` | `"<p>x</p><script>alert(1)</script>"`                      | `"<p>x</p><script>alert(1)</script>"` |
+| `comments` | plain              | 25   | `"Plain text with no tag."`           | `"<p class=\"description\">Plain text with no tag.</p>"`   | `"Plain text with no tag."`           |
+| `comments` | padded             | 26   | `"  <p>padded</p>\n  "`               | `"<p>padded</p>"`                                          | `"<p>padded</p>"`                     |
+| `comments` | entity html        | 27   | `"<p>Fish &amp; chips&nbsp;now</p>"`  | `"<p>Fish &amp; chips&nbsp;now</p>"`                       | `"<p>Fish &amp; chips&nbsp;now</p>"`  |
+| `comments` | entity plain       | 28   | `"Fish &amp; chips&nbsp;now"`         | `"<p class=\"description\">Fish &amp; chips\u00a0now</p>"` | `"Fish &amp; chips&nbsp;now"`         |
+| `comments` | empty              | 29   | `""`                                  | —                                                          | —                                     |
+| `comments` | blank              | 30   | `"   \n "`                            | —                                                          | —                                     |
+| `comments` | empty, no Comments | 31   | `""`                                  | —                                                          | —                                     |
+| `#review`  | html               | 32   | `"<p>A <b>bold</b> claim.</p>"`       | `"<p>A <b>bold</b> claim.</p>"`                            | `"<p>A <b>bold</b> claim.</p>"`       |
+| `#review`  | script             | 33   | `"<p>x</p><script>alert(1)</script>"` | `"<p>x</p><script>alert(1)</script>"`                      | `"<p>x</p><script>alert(1)</script>"` |
+| `#review`  | plain              | 34   | `"Plain text with no tag."`           | `"<p class=\"description\">Plain text with no tag.</p>"`   | `"Plain text with no tag."`           |
+| `#review`  | padded             | 35   | `"  <p>padded</p>\n  "`               | `"<p>padded</p>"`                                          | `"<p>padded</p>"`                     |
+| `#review`  | entity html        | 36   | `"<p>Fish &amp; chips&nbsp;now</p>"`  | `"<p>Fish &amp; chips&nbsp;now</p>"`                       | `"<p>Fish &amp; chips&nbsp;now</p>"`  |
+| `#review`  | entity plain       | 37   | `"Fish &amp; chips&nbsp;now"`         | `"<p class=\"description\">Fish &amp; chips\u00a0now</p>"` | `"Fish &amp; chips&nbsp;now"`         |
+| `#review`  | empty              | 38   | `""`                                  | —                                                          | —                                     |
+| `#review`  | blank              | 39   | `"   \n "`                            | —                                                          | —                                     |
+| `#review`  | empty, no Comments | 40   | `""`                                  | —                                                          | —                                     |
+
+- **A value that starts with `<` comes back unchanged** from both `set-fields` and `/ajax/book`, a
+  `<script>` included: Calibre does not sanitise.
+- **Plain text** is stored as given and read back as given by `/ajax/book`, but the `set-fields` answer wraps
+  it in `<p class="description">` and turns `&nbsp;` into the character U+00A0 (`&amp;` stays), so a read-back
+  that compares the two sees them differ.
+- **Both ends are trimmed** before Calibre stores a value, before and after the check for a leading `<`
+  (`padded` gives `<p>padded</p>` in both).
+- **`""` and whitespace only clear the Comments**: the answer has no key and `/ajax/book` gives `null`,
+  also on a Book that had none (`empty, no Comments`). The `empty` and `blank` Books held `<p>before</p>`
+  first, written by a `set-fields` of their own.
+- **A custom column answers like the built-in one**: the same value gives the same answer and read-back.
+  `/ajax/book` carries its value in `user_metadata["#review"]["#value#"]`, and the `set-fields` answer in
+  `"#review"` (`/ajax/book`'s top-level `comments` stays `null`).
+
 ## Serve for a live check
 
 Two commands, for a live check of this repo's server against the Test library (they work while the

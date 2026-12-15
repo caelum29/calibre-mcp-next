@@ -108,12 +108,17 @@ describe("the write targets", () => {
         "cmd/items",
         "cmd/annotations",
         "cmd/notes",
+        // #514: a Book added and a Comments value written to it, for each of the 18 probe cases
+        ...Array.from({ length: 18 }, (_, index) => `add-book/${10 + index}`),
+        ...Array.from({ length: 18 }, (_, index) => `set-fields/${23 + index}`),
       ]),
     );
   });
 
   it("are each answered by their own recording", async () => {
-    const statuses = await Promise.all(WRITE_TARGETS.map(async (write) => (await send(write)).status));
+    // one at a time: macOS refuses connections past 128 waiting ones, which the targets outgrew (#514)
+    const statuses: number[] = [];
+    for (const write of WRITE_TARGETS) statuses.push((await send(write)).status);
     expect(statuses).toEqual(WRITE_TARGETS.map((write) => recordingOf(write).status));
   });
 });
