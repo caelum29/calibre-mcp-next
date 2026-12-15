@@ -10,7 +10,7 @@ import type { LibrarySpelling } from "../domain/library/category-item.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { commentsDiffOf, type CommentsDiff } from "../domain/write/comments-diff.js";
+import { commentsDiffOf } from "../domain/write/comments-diff.js";
 import {
   changesFor,
   COMMENTS_FIELD,
@@ -95,8 +95,10 @@ async function updateIn(
   if (!after.ok) return after;
   const title = after.value.fields["title"];
   const differing = differingSpellings(spellings.value);
+  // Comments are diffed apart: their old value shows as the Markdown view, fenced (ADR-0045).
   const { [COMMENTS_FIELD]: comments, ...otherChanges } = changes.value;
-  const commentsDiff = comments === undefined ? undefined : commentsChange(before.value, after.value.fields);
+  const commentsDiff =
+    comments === undefined ? undefined : commentsDiffOf(before.value.comments, after.value.fields[COMMENTS_FIELD]);
   return ok({
     libraryId,
     bookId: id,
@@ -110,12 +112,6 @@ async function updateIn(
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });
-}
-
-/** What the write did to the Book's Comments: from the HTML read before it to the HTML stored after (ADR-0045). */
-function commentsChange(book: Book, after: StoredFields): CommentsDiff | undefined {
-  const stored = after[COMMENTS_FIELD];
-  return commentsDiffOf(book.comments ?? "", typeof stored === "string" ? stored : "");
 }
 
 /** One Book as read, and the Fields a call sets on it. */

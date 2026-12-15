@@ -129,3 +129,27 @@ describe("calibre_update_books with comments_md", () => {
     expect(server.writes).toEqual([]);
   });
 });
+
+describe("calibre_update_book with comments_md on a Book with none", () => {
+  it("shows no old Comments and no lost markup", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [aBook({ id: 7, title: "A Christmas Carol" })] },
+    });
+    const client = await connect(server);
+    const result = await client.callTool({
+      name: "calibre_update_book",
+      arguments: { book_id: 7, library_id: "test-library", comments_md: "New text." },
+    });
+    expect(result.structuredContent).toMatchObject({
+      changed: [{ field: "comments", before: null, after: '9 chars ("New text.")' }],
+    });
+    expect(result.structuredContent).not.toHaveProperty("changed.0.lost_markup");
+    expect(textOf(result)).toBe(
+      [
+        "Updated Book 7 in Library test-library: A Christmas Carol. Changed: comments.",
+        '- comments: none → 9 chars ("New text.")',
+      ].join("\n"),
+    );
+  });
+});

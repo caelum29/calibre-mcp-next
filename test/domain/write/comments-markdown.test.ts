@@ -79,3 +79,18 @@ describe("commentsHtml", () => {
     expect(htmlMarkdown(commentsHtml(markdown))).toBe(markdown);
   });
 });
+
+describe("commentsHtml emphasis edges", () => {
+  it.each([
+    ["a * b * c", "<p>a * b * c</p>"],
+    ["*open *close", "<p>*open *close</p>"],
+    ["****", "<p>****</p>"],
+    ["**a ** b**", "<p><b>a ** b</b></p>"],
+    ["*x* **y**", "<p><i>x</i> <b>y</b></p>"],
+    ["*a **b** c*", "<p><i>a <b>b</b> c</i></p>"],
+    ["**bold *it* end**", "<p><b>bold <i>it</i> end</b></p>"],
+    ["**a*", "<p>*<i>a</i></p>"],
+  ])("writes %j as %j", (markdown, html) => {
+    expect(commentsHtml(markdown)).toBe(html);
+  });
+});

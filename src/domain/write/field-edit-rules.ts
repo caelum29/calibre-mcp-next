@@ -150,8 +150,11 @@ function pubdateToWrite(value: string): string | undefined {
   return pinned === v ? undefined : pinned;
 }
 
-/** The pubdate to write, or the refusal of a rating, pubdate or Comments value Calibre would not store as asked. */
-function singleValuesToWrite({ rating, pubdate, commentsMd }: FieldEdits): Result<string | undefined, FieldRefusal> {
+/**
+ * The pubdate to write once the rating, the pubdate and comments_md pass, or the refusal of the first
+ * that Calibre would not store as asked.
+ */
+function checkedPubdate({ rating, pubdate, commentsMd }: FieldEdits): Result<string | undefined, FieldRefusal> {
   if (rating !== undefined && !onHalfStep(rating)) {
     return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
   }
@@ -179,7 +182,7 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
   const tags = edits.tags === undefined ? ok(undefined) : tagsToWrite(edits.tags);
   if (!tags.ok) return tags;
-  const written = singleValuesToWrite(edits);
+  const written = checkedPubdate(edits);
   if (!written.ok) return written;
   return ok({
     ...edits,

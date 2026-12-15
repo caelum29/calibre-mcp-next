@@ -6,6 +6,7 @@ import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrus
 import { cappedLongText } from "../book/long-text.js";
 import { oneLine } from "../kernel/one-line.js";
 import { markupTags } from "../outline/markup-tags.js";
+import type { FieldValue } from "./field-values.js";
 
 /** The Comments a write changed. */
 export interface CommentsDiff {
@@ -39,8 +40,13 @@ function lostMarkupOf(html: string): string[] {
   return lost;
 }
 
-/** The diff from the old stored HTML to the new; undefined when they hold the same Comments. */
-export function commentsDiffOf(before: string, after: string): CommentsDiff | undefined {
+/**
+ * The diff from the Comments a Book held before a write (its stored HTML, undefined for none) to what
+ * the write stored (`comments` as read back, absent or null when cleared); undefined when they are the same.
+ */
+export function commentsDiffOf(stored: string | undefined, written: FieldValue): CommentsDiff | undefined {
+  const before = stored ?? "";
+  const after = typeof written === "string" ? written : "";
   // Calibre strips the ends of what it stores, so only the rest tells two values apart.
   if (before.trim() === after.trim()) return undefined;
   const old = htmlMarkdown(before);
