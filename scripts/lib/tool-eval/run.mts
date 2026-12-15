@@ -2,6 +2,8 @@
 // loaded; deferred behind tool search), feeds read results back, ends a case at its first write without
 // running it, and scores and prices each mode. A path filter skips the run when a change touches no
 // tool surface. The model and the tools are ports: a stub in tests, the Claude API and the server live.
+import type { AccuracyCase } from "./accuracy-case.mjs";
+import type { AccuracyScore, AccuracyTotals, BookSet } from "./accuracy-score.mjs";
 import type { CatalogTool, EvalCase, JsonObject } from "./case.mjs";
 import { costOf } from "./cost.mjs";
 import { scoreCase, summarize, withOutput, type CaseScore, type RecordedCall, type Summary } from "./score.mjs";
@@ -80,6 +82,14 @@ export interface ToolRunner {
   call(recorded: RecordedCall): Promise<ToolOutcome>;
 }
 
+/** What the query-accuracy cases read live (#469): the expected Book set, and the agent's answer. */
+export interface AccuracyPorts {
+  /** The Books a Calibre Search expression selects on the Test library. */
+  reference(expression: string): Promise<BookSet>;
+  /** The Book set the agent's last search call selects, re-run live. */
+  answer(call: RecordedCall): Promise<BookSet>;
+}
+
 /** What the runner works through. */
 export interface ToolEvalPorts {
   model: SelectionModel;
@@ -87,6 +97,8 @@ export interface ToolEvalPorts {
   instructions?: string | undefined;
   /** The server with the Write gate off, for the cases that ask for it. */
   writesOff?: ServerSide | undefined;
+  /** Needed when the request holds query-accuracy cases. */
+  accuracy?: AccuracyPorts | undefined;
 }
 
 /** What one case meets of a server: the tools offered to the model, and the runner of its reads. */
@@ -105,6 +117,24 @@ export interface ToolEvalRequest {
   datasetVersion: string;
   /** Called after each case, for a progress line. */
   onProgress?: ((done: number, total: number) => void) | undefined;
+  /** The query-accuracy cases, played in the same modes, scored and reported apart (#469). */
+  accuracy?: { cases: readonly AccuracyCase[]; datasetVersion: string } | undefined;
+}
+
+/** One mode's query-accuracy scores, their sums, tokens and cost. */
+export interface AccuracyModeRun {
+  mode: Mode;
+  scores: AccuracyScore[];
+  totals: AccuracyTotals;
+  usage: Usage;
+  costUsd: number | undefined;
+}
+
+/** The query-accuracy part of a run. */
+export interface AccuracyRun {
+  datasetVersion: string;
+  caseCount: number;
+  modes: AccuracyModeRun[];
 }
 
 /** A case's score with the tool searches behind its calls; `callsBefore` counts the whole case. */
@@ -127,6 +157,8 @@ export interface ToolEvalRun {
   datasetVersion: string;
   caseCount: number;
   modes: ModeRun[];
+  /** Set when the request held query-accuracy cases. */
+  accuracy?: AccuracyRun | undefined;
   usage: Usage;
   costUsd: number | undefined;
 }
