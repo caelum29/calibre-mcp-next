@@ -1,0 +1,21 @@
+test/tools/search-annotations.tool.test.ts
+  s_3ca7d139639cd9::t_4cfacdaafc1d50 179-183
+test/tools/search-notes.tool.test.ts
+  s_3ca7d139639cd9::t_2f949181c5c86a 118-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d188f21b497dd78efdc4ec214773c31ea660e1ef",
+  "prompts": {},
+  "sessions": {
+    "s_3ca7d139639cd9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80433c5b-aaa1-41cc-bbc0-f7aa41e338c8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
