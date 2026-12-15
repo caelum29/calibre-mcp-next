@@ -10,7 +10,7 @@ import type { FoundAnnotations } from "./found-annotations.js";
 import type { Limit } from "../kernel/limit.js";
 
 /** Annotations a page shows, each with its Book title cut to MAX_TITLE_CHARS (ADR-0010 result budget). */
-export const ANNOTATIONS_LIMIT = { max: 50, default: 20, min: 1 } as const satisfies Limit;
+export const ANNOTATIONS_LIMIT = { max: 50, default: 20, min: 0 } as const satisfies Limit;
 
 /** The chapter path on one line, outermost first; null when Calibre gave none. */
 export function chapterOf(annotation: Annotation): string | null {
@@ -45,6 +45,9 @@ function annotationText(a: Annotation, fence: UntrustedFence): string {
   return [head, fence.wrap(a.text), ...note].join("\n");
 }
 
+/** The summary line's tail when `limit` 0 asked for the count alone. */
+const NONE_LISTED = "None listed for limit 0: pass a limit above 0 to list them.";
+
 /** Why none came back, so the model neither retries with full-text search nor reports a fault. */
 const NONE_FOUND =
   "0 found, offset 0. This searches only the highlights and bookmarks the user made in Calibre's viewers (the desktop viewer and the web reader): the user has marked nothing that matches. Do not retry with calibre_search_full_text: it searches the Books' text, not what the user marked.";
@@ -53,10 +56,11 @@ const NONE_FOUND =
  * The page as text: a summary line, how to read the fence, one block per Annotation, then the next
  * cursor and the tools that open a Book next.
  */
-export function formatFoundAnnotations(found: FoundAnnotations, fence: UntrustedFence): string {
+export function formatFoundAnnotations(found: FoundAnnotations, fence: UntrustedFence, limit?: number): string {
   const { total, offset, annotations } = found;
   if (total === 0) return `No ${nounOf(found.type, 0)}${scopeOf(found)}. ${NONE_FOUND}`;
   const summary = `${total} ${nounOf(found.type, total)}${scopeOf(found)} (highlights and bookmarks made in Calibre's viewers)`;
+  if (limit === 0) return `${summary}. ${NONE_LISTED}`;
   if (annotations.length === 0) return `${summary}. None from offset ${offset} on: search again without a cursor.`;
   const shown = `offset ${offset}, showing ${offset + 1}–${offset + annotations.length}`;
   return [

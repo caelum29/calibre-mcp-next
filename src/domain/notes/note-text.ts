@@ -9,7 +9,7 @@ import type { NoteRef } from "./note.js";
 import type { Limit } from "../kernel/limit.js";
 
 /** Notes a page of a search shows, each an excerpt Calibre cut short (ADR-0010 result budget). */
-export const NOTES_LIMIT = { max: 50, default: 20, min: 1 } as const satisfies Limit;
+export const NOTES_LIMIT = { max: 50, default: 20, min: 0 } as const satisfies Limit;
 
 /** `authors: Jane Austen`, how a line names a Category item. */
 const itemOf = (ref: NoteRef): string => `${oneLine(ref.category)}: ${oneLine(ref.item)}`;
@@ -26,6 +26,9 @@ function noteBlock(note: FoundNote, fence: UntrustedFence): string {
 /** How to go on from a Note: the item's Books, and an excerpt's whole Note. */
 const NEXT_CALLS =
   "To list an item's Books, call calibre_find_books with the query that ends its line. For an excerpt's whole Note, call calibre_search_notes with its category and item.";
+
+/** The summary line's tail when `limit` 0 asked for the count alone. */
+const NONE_LISTED = "None listed for limit 0: pass a limit above 0 to list them.";
 
 /** Why a search found none, so the model neither retries elsewhere blindly nor reports a fault. */
 const NONE_FOUND =
@@ -62,10 +65,13 @@ function formatNotePage(found: FoundNotes, query: string, fence: UntrustedFence)
 }
 
 /** The result as text: one item's Note, or a page of a search. */
-export function formatFoundNotes(found: FoundNotes, fence: UntrustedFence): string {
-  return found.form.kind === "search"
-    ? formatNotePage(found, found.form.query, fence)
-    : formatItemNote(found, found.form.ref, fence);
+export function formatFoundNotes(found: FoundNotes, fence: UntrustedFence, limit?: number): string {
+  if (found.form.kind === "item") return formatItemNote(found, found.form.ref, fence);
+  // a count asked for with limit 0 has no page to show; a search that found none says so in full
+  if (limit === 0 && found.total > 0) {
+    return `${found.total} ${found.total === 1 ? "Note" : "Notes"} matching ${oneLine(found.form.query)} in Library ${found.libraryId}. ${NONE_LISTED}`;
+  }
+  return formatNotePage(found, found.form.query, fence);
 }
 
 /** A call that is not exactly one of the two forms. */

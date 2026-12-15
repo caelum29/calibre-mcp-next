@@ -49,8 +49,16 @@ describe("tools/list limit parameters (#426)", () => {
       "limit",
       "How many of the best-matching Books to show with snippets, up to 50; default 5. 0 gives only the count. The total counts them all.",
     ],
-    ["calibre_search_notes", "limit", "Notes per page of a search, up to 50; default 20. The total counts them all."],
-    ["calibre_search_annotations", "limit", "Annotations per page, up to 50; default 20. The total counts them all."],
+    [
+      "calibre_search_notes",
+      "limit",
+      "Notes per page of a search, up to 50; default 20. 0 gives only the count. The total counts them all.",
+    ],
+    [
+      "calibre_search_annotations",
+      "limit",
+      "Annotations per page, up to 50; default 20. 0 gives only the count. The total counts them all.",
+    ],
   ])("%s %s keeps its description", async (tool, param, description) => {
     expect((await describedParams())(tool, param)).toBe(description);
   });

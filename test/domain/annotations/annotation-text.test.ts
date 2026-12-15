@@ -43,6 +43,13 @@ describe("formatFoundAnnotations", () => {
     );
   });
 
+  it("says limit 0 listed none and how to list them, with the total", () => {
+    const text = formatFoundAnnotations(page({ total: 3 }), fence, 0);
+    expect(text).toBe(
+      "3 Annotations of Book 8 in Library My_Books (highlights and bookmarks made in Calibre's viewers). None listed for limit 0: pass a limit above 0 to list them.",
+    );
+  });
+
   it("cuts a long title and keeps a chapter path on one line, skipping blank titles", () => {
     const a = anAnnotation({ bookTitle: "T".repeat(200), chapter: ["Part\nOne", " ", "Chapter I."] });
     const text = formatFoundAnnotations(page({ annotations: [a] }), fence);
@@ -77,7 +84,7 @@ describe("describeAnnotationCursor", () => {
 });
 
 describe("ANNOTATIONS_LIMIT (#385)", () => {
-  it("allows up to 50 Annotations a page, 20 by default", () => {
-    expect(ANNOTATIONS_LIMIT).toEqual({ max: 50, default: 20, min: 1 });
+  it("allows up to 50 Annotations a page, 20 by default, and 0 for the count alone", () => {
+    expect(ANNOTATIONS_LIMIT).toEqual({ max: 50, default: 20, min: 0 });
   });
 });
