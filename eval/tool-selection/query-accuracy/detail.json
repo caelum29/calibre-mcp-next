@@ -1,0 +1,114 @@
+[
+  {
+    "id": "en-detail-holmes-ratings",
+    "request": "What rating did I give each of the Sherlock Holmes books?",
+    "tags": {
+      "intent": "rating",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["Adventures of Sherlock Holmes", "Memoirs of Sherlock Holmes", "5"],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-detail-tags-time-machine",
+    "request": "Які теги має книга The Time Machine?",
+    "tags": {
+      "intent": "tags",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["Fiction", "Science fiction", "Classic", "pick"],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-detail-series-publisher",
+    "request": "Укажи серию и издателя книг «The Memoirs of Sherlock Holmes» и «Structure and Interpretation of Computer Programs - 2nd Edition»",
+    "tags": {
+      "intent": "series-publisher",
+      "difficulty": "medium",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["OpenIntro", "MIT Press"],
+      "budget": 4
+    }
+  },
+  {
+    "id": "en-detail-doyle-years",
+    "request": "In which years were the books by Arthur Conan Doyle published?",
+    "tags": {
+      "intent": "published",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["1892", "1997"],
+      "budget": 4
+    }
+  },
+  {
+    "id": "ru-detail-most-tags",
+    "request": "У какой из книг «The Adventures of Sherlock Holmes», «The Federalist Papers» и «Alice's Adventures in Wonderland» больше всего тегов, и сколько их?",
+    "tags": {
+      "intent": "tag-count",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["Adventures of Sherlock Holmes", "4"],
+      "budget": 5
+    }
+  },
+  {
+    "id": "uk-detail-openintro-tags",
+    "request": "Які теги мають усі книги видавця OpenIntro?",
+    "tags": {
+      "intent": "tags",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["Detective", "Short stories", "Statistics", "Textbook"],
+      "budget": 4
+    }
+  },
+  {
+    "id": "en-detail-publication-years",
+    "request": "In which years were Pride and Prejudice, Discrete Mathematics: An Open Introduction (Oscar Levin) and Structure and Interpretation of Computer Programs - 2nd Edition published?",
+    "tags": {
+      "intent": "published",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["1998", "2018", "1996"],
+      "budget": 6
+    }
+  },
+  {
+    "id": "uk-detail-federalist-description",
+    "request": "Про що книга The Federalist Papers, судячи з опису в моїй бібліотеці?",
+    "tags": {
+      "intent": "comments",
+      "difficulty": "easy",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "facts": ["ratification", "Constitution"],
+      "budget": 3
+    }
+  }
+]
