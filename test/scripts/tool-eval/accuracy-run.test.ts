@@ -213,6 +213,21 @@ describe("runToolEval: query-accuracy cases", () => {
     expect([run.accuracy?.modes[0]?.scores[0]?.calls, tools.ran.length]).toEqual([3, 2]);
   });
 
+  it("takes the answer from the last call that ran, not the one past the budget", async () => {
+    const turns = [
+      [call("calibre_find_books", { query: "a" })],
+      [call("calibre_find_books", { query: "statistics" })],
+      [call("calibre_find_books", { query: "past the budget" })],
+    ];
+    const accuracy = new StubAccuracy(LIVE);
+    await runToolEval(
+      { model: new StubModel({ [STATS.request]: turns }), tools: new StubTools(), accuracy },
+      request([STATS]),
+    );
+
+    expect(accuracy.answers.map((c) => c.arguments["query"])).toEqual(["statistics"]);
+  });
+
   it("plays the cases in every mode asked for, and keeps them out of the tool-selection pass rate", async () => {
     const model = new StubModel({
       [FIND.request]: [[call("calibre_find_books", { query: "Tolkien" })]],

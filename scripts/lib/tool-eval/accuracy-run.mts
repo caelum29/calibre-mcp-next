@@ -26,11 +26,13 @@ async function runMode(
   for (const evalCase of play.cases) {
     const { id, request, expect } = evalCase;
     const task = { id, request, budget: expect.budget };
+    // read before the agent runs, so a relative date means the same moment for both
+    const expected = await expectedOf(evalCase, ports.accuracy);
     const played = await playCase(ports, { task, mode, catalog: play.catalog });
     usage = addUsage(usage, played.usage);
-    const call = answerCall(evalCase, played.calls);
+    // the answer is a call that ran: the model never saw what a call past its budget would give
+    const call = answerCall(evalCase, played.ran);
     const answer = call && (await ports.accuracy.answer(call));
-    const expected = await expectedOf(evalCase, ports.accuracy);
     scores.push(scoreAccuracy(evalCase, { calls: played.calls, results: played.results, expected, answer }));
     play.onProgress?.(scores.length, play.cases.length);
   }

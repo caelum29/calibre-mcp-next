@@ -21,8 +21,10 @@ export interface Played {
   searches: ToolSearch[];
   usage: Usage;
   answer: string;
-  /** The text of every tool result the model was shown, in order. */
+  /** The text of every result of the server's tools the model was shown, in order. */
   results: string[];
+  /** The calls that ran: not the ones of a turn that held a write, nor one past the budget. */
+  ran: RecordedCall[];
 }
 
 /** The tools the runner may run: listed, with readOnlyHint true. Anything else is never sent. */
@@ -62,6 +64,7 @@ export async function playCase(
   let answerText = "";
   const calls: RecordedCall[] = [];
   const texts: string[] = [];
+  const ran: RecordedCall[] = [];
   let searches: ToolSearch[] = [];
   let usage = ZERO_USAGE;
   let results: (ToolOutcome & { id: string })[] = [];
@@ -81,9 +84,10 @@ export async function playCase(
     results = [];
     for (const { id, tool, arguments: args } of turn.calls) {
       const outcome = await side.tools.call({ tool, arguments: args });
+      ran.push({ tool, arguments: args });
       texts.push(outcome.text);
       results.push({ id, text: outcome.text, isError: outcome.isError });
     }
   }
-  return { calls, searches, usage, answer: answerText, results: texts };
+  return { calls, searches, usage, answer: answerText, results: texts, ran };
 }

@@ -3,19 +3,18 @@
 // calibre_find_books is re-run without its cursor and paged to the end, so the answer is the whole
 // Book set its query selects; calibre_search_full_text is re-run as the agent sent it.
 import type { BookSet } from "./accuracy-score.mjs";
-import { asJson, type JsonObject, type JsonValue } from "./case.mjs";
+import { FOUND_BOOKS_LIMIT } from "../../../src/domain/book/found-books.js";
+import { asJson, type JsonObject } from "./case.mjs";
+import { isObject } from "./case-shape.mjs";
 import type { AccuracyPorts, ToolRunner } from "./run.mjs";
 import type { RecordedCall } from "./score.mjs";
 import { TEST_LIBRARY } from "./server-tools.mjs";
 
 // far more than the Test library holds: one search gives every matching Book
 const ALL_BOOKS = 100_000;
-// calibre_find_books' largest page, and a stop for a cursor that never ends
-const PAGE = 50;
+const PAGE = FOUND_BOOKS_LIMIT.max;
+// a stop for a cursor that never ends
 const MAX_PAGES = 100;
-
-const isObject = (value: JsonValue | undefined): value is JsonObject =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
 
 /** The Book ids of a `books` list of objects with `book_id`, or undefined when there is none. */
 function bookIdsOf(structured: JsonObject | undefined): number[] | undefined {

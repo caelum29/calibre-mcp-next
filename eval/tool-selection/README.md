@@ -237,11 +237,12 @@ library only, read calls only.
 - `expect` holds exactly one expected set:
   - `reference`: a Calibre Search expression run live on the Test library (`/ajax/search`, straight on the
     Content Server, never through the server under test); its Books are the expected set, so
-    `date:>3monthsago` stays right as time passes. The lint refuses `template:`, which the Content Server
-    answers with 400.
+    `date:>3monthsago` stays right as time passes. It is read just before the agent runs. The lint
+    refuses `template:`, which the Content Server answers with 400.
   - `books`: fixed Book ids, for a task no expression states (a topic worded unlike the metadata).
   - `passages`: the Book ids whose text must be among the hits of a full-text search.
-- `budget`: the most tool calls the case allows (required); the runner stops the model one call past it.
+- `budget`: the most tool calls the case allows (required). The runner stops the model one call past it and
+  does not run that call; going over the budget shows in the tool calls, it does not fail success.
 - `tags` as in the tool-selection cases.
 
 The case lint (`test/scripts/tool-eval/accuracy-case-lint.test.ts`, in `pnpm check`) fails a missing or
@@ -252,19 +253,32 @@ The first 15 cases (5 uk, 6 en, 4 ru): no cover, at least 4 tags, added in the l
 more, an exact series, one publisher, a language, a year, a tag that needs a regex, two topics worded
 unlike the metadata, a count, no tags, and two passage questions.
 
+The Test library lacks Books for some tasks; these wait for
+[#352](https://github.com/caelum29/calibre-mcp-next/issues/352) (grow the Test library) rather than a
+change here:
+
+- **More than 4 tags**: no Book has more than 4, so the case asks for at least 4 (`tags:#>=4`, Books 3, 9,
+  10 and 13).
+- **A tag that needs a regex for parentheses** (`tags:"~^scanned \\(no text\\)$"`, the regex rewrite of
+  #465): no tag holds `(` or `)`; the regex case uses `tags:"~fiction$"`.
+- **A larger set than one page**: the Library has 18 Books, below `calibre_find_books`' default page of
+  20, so no case makes the agent page.
+
 ### Scores
 
 Three per case, and no combined score:
 
 - **success**: for a `reference` or `books` case, the agent's answer holds exactly the expected Book set.
-  The answer is the Book set of the agent's **last `calibre_find_books` call**, re-run live through the
-  server under test without its cursor and paged to the end, so `limit` and paging do not matter: the
-  query does. For a `passages` case, every expected Book is among the hits of the agent's **last
-  `calibre_search_full_text` call**, re-run as the agent sent it; other hits are allowed. A case with no
+  The answer is the Book set of the agent's **last `calibre_find_books` call that ran**, re-run live
+  through the server under test without its cursor and paged to the end, so `limit` and paging do not
+  matter: the query does. For a `passages` case, every expected Book is among the hits of the agent's
+  **last `calibre_search_full_text` call that ran**, re-run as the agent sent it; other hits are allowed.
+  A case with no
   such call fails.
 - **tool calls**: every call of the run, the answer call included.
-- **characters**: the characters (code points) of the text content of every tool result the model was
-  shown in the run.
+- **characters**: the characters (code points) of the text content of every result of the server's tools
+  the model was shown in the run. The API's own tool-search results (deferred mode) are not counted: they
+  are not this server's output.
 
 The report gives the three per case, their sums per mode, and why a case failed (`answer 3, 4: missing 10,
 extra 4`). **Two runs compare lexicographically**: more successes first; on a tie, fewer tool calls; then

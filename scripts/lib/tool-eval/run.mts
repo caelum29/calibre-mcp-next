@@ -175,10 +175,10 @@ async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mod
   const scores: PlayedCase[] = [];
   let usage = ZERO_USAGE;
   for (const evalCase of request.cases) {
-    const { id, request: text, writeGate } = evalCase;
+    const { id, request: prompt, writeGate } = evalCase;
     const budget = evalCase.expect.budget ?? evalCase.expect.chain.length + 1;
     const played = await playCase(ports, {
-      task: { id, request: text, writeGate, budget },
+      task: { id, request: prompt, writeGate, budget },
       mode,
       catalog: request.catalog,
     });
