@@ -29,8 +29,8 @@ describe("commentsDiffOf", () => {
     expect(commentsDiffOf("<p>Same.</p>", " <p>Same.</p>\n")).toBeUndefined();
   });
 
-  it("reads a cleared value, absent or null, as no Comments", () => {
-    expect(commentsDiffOf("<p>Old.</p>", null)).toMatchObject({ afterChars: 0, afterStart: "" });
+  it.each([null, undefined])("reads a cleared value (%s) as no Comments", (written) => {
+    expect(commentsDiffOf("<p>Old.</p>", written)).toMatchObject({ afterChars: 0, afterStart: "" });
   });
 });
 
