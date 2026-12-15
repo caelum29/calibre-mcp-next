@@ -1,0 +1,35 @@
+test/tools/search-annotations.tool.test.ts
+  s_3ca7d139639cd9::t_a88f6e12ab74d1 170-178
+test/domain/annotations/annotation-text.test.ts
+  s_3ca7d139639cd9::t_a88f6e12ab74d1 46-52,87-88
+test/tools/search-notes.tool.test.ts
+  s_3ca7d139639cd9::t_a88f6e12ab74d1 109-117
+test/app/search-annotations.test.ts
+  s_3ca7d139639cd9::t_a88f6e12ab74d1 123-144
+test/catalog/limit-params.test.ts
+  s_3ca7d139639cd9::t_a88f6e12ab74d1 52-61
+test/domain/notes/note-text.test.ts
+  s_3ca7d139639cd9::t_a88f6e12ab74d1 59-64,125
+test/app/search-notes.test.ts
+  s_3ca7d139639cd9::t_a88f6e12ab74d1 201-214
+src/domain/annotations/annotation-text.ts
+  s_3ca7d139639cd9::t_5f1bf2de055883 56
+src/domain/notes/note-text.ts
+  s_3ca7d139639cd9::t_bbc678cd9ff401 65
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b1e6a9319f28216e8b17e67a23542a9af42135c6",
+  "prompts": {},
+  "sessions": {
+    "s_3ca7d139639cd9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "80433c5b-aaa1-41cc-bbc0-f7aa41e338c8",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
