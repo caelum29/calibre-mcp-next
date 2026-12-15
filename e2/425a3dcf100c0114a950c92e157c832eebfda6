@@ -1,0 +1,21 @@
+src/domain/full-text/full-text-hits.ts
+  s_5421117d6853c1::t_0e931a12e73789 35
+test/domain/full-text/full-text-hits-paging.test.ts
+  s_5421117d6853c1::t_0e931a12e73789 155-160
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2425a3dcf100c0114a950c92e157c832eebfda6",
+  "prompts": {},
+  "sessions": {
+    "s_5421117d6853c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce837fe4-1e1a-44a0-b897-503e0be2daba",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
