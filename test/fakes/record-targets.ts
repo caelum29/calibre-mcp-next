@@ -103,8 +103,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
  * as a duplicate, Book 22 deleted and then listed in Calibre's trash, a delete of a Book that never
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
  * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
- * with `items` (#360), a day written into a custom date column (#431), and Comments written to 18 new
- * Books (#514). Calibre's metadata lookups
+ * with `items` (#360), a day written into a custom date column (#431), and Comments written to one new
+ * Book per case and column (#514). Calibre's metadata lookups
  * (#457) run last, on their own server.
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [

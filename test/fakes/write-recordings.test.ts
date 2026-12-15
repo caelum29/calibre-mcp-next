@@ -22,7 +22,7 @@ import { WRITE_SERVER_FLAGS } from "./record-targets.js";
 import { startReplayServer, type ReplayServer } from "./replay-server.js";
 
 // one Book per case of each column (#514)
-const PROBE_BOOKS = COMMENT_COLUMNS.flatMap(() => COMMENT_CASES);
+const PROBE_CASES = COMMENT_COLUMNS.flatMap(() => COMMENT_CASES);
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const ANONYMOUS_REFUSAL = "Anonymous users are not allowed to make changes";
@@ -113,8 +113,8 @@ describe("the write targets", () => {
         "cmd/annotations",
         "cmd/notes",
         // #514: a Book added and a Comments value written to it, for each case of each column
-        ...PROBE_BOOKS.map((_, index) => `add-book/${FIRST_JOB + index}`),
-        ...PROBE_BOOKS.map((_, index) => `set-fields/${FIRST_PROBE_BOOK + index}`),
+        ...PROBE_CASES.map((_, index) => `add-book/${FIRST_JOB + index}`),
+        ...PROBE_CASES.map((_, index) => `set-fields/${FIRST_PROBE_BOOK + index}`),
       ]),
     );
   });
