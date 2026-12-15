@@ -143,6 +143,24 @@ describe("renderReport: the model's text when it makes no call (#655)", () => {
     expect(report.split("\n").find((line) => line.includes("model said"))?.length).toBeLessThan(400);
   });
 
+  it("keeps a text of exactly 200 characters whole and trims its edges", async () => {
+    const exact = "y".repeat(200);
+
+    expect(renderReport(await play([{ calls: [], text: `\n  ${exact} \n` }], "all"))).toContain(
+      `model said: "${exact}"\n`,
+    );
+  });
+
+  it("says nothing for a case that stopped on its call budget with text in the same turn", async () => {
+    const turn = { calls: calls(...Array.from({ length: 4 }, () => "calibre_read_book")), text: ASKED };
+
+    expect(renderReport(await play([turn], "all"))).not.toContain("model said");
+  });
+
+  it("says nothing for a text of only white space", async () => {
+    expect(renderReport(await play([{ calls: [], text: " \n " }], "all"))).not.toContain("model said");
+  });
+
   it("says nothing when the case made a call or the model wrote no text", async () => {
     expect(renderReport(await play([{ calls: calls("calibre_read_book"), text: ASKED }], "all"))).not.toContain(
       "model said",
