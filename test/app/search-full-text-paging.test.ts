@@ -271,3 +271,32 @@ describe("a call with neither a query nor a Cursor (#447)", () => {
     expect(snippetRequests).toEqual([]);
   });
 });
+
+describe("searchFullText with limit 0 and a Cursor (#447)", () => {
+  it("gives the count, not a page past the end: no Book, no offset, no snippet request", async () => {
+    const { search, snippetRequests } = session(shelf(25));
+    const first = await pageOf(search, { query: QUERY });
+    const counted = await pageOf(search, { cursor: first.nextCursor, limit: 0 });
+    expect([counted.total, counted.books, counted.offset, counted.nextCursor]).toEqual([25, [], undefined, undefined]);
+    expect(snippetRequests).toEqual(range(101, 110));
+  });
+});
+
+describe("the edges of the snippet time budget (#447)", () => {
+  it("is spent when a page has used exactly the budget", async () => {
+    const { search, snippetRequests } = session(shelf(25), FULL_TEXT_SNIPPET_BUDGET_MS / 2);
+    const page = await pageOf(search, { query: QUERY });
+    expect([snippetRequests, page.snippetsStoppedBy]).toEqual([range(101, 102), "time_budget"]);
+  });
+
+  it("keeps Calibre's failure as the cause when the budget is spent after it", async () => {
+    const server = shelf(25);
+    server.failSnippetsWith(102, { code: "timeout", retryable: true, url: "http://x", attempts: 3 });
+    const { search } = session(server, FULL_TEXT_SNIPPET_BUDGET_MS * 0.6);
+    const page = await pageOf(search, { query: QUERY });
+    expect([page.snippetsStoppedBy, page.books.filter((b) => b.snippets !== null).map((b) => b.id)]).toEqual([
+      "timeout",
+      [101],
+    ]);
+  });
+});

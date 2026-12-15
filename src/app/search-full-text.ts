@@ -89,7 +89,7 @@ export async function searchFullText(
       : continueFullTextCursor(request.cursor, { query: request.query, within: request.within });
   if (!position.ok) return position;
   const held = position.value;
-  const query = held?.query ?? (givenText(request.query) === undefined ? undefined : request.query);
+  const query = held?.query ?? givenText(request.query);
   if (query === undefined) return err(NO_QUERY);
   const library = await ports.libraries.resolve({
     requested: request.library,
@@ -149,7 +149,8 @@ async function hitsIn(
     ...checked,
     ...(withinSelects !== undefined && { withinSelects }),
     total,
-    ...(offset > 0 && { offset }),
+    // a count (limit 0) has no page, so no offset to show
+    ...(offset > 0 && limit > 0 && { offset }),
     ...(previousTotal !== undefined && previousTotal !== total && { previousTotal }),
     books: hits.value.books,
     ...(nextCursor !== null && { nextCursor }),
@@ -206,9 +207,7 @@ async function withSnippets(
   let startedAt: number | undefined;
   for (const book of books) {
     // the budget runs from the page's first snippet request, so a page of small Books never meets it
-    if (stop === null && startedAt !== undefined && ports.clock.now() - startedAt >= FULL_TEXT_SNIPPET_BUDGET_MS) {
-      stop = "time_budget";
-    }
+    if (stop === null && budgetSpent(startedAt, ports.clock.now())) stop = "time_budget";
     if (stop !== null) {
       hits.push({ ...book, snippets: null });
       continue;
@@ -228,6 +227,10 @@ async function withSnippets(
   }
   return ok({ books: hits, stop });
 }
+
+/** Whether the snippets of a page, begun at `startedAt`, have used their time budget by `now`. */
+const budgetSpent = (startedAt: number | undefined, now: number): boolean =>
+  startedAt !== undefined && now - startedAt >= FULL_TEXT_SNIPPET_BUDGET_MS;
 
 /** Repair Calibre's highlights, then show them as `>>match<<`. */
 function displayedSnippets(query: string, snippets: string[], stemmer: Stemmer): string[] {

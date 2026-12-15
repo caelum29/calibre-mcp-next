@@ -7,6 +7,7 @@ import {
   type FullTextHit,
   type FullTextHits,
 } from "../../../src/domain/full-text/full-text-hits.js";
+import { describeFullTextCursor } from "../../../src/domain/full-text/full-text-hits.js";
 import { fakeNonce } from "../../fakes/fake-nonce-source.js";
 
 const book = (id: number, snippets: string[] | null = [`…>>Darcy<< in Book ${id}…`]): FullTextHit => ({
@@ -99,5 +100,55 @@ describe("formatFullTextHits when the time budget ran out", () => {
 
   it("does not call the stop a Calibre failure", () => {
     expect(linesOf(stopped).join("\n")).not.toContain("Calibre did not give them in time");
+  });
+});
+
+const text = (hits: FullTextHits): string => linesOf(hits).join("\n");
+const HINT = "Pass a higher limit";
+
+describe("formatFullTextHits where the paging lines do not belong", () => {
+  it("says one Book matches, in the singular, for an offset past the end", () => {
+    expect(linesOf({ ...page, total: 1, offset: 5, books: [] })[0]).toBe(
+      "No Books from offset 5 on: 1 Book matches darcy in Library Shelf in all. Search again without a cursor.",
+    );
+  });
+
+  it("gives no match for a list that is empty now, whatever the Cursor's offset", () => {
+    const none: FullTextHits = { ...page, total: 0, offset: 10, previousTotal: 25, books: [] };
+    expect(linesOf(none)[0]).toBe("0 Books matching darcy in Library Shelf (Calibre full-text search).");
+    expect(text(none)).not.toContain("No Books from offset");
+  });
+
+  it("does not offer to list Books when there are none to list", () => {
+    expect(text({ ...page, total: 0, books: [] })).not.toContain("None listed");
+  });
+
+  it("neither ends nor extends a page past the end", () => {
+    const past = text({ ...page, total: 15, offset: 20, books: [] });
+    expect([past.includes("This is the last page."), past.includes(HINT)]).toEqual([false, false]);
+  });
+
+  it("asks for no higher limit of a count, a later page or a first page that shows everything", () => {
+    expect(text({ ...page, books: [] })).not.toContain(HINT);
+    expect(text({ ...page, offset: 10, nextCursor: "TOKEN" })).not.toContain(HINT);
+    expect(text({ ...page, total: 2 })).not.toContain(HINT);
+  });
+
+  it("says Calibre failed when that stopped the snippets", () => {
+    expect(text({ ...page, snippetsStoppedBy: "timeout" })).toContain("Snippets stopped early (timeout)");
+  });
+});
+
+describe("describeFullTextCursor", () => {
+  it("says an unreadable cursor was not issued by this tool", () => {
+    expect(describeFullTextCursor({ code: "invalid_cursor", reason: "unreadable" })).toBe(
+      "This cursor was not issued by calibre_search_full_text of this server. Pass the cursor exactly as the last result gave it, or search again without one.",
+    );
+  });
+
+  it("says another search's cursor needs the same query, within and library_id", () => {
+    expect(describeFullTextCursor({ code: "invalid_cursor", reason: "other_search" })).toContain(
+      "the same query, within and library_id it came from",
+    );
   });
 });

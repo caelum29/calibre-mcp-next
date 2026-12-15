@@ -150,3 +150,11 @@ describe("calibre_search_full_text with a cursor", () => {
     expect(textOf(result)).toMatch(/^\[invalid_input\] .*query/);
   });
 });
+
+describe("calibre_search_full_text without a query or a cursor", () => {
+  it("says the query is what is missing, not within", async () => {
+    const client = await connect();
+    const result = await client.callTool({ name: "calibre_search_full_text", arguments: { limit: 5 } });
+    expect(textOf(result)).toContain("needs a query");
+  });
+});

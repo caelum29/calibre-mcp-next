@@ -70,6 +70,10 @@ function hitText(book: FullTextHit, fence: UntrustedFence): string {
   return `${bookLine(book)}\n${fence.wrap(book.snippets.join("\n\n"))}`;
 }
 
+/** A count (limit 0): matches, and no page of them asked for. */
+const isCountOnly = ({ books, total, offset }: FullTextHits): boolean =>
+  books.length === 0 && total > 0 && offset === undefined;
+
 /** A page that starts past the last match: the list is shorter than the Cursor's search was. */
 const isPastEnd = ({ books, total, offset }: FullTextHits): boolean =>
   books.length === 0 && total > 0 && offset !== undefined;
@@ -98,7 +102,7 @@ function pagingLines(hits: FullTextHits): string[] {
       `The match list changed since the last page (was ${hits.previousTotal}, now ${hits.total}): a Book may repeat or be skipped. Search again without a cursor for a consistent list.`,
     );
   }
-  if (hits.books.length === 0 && hits.total > 0 && hits.offset === undefined) {
+  if (isCountOnly(hits)) {
     lines.push("None listed for limit 0: pass a limit above 0 to list them.");
   }
   return lines;
