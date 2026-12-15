@@ -89,6 +89,7 @@ const updateBooksInput = z.object({
   title: FIELD_PARAMS.title.describe(ONE_BOOK_ONLY),
   series_index: FIELD_PARAMS.series_index.describe(ONE_BOOK_ONLY),
   identifiers: FIELD_PARAMS.identifiers.describe(ONE_BOOK_ONLY),
+  comments_md: FIELD_PARAMS.comments_md.describe(ONE_BOOK_ONLY),
   confirmation: z
     .string()
     .optional()

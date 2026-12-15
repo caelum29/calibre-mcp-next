@@ -1,6 +1,6 @@
 // How FakeContentServer stores a set-fields write on its in-memory Book: each named Field replaced
 // whole, as Calibre's set-fields does (#31 live probe), a date-only pubdate kept as UTC midnight,
-// and a languages entry that is no ISO 639-3 code dropped (#290 recording).
+// a languages entry that is no ISO 639-3 code dropped (#290 recording), and Comments stored as given (#514).
 import type { Book } from "../../src/domain/book/book.js";
 import type { ChangeValue, FieldChanges } from "../../src/domain/write/field-values.js";
 import { languageCode } from "../../src/domain/write/language-codes.js";
@@ -69,6 +69,11 @@ function setOptional(book: Book, field: string, value: ChangeValue): boolean {
     case "pubdate":
       if (given === undefined) delete book.published;
       else book.published = DATE_ONLY.test(given) ? `${given}T00:00:00+00:00` : given;
+      return true;
+    // stored as given with its ends stripped, and none when empty, never sanitised (#514 recordings)
+    case "comments":
+      if (given === undefined) delete book.comments;
+      else book.comments = given;
       return true;
     default:
       return false;

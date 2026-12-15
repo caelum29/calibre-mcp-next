@@ -8,6 +8,7 @@ import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { LibrarySpelling } from "../library/category-item.js";
+import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import {
   holdsDay,
   matchesIntended,
@@ -23,7 +24,8 @@ import {
   type MalformedCustomDate,
   type RatingOffHalfStep,
 } from "./field-edit-rules.js";
-import type { CommentsDiff } from "./comments-diff.js";
+import { commentsBeforeLines, commentsDiffLines, type CommentsDiff } from "./comments-diff.js";
+import { commentsHtml } from "./comments-markdown.js";
 import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { spellingLine } from "./spelling-text.js";
 
@@ -110,6 +112,9 @@ export const BUILT_IN_FIELDS = [
   "identifiers",
 ] as const;
 
+/** The Field `comments_md` sets: Calibre's name for a Book's Comments, stored as HTML (ADR-0045). */
+export const COMMENTS_FIELD = "comments";
+
 /** The edit that sets each built-in Field: Field names are Calibre's own, edits are camelCase. */
 const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits, "customFields">> = {
   title: "title",
@@ -157,6 +162,7 @@ export function fieldChangesOf(columns: readonly CustomField[], edits: FieldEdit
     const value = edits[EDIT_OF[field]];
     if (value !== undefined) changes[field] = value;
   }
+  if (edits.commentsMd !== undefined) changes[COMMENTS_FIELD] = commentsHtml(edits.commentsMd);
   const custom = Object.entries(edits.customFields ?? {});
   const known = settableColumns(columns);
   const unknown = custom.map(([key]) => key).filter((key) => !known.includes(key));
@@ -187,6 +193,7 @@ export function storedFieldsOf(book: Book): StoredFields {
     ...settableFieldsOf(book),
     series_index: book.series?.index ?? null,
     identifiers: book.identifiers,
+    [COMMENTS_FIELD]: book.comments ?? null,
   };
 }
 
@@ -280,14 +287,16 @@ export function shown(value: JsonValue): string {
  */
 export function formatBookUpdate(update: BookUpdate): string {
   const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
+  const fields = [...update.changed.map((diff) => diff.field), ...(update.comments ? [COMMENTS_FIELD] : [])];
   const changed =
-    update.changed.length === 0
+    fields.length === 0
       ? " No Field changed: each already held the value asked for."
-      : ` Changed: ${update.changed.map((diff) => diff.field).join(", ")}.`;
+      : ` Changed: ${fields.join(", ")}.`;
   const lines = [
     head + changed,
     ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
     ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`),
+    ...(update.comments ? commentsDiffLines(update.comments) : []),
   ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
@@ -296,6 +305,12 @@ export function formatBookUpdate(update: BookUpdate): string {
     );
   }
   return lines.join("\n");
+}
+
+/** The update as text with the old Comments, when it changed them, last inside `fence` (ADR-0045). */
+export function formatFencedBookUpdate(update: BookUpdate, fence: UntrustedFence): string {
+  const before = update.comments ? commentsBeforeLines(update.comments, fence) : [];
+  return [formatBookUpdate(update), ...before].join("\n");
 }
 
 /** What the model reads when the Field edits cannot be written, and what it may pass instead. */

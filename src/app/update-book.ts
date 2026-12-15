@@ -1,7 +1,8 @@
 // Use-case: set the Fields of one Book (calibre_update_book). Reads the Book first (its Library is
 // resolved for a write, ADR-0026), puts each Category value in the Library's spelling (ADR-0039), sends
 // one set-fields write (ADR-0025), and after a write with no answer checks one read of the Book before
-// it reports an Unconfirmed write (ADR-0027). Domain + ports only.
+// it reports an Unconfirmed write (ADR-0027). Comments come as Markdown and their diff shows the old
+// ones as the Markdown view (ADR-0045). Domain + ports only.
 import type { Book } from "../domain/book/book.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -9,8 +10,10 @@ import type { LibrarySpelling } from "../domain/library/category-item.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
+import { commentsDiffOf, type CommentsDiff } from "../domain/write/comments-diff.js";
 import {
   changesFor,
+  COMMENTS_FIELD,
   changesHeld,
   dateColumnsOf,
   fieldDiff,
@@ -92,18 +95,27 @@ async function updateIn(
   if (!after.ok) return after;
   const title = after.value.fields["title"];
   const differing = differingSpellings(spellings.value);
+  const { [COMMENTS_FIELD]: comments, ...otherChanges } = changes.value;
+  const commentsDiff = comments === undefined ? undefined : commentsChange(before.value, after.value.fields);
   return ok({
     libraryId,
     bookId: id,
     title: typeof title === "string" ? title : before.value.title,
     changed: fieldDiff(
       { before: storedFieldsOf(before.value), after: after.value.fields },
-      changes.value,
+      otherChanges,
       dateColumnsOf(before.value.customFields),
     ),
+    ...(commentsDiff && { comments: commentsDiff }),
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });
+}
+
+/** What the write did to the Book's Comments: from the HTML read before it to the HTML stored after (ADR-0045). */
+function commentsChange(book: Book, after: StoredFields): CommentsDiff | undefined {
+  const stored = after[COMMENTS_FIELD];
+  return commentsDiffOf(book.comments ?? "", typeof stored === "string" ? stored : "");
 }
 
 /** One Book as read, and the Fields a call sets on it. */

@@ -2,11 +2,11 @@
 // a flat `#key` per custom column, a rating (custom rating columns too) twice its stars, an unset
 // date "None" or year 101.
 import type { JsonObject } from "../../domain/kernel/json.js";
-import { BUILT_IN_FIELDS } from "../../domain/write/book-update.js";
+import { BUILT_IN_FIELDS, COMMENTS_FIELD } from "../../domain/write/book-update.js";
 import type { FieldValue, StoredFields } from "../../domain/write/field-values.js";
 
 // What a write can set, so the answer reads back exactly those Fields.
-const FIELDS: ReadonlySet<string> = new Set(BUILT_IN_FIELDS);
+const FIELDS: ReadonlySet<string> = new Set([...BUILT_IN_FIELDS, COMMENTS_FIELD]);
 
 const isUnsetDate = (value: FieldValue): boolean =>
   typeof value === "string" && (value === "None" || value.startsWith("0101-01-01"));

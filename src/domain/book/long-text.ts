@@ -14,15 +14,29 @@ const MAX_LONG_TEXT_CHARS = 6000;
 const count = (n: number): string => n.toLocaleString("en-US");
 
 /**
+ * `text` whole up to 6,000 chars, else its first 6,000 and a cut mark that ends with `where`, which
+ * says where the rest is.
+ */
+export function cappedLongText(text: string, where: string): string {
+  // Code points, so a cut never splits a character in two.
+  const chars = Array.from(text);
+  if (chars.length <= MAX_LONG_TEXT_CHARS) return text;
+  const kept = chars.slice(0, MAX_LONG_TEXT_CHARS).join("");
+  return `${kept}… [cut at ${count(MAX_LONG_TEXT_CHARS)} of ${count(chars.length)} chars; ${where}]`;
+}
+
+/**
  * `value` as the model reads it, cut past 6,000 chars with `link` (the Book's web UI page) in the
  * mark; null when it has nothing to show.
  */
 export function shownLongText(value: string, form: LongTextForm, link: string): string | null {
   const text = form === "html" ? htmlMarkdown(value) : value;
   if (text.trim() === "") return null;
-  // Code points, so a cut never splits a character in two.
-  const chars = Array.from(text);
-  if (chars.length <= MAX_LONG_TEXT_CHARS) return text;
-  const kept = chars.slice(0, MAX_LONG_TEXT_CHARS).join("");
-  return `${kept}… [cut at ${count(MAX_LONG_TEXT_CHARS)} of ${count(chars.length)} chars; the whole text in Calibre: ${link}]`;
+  return cappedLongText(text, `the whole text in Calibre: ${link}`);
 }
+
+/** The start of a cut mark, whatever its counts and its ending. */
+const CUT_MARK = /\[cut at [\d,]+ of [\d,]+ chars;/;
+
+/** Whether `text` holds a cut mark: it was shown cut, so it is not the whole text (ADR-0045). */
+export const holdsCutMark = (text: string): boolean => CUT_MARK.test(text);

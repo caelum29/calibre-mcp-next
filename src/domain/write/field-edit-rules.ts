@@ -2,6 +2,7 @@
 // values Calibre stores, or one refusal, run before anything is read, so a Preview shows and a
 // Confirmation signs what will be written. Built-in Fields, and the custom column rules that need
 // only a value once the Book's columns are read: a custom rating's half step (#398), a custom date's day (#431).
+import { holdsCutMark } from "../book/long-text.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CustomValue, FieldEdits } from "./book-update.js";
 import { sameItemName } from "./field-values.js";
@@ -149,6 +150,22 @@ function pubdateToWrite(value: string): string | undefined {
   return pinned === v ? undefined : pinned;
 }
 
+/** The pubdate to write, or the refusal of a rating, pubdate or Comments value Calibre would not store as asked. */
+function singleValuesToWrite({ rating, pubdate, commentsMd }: FieldEdits): Result<string | undefined, FieldRefusal> {
+  if (rating !== undefined && !onHalfStep(rating)) {
+    return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
+  }
+  const written = pubdate === undefined ? undefined : pubdateToWrite(pubdate);
+  if (pubdate !== undefined && written === undefined) {
+    return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
+  }
+  // Text calibre_get_book showed cut is not the whole text: written back, it would drop the rest.
+  if (commentsMd !== undefined && holdsCutMark(commentsMd)) {
+    return err({ code: "invalid_input", reason: "cut_comments" });
+  }
+  return ok(written);
+}
+
 /**
  * The Field edits in the form Calibre stores them, or why the call is refused: languages first, then
  * the other Fields in Calibre's order.
@@ -162,18 +179,12 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
   const tags = edits.tags === undefined ? ok(undefined) : tagsToWrite(edits.tags);
   if (!tags.ok) return tags;
-  const { rating, pubdate } = edits;
-  if (rating !== undefined && !onHalfStep(rating)) {
-    return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
-  }
-  const written = pubdate === undefined ? undefined : pubdateToWrite(pubdate);
-  if (pubdate !== undefined && written === undefined) {
-    return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
-  }
+  const written = singleValuesToWrite(edits);
+  if (!written.ok) return written;
   return ok({
     ...edits,
     ...(tags.value && { tags: tags.value }),
-    ...(written !== undefined && { pubdate: written }),
+    ...(written.value !== undefined && { pubdate: written.value }),
     ...(languages.value && { languages: languages.value }),
   });
 }
@@ -222,6 +233,6 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
     case "unknown_language":
       return `These languages entries are not languages Calibre stores, and it would drop them: ${refusal.languages.map(unreadText).join(", ")}. Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.`;
     case "cut_comments":
-      throw new Error("not implemented: the cut_comments refusal text");
+      return 'comments_md holds the mark calibre_get_book puts where it cut a long text ("[cut at 6,000 of … chars; …]"): the text was shown cut, and writing it back would drop the rest. Write the new Comments whole, without the mark, or ask the user to edit them in Calibre.';
   }
 }

@@ -63,7 +63,10 @@ _Avoid_: custom field, user column
 The Book's description as Calibre keeps it, under the Field name `comments`: the blurb from a metadata
 download or from the file, which the human may edit. Text from outside the Library, so it is shown only
 inside the [Untrusted fence](#untrusted-fence). A [Custom column](#custom-column) can hold long text of
-the same kind.
+the same kind. Shown as Markdown, whole up to 6,000 chars and then cut with a cut mark (`[cut at 6,000 of
+9,412 chars; …]`); written from the same Markdown (`comments_md`), which replaces them whole and is
+stored as HTML. Text that carries a cut mark is not the whole text and is never written back
+([ADR-0045](docs/adr/0045-comments-are-written-as-markdown-or-sanitised-html-in-separate-parameters.md)).
 _Avoid_: description (a Custom column's description is its own help text), blurb, summary
 
 **Category**:
