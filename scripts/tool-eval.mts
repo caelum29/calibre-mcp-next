@@ -16,7 +16,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseArgs } from "node:util";
 import {
-  DETAIL_FILE,
+  isDetailFile,
   lintAccuracyCases,
   parseAccuracyCases,
   parseDetailCases,
@@ -44,8 +44,6 @@ const MODES: readonly Mode[] = ["all", "deferred"];
 /** The tool-selection cases, the query-accuracy cases (#469) and the detail cases (#660). */
 const SUITES = ["selection", "accuracy", "detail"] as const;
 type Suite = (typeof SUITES)[number];
-
-const isDetail = (file: CaseFile): boolean => file.path.endsWith(`/${DETAIL_FILE}`);
 
 /** One progress line on stderr, rewritten after each case. */
 const onProgress = (done: number, total: number) => process.stderr.write(`\r${done}/${total} cases`);
@@ -118,8 +116,8 @@ function casesOf(suites: readonly Suite[], catalog: Parameters<typeof lintCases>
   // detail.json is linted with the rest, so an id cannot repeat; its dataset version is its own (#660)
   const allAccuracyFiles = suites.some((suite) => suite !== "selection") ? caseFiles(["query-accuracy"]) : [];
   failLint([...lintCases(selectionFiles, catalog), ...lintAccuracyCases(allAccuracyFiles)]);
-  const accuracyFiles = allAccuracyFiles.filter((file) => !isDetail(file));
-  const detailFiles = allAccuracyFiles.filter(isDetail);
+  const accuracyFiles = allAccuracyFiles.filter((file) => !isDetailFile(file.path));
+  const detailFiles = allAccuracyFiles.filter((file) => isDetailFile(file.path));
   const accuracy = suites.includes("accuracy")
     ? { cases: keep(parseAccuracyCases(accuracyFiles)), datasetVersion: datasetVersion(accuracyFiles) }
     : undefined;

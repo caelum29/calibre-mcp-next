@@ -34,7 +34,10 @@ export interface DetailCase {
 }
 
 /** The one file that holds detail cases, and no other case. */
-export const DETAIL_FILE = "detail.json";
+const DETAIL_FILE = "detail.json";
+
+/** Whether `path` is the file of detail cases. */
+export const isDetailFile = (path: string): boolean => path.split("/").at(-1) === DETAIL_FILE;
 
 /** A case read from JSON, or why it cannot be. */
 type Shape =
@@ -108,8 +111,7 @@ const hasFacts = (expect: JsonValue | undefined): expect is JsonObject =>
 
 /** Detail cases live in detail.json and it holds nothing else, so the Book-set dataset version is theirs alone. */
 function placeProblem(detail: boolean, file: string): string | undefined {
-  const inDetailFile = file.split("/").at(-1) === DETAIL_FILE;
-  if (detail === inDetailFile) return undefined;
+  if (detail === isDetailFile(file)) return undefined;
   return detail
     ? `a case with expect.facts lives in ${DETAIL_FILE}`
     : `${DETAIL_FILE} holds cases with expect.facts only`;

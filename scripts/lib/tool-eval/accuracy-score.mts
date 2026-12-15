@@ -78,8 +78,7 @@ function failureOf(evalCase: AccuracyCase, played: PlayedSearch): string | undef
   return mismatch(evalCase, expected.books, answer.books);
 }
 
-// code points: a character outside the BMP is one, not two UTF-16 units
-/** The characters of `texts`, as the scores count them. */
+/** The characters of `texts`, as the scores count them: code points, so a character outside the BMP is one, not two UTF-16 units. */
 export const characters = (texts: readonly string[]): number =>
   texts.reduce((sum, text) => sum + Array.from(text).length, 0);
 
