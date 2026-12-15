@@ -24,7 +24,7 @@ const QUERY = "darcy";
 
 /** Book ids 101 to 100 + count, best match first. */
 const idsOf = (count: number): number[] => Array.from({ length: count }, (_, i) => 101 + i);
-const range = (from: number, to: number): number[] => idsOf(to).slice(from - 101);
+const range = (from: number, to: number): number[] => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 
 /** My_Books has full-text search on and `count` Books matching darcy, 101 best; tags:ddd holds the first 15. */
 function shelf(count = 25): FakeContentServer {
