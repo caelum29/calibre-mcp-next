@@ -19,6 +19,7 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Stemmer } from "./ports/matching.js";
+import type { Clock } from "./ports/runtime.js";
 
 type SearchFullTextServer = Pick<ContentServer, "ftsSearch" | "ftsSnippets" | "search" | "searchTerms">;
 
@@ -26,17 +27,21 @@ export interface SearchFullTextPorts {
   server: SearchFullTextServer;
   libraries: LibraryResolver;
   stemmer: Stemmer;
+  /** Starts the time budget of a page's snippets. */
+  clock: Pick<Clock, "now">;
 }
 
 export interface SearchFullTextRequest {
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
-  /** FTS5 query, sent to Calibre unchanged. */
-  query: string;
+  /** FTS5 query, sent to Calibre unchanged; omitted or blank with a `cursor` = the cursor's. */
+  query?: string | undefined;
   /** Calibre Search expression that limits the Books searched; omitted or blank = every Book. */
   within?: string | undefined;
-  /** How many of the best-matching Books to give, with snippets. */
+  /** How many of the best-matching Books to give, with snippets; 0 = only the count. */
   limit: number;
+  /** The `nextCursor` of the previous page of this search. */
+  cursor?: string | undefined;
 }
 
 export type SearchFullTextError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | InvalidWithin>;
@@ -57,7 +62,7 @@ export async function searchFullText(
   if (!library.ok) return library;
   // a blank `within` limits nothing
   const within = request.within?.trim() ? request.within : undefined;
-  const search = { libraryId: library.value, query: request.query, ...(within !== undefined && { within }) };
+  const search = { libraryId: library.value, query: request.query ?? "", ...(within !== undefined && { within }) };
   return inLibrary(search.libraryId, await hitsIn(ports, search, request.limit));
 }
 

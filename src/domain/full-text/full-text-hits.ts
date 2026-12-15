@@ -31,12 +31,24 @@ export type FullTextHits = {
   withinSelects?: number;
   /** How many Books match in all. */
   total: number;
+  /** Where this page starts in the ranked list; absent on the first page. */
+  offset?: number;
+  /** The Cursor for the next page; absent on the last. */
+  nextCursor?: string;
+  /** How many Books matched on the page the Cursor came from, when that differs from `total`. */
+  previousTotal?: number;
   /** The best `limit` of them, best first. */
   books: FullTextHit[];
   indexing: FtsIndexing;
   /** Why snippet fetching stopped early, so later Books have none; null when it did not. */
-  snippetsStoppedBy: ErrorCode | null;
+  snippetsStoppedBy: SnippetsStop | null;
 };
+
+/** Why snippets stopped: Calibre's failure, or the time budget of a page (#447). */
+export type SnippetsStop = ErrorCode | "time_budget";
+
+/** How long fetching the snippets of one page may take, from its first request; the rest of the page goes without. */
+export const FULL_TEXT_SNIPPET_BUDGET_MS = 30_000;
 
 /**
  * Books a search shows with snippets. Snippets cost Calibre 0.3–4 s per large Book (measured on the

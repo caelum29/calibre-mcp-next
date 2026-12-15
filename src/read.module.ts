@@ -16,7 +16,7 @@ import { CONVERTER_LOOKUP } from "./app/ports/converters.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
 import { SERVER_LOG } from "./app/ports/log.js";
 import { REGEX_SCANNER, STEMMER } from "./app/ports/matching.js";
-import { BOOK_VIEWER, RUNTIME_INFO, SETTINGS, SIGNER, type Settings } from "./app/ports/runtime.js";
+import { BOOK_VIEWER, CLOCK, RUNTIME_INFO, SETTINGS, SIGNER, type Settings } from "./app/ports/runtime.js";
 import { createReadBook, READ_BOOK } from "./app/read-book.js";
 import { createSearchFullText, SEARCH_FULL_TEXT } from "./app/search-full-text.js";
 import { createSearchAnnotations, SEARCH_ANNOTATIONS } from "./app/search-annotations.js";
@@ -49,6 +49,7 @@ const useCases: Provider[] = [
     server: CONTENT_SERVER,
     libraries: LIBRARY_RESOLVER,
     stemmer: STEMMER,
+    clock: CLOCK,
   }),
   provideOverPorts(SEARCH_IN_BOOK, createSearchInBook, {
     libraries: LIBRARY_RESOLVER,

@@ -16,6 +16,7 @@ import { getBook } from "../../src/app/get-book.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { ManualClock } from "../fakes/manual-clock.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const url = "http://localhost:8080";
@@ -71,6 +72,7 @@ describe("searchFullText", () => {
       server: shelf,
       libraries: createLibraryResolver({ server: shelf }),
       stemmer: createSnowballStemmer(),
+      clock: new ManualClock(),
     };
     const result = await searchFullText(ports, { query: "event", limit: 5, library: "My Books" });
     expect(result).toEqual({ ok: false, error: { ...unreachable, libraryId: "My_Books" } });
@@ -89,6 +91,7 @@ describe("searchFullText", () => {
       server: shelf,
       libraries: createLibraryResolver({ server: shelf }),
       stemmer: createSnowballStemmer(),
+      clock: new ManualClock(),
     };
     expect(await searchFullText(ports, { query: "event", limit: 5, library: "My Books" })).toEqual({
       ok: false,
@@ -167,7 +170,12 @@ function everyUseCase(shelf: FakeContentServer, library: string) {
       findBooks({ server: shelf, libraries: createLibraryResolver({ server: shelf }) }, { limit: 5, library }),
     searchFullText: () =>
       searchFullText(
-        { server: shelf, libraries: createLibraryResolver({ server: shelf }), stemmer: createSnowballStemmer() },
+        {
+          server: shelf,
+          libraries: createLibraryResolver({ server: shelf }),
+          stemmer: createSnowballStemmer(),
+          clock: new ManualClock(),
+        },
         { query: "x", limit: 5, library },
       ),
     readBook: () =>
