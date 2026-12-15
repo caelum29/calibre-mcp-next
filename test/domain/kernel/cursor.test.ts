@@ -15,6 +15,8 @@ import { decodeAddCursor, describeInvalidAddCursor, encodeAddCursor } from "../.
 import { decodeAnnotationCursor, encodeAnnotationCursor } from "../../../src/domain/annotations/annotation-cursor.js";
 import { describeAnnotationCursor } from "../../../src/domain/annotations/annotation-text.js";
 import { describeInvalidCursor } from "../../../src/domain/book/found-books.js";
+import { decodeFullTextCursor, encodeFullTextCursor } from "../../../src/domain/full-text/full-text-cursor.js";
+import { describeFullTextCursor } from "../../../src/domain/full-text/full-text-hits.js";
 import { decodeSearchCursor, encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
 import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 import {
@@ -106,6 +108,11 @@ const TOOLS: Record<CursorKind, Tool> = {
     token: encodeNoteCursor({ libraryId: "My_Books", query: "rust", offset: 20 }),
     decode: decodeNoteCursor,
     describe: (tool) => describeNoteCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
+  },
+  calibre_search_full_text: {
+    token: encodeFullTextCursor({ libraryId: "My_Books", query: "darcy", total: 25, offset: 10 }),
+    decode: decodeFullTextCursor,
+    describe: (tool) => describeFullTextCursor({ code: "invalid_cursor", reason: "other_tool", tool }),
   },
   calibre_list_category_items: {
     token: encodeCategoryCursor({ libraryId: "My_Books", category: "tags", sort: "name", offset: 50 }),

@@ -1,7 +1,18 @@
 // The Cursor of calibre_search_full_text (GLOSSARY: Cursor, #447): an opaque token for the next page of
 // one full-text search, bound to its Library, query and `within`, and carrying the `total` of the page
-// it came from, so a changed match list is noticed. Unsigned by choice, as the other Cursors are.
-import type { InvalidCursor } from "../kernel/cursor.js";
+// it came from, so a changed match list is noticed. Unsigned by choice, as the other Cursors are: a
+// forged offset only pages a search the caller could run anyway. The token format is the kernel's (#389).
+import {
+  continuePosition,
+  decodePosition,
+  differs,
+  encodeCursor,
+  givenText,
+  isCount,
+  nextOffset,
+  type InvalidCursor,
+} from "../kernel/cursor.js";
+import type { JsonObject } from "../kernel/json.js";
 import type { Result } from "../kernel/result.js";
 
 /** Where the next page of one full-text search starts, and which search it belongs to. */
@@ -23,12 +34,13 @@ export interface FullTextRepeated {
 
 /** The token for `position`. */
 export function encodeFullTextCursor(position: FullTextPosition): string {
-  throw new Error(`not implemented: encodeFullTextCursor(${position.libraryId})`);
+  const { libraryId: l, query: q, within: w, total: t, offset: o } = position;
+  return encodeCursor("calibre_search_full_text", { l, q, ...(w !== undefined && { w }), t, o });
 }
 
 /** The position a token names, or why it was refused. */
 export function decodeFullTextCursor(token: string): FullTextPosition | InvalidCursor {
-  throw new Error(`not implemented: decodeFullTextCursor(${token})`);
+  return decodePosition(token, "calibre_search_full_text", positionOf);
 }
 
 /** The position a token names, unless it was refused or the call repeats another query or `within`. */
@@ -36,10 +48,19 @@ export function continueFullTextCursor(
   token: string,
   repeated: FullTextRepeated,
 ): Result<FullTextPosition, InvalidCursor<"other_search">> {
-  throw new Error(`not implemented: continueFullTextCursor(${token}, ${repeated.query ?? ""})`);
+  const repeatsOther = (position: FullTextPosition) =>
+    differs(givenText(repeated.query), position.query) || differs(givenText(repeated.within), position.within);
+  return continuePosition(decodeFullTextCursor(token), repeatsOther, "other_search");
 }
 
 /** The token for the page after `shown` Books from `position`, or null after the last page; `total` is this page's. */
 export function nextFullTextCursor(position: FullTextPosition, shown: number, total: number): string | null {
-  throw new Error(`not implemented: nextFullTextCursor(${position.offset}, ${shown}, ${total})`);
+  const offset = nextOffset(position.offset, shown, total);
+  return offset === null ? null : encodeFullTextCursor({ ...position, total, offset });
+}
+
+function positionOf({ l, q, w, t, o }: JsonObject): FullTextPosition | undefined {
+  if (typeof l !== "string" || typeof q !== "string" || !isCount(t) || !isCount(o)) return undefined;
+  if (w === undefined) return { libraryId: l, query: q, total: t, offset: o };
+  return typeof w === "string" ? { libraryId: l, query: q, within: w, total: t, offset: o } : undefined;
 }

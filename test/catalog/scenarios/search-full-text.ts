@@ -36,6 +36,13 @@ export const searchFullTextScenarios: Scenario[] = [
     server: darcyShelf,
     logged: { ...MY, bookIds: [8] },
   },
+  {
+    title: "count only",
+    tool: "calibre_search_full_text",
+    args: { query: "darcy", limit: 0 },
+    server: darcyShelf,
+    logged: MY,
+  },
   { title: "no match", tool: "calibre_search_full_text", args: { query: "zzzz" }, server: darcyShelf, logged: MY },
   {
     title: "no match within a Search expression",

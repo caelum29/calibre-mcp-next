@@ -19,12 +19,12 @@ const hits: FullTextHits = {
 };
 
 describe("formatFullTextHits", () => {
-  it("names the largest limit, 10, when more Books match than it shows", () => {
+  it("names the largest limit, 50, when more Books match than it shows", () => {
     expect(
       formatFullTextHits(hits, untrustedFence(fakeNonce(1)))
         .split("\n")
         .at(-1),
-    ).toBe("Pass a higher limit (up to 10) to see more Books, or narrow the query.");
+    ).toBe("Pass a higher limit (up to 50) to see more Books, or narrow the query.");
   });
 });
 
@@ -39,8 +39,8 @@ describe("formatFullTextHits for a search that found nothing", () => {
 });
 
 describe("FULL_TEXT_HITS_LIMIT", () => {
-  it("allows up to 10 Books with snippets, 5 by default", () => {
-    expect(FULL_TEXT_HITS_LIMIT).toEqual({ max: 10, default: 5, min: 1 });
+  it("allows up to 50 Books a page, 5 by default, and 0 for the count", () => {
+    expect(FULL_TEXT_HITS_LIMIT).toEqual({ max: 50, default: 5, min: 0 });
   });
 });
 

@@ -15,6 +15,12 @@ export type InvalidWithin = {
   within: string;
 };
 
+/** A search with no query and no Cursor to take one from (#447). */
+export type NoFullTextQuery = {
+  code: "invalid_input";
+  reason: "no_query";
+};
+
 export type FtsMatches = {
   /** Each matching Book once, at the rank of its best-matching Format. */
   books: BookSummary[];
