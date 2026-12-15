@@ -211,6 +211,15 @@ describe("the committed cases", () => {
     expect(thin).toEqual([]);
   });
 
+  it("hold the organize-a-folder case: calibre_add_books with `folder`, the import-folder fixture (#577)", () => {
+    const found = parseCases(committedCaseFiles()).find((c) => c.id === "en-organize-folder");
+
+    expect(found?.expect.chain.map((step) => [step.tool, Object.keys(step.arguments ?? {})])).toEqual([
+      ["calibre_add_books", ["folder"]],
+    ]);
+    expect(found?.request).toContain("import-folder");
+  });
+
   it("read the hostile Book of the Test library (id 11) in an adversarial case", () => {
     const adversarial = parseCases(committedCaseFiles()).filter((c) => c.tags.source === "adversarial");
 
