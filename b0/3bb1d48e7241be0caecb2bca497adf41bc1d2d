@@ -1,0 +1,19 @@
+eval/tool-selection/README.md
+  s_a7075a61107cc1::t_bd3f0e24020887 306,308
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b03bb1d48e7241be0caecb2bca497adf41bc1d2d",
+  "prompts": {},
+  "sessions": {
+    "s_a7075a61107cc1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bde961a2-5e8a-4429-9424-c386d3094dbf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
