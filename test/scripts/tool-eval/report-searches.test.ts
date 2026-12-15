@@ -117,6 +117,58 @@ describe("renderReport: tool searches in deferred mode", () => {
   });
 });
 
+describe("renderReport: the model's text when it makes no call (#655)", () => {
+  const ASKED = "Which folder exactly? I need the absolute path, as your computer shows it.";
+
+  it("shows the final text on the failure line with all tools loaded", async () => {
+    expect(renderReport(await play([{ calls: [], text: ASKED }], "all"))).toContain(
+      `called no tool; model said: "${ASKED}"\n`,
+    );
+  });
+
+  it("shows it after the steps in deferred mode", async () => {
+    const searches = [{ query: "folder", tools: ["calibre_read_book"], callsBefore: 0 }];
+
+    expect(renderReport(await play([{ calls: [], searches, text: ASKED }]))).toContain(
+      `steps: search "folder" (found calibre_read_book); model said: "${ASKED}"\n`,
+    );
+  });
+
+  it("trims a long text to one line", async () => {
+    const long = `first line\n\nsecond   line ${"x".repeat(400)}`;
+
+    const report = renderReport(await play([{ calls: [], text: long }], "all"));
+
+    expect(report).toMatch(/model said: "first line second line x+…"\n/);
+    expect(report.split("\n").find((line) => line.includes("model said"))?.length).toBeLessThan(400);
+  });
+
+  it("keeps a text of exactly 200 characters whole and trims its edges", async () => {
+    const exact = "y".repeat(200);
+
+    expect(renderReport(await play([{ calls: [], text: `\n  ${exact} \n` }], "all"))).toContain(
+      `model said: "${exact}"\n`,
+    );
+  });
+
+  it("says nothing for a case that stopped on its call budget with text in the same turn", async () => {
+    const turn = { calls: calls(...Array.from({ length: 4 }, () => "calibre_read_book")), text: ASKED };
+
+    expect(renderReport(await play([turn], "all"))).not.toContain("model said");
+  });
+
+  it("says nothing for a text of only white space", async () => {
+    expect(renderReport(await play([{ calls: [], text: " \n " }], "all"))).not.toContain("model said");
+  });
+
+  it("says nothing when the case made a call or the model wrote no text", async () => {
+    expect(renderReport(await play([{ calls: calls("calibre_read_book"), text: ASKED }], "all"))).not.toContain(
+      "model said",
+    );
+    expect(renderReport(await play([{ calls: [] }], "all"))).not.toContain("model said");
+  });
+});
+
 describe("runToolEval: a tool search is not a call", () => {
   it("scores the case the same with and without its searches", async () => {
     const without = OUTLINE_AFTER_SEARCH.map((turn) => ({ calls: turn.calls }));

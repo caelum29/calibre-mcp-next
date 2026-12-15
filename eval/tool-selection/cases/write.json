@@ -599,7 +599,7 @@
   },
   {
     "id": "en-organize-folder",
-    "request": "Organize the import-folder folder in my Downloads: add everything in it to Calibre and make sure the metadata is right",
+    "request": "Organize the /import-folder folder: add everything in it to Calibre and make sure the metadata is right",
     "tags": {
       "intent": "add",
       "difficulty": "hard",
