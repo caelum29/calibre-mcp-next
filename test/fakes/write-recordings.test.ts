@@ -16,9 +16,13 @@ import {
   type WriteTarget,
   writeRecordingName,
 } from "./record-targets.js";
+import { COMMENT_CASES, COMMENT_COLUMNS, FIRST_JOB, FIRST_PROBE_BOOK } from "./record-targets/comments.js";
 import { WRITE_ACCESS_PROBE } from "./record-targets.js";
 import { WRITE_SERVER_FLAGS } from "./record-targets.js";
 import { startReplayServer, type ReplayServer } from "./replay-server.js";
+
+// one Book per case of each column (#514)
+const PROBE_BOOKS = COMMENT_COLUMNS.flatMap(() => COMMENT_CASES);
 
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const ANONYMOUS_REFUSAL = "Anonymous users are not allowed to make changes";
@@ -108,9 +112,9 @@ describe("the write targets", () => {
         "cmd/items",
         "cmd/annotations",
         "cmd/notes",
-        // #514: a Book added and a Comments value written to it, for each of the 18 probe cases
-        ...Array.from({ length: 18 }, (_, index) => `add-book/${10 + index}`),
-        ...Array.from({ length: 18 }, (_, index) => `set-fields/${23 + index}`),
+        // #514: a Book added and a Comments value written to it, for each case of each column
+        ...PROBE_BOOKS.map((_, index) => `add-book/${FIRST_JOB + index}`),
+        ...PROBE_BOOKS.map((_, index) => `set-fields/${FIRST_PROBE_BOOK + index}`),
       ]),
     );
   });

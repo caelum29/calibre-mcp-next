@@ -297,7 +297,7 @@ Adding the columns and restarting the GUI gave every Book a new `last_modified`.
 
 ## Comments written through set-fields
 
-Recorded for [#514](https://github.com/caelum29/calibre-mcp-next/issues/514) on 2026-12-15 with Calibre 9.20
+Recorded for [#514](https://github.com/caelum29/calibre-mcp-next/issues/514) on 2026-12-15 with Calibre 9.20.0
 (`calibre-server`), for the Comments write of [#477](https://github.com/caelum29/calibre-mcp-next/issues/477)
 ([ADR-0045](adr/0045-comments-are-written-as-markdown-or-sanitised-html-in-separate-parameters.md)).
 Each row is one write of `POST /cdb/set-fields/<id>/test-library` with
@@ -307,8 +307,8 @@ has a target no other recording names. `test/test-library-comments-doc.test.ts` 
 recordings, cell for cell.
 
 The columns are the built-in `comments` and the custom column `#review` (datatype `comments`,
-`interpret_as: html`). The Test library has no `markdown`, `long-text` or `short-text` column of that
-datatype, so the refusal of a `markdown` column and the as-given write of the other two are tested on the
+`interpret_as: html`). The Test library has no `comments` column with `interpret_as` `markdown`, `long-text` or
+`short-text`, so the refusal of a `markdown` column and the as-given write of the other two are tested on the
 fake only. Cells are JSON strings (non-ASCII as `\uXXXX`); `—` is "no value": `set-fields` leaves the key
 out of its answer, and `/ajax/book` gives `null`.
 
@@ -338,8 +338,8 @@ out of its answer, and `/ajax/book` gives `null`.
 - **Plain text** is stored as given and read back as given by `/ajax/book`, but the `set-fields` answer wraps
   it in `<p class="description">` and turns `&nbsp;` into the character U+00A0 (`&amp;` stays), so a read-back
   that compares the two sees them differ.
-- **Both ends are trimmed** before Calibre stores a value, before and after the check for a leading `<`
-  (`padded` gives `<p>padded</p>` in both).
+- **The ends are trimmed** before Calibre stores a value: `padded` is stored, answered and read back as
+  `<p>padded</p>`.
 - **`""` and whitespace only clear the Comments**: the answer has no key and `/ajax/book` gives `null`,
   also on a Book that had none (`empty, no Comments`). The `empty` and `blank` Books held `<p>before</p>`
   first, written by a `set-fields` of their own.

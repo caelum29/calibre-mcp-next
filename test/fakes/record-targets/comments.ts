@@ -36,7 +36,7 @@ export const COMMENT_COLUMNS = ["comments", "#review"] as const;
  */
 export const FIRST_PROBE_BOOK = 23;
 // `add-book/<job id>/<add duplicates>/<file name>`: Calibre echoes the job id, so each add has its own; 1 to 3 are the edit story's
-const FIRST_JOB = 10;
+export const FIRST_JOB = 10;
 
 const setFields = (book: number, column: string, value: string): WriteTarget => ({
   method: "POST",
