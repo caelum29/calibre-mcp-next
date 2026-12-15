@@ -115,6 +115,11 @@ describe("calibre_search_notes", () => {
     expect(notesShape.parse(result.structuredContent)).toMatchObject({ total: 2, notes: [], next_cursor: null });
   });
 
+  it("lists the default page for a limit below 0, as it does without one", async () => {
+    const result = await call(notedShelf(), { query: "intro", limit: -1 });
+    expect(notesShape.parse(result.structuredContent).notes).toHaveLength(2);
+  });
+
   it("gives one item's whole Note without write access", async () => {
     const result = await call(notedShelf(refusingWrites), { category: "authors", item: "Jane Austen" });
     expect(result.isError).toBeFalsy();

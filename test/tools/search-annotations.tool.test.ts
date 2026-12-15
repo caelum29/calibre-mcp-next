@@ -176,6 +176,11 @@ describe("calibre_search_annotations", () => {
     expect(annotationsShape.parse(result.structuredContent)).toEqual({ total: 3, annotations: [], next_cursor: null });
   });
 
+  it("lists the default page for a limit below 0, as it does without one", async () => {
+    const result = await call(annotatedShelf(), { book_id: 8, limit: -1 });
+    expect(annotationsShape.parse(result.structuredContent).annotations).toHaveLength(3);
+  });
+
   it("joins a chapter path with › in both channels", async () => {
     const deep = anAnnotation({ ...PRIDE, chapter: ["Part One", "Chapter I."] });
     const server = new FakeContentServer({
