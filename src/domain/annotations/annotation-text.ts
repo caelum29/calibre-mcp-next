@@ -53,7 +53,7 @@ const NONE_FOUND =
  * The page as text: a summary line, how to read the fence, one block per Annotation, then the next
  * cursor and the tools that open a Book next.
  */
-export function formatFoundAnnotations(found: FoundAnnotations, fence: UntrustedFence): string {
+export function formatFoundAnnotations(found: FoundAnnotations, fence: UntrustedFence, _limit?: number): string {
   const { total, offset, annotations } = found;
   if (total === 0) return `No ${nounOf(found.type, 0)}${scopeOf(found)}. ${NONE_FOUND}`;
   const summary = `${total} ${nounOf(found.type, total)}${scopeOf(found)} (highlights and bookmarks made in Calibre's viewers)`;

@@ -167,6 +167,15 @@ describe("calibre_search_annotations", () => {
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 
+  it("gives only the count for limit 0, in both channels", async () => {
+    const result = await call(annotatedShelf(), { book_id: 8, limit: 0 });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toBe(
+      "3 Annotations of Book 8 in Library My_Books (highlights and bookmarks made in Calibre's viewers). None listed for limit 0: pass a limit above 0 to list them.",
+    );
+    expect(annotationsShape.parse(result.structuredContent)).toEqual({ total: 3, annotations: [], next_cursor: null });
+  });
+
   it("joins a chapter path with › in both channels", async () => {
     const deep = anAnnotation({ ...PRIDE, chapter: ["Part One", "Chapter I."] });
     const server = new FakeContentServer({

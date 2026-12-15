@@ -56,6 +56,12 @@ describe("formatFoundNotes", () => {
     );
   });
 
+  it("says limit 0 listed none and how to list them, with the total", () => {
+    expect(formatFoundNotes(page({ notes: [] }), fence, 0)).toBe(
+      "2 Notes matching intro in Library My_Books. None listed for limit 0: pass a limit above 0 to list them.",
+    );
+  });
+
   it("gives one item's whole Note with how to go on", () => {
     const austen = { category: "authors", item: "Jane Austen" };
     const found = page({
@@ -116,6 +122,6 @@ describe("describeNoteCursor", () => {
 
 describe("NOTES_LIMIT (#385)", () => {
   it("allows up to 50 Notes a page, 20 by default", () => {
-    expect(NOTES_LIMIT).toEqual({ max: 50, default: 20, min: 1 });
+    expect(NOTES_LIMIT).toEqual({ max: 50, default: 20, min: 0 });
   });
 });

@@ -198,6 +198,20 @@ describe("searchNotes without write access, and on older Calibres", () => {
 });
 
 describe("searchNotes pages", () => {
+  it("gives only the total for limit 0, with no Notes and no cursor, also on a cursor continuation", async () => {
+    const server = notedShelf();
+    expect(await search(server, { query: "intro", limit: 0 })).toMatchObject({
+      ok: true,
+      value: { total: 2, offset: 0, notes: [], nextCursor: null },
+    });
+    const first = await search(server, { query: "intro", limit: 1 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    expect(await search(server, { limit: 0, cursor })).toMatchObject({
+      ok: true,
+      value: { total: 2, offset: 1, notes: [], nextCursor: null },
+    });
+  });
+
   it("gives a page of `limit` with the total and a cursor, and the cursor alone gives the rest", async () => {
     const server = notedShelf();
     const first = await search(server, { query: "intro", limit: 1 });

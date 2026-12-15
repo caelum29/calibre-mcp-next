@@ -106,6 +106,15 @@ describe("calibre_search_notes", () => {
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 
+  it("gives only the count for limit 0, in both channels", async () => {
+    const result = await call(notedShelf(), { query: "intro", limit: 0 });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toBe(
+      "2 Notes matching intro in Library My_Books. None listed for limit 0: pass a limit above 0 to list them.",
+    );
+    expect(notesShape.parse(result.structuredContent)).toMatchObject({ total: 2, notes: [], next_cursor: null });
+  });
+
   it("gives one item's whole Note without write access", async () => {
     const result = await call(notedShelf(refusingWrites), { category: "authors", item: "Jane Austen" });
     expect(result.isError).toBeFalsy();
