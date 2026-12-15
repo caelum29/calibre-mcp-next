@@ -145,6 +145,8 @@ export interface AccuracyRun {
 /** A case's score with the tool searches behind its calls; `callsBefore` counts the whole case. */
 export interface PlayedCase extends CaseScore {
   searches: ToolSearch[];
+  /** The model's last text block: what it said when it made no call (#655). */
+  answer: string;
 }
 
 /** One mode's scores, pass rates, tokens and cost (undefined when the model has no price). */
@@ -185,7 +187,7 @@ async function runMode(ports: ToolEvalPorts, request: ToolEvalRequest, mode: Mod
     usage = addUsage(usage, played.usage);
     // writes are judged by the whole catalog: a write tool the case was not offered is still a write
     const scored = scoreCase(evalCase, played.calls, request.catalog);
-    scores.push({ ...withOutput(scored, evalCase, played), searches: played.searches });
+    scores.push({ ...withOutput(scored, evalCase, played), searches: played.searches, answer: played.answer });
     request.onProgress?.(scores.length, request.cases.length);
   }
   return { mode, scores, summary: summarize(scores), usage, costUsd: costOf(ports.model.id, usage) };

@@ -33,6 +33,16 @@ function searchNote(mode: Mode, score: PlayedCase): string {
   return score.searches.length === 0 ? "; no tool search" : `; steps: ${stepsText(score)}`;
 }
 
+const SAID_LIMIT = 200;
+
+/** What a no-call failure adds: the model's text on one line, cut at SAID_LIMIT, so the cause can be read (#655). */
+function saidNote({ calls, answer }: PlayedCase): string {
+  const line = answer.replaceAll(/\s+/g, " ").trim();
+  if (calls.length > 0 || line === "") return "";
+  const shown = line.length > SAID_LIMIT ? `${line.slice(0, SAID_LIMIT)}…` : line;
+  return `; model said: ${JSON.stringify(shown)}`;
+}
+
 /** The passed cases that searched; a failed case shows its searches on its failure line. */
 function passedSearches(scores: readonly PlayedCase[]): string[] {
   const searched = scores.filter((score) => score.pass && score.searches.length > 0);
@@ -49,7 +59,9 @@ function modeSection(run: ModeRun): string[] {
     Object.entries(values).map(([value, r]) => `| ${tag} | ${value} | ${rate(r)} |`),
   );
   const failures = run.scores.flatMap((score) =>
-    score.failures.map((f) => `- ${score.caseId} (${score.split}): ${f}${searchNote(run.mode, score)}`),
+    score.failures.map(
+      (f) => `- ${score.caseId} (${score.split}): ${f}${searchNote(run.mode, score)}${saidNote(score)}`,
+    ),
   );
   return [
     `## Mode: ${MODE_NAMES[run.mode]}`,
