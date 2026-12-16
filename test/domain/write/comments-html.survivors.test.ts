@@ -141,3 +141,11 @@ describe("sanitiseCommentsHtml: what is not an element", () => {
     expect(sanitiseCommentsHtml("<p>a</p></script>")).toEqual({ html: "<p>a</p>", removed: ["<script>"] });
   });
 });
+
+describe("sanitiseCommentsHtml: cost", () => {
+  // a closer with no element of its name open used to search every open element: minutes at this size
+  it("reads 100,000 open tags followed by 100,000 stray closers well within the test timeout", () => {
+    const input = `${"<b>".repeat(100_000)}x${"</i>".repeat(100_000)}`;
+    expect(html(input)).toBe(`<p>${"<b>".repeat(100_000)}x${"</b>".repeat(100_000)}</p>`);
+  });
+});
