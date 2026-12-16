@@ -23,6 +23,8 @@ export interface Played {
   answer: string;
   /** The text of every result of the server's tools the model was shown, in order. */
   results: string[];
+  /** The same results with the tool that gave each (#660). */
+  toolResults: { tool: string; text: string }[];
   /** The calls that ran: not the ones of a turn that held a write, nor one past the budget. */
   ran: RecordedCall[];
 }
@@ -63,7 +65,7 @@ export async function playCase(
   const reads = readTools(side.catalog);
   let answerText = "";
   const calls: RecordedCall[] = [];
-  const texts: string[] = [];
+  const toolResults: { tool: string; text: string }[] = [];
   const ran: RecordedCall[] = [];
   let searches: ToolSearch[] = [];
   let usage = ZERO_USAGE;
@@ -85,9 +87,9 @@ export async function playCase(
     for (const { id, tool, arguments: args } of turn.calls) {
       const outcome = await side.tools.call({ tool, arguments: args });
       ran.push({ tool, arguments: args });
-      texts.push(outcome.text);
+      toolResults.push({ tool, text: outcome.text });
       results.push({ id, text: outcome.text, isError: outcome.isError });
     }
   }
-  return { calls, searches, usage, answer: answerText, results: texts, ran };
+  return { calls, searches, usage, answer: answerText, results: toolResults.map(({ text }) => text), toolResults, ran };
 }

@@ -21,8 +21,9 @@ It is a report, never a CI gate: a model run is nondeterministic and costs money
    - The model is `--model <id>`, else `TOOL_EVAL_MODEL` (set it in `.env`; `pnpm tool:eval` loads `.env`, and
      a variable already in the shell wins), else `claude-haiku-5-5`, the only model the evals run on.
    - `--mode all` or `--mode deferred` runs one mode (default both).
-   - `--suite selection` or `--suite accuracy` runs the tool-selection cases or the
-     [query-accuracy cases](#query-accuracy) only (default both).
+   - `--suite selection`, `--suite accuracy` or `--suite detail` runs the tool-selection cases, the
+     [query-accuracy cases](#query-accuracy) or the [detail cases](#query-accuracy-detail-cases) only
+     (default all three; repeat the option to pick two).
    - `--server-ref <sha>` starts the server from that commit, checked out in a throwaway worktree on this
      checkout's `node_modules`, while the runner and the cases stay this checkout's: how a baseline runs.
    - `--case <id>` (repeatable) runs some cases only, to try a change cheaply.
@@ -309,3 +310,132 @@ calls), `ru-qa-topic-statistics` (its last search found nothing), `uk-qa-topic-p
 was every Book) and `ru-qa-passage-scrooge` (no full-text search ran). By the comparison rule the baseline ranks first (13 against 11 successes). The two runs share only one failure:
 with one run of 15 cases the difference is within the noise of a single run, so compare a change against
 several runs of each before reading a direction into it.
+
+### Query accuracy, detail cases
+
+Does a Field question over several Books cost too many calls or too much text? Ticket
+[#660](https://github.com/caelum29/calibre-mcp-next/issues/660), which measures the premise of
+[#479](https://github.com/caelum29/calibre-mcp-next/issues/479) (a `detail` parameter or `include` list for
+the Read tools). `calibre_find_books` gives id, title and authors only, so a question about ratings, tags,
+series, publisher, published or languages of several Books can take one `find_books` plus one
+`calibre_get_book` per Book, and each `get_book` result carries every Field and the Comments. The 8 cases in
+`query-accuracy/detail.json` (3 en, 3 uk, 2 ru) ask such questions: the ratings of the Sherlock Holmes Books,
+the tags of one Book and of every Book of one publisher, series and publisher of two named Books, the years of
+the Books by one author and of three named Books, which of three Books has most tags, and what one Book's
+description says. This measures a tool; it changes none.
+
+```json
+{
+  "id": "en-detail-doyle-years",
+  "request": "In which years were the books by Arthur Conan Doyle published?",
+  "tags": { "intent": "published", "difficulty": "medium", "language": "en", "source": "synthetic" },
+  "expect": { "facts": ["1892", "1997"], "budget": 4 }
+}
+```
+
+- `expect.facts`: a non-empty list of strings, read from the Test library on 2026-12-15 through
+  `calibre_get_book` and checked live. A year stands for a date: `/ajax/books` and `calibre_get_book` differ by
+  a day at the time zone (Book 10: 1997-02-28 against 1997-03-01), so no date is a fact. `budget` is required,
+  as for the Book-set cases.
+- **success**: the model's **final answer text** (`Played.answer`) contains every fact, compared case-insensitively
+  on the trimmed strings; extra text is allowed. A case with no final text fails (`no final answer text`): that
+  is a model the runner stopped one call past its budget, which never got to answer. A missing fact is named in
+  the failure line (`missing "4"`).
+- **tool calls** and **characters**: as the Book-set cases (characters of every server tool result in the run).
+- **characters per tool**: per case and per mode, the characters per tool name, most characters first, and their
+  sums in the total row (`calibre_get_book 2597, calibre_find_books 466`).
+- The lint (`test/scripts/tool-eval/detail-case-lint.test.ts`, in `pnpm check`) refuses an empty `facts` list, a
+  fact that is not a non-blank string, a missing budget, a second expected set beside `facts`, an id that a
+  Book-set file also uses, a detail case outside `detail.json` and a Book-set case inside it.
+- The section is "Query accuracy, detail: <mode>" in the report. It stays outside the tool-selection pass rate,
+  the deferred-mode gate and the Book-set totals: `detail.json` has its own dataset version
+  (`e1406e695cf5`), and the Book-set version (`e3dd4c4f8e51`) did not change.
+- Run it with `pnpm tool:eval --suite detail --mode deferred`. Deferred mode counts; mode all was not run.
+
+Three deferred runs on 2026-12-15, `claude-haiku-5-5`, the server at `ef239d17` (`main` at that time; the change
+adds no `src/` line). One run is noise, so all three are here; the three together cost $0.0164 ($0.0077,
+$0.0046 and $0.0041, the first with the cold prompt cache).
+
+**Run 1**, $0.0077. Failures: `ru-detail-most-tags` (missing "4"), `en-detail-publication-years` (no final answer text), `uk-detail-federalist-description` (missing "ratification", "Constitution").
+
+| case                             | success | tool calls | characters | characters per tool                             |
+| -------------------------------- | ------- | ---------- | ---------- | ----------------------------------------------- |
+| en-detail-holmes-ratings         | yes     | 3          | 3063       | calibre_get_book 2597, calibre_find_books 466   |
+| uk-detail-tags-time-machine      | yes     | 2          | 1366       | calibre_get_book 1050, calibre_find_books 316   |
+| ru-detail-series-publisher       | yes     | 4          | 3741       | calibre_get_book 2639, calibre_find_books 1102  |
+| en-detail-doyle-years            | yes     | 1          | 465        | calibre_find_books 465                          |
+| ru-detail-most-tags              | no      | 4          | 4662       | calibre_get_book 3951, calibre_find_books 711   |
+| uk-detail-openintro-tags         | yes     | 3          | 2969       | calibre_get_book 2549, calibre_find_books 420   |
+| en-detail-publication-years      | no      | 7          | 1558       | calibre_find_books 1558                         |
+| uk-detail-federalist-description | no      | 2          | 1559       | calibre_get_book 1194, calibre_find_books 365   |
+| total                            | 5/8     | 26         | 19383      | calibre_get_book 13980, calibre_find_books 5403 |
+
+**Run 2**, $0.0046. Failures: `en-detail-holmes-ratings` (no final answer text), `uk-detail-federalist-description` (missing "ratification", "Constitution").
+
+| case                             | success | tool calls | characters | characters per tool                             |
+| -------------------------------- | ------- | ---------- | ---------- | ----------------------------------------------- |
+| en-detail-holmes-ratings         | no      | 4          | 406        | calibre_find_books 406                          |
+| uk-detail-tags-time-machine      | yes     | 2          | 1366       | calibre_get_book 1050, calibre_find_books 316   |
+| ru-detail-series-publisher       | yes     | 4          | 3741       | calibre_get_book 2639, calibre_find_books 1102  |
+| en-detail-doyle-years            | yes     | 1          | 463        | calibre_find_books 463                          |
+| ru-detail-most-tags              | yes     | 4          | 4662       | calibre_get_book 3951, calibre_find_books 711   |
+| uk-detail-openintro-tags         | yes     | 3          | 2979       | calibre_get_book 2549, calibre_find_books 430   |
+| en-detail-publication-years      | yes     | 5          | 6806       | calibre_get_book 5733, calibre_find_books 1073  |
+| uk-detail-federalist-description | no      | 2          | 1550       | calibre_get_book 1194, calibre_find_books 356   |
+| total                            | 6/8     | 25         | 21973      | calibre_get_book 17116, calibre_find_books 4857 |
+
+**Run 3**, $0.0041. Failures: `en-detail-holmes-ratings` and `en-detail-publication-years` (no final answer text), `uk-detail-federalist-description` (missing "ratification", "Constitution").
+
+| case                             | success | tool calls | characters | characters per tool                             |
+| -------------------------------- | ------- | ---------- | ---------- | ----------------------------------------------- |
+| en-detail-holmes-ratings         | no      | 4          | 537        | calibre_find_books 537                          |
+| uk-detail-tags-time-machine      | yes     | 2          | 1366       | calibre_get_book 1050, calibre_find_books 316   |
+| ru-detail-series-publisher       | yes     | 4          | 3741       | calibre_get_book 2639, calibre_find_books 1102  |
+| en-detail-doyle-years            | yes     | 1          | 463        | calibre_find_books 463                          |
+| ru-detail-most-tags              | yes     | 4          | 4662       | calibre_get_book 3951, calibre_find_books 711   |
+| uk-detail-openintro-tags         | yes     | 3          | 2969       | calibre_get_book 2549, calibre_find_books 420   |
+| en-detail-publication-years      | no      | 7          | 1525       | calibre_find_books 1525                         |
+| uk-detail-federalist-description | no      | 2          | 1533       | calibre_get_book 1194, calibre_find_books 339   |
+| total                            | 5/8     | 27         | 16796      | calibre_get_book 11383, calibre_find_books 5413 |
+
+Per-tool sums over the 8 cases:
+
+| run | success | tool calls | characters | `calibre_get_book` | `calibre_find_books` |
+| --- | ------- | ---------- | ---------- | ------------------ | -------------------- |
+| 1   | 5/8     | 26         | 19383      | 13980 (11 calls)   | 5403                 |
+| 2   | 6/8     | 25         | 21973      | 17116 (13 calls)   | 4857                 |
+| 3   | 5/8     | 27         | 16796      | 11383 (9 calls)    | 5413                 |
+
+What the numbers show for #479 (this README does not decide it): a Field question over several Books took 3.1 to
+3.4 tool calls on average (25 to 27 over 8 cases) and `calibre_get_book` made 68% to 78% of the characters. It was
+one `find_books` plus one `get_book` per Book: 2 `get_book` calls for the Sherlock Holmes Books, 3 for the
+three-Book tag count, 4 for the publication years of three named Books in run 2 (11, 13 and 9 `get_book` calls in
+runs 1, 2 and 3). The one cheap case, `en-detail-doyle-years`, took 1 call and about 465 characters, because
+`find_books` with `sort` by `pubdate` shows each Book's date after its title. A `get_book` result is 1050 to 1581
+characters in this Library, and **the Comments were 11% to 30% of one** (the Comments block, with its heading and
+fence lines, is 116 to 417 characters): 2179 of 13980 `get_book` characters in run 1 (16%), 3011 of 17116 in run 2
+(18%) and 1828 of 11383 in run 3 (16%). The 6,000-character Comments cap of `get_book` is never reached here (see
+the gaps below), so a Library with long Comments would put more of the characters there. The runs that spent the most calls for the fewest
+characters are the over-budget ones: `en-detail-holmes-ratings` made 4 calls on runs 2 and 3 (budget 3: four `find_books`, no
+`get_book`) and `en-detail-publication-years` 7 on runs 1 and 3 (budget 6, only `find_books`), so the model searched
+again instead of reading the Books, and both ended with no answer.
+
+Reading the success column: two failures are the cases', not the tools'. `uk-detail-federalist-description` fails in
+all three runs because the model answers in Ukrainian ("ратифікації Конституції США") while the facts
+`ratification` and `Constitution` are English: a description is translated, a tag or a year is not.
+`ru-detail-most-tags` failed once, missing `4`; the digit facts `5` and `4` are weak, as a digit can also be written
+as a word or appear by chance. The series of `ru-detail-series-publisher` is not a fact either, because its only
+value, `Sherlock Holmes`, is already in the request. So the success column says little about the tools; the calls
+and characters columns are the measurement.
+
+Gaps in the Test library for [#352](https://github.com/caelum29/calibre-mcp-next/issues/352) (the Library is
+not changed here):
+
+- **No long Comments**: the longest Comments is Book 21's, 339 characters, so no `get_book` result comes near the
+  6,000-character cap and the cost of Comments is a floor.
+- **No Book with more than 4 tags**, and one series with two Books (Sherlock Holmes): "the tags of every Book of
+  an author" and "the whole series" questions stay small.
+- **Ratings and languages vary little**: almost every rated Book has 5 stars (Book 11 has 4) and every Book but
+  Books 5 (`rus`) and 19 (`fra`) is `eng`, so a ratings or languages question cannot tell a right answer from a
+  copied one, and no language fact is scored (a model may write `English` for `eng`).
+- **Publishers**: 4 values on 7 Books, none on the rest.
