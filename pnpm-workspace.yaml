@@ -1,7 +1,7 @@
-# pnpm 10 runs no dependency build scripts unless listed here. esbuild (via tsx/vite) needs its
-# postinstall to fetch the platform binary.
-onlyBuiltDependencies:
-  - esbuild
+# pnpm runs no dependency build scripts unless allowed here (strictDepBuilds fails the install on
+# any other). esbuild (via tsx/vite) needs its postinstall to fetch the platform binary.
+allowBuilds:
+  esbuild: true
 # The extensions option of @nestjs/mcp (ADR-0038). Keyed by the exact version: a bump leaves the
 # patch unused and `pnpm install` fails until it is re-created (nestjs-mcp skill, Limits).
 patchedDependencies:
