@@ -15,6 +15,10 @@ describe("shownLongText", () => {
     expect(shownLongText(value, "html", view)).toBe(value);
   });
 
+  it("gives HTML that holds only markup as stored too", () => {
+    expect(shownLongText('<p><img src="x.jpg"/></p>', "html", view)).toBe('<p><img src="x.jpg"/></p>');
+  });
+
   it.each(["markdown", "long-text", "short-text"] as const)(
     "shows a column Calibre interprets as %s as it is",
     (form) => {

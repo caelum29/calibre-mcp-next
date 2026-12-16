@@ -6,13 +6,17 @@
 export const LONG_TEXT_FORMS = ["html", "markdown", "long-text", "short-text"] as const;
 export type LongTextForm = (typeof LONG_TEXT_FORMS)[number];
 
-/** A view's cut: of 1,292 Books of a real Library, 10 have 4,000+ chars of HTML, none 8,000+ (#472). */
+/** A view's cut, in chars: of 1,292 Books of a real Library, 10 have 4,000+ chars of HTML, none 8,000+ (#472). */
 const VIEW_CHARS = 6000;
 
 /** The most a call gets of one long text, `full_comments` included. */
 const MAX_CHARS = 30_000;
 
 const count = (n: number): string => n.toLocaleString("en-US");
+
+/** What calibre_get_book's description and its `full_comments` parameter say about the two limits. */
+export const FULL_COMMENTS_CLAUSE = `a cut one comes whole, up to ${count(MAX_CHARS)} chars, with full_comments=true`;
+export const FULL_COMMENTS_PARAM = `true: the whole description and long-text columns, up to ${count(MAX_CHARS)} chars each, instead of ${count(VIEW_CHARS)}.`;
 
 /** How much of a long text a call asks for. */
 export interface LongTextView {
