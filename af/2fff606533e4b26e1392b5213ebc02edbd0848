@@ -1,0 +1,19 @@
+test/domain/book/book-details-long-values.test.ts
+  s_247ca0b75d45ab::t_e6be709be356a1 1,4,7-9,12,19-20,22-29,31,33-35
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "af2fff606533e4b26e1392b5213ebc02edbd0848",
+  "prompts": {},
+  "sessions": {
+    "s_247ca0b75d45ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2cc2cf3a-cf91-4353-abab-6e673764a180",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
