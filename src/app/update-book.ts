@@ -2,7 +2,7 @@
 // resolved for a write, ADR-0026), puts each Category value in the Library's spelling (ADR-0039), sends
 // one set-fields write (ADR-0025), and after a write with no answer checks one read of the Book before
 // it reports an Unconfirmed write (ADR-0027). Comments are sanitised first, and what the sanitiser
-// removed is reported (ADR-0049). Domain + ports only.
+// removed, and what markup the old Comments lost, is reported (ADR-0049). Domain + ports only.
 import type { Book } from "../domain/book/book.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -18,11 +18,13 @@ import {
   ratingColumnsOf,
   storedFieldsOf,
   type BookUpdate,
+  type FieldDiff,
   type FieldEdits,
   type InvalidInput,
 } from "../domain/write/book-update.js";
 import { normaliseFieldEdits, type FieldRefusal, type NormalisedFieldEdits } from "../domain/write/field-edit-rules.js";
 import type { StoredFields } from "../domain/write/field-values.js";
+import { lostMarkup } from "../domain/write/lost-markup.js";
 import {
   differingSpellings,
   editsInLibrarySpelling,
@@ -94,19 +96,29 @@ async function updateIn(
   const title = after.value.fields["title"];
   const differing = differingSpellings(spellings.value);
   const removed = fields.commentsRemoved ?? [];
+  const changed = fieldDiff(
+    { before: storedFieldsOf(before.value), after: after.value.fields },
+    changes.value,
+    dateColumnsOf(before.value.customFields),
+  );
+  const lost = lostByComments(changed);
   return ok({
     libraryId,
     bookId: id,
     title: typeof title === "string" ? title : before.value.title,
-    changed: fieldDiff(
-      { before: storedFieldsOf(before.value), after: after.value.fields },
-      changes.value,
-      dateColumnsOf(before.value.customFields),
-    ),
+    changed,
     ...(removed.length > 0 && { commentsRemoved: removed }),
+    ...(lost.length > 0 && { lostMarkup: lost }),
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });
+}
+
+/** The elements a change of the Comments lost; none when the Comments did not change. */
+function lostByComments(changed: readonly FieldDiff[]): string[] {
+  const diff = changed.find((entry) => entry.field === "comments");
+  if (!diff || typeof diff.before !== "string") return [];
+  return lostMarkup(diff.before, typeof diff.after === "string" ? diff.after : null);
 }
 
 /** One Book as read, and the Fields a call sets on it. */

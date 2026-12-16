@@ -1,18 +1,22 @@
 // calibre_update_book: set the Fields of one Book in one call, the first Write tool (#32). Listed
 // only with the Write gate on (ADR-0009). It writes without a Confirmation: it changes one Book,
 // and the diff shows exactly what it overwrote (ADR-0003). Comments are written as sanitised HTML, and
-// what the sanitiser removed is named (ADR-0049).
+// what the sanitiser removed is named; the Comments the write replaced come back fenced, with the
+// markup they lost (ADR-0049).
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { UPDATE_BOOK, type UpdateBook, type UpdateBookError } from "../app/update-book.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { describeInvalidInput, formatBookUpdate, type BookUpdate } from "../domain/write/book-update.js";
+import { commentsDiffShown } from "../domain/write/comments-diff.js";
 import { KEPT_MARKUP_CLAUSE } from "../domain/write/comments-html.js";
 import { describeFieldRefusal, isFieldRefusal } from "../domain/write/field-edit-rules.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
-import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
@@ -60,25 +64,29 @@ const updateBookOutput = z.object({
   changed: z.array(z.object({ field: z.string(), before: fieldValue, after: fieldValue })),
   // what the sanitiser removed from comments; absent when it removed nothing
   comments_removed: z.array(z.string()).optional(),
+  // elements the old Comments held and the new ones lack; absent when the write lost none
+  lost_markup: z.array(z.string()).optional(),
   confirmed_by_reread: z.boolean(),
 });
 
 type UpdateBookInput = z.infer<typeof updateBookInput>;
 
 // A diff value is any stored JSON value; the schema names the shapes Calibre stores.
-type UpdateWire = Omit<z.infer<typeof updateBookOutput>, "changed" | "comments_removed"> & {
+type UpdateWire = Omit<z.infer<typeof updateBookOutput>, "changed" | "comments_removed" | "lost_markup"> & {
   changed: BookUpdate["changed"];
   comments_removed?: string[];
+  lost_markup?: string[];
 };
 
 /** The update under its wire names; `changed[].field` is data, the Field's wire name already. */
-function wireOf(update: BookUpdate): UpdateWire {
+function wireOf(update: BookUpdate, wrap: WrapBookText): UpdateWire {
   return {
     library_id: update.libraryId,
     book_id: update.bookId,
     title: update.title,
-    changed: update.changed.map((diff) => ({ field: diff.field, before: diff.before, after: diff.after })),
+    changed: update.changed.map((diff) => commentsDiffShown(diff, wrap)),
     ...(update.commentsRemoved && { comments_removed: update.commentsRemoved }),
+    ...(update.lostMarkup && { lost_markup: update.lostMarkup }),
     confirmed_by_reread: update.confirmedByReRead,
   };
 }
@@ -90,7 +98,10 @@ export class UpdateBookTool {
   static readonly toolset: Toolset = "write";
 
   // Explicit @Inject: the build does not emit decorator metadata (see AGENTS.md).
-  constructor(@Inject(UPDATE_BOOK) private readonly run: UpdateBook) {}
+  constructor(
+    @Inject(UPDATE_BOOK) private readonly run: UpdateBook,
+    @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
+  ) {}
 
   @Tool({
     name: "calibre_update_book",
@@ -116,7 +127,12 @@ export class UpdateBookTool {
       return toolError(updated.error.code, describeUpdateError(updated.error), facts);
     }
     const { libraryId, bookId } = updated.value;
-    return toolOk(formatBookUpdate(updated.value), wireOf(updated.value), { libraryId, bookIds: [bookId] });
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatBookUpdate(updated.value, fence),
+      data: updated.value,
+      fenceData: wireOf,
+      facts: { libraryId, bookIds: [bookId] },
+    });
   }
 }
 

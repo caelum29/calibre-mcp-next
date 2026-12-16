@@ -9,6 +9,7 @@ import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { LibrarySpelling } from "../library/category-item.js";
+import { commentsDiffLine, replacedCommentsLines } from "./comments-diff.js";
 import {
   holdsDay,
   matchesIntended,
@@ -283,7 +284,7 @@ export function shown(value: JsonValue): string {
  * The update as text: what changed, each value written in the Library's spelling instead of the case
  * asked for (ADR-0039), each changed Field before → after, and how it was confirmed.
  */
-export function formatBookUpdate(update: BookUpdate, _fence: UntrustedFence | null = null): string {
+export function formatBookUpdate(update: BookUpdate, fence: UntrustedFence | null = null): string {
   const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
   const changed =
     update.changed.length === 0
@@ -292,8 +293,11 @@ export function formatBookUpdate(update: BookUpdate, _fence: UntrustedFence | nu
   const lines = [
     head + changed,
     ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
-    ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`),
+    ...update.changed.map((d) =>
+      d.field === "comments" ? commentsDiffLine(d) : `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`,
+    ),
     ...(update.commentsRemoved ? [`The sanitiser removed from comments: ${update.commentsRemoved.join(", ")}.`] : []),
+    ...(update.lostMarkup ? [`The new Comments lack markup the old ones held: ${update.lostMarkup.join(", ")}.`] : []),
   ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
@@ -301,6 +305,8 @@ export function formatBookUpdate(update: BookUpdate, _fence: UntrustedFence | nu
       "Confirmed by re-read: the Content Server's answer to the write was lost, and a read of the Book shows every Field the call set. Do not send it again.",
     );
   }
+  // Last: the old Comments can be long, and what the model must act on comes before them.
+  lines.push(...replacedCommentsLines(update.changed, fence));
   return lines.join("\n");
 }
 

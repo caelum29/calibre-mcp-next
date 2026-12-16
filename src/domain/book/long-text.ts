@@ -37,6 +37,14 @@ export function shownLongText(value: string, _form: LongTextForm, view: LongText
   return `${kept}… [cut at ${count(max)} of ${count(chars.length)} chars${rest}]`;
 }
 
+/** `value` as the diff of the write that replaced it shows it: a view's cut, whose mark says the rest is gone (#672). */
+export function replacedLongText(value: string): string {
+  const chars = Array.from(value);
+  if (chars.length <= VIEW_CHARS) return value;
+  const kept = chars.slice(0, VIEW_CHARS).join("");
+  return `${kept}… [cut at ${count(VIEW_CHARS)} of ${count(chars.length)} chars; the rest is not shown, and this write replaced it]`;
+}
+
 /** How a refusal shows the cut mark it found, with the view's numbers. */
 export const CUT_MARK_EXAMPLE = `[cut at ${count(VIEW_CHARS)} of … chars; …]`;
 

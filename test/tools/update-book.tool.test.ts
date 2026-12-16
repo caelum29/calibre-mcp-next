@@ -73,6 +73,7 @@ describe("calibre_update_book", () => {
       "title",
       "changed",
       "comments_removed",
+      "lost_markup",
       "confirmed_by_reread",
     ]);
     expect(tools.at(-1)?.outputSchema).toMatchObject({
