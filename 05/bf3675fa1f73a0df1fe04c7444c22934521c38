@@ -1,0 +1,46 @@
+src/domain/write/comments-html.ts
+  s_b04c404cc3dd28::t_4911162bba2e82 9-13
+src/domain/write/field-edit-rules.ts
+  s_b04c404cc3dd28::t_4911162bba2e82 6,165,204,261
+src/tools/update-book.tool.ts
+  s_b04c404cc3dd28::t_4911162bba2e82 11,43
+test/domain/write/comments-field-edit.test.ts
+  s_b04c404cc3dd28::t_b211255f5cca6e 1-41
+  s_b04c404cc3dd28::t_feee22910f28c0 42-44
+  s_247ca0b75d45ab::t_ba2fd51c75bac3 45-46
+src/domain/write/comments-html/escape.ts
+  s_b04c404cc3dd28::t_defc98ba80c44c 18-19,49-50
+src/domain/book/long-text.ts
+  s_b04c404cc3dd28::t_4911162bba2e82 40-42
+src/domain/write/comments-html/html-writer.ts
+  s_b04c404cc3dd28::t_b6b39abd37ddd8 50-51,100-109,122,127-134,138-142,149
+  s_b04c404cc3dd28::t_defc98ba80c44c 70,72-77
+test/domain/write/comments-html.survivors.test.ts
+  s_b04c404cc3dd28::t_3102ccdb7cf061 1-136
+  s_b04c404cc3dd28::t_3a9148c6885e3a 137-139
+  s_b04c404cc3dd28::t_91a28dd003cc43 140-143
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "05bf3675fa1f73a0df1fe04c7444c22934521c38",
+  "prompts": {},
+  "sessions": {
+    "s_247ca0b75d45ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2cc2cf3a-cf91-4353-abab-6e673764a180",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_b04c404cc3dd28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bfbf7cac-d083-4adf-a8d0-b2dca3de6e81",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
