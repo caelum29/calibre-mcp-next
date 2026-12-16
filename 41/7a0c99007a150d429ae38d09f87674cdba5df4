@@ -1,0 +1,25 @@
+pnpm-workspace.yaml
+  s_6b6967cbe68c2b::t_b9e8ad062afd64 1-4
+mise.toml
+  s_6b6967cbe68c2b::t_b9b1eada55ebb5 6
+package.json
+  s_6b6967cbe68c2b::t_be3dd63a011ea2 90
+pnpm-lock.yaml
+  s_6b6967cbe68c2b::t_49bf3d8b2114d1 1-177
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "417a0c99007a150d429ae38d09f87674cdba5df4",
+  "prompts": {},
+  "sessions": {
+    "s_6b6967cbe68c2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eac1508-5ea9-46b3-88a5-71cd7d2422ac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
