@@ -12,6 +12,7 @@ import {
   encodeCursor,
   givenText,
   isCount,
+  isInvalidCursor,
   nextOffset,
   type InvalidCursor,
 } from "../kernel/cursor.js";
@@ -50,20 +51,20 @@ export interface SearchRepeated {
   include?: BookInclude | undefined;
 }
 
-/** Why a Cursor does not continue the call: `include` marks a call that repeats another include and nothing else. */
-export type OtherSearch = InvalidCursor<"other_search"> & { include?: true };
+/** Why a Cursor does not continue the call; `include` says the call repeats another include, alone or with the rest. */
+export type OtherSearch = InvalidCursor<"other_search"> & { include?: "alone" | "with_others" };
 
 /** The position a token names, unless it was refused or the call repeats another query, sort or include. */
 export function continueSearchCursor(token: string, repeated: SearchRepeated): Result<SearchPosition, OtherSearch> {
+  const decoded = decodeSearchCursor(token);
+  // Page 2 shows the Fields page 1 showed (ADR-0050); a Cursor without any holds the empty include.
+  const otherInclude = !isInvalidCursor(decoded) && differs(repeated.include, decoded.include ?? "");
   // A page in another order would repeat or skip Books of the list the Cursor continues.
   const repeatsOther = (position: SearchPosition) =>
     differs(givenText(repeated.query), position.query) || differs(repeated.sort, position.sort);
-  const continued = continuePosition(decodeSearchCursor(token), repeatsOther, "other_search");
-  if (!continued.ok) return continued;
-  // Page 2 shows the Fields page 1 showed (ADR-0050); a Cursor without any holds the empty include.
-  return differs(repeated.include, continued.value.include ?? "")
-    ? err({ code: "invalid_cursor", reason: "other_search", include: true })
-    : continued;
+  const continued = continuePosition(decoded, repeatsOther, "other_search");
+  if (!otherInclude) return continued;
+  return err({ code: "invalid_cursor", reason: "other_search", include: continued.ok ? "alone" : "with_others" });
 }
 
 /** The token for the page after `shown` Books from `position`, or null after the last page. */

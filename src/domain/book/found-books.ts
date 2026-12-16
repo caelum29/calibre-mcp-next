@@ -57,15 +57,24 @@ export const FOUND_BOOKS_LIMIT = { max: 50, default: 20, min: 0 } as const satis
 /** Why calibre_find_books refused a cursor: also `other_search`, a cursor of another search. */
 export type InvalidSearchCursor = OtherSearch;
 
+/** What a Cursor of another search says differs, by whether the call repeats another `include` too. */
+const OTHER_SEARCH = {
+  none: { differs: "another query, sort or library_id", repeat: "query, sort and library_id" },
+  alone: { differs: "another include", repeat: "query, sort, include and library_id" },
+  with_others: { differs: "another query, sort, include or library_id", repeat: "query, sort, include and library_id" },
+} as const;
+
+function describeOtherSearch({ differs, repeat }: (typeof OTHER_SEARCH)[keyof typeof OTHER_SEARCH]): string {
+  return `This cursor continues a different search (${differs}). Pass only the cursor, or the same ${repeat} it came from, or search again without one.`;
+}
+
 /** What the model reads when calibre_find_books refused a cursor: why, and how to go on. */
 export function describeInvalidCursor(error: InvalidSearchCursor): string {
   switch (error.reason) {
     case "unreadable":
       return "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one.";
     case "other_search":
-      return error.include === true
-        ? "This cursor continues a different search (another include). Pass only the cursor, or the same query, sort, include and library_id it came from, or search again without one."
-        : "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.";
+      return describeOtherSearch(OTHER_SEARCH[error.include ?? "none"]);
     case "other_tool":
       return describeOtherToolCursor(error.tool, "calibre_find_books");
   }

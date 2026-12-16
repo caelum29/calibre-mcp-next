@@ -2,21 +2,15 @@
 // shows, by Calibre lookup name, how a call's text names them, and why one is refused. Pure.
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
+import { STANDARD_FIELDS } from "./standard-fields.js";
 
-/** The Fields a Book line can show, in the order a refusal names them. */
-const INCLUDABLE: readonly string[] = [
-  "series",
-  "rating",
-  "pubdate",
-  "timestamp",
-  "last_modified",
-  "publisher",
-  "tags",
-  "languages",
-];
+/** The Fields a Book line can add: those the Book summaries read gives and the line does not show already. */
+const INCLUDABLE: readonly string[] = STANDARD_FIELDS.filter(
+  (field) => field.shows !== undefined && field.inBookLine !== true,
+).map((field) => field.key);
 
 /** A page stays inside the result budget with this many Fields on each of its lines. */
-const MAX_INCLUDED_FIELDS = 3;
+export const MAX_INCLUDED_FIELDS = 3;
 
 // The Book line shows them already, so naming one asks for nothing more.
 const IN_EVERY_LINE: ReadonlySet<string> = new Set(["title", "authors"]);

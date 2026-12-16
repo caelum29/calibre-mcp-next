@@ -15,7 +15,7 @@ import {
   type FoundBook,
   type FoundBooks,
 } from "../domain/book/found-books.js";
-import { describeInvalidInclude, type InvalidInclude } from "../domain/book/include.js";
+import { describeInvalidInclude, MAX_INCLUDED_FIELDS, type InvalidInclude } from "../domain/book/include.js";
 import { describeInvalidSort, MAX_SORT_FIELDS, type InvalidSort } from "../domain/book/sort.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE, type FenceLongValue } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
@@ -25,7 +25,6 @@ import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { COVER_BOARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
-import type { JsonObject } from "../domain/kernel/json.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 
 const findBooksInput = z.object({
@@ -52,7 +51,7 @@ const findBooksInput = z.object({
     .string()
     .optional()
     .describe(
-      "Up to 3 Fields to show on each Book, comma-separated as in sort: series, rating, pubdate, timestamp, " +
+      `Up to ${MAX_INCLUDED_FIELDS} Fields to show on each Book, comma-separated as in sort: series, rating, pubdate, timestamp, ` +
         "last_modified, publisher, tags, languages. With a cursor, omit it or repeat it.",
     ),
   limit: limitParam(FOUND_BOOKS_LIMIT, {
@@ -88,8 +87,12 @@ const findBooksOutput = z.object({
 
 type FindBooksInput = z.infer<typeof findBooksInput>;
 
+type BookWire = Omit<z.infer<typeof findBooksOutput>["books"][number], "fields"> & { fields?: Record<string, string> };
+
+type FindBooksWire = Omit<z.infer<typeof findBooksOutput>, "books"> & { books: BookWire[] };
+
 /** A Book under its wire names, with the value its page is sorted by and its Fields, as its text line shows them (#391, #677). */
-function bookWire(book: FoundBook, page: FoundBooks, long: FenceLongValue): JsonObject {
+function bookWire(book: FoundBook, page: FoundBooks, long: FenceLongValue): BookWire {
   const fields = foundFields(book, page.include, long);
   return {
     book_id: book.id,
@@ -101,7 +104,7 @@ function bookWire(book: FoundBook, page: FoundBooks, long: FenceLongValue): Json
 }
 
 /** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
-function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookText): JsonObject {
+function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookText): FindBooksWire {
   const long = fenceLongValues(wrap);
   return {
     library_id: found.libraryId,
@@ -154,7 +157,7 @@ export class FindBooksTool {
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
       "as ISBN-10 and ISBN-13. " +
       'sort orders by Calibre Fields ("-pubdate", "-rating") or "newest" (added last). ' +
-      'include shows up to 3 Fields on each Book ("rating,tags"). ' +
+      `include shows up to ${MAX_INCLUDED_FIELDS} Fields on each Book ("rating,tags"). ` +
       "When more match, a page ends with a cursor. " +
       `${LONG_VALUE_CLAUSE} ` +
       "Searches metadata, not a Book's text. Not for which tags, authors or series I have: use " +

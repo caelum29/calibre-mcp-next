@@ -289,6 +289,16 @@ describe("calibre_find_books include and the Cursor (#677)", () => {
     });
   });
 
+  it("names include beside query and sort when the call repeats another query and another include", async () => {
+    const client = await connect(twoBooks());
+    const cursor = await firstPage(client);
+    const refused = await call(client, { cursor, query: "title:other", include: "tags", limit: 1 });
+    expect(refused).toMatchObject({
+      isError: true,
+      text: "[invalid_cursor] This cursor continues a different search (another query, sort, include or library_id). Pass only the cursor, or the same query, sort, include and library_id it came from, or search again without one.",
+    });
+  });
+
   it("refuses another query with the Cursor as it did before", async () => {
     const client = await connect(twoBooks());
     const refused = await call(client, { cursor: await firstPage(client), query: "title:other", limit: 1 });
