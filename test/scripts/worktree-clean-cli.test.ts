@@ -9,14 +9,21 @@ import { copyFromRepo, env, git, script, tempDir, write } from "../hooks/temp-re
 const PYTHON = spawnSync("python3", ["--version"]).status === 0;
 const PTY = "import os,pty,sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))";
 
-// answers `gh api repos/{owner}/{repo}/commits/<sha>/pulls` with FAKE_PULLS[<sha>]
+// answers `gh api <path>` with FAKE_PULLS[<path>], `[]` for a path it has no answer for
 const FAKE_GH = String.raw`#!/usr/bin/env node
-const sha = /\/commits\/([0-9a-f]+)\/pulls$/.exec(process.argv[3] ?? "")?.[1];
-if (process.env.FAKE_GH === "fail") {
+const path = process.argv[3] ?? "";
+if (process.env.FAKE_GH === "fail" || process.env.FAKE_GH === path) {
   process.stderr.write("error connecting to api.github.com\n");
   process.exitCode = 1;
-} else process.stdout.write(JSON.stringify(JSON.parse(process.env.FAKE_PULLS)[sha] ?? []));
+} else process.stdout.write(JSON.stringify(JSON.parse(process.env.FAKE_PULLS)[path] ?? []));
 `;
+
+const byBranch = (branch: string) =>
+  `repos/{owner}/{repo}/pulls?head={owner}:${encodeURIComponent(branch)}&state=all&per_page=100`;
+const commitsOf = (pull: number) => `repos/{owner}/{repo}/pulls/${pull}/commits?per_page=100`;
+const byHead = (sha: string) => `repos/{owner}/{repo}/commits/${sha}/pulls`;
+/** The merge commit update-branch adds on GitHub: the PR's final head, which no worktree has. */
+const UPDATE_BRANCH = "f".repeat(40);
 
 /** A main checkout with an origin and five worktrees: four under .claude/worktrees/, one outside it. */
 function repository() {
@@ -48,7 +55,10 @@ function repository() {
   write(gitDir, "claude-sessions.json", JSON.stringify({ sessions: [session] }));
   script(root, "bin/gh", FAKE_GH);
   const head = git(copy("merged"), "rev-parse", "HEAD").trim();
-  const pulls = { [head]: [{ number: 353, merged_at: "2026-12-03T01:00:00Z", head: { sha: head } }] };
+  const pulls = {
+    [byBranch("feat/merged")]: [{ number: 353, merged_at: "2026-12-03T01:00:00Z", head: { sha: UPDATE_BRANCH } }],
+    [commitsOf(353)]: [{ sha: head }, { sha: UPDATE_BRANCH }],
+  };
   return { root, main, copy, head, pulls };
 }
 type Repository = ReturnType<typeof repository>;
@@ -58,7 +68,8 @@ interface Run {
   cwd?: string;
   input?: string;
   terminal?: boolean;
-  gh?: "answer" | "fail";
+  /** "fail" fails every call; a path fails that call. */
+  gh?: string;
   pulls?: unknown;
 }
 
@@ -106,7 +117,7 @@ describe("pnpm worktree:clean", () => {
     expect(result.status).toBe(0);
     expect(result.rows).toEqual({
       merged: ["feat/merged", repo.head.slice(0, 7), "remove", "merged in #353"],
-      unmerged: ["feat/unmerged", unmerged, "keep", "HEAD is not on origin/main and not the head of a merged PR"],
+      unmerged: ["feat/unmerged", unmerged, "keep", "no merged PR for this branch"],
       dirty: ["detached", start, "keep", "modified or untracked files"],
       live: ["detached", start, "keep", `live session (pid ${process.pid})`],
     });
@@ -134,13 +145,76 @@ describe("pnpm worktree:clean", () => {
     expect(clean(repo).rows["merged"]?.slice(2)).toEqual(["keep", "locked"]);
   });
 
+  it("removes a worktree whose HEAD is its merged PR's final head", () => {
+    const repo = repository();
+    const pulls = {
+      [byBranch("feat/merged")]: [{ number: 645, merged_at: "2026-12-03T01:00:00Z", head: { sha: repo.head } }],
+      [commitsOf(645)]: [{ sha: repo.head }],
+    };
+    expect(clean(repo, { pulls }).rows["merged"]?.slice(2)).toEqual(["remove", "merged in #645"]);
+  });
+
+  it("keeps a worktree whose branch has only a closed PR that never merged", () => {
+    const repo = repository();
+    const pulls = { ...repo.pulls, [byBranch("feat/merged")]: [{ number: 353, merged_at: null }] };
+    expect(clean(repo, { pulls }).rows["merged"]?.slice(2)).toEqual(["keep", "no merged PR for this branch"]);
+  });
+
+  it("keeps a worktree with a commit added after the merge", () => {
+    const repo = repository();
+    git(repo.copy("merged"), "commit", "-q", "--allow-empty", "-m", "feat: later");
+    expect(clean(repo).rows["merged"]?.slice(2)).toEqual(["keep", "has a commit that is not in merged PR #353"]);
+  });
+
+  it.each([
+    [
+      "more than 100",
+      [{ sha: UPDATE_BRANCH }],
+      ["keep", "merged PR #353 has more than 100 commits, and only 100 are read"],
+    ],
+    ["exactly 100", [], ["remove", "merged in #353"]],
+  ])("judges a merged PR with %s commits", (_label, after, verdict) => {
+    const repo = repository();
+    const page = Array.from({ length: 100 }, () => ({ sha: repo.head }));
+    const pulls = {
+      ...repo.pulls,
+      [commitsOf(353)]: page,
+      "repos/{owner}/{repo}/pulls/353/commits?per_page=1&page=101": after,
+    };
+    expect(clean(repo, { pulls }).rows["merged"]?.slice(2)).toEqual(verdict);
+  });
+
+  it.each([
+    ["the branch lookup", byBranch("feat/merged")],
+    ["the commit lookup", commitsOf(353)],
+  ])("keeps a worktree when gh fails on %s", (_label, path) => {
+    const repo = repository();
+    expect(clean(repo, { gh: path }).rows["merged"]?.slice(2)).toEqual([
+      "keep",
+      "could not ask GitHub: error connecting to api.github.com",
+    ]);
+  });
+
+  it("removes a detached worktree at a merged PR's head", () => {
+    const repo = repository();
+    git(repo.main, "worktree", "add", "-q", "--detach", repo.copy("detached"), repo.head);
+    const pulls = {
+      [byHead(repo.head)]: [{ number: 353, merged_at: "2026-12-03T01:00:00Z", head: { sha: repo.head } }],
+    };
+    expect(clean(repo, { pulls }).rows["detached"]?.slice(2)).toEqual(["remove", "merged in #353"]);
+  });
+
   it.each([
     ["a closed PR that never merged", { merged_at: null }],
-    ["a merged PR with a later head", { head: { sha: "0".repeat(40) } }],
-  ])("keeps a worktree whose HEAD belongs to %s", (_label, change) => {
+    ["a merged PR with a later head", { head: { sha: UPDATE_BRANCH } }],
+  ])("keeps a detached worktree whose HEAD belongs to %s", (_label, change) => {
     const repo = repository();
-    const pulls = { [repo.head]: [{ ...repo.pulls[repo.head]?.[0], ...change }] };
-    expect(clean(repo, { pulls }).rows["merged"]?.[2]).toBe("keep");
+    git(repo.main, "worktree", "add", "-q", "--detach", repo.copy("detached"), repo.head);
+    const pull = { number: 353, merged_at: "2026-12-03T01:00:00Z", head: { sha: repo.head }, ...change };
+    expect(clean(repo, { pulls: { [byHead(repo.head)]: [pull] } }).rows["detached"]?.slice(2)).toEqual([
+      "keep",
+      "HEAD is detached, not on origin/main and not the head of a merged PR",
+    ]);
   });
 
   it("offline, says the fetch failed and keeps what only GitHub could call merged", () => {

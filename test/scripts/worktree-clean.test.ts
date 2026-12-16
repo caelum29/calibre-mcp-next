@@ -1,32 +1,56 @@
 // The keep rules of `pnpm worktree:clean` (#347): a worktree goes only when nobody works in it, it has
-// nothing uncommitted, and its HEAD reached main, directly or as the head of a squash-merged PR.
+// nothing uncommitted, and its commits reached main, directly or through a squash-merged PR (#670).
 import { describe, expect, it } from "vitest";
 import { cleanVerdict } from "../../scripts/lib/worktree-clean.mjs";
-import type { WorktreeCopy } from "../../scripts/lib/worktree-clean.mjs";
+import type { MergedPull, WorktreeCopy } from "../../scripts/lib/worktree-clean.mjs";
 
 const SESSION = { id: "s1", pid: 4242, since: "2026-12-03T08:00:00.000Z" };
 
-/** A clean worktree at the head of merged PR #353, with no session. */
+const FIRST = "1".repeat(40);
+const SECOND = "2".repeat(40);
+/** Added on GitHub by update-branch, so no worktree has it. */
+const UPDATE_BRANCH = "f".repeat(40);
+const PULL: MergedPull = { number: 353, commits: [FIRST, SECOND, UPDATE_BRANCH], truncated: false };
+
+function onBranch(commits: readonly string[], ...pulls: readonly MergedPull[]): WorktreeCopy {
+  return { ...MERGED, merge: { by: "branch", commits, pulls } };
+}
+
+/** A clean worktree whose two commits are in merged PR #353, with no session. */
 const MERGED: WorktreeCopy = {
   path: "/repo/.claude/worktrees/a",
   branch: "feat/346-heredoc",
-  head: "6331a0c1cb3f03abf11ac5f58d22a55782d45f60",
+  head: SECOND,
   current: false,
   locked: false,
   dirty: false,
   liveSessions: [],
-  onMain: false,
-  mergedPr: 353,
+  merge: { by: "branch", commits: [SECOND, FIRST], pulls: [PULL] },
 };
-const UNMERGED: WorktreeCopy = { ...MERGED, mergedPr: undefined };
+const UNMERGED: WorktreeCopy = { ...MERGED, merge: { by: "branch", commits: [SECOND, FIRST], pulls: [] } };
 
 describe("cleanVerdict", () => {
-  it("removes a clean worktree at a merged PR's head", () => {
+  it("removes a clean worktree whose commits are in a merged PR that ends in a commit it lacks", () => {
     expect(cleanVerdict(MERGED)).toEqual({ verdict: "remove", reason: "merged in #353" });
   });
 
+  it("removes a worktree whose commits are in the second merged PR with its branch name", () => {
+    const earlier = { number: 12, commits: [UPDATE_BRANCH], truncated: false };
+    expect(cleanVerdict(onBranch([SECOND, FIRST], earlier, PULL))).toEqual({
+      verdict: "remove",
+      reason: "merged in #353",
+    });
+  });
+
+  it("removes a detached worktree at a merged PR's head", () => {
+    expect(cleanVerdict({ ...MERGED, branch: undefined, merge: { by: "head", pull: 353 } })).toEqual({
+      verdict: "remove",
+      reason: "merged in #353",
+    });
+  });
+
   it("removes a detached worktree whose HEAD is on origin/main", () => {
-    expect(cleanVerdict({ ...UNMERGED, branch: undefined, onMain: true })).toEqual({
+    expect(cleanVerdict({ ...UNMERGED, branch: undefined, merge: { by: "main" } })).toEqual({
       verdict: "remove",
       reason: "on origin/main",
     });
@@ -43,11 +67,36 @@ describe("cleanVerdict", () => {
       { ...MERGED, liveSessions: [SESSION, { ...SESSION, pid: 4343 }] },
       "live session (pid 4242, 4343)",
     ],
-    ["one with unmerged commits", UNMERGED, "HEAD is not on origin/main and not the head of a merged PR"],
+    ["one whose branch has no merged PR", UNMERGED, "no merged PR for this branch"],
+    [
+      "one with a commit added after the merge",
+      onBranch(["3".repeat(40), SECOND, FIRST], PULL),
+      "has a commit that is not in merged PR #353",
+    ],
+    [
+      "one on a reused branch name",
+      onBranch(["3".repeat(40)], PULL, { ...PULL, number: 12 }),
+      "has a commit that is not in merged PR #353, #12",
+    ],
+    [
+      "one whose merged PR has more than 100 commits",
+      onBranch([SECOND, FIRST], { ...PULL, truncated: true }),
+      "merged PR #353 has more than 100 commits, and only 100 are read",
+    ],
+    [
+      "a detached one that is not a merged PR's head",
+      { ...MERGED, branch: undefined, merge: { by: "head", pull: undefined } },
+      "HEAD is detached, not on origin/main and not the head of a merged PR",
+    ],
     [
       "one whose PR lookup failed",
-      { ...UNMERGED, lookupFailed: "error connecting to api.github.com" },
+      { ...MERGED, merge: { by: "github-failed", reason: "error connecting to api.github.com" } },
       "could not ask GitHub: error connecting to api.github.com",
+    ],
+    [
+      "one whose commits git cannot list",
+      { ...MERGED, merge: { by: "git-failed", reason: "bad revision" } },
+      "could not list its commits: bad revision",
     ],
   ])("keeps %s", (_label, copy, reason) => {
     expect(cleanVerdict(copy)).toEqual({ verdict: "keep", reason });
