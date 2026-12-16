@@ -1,0 +1,21 @@
+test/tools/find-books-long-values.tool.test.ts
+  s_247ca0b75d45ab::t_f8694fb7da74a2 199-209
+test/tools/get-book-long-values.tool.test.ts
+  s_247ca0b75d45ab::t_27aeb2cc557c25 201-211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b56aaac7cdf55d19b5b9a2e113a1b0b75f55f767",
+  "prompts": {},
+  "sessions": {
+    "s_247ca0b75d45ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2cc2cf3a-cf91-4353-abab-6e673764a180",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
