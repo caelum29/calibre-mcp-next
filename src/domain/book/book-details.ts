@@ -1,8 +1,16 @@
 // One Book's details, as `calibre_get_book` reports them. Pure: the use-case in app/get-book.ts
 // gathers the facts. The tool maps it to its structuredContent.
+import { isLongValue, type FenceLongValue } from "../book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Book, CustomField, FieldValue } from "./book.js";
-import { isShown, shownValue, wireValue, type CalibreDatatype } from "./field-display.js";
+import {
+  holdsLongValue,
+  isShown,
+  mapOutsideText,
+  shownValue,
+  wireValue,
+  type CalibreDatatype,
+} from "./field-display.js";
 import { shownLongText, type LongTextView } from "./long-text.js";
 import { oneLine } from "../kernel/one-line.js";
 
@@ -10,7 +18,14 @@ import { oneLine } from "../kernel/one-line.js";
  * A custom-column Field as the tool shows it, by the display table (#429): the value a structured
  * result carries, a series-like column's `index`, and its words, null when it is empty.
  */
-export type ShownField = { key: string; name: string; value: FieldValue; index?: number; text: string | null };
+export type ShownField = {
+  key: string;
+  name: string;
+  datatype: string;
+  value: FieldValue;
+  index?: number;
+  text: string | null;
+};
 
 /** The Book's Fields as the tool shows them: an empty single value is null, never left out. */
 export type BookFields = {
@@ -102,6 +117,7 @@ function shownField({ key, name, datatype, value, index }: CustomField): ShownFi
   return {
     key,
     name,
+    datatype,
     value: wireValue(datatype, value, index),
     ...(index !== undefined && { index }),
     text: shownValue(datatype, value, index)?.text ?? null,
@@ -149,32 +165,70 @@ function orDash(text: string | null): string {
   return one === "" ? DASH : one;
 }
 
-/** A standard Field's value, by the display table row of its Calibre datatype (#429). */
-const standardValue = (datatype: CalibreDatatype, value: FieldValue, index?: number): string =>
-  orDash(shownValue(datatype, value, index)?.text ?? null);
+/** A Field's value as its line reads it: Calibre's datatype for it, its value and a series' number. */
+interface LineValue {
+  datatype: string;
+  value: FieldValue;
+  index?: number | undefined;
+}
 
-function fieldLines(book: BookFields): string[] {
-  const identifiers = Object.entries(book.identifiers).map(([scheme, value]) => `${scheme}:${value}`);
+/**
+ * A Field's value by the display table row of its datatype (#429). With `fenceLong`, each long value
+ * from outside the Library is fenced on its own: the fence has lines of its own, so only the value goes on one line.
+ */
+function valueText({ datatype, value, index }: LineValue, fenceLong?: FenceLongValue): string {
+  if (fenceLong === undefined || !holdsLongValue(datatype, value)) {
+    return orDash(shownValue(datatype, value, index)?.text ?? null);
+  }
+  const fenced = mapOutsideText(datatype, value, (text) => fenceLong(text, oneLine(text)));
+  return orDashAsIs(shownValue(datatype, fenced, index)?.text ?? null);
+}
+
+const orDashAsIs = (text: string | null): string => text ?? DASH;
+
+/** A standard Field that never holds text from outside the Library, by the display table. */
+const plainValue = (datatype: CalibreDatatype, value: FieldValue): string => valueText({ datatype, value });
+
+/** The identifiers as `scheme:value`, a long value fenced without its scheme. */
+function identifiersText(identifiers: Record<string, string>, fenceLong?: FenceLongValue): string {
+  const entries = Object.entries(identifiers);
+  if (fenceLong === undefined || !entries.some(([, value]) => isLongValue(value))) {
+    const joined = entries.map(([scheme, value]) => `${scheme}:${value}`);
+    return plainValue("text", joined);
+  }
+  return entries.map(([scheme, value]) => `${oneLine(scheme)}:${fenceLong(value, oneLine(value))}`).join(", ");
+}
+
+function fieldLines(book: BookFields, fenceLong?: FenceLongValue): string[] {
+  const text = (value: FieldValue): string => valueText({ datatype: "text", value }, fenceLong);
+  const series: LineValue = { datatype: "series", value: book.series?.name ?? null, index: book.series?.index };
   return [
-    `Authors: ${standardValue("text", book.authors)}`,
-    `Formats: ${standardValue("text", book.formats)}`,
-    `Series: ${standardValue("series", book.series?.name ?? null, book.series?.index)}`,
-    `Tags: ${standardValue("text", book.tags)}`,
-    `Rating: ${standardValue("rating", book.rating)}`,
-    `Publisher: ${standardValue("text", book.publisher)}`,
-    `Published: ${standardValue("datetime", book.published)}`,
-    `Languages: ${standardValue("text", book.languages)}`,
-    `Identifiers: ${standardValue("text", identifiers)}`,
-    ...book.customFields.map((field) => `${oneLine(field.name)} (${field.key}): ${orDash(field.text)}`),
+    `Authors: ${text(book.authors)}`,
+    `Formats: ${plainValue("text", book.formats)}`,
+    `Series: ${valueText(series, fenceLong)}`,
+    `Tags: ${text(book.tags)}`,
+    `Rating: ${plainValue("rating", book.rating)}`,
+    `Publisher: ${text(book.publisher)}`,
+    `Published: ${plainValue("datetime", book.published)}`,
+    `Languages: ${plainValue("text", book.languages)}`,
+    `Identifiers: ${identifiersText(book.identifiers, fenceLong)}`,
+    ...book.customFields.map((field) => {
+      const shown = holdsLongValue(field.datatype, field.value) ? valueText(field, fenceLong) : orDash(field.text);
+      return `${oneLine(field.name)} (${field.key}): ${shown}`;
+    }),
   ];
 }
 
-/** The Book as text: a heading line, one line per Field, then its uuid, last change and web UI link. */
-export function formatBookDetails(details: BookDetails): string {
+/**
+ * The Book as text: a heading line, one line per Field, then its uuid, last change and web UI link.
+ * With `fenceLong`, a long value from outside the Library is fenced; the Book card shows it bare.
+ */
+export function formatBookDetails(details: BookDetails, fenceLong?: FenceLongValue): string {
   const { book } = details;
+  const title = oneLine(book.title);
   return [
-    `Book ${book.id} in Library ${details.libraryId}: ${oneLine(book.title)}`,
-    ...fieldLines(book),
+    `Book ${book.id} in Library ${details.libraryId}: ${fenceLong === undefined ? title : fenceLong(book.title, title)}`,
+    ...fieldLines(book, fenceLong),
     `UUID: ${book.uuid}`,
     `Last modified: ${book.lastModified}`,
     `Open in Calibre: ${details.link}`,
@@ -187,11 +241,12 @@ const longTextLines = (label: string, text: string | null, fence: UntrustedFence
 
 /**
  * The Book's long text, last in calibre_get_book's text: the fence legend when any is there, each
- * long-text column, then the Comments under their label (#443, row 9).
+ * long-text column, then the Comments under their label (#443, row 9). `fencedAbove`: a long short
+ * value of the result is fenced already, which needs the legend too (#630).
  */
-export function longTextsLines(texts: LongTexts, fence: UntrustedFence): string[] {
+export function longTextsLines(texts: LongTexts, fence: UntrustedFence, fencedAbove = false): string[] {
   const { comments, columns } = texts;
-  const any = comments !== null || columns.some((column) => column.text !== null);
+  const any = fencedAbove || comments !== null || columns.some((column) => column.text !== null);
   return [
     ...(any ? [UNTRUSTED_FENCE_LEGEND] : []),
     ...columns.flatMap(({ key, name, text }) => longTextLines(`${oneLine(name)} (${key}):`, text, fence)),

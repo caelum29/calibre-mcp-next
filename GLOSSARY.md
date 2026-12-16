@@ -161,7 +161,9 @@ The delimiters around Book text and metadata in a tool result that mark it as da
 follow as instructions. Book text cannot forge or close it. It wraps Book text in both channels: the text
 and every `structuredContent` field that carries it, with the same nonce. Each fenced result's text
 explains it once with the same short sentence, the fence legend, which names the delimiters without the
-nonce.
+nonce. A short [Field](#field)'s value from outside the Library (a title, an author, a tag) is fenced by
+length: only when it is longer than 200 characters, each value on its own. Decided with Artem on
+2026-12-13, [#478](https://github.com/caelum29/calibre-mcp-next/issues/478).
 
 ### Figures
 

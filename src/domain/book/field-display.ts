@@ -1,6 +1,7 @@
 // How a value that is there shows, one rule per Calibre datatype (#429): calibre_get_book's Field
 // lines and calibre_find_books' sort key both read it, so the two tools never show one value two
 // ways. Each caller keeps its own words for no value. Pure.
+import { isLongValue } from "../book-text/long-value.js";
 import type { FieldValue } from "./book.js";
 import { calendarDay } from "./calendar-day.js";
 
@@ -90,4 +91,21 @@ export function wireValue(datatype: string, value: FieldValue, index?: number): 
   const shown = shownValue(datatype, value, index);
   if (shown !== null) return shown.value;
   return isEmptyValue(value) ? value : null;
+}
+
+// The human picks an enumeration value from their own list, so it is never text from outside the Library.
+const isOutsideText = (datatype: string): boolean => datatype !== "enumeration";
+
+/** Whether `value` of a Field of `datatype` holds text from outside the Library that is long, each value on its own (#630). */
+export function holdsLongValue(datatype: string, value: FieldValue): boolean {
+  if (!isOutsideText(datatype)) return false;
+  if (typeof value === "string") return isLongValue(value);
+  return Array.isArray(value) && value.some(isLongValue);
+}
+
+/** `value` of a Field of `datatype` with each string from outside the Library put through `show`, a list one by one. */
+export function mapOutsideText(datatype: string, value: FieldValue, show: (text: string) => string): FieldValue {
+  if (!isOutsideText(datatype)) return value;
+  if (typeof value === "string") return show(value);
+  return Array.isArray(value) ? value.map((text) => show(text)) : value;
 }
