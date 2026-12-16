@@ -19,7 +19,12 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
 - **Book text is fenced in both channels**: a `structuredContent` field holding Book text carries the
   same Untrusted fence as the text, one nonce per result; the parity test checks it (#99). Several
   Book-text values of one list may share one fenced field, one value per line, and the parity test
-  matches such a field line by line (#147: the Outline's `titles`).
+  matches such a field line by line (#147: the Outline's `titles`). A short Field's value from outside
+  the Library (title, author, series, tag, publisher, identifier value, a short custom column's text) is
+  fenced only when it is long, more than 200 characters, each value on its own and by the same decision
+  in both channels; a result with no long value carries no fence and no fence legend. Tools that already
+  fence every short value keep doing so. Decided with Artem on 2026-12-13,
+  [#478](https://github.com/caelum29/calibre-mcp-next/issues/478).
 - **`outputSchema` stays lean**, about 1,500 characters per tool, because hosts count it against the
   tool's definition; the catalog lint checks it ([ADR-0008](0008-narrow-tools-for-host-tool-search.md)).
   The Old server's semantic search spent 5.8K characters on it. A tool may go past it only through

@@ -1,8 +1,16 @@
 // The value a page of Books is sorted by, as each Book shows it (#391): the value shows by the
 // display table (field-display.ts), as calibre_get_book shows it (#429); the sort key adds only its
 // own words for no value, a label for the dates Calibre stamps and its cut. Text and wire read it. Pure.
+import { fencedList, type FenceLongValue } from "../book-text/long-value.js";
 import { cut, oneLine } from "../kernel/one-line.js";
-import { isCalibreDatatype, isShown, shownValue, type CalibreDatatype } from "./field-display.js";
+import {
+  holdsLongValue,
+  isCalibreDatatype,
+  isShown,
+  mapOutsideText,
+  shownValue,
+  type CalibreDatatype,
+} from "./field-display.js";
 import { standardField, type FieldReading } from "./standard-fields.js";
 
 /** A Field a page is sorted by: its lookup name (`pubdate`, `#shelf`) and Calibre's datatype for it. */
@@ -65,12 +73,25 @@ function ruleFor(field: SortField): SortKeyRule | null {
   return { row: field.datatype, none: noneOf(field.datatype) };
 }
 
-/** The key a Book shows for `field`; null when its Book line already shows the value, or none ever does. */
-export function sortKeyOf(field: SortField, value: SortValue): SortKey | null {
+/** A key that holds a long value: each value cut to the key's length on its own and fenced when long (#630). */
+function fencedKey(row: string, { value, index }: SortValue, fenceLong: FenceLongValue): string {
+  if (Array.isArray(value)) return fencedList(value, MAX_KEY_CHARS, fenceLong);
+  const fenced = mapOutsideText(row, value, (text) => fenceLong(text, cut(oneLine(text), MAX_KEY_CHARS)));
+  return shownValue(row, fenced, index)?.text ?? "";
+}
+
+/**
+ * The key a Book shows for `field`; null when its Book line already shows the value, or none ever does.
+ * With `fenceLong`, a long value from outside the Library is fenced.
+ */
+export function sortKeyOf(field: SortField, value: SortValue, fenceLong?: FenceLongValue): SortKey | null {
   const rule = ruleFor(field);
   if (rule === null) return null;
   const shown = shownValue(rule.row, value.value, value.index);
   if (shown === null) return { key: rule.none };
-  const key = cut(oneLine(shown.text), MAX_KEY_CHARS);
+  const key =
+    fenceLong !== undefined && holdsLongValue(rule.row, value.value)
+      ? fencedKey(rule.row, value, fenceLong)
+      : cut(oneLine(shown.text), MAX_KEY_CHARS);
   return rule.label === undefined ? { key } : { key, label: rule.label };
 }

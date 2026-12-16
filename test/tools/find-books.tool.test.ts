@@ -165,8 +165,9 @@ describe("calibre_find_books", () => {
     const client = await connect(server);
     const result = await client.callTool({ name: "calibre_find_books", arguments: { limit: 999 } });
     expect(pageShape.parse(result.structuredContent).books).toHaveLength(50);
-    // ADR-0010: about 8K tokens. Text plus the same facts in structuredContent, cut titles included.
-    expect(textOf(result).length).toBeLessThan(16_000);
+    // ADR-0010: about 8K tokens. Text plus the same facts in structuredContent, cut titles included,
+    // each in the fence of a long value (#630, about 2,150 characters on this page).
+    expect(textOf(result).length).toBeLessThan(16_500);
   });
 });
 

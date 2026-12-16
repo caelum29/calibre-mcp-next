@@ -3,6 +3,7 @@
 // with the widget_handle line a Widget reads. A client that shows only text still gets every fact. Pure.
 import type { BookCover } from "../book/book.js";
 import { formatBookDetails, longTextsLines, type BookDetails } from "../book/book-details.js";
+import { fenceLongValues } from "../book-text/long-value.js";
 import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { bookFilesLines, downloadLines, type BookDetailsWithFiles, type FormatDownload } from "../book/book-files.js";
 import { formatFoundBooks, type FoundBooks } from "../book/found-books.js";
@@ -59,8 +60,12 @@ export function formatBookCard(card: Omit<BookCardView, "cover">): string {
  * calibre_find_books' text with the Cover board's handle on the line before the last, so the page
  * still ends with its cursor or "This is the last page." A page that lists no Book gets no handle.
  */
-export function formatFoundBooksWithHandle(found: FoundBooks, limit: number, handle: string | null): string {
-  const lines = formatFoundBooks(found, limit).split("\n");
+export function formatFoundBooksWithHandle(
+  found: FoundBooks,
+  limit: number,
+  { handle, fence }: { handle: string | null; fence: UntrustedFence },
+): string {
+  const lines = formatFoundBooks(found, limit, fence).split("\n");
   if (handle !== null) lines.splice(-1, 0, widgetHandleLine(handle));
   return lines.join("\n");
 }
@@ -74,11 +79,15 @@ export function formatBookDetailsWithHandle(
   handle: string | null,
   fence: UntrustedFence,
 ): string {
+  const fields = formatBookDetails(
+    details,
+    fenceLongValues((text) => fence.wrap(text)),
+  );
   return [
-    formatBookDetails(details),
+    fields,
     ...bookFilesLines(details),
     ...(handle === null ? [] : [widgetHandleLine(handle)]),
-    ...longTextsLines(details.longTexts, fence),
+    ...longTextsLines(details.longTexts, fence, fields.includes(fence.open)),
   ].join("\n");
 }
 

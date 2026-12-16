@@ -1,5 +1,7 @@
 // One page of a Book search, as `calibre_find_books` reports it. Pure: the use-case in
 // app/find-books.ts gathers the facts. The tool maps it to its structuredContent.
+import { fenceLongValues, type FenceLongValue } from "../book-text/long-value.js";
+import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Book, BookSnapshot, BookSummary } from "./book.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
@@ -81,23 +83,24 @@ function sortedField(book: FoundBook, sort: BookSort): { field: SortField; value
 }
 
 /** The value a Book of a page in `sort` is sorted by, as it shows it; null when there is nothing to add. */
-function shownSortKey(book: FoundBook, sort: BookSort): SortKey | null {
+function shownSortKey(book: FoundBook, sort: BookSort, fenceLong?: FenceLongValue): SortKey | null {
   const shown = sortedField(book, sort);
-  return shown === undefined ? null : sortKeyOf(shown.field, shown.value);
+  return shown === undefined ? null : sortKeyOf(shown.field, shown.value, fenceLong);
 }
 
-/** A Book's sort key on the wire: the same value its line shows (#391). */
-export function foundSortKey(book: FoundBook, sort: BookSort): string | null {
-  return shownSortKey(book, sort)?.key ?? null;
+/** A Book's sort key on the wire: the same value its line shows (#391), fenced as its line fences it (#630). */
+export function foundSortKey(book: FoundBook, sort: BookSort, fenceLong?: FenceLongValue): string | null {
+  return shownSortKey(book, sort, fenceLong)?.key ?? null;
 }
 
 /** A sort key as the text shows it: after its label when it has one (`added 2026-11-26T…`). */
 const labelled = (shown: SortKey): string => (shown.label === undefined ? shown.key : `${shown.label} ${shown.key}`);
 
 /** One Book's line, ending with the value it is sorted by (`added …` on a newest-first page, #179). */
-function foundBookLine(book: FoundBook, sort: BookSort): string {
-  const shown = shownSortKey(book, sort);
-  return shown === null ? bookLine(book) : `${bookLine(book)} — ${labelled(shown)}`;
+function foundBookLine(book: FoundBook, sort: BookSort, fenceLong?: FenceLongValue): string {
+  const shown = shownSortKey(book, sort, fenceLong);
+  const line = bookLine(book, fenceLong);
+  return shown === null ? line : `${line} — ${labelled(shown)}`;
 }
 
 /** ` matching <query> in Library <id>`, or ` in Library <id>` for the empty expression. */
@@ -113,16 +116,25 @@ const sentLine = (found: FoundBooks): string[] =>
 /**
  * The page as text: a summary line with the total and the offset, the expression sent when it is
  * not the query, one line per Search hint, one line per Book, then the next cursor when there is one. `limit` tells a count
- * (0) from a page that came back empty.
+ * (0) from a page that came back empty. With `fence`, a long value is fenced and the fence legend
+ * comes before the Books (#630).
  */
-export function formatFoundBooks(found: FoundBooks, limit: number): string {
-  const lines = pageLines(found, limit);
+export function formatFoundBooks(found: FoundBooks, limit: number, fence?: UntrustedFence): string {
+  const lines = pageLines(found, limit, fence);
   // Every page starts with its one summary line; the sent expression and the Search hints follow it.
   lines.splice(1, 0, ...sentLine(found), ...found.hints);
   return lines.join("\n");
 }
 
-function pageLines(found: FoundBooks, limit: number): string[] {
+/** The page's Book lines, after the fence legend when one of them holds a fenced value. */
+function bookLines(found: FoundBooks, fence?: UntrustedFence): string[] {
+  const fenceLong = fence === undefined ? undefined : fenceLongValues((text) => fence.wrap(text));
+  const lines = found.books.map((book) => foundBookLine(book, found.sort, fenceLong));
+  const fenced = fence !== undefined && lines.some((line) => line.includes(fence.open));
+  return fenced ? [UNTRUSTED_FENCE_LEGEND, ...lines] : lines;
+}
+
+function pageLines(found: FoundBooks, limit: number, fence?: UntrustedFence): string[] {
   const { total, offset, books } = found;
   const search = searchPhrase(found);
   if (total === 0) return [`0 Books${search}.`];
@@ -133,7 +145,7 @@ function pageLines(found: FoundBooks, limit: number): string[] {
   const where = `offset ${offset}, Books ${offset + 1}–${offset + books.length}`;
   const lines = [
     `Showing ${books.length} of ${plural(total)}${search}${describeSortOrder(found.sort)} (${where}):`,
-    ...books.map((book) => foundBookLine(book, found.sort)),
+    ...bookLines(found, fence),
   ];
   lines.push(found.nextCursor === null ? "This is the last page." : `Next: cursor ${found.nextCursor}`);
   return lines;

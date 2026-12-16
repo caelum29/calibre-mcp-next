@@ -6,6 +6,7 @@ import { Tool } from "@nestjs/mcp";
 import { z } from "zod";
 import { FIND_BOOKS, type FindBooks, type FindBooksError } from "../app/find-books.js";
 import { ISSUE_WIDGET_HANDLE, type IssueWidgetHandle } from "../app/issue-widget-handle.js";
+import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import {
   FOUND_BOOKS_LIMIT,
   describeInvalidCursor,
@@ -15,10 +16,12 @@ import {
 } from "../domain/book/found-books.js";
 import type { BookSort } from "../domain/book/search.js";
 import { describeInvalidSort, MAX_SORT_FIELDS } from "../domain/book/sort.js";
+import { fenceLongValues, LONG_VALUE_CLAUSE, type FenceLongValue } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
 import { limitParam } from "./kit/coerce.js";
-import { failedLibraryId, toolError, toolOk } from "./kit/result.js";
+import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
+import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
 import { COVER_BOARD_URI, drawnWith, offeredHandle } from "./kit/widgets.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
@@ -78,19 +81,25 @@ type FindBooksInput = z.infer<typeof findBooksInput>;
 type BookWire = z.infer<typeof findBooksOutput>["books"][number];
 
 /** A Book under its wire names, with the value its page is sorted by, as its text line shows it (#391). */
-function bookWire(book: FoundBook, sort: BookSort): BookWire {
-  return { book_id: book.id, title: book.title, authors: book.authors, sort_key: foundSortKey(book, sort) };
+function bookWire(book: FoundBook, sort: BookSort, long: FenceLongValue): BookWire {
+  return {
+    book_id: book.id,
+    title: long(book.title),
+    authors: book.authors.map((author) => long(author)),
+    sort_key: foundSortKey(book, sort, long),
+  };
 }
 
 /** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
-function wireOf(found: FoundBooks, widgetHandle: string | null): z.infer<typeof findBooksOutput> {
+function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookText): z.infer<typeof findBooksOutput> {
+  const long = fenceLongValues(wrap);
   return {
     library_id: found.libraryId,
     query: found.query,
     total: found.total,
     sort: found.sort,
     offset: found.offset,
-    books: found.books.map((book) => bookWire(book, found.sort)),
+    books: found.books.map((book) => bookWire(book, found.sort, long)),
     next_cursor: found.nextCursor,
     hints: found.hints,
     sent_query: found.sentQuery,
@@ -119,6 +128,7 @@ export class FindBooksTool {
   constructor(
     @Inject(FIND_BOOKS) private readonly run: FindBooks,
     @Inject(ISSUE_WIDGET_HANDLE) private readonly handles: IssueWidgetHandle,
+    @Inject(NONCE_SOURCE) private readonly nonces: NonceSource,
   ) {}
 
   @Tool({
@@ -126,17 +136,18 @@ export class FindBooksTool {
     title: "Find Calibre books",
     description:
       "Find books in my Calibre library by title, author, tag, series or any Calibre search expression. " +
-      "Gives each matching Book's book_id, title and authors, a page at a time, and how many match in all; " +
-      'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s own search language ' +
+      "Gives each Book's book_id, title and authors, a page at a time, and how many match in all; " +
+      'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s search language ' +
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
       "as ISBN-10 and ISBN-13. " +
-      'sort orders by Calibre Fields ("-pubdate", "-rating"), or "newest" for those added last. ' +
-      "When more Books match than fit, the page ends with a cursor for the next one. " +
+      'sort orders by Calibre Fields ("-pubdate", "-rating") or "newest" (added last). ' +
+      "When more match, a page ends with a cursor. " +
+      `${LONG_VALUE_CLAUSE} ` +
       "Searches metadata, not a Book's text. Not for which tags, authors or series I have: use " +
       "calibre_list_category_items instead; my highlights: calibre_search_annotations; my Notes on authors, " +
       "series, tags: calibre_search_notes; bad or missing ISBNs: calibre_check_metadata; " +
       "Book counts per Library: calibre_list_libraries. " +
-      "An expression Calibre cannot parse or an unknown Library is an error that says what to fix.",
+      "A bad expression or unknown Library is an error that says what to fix.",
     inputSchema: findBooksInput,
     outputSchema: findBooksOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -159,9 +170,11 @@ export class FindBooksTool {
     // The Cover board shows the page the model saw; a page with no Books has nothing to draw.
     const handle =
       bookIds.length > 0 ? offeredHandle(this.handles({ libraryId, bookIds, label: query || undefined })) : null;
-    return toolOk(formatFoundBooksWithHandle(found.value, input.limit, handle), wireOf(found.value, handle), {
-      libraryId,
-      bookIds,
+    return fencedToolOk(this.nonces, {
+      text: (fence) => formatFoundBooksWithHandle(found.value, input.limit, { handle, fence }),
+      data: found.value,
+      fenceData: (page, wrap) => wireOf(page, handle, wrap),
+      facts: { libraryId, bookIds },
     });
   }
 }
