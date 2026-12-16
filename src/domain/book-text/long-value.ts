@@ -22,22 +22,25 @@ export function fenceLongValues(wrap: (text: string) => string): FenceLongValue 
   return (value, shown = value) => (isLongValue(value) ? wrap(shown) : shown);
 }
 
-/** What a long value shows at least: the 60 characters the channel parity check compares, and the `…`. */
+/** What a long value shows at least: enough to recognise it (60 characters, as much as the channel parity check compares) and the `…`. */
 const MIN_LONG_CHARS = 61;
 
 /**
  * `values` as one comma-separated list for a line that gives them `max` characters, each long one
- * fenced on its own. Short values past `max` are left out behind a `…`, as a cut line leaves them
- * out; a long one is always shown, since structuredContent fences it and the text must show the fence.
+ * fenced on its own. Values past `max` are left out behind a `…`, as a cut line leaves them out,
+ * except the first long one: structuredContent fences it, so the text needs a fence and its legend.
  */
 export function fencedList(values: readonly string[], max: number, fenceLong: FenceLongValue): string {
   const shown: string[] = [];
   let left = max;
+  let fenced = false;
   for (const value of values) {
     const one = oneLine(value);
-    if (isLongValue(value)) shown.push(fenceLong(value, cut(one, Math.max(left, MIN_LONG_CHARS))));
-    else if (left > 0) shown.push(cut(one, left));
-    else if (shown.at(-1) !== "…") shown.push("…");
+    const long = isLongValue(value);
+    if (left > 0 || (long && !fenced)) {
+      shown.push(fenceLong(value, cut(one, long ? Math.max(left, MIN_LONG_CHARS) : left)));
+      fenced ||= long;
+    } else if (shown.at(-1) !== "…") shown.push("…");
     left -= one.length + ", ".length;
   }
   return shown.join(", ");

@@ -219,6 +219,13 @@ describe("calibre_find_books' Book line around a long value (#630)", () => {
     expect(found.text).toContain(`\n- Book 7: Emma — ${"a".repeat(99)}…\n`);
   });
 
+  it("shows only the first of many long authors, so the line stays bounded", async () => {
+    const authors = Array.from({ length: 60 }, () => "b".repeat(201));
+    const found = await find([aBook({ id: 7, title: "Emma", authors })]);
+    const nonce = nonceOf(found.text);
+    expect(found.text).toContain(`\n- Book 7: Emma — ${fenced(nonce, `${"b".repeat(99)}…`)}, …\n`);
+  });
+
   it("leaves short authors past the line's share out behind one …", async () => {
     const long = "b".repeat(201);
     const authors = ["x", "a".repeat(95), "Ben", "Carl", long];
