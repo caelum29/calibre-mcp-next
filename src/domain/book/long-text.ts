@@ -13,11 +13,17 @@ const MAX_LONG_TEXT_CHARS = 6000;
 
 const count = (n: number): string => n.toLocaleString("en-US");
 
+/** How much of a long text a call asks for. */
+export interface LongTextView {
+  full: boolean;
+}
+
 /**
  * `value` as the model reads it, cut past 6,000 chars with `link` (the Book's web UI page) in the
  * mark; null when it has nothing to show.
  */
-export function shownLongText(value: string, form: LongTextForm, link: string): string | null {
+export function shownLongText(value: string, form: LongTextForm, view: LongTextView): string | null {
+  const link = String(view.full);
   const text = form === "html" ? htmlMarkdown(value) : value;
   if (text.trim() === "") return null;
   // Code points, so a cut never splits a character in two.

@@ -32,6 +32,8 @@ export interface GetBookRequest {
   id: number | string;
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
+  /** Long text whole, up to its ceiling, instead of the shortened view. */
+  fullComments?: boolean | undefined;
 }
 
 export type GetBookError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | BookNotFound>;
@@ -76,7 +78,7 @@ async function bookIn(
     link,
     book: bookFields(book.value),
     ...files.value,
-    longTexts: longTextsOf(book.value, link),
+    longTexts: longTextsOf(book.value, { full: false }),
   });
 }
 

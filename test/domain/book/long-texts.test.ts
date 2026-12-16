@@ -5,7 +5,6 @@ import { longTextsLines, longTextsOf } from "../../../src/domain/book/book-detai
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
 import { aBook } from "../../fakes/builders.js";
 
-const link = "http://localhost:8080/#book_id=42&library_id=My_Books&panel=book_details";
 const fence = untrustedFence("0123abcd");
 
 describe("longTextsOf", () => {
@@ -13,7 +12,9 @@ describe("longTextsOf", () => {
     const book = aBook({
       customFields: [{ key: "#notes", name: "Notes", datatype: "comments", value: "<p>Read <b>it</b></p>" }],
     });
-    expect(longTextsOf(book, link).columns).toEqual([{ key: "#notes", name: "Notes", text: "Read **it**" }]);
+    expect(longTextsOf(book, { full: false }).columns).toEqual([
+      { key: "#notes", name: "Notes", text: "<p>Read <b>it</b></p>" },
+    ]);
   });
 });
 
