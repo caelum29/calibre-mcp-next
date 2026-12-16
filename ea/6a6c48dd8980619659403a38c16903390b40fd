@@ -1,0 +1,20 @@
+test/domain/write/comments-html.survivors.test.ts
+  s_b04c404cc3dd28::t_e11cb8127c2ae3 25-28,127-161
+  s_b04c404cc3dd28::t_b0023640dd9126 162-163
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea6a6c48dd8980619659403a38c16903390b40fd",
+  "prompts": {},
+  "sessions": {
+    "s_b04c404cc3dd28": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "bfbf7cac-d083-4adf-a8d0-b2dca3de6e81",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
