@@ -12,8 +12,8 @@ import { liveSessions } from "./lib/worktree-lock.mjs";
 
 const USAGE = "usage: pnpm worktree:clean [--dry-run]";
 const SHORT_SHA = 7;
-/** GitHub's largest page: a PR's commits are read in one call. */
-const PAGE = 100;
+/** GitHub's largest page: the most commits of a PR that are read. */
+const PAGE_SIZE = 100;
 
 /** A mistake in the command line or the folder it runs in: printed without a stack, exit code 2. */
 class UsageError extends Error {}
@@ -106,14 +106,15 @@ function api(main, path) {
 /** The merged PRs from `branch`, each with the commits GitHub holds for it. */
 function mergedPulls(main, branch) {
   // REST, not `gh pr list`; it also finds a PR whose head branch was deleted after the merge
-  const found = api(main, `pulls?head={owner}:${encodeURIComponent(branch)}&state=all&per_page=${PAGE}`);
+  const found = api(main, `pulls?head={owner}:${encodeURIComponent(branch)}&state=all&per_page=${PAGE_SIZE}`);
   return found
     .filter((pull) => pull.merged_at !== null)
     .map(({ number }) => {
-      const commits = api(main, `pulls/${number}/commits?per_page=${PAGE}`).map(({ sha }) => sha);
-      // a full page may or may not be the last one
+      const commits = api(main, `pulls/${number}/commits?per_page=${PAGE_SIZE}`).map(({ sha }) => sha);
+      // a full page may or may not be the last one: with one commit per page, page 101 is the 101st commit
       const truncated =
-        commits.length === PAGE && api(main, `pulls/${number}/commits?per_page=1&page=${PAGE + 1}`).length > 0;
+        commits.length === PAGE_SIZE &&
+        api(main, `pulls/${number}/commits?per_page=1&page=${PAGE_SIZE + 1}`).length > 0;
       return { number, commits, truncated };
     });
 }
