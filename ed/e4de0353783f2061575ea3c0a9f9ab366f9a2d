@@ -1,0 +1,19 @@
+test/domain/write/lost-markup.test.ts
+  s_39730d6c91a8cc::t_f3b0e4560d02b2 28-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ede4de0353783f2061575ea3c0a9f9ab366f9a2d",
+  "prompts": {},
+  "sessions": {
+    "s_39730d6c91a8cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b75f3dd7-5617-48c7-827e-5194e57bef95",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
