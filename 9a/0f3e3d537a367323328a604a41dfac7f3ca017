@@ -1,0 +1,21 @@
+test/tools/update-book-comments-diff.tool.test.ts
+  s_39730d6c91a8cc::t_ad640418e2c03e 88-109
+test/app/update-book-comments-diff.test.ts
+  s_39730d6c91a8cc::t_ad640418e2c03e 102-129
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9a0f3e3d537a367323328a604a41dfac7f3ca017",
+  "prompts": {},
+  "sessions": {
+    "s_39730d6c91a8cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b75f3dd7-5617-48c7-827e-5194e57bef95",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
