@@ -116,9 +116,9 @@ describe("getBook", () => {
         value: {
           book: { customFields: [{ key: "#shelf", name: "Shelf", value: "Quarantine", text: "Quarantine" }] },
           longTexts: {
-            comments: `${comments.slice(0, 6000)}… [cut at 6,000 of 6,540 chars; ${more}]`,
+            comments: `${comments.slice(0, 6000)}… [cut at 6,000 of 6,542 chars; ${more}]`,
             columns: [
-              { key: "#notes", name: "Notes", text: `${notes.slice(0, 6000)}… [cut at 6,000 of 6,523 chars; ${more}]` },
+              { key: "#notes", name: "Notes", text: `${notes.slice(0, 6000)}… [cut at 6,000 of 6,524 chars; ${more}]` },
             ],
           },
         },
