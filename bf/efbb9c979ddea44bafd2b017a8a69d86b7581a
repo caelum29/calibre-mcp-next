@@ -1,0 +1,27 @@
+test/app/find-books-include.test.ts
+  s_8a01b6b3412675::t_b4db1db087ff26 1-2,4-19,35-36,38-89,92,94-96,103-174,178-197
+  s_8a01b6b3412675::t_56efb3ab2b502d 3,20-34,37,90-91,93,97-102,175-177
+test/tools/find-books-include.tool.test.ts
+  s_8a01b6b3412675::t_e2683240ff4825 1-68,70-84,90-97,99-253,258-262,265-274,276-283,285-292,294-301,306,308-335
+  s_8a01b6b3412675::t_56efb3ab2b502d 69,85-89,98,254-257,263-264,275,284,293,302-305,307
+src/app/find-books.ts
+  s_8a01b6b3412675::t_0ff60e2c79b336 34-35
+src/domain/book/found-books.ts
+  s_8a01b6b3412675::t_8a310183ce63c5 39-40
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bfefbb9c979ddea44bafd2b017a8a69d86b7581a",
+  "prompts": {},
+  "sessions": {
+    "s_8a01b6b3412675": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d149a966-6351-429c-a5b8-073bd81047c4",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
