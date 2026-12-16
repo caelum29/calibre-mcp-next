@@ -3,14 +3,16 @@
 import { fenceLongValues, type FenceLongValue } from "../book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Book, BookSnapshot, BookSummary } from "./book.js";
-import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
+import { describeOtherToolCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
+import { includedNames } from "./include.js";
+import type { OtherSearch } from "./search-cursor.js";
 import { sentExpressionLine } from "./sent-expression.js";
 import type { BookSort } from "./search.js";
 import { describeSortOrder, sortTerms } from "./sort.js";
 import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
-import { standardField } from "./standard-fields.js";
+import { standardField, type StandardField } from "./standard-fields.js";
 import type { Limit } from "../kernel/limit.js";
 
 /** The Fields of a Book a page can be sorted by, beyond its summary, as the Book summaries read gives them. */
@@ -53,7 +55,7 @@ export type FoundBooks = {
 export const FOUND_BOOKS_LIMIT = { max: 50, default: 20, min: 0 } as const satisfies Limit;
 
 /** Why calibre_find_books refused a cursor: also `other_search`, a cursor of another search. */
-export type InvalidSearchCursor = InvalidCursor<"other_search">;
+export type InvalidSearchCursor = OtherSearch;
 
 /** What the model reads when calibre_find_books refused a cursor: why, and how to go on. */
 export function describeInvalidCursor(error: InvalidSearchCursor): string {
@@ -61,7 +63,9 @@ export function describeInvalidCursor(error: InvalidSearchCursor): string {
     case "unreadable":
       return "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one.";
     case "other_search":
-      return "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.";
+      return error.include === true
+        ? "This cursor continues a different search (another include). Pass only the cursor, or the same query, sort, include and library_id it came from, or search again without one."
+        : "This cursor continues a different search (another query, sort or library_id). Pass only the cursor, or the same query, sort and library_id it came from, or search again without one.";
     case "other_tool":
       return describeOtherToolCursor(error.tool, "calibre_find_books");
   }
@@ -98,11 +102,46 @@ export function foundSortKey(book: FoundBook, sort: BookSort, fenceLong?: FenceL
 /** A sort key as the text shows it: after its label when it has one (`added 2026-11-26T…`). */
 const labelled = (shown: SortKey): string => (shown.label === undefined ? shown.key : `${shown.label} ${shown.key}`);
 
-/** One Book's line, ending with the value it is sorted by (`added …` on a newest-first page, #179). */
-function foundBookLine(book: FoundBook, sort: BookSort, fenceLong?: FenceLongValue): string {
-  const shown = shownSortKey(book, sort, fenceLong);
-  const line = bookLine(book, fenceLong);
-  return shown === null ? line : `${line} — ${labelled(shown)}`;
+/** One Field of a page's `include`, as `book` shows it: the words a sort key of the same Field shows (ADR-0050). */
+function includedValue(book: FoundBook, field: StandardField, fenceLong?: FenceLongValue): string {
+  const { key, shows } = field;
+  if (shows === undefined) return "";
+  return sortKeyOf({ key, datatype: shows.datatype }, shows.value(book), fenceLong)?.key ?? "";
+}
+
+/**
+ * The Fields a Book shows for the page's `include`, lookup name to the value its line shows, in the
+ * order named; null when the page shows none.
+ */
+export function foundFields(
+  book: FoundBook,
+  include: string | undefined,
+  fenceLong?: FenceLongValue,
+): Record<string, string> | null {
+  const fields = includedNames(include).flatMap((name) => {
+    const field = standardField(name);
+    return field === undefined ? [] : [[name, includedValue(book, field, fenceLong)] as const];
+  });
+  return fields.length === 0 ? null : Object.fromEntries(fields);
+}
+
+/** The value a Book's line shows for its Sort, unless `include` shows that Field in its own place. */
+function sortKeyPart(book: FoundBook, found: FoundBooks, fenceLong?: FenceLongValue): string {
+  const sorted = (sortTerms(found.sort)[0]?.field ?? "").toLowerCase();
+  if (includedNames(found.include).includes(sorted)) return "";
+  const shown = shownSortKey(book, found.sort, fenceLong);
+  return shown === null ? "" : ` — ${labelled(shown)}`;
+}
+
+/**
+ * One Book's line, ending with the value it is sorted by (`added …` on a newest-first page, #179)
+ * and the Fields of the page's `include`, each after its lookup name (#677).
+ */
+function foundBookLine(book: FoundBook, found: FoundBooks, fenceLong?: FenceLongValue): string {
+  const fields = Object.entries(foundFields(book, found.include, fenceLong) ?? {}).map(
+    ([name, value]) => ` — ${name} ${value}`,
+  );
+  return `${bookLine(book, fenceLong)}${sortKeyPart(book, found, fenceLong)}${fields.join("")}`;
 }
 
 /** ` matching <query> in Library <id>`, or ` in Library <id>` for the empty expression. */
@@ -131,7 +170,7 @@ export function formatFoundBooks(found: FoundBooks, limit: number, fence?: Untru
 /** The page's Book lines, after the fence legend when one of them holds a fenced value. */
 function bookLines(found: FoundBooks, fence?: UntrustedFence): string[] {
   const fenceLong = fence === undefined ? undefined : fenceLongValues((text) => fence.wrap(text));
-  const lines = found.books.map((book) => foundBookLine(book, found.sort, fenceLong));
+  const lines = found.books.map((book) => foundBookLine(book, found, fenceLong));
   const fenced = fence !== undefined && lines.some((line) => line.includes(fence.open));
   return fenced ? [UNTRUSTED_FENCE_LEGEND, ...lines] : lines;
 }

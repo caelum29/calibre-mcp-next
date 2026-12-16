@@ -1,0 +1,72 @@
+// The `include` of a Book search (GLOSSARY: Book line, ADR-0050): which standard Fields each Book line
+// shows, by Calibre lookup name, how a call's text names them, and why one is refused. Pure.
+import { oneLine } from "../kernel/one-line.js";
+import { err, ok, type Result } from "../kernel/result.js";
+
+/** The Fields a Book line can show, in the order a refusal names them. */
+const INCLUDABLE: readonly string[] = [
+  "series",
+  "rating",
+  "pubdate",
+  "timestamp",
+  "last_modified",
+  "publisher",
+  "tags",
+  "languages",
+];
+
+/** A page stays inside the result budget with this many Fields on each of its lines. */
+const MAX_INCLUDED_FIELDS = 3;
+
+// The Book line shows them already, so naming one asks for nothing more.
+const IN_EVERY_LINE: ReadonlySet<string> = new Set(["title", "authors"]);
+
+// Fields that are a list per Book or no text at all: they come from calibre_get_book.
+const NEVER_IN_LINE: ReadonlySet<string> = new Set(["identifiers", "formats", "size", "cover"]);
+
+/**
+ * An `include` in its parsed form, as a Cursor keeps and compares it: lower-case names,
+ * comma-separated, each once, without `title` and `authors`. Empty when it names no Field.
+ */
+export type BookInclude = string;
+
+/** An `include` the parser refuses before any request. */
+export type InvalidInclude =
+  | { code: "invalid_input"; reason: "empty_name" | "too_many_included"; include: string }
+  | { code: "invalid_input"; reason: "not_in_line" | "not_includable"; include: string; name: string };
+
+/** The Fields an `include` parameter names, in the order it names them. */
+export function parseInclude(text: string): Result<BookInclude, InvalidInclude> {
+  const refused = { code: "invalid_input", include: text } as const;
+  const written = text.split(",").map((name) => name.trim().toLowerCase());
+  if (written.includes("")) return err({ ...refused, reason: "empty_name" });
+  const names = [...new Set(written)].filter((name) => !IN_EVERY_LINE.has(name));
+  const name = names.find((n) => !INCLUDABLE.includes(n));
+  if (name !== undefined) {
+    return err({ ...refused, reason: NEVER_IN_LINE.has(name) ? "not_in_line" : "not_includable", name });
+  }
+  if (names.length > MAX_INCLUDED_FIELDS) return err({ ...refused, reason: "too_many_included" });
+  return ok(names.join(","));
+}
+
+/** The lookup names a parsed include holds, in its order. */
+export function includedNames(include: BookInclude | undefined): string[] {
+  return include === undefined || include === "" ? [] : include.split(",");
+}
+
+const VALID_TEXT = `Valid names: ${INCLUDABLE.join(", ")}.`;
+
+/** What the model reads when calibre_find_books refused an `include`: why, and how to write one. */
+export function describeInvalidInclude(error: InvalidInclude): string {
+  const written = `The include "${oneLine(error.include)}"`;
+  switch (error.reason) {
+    case "empty_name":
+      return `${written} has an empty name. Write Calibre lookup names separated by commas, e.g. "rating,tags". ${VALID_TEXT}`;
+    case "too_many_included":
+      return `${written} names more than ${MAX_INCLUDED_FIELDS} Fields. Keep the ${MAX_INCLUDED_FIELDS} that matter most, e.g. "rating,tags,series".`;
+    case "not_in_line":
+      return `${written} names ${error.name}, which a Book line does not show. Take it out: calibre_get_book gives it for one Book.`;
+    case "not_includable":
+      return `${written} names ${oneLine(error.name)}, which is not a Field include takes. ${VALID_TEXT}`;
+  }
+}

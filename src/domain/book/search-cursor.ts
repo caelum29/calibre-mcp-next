@@ -1,7 +1,8 @@
 // The Cursor of a search (GLOSSARY: Cursor, Handle): an opaque token that names where the next
-// page of one search starts, bound to its Library, expression and sort. It carries everything needed
-// to continue, so no server-side state is kept. Its `s` is the Sort in its parsed form (#392): `title`
-// and `newest` mean what they did, so a Cursor from before #392 still continues. Unsigned by choice:
+// page of one search starts, bound to its Library, expression, sort and include. It carries everything
+// needed to continue, so no server-side state is kept. Its `s` is the Sort in its parsed form (#392): `title`
+// and `newest` mean what they did, so a Cursor from before #392 still continues. Its `i` is the include
+// in its parsed form, left out when the page shows no Fields (#677). Unsigned by choice:
 // a forged offset only pages the same search, which the caller could ask for anyway. The token format is the kernel's (#389); whether
 // a call continues the search, and the next page's token, are decided here (#390).
 import {
@@ -15,7 +16,8 @@ import {
   type InvalidCursor,
 } from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
-import type { Result } from "../kernel/result.js";
+import { err, type Result } from "../kernel/result.js";
+import { parseInclude, type BookInclude } from "./include.js";
 import type { BookSort } from "./search.js";
 import { parseSort } from "./sort.js";
 
@@ -25,11 +27,13 @@ export interface SearchPosition {
   query: string;
   offset: number;
   sort: BookSort;
+  /** The Fields each Book line shows; absent when none. */
+  include?: BookInclude;
 }
 
 export function encodeSearchCursor(position: SearchPosition): string {
-  const { libraryId: l, query: q, offset: o, sort: s } = position;
-  return encodeCursor("calibre_find_books", { l, q, o, s });
+  const { libraryId: l, query: q, offset: o, sort: s, include: i } = position;
+  return encodeCursor("calibre_find_books", { l, q, o, s, ...(i !== undefined && { i }) });
 }
 
 /** The position a token names, or why it was refused. */
@@ -42,17 +46,24 @@ export interface SearchRepeated {
   query?: string | undefined;
   /** In its parsed form, so spaces around a Field repeat the same Sort. */
   sort?: BookSort | undefined;
+  /** In its parsed form, so case and spaces repeat the same include; empty names no Field. */
+  include?: BookInclude | undefined;
 }
 
-/** The position a token names, unless it was refused or the call repeats another query or sort. */
-export function continueSearchCursor(
-  token: string,
-  repeated: SearchRepeated,
-): Result<SearchPosition, InvalidCursor<"other_search">> {
+/** Why a Cursor does not continue the call: `include` marks a call that repeats another include and nothing else. */
+export type OtherSearch = InvalidCursor<"other_search"> & { include?: true };
+
+/** The position a token names, unless it was refused or the call repeats another query, sort or include. */
+export function continueSearchCursor(token: string, repeated: SearchRepeated): Result<SearchPosition, OtherSearch> {
   // A page in another order would repeat or skip Books of the list the Cursor continues.
   const repeatsOther = (position: SearchPosition) =>
     differs(givenText(repeated.query), position.query) || differs(repeated.sort, position.sort);
-  return continuePosition(decodeSearchCursor(token), repeatsOther, "other_search");
+  const continued = continuePosition(decodeSearchCursor(token), repeatsOther, "other_search");
+  if (!continued.ok) return continued;
+  // Page 2 shows the Fields page 1 showed (ADR-0050); a Cursor without any holds the empty include.
+  return differs(repeated.include, continued.value.include ?? "")
+    ? err({ code: "invalid_cursor", reason: "other_search", include: true })
+    : continued;
 }
 
 /** The token for the page after `shown` Books from `position`, or null after the last page. */
@@ -68,7 +79,16 @@ function isSort(value: unknown): value is BookSort {
   return parsed.ok && parsed.value === value;
 }
 
-function positionOf({ l, q, o, s }: JsonObject): SearchPosition | undefined {
+/** An include in the parsed form a Cursor is issued with, which is never empty. */
+function isInclude(value: unknown): value is BookInclude {
+  if (typeof value !== "string") return false;
+  const parsed = parseInclude(value);
+  return parsed.ok && parsed.value !== "" && parsed.value === value;
+}
+
+function positionOf({ l, q, o, s, i }: JsonObject): SearchPosition | undefined {
   if (typeof l !== "string" || typeof q !== "string" || !isCount(o) || !isSort(s)) return undefined;
-  return { libraryId: l, query: q, offset: o, sort: s };
+  const position = { libraryId: l, query: q, offset: o, sort: s };
+  if (i === undefined) return position;
+  return isInclude(i) ? { ...position, include: i } : undefined;
 }
