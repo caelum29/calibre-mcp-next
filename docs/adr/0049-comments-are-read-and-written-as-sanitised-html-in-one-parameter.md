@@ -6,13 +6,14 @@ date: 2026-12-16
 # Comments are read and written as sanitised HTML, in one parameter
 
 Decided with Artem on 2026-12-16, grilling
-[#477](https://github.com/caelum29/calibre-mcp-next/issues/477#issuecomment-7772704250) (rows 15 to 23).
+[#477](https://github.com/caelum29/calibre-mcp-next/issues/477#issuecomment-7772704250) (rows 15 to 23; rows 3 and 4 of the earlier outcome, whole replace and the cut-mark refusal, stand).
 
 Supersedes [ADR-0045](0045-comments-are-written-as-markdown-or-sanitised-html-in-separate-parameters.md),
 which gave `calibre_update_book` two forms, Markdown (`comments_md`) and sanitised HTML
 (`comments_html`), and kept the Markdown view of
 [#472](https://github.com/caelum29/calibre-mcp-next/issues/472) as the way `calibre_get_book` shows
-Comments. Artem asked for one form instead while the first ticket of ADR-0045 was in review: what the
+Comments. Artem asked for one form instead while its first ticket,
+[#515](https://github.com/caelum29/calibre-mcp-next/issues/515) (pull request #667), was in review: what the
 model reads is what it writes, so no Markdown-to-HTML step sits between them and a Book whose Comments
 hold a table or a heading is edited without loss.
 
@@ -23,8 +24,9 @@ Calibre's web UI shows Comments in a browser, so an unchecked value is a script 
 
 ## Decision
 
-- **One write parameter, `comments`, takes HTML.** Text without an allow-listed tag: each non-empty
-  line becomes a `<p>`. Markdown typed in is stored literally. A call replaces the whole Comments; `""`
+- **One write parameter, `comments`, takes HTML.** `comments_md`, `comments_html`, the Markdown
+  fallback and `comments_format` are not built. Text without an allow-listed tag: each non-empty
+  line becomes a `<p>`; text outside any block element is wrapped in `<p>`. Markdown typed in is stored literally. A call replaces the whole Comments; `""`
   or whitespace clears them. `calibre_update_books` takes `comments` only to refuse it, with a steer to
   `calibre_update_book`, as it does `title`.
 - **The sanitiser rebuilds, it does not filter.** It reads tags with the linear markup scanner and
@@ -34,7 +36,7 @@ Calibre's web UI shows Comments in a browser, so an unchecked value is a script 
   are closed, stray closing tags dropped, and `script` and `style` go with their content. What was
   removed (`img`, `class`, `style`, `on…`, other link schemes) is named in the result, not refused. No
   dependency is added; the tests include a corpus of known XSS vectors.
-- **The stored value always starts with `<`**, so Calibre returns it unchanged in both read paths and
+- **The stored value starts with `<`** (a block element, as bare text is wrapped), so Calibre returns it unchanged in both read paths and
   the read-back check (equal after trimming, [ADR-0027](0027-an-unconfirmed-write-is-checked-by-one-read.md))
   holds without new code. Probe [#514](https://github.com/caelum29/calibre-mcp-next/issues/514)
   recorded both answers on the Test library, and its recordings stand.
@@ -43,7 +45,7 @@ Calibre's web UI shows Comments in a browser, so an unchecked value is a script 
   ([ADR-0010](0010-results-readable-in-both-channels.md)). There is no Markdown opt-in. The
   HTML-to-Markdown converter stays for Notes.
 - **Shortened in views, whole on request.** The default cut is 6,000 chars of HTML (of 1,292 Books of a
-  real Library, none has 8,000+). The cut mark names `calibre_get_book` with `full_comments=true`,
+  real Library, 10 have 4,000+ chars and none 8,000+, so the cut touches almost none). The cut mark names `calibre_get_book` with `full_comments=true`,
   which returns the whole text up to a ceiling of 30,000 chars, for comments columns too. Past the
   ceiling it is cut again with the mark. A write whose value holds a cut mark is refused: the text
   was shown cut, and writing it back would drop the rest.
@@ -66,8 +68,8 @@ Calibre's web UI shows Comments in a browser, so an unchecked value is a script 
   into HTML, and a table it never saw is gone after the write; a lost-markup line only reports it.
 - **`comments_format` on `calibre_get_book` (Markdown by default, HTML on request).** Keeps both
   views, but a model that edits must remember to ask for HTML first.
-- **A sanitiser library (`sanitize-html` and its parser).** More tested, but about ten dependencies in
-  a project with seven; a small allow-list rebuilt from tokens needs none.
+- **A sanitiser library (`sanitize-html` and its parser).** More tested, but a dependency tree of its
+  own in a project with eight runtime dependencies; a small allow-list rebuilt from tokens needs none.
 - **Refuse HTML the allow-list does not cover.** Tells the model more, but each refusal is another
   call, and Calibre's own metadata downloads put `img` and the like in Comments.
 
@@ -75,10 +77,12 @@ Calibre's web UI shows Comments in a browser, so an unchecked value is a script 
 
 - HTML is longer than the Markdown view of the same Comments, so a Book with long Comments costs more
   context to read; the 6,000-char cut and `full_comments` bound it.
-- A model that reads a Book and writes Comments without the HTML view of the old ones (it never
-  sees what it did not read) loses markup; the lost-markup line says which. The description of
-  `calibre_update_book` tells the model to read the Comments first.
+- A model that writes Comments it did not read whole (the view is cut at 6,000 chars) loses what it
+  did not read; the lost-markup line names markup that disappears, and the description of
+  `calibre_update_book` tells the model to read the Comments with `full_comments` first.
 - The allow-list is code we maintain; a tag Calibre's viewer shows but the list lacks is removed
   until it is added. `img` is the known case.
-- `calibre_update_books` and `calibre_update_book` gain about 100 chars of `tools/list` between them
-  (one parameter name instead of three); `calibre_get_book` gains `full_comments`.
+- `calibre_update_book` carries one parameter name for Comments where ADR-0045 had three, and
+  `calibre_get_book` gains `full_comments`; each ticket checks the `tools/list` budget
+  ([ADR-0008](0008-narrow-tools-for-host-tool-search.md)).
+- The tickets that build this are listed in row 23 of the grilling outcome.
