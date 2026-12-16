@@ -10,12 +10,13 @@ import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import {
   FOUND_BOOKS_LIMIT,
   describeInvalidCursor,
+  foundFields,
   foundSortKey,
   type FoundBook,
   type FoundBooks,
 } from "../domain/book/found-books.js";
-import type { BookSort } from "../domain/book/search.js";
-import { describeInvalidSort, MAX_SORT_FIELDS } from "../domain/book/sort.js";
+import { describeInvalidInclude, MAX_INCLUDED_FIELDS, type InvalidInclude } from "../domain/book/include.js";
+import { describeInvalidSort, MAX_SORT_FIELDS, type InvalidSort } from "../domain/book/sort.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE, type FenceLongValue } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
@@ -46,6 +47,13 @@ const findBooksInput = z.object({
         '"-pubdate" (newest published first), "-rating", "series,-rating", "#shelf,title". Shortcuts: "title" (default), ' +
         '"newest" (the Books added last first). Each Book shows its value. With a cursor, omit it or repeat it.',
     ),
+  include: z
+    .string()
+    .optional()
+    .describe(
+      `Up to ${MAX_INCLUDED_FIELDS} Fields to show on each Book, comma-separated as in sort: series, rating, pubdate, timestamp, ` +
+        "last_modified, publisher, tags, languages. With a cursor, omit it or repeat it.",
+    ),
   limit: limitParam(FOUND_BOOKS_LIMIT, {
     before: "Books per page",
     after: "0 gives only how many Books match.",
@@ -68,6 +76,7 @@ const findBooksOutput = z.object({
       title: z.string(),
       authors: z.array(z.string()),
       sort_key: z.string().nullable(),
+      fields: z.record(z.string(), z.string()).optional(),
     }),
   ),
   next_cursor: z.string().nullable(),
@@ -78,20 +87,24 @@ const findBooksOutput = z.object({
 
 type FindBooksInput = z.infer<typeof findBooksInput>;
 
-type BookWire = z.infer<typeof findBooksOutput>["books"][number];
+type BookWire = Omit<z.infer<typeof findBooksOutput>["books"][number], "fields"> & { fields?: Record<string, string> };
 
-/** A Book under its wire names, with the value its page is sorted by, as its text line shows it (#391). */
-function bookWire(book: FoundBook, sort: BookSort, long: FenceLongValue): BookWire {
+type FindBooksWire = Omit<z.infer<typeof findBooksOutput>, "books"> & { books: BookWire[] };
+
+/** A Book under its wire names, with the value its page is sorted by and its Fields, as its text line shows them (#391, #677). */
+function bookWire(book: FoundBook, page: FoundBooks, long: FenceLongValue): BookWire {
+  const fields = foundFields(book, page.include, long);
   return {
     book_id: book.id,
     title: long(book.title),
     authors: book.authors.map((author) => long(author)),
-    sort_key: foundSortKey(book, sort, long),
+    sort_key: foundSortKey(book, page.sort, long),
+    ...(fields !== null && { fields }),
   };
 }
 
 /** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
-function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookText): z.infer<typeof findBooksOutput> {
+function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookText): FindBooksWire {
   const long = fenceLongValues(wrap);
   return {
     library_id: found.libraryId,
@@ -99,7 +112,7 @@ function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookTe
     total: found.total,
     sort: found.sort,
     offset: found.offset,
-    books: found.books.map((book) => bookWire(book, found.sort, long)),
+    books: found.books.map((book) => bookWire(book, found, long)),
     next_cursor: found.nextCursor,
     hints: found.hints,
     sent_query: found.sentQuery,
@@ -107,12 +120,15 @@ function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookTe
   };
 }
 
+const describeInvalidInput = (error: InvalidSort | InvalidInclude): string =>
+  "include" in error ? describeInvalidInclude(error) : describeInvalidSort(error);
+
 function describeError(error: FindBooksError): string {
   switch (error.code) {
     case "invalid_cursor":
       return describeInvalidCursor(error);
     case "invalid_input":
-      return describeInvalidSort(error);
+      return describeInvalidInput(error);
     default:
       return describeSharedError(error);
   }
@@ -141,6 +157,7 @@ export class FindBooksTool {
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
       "as ISBN-10 and ISBN-13. " +
       'sort orders by Calibre Fields ("-pubdate", "-rating") or "newest" (added last). ' +
+      `include shows up to ${MAX_INCLUDED_FIELDS} Fields on each Book ("rating,tags"). ` +
       "When more match, a page ends with a cursor. " +
       `${LONG_VALUE_CLAUSE} ` +
       "Searches metadata, not a Book's text. Not for which tags, authors or series I have: use " +
@@ -157,6 +174,7 @@ export class FindBooksTool {
     const found = await this.run({
       query: input.query,
       sort: input.sort,
+      include: input.include,
       library: input.library_id,
       limit: input.limit,
       cursor: input.cursor,
