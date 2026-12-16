@@ -36,6 +36,8 @@ export type FoundBooks = {
   /** Position of this page's first Book among all matches, from 0. */
   offset: number;
   books: FoundBook[];
+  /** The Fields each Book line shows, in their parsed form (`rating,tags`); absent when none. */
+  include?: string;
   /** Continues the search at the next page; null on the last page and for a count (limit 0). */
   nextCursor: string | null;
   /** The Search hints of the expression, in their fixed order; empty when nothing looks wrong. */

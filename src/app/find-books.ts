@@ -31,6 +31,8 @@ export interface FindBooksRequest {
   query?: string | undefined;
   /** The Sort as the call writes it (`-pubdate, title`); omitted = the cursor's, else Calibre's default order, by title. */
   sort?: string | undefined;
+  /** The Fields each Book line shows, as the call writes them (`rating, tags`); omitted = the cursor's, else none. */
+  include?: string | undefined;
   /** Books per page; 0 = only the total. */
   limit: number;
   cursor?: string | undefined;
