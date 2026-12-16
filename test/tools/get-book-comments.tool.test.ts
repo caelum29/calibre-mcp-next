@@ -1,4 +1,4 @@
-// Tool seam (#472): calibre_get_book shows the Book's Comments, its description, as Markdown inside
+// Tool seam (#472, #671): calibre_get_book shows the Book's Comments, its description, as stored HTML inside
 // the Untrusted fence in both channels, last in the text under its label; a custom column of
 // datatype comments goes by the same rule and stays in custom_fields. Book 12 is read by the real
 // adapter from the Test library's recordings; the other cases run over a FakeContentServer.
@@ -28,6 +28,7 @@ const textOf = (result: { content: unknown }): string =>
     .join("\n");
 
 const LABEL = "Comments (the Book's description):";
+const MORE = "calibre_get_book with full_comments=true gives the whole text, up to 30,000 chars";
 
 /** The result's fence nonce, as its text opens the first fence. */
 function nonceOf(text: string): string {
@@ -58,14 +59,17 @@ async function recordedBook(id: number) {
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 
 /** calibre_get_book on `book`, the one Book of a FakeContentServer Library. */
-async function fakeBook(book: Book) {
+async function fakeBook(book: Book, args: { full_comments?: boolean | string } = {}) {
   const server = new FakeContentServer({
     info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
     books: { [myBooks.id]: [book] },
   });
   const connected = await connectStdio({ pin: "2026-07-28" }, [], { server });
   open.push(connected);
-  const result = await connected.client.callTool({ name: "calibre_get_book", arguments: { book_id: book.id } });
+  const result = await connected.client.callTool({
+    name: "calibre_get_book",
+    arguments: { book_id: book.id, ...args },
+  });
   return { result, text: textOf(result) };
 }
 
@@ -120,21 +124,20 @@ describe("calibre_get_book shows the Book's Comments (#472)", () => {
     expect(result.structuredContent).toMatchObject({ book: { comments: null } });
   });
 
-  it("gives the Comments' HTML as Markdown, never as HTML", async () => {
+  it("gives the Comments as stored HTML, never as Markdown", async () => {
     const comments = '<p>A <b>practical</b> guide.</p><ul><li>Types</li></ul><script>alert("x")</script>';
     const { result, text } = await fakeBook(aBook({ comments }));
     const nonce = nonceOf(text);
-    expect(text.endsWith([LABEL, fenced(nonce, "A **practical** guide.\n- Types")].join("\n"))).toBe(true);
-    expect(JSON.stringify(result.structuredContent)).not.toContain("<b>");
+    expect(text.endsWith([LABEL, fenced(nonce, comments)].join("\n"))).toBe(true);
+    expect(result.structuredContent).toMatchObject({ book: { comments: fenced(nonce, comments) } });
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
   });
 
-  it("cuts Comments over 6,000 chars, the mark and the web UI link inside the fence in both channels", async () => {
+  it("cuts Comments over 6,000 chars, the mark naming full_comments=true inside the fence in both channels", async () => {
     const book = aBook({ comments: `<p>${"x".repeat(7000)}</p>` });
     const { result, text } = await fakeBook(book);
     const nonce = nonceOf(text);
-    const link = `http://localhost:8080/#book_id=${book.id}&library_id=My_Books&panel=book_details`;
-    const cut = fenced(nonce, `${"x".repeat(6000)}… [cut at 6,000 of 7,000 chars; the whole text in Calibre: ${link}]`);
+    const cut = fenced(nonce, `<p>${"x".repeat(5997)}… [cut at 6,000 of 7,007 chars; ${MORE}]`);
     expect(text.endsWith(cut)).toBe(true);
     expect(result.structuredContent).toMatchObject({ book: { comments: cut } });
   });
@@ -157,15 +160,18 @@ describe("calibre_get_book shows the Book's Comments (#472)", () => {
     const { result, text } = await fakeBook(book);
     const nonce = nonceOf(text);
     expect(text).toContain(
-      ["Review (#review):", fenced(nonce, "Read **twice**"), "Notes (#notes):", fenced(nonce, "**Dense** <b>")].join(
-        "\n",
-      ),
+      [
+        "Review (#review):",
+        fenced(nonce, "<p>Read <b>twice</b></p>"),
+        "Notes (#notes):",
+        fenced(nonce, "**Dense** <b>"),
+      ].join("\n"),
     );
     expect(text.split("\n")).toEqual(expect.arrayContaining(["Blurb (#blurb): —", "Shelf (#shelf): Quarantine"]));
     expect(result.structuredContent).toMatchObject({
       book: {
         custom_fields: expect.arrayContaining([
-          { key: "#review", name: "Review", value: fenced(nonce, "Read **twice**") },
+          { key: "#review", name: "Review", value: fenced(nonce, "<p>Read <b>twice</b></p>") },
           { key: "#notes", name: "Notes", value: fenced(nonce, "**Dense** <b>") },
           { key: "#blurb", name: "Blurb", value: null },
           { key: "#shelf", name: "Shelf", value: "Quarantine" },
@@ -182,7 +188,37 @@ describe("calibre_get_book shows the Book's Comments (#472)", () => {
       ],
     });
     const { text } = await fakeBook(book);
-    const link = `http://localhost:8080/#book_id=${book.id}&library_id=My_Books&panel=book_details`;
-    expect(text).toContain(`${"y".repeat(6000)}… [cut at 6,000 of 6,500 chars; the whole text in Calibre: ${link}]`);
+    expect(text).toContain(`${"y".repeat(6000)}… [cut at 6,000 of 6,500 chars; ${MORE}]`);
+  });
+
+  it.each([true, "true"])("gives the Comments and a comments column whole with full_comments %j", async (full) => {
+    const comments = `<p>${"x".repeat(7000)}</p>`;
+    const notes = "y".repeat(6500);
+    const book = aBook({
+      comments,
+      customFields: [{ key: "#notes", name: "Notes", datatype: "comments", value: notes, interpretAs: "long-text" }],
+    });
+    const { result, text } = await fakeBook(book, { full_comments: full });
+    const nonce = nonceOf(text);
+    expect(text.endsWith([LABEL, fenced(nonce, comments)].join("\n"))).toBe(true);
+    expect(text).not.toContain("[cut at");
+    expect(result.structuredContent).toMatchObject({
+      book: {
+        comments: fenced(nonce, comments),
+        custom_fields: [{ key: "#notes", name: "Notes", value: fenced(nonce, notes) }],
+      },
+    });
+  });
+
+  it("cuts even a full_comments answer past 30,000 chars, naming the ceiling", async () => {
+    const book = aBook({ comments: "x".repeat(31_000) });
+    const { result, text } = await fakeBook(book, { full_comments: true });
+    const nonce = nonceOf(text);
+    const cut = fenced(
+      nonce,
+      `${"x".repeat(30_000)}… [cut at 30,000 of 31,000 chars, the most calibre_get_book shows; the rest is only in Calibre]`,
+    );
+    expect(text.endsWith(cut)).toBe(true);
+    expect(result.structuredContent).toMatchObject({ book: { comments: cut } });
   });
 });

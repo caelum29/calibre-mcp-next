@@ -1,5 +1,5 @@
 // Use-case: every Field and Format of one Book, named by its numeric id or its uuid, with its download
-// links, Data files (#183) and long text: Comments and long-text columns as Markdown (#472). A uuid is
+// links, Data files (#183) and long text: Comments and long-text columns as stored (ADR-0049). A uuid is
 // looked up with a Calibre search first. Domain + ports only.
 import { bookFields, longTextsOf, webUiLink, type BookNotFound } from "../domain/book/book-details.js";
 import {
@@ -32,6 +32,8 @@ export interface GetBookRequest {
   id: number | string;
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
+  /** Long text whole, up to its ceiling, instead of the shortened view. */
+  fullComments?: boolean | undefined;
 }
 
 export type GetBookError = ContentServerError | LibraryNotFound | InLibrary<ContentServerError | BookNotFound>;
@@ -42,7 +44,7 @@ export async function getBook(
 ): Promise<Result<BookDetailsWithFiles, GetBookError>> {
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
-  return inLibrary(library.value, await bookIn(ports, library.value, request.id));
+  return inLibrary(library.value, await bookIn(ports, library.value, request));
 }
 
 /** getBook bound to its ports: what the tool injects (ADR-0021). */
@@ -61,7 +63,7 @@ export const GET_BOOK = Symbol("GetBook");
 async function bookIn(
   ports: GetBookPorts,
   libraryId: string,
-  id: number | string,
+  { id, fullComments = false }: GetBookRequest,
 ): Promise<Result<BookDetailsWithFiles, ContentServerError | BookNotFound>> {
   const bookId = await ports.libraries.bookId(libraryId, id);
   if (!bookId.ok) return bookId;
@@ -76,7 +78,7 @@ async function bookIn(
     link,
     book: bookFields(book.value),
     ...files.value,
-    longTexts: longTextsOf(book.value, link),
+    longTexts: longTextsOf(book.value, { full: fullComments }),
   });
 }
 

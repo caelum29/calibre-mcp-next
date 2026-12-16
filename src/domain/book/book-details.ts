@@ -3,7 +3,7 @@
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Book, CustomField, FieldValue } from "./book.js";
 import { isShown, shownValue, wireValue, type CalibreDatatype } from "./field-display.js";
-import { shownLongText } from "./long-text.js";
+import { shownLongText, type LongTextView } from "./long-text.js";
 import { oneLine } from "../kernel/one-line.js";
 
 /**
@@ -130,14 +130,14 @@ export function bookFields(book: Book): BookFields {
   };
 }
 
-/** The Book's long text, each cut past the cap with `link`, the Book's web UI page, in its mark. */
-export function longTextsOf(book: Book, link: string): LongTexts {
+/** The Book's long text, each cut past `view`'s limit. */
+export function longTextsOf(book: Book, view: LongTextView): LongTexts {
   const columns = book.customFields.flatMap(({ key, name, datatype, value, interpretAs = "html" }) =>
     datatype === "comments"
-      ? [{ key, name, text: typeof value === "string" ? shownLongText(value, interpretAs, link) : null }]
+      ? [{ key, name, text: typeof value === "string" ? shownLongText(value, interpretAs, view) : null }]
       : [],
   );
-  return { comments: shownLongText(book.comments ?? "", "html", link), columns };
+  return { comments: shownLongText(book.comments ?? "", "html", view), columns };
 }
 
 /** What an empty Field shows, so the model never reads "undefined" or a blank. */
