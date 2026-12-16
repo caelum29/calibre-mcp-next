@@ -49,6 +49,8 @@ export interface FieldEdits {
   identifiers?: Record<string, string | null> | undefined;
   /** By lookup name with its `#` (`#shelf`). */
   customFields?: Record<string, CustomValue> | undefined;
+  /** The Book's Comments as HTML, replacing them whole; "" or whitespace clears them (ADR-0049). */
+  comments?: string | undefined;
 }
 
 /**
