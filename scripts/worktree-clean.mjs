@@ -12,6 +12,8 @@ import { liveSessions } from "./lib/worktree-lock.mjs";
 
 const USAGE = "usage: pnpm worktree:clean [--dry-run]";
 const SHORT_SHA = 7;
+/** GitHub's largest page: a PR's commits are read in one call. */
+const PAGE = 100;
 
 /** A mistake in the command line or the folder it runs in: printed without a stack, exit code 2. */
 class UsageError extends Error {}
@@ -91,24 +93,59 @@ function inspect(path) {
   }
 }
 
-/** The merged PR whose head is `head`, or gh's reason when it could not say. */
-function mergedPr(main, head) {
-  const { value, failed } = gh(["api", `repos/{owner}/{repo}/commits/${head}/pulls`], main);
-  if (failed !== undefined) return { mergedPr: undefined, lookupFailed: failed };
-  return { mergedPr: value.find((pull) => pull.merged_at !== null && pull.head.sha === head)?.number };
+/** A failed gh call: its reason ends the lookup for the worktree. */
+class GhError extends Error {}
+
+/** GitHub's answer for `path`; throws a GhError with gh's reason. */
+function api(main, path) {
+  const { value, failed } = gh(["api", `repos/{owner}/{repo}/${path}`], main);
+  if (failed !== undefined) throw new GhError(failed);
+  return value;
+}
+
+/** The merged PRs from `branch`, each with the commits GitHub holds for it. */
+function mergedPulls(main, branch) {
+  // REST, not `gh pr list`; it also finds a PR whose head branch was deleted after the merge
+  const found = api(main, `pulls?head={owner}:${encodeURIComponent(branch)}&state=all&per_page=${PAGE}`);
+  return found
+    .filter((pull) => pull.merged_at !== null)
+    .map(({ number }) => {
+      const commits = api(main, `pulls/${number}/commits?per_page=${PAGE}`).map(({ sha }) => sha);
+      // a full page may or may not be the last one
+      const truncated =
+        commits.length === PAGE && api(main, `pulls/${number}/commits?per_page=1&page=${PAGE + 1}`).length > 0;
+      return { number, commits, truncated };
+    });
+}
+
+/** What git and GitHub say about whether the worktree's work was merged. */
+function mergeEvidence(main, { branch, head }) {
+  if (runGit(main, ["merge-base", "--is-ancestor", head, "origin/main"]).ok) return { by: "main" };
+  try {
+    if (branch === undefined) {
+      const pulls = api(main, `commits/${head}/pulls`);
+      return { by: "head", pull: pulls.find((pull) => pull.merged_at !== null && pull.head.sha === head)?.number };
+    }
+    const pulls = mergedPulls(main, branch);
+    if (pulls.length === 0) return { by: "branch", commits: [], pulls };
+    const listed = runGit(main, ["rev-list", `origin/main..${head}`]);
+    if (!listed.ok) return { by: "git-failed", reason: listed.reason };
+    return { by: "branch", commits: listed.out.split("\n"), pulls };
+  } catch (error) {
+    if (!(error instanceof GhError)) throw error;
+    return { by: "github-failed", reason: error.message };
+  }
 }
 
 /** Each worktree under .claude/worktrees/ with its verdict. */
 function judged(main) {
   const here = runGit(process.cwd(), ["rev-parse", "--show-toplevel"]).out;
   return listed(main).map((worktree) => {
-    const onMain = runGit(main, ["merge-base", "--is-ancestor", worktree.head, "origin/main"]).ok;
     const copy = {
       ...worktree,
       ...inspect(worktree.path),
       current: worktree.path === here,
-      onMain,
-      ...(onMain ? { mergedPr: undefined } : mergedPr(main, worktree.head)),
+      merge: mergeEvidence(main, worktree),
     };
     return { ...copy, ...cleanVerdict(copy), name: relative(main, worktree.path) };
   });
