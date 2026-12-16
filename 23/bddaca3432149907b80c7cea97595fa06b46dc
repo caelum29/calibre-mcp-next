@@ -1,0 +1,42 @@
+src/domain/book/book-details.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 3,6-13,21-28,120,168-173,175-204,206-218,222-226,228,230-231,244-245,247,249
+src/domain/book/field-display.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 4,95-111
+src/tools/find-books.tool.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 9,19,23-24,84-90,94-95,102,131,139-140,143,145,150,173-177
+  s_247ca0b75d45ab::t_0cecf80717a3d7 144
+docs/adr/0010-results-readable-in-both-channels.md
+  s_247ca0b75d45ab::t_0cecf80717a3d7 22-27
+src/domain/book/found-books.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 3-4,86,88,91-93,100-103,119-120,122-123,129-137,148
+src/tools/get-book.tool.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 4-5,13,15,73-85,90,93,103,114-115,117-118,120,122,156
+src/domain/book/sort-key.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 4,6-13,76-87,92-95
+src/domain/book/book-line.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 3,14-29
+src/domain/book-text/long-value.ts
+  s_247ca0b75d45ab::t_27f18c7b8a635c 3,8-13,22-41
+src/domain/widget/widget-text.ts
+  s_247ca0b75d45ab::t_bd477b093f484c 6,63-68,82-85,87,90
+GLOSSARY.md
+  s_247ca0b75d45ab::t_0cecf80717a3d7 164-166
+test/tools/find-books.tool.test.ts
+  s_247ca0b75d45ab::t_0cecf80717a3d7 168-170
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "23bddaca3432149907b80c7cea97595fa06b46dc",
+  "prompts": {},
+  "sessions": {
+    "s_247ca0b75d45ab": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2cc2cf3a-cf91-4353-abab-6e673764a180",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
