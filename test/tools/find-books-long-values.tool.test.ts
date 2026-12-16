@@ -207,3 +207,25 @@ describe("calibre_find_books keeps the channel parity without a long value (#630
     expect(fenceGaps(found.structured, found.text)).toEqual([]);
   });
 });
+
+describe("calibre_find_books' Book line around a long value (#630)", () => {
+  it("has the legend when only one Book of the page holds a long title", async () => {
+    const found = await find([aBook({ id: 7, title: TITLE_201 }), aBook({ id: 8, title: "Emma" })]);
+    expect(found.text).toContain(UNTRUSTED_FENCE_LEGEND);
+  });
+
+  it("cuts short authors as one line, as before", async () => {
+    const found = await find([aBook({ id: 7, title: "Emma", authors: ["a".repeat(150), "b".repeat(150)] })]);
+    expect(found.text).toContain(`\n- Book 7: Emma — ${"a".repeat(99)}…\n`);
+  });
+
+  it("leaves short authors past the line's share out behind one …", async () => {
+    const long = "b".repeat(201);
+    const authors = ["x", "a".repeat(95), "Ben", "Carl", long];
+    const found = await find([aBook({ id: 7, title: "Emma", authors })]);
+    const nonce = nonceOf(found.text);
+    expect(found.text).toContain(
+      `\n- Book 7: Emma — x, ${"a".repeat(95)}, …, ${fenced(nonce, `${"b".repeat(60)}…`)}\n`,
+    );
+  });
+});

@@ -209,3 +209,10 @@ describe("calibre_get_book keeps the channel parity without a long value (#630)"
     expect(fenceGaps(structured, text)).toEqual([]);
   });
 });
+
+describe("calibre_get_book's Field lines without a long value (#630)", () => {
+  it("keeps a tag's own spaces in the line, as before", async () => {
+    const { text } = await get(aBook({ id: 42, tags: ["python ", "web"] }));
+    expect(text.split("\n")).toContain("Tags: python , web");
+  });
+});
