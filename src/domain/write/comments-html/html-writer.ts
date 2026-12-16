@@ -91,7 +91,6 @@ export class HtmlWriter {
 
   /** The HTML with every element still open closed, and what was removed. */
   finish(): SanitisedHtml {
-    this.#endParagraph();
     this.#closeFrom(0);
     return { html: this.#out.trim(), removed: [...this.#removed] };
   }

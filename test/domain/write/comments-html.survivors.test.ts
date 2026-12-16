@@ -22,7 +22,10 @@ describe("sanitiseCommentsHtml: attributes", () => {
   });
 
   it("names an attribute with no value, and goes on to the next one", () => {
-    expect(removed('<a download href="https://example.org" class="c">x</a>')).toEqual(["download=", "class="]);
+    expect(sanitiseCommentsHtml('<a download href="https://example.org" class="c">x</a>')).toEqual({
+      html: '<p><a href="https://example.org">x</a></p>',
+      removed: ["download=", "class="],
+    });
   });
 
   it("ends an attribute name at a slash", () => {
@@ -118,6 +121,43 @@ describe("sanitiseCommentsHtml: paragraphs", () => {
 
   it("closes a second element of the same name after the first closed", () => {
     expect(html("<p><b>a</b><b>b</b></b></p>")).toBe("<p><b>a</b><b>b</b></p>");
+  });
+});
+
+describe("sanitiseCommentsHtml: more paragraphs and closers", () => {
+  it.each([
+    ["a carriage return", "a\rb"],
+    ["a CRLF", "a\r\nb"],
+  ])("reads %s in plain text as a line break", (_name, input) => {
+    expect(html(input)).toBe("<p>a</p><p>b</p>");
+  });
+
+  it("keeps one paragraph of plain text around a removed tag, its spaces as they were", () => {
+    expect(html('Hello <img src="x.jpg"> world')).toBe("<p>Hello  world</p>");
+  });
+
+  it("keeps one paragraph of plain text around a removed inline element", () => {
+    expect(html("A <span>ghost</span> story")).toBe("<p>A ghost story</p>");
+  });
+
+  it("trims the whitespace around the blocks of the whole value", () => {
+    expect(html("\n  <p>a</p>\n  ")).toBe("<p>a</p>");
+  });
+
+  it("drops a closer of an element that is not open, keeping the paragraph it sits in open", () => {
+    expect(html("<p>a</i>b</p>")).toBe("<p>ab</p>");
+  });
+
+  it("drops a second closer of an element already closed, keeping the paragraph it sits in open", () => {
+    expect(html("<p><b>x</b>y</b>z</p>")).toBe("<p><b>x</b>yz</p>");
+  });
+
+  it("ends a script at its first closing tag, not at another script tag that opens", () => {
+    expect(html("<p>x</p><script>a<script>b</script><p>c</p>")).toBe("<p>x</p><p>c</p>");
+  });
+
+  it("looks for a script's closing tag only after it opens", () => {
+    expect(html("</script><script>x</script><p>y</p>")).toBe("<p>y</p>");
   });
 });
 
