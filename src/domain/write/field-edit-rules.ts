@@ -2,8 +2,11 @@
 // values Calibre stores, or one refusal, run before anything is read, so a Preview shows and a
 // Confirmation signs what will be written. Built-in Fields, and the custom column rules that need
 // only a value once the Book's columns are read: a custom rating's half step (#398), a custom date's day (#431).
+// Comments go through the sanitiser here (ADR-0049).
+import { holdsCutMark } from "../book/long-text.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CustomValue, FieldEdits } from "./book-update.js";
+import { holdsText, sanitiseCommentsHtml, type SanitisedHtml } from "./comments-html.js";
 import { sameItemName } from "./field-values.js";
 import { languageCode, type UnreadLanguage } from "./language-codes.js";
 import { isFullDate, normalisePubdate } from "./pubdate.js";
@@ -32,7 +35,17 @@ export type FieldRefusal =
   | { code: "invalid_input"; reason: "malformed_pubdate"; value: string }
   | MalformedCustomDate
   | RatingOffHalfStep
-  | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] };
+  | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] }
+  /** comments holds calibre_get_book's cut mark: written back, it would drop the rest (ADR-0049). */
+  | { code: "invalid_input"; reason: "cut_comments" }
+  /** comments has no text once sanitised: refused, so a mangled value never wipes the Comments (#515). */
+  | { code: "invalid_input"; reason: "empty_comments"; removed: string[] };
+
+/** The Field edits as Calibre will store them, with what the sanitiser removed from the Comments. */
+export interface NormalisedFieldEdits extends FieldEdits {
+  /** Set when the call sets Comments; empty when the sanitiser removed nothing. */
+  commentsRemoved?: string[] | undefined;
+}
 
 const FIELD_REFUSAL_REASONS: readonly string[] = [
   "comma_in_tag",
@@ -42,6 +55,8 @@ const FIELD_REFUSAL_REASONS: readonly string[] = [
   "malformed_custom_date",
   "rating_off_half_step",
   "unknown_language",
+  "cut_comments",
+  "empty_comments",
 ] satisfies FieldRefusal["reason"][];
 
 /** Whether an invalid_input is a Field refusal, which {@link describeFieldRefusal} words. */
@@ -146,11 +161,38 @@ function pubdateToWrite(value: string): string | undefined {
   return pinned === v ? undefined : pinned;
 }
 
+/** The pubdate to write once the rating and the pubdate pass, or the refusal of the first Calibre would not store as asked. */
+function checkedPubdate({ rating, pubdate }: FieldEdits): Result<string | undefined, FieldRefusal> {
+  if (rating !== undefined && !onHalfStep(rating)) {
+    return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
+  }
+  const written = pubdate === undefined ? undefined : pubdateToWrite(pubdate);
+  if (pubdate !== undefined && written === undefined) {
+    return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
+  }
+  return ok(written);
+}
+
+/**
+ * The Comments to write for a call's value, sanitised, or why not: "" or whitespace clears them, a
+ * value with the cut mark or one with no text once sanitised is refused (ADR-0049).
+ */
+function commentsToWrite(given: string): Result<SanitisedHtml, FieldRefusal> {
+  if (given.trim() === "") return ok({ html: "", removed: [] });
+  // Text calibre_get_book showed cut is not the whole text: written back, it would drop the rest.
+  if (holdsCutMark(given)) return err({ code: "invalid_input", reason: "cut_comments" });
+  const sanitised = sanitiseCommentsHtml(given);
+  // Only "" or whitespace clears: a hostile or mangled value must not wipe the Comments (#515).
+  return holdsText(sanitised.html)
+    ? ok(sanitised)
+    : err({ code: "invalid_input", reason: "empty_comments", removed: sanitised.removed });
+}
+
 /**
  * The Field edits in the form Calibre stores them, or why the call is refused: languages first, then
  * the other Fields in Calibre's order.
  */
-export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, FieldRefusal> {
+export function normaliseFieldEdits(edits: FieldEdits): Result<NormalisedFieldEdits, FieldRefusal> {
   // languages are checked first: Artem's decision on #321 (Deviation 5 b)
   const languages = edits.languages === undefined ? ok(undefined) : languagesToWrite(edits.languages);
   if (!languages.ok) return languages;
@@ -159,19 +201,16 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<FieldEdits, Field
   if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
   const tags = edits.tags === undefined ? ok(undefined) : tagsToWrite(edits.tags);
   if (!tags.ok) return tags;
-  const { rating, pubdate } = edits;
-  if (rating !== undefined && !onHalfStep(rating)) {
-    return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
-  }
-  const written = pubdate === undefined ? undefined : pubdateToWrite(pubdate);
-  if (pubdate !== undefined && written === undefined) {
-    return err({ code: "invalid_input", reason: "malformed_pubdate", value: pubdate });
-  }
+  const written = checkedPubdate(edits);
+  if (!written.ok) return written;
+  const comments = edits.comments === undefined ? ok(undefined) : commentsToWrite(edits.comments);
+  if (!comments.ok) return comments;
   return ok({
     ...edits,
     ...(tags.value && { tags: tags.value }),
-    ...(written !== undefined && { pubdate: written }),
+    ...(written.value !== undefined && { pubdate: written.value }),
     ...(languages.value && { languages: languages.value }),
+    ...(comments.value && { comments: comments.value.html, commentsRemoved: comments.value.removed }),
   });
 }
 
@@ -218,5 +257,11 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
       return `${refusal.field ?? "rating"} ${JSON.stringify(refusal.value)} is not a rating Calibre stores. Pass 0 to 5 in half steps (3.5); 0 clears it.`;
     case "unknown_language":
       return `These languages entries are not languages Calibre stores, and it would drop them: ${refusal.languages.map(unreadText).join(", ")}. Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.`;
+    case "cut_comments":
+      return 'comments holds the mark calibre_get_book puts where it cut a long text ("[cut at 6,000 of … chars; …]"): the text was shown cut, and writing it back would drop the rest. Read the whole Comments with calibre_get_book full_comments=true, then write them without the mark.';
+    case "empty_comments": {
+      const removed = refusal.removed.length > 0 ? `: it removed ${refusal.removed.join(", ")}` : "";
+      return `comments has no text once sanitised${removed}. Nothing was written, and the Comments stay as they were. Pass the text to keep, or "" to clear them.`;
+    }
   }
 }

@@ -36,3 +36,9 @@ export function shownLongText(value: string, _form: LongTextForm, view: LongText
     : `; calibre_get_book with full_comments=true gives the whole text, up to ${count(MAX_CHARS)} chars`;
   return `${kept}… [cut at ${count(max)} of ${count(chars.length)} chars${rest}]`;
 }
+
+/** The start of a cut mark of either view, whatever its counts. */
+const CUT_MARK = /\[cut at [\d,]+ of [\d,]+ chars[;,] /;
+
+/** Whether `text` holds a cut mark: it was shown cut, so it is not the whole text (ADR-0049). */
+export const holdsCutMark = (text: string): boolean => CUT_MARK.test(text);

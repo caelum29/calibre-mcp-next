@@ -19,6 +19,18 @@ export const updateBookScenarios: Scenario[] = [
     logged: BOOK_42,
   },
   {
+    title: "Comments, sanitised, naming what was removed",
+    tool: "calibre_update_book",
+    settings: WRITES_ON,
+    args: {
+      book_id: 42,
+      library_id: "My_Books",
+      comments: '<p class="x">Notes on <b>Python</b>.</p><img src="c.jpg">',
+    },
+    server: oneBookShelf,
+    logged: BOOK_42,
+  },
+  {
     title: "a write whose answer was lost, confirmed by re-read",
     tool: "calibre_update_book",
     settings: WRITES_ON,
