@@ -95,8 +95,12 @@ describe("sanitiseCommentsHtml: paragraphs", () => {
     expect(html("<p>a</p>\nloose\ntext")).toBe("<p>a</p>\n<p>loose\ntext</p>");
   });
 
-  it("keeps spaces inside a paragraph of plain text, trimming them only where a line ends", () => {
-    expect(html("  one  two  \n  three  ")).toBe("<p>one  two</p><p>three  </p>");
+  it("keeps spaces inside a paragraph of plain text, trimming them where each line ends", () => {
+    expect(html("  one  two  \n  three  ")).toBe("<p>one  two</p><p>three</p>");
+  });
+
+  it("trims the end of plain text that ends after a removed tag", () => {
+    expect(html("a <foo>  ")).toBe("<p>a</p>");
   });
 
   it("starts a paragraph for an inline element outside a block, and closes it before the next block", () => {

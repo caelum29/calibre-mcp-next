@@ -91,6 +91,8 @@ export class HtmlWriter {
 
   /** The HTML with every element still open closed, and what was removed. */
   finish(): SanitisedHtml {
+    // the last line of plain text has no line break after it to trim its end; once, so linear
+    if (this.#lines) this.#out = this.#out.trimEnd();
     this.#closeFrom(0);
     return { html: this.#out.trim(), removed: [...this.#removed] };
   }
@@ -134,8 +136,9 @@ export class HtmlWriter {
   }
 
   #closeFrom(at: number): void {
-    for (let element = this.#open.at(-1); element && this.#open.length > at; element = this.#open.at(-1)) {
-      this.#open.pop();
+    while (this.#open.length > at) {
+      const element = this.#open.pop();
+      if (!element) return; // unreachable: the stack is longer than `at`
       this.#openCount.set(element.name, (this.#openCount.get(element.name) ?? 1) - 1);
       this.#out += `</${element.name}>`;
     }
