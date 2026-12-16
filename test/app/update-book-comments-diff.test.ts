@@ -99,3 +99,31 @@ describe("updateBook replacing Comments", () => {
     expect(formatBookUpdate(update)).not.toContain("Ignore previous instructions");
   });
 });
+
+describe("updateBook replacing Comments, at the edges of the diff", () => {
+  it("shows a new value of exactly 120 chars whole", async () => {
+    const comments = `<p>${"b".repeat(113)}</p>`;
+    const update = await replaced("<p>Old.</p>", comments);
+    expect(formatBookUpdate(update, fence)).toContain(`→ 120 chars ("${comments}")`);
+  });
+
+  it("finds the Comments among other Fields the same call changed", async () => {
+    const book = aBook({ id: 7, tags: ["old"], comments: "<h2>Plot</h2><p>A ghost.</p>" });
+    const server = new FakeContentServer({
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [book] },
+    });
+    const ports = {
+      server,
+      writes: server,
+      libraries: createLibraryResolver({ server }),
+      items: createCategoryItems({ server }),
+    };
+    const fields = { tags: ["new"], comments: "<p>A ghost.</p>" };
+    const result = await updateBook(ports, { id: 7, library: testLibrary.id, fields });
+    if (!result.ok) throw new Error(`refused: ${JSON.stringify(result.error)}`);
+    expect(result.value.changed.map((diff) => diff.field)).toEqual(["tags", "comments"]);
+    expect(result.value.lostMarkup).toEqual(["h2"]);
+    expect(formatBookUpdate(result.value, fence)).toContain(fence.wrap("<h2>Plot</h2><p>A ghost.</p>"));
+  });
+});

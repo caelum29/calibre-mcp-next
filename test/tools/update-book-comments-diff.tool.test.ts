@@ -85,3 +85,25 @@ describe("calibre_update_book replacing Comments", () => {
     expect(text).not.toContain("untrusted");
   });
 });
+
+describe("calibre_update_book giving a Book its first Comments", () => {
+  it("gives before as null and no fence", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [testLibrary], defaultLibraryId: testLibrary.id },
+      books: { [testLibrary.id]: [aBook({ id: 7 })] },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server,
+      settings: { ...fakeSettings, writeEnabled: true },
+    });
+    open.push(connected);
+    const result = await connected.client.callTool({
+      name: "calibre_update_book",
+      arguments: { book_id: 7, library_id: "test-library", comments: "<p>A short tale.</p>" },
+    });
+    expect(result.structuredContent).toMatchObject({
+      changed: [{ field: "comments", before: null, after: '20 chars ("<p>A short tale.</p>")' }],
+    });
+    expect(result.structuredContent).not.toHaveProperty("lost_markup");
+  });
+});
