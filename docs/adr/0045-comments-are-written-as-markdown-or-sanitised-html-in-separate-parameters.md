@@ -1,9 +1,11 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-08
 ---
 
 # Comments are written as Markdown or as sanitised HTML, in separate parameters
+
+Superseded by [ADR-0049](0049-comments-are-read-and-written-as-sanitised-html-in-one-parameter.md): Artem chose one form, HTML, for reading and writing.
 
 Decided with Artem on 2026-12-08, grilling
 [#477](https://github.com/caelum29/calibre-mcp-next/issues/477#issuecomment-7532931106) (rows 1 to 13).

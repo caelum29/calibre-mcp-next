@@ -62,8 +62,8 @@ _Avoid_: custom field, user column
 **Comments**:
 The Book's description as Calibre keeps it, under the Field name `comments`: the blurb from a metadata
 download or from the file, which the human may edit. Text from outside the Library, so it is shown only
-inside the [Untrusted fence](#untrusted-fence). A [Custom column](#custom-column) can hold long text of
-the same kind.
+inside the [Untrusted fence](#untrusted-fence). Read and written as HTML, whole or, when very long, cut
+with the way to get the rest. A [Custom column](#custom-column) can hold long text of the same kind.
 _Avoid_: description (a Custom column's description is its own help text), blurb, summary
 
 **Category**:
