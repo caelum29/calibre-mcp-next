@@ -3,7 +3,7 @@
 // Confirmation signs what will be written. Built-in Fields, and the custom column rules that need
 // only a value once the Book's columns are read: a custom rating's half step (#398), a custom date's day (#431).
 // Comments go through the sanitiser here (ADR-0049).
-import { holdsCutMark } from "../book/long-text.js";
+import { CUT_MARK_EXAMPLE, holdsCutMark } from "../book/long-text.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CustomValue, FieldEdits } from "./book-update.js";
 import { holdsText, sanitiseCommentsHtml, type SanitisedHtml } from "./comments-html.js";
@@ -162,7 +162,7 @@ function pubdateToWrite(value: string): string | undefined {
 }
 
 /** The pubdate to write once the rating and the pubdate pass, or the refusal of the first Calibre would not store as asked. */
-function checkedPubdate({ rating, pubdate }: FieldEdits): Result<string | undefined, FieldRefusal> {
+function checkedRatingAndPubdate({ rating, pubdate }: FieldEdits): Result<string | undefined, FieldRefusal> {
   if (rating !== undefined && !onHalfStep(rating)) {
     return err({ code: "invalid_input", reason: "rating_off_half_step", value: rating });
   }
@@ -201,7 +201,7 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<NormalisedFieldEd
   if (ampersands.length > 0) return err({ code: "invalid_input", reason: "ampersand_in_author", authors: ampersands });
   const tags = edits.tags === undefined ? ok(undefined) : tagsToWrite(edits.tags);
   if (!tags.ok) return tags;
-  const written = checkedPubdate(edits);
+  const written = checkedRatingAndPubdate(edits);
   if (!written.ok) return written;
   const comments = edits.comments === undefined ? ok(undefined) : commentsToWrite(edits.comments);
   if (!comments.ok) return comments;
@@ -258,7 +258,7 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
     case "unknown_language":
       return `These languages entries are not languages Calibre stores, and it would drop them: ${refusal.languages.map(unreadText).join(", ")}. Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.`;
     case "cut_comments":
-      return 'comments holds the mark calibre_get_book puts where it cut a long text ("[cut at 6,000 of … chars; …]"): the text was shown cut, and writing it back would drop the rest. Read the whole Comments with calibre_get_book full_comments=true, then write them without the mark.';
+      return `comments holds the mark calibre_get_book puts where it cut a long text ("${CUT_MARK_EXAMPLE}"): the text was shown cut, and writing it back would drop the rest. Read the whole Comments with calibre_get_book full_comments=true, then write them without the mark.`;
     case "empty_comments": {
       const removed = refusal.removed.length > 0 ? `: it removed ${refusal.removed.join(", ")}` : "";
       return `comments has no text once sanitised${removed}. Nothing was written, and the Comments stay as they were. Pass the text to keep, or "" to clear them.`;

@@ -6,6 +6,11 @@ import { ALLOWED_ELEMENTS, HtmlWriter, type SanitisedHtml } from "./comments-htm
 
 export type { SanitisedHtml } from "./comments-html/html-writer.js";
 
+/** What calibre_update_book's `comments` parameter says the sanitiser keeps, from the allow-list itself. */
+export const KEPT_MARKUP_CLAUSE = `Kept: ${[...ALLOWED_ELEMENTS]
+  .map((name) => (name === "a" ? "a (http, https, mailto href)" : name))
+  .join(" ")}; the rest is removed and named`;
+
 /** Elements removed with their content: what they hold is code, not text. */
 const HIDDEN: ReadonlySet<string> = new Set(["script", "style"]);
 

@@ -37,6 +37,9 @@ export function shownLongText(value: string, _form: LongTextForm, view: LongText
   return `${kept}… [cut at ${count(max)} of ${count(chars.length)} chars${rest}]`;
 }
 
+/** How a refusal shows the cut mark it found, with the view's numbers. */
+export const CUT_MARK_EXAMPLE = `[cut at ${count(VIEW_CHARS)} of … chars; …]`;
+
 /** The start of a cut mark of either view, whatever its counts. */
 const CUT_MARK = /\[cut at [\d,]+ of [\d,]+ chars[;,] /;
 

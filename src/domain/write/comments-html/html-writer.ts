@@ -47,6 +47,8 @@ export class HtmlWriter {
   #out = "";
   #lines = false;
   readonly #open: OpenElement[] = [];
+  /** How many elements of each name are open: a closing tag with none open costs no search. */
+  readonly #openCount = new Map<string, number>();
   readonly #removed = new Set<string>();
 
   /** A writer for one input; `lines` when the input holds no allowed tag. */
@@ -63,19 +65,16 @@ export class HtmlWriter {
 
   /** Text between tags, escaped. */
   text(raw: string): void {
-    if (raw === "") return;
     if (this.#lines) {
       this.#byLine(raw);
-    } else if (this.#open.length > 0) {
-      this.#out += escapeText(raw);
-    } else {
-      // whitespace between blocks stays outside them; the rest opens a paragraph
-      const rest = raw.trimStart();
-      this.#out += raw.slice(0, raw.length - rest.length);
-      if (rest === "") return;
-      this.#paragraph();
-      this.#out += escapeText(rest);
+      return;
     }
+    // whitespace between blocks stays outside them; the rest opens a paragraph unless one is open
+    const rest = raw.trimStart();
+    this.#out += raw.slice(0, raw.length - rest.length);
+    if (rest === "") return;
+    this.#paragraph();
+    this.#out += escapeText(rest);
   }
 
   /** One tag of an element on or off the allow-list; `attrs` is what follows its name. */
@@ -98,16 +97,16 @@ export class HtmlWriter {
   }
 
   #byLine(raw: string): void {
-    raw
-      .replaceAll(/\r\n?/g, "\n")
-      .split("\n")
-      .forEach((line, index) => {
-        if (index > 0) this.#endParagraph();
-        const piece = this.#open.length === 0 ? line.trimStart() : line;
-        if (piece === "") return;
-        this.#paragraph();
-        this.#out += escapeText(piece);
-      });
+    const lines = raw.replaceAll(/\r\n?/g, "\n").split("\n");
+    lines.forEach((line, index) => {
+      if (index > 0) this.#endParagraph();
+      const ended = index < lines.length - 1; // a line break follows: its paragraph ends here
+      const start = this.#open.length === 0 ? line.trimStart() : line;
+      const piece = ended ? start.trimEnd() : start;
+      if (piece === "") return;
+      this.#paragraph();
+      this.#out += escapeText(piece);
+    });
   }
 
   #openTag(name: string, attrs: string): void {
@@ -120,30 +119,39 @@ export class HtmlWriter {
     if (INLINE.has(name)) this.#paragraph();
     else this.#endParagraph();
     this.#out += `<${name}${kept}>`;
-    if (!VOID.has(name)) this.#open.push({ name, implicit: false });
+    if (!VOID.has(name)) this.#push({ name, implicit: false });
   }
 
   #close(name: string): void {
-    const at = this.#open.findLastIndex((element) => element.name === name);
     // a closing tag with nothing open to close is dropped
-    if (at !== -1) this.#closeFrom(at);
+    if ((this.#openCount.get(name) ?? 0) === 0) return;
+    // linear overall: every element the search passes is closed with it
+    this.#closeFrom(this.#open.findLastIndex((element) => element.name === name));
+  }
+
+  #push(element: OpenElement): void {
+    this.#open.push(element);
+    this.#openCount.set(element.name, (this.#openCount.get(element.name) ?? 0) + 1);
   }
 
   #closeFrom(at: number): void {
-    while (this.#open.length > at) this.#out += `</${this.#open.pop()?.name ?? ""}>`;
+    for (let element = this.#open.at(-1); element && this.#open.length > at; element = this.#open.at(-1)) {
+      this.#open.pop();
+      this.#openCount.set(element.name, (this.#openCount.get(element.name) ?? 1) - 1);
+      this.#out += `</${element.name}>`;
+    }
   }
 
   /** Opens a <p> around loose text, unless an element is open already. */
   #paragraph(): void {
     if (this.#open.length > 0) return;
     this.#out += "<p>";
-    this.#open.push({ name: "p", implicit: true });
+    this.#push({ name: "p", implicit: true });
   }
 
   /** Closes the <p> opened around loose text, when nothing else is open inside it. */
   #endParagraph(): void {
     if (this.#open.length !== 1 || this.#open[0]?.implicit !== true) return;
-    if (this.#lines) this.#out = this.#out.trimEnd();
     this.#closeFrom(0);
   }
 }

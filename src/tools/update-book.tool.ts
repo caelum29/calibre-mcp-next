@@ -8,6 +8,7 @@ import { z } from "zod";
 import { UPDATE_BOOK, type UpdateBook, type UpdateBookError } from "../app/update-book.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { describeInvalidInput, formatBookUpdate, type BookUpdate } from "../domain/write/book-update.js";
+import { KEPT_MARKUP_CLAUSE } from "../domain/write/comments-html.js";
 import { describeFieldRefusal, isFieldRefusal } from "../domain/write/field-edit-rules.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { FIELD_PARAMS, fieldEditsOf, SHARED_FIELD_TEXT } from "./kit/field-params.js";
@@ -39,7 +40,7 @@ const updateBookInput = z.object({
   ),
   custom_fields: FIELD_PARAMS.custom_fields.describe(SHARED_FIELD_TEXT.custom_fields),
   comments: FIELD_PARAMS.comments.describe(
-    'The description (Comments) as HTML, replacing it whole; plain text lines become paragraphs. Kept: p br hr b strong i em u s sub sup ul ol li a (http, https, mailto href) h1-h6 blockquote pre code table thead tbody tr th td; the rest is removed and named. Read them whole with calibre_get_book full_comments=true first. "" clears them.',
+    `The description (Comments) as HTML, replacing it whole; plain text lines become paragraphs. ${KEPT_MARKUP_CLAUSE}. Read them whole with calibre_get_book full_comments=true first. "" clears them.`,
   ),
 });
 
