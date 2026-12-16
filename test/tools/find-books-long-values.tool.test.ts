@@ -111,6 +111,15 @@ describe("calibre_find_books fences a long value (#630)", () => {
     expect(fenceGaps(found.structured, found.text)).toEqual([]);
   });
 
+  it("shows a long author fenced even past the line's share for authors, so the page keeps its legend", async () => {
+    const long = "b".repeat(201);
+    const found = await find([aBook({ id: 7, title: "Emma", authors: ["a".repeat(110), "Ben", long] })]);
+    const nonce = nonceOf(found.text);
+    expect(found.text).toContain(`\n- Book 7: Emma — ${"a".repeat(99)}…, …, ${fenced(nonce, `${"b".repeat(60)}…`)}\n`);
+    expect(found.text).toContain(UNTRUSTED_FENCE_LEGEND);
+    expect(fenceGaps(found.structured, found.text)).toEqual([]);
+  });
+
   it("decides per author, not on the joined line", async () => {
     const authors = ["a".repeat(150), "b".repeat(150)];
     const found = await find([aBook({ id: 7, title: "Emma", authors })]);

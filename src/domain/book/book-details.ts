@@ -181,10 +181,8 @@ function valueText({ datatype, value, index }: LineValue, fenceLong?: FenceLongV
     return orDash(shownValue(datatype, value, index)?.text ?? null);
   }
   const fenced = mapOutsideText(datatype, value, (text) => fenceLong(text, oneLine(text)));
-  return orDashAsIs(shownValue(datatype, fenced, index)?.text ?? null);
+  return shownValue(datatype, fenced, index)?.text ?? DASH;
 }
-
-const orDashAsIs = (text: string | null): string => text ?? DASH;
 
 /** A standard Field that never holds text from outside the Library, by the display table. */
 const plainValue = (datatype: CalibreDatatype, value: FieldValue): string => valueText({ datatype, value });
