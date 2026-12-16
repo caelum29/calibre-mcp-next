@@ -125,6 +125,12 @@ folder. A cursor from another Book, Format, search, Category or folder, or from 
 beginning.
 _Avoid_: page token, offset (an offset is the cursor-free jump)
 
+**Book line**:
+One Book's entry in a list of Books: its id, title and authors, the value of the [Field](#field) the list is
+sorted by, and the Fields the agent asked for. The list is built for the agent to pick Books from and to
+answer a question about a few Fields of many Books without opening each one.
+_Avoid_: row
+
 **Sort**:
 The order a search lists its Books in: one or more Fields, each ascending or descending, as Calibre sorts
 them. A Book with no value for the first Field stays where Calibre puts it.
