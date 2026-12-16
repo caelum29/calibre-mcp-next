@@ -1,25 +1,37 @@
-// The Book card's text (#630): it is for the human, so it shows a long value bare, without a fence.
+// The text built without a fence (#630): the Book card's, which is for the human, shows a long value bare.
 import { describe, expect, it } from "vitest";
 import { bookFields, formatBookDetails } from "../../../src/domain/book/book-details.js";
+import { bookLine } from "../../../src/domain/book/book-line.js";
 import { aBook } from "../../fakes/builders.js";
 
-describe("formatBookDetails without a fence", () => {
-  const long = "v".repeat(201);
+const long = "v".repeat(201);
+
+function cardLines(): string[] {
   const book = bookFields(
     aBook({
+      id: 7,
       title: long,
       tags: [long],
       identifiers: { url: long },
       customFields: [{ key: "#shelf", name: "Shelf", datatype: "text", value: long }],
     }),
   );
-  const lines = formatBookDetails({ libraryId: "My_Books", link: "http://localhost:8080/", book }).split("\n");
+  return formatBookDetails({ libraryId: "My_Books", link: "http://localhost:8080/", book }).split("\n");
+}
 
-  it.each([`Tags: ${long}`, `Identifiers: url:${long}`, `Shelf (#shelf): ${long}`])("shows %s", (line) => {
-    expect(lines).toContain(line);
+describe("formatBookDetails without a fence", () => {
+  it.each([
+    `Book 7 in Library My_Books: ${long}`,
+    `Tags: ${long}`,
+    `Identifiers: url:${long}`,
+    `Shelf (#shelf): ${long}`,
+  ])("shows %s", (line) => {
+    expect(cardLines()).toContain(line);
   });
+});
 
-  it("shows the long title bare", () => {
-    expect(lines[0]).toMatch(new RegExp(String.raw`^Book \d+ in Library My_Books: ${long}$`));
+describe("bookLine without a fence", () => {
+  it("cuts a long author as any author list", () => {
+    expect(bookLine({ id: 7, title: "Emma", authors: [long] })).toBe(`- Book 7: Emma — ${"v".repeat(99)}…`);
   });
 });
