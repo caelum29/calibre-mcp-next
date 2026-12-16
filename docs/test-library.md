@@ -299,7 +299,7 @@ Adding the columns and restarting the GUI gave every Book a new `last_modified`.
 
 Recorded for [#514](https://github.com/caelum29/calibre-mcp-next/issues/514) on 2026-12-15 with Calibre 9.20.0
 (`calibre-server`), for the Comments write of [#477](https://github.com/caelum29/calibre-mcp-next/issues/477)
-([ADR-0045](adr/0045-comments-are-written-as-markdown-or-sanitised-html-in-separate-parameters.md)).
+([ADR-0049](adr/0049-comments-are-read-and-written-as-sanitised-html-in-one-parameter.md)).
 Each row is one write of `POST /cdb/set-fields/<id>/test-library` with
 `{"changes": {<column>: <sent>}, "loaded_book_ids": [<id>]}`, followed by `GET /ajax/book/<id>/test-library`,
 on a new Book of its own (the recorder's probe EPUB added again, with no Comments), so that each read-back
