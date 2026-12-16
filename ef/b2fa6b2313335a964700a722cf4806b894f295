@@ -1,0 +1,19 @@
+pnpm-workspace.yaml
+  s_6b6967cbe68c2b::t_fc6669f9558b18 9-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "efb2fa6b2313335a964700a722cf4806b894f295",
+  "prompts": {},
+  "sessions": {
+    "s_6b6967cbe68c2b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3eac1508-5ea9-46b3-88a5-71cd7d2422ac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
