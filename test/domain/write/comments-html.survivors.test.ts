@@ -99,6 +99,10 @@ describe("sanitiseCommentsHtml: paragraphs", () => {
     expect(html("  one  two  \n  three  ")).toBe("<p>one  two</p><p>three</p>");
   });
 
+  it("keeps the spaces at the end of text inside an element the input left open", () => {
+    expect(html("<p>a  ")).toBe("<p>a  </p>");
+  });
+
   it("trims the end of plain text that ends after a removed tag", () => {
     expect(html("a <foo>  ")).toBe("<p>a</p>");
   });
