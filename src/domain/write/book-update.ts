@@ -49,6 +49,8 @@ export interface FieldEdits {
   identifiers?: Record<string, string | null> | undefined;
   /** By lookup name with its `#` (`#shelf`). */
   customFields?: Record<string, CustomValue> | undefined;
+  /** The Book's Comments as HTML, replacing them whole; "" or whitespace clears them (ADR-0049). */
+  comments?: string | undefined;
 }
 
 /**
@@ -85,6 +87,8 @@ export type BookUpdate = {
   title: string;
   /** Only the Fields whose stored value changed; empty when each already held the value asked for. */
   changed: FieldDiff[];
+  /** What the sanitiser removed from the Comments the call set; absent when it removed nothing (ADR-0049). */
+  commentsRemoved?: string[];
   /** The write's answer was lost, and one read of the Book showed every Field it set (ADR-0027). */
   confirmedByReRead: boolean;
   /** The values written in the Library's spelling, not the case asked for; absent when there are none. Text only (ADR-0039). */
@@ -103,6 +107,7 @@ export const BUILT_IN_FIELDS = [
   "pubdate",
   "languages",
   "identifiers",
+  "comments",
 ] as const;
 
 /** The edit that sets each built-in Field: Field names are Calibre's own, edits are camelCase. */
@@ -117,6 +122,7 @@ const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits
   pubdate: "pubdate",
   languages: "languages",
   identifiers: "identifiers",
+  comments: "comments",
 };
 
 /** Custom columns a call may set: not long-text ones, which only calibre_get_book shows, fenced (#472). */
@@ -182,6 +188,7 @@ export function storedFieldsOf(book: Book): StoredFields {
     ...settableFieldsOf(book),
     series_index: book.series?.index ?? null,
     identifiers: book.identifiers,
+    comments: book.comments ?? null,
   };
 }
 
@@ -283,6 +290,7 @@ export function formatBookUpdate(update: BookUpdate): string {
     head + changed,
     ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
     ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`),
+    ...(update.commentsRemoved ? [`The sanitiser removed from comments: ${update.commentsRemoved.join(", ")}.`] : []),
   ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).

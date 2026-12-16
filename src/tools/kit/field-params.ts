@@ -22,6 +22,8 @@ export const FIELD_PARAMS = {
   languages: nameList(),
   identifiers: jsonRecord(z.string().min(1).nullable()).optional(),
   custom_fields: jsonRecord(z.union([z.string(), z.number(), z.boolean(), z.array(z.string()), z.null()])).optional(),
+  // HTML, sanitised by the Field edit rules; "" or whitespace clears the Comments (ADR-0049)
+  comments: z.string().optional(),
 };
 
 /** What the Field parameters of a call hold, by wire name. */
@@ -53,5 +55,6 @@ export function fieldEditsOf(input: FieldParams): FieldEdits {
     languages: input.languages,
     identifiers: input.identifiers,
     customFields: input.custom_fields,
+    comments: input.comments,
   };
 }

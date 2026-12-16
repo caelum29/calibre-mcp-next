@@ -1,7 +1,7 @@
 // One change to many Books (calibre_update_books, #243 to #246): the checks a call passes before
 // anything is read, the plan they leave (the Selection, by ids or by a query, and the change: tag
-// operations, a whole tag list or Fields set to one value, never one Book's own title, identifiers
-// or series_index), and the canonical form of the change its Confirmation binds. Pure.
+// operations, a whole tag list or Fields set to one value, never one Book's own title, identifiers,
+// series_index or Comments), and the canonical form of the change its Confirmation binds. Pure.
 import { err, ok, type Result } from "../kernel/result.js";
 import type { FieldEdits, InvalidInput } from "./book-update.js";
 import {
@@ -86,7 +86,7 @@ export type BulkUpdateInvalid =
   | { code: "invalid_input"; reason: "tag_in_two_operations"; tags: string[] }
   /** Renames that change only the case of a tag: calibre_rename_category_item's work (ADR-0039). */
   | { code: "invalid_input"; reason: "case_only_rename"; renames: TagRename[] }
-  /** Fields one Book holds alone (title, identifiers, series_index), by their wire names. */
+  /** Fields one Book holds alone (title, identifiers, series_index, Comments), by their wire names. */
   | { code: "invalid_input"; reason: "single_book_fields"; fields: string[] }
   | FieldRefusal;
 
@@ -162,6 +162,7 @@ const SINGLE_BOOK_FIELDS = [
   ["title", "title"],
   ["series_index", "seriesIndex"],
   ["identifiers", "identifiers"],
+  ["comments", "comments"],
 ] as const;
 
 /** The Fields besides tags a call may set on many Books, in the order a diff lists them. */

@@ -1,7 +1,8 @@
 // Use-case: set the Fields of one Book (calibre_update_book). Reads the Book first (its Library is
 // resolved for a write, ADR-0026), puts each Category value in the Library's spelling (ADR-0039), sends
 // one set-fields write (ADR-0025), and after a write with no answer checks one read of the Book before
-// it reports an Unconfirmed write (ADR-0027). Domain + ports only.
+// it reports an Unconfirmed write (ADR-0027). Comments are sanitised first, and what the sanitiser
+// removed is reported (ADR-0049). Domain + ports only.
 import type { Book } from "../domain/book/book.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -20,7 +21,7 @@ import {
   type FieldEdits,
   type InvalidInput,
 } from "../domain/write/book-update.js";
-import { normaliseFieldEdits, type FieldRefusal } from "../domain/write/field-edit-rules.js";
+import { normaliseFieldEdits, type FieldRefusal, type NormalisedFieldEdits } from "../domain/write/field-edit-rules.js";
 import type { StoredFields } from "../domain/write/field-values.js";
 import {
   differingSpellings,
@@ -78,7 +79,7 @@ export async function updateBook(
 async function updateIn(
   ports: UpdateBookPorts,
   libraryId: string,
-  { id, fields }: UpdateBookRequest,
+  { id, fields }: { id: number; fields: NormalisedFieldEdits },
 ): Promise<Result<BookUpdate, ContentServerError | BookNotFound | InvalidInput>> {
   const before = await ports.server.book(libraryId, id);
   if (!before.ok) return before;
@@ -92,6 +93,7 @@ async function updateIn(
   if (!after.ok) return after;
   const title = after.value.fields["title"];
   const differing = differingSpellings(spellings.value);
+  const removed = fields.commentsRemoved ?? [];
   return ok({
     libraryId,
     bookId: id,
@@ -101,6 +103,7 @@ async function updateIn(
       changes.value,
       dateColumnsOf(before.value.customFields),
     ),
+    ...(removed.length > 0 && { commentsRemoved: removed }),
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });
