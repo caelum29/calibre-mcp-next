@@ -163,6 +163,13 @@ describe("findBooks: include and the Cursor", () => {
     expect(await find({ cursor, include: "title", limit: 2 })).toMatchObject({ ok: true, value: { offset: 2 } });
   });
 
+  it("shows no Fields for a count, even from a Cursor that carries some", async () => {
+    const cursor = await cursorOf({ include: "rating" });
+    const found = await find({ cursor, limit: 0 });
+    expect(found).toMatchObject({ ok: true, value: { total: 4, books: [] } });
+    expect(found.ok && "include" in found.value).toBe(false);
+  });
+
   it("refuses a malformed include beside a Cursor as invalid_input", async () => {
     const cursor = await cursorOf({ include: "rating" });
     expect(await find({ cursor, include: "stars", limit: 2 })).toMatchObject({
