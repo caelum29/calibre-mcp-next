@@ -1,5 +1,4 @@
-// Calibre's HTML as the Markdown the human sees (#181, Artem's decision), for a Note and for a Book's
-// Comments (#472): lines, `**`/`*`, `- ` items, `[text](url)` for web and mail links; scripts, styles,
+// Calibre's HTML as the Markdown the human sees (#181, Artem's decision), for a Note: lines, `**`/`*`, `- ` items, `[text](url)` for web and mail links; scripts, styles,
 // comments and images go. Linear: tags come from the markup scanner, never a backtracking regex. Pure.
 import { markupTags, withoutComments, type MarkupTag } from "../outline/markup-tags.js";
 import { decodeEntities } from "../outline/pdf-outline.js";

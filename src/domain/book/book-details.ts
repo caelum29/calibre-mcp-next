@@ -130,7 +130,7 @@ export function bookFields(book: Book): BookFields {
   };
 }
 
-/** The Book's long text, each cut past the cap with `link`, the Book's web UI page, in its mark. */
+/** The Book's long text, each cut past `view`'s limit. */
 export function longTextsOf(book: Book, view: LongTextView): LongTexts {
   const columns = book.customFields.flatMap(({ key, name, datatype, value, interpretAs = "html" }) =>
     datatype === "comments"
