@@ -120,6 +120,28 @@ describe("searchAnnotations", () => {
 });
 
 describe("searchAnnotations pages", () => {
+  it("gives only the total for limit 0, with no Annotations and no cursor, for a query and for a Book", async () => {
+    const server = annotatedShelf();
+    expect(await search(server, { query: "irony", limit: 0 })).toMatchObject({
+      ok: true,
+      value: { query: "irony", total: 1, offset: 0, annotations: [], nextCursor: null },
+    });
+    expect(await search(server, { bookId: 8, limit: 0 })).toMatchObject({
+      ok: true,
+      value: { bookId: 8, total: 4, offset: 0, annotations: [], nextCursor: null },
+    });
+  });
+
+  it("gives only the total for limit 0 on a cursor continuation, with no cursor", async () => {
+    const server = annotatedShelf();
+    const first = await search(server, { bookId: 8, limit: 3 });
+    const cursor = first.ok ? (first.value.nextCursor ?? "") : "";
+    expect(await search(server, { limit: 0, cursor })).toMatchObject({
+      ok: true,
+      value: { bookId: 8, total: 4, offset: 3, annotations: [], nextCursor: null },
+    });
+  });
+
   it("gives a page of `limit` with the total and a cursor, and the cursor alone gives the rest", async () => {
     const server = annotatedShelf();
     const first = await search(server, { bookId: 8, limit: 3 });
