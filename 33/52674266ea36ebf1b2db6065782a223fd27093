@@ -1,0 +1,23 @@
+src/domain/book/long-text.ts
+  s_39730d6c91a8cc::t_0136cd80768b0a 17-29,42-48,52-53
+src/domain/write/lost-markup.ts
+  s_39730d6c91a8cc::t_0136cd80768b0a 5-23,28
+src/domain/write/comments-diff.ts
+  s_39730d6c91a8cc::t_0136cd80768b0a 3,16,21
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3352674266ea36ebf1b2db6065782a223fd27093",
+  "prompts": {},
+  "sessions": {
+    "s_39730d6c91a8cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b75f3dd7-5617-48c7-827e-5194e57bef95",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
