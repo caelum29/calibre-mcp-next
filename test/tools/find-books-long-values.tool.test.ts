@@ -196,3 +196,14 @@ describe("calibre_find_books' description (#630)", () => {
     );
   });
 });
+
+describe("calibre_find_books keeps the channel parity without a long value (#630)", () => {
+  it.each([
+    { what: "a 200-character title", title: TITLE_200 },
+    { what: "a plain Book", title: "Emma" },
+  ])("on $what", async ({ title }) => {
+    const found = await find([aBook({ id: 7, title, authors: ["Jane Austen"] })]);
+    expect(toolParityGaps("calibre_find_books", found.structured, found.text)).toEqual([]);
+    expect(fenceGaps(found.structured, found.text)).toEqual([]);
+  });
+});

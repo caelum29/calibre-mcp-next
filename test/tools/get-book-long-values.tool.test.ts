@@ -198,3 +198,14 @@ describe("calibre_get_book's description (#630)", () => {
     );
   });
 });
+
+describe("calibre_get_book keeps the channel parity without a long value (#630)", () => {
+  it.each([
+    { what: "a 200-character title", title: EDGE },
+    { what: "a plain Book", title: "Emma" },
+  ])("on $what", async ({ title }) => {
+    const { text, structured } = await get(aBook({ id: 42, title }));
+    expect(parityGaps(structured, text)).toEqual([]);
+    expect(fenceGaps(structured, text)).toEqual([]);
+  });
+});
