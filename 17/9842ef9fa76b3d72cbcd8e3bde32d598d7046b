@@ -1,0 +1,32 @@
+test/domain/write/lost-markup.test.ts
+  s_39730d6c91a8cc::t_a267ad2b5b7479 1-27
+src/domain/write/book-update.ts
+  s_39730d6c91a8cc::t_a267ad2b5b7479 6,93-94,286
+test/app/update-book-comments.test.ts
+  s_39730d6c91a8cc::t_a267ad2b5b7479 67
+test/tools/update-book-comments-diff.tool.test.ts
+  s_39730d6c91a8cc::t_a267ad2b5b7479 1-87
+test/tools/update-book-comments.tool.test.ts
+  s_39730d6c91a8cc::t_a267ad2b5b7479 5-6,10,34,62-68,70,76,78-83
+src/domain/write/lost-markup.ts
+  s_39730d6c91a8cc::t_a267ad2b5b7479 1-7
+test/app/update-book-comments-diff.test.ts
+  s_39730d6c91a8cc::t_a267ad2b5b7479 1-40,42-79,83-101
+  s_39730d6c91a8cc::t_6199a0323870ec 41,80-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "179842ef9fa76b3d72cbcd8e3bde32d598d7046b",
+  "prompts": {},
+  "sessions": {
+    "s_39730d6c91a8cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b75f3dd7-5617-48c7-827e-5194e57bef95",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
