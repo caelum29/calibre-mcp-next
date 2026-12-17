@@ -16,12 +16,17 @@ import {
   type FoundBooks,
   type IncludedFieldShow,
 } from "../domain/book/found-books.js";
+import {
+  COMMENTS_CHARS_PARAM,
+  describeInvalidCommentsChars,
+  type InvalidCommentsChars,
+} from "../domain/book/comments-chars.js";
 import { describeInvalidInclude, MAX_INCLUDED_FIELDS, type InvalidInclude } from "../domain/book/include.js";
 import { describeInvalidSort, MAX_SORT_FIELDS, type InvalidSort } from "../domain/book/sort.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
-import { limitParam } from "./kit/coerce.js";
+import { CoercedInt, limitParam } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
@@ -55,6 +60,7 @@ const findBooksInput = z.object({
       `Up to ${MAX_INCLUDED_FIELDS} Fields to show on each Book, comma-separated as in sort: series, rating, pubdate, timestamp, ` +
         "last_modified, publisher, tags, languages, comments. With a cursor, omit it or repeat it.",
     ),
+  comments_chars: CoercedInt().optional().describe(COMMENTS_CHARS_PARAM),
   limit: limitParam(FOUND_BOOKS_LIMIT, {
     before: "Books per page",
     after: "0 gives only how many Books match.",
@@ -95,7 +101,7 @@ type FindBooksWire = Omit<z.infer<typeof findBooksOutput>, "books"> & { books: B
 /** A Book under its wire names, with the value its page is sorted by and its Fields, as its text line shows them (#391, #677). */
 function bookWire(book: FoundBook, page: FoundBooks, show: IncludedFieldShow): BookWire {
   const long = show.fenceLong;
-  const fields = foundFields(book, page.include, show);
+  const fields = foundFields(book, page, show);
   return {
     book_id: book.id,
     title: long(book.title),
@@ -123,15 +129,23 @@ function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookTe
   };
 }
 
-const describeInvalidInput = (error: InvalidSort | InvalidInclude): string =>
-  "include" in error ? describeInvalidInclude(error) : describeInvalidSort(error);
+function describeInvalidInput(error: InvalidSort | InvalidInclude | InvalidCommentsChars, withCursor: boolean): string {
+  switch (error.reason) {
+    case "comments_chars_range":
+    case "comments_chars_without_comments":
+    case "comments_chars_budget":
+      return describeInvalidCommentsChars(error, withCursor);
+    default:
+      return "include" in error ? describeInvalidInclude(error) : describeInvalidSort(error);
+  }
+}
 
-function describeError(error: FindBooksError): string {
+function describeError(error: FindBooksError, input: FindBooksInput): string {
   switch (error.code) {
     case "invalid_cursor":
       return describeInvalidCursor(error);
     case "invalid_input":
-      return describeInvalidInput(error);
+      return describeInvalidInput(error, input.cursor !== undefined);
     default:
       return describeSharedError(error);
   }
@@ -178,13 +192,14 @@ export class FindBooksTool {
       query: input.query,
       sort: input.sort,
       include: input.include,
+      commentsChars: input.comments_chars,
       library: input.library_id,
       limit: input.limit,
       cursor: input.cursor,
     });
     if (!found.ok) {
       const facts = { libraryId: failedLibraryId(found.error) };
-      return toolError(found.error.code, describeError(found.error), facts);
+      return toolError(found.error.code, describeError(found.error, input), facts);
     }
     const { libraryId, books, query } = found.value;
     const bookIds = books.map((b) => b.id);

@@ -69,6 +69,10 @@ export function includedNames(include: BookInclude | undefined): string[] {
   return include === undefined || include === "" ? [] : include.split(",");
 }
 
+/** Whether a parsed include shows each Book's Comments excerpt. */
+export const showsComments = (include: BookInclude | undefined): boolean =>
+  includedNames(include).includes(COMMENTS_FIELD);
+
 /** The custom columns a parsed include names, which only the Library can confirm. */
 export function includedColumns(include: BookInclude | undefined): string[] {
   return includedNames(include).filter(isColumnName);

@@ -529,3 +529,33 @@ points at the line: `en-detail-doyle-years` differs by 19 characters in two runs
 about 160 longer), `ru-detail-most-tags` failed on a result of the same 831 characters as its passing runs (the
 weak digit fact noted above), and `en-detail-publication-years` took 3 calls on the baseline too (three Books named
 by title, searched apart). One baseline run against three is thin: it says nothing about a difference this size.
+
+#### The Comments case (#681)
+
+Ticket [#681](https://github.com/caelum29/calibre-mcp-next/issues/681), `comments_chars`: the case that asks for the
+Comments, `uk-detail-federalist-description`, which the #678 checkpoint left out. 2026-12-17, `claude-haiku-5-5`,
+deferred, dataset `e1406e695cf5`, the four runs $0.0025 together. Each is
+
+```bash
+CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --suite detail --mode deferred --case uk-detail-federalist-description
+```
+
+The baseline is the server at `332e75e0`, `main` with `comments` in `include` and without `comments_chars`
+($0.0009, cold prompt cache); the three runs are the server at `2bae86bf`, with it ($0.0008, $0.0005, $0.0003).
+All four fail the same way, missing `ratification` and `Constitution` (the Ukrainian answer, see above).
+
+| run      | success | tool calls | characters | characters per tool                           |
+| -------- | ------- | ---------- | ---------- | --------------------------------------------- |
+| baseline | no      | 2          | 1559       | calibre_get_book 1194, calibre_find_books 365 |
+| 1        | no      | 1          | 636        | calibre_find_books 636                        |
+| 2        | no      | 2          | 810        | calibre_find_books 810                        |
+| 3        | no      | 1          | 636        | calibre_find_books 636                        |
+
+The gate:
+
+| case                             | calls, average (baseline) | characters, average (baseline) | success (baseline) | gate   |
+| -------------------------------- | ------------------------- | ------------------------------ | ------------------ | ------ |
+| uk-detail-federalist-description | 1.3 (2)                   | 694 (1559)                     | 0/3 (0/1)          | passed |
+
+No run called `calibre_get_book`, where the baseline did. Accuracy is equal only because the case cannot pass on a
+Ukrainian answer, so the gate says nothing about the answers; the calls and characters are the measurement.

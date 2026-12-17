@@ -94,4 +94,11 @@ export const findBooksScenarios: Scenario[] = [
     server: commentedShelf,
     logged: { ...MY, bookIds: [7, 9] },
   },
+  {
+    title: "Comments excerpts at a chosen length",
+    tool: "calibre_find_books",
+    args: { include: "comments", comments_chars: 20, limit: 2 },
+    server: commentedShelf,
+    logged: { ...MY, bookIds: [7, 9] },
+  },
 ];
