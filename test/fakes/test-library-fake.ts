@@ -1,6 +1,6 @@
 // The Test library as FakeContentServer knows it, for the contract run and the tests of the parts that use it.
 import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
-import type { CalibreWrites } from "../contracts/content-server.contract.js";
+import type { CalibreState } from "../contracts/content-server.contract.js";
 import { REFUSAL_REASON } from "../contracts/content-server-writes.contract.js";
 import { aCalibreVersion, aLibrary } from "./builders.js";
 import { coverKey, FakeContentServer } from "./fake-content-server.js";
@@ -20,10 +20,10 @@ const DARCY_SNIPPET =
   "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
 
 /** The Test library as the fake knows it: one Library of 18 Books, FTS on, Calibre 9.20.0. */
-export function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
+export function testLibraryFake(state: CalibreState = "allowed"): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
-    writeAccess: writes === "refused" ? { access: "refused", reason: REFUSAL_REASON } : { access: "allowed" },
+    writeAccess: state === "refused" ? { access: "refused", reason: REFUSAL_REASON } : { access: "allowed" },
     uploads: { "write-probe.epub": { title: "Write Probe", authors: ["Probe Author"] } },
     info: { libraries: [library], defaultLibraryId: library.id, calibreVersion: aCalibreVersion("9.20.0") },
     ftsLibraryIds: [library.id],

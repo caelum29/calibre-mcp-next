@@ -3,6 +3,7 @@
 import type { AnnotationSearch, StoredAnnotation } from "../../domain/annotations/annotation.js";
 import type { Book, BookCover, BookSummaryRecord } from "../../domain/book/book.js";
 import type { DataFile } from "../../domain/book/book-files.js";
+import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../domain/book/format-range.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { FtsMatches, InvalidWithin } from "../../domain/full-text/full-text-matches.js";
@@ -87,6 +88,14 @@ export interface ContentServer {
   dataFiles(libraryId: string, id: number): Promise<Result<DataFile[], ContentServerError>>;
   /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
   formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
+  /**
+   * One byte range of a Format file, its total size and its version, through one
+   * HTTP Range request to `/get/<FORMAT>/<id>` (ADR-0051). As #712 recorded on Calibre 9.20: a 206 with
+   * `Content-Range` and an `ETag`, behind a login too; a range past the end of the file is cut there; one
+   * that starts at or past the end is a 416, here {@link RangePastEnd}. A 200 (the Range ignored, the
+   * whole file sent) is a `bad_response`, never passed on; a missing Format is a 404 `bad_response`.
+   */
+  formatRange(file: FormatFile, range: ByteRange): Promise<Result<FormatRange, ContentServerError | RangePastEnd>>;
   /**
    * Calibre full-text search: the Books whose text matches an FTS5 query, best first, each once.
    * Fails with `fts_disabled` when the Library has full-text search off, `invalid_query` when

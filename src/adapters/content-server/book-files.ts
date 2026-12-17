@@ -1,5 +1,5 @@
 // The Book files capability of the ContentServer port (ADR-0046): a Book's cover thumbnail, its Data
-// files and the bytes of one of its Formats.
+// files and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import { err, ok } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
@@ -10,7 +10,7 @@ import type { Transport } from "./http/transport.js";
 export function bookFilesOver(
   transport: Transport,
   reads: AdapterReads,
-): Pick<ContentServer, "coverThumbnail" | "dataFiles" | "formatFile"> {
+): Pick<ContentServer, "coverThumbnail" | "dataFiles" | "formatFile" | "formatRange"> {
   const base = transport.url;
   const { get, getJson, unreadable } = reads;
   return {
@@ -36,6 +36,9 @@ export function bookFilesOver(
       if (!outcome.ok) return outcome;
       const { status, bytes } = outcome.value;
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
+    },
+    formatRange() {
+      throw new Error(`not implemented: formatRange on ${base}`);
     },
   };
 }

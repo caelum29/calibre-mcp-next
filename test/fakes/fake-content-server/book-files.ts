@@ -1,6 +1,8 @@
-// The Book files part of FakeContentServer: cover thumbnails, Data files and Format files (ADR-0046).
+// The Book files part of FakeContentServer: cover thumbnails, Data files and Format files, whole or a byte range
+// of one (ADR-0046, #712).
 import type { BookCover } from "../../../src/domain/book/book.js";
 import type { DataFile } from "../../../src/domain/book/book-files.js";
+import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../../src/domain/book/format-range.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
 import { BookRecordsPart } from "./book-records.js";
@@ -98,5 +100,9 @@ export class BookFilesPart extends BookRecordsPart {
     }
     const bytes = this.#files.get(key) ?? new TextEncoder().encode(`${format.toUpperCase()} of book ${id}`);
     return Promise.resolve(ok(bytes.slice()));
+  }
+
+  formatRange(_file: FormatFile, _range: ByteRange): Promise<Result<FormatRange, ContentServerError | RangePastEnd>> {
+    throw new Error(`not implemented: formatRange over ${this.#files.size} files`);
   }
 }

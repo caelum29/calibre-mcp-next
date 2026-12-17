@@ -17,9 +17,15 @@ import { describeMetadataLookupContract } from "./metadata-lookup.contract.js";
 /** Whether the Calibre a target stands for takes writes: the recorder's local-write or read-only server. */
 export type CalibreWrites = "allowed" | "refused";
 
+/**
+ * The Calibre a contract case runs against: one of {@link CalibreWrites}, or `book-10-edited`, the
+ * recorder's `book-edit` server after a metadata edit of Book 10, which changes the PDF it serves (#712).
+ */
+export type CalibreState = CalibreWrites | "book-10-edited";
+
 export function describeContentServerContract(
   name: string,
-  makeServer: (writes?: CalibreWrites) => Promise<ContentServer>,
+  makeServer: (state?: CalibreState) => Promise<ContentServer>,
 ): void {
   describe(`ContentServer contract: ${name}`, () => {
     describeLibraryContract(makeServer);

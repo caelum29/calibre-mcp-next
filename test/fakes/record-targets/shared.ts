@@ -14,10 +14,12 @@ export const search = (query: string): string =>
 /**
  * The Content Server a write target is sent to. The recorder starts each on its own fresh copy of
  * the Test library: `local-write` takes anonymous local writes, `read-only` refuses them,
- * `small-body-limit` refuses any body over 1048 bytes with a 413, and `metadata-download` takes local
- * writes too, for the metadata lookups of #457 alone: Calibre numbers its jobs from 0 per process.
+ * `small-body-limit` refuses any body over 1048 bytes with a 413, `metadata-download` takes local
+ * writes too, for the metadata lookups of #457 alone: Calibre numbers its jobs from 0 per process, and
+ * `book-edit` takes local writes too, for the byte ranges of Book 10's PDF before and after a metadata
+ * edit (#712): no other write may change that file before them.
  */
-export type WriteServer = "local-write" | "read-only" | "small-body-limit" | "metadata-download";
+export type WriteServer = "local-write" | "read-only" | "small-body-limit" | "metadata-download" | "book-edit";
 
 /**
  * A request the recorder sends to its own Content Server, on a copy of the Test library (ADR-0025): a

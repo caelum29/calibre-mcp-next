@@ -83,6 +83,7 @@ export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>
   // in MB: 0.001 is 1048 bytes, so a small body gets its 413 before the server drops the connection
   "small-body-limit": [...NO_ADDRESS_FALLBACK, "--enable-local-write", "--max-request-body-size", "0.001"],
   "metadata-download": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
+  "book-edit": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
 };
 
 /**

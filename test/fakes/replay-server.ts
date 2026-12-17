@@ -36,6 +36,8 @@ export interface ReceivedRequest {
   bodyHash: string | undefined;
   authorization: string | undefined;
   contentType: string | undefined;
+  /** The `Range` header as sent (#712); absent without one. */
+  range: string | undefined;
   /** The request body as sent; empty for a GET. */
   body: Uint8Array;
 }
@@ -187,7 +189,8 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     attempts.set(target, attempt);
     const contentType = req.headers["content-type"];
     const hash = receivedBodyHash(contentType, body);
-    requests.push({ method, target, bodyHash: hash, authorization: req.headers.authorization, contentType, body });
+    const { authorization, range } = req.headers;
+    requests.push({ method, target, bodyHash: hash, authorization, contentType, range, body });
     const canned = options.intercept?.(target, attempt, method);
     if (canned) return answerCanned(req, res, canned);
     const { login } = options;
