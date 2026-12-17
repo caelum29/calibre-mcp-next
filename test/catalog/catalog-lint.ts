@@ -25,6 +25,11 @@ export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
  * decided with Artem on 2026-12-04 in #350). A tool not named here stays within the limit.
  */
 export const DESCRIPTION_EXCEPTIONS = {
+  calibre_find_books: {
+    max: 1100,
+    reason:
+      "999 chars before #677 added one sentence naming include (1058; the raise was asked for by Artem on 2026-12-16)",
+  },
   calibre_update_books: {
     max: 1150,
     reason:

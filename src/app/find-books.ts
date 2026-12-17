@@ -2,10 +2,11 @@
 // with the total. The expression goes to Calibre with its ISBNs in both forms (#237) and its regex
 // parentheses escaped again (#465); `limit: 0` asks for the count alone.
 // Its Sort names Calibre Fields as the query does (#392), `newest` the Books added last first (#179);
-// a malformed one is refused before any request. A Cursor continues the search it came from, in its
-// Sort, and nothing else. Domain + ports only.
+// a malformed one is refused before any request, as a malformed `include` is (#677). A Cursor continues
+// the search it came from, in its Sort and with its Fields, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { FoundBooks, InvalidSearchCursor } from "../domain/book/found-books.js";
+import { parseInclude, type BookInclude, type InvalidInclude } from "../domain/book/include.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { DEFAULT_BOOK_SORT } from "../domain/book/search.js";
@@ -31,6 +32,8 @@ export interface FindBooksRequest {
   query?: string | undefined;
   /** The Sort as the call writes it (`-pubdate, title`); omitted = the cursor's, else Calibre's default order, by title. */
   sort?: string | undefined;
+  /** The Fields each Book line shows, as the call writes them (`rating, tags`); omitted = the cursor's, else none. */
+  include?: string | undefined;
   /** Books per page; 0 = only the total. */
   limit: number;
   cursor?: string | undefined;
@@ -42,6 +45,7 @@ export type FindBooksError =
   | LibraryNotFound
   | InvalidSearchCursor
   | InvalidSort
+  | InvalidInclude
   | InLibrary<ContentServerError | UnknownSortField>;
 
 export async function findBooks(
@@ -50,7 +54,9 @@ export async function findBooks(
 ): Promise<Result<FoundBooks, FindBooksError>> {
   const sort = request.sort === undefined ? ok(undefined) : parseSort(request.sort);
   if (!sort.ok) return sort;
-  const repeated = { query: request.query, sort: sort.value };
+  const include = includeOf(request);
+  if (!include.ok) return include;
+  const repeated = { query: request.query, sort: sort.value, include: include.value };
   const position = request.cursor === undefined ? ok(undefined) : continueSearchCursor(request.cursor, repeated);
   if (!position.ok) return position;
   const cursor = position.value;
@@ -70,8 +76,14 @@ export async function findBooks(
     query: request.query ?? "",
     offset: 0,
     sort: sort.value ?? DEFAULT_BOOK_SORT,
+    ...(include.value && { include: include.value }),
   };
   return inLibrary(library.value, await pageAt(ports.server, start, request.limit));
+}
+
+/** The call's `include` in its parsed form; undefined when it gives none, or asks only for the count. */
+function includeOf(request: FindBooksRequest): Result<BookInclude | undefined, InvalidInclude> {
+  return request.include === undefined || request.limit === 0 ? ok(undefined) : parseInclude(request.include);
 }
 
 /** findBooks bound to its ports: what the tool injects (ADR-0021). */
@@ -95,7 +107,7 @@ async function pageAt(
   start: SearchPosition,
   limit: number,
 ): Promise<Result<FoundBooks, ContentServerError | UnknownSortField>> {
-  const { libraryId, query, offset, sort } = start;
+  const { libraryId, query, offset, sort, include } = start;
   const sent = sentExpression(query);
   const page = await server.search(libraryId, sent.query, { offset, limit, sort });
   // Calibre refused the Sort, not the expression: the model fixes the sort.
@@ -114,6 +126,8 @@ async function pageAt(
     total,
     offset,
     books: books.value,
+    // A count lists no Book, so it shows no Fields, even from a Cursor that carries some.
+    ...(include !== undefined && limit > 0 && { include }),
     nextCursor: nextSearchCursor(start, bookIds.length, total),
     hints,
     sentQuery: sent.rewritten ? sent.query : null,
