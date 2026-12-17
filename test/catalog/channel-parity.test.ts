@@ -1,6 +1,8 @@
 // Channel parity (ADR-0010) over every listed tool: each scenario's structuredContent facts are in
 // its text, and Book text the text fences is fenced in structuredContent too. The checkers are also
-// run on broken fixtures, which must fail and name the field.
+// run on broken fixtures, which must fail and name the field. The other direction, a line only the
+// text carries, is checked against ADR-0010's table where it has one (calibre_find_books, #678).
+import { readFileSync } from "node:fs";
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
@@ -9,8 +11,10 @@ import { untrustedFence } from "../../src/domain/book-text/untrusted-fence.js";
 import { toolOk } from "../../src/tools/kit/result.js";
 import type { ToolResult } from "../../src/tools/kit/types.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
 import { fakeNonce } from "../fakes/fake-nonce-source.js";
-import { fenceGaps, parityGaps, toolParityGaps } from "./channel-parity.js";
+import { fenceGaps, listedTextOnlyLines, parityGaps, textOnlyLines, toolParityGaps } from "./channel-parity.js";
 import { SCENARIOS } from "./scenarios.js";
 
 const open: Connected[] = [];
@@ -184,5 +188,53 @@ describe("channel parity over the catalog", () => {
     expect(gaps.map((gap) => `calibre_fixture_hidden_id: ${gap}`)).toEqual([
       "calibre_fixture_hidden_id: $.books[0].id 146",
     ]);
+  });
+});
+
+// Three Books at two per page: every line but a listed one names a title, the Library ID or a Cursor.
+async function pageOfTwoBooks() {
+  const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
+  const books = ["Eric", "Mort", "Sourcery"].map((title) => aBook({ title }));
+  const server = new FakeContentServer({
+    info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: books },
+  });
+  const client = await connect({ server });
+  const result = await client.callTool({ name: "calibre_find_books", arguments: { limit: 2 } });
+  expect(result.isError).toBeFalsy();
+  return { structured: result.structuredContent, text: textOf(result.content) };
+}
+
+describe("lines only the text carries (#678)", () => {
+  const adr = readFileSync(
+    new URL("../../docs/adr/0010-results-readable-in-both-channels.md", import.meta.url),
+    "utf8",
+  );
+  const listed = listedTextOnlyLines(adr);
+
+  it("the table lists one line, of calibre_find_books", () => {
+    expect([...listed].map(([tool, lines]) => [tool, lines.length])).toEqual([["calibre_find_books", 1]]);
+  });
+
+  it("a page of 2 Books carries the listed line in its text alone, and no other", async () => {
+    const { structured, text } = await pageOfTwoBooks();
+    expect(textOnlyLines(structured, text)).toEqual(listed.get("calibre_find_books") ?? []);
+  });
+
+  it("a second line the text alone carries is named", async () => {
+    const { structured, text } = await pageOfTwoBooks();
+    expect(textOnlyLines(structured, `${text}\nAnother line.`)).toContain("Another line.");
+  });
+
+  it("reads the rows under the heading only", () => {
+    const document = [
+      "## Lines only the text carries",
+      "| Tool | Line | When |",
+      "| --- | --- | --- |",
+      "| `calibre_a` | `First.` | always |",
+      "## Another section",
+      "| `calibre_b` | `Second.` | never |",
+    ].join("\n");
+    expect([...listedTextOnlyLines(`# Doc\n${document}`)]).toEqual([["calibre_a", ["First."]]]);
   });
 });
