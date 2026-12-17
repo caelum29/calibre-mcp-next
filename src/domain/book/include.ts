@@ -48,6 +48,21 @@ export function includedNames(include: BookInclude | undefined): string[] {
   return include === undefined || include === "" ? [] : include.split(",");
 }
 
+// ADR-0050: the one line only the text carries, listed in ADR-0010's table; a client that shows
+// structuredContent reads the parameter's description instead.
+const NUDGE = `For a Field of each of these Books, pass include with up to ${MAX_INCLUDED_FIELDS} Fields (e.g. "rating,tags" or "series,pubdate") instead of calling calibre_get_book per Book.`;
+
+/**
+ * The line that tells a page of Books `include` exists. None for fewer than two Books, where there is
+ * no call per Book to save, and none when the call passed `include` or its Cursor carries one.
+ */
+export function includeNudge(
+  page: { books: readonly unknown[]; include?: BookInclude },
+  includePassed: boolean,
+): string[] {
+  return page.books.length < 2 || includePassed || page.include !== undefined ? [] : [NUDGE];
+}
+
 const VALID_TEXT = `Valid names: ${INCLUDABLE.join(", ")}.`;
 
 /** What the model reads when calibre_find_books refused an `include`: why, and how to write one. */

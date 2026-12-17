@@ -439,3 +439,93 @@ not changed here):
   Books 5 (`rus`) and 19 (`fra`) is `eng`, so a ratings or languages question cannot tell a right answer from a
   copied one, and no language fact is scored (a model may write `English` for `eng`).
 - **Publishers**: 4 values on 7 Books, none on the rest.
+
+#### The `include` checkpoint (#678)
+
+Ticket [#678](https://github.com/caelum29/calibre-mcp-next/issues/678), the proof of
+[ADR-0050](../../docs/adr/0050-a-book-line-shows-the-fields-the-agent-asks-for-through-include.md): the 7 detail
+cases whose Fields a Book line shows (all but `uk-detail-federalist-description`, which asks for the Comments).
+2026-12-17, `claude-haiku-5-5`, deferred, dataset `e1406e695cf5`, the four runs $0.0138 together. Each is
+
+```bash
+CALIBRE_MCP_SERVER_URL=<the URL serve printed> pnpm tool:eval --suite detail --mode deferred --case <id>…
+```
+
+**Baseline**, $0.0058 (cold prompt cache): the server at `045e89d7`, `main` with `include`
+([#677](https://github.com/caelum29/calibre-mcp-next/issues/677)) and without the line that names it. No failures.
+
+| case                        | success | tool calls | characters | characters per tool     |
+| --------------------------- | ------- | ---------- | ---------- | ----------------------- |
+| en-detail-holmes-ratings    | yes     | 2          | 1061       | calibre_find_books 1061 |
+| uk-detail-tags-time-machine | yes     | 1          | 374        | calibre_find_books 374  |
+| ru-detail-series-publisher  | yes     | 2          | 1278       | calibre_find_books 1278 |
+| en-detail-doyle-years       | yes     | 1          | 460        | calibre_find_books 460  |
+| ru-detail-most-tags         | yes     | 1          | 831        | calibre_find_books 831  |
+| uk-detail-openintro-tags    | yes     | 1          | 535        | calibre_find_books 535  |
+| en-detail-publication-years | yes     | 3          | 1651       | calibre_find_books 1651 |
+| total                       | 7/7     | 11         | 6190       | calibre_find_books 6190 |
+
+The three runs below are the server at `45291682`, the same with the line.
+
+**Run 1**, $0.0027. Failure: `ru-detail-most-tags` (missing "4").
+
+| case                        | success | tool calls | characters | characters per tool     |
+| --------------------------- | ------- | ---------- | ---------- | ----------------------- |
+| en-detail-holmes-ratings    | yes     | 2          | 902        | calibre_find_books 902  |
+| uk-detail-tags-time-machine | yes     | 1          | 374        | calibre_find_books 374  |
+| ru-detail-series-publisher  | yes     | 2          | 1278       | calibre_find_books 1278 |
+| en-detail-doyle-years       | yes     | 1          | 479        | calibre_find_books 479  |
+| ru-detail-most-tags         | no      | 1          | 831        | calibre_find_books 831  |
+| uk-detail-openintro-tags    | yes     | 1          | 535        | calibre_find_books 535  |
+| en-detail-publication-years | yes     | 3          | 1651       | calibre_find_books 1651 |
+| total                       | 6/7     | 11         | 6050       | calibre_find_books 6050 |
+
+**Run 2**, $0.0027. No failures.
+
+| case                        | success | tool calls | characters | characters per tool     |
+| --------------------------- | ------- | ---------- | ---------- | ----------------------- |
+| en-detail-holmes-ratings    | yes     | 2          | 858        | calibre_find_books 858  |
+| uk-detail-tags-time-machine | yes     | 1          | 374        | calibre_find_books 374  |
+| ru-detail-series-publisher  | yes     | 2          | 1278       | calibre_find_books 1278 |
+| en-detail-doyle-years       | yes     | 1          | 460        | calibre_find_books 460  |
+| ru-detail-most-tags         | yes     | 1          | 831        | calibre_find_books 831  |
+| uk-detail-openintro-tags    | yes     | 1          | 535        | calibre_find_books 535  |
+| en-detail-publication-years | yes     | 3          | 1651       | calibre_find_books 1651 |
+| total                       | 7/7     | 11         | 5987       | calibre_find_books 5987 |
+
+**Run 3**, $0.0026. No failures.
+
+| case                        | success | tool calls | characters | characters per tool     |
+| --------------------------- | ------- | ---------- | ---------- | ----------------------- |
+| en-detail-holmes-ratings    | yes     | 2          | 1026       | calibre_find_books 1026 |
+| uk-detail-tags-time-machine | yes     | 1          | 374        | calibre_find_books 374  |
+| ru-detail-series-publisher  | yes     | 2          | 1278       | calibre_find_books 1278 |
+| en-detail-doyle-years       | yes     | 1          | 479        | calibre_find_books 479  |
+| ru-detail-most-tags         | yes     | 1          | 831        | calibre_find_books 831  |
+| uk-detail-openintro-tags    | yes     | 1          | 535        | calibre_find_books 535  |
+| en-detail-publication-years | yes     | 1          | 1199       | calibre_find_books 1199 |
+| total                       | 7/7     | 9          | 5722       | calibre_find_books 5722 |
+
+The gate, per case: at most 2 calls on average, no more characters than the baseline (averages of the three
+runs), no lower accuracy.
+
+| case                        | calls, average (baseline) | characters, average (baseline) | success (baseline) | gate                 |
+| --------------------------- | ------------------------- | ------------------------------ | ------------------ | -------------------- |
+| en-detail-holmes-ratings    | 2.0 (2)                   | 929 (1061)                     | 3/3 (1/1)          | passed               |
+| uk-detail-tags-time-machine | 1.0 (1)                   | 374 (374)                      | 3/3 (1/1)          | passed               |
+| ru-detail-series-publisher  | 2.0 (2)                   | 1278 (1278)                    | 3/3 (1/1)          | passed               |
+| en-detail-doyle-years       | 1.0 (1)                   | 473 (460)                      | 3/3 (1/1)          | missed on characters |
+| ru-detail-most-tags         | 1.0 (1)                   | 831 (831)                      | 2/3 (1/1)          | missed on accuracy   |
+| uk-detail-openintro-tags    | 1.0 (1)                   | 535 (535)                      | 3/3 (1/1)          | passed               |
+| en-detail-publication-years | 2.3 (3)                   | 1500 (1651)                    | 3/3 (1/1)          | missed on calls      |
+
+Reading. **"One call instead of three" holds for `include`.** These 7 cases took 9 to 11 calls (1.3 to 1.6 per
+case) and about 6,000 characters, with no `calibre_get_book` call in any of the four runs; in the three runs of
+2026-12-15 above, before `include`, the same cases took 23 to 25 calls and 15,263 to 20,423 characters. **The line
+that names `include` shows no effect of its own here**: the baseline has `include` without it and already made no
+`calibre_get_book` call. The tables hold no call arguments, so they do not show which calls passed `include` or saw
+the line. The three misses are small and none
+points at the line: `en-detail-doyle-years` differs by 19 characters in two runs (a page with the line would be
+about 160 longer), `ru-detail-most-tags` failed on a result of the same 831 characters as its passing runs (the
+weak digit fact noted above), and `en-detail-publication-years` took 3 calls on the baseline too (three Books named
+by title, searched apart). One baseline run against three is thin: it says nothing about a difference this size.

@@ -189,7 +189,12 @@ export class FindBooksTool {
     const handle =
       bookIds.length > 0 ? offeredHandle(this.handles({ libraryId, bookIds, label: query || undefined })) : null;
     return fencedToolOk(this.nonces, {
-      text: (fence) => formatFoundBooksWithHandle(found.value, input.limit, { handle, fence }),
+      text: (fence) =>
+        formatFoundBooksWithHandle(found.value, input.limit, {
+          handle,
+          fence,
+          includePassed: input.include !== undefined,
+        }),
       data: found.value,
       fenceData: (page, wrap) => wireOf(page, handle, wrap),
       facts: { libraryId, bookIds },

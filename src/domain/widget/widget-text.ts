@@ -7,6 +7,7 @@ import { fenceLongValues } from "../book-text/long-value.js";
 import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { bookFilesLines, downloadLines, type BookDetailsWithFiles, type FormatDownload } from "../book/book-files.js";
 import { formatFoundBooks, type FoundBooks } from "../book/found-books.js";
+import { includeNudge } from "../book/include.js";
 import { describeSharedError, type SharedError } from "../diagnosis/shared-error.js";
 import { oneLine } from "../kernel/one-line.js";
 import { widgetHandleLine, type InvalidHandle } from "./widget-handle.js";
@@ -57,15 +58,17 @@ export function formatBookCard(card: Omit<BookCardView, "cover">): string {
 }
 
 /**
- * calibre_find_books' text with the Cover board's handle on the line before the last, so the page
- * still ends with its cursor or "This is the last page." A page that lists no Book gets no handle.
+ * calibre_find_books' text with, before its last line, the line that names `include` (#678) and then
+ * the Cover board's handle, so the page still ends with its cursor or "This is the last page." A page
+ * that lists no Book gets no handle. `includePassed` is whether the call itself had an `include`.
  */
 export function formatFoundBooksWithHandle(
   found: FoundBooks,
   limit: number,
-  { handle, fence }: { handle: string | null; fence: UntrustedFence },
+  { handle, fence, includePassed }: { handle: string | null; fence: UntrustedFence; includePassed: boolean },
 ): string {
   const lines = formatFoundBooks(found, limit, fence).split("\n");
+  lines.splice(-1, 0, ...includeNudge(found, includePassed));
   if (handle !== null) lines.splice(-1, 0, widgetHandleLine(handle));
   return lines.join("\n");
 }
