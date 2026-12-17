@@ -11,4 +11,4 @@ its first line names that ADR.
 | [claude-p-tool-eval.md](claude-p-tool-eval.md)         | No ADR: recommends keeping `pnpm tool:eval` on the Claude API, not `claude -p` (spike on branch `research/claude-p-tool-eval`)             |
 | [tracing-for-tool-calls.md](tracing-for-tool-calls.md) | No ADR yet: facts for the grilling of #663 (traces for tool calls on top of the Server log)                                                |
 | [reader-widget.md](reader-widget.md)                   | No ADR yet: facts for the grilling of #707 (a Reader Widget like pdf-viewer) (pdf-viewer pattern, Calibre viewers, Claude MCP Apps limits) |
-| [calibre-viewer-in-chat.md](calibre-viewer-in-chat.md) | No ADR yet: for #707, every path to Calibre's own viewer (web reader framed, desktop viewer, plugins) in chat and driven by the agent      |
+| [calibre-viewer-in-chat.md](calibre-viewer-in-chat.md) | No ADR yet: for #707, the paths found to Calibre's own viewer (web reader framed, desktop viewer, plugins) in chat and driven by the agent |

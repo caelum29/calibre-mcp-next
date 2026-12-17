@@ -86,7 +86,8 @@ from the rows above).
   header (seen, `curl -D -`), and the srv sources set neither (read).
 - **Claude does.** `frameDomains` entries must be `https` origins; IP addresses, private-network names
   and any origin of a local server are refused, and one refused origin keeps the whole view from
-  opening (Claude docs, embedded sites page). A stdio server's view cannot frame `localhost:8080`.
+  opening (Claude docs, embedded sites page). A stdio server's view cannot frame `localhost:8080`. The same page goes further: a local server's view frames no site at all
+  ([calibre-viewer-in-chat.md](calibre-viewer-in-chat.md) §1).
 - `connectDomains` with `http://localhost:…` is undocumented; calibre-mcp#21 saw a Widget's `fetch`
   to the Content Server fail even with it, while `<img>` through `resourceDomains` worked.
 - Even framed, the reader's position (`bookpos`) is an EPUB CFI, not this server's character offset,
