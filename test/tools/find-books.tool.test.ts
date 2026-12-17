@@ -347,6 +347,7 @@ describe("calibre_find_books newest first", () => {
       "Showing 2 of 2 Books in Library My_Books (offset 0, Books 1–2):",
       `- Book ${first.id}: A First Book — Ann Author`,
       `- Book ${second.id}: A Second Book`,
+      'For a Field of each of these Books, pass include with up to 3 Fields (e.g. "rating,tags" or "series,pubdate") instead of calling calibre_get_book per Book.',
       expect.stringMatching(/^Widget handle: \S+$/),
       "This is the last page.",
     ]);

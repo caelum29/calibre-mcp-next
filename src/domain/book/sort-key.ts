@@ -50,13 +50,13 @@ const NONE: Record<CalibreDatatype, string> = {
   int: "no value",
   float: "no value",
   text: "no value",
-  comments: "no value", // never shown: a long-text column gives no sort key
+  comments: "no value", // a long-text column gives no sort key; a Book's Comments excerpt shows it
   enumeration: "no value",
   composite: "no value",
 };
 
 /** The words for no value of `datatype`; one Calibre may add later says no value. */
-const noneOf = (datatype: string): string => (isCalibreDatatype(datatype) ? NONE[datatype] : "no value");
+export const noneOf = (datatype: string): string => (isCalibreDatatype(datatype) ? NONE[datatype] : "no value");
 
 /**
  * A date Calibre stamps itself is a moment in time (GLOSSARY, Field), not a day: it shows by the

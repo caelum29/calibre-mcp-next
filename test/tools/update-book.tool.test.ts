@@ -74,6 +74,7 @@ describe("calibre_update_book", () => {
       "changed",
       "comments_removed",
       "lost_markup",
+      "comments_columns",
       "confirmed_by_reread",
     ]);
     expect(tools.at(-1)?.outputSchema).toMatchObject({
@@ -138,7 +139,7 @@ describe("calibre_update_book", () => {
       arguments: { book_id: 7, library_id: "test-library", custom_fields: { "#genre": "x" } },
     });
     expect(textOf(result)).toBe(
-      "[invalid_input] The Book has no custom column #genre that this tool can set (long-text columns are left out). Its custom columns: none. Check the names with calibre_get_book.",
+      "[invalid_input] The Book has no custom column #genre that this tool can set (Markdown columns are left out). Its custom columns: none. Check the names with calibre_get_book.",
     );
   });
 

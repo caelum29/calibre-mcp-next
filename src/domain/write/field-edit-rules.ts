@@ -2,11 +2,11 @@
 // values Calibre stores, or one refusal, run before anything is read, so a Preview shows and a
 // Confirmation signs what will be written. Built-in Fields, and the custom column rules that need
 // only a value once the Book's columns are read: a custom rating's half step (#398), a custom date's day (#431).
-// Comments go through the sanitiser here (ADR-0049).
+// Comments go through the sanitiser here, and a comments column's value through the same rule (ADR-0049).
 import { CUT_MARK_EXAMPLE, holdsCutMark } from "../book/long-text.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CustomValue, FieldEdits } from "./book-update.js";
-import { holdsText, sanitiseCommentsHtml, type SanitisedHtml } from "./comments-html.js";
+import { holdsText, sanitiseCommentsHtml } from "./comments-html.js";
 import { sameItemName } from "./field-values.js";
 import { languageCode, type UnreadLanguage } from "./language-codes.js";
 import { isFullDate, normalisePubdate } from "./pubdate.js";
@@ -36,10 +36,14 @@ export type FieldRefusal =
   | MalformedCustomDate
   | RatingOffHalfStep
   | { code: "invalid_input"; reason: "unknown_language"; languages: UnreadLanguage[] }
-  /** comments holds calibre_get_book's cut mark: written back, it would drop the rest (ADR-0049). */
-  | { code: "invalid_input"; reason: "cut_comments" }
-  /** comments has no text once sanitised: refused, so a mangled value never wipes the Comments (#515). */
-  | { code: "invalid_input"; reason: "empty_comments"; removed: string[] };
+  /** The value holds calibre_get_book's cut mark: written back, it would drop the rest (ADR-0049). `field` names a comments column, absent for the Comments. */
+  | { code: "invalid_input"; reason: "cut_comments"; field?: string }
+  /** The value has no text once sanitised: refused, so a mangled value never wipes the old one (#515). */
+  | { code: "invalid_input"; reason: "empty_comments"; removed: string[]; field?: string }
+  /** A comments column Calibre interprets as Markdown (#517). */
+  | { code: "invalid_input"; reason: "markdown_column"; field: string }
+  /** A number, a boolean or a list for a comments column, which holds text. */
+  | { code: "invalid_input"; reason: "column_not_text"; field: string; value: CustomValue };
 
 /** The Field edits as Calibre will store them, with what the sanitiser removed from the Comments. */
 export interface NormalisedFieldEdits extends FieldEdits {
@@ -57,6 +61,8 @@ const FIELD_REFUSAL_REASONS: readonly string[] = [
   "unknown_language",
   "cut_comments",
   "empty_comments",
+  "markdown_column",
+  "column_not_text",
 ] satisfies FieldRefusal["reason"][];
 
 /** Whether an invalid_input is a Field refusal, which {@link describeFieldRefusal} words. */
@@ -174,18 +180,24 @@ function checkedRatingAndPubdate({ rating, pubdate }: FieldEdits): Result<string
 }
 
 /**
- * The Comments to write for a call's value, sanitised, or why not: "" or whitespace clears them, a
- * value with the cut mark or one with no text once sanitised is refused (ADR-0049).
+ * The long text to write for a call's value, or why not: "" or whitespace clears it and a value with
+ * the cut mark is refused. With `html` it is sanitised, and refused when no text is left; without, it
+ * is written as given (ADR-0049). `field` names a comments column in a refusal, absent for the Comments.
  */
-function commentsToWrite(given: string): Result<SanitisedHtml, FieldRefusal> {
-  if (given.trim() === "") return ok({ html: "", removed: [] });
+export function longTextToWrite(
+  given: string,
+  { field, html }: { field?: string; html: boolean },
+): Result<{ value: string; removed: string[] }, FieldRefusal> {
+  if (given.trim() === "") return ok({ value: "", removed: [] });
+  const named = field === undefined ? {} : { field };
   // Text calibre_get_book showed cut is not the whole text: written back, it would drop the rest.
-  if (holdsCutMark(given)) return err({ code: "invalid_input", reason: "cut_comments" });
+  if (holdsCutMark(given)) return err({ code: "invalid_input", reason: "cut_comments", ...named });
+  if (!html) return ok({ value: given, removed: [] });
   const sanitised = sanitiseCommentsHtml(given);
-  // Only "" or whitespace clears: a hostile or mangled value must not wipe the Comments (#515).
+  // Only "" or whitespace clears: a hostile or mangled value must not wipe the old text (#515).
   return holdsText(sanitised.html)
-    ? ok(sanitised)
-    : err({ code: "invalid_input", reason: "empty_comments", removed: sanitised.removed });
+    ? ok({ value: sanitised.html, removed: sanitised.removed })
+    : err({ code: "invalid_input", reason: "empty_comments", removed: sanitised.removed, ...named });
 }
 
 /**
@@ -203,14 +215,14 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<NormalisedFieldEd
   if (!tags.ok) return tags;
   const written = checkedRatingAndPubdate(edits);
   if (!written.ok) return written;
-  const comments = edits.comments === undefined ? ok(undefined) : commentsToWrite(edits.comments);
+  const comments = edits.comments === undefined ? ok(undefined) : longTextToWrite(edits.comments, { html: true });
   if (!comments.ok) return comments;
   return ok({
     ...edits,
     ...(tags.value && { tags: tags.value }),
     ...(written.value !== undefined && { pubdate: written.value }),
     ...(languages.value && { languages: languages.value }),
-    ...(comments.value && { comments: comments.value.html, commentsRemoved: comments.value.removed }),
+    ...(comments.value && { comments: comments.value.value, commentsRemoved: comments.value.removed }),
   });
 }
 
@@ -236,6 +248,37 @@ function unreadText(unread: UnreadLanguage): string {
   }
 }
 
+type LongTextRefusal = Extract<
+  FieldRefusal,
+  { reason: "cut_comments" | "empty_comments" | "markdown_column" | "column_not_text" }
+>;
+
+/** What the model reads for HTML the sanitiser left no text of, in the Comments or in a column. */
+function describeEmptyLongText({ field, removed }: { field?: string; removed: readonly string[] }): string {
+  const what = removed.length > 0 ? `: it removed ${removed.join(", ")}` : "";
+  const [name, stays, them] =
+    field === undefined
+      ? ["comments", "the Comments stay as they were", "them"]
+      : [field, `${field} stays as it was`, "it"];
+  return `${name} has no text once sanitised${what}. Nothing was written, and ${stays}. Pass the text to keep, or "" to clear ${them}.`;
+}
+
+/** What the model reads for a refused long text: the Comments, or a comments column by name. */
+function describeLongTextRefusal(refusal: LongTextRefusal): string {
+  switch (refusal.reason) {
+    case "cut_comments": {
+      const [whole, it] = refusal.field === undefined ? ["Comments", "them"] : ["value", "it"];
+      return `${refusal.field ?? "comments"} holds the mark calibre_get_book puts where it cut a long text ("${CUT_MARK_EXAMPLE}"): the text was shown cut, and writing it back would drop the rest. Read the whole ${whole} with calibre_get_book full_comments=true, then write ${it} without the mark.`;
+    }
+    case "empty_comments":
+      return describeEmptyLongText(refusal);
+    case "markdown_column":
+      return `${refusal.field} is a Markdown column, which this tool does not write: Calibre answers a write to it with rendered HTML, so the write cannot be verified. Nothing was written. Edit it in Calibre.`;
+    case "column_not_text":
+      return `${refusal.field} is a long-text column and takes text, not ${JSON.stringify(refusal.value)}. Pass the text, or "" or null to clear it.`;
+  }
+}
+
 /** What the model reads for a refused Field edit, and what to pass instead. */
 export function describeFieldRefusal(refusal: FieldRefusal): string {
   switch (refusal.reason) {
@@ -258,10 +301,9 @@ export function describeFieldRefusal(refusal: FieldRefusal): string {
     case "unknown_language":
       return `These languages entries are not languages Calibre stores, and it would drop them: ${refusal.languages.map(unreadText).join(", ")}. Pass each language as its English name (Ukrainian) or ISO 639 code (uk, ukr); [] clears them.`;
     case "cut_comments":
-      return `comments holds the mark calibre_get_book puts where it cut a long text ("${CUT_MARK_EXAMPLE}"): the text was shown cut, and writing it back would drop the rest. Read the whole Comments with calibre_get_book full_comments=true, then write them without the mark.`;
-    case "empty_comments": {
-      const removed = refusal.removed.length > 0 ? `: it removed ${refusal.removed.join(", ")}` : "";
-      return `comments has no text once sanitised${removed}. Nothing was written, and the Comments stay as they were. Pass the text to keep, or "" to clear them.`;
-    }
+    case "empty_comments":
+    case "markdown_column":
+    case "column_not_text":
+      return describeLongTextRefusal(refusal);
   }
 }

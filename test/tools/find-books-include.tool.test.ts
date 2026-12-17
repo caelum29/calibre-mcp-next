@@ -222,7 +222,7 @@ describe("calibre_find_books include beside sort (#677)", () => {
 });
 
 describe("calibre_find_books refuses an include (#677)", () => {
-  const VALID = "series, rating, pubdate, timestamp, last_modified, publisher, tags, languages";
+  const VALID = "series, rating, pubdate, timestamp, last_modified, publisher, tags, languages, comments";
 
   it.each([
     [
@@ -249,8 +249,10 @@ describe("calibre_find_books refuses an include (#677)", () => {
       "cover",
       'The include "cover" names cover, which a Book line does not show. Take it out: calibre_get_book gives it for one Book.',
     ],
-    ["#shelf", `The include "#shelf" names #shelf, which is not a Field include takes. Valid names: ${VALID}.`],
-    ["comments", `The include "comments" names comments, which is not a Field include takes. Valid names: ${VALID}.`],
+    [
+      "#shelf",
+      `The include "#shelf" names #shelf, which is not a custom column of this Library. Valid names: ${VALID}. This Library has no custom column a Book line can show.`,
+    ],
     [
       "rating,stars",
       `The include "rating,stars" names stars, which is not a Field include takes. Valid names: ${VALID}.`,
@@ -324,7 +326,7 @@ describe("calibre_find_books include in tools/list (#677)", () => {
       type: "string",
       description:
         "Up to 3 Fields to show on each Book, comma-separated as in sort: series, rating, pubdate, timestamp, " +
-        "last_modified, publisher, tags, languages. With a cursor, omit it or repeat it.",
+        "last_modified, publisher, tags, languages, comments. With a cursor, omit it or repeat it.",
     });
   });
 

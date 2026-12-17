@@ -155,3 +155,30 @@ export function fenceGaps(structured: unknown, text: string): string[] {
   const fenced = fencedText(text);
   return stringLeaves(structured).flatMap(([path, value]) => leafFenceGap(path, value, fenced));
 }
+
+/** The heading in ADR-0010 whose table lists the lines only the text carries. */
+const TEXT_ONLY_HEADING = "## Lines only the text carries";
+
+/**
+ * The lines ADR-0010's table lets a tool's text carry and its structuredContent not, by tool (#678).
+ * A row is `| \`tool\` | \`line\` | when |`. Empty when the document has no such table.
+ */
+export function listedTextOnlyLines(document: string): Map<string, string[]> {
+  const listed = new Map<string, string[]>();
+  const section = document.split(`\n${TEXT_ONLY_HEADING}\n`)[1]?.split("\n## ")[0] ?? "";
+  for (const [, tool = "", line = ""] of section.matchAll(/^\|\s*`([^`]+)`\s*\|\s*`([^`]+)`\s*\|/gm)) {
+    listed.set(tool, [...(listed.get(tool) ?? []), line]);
+  }
+  return listed;
+}
+
+/**
+ * The lines of `text` that hold no string fact of `structured`: what only a text-reading client sees.
+ * Meant for a result whose every other line names a fact (a title, the Library ID, a Cursor).
+ */
+export function textOnlyLines(structured: unknown, text: string): string[] {
+  const facts = stringLeaves(structured);
+  return text
+    .split("\n")
+    .filter((line) => line !== "" && !facts.some(([, value]) => tokenOffsets(line, value).length > 0));
+}

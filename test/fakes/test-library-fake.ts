@@ -7,6 +7,7 @@ import { coverKey, FakeContentServer } from "./fake-content-server.js";
 import { TEST_LIBRARY_ANNOTATIONS } from "./test-library-annotations.js";
 import { TEST_LIBRARY_BOOKS } from "./test-library-books.js";
 import { TEST_LIBRARY_CATEGORIES } from "./test-library-categories.js";
+import { TEST_LIBRARY_COMMENTS } from "./test-library-comments.js";
 import { TEST_LIBRARY_CUSTOM_COLUMNS } from "./test-library-columns.js";
 import { TEST_LIBRARY_LOOKUPS } from "./test-library-lookups.js";
 import { TEST_LIBRARY_NOTES } from "./test-library-notes.js";
@@ -28,7 +29,9 @@ export function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentS
     ftsLibraryIds: [library.id],
     bookCounts: { [library.id]: 18 },
     customColumns: { [library.id]: [...TEST_LIBRARY_CUSTOM_COLUMNS] },
-    books: { [library.id]: TEST_LIBRARY_BOOKS },
+    books: {
+      [library.id]: TEST_LIBRARY_BOOKS.map((book) => ({ ...book, comments: TEST_LIBRARY_COMMENTS.get(book.id) ?? "" })),
+    },
     matches: {
       [library.id]: {
         "tags:detective": [3, 10],

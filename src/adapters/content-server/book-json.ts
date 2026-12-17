@@ -148,23 +148,26 @@ function formatsOf(json: Field): string[] | undefined {
   return isStrings(json) ? json.map((f) => f.toUpperCase()) : undefined;
 }
 
-/** What a Book summary carries beside its Fields: identifiers, Formats and author sort. */
-type SummaryExtras = Pick<BookSummaryRecord, "identifiers" | "formats" | "authorSort">;
+/** What a Book summary carries beside its Fields: identifiers, Formats, author sort and Comments. */
+type SummaryExtras = Pick<BookSummaryRecord, "identifiers" | "formats" | "authorSort" | "comments">;
 
 /**
  * A summary's identifiers (the Metadata checks read its ISBN, #456), its Formats (calibre_find_duplicates
- * ranks a Target Book by them, #490) and its author sort (#458); undefined when one is unreadable.
+ * ranks a Target Book by them, #490), its author sort (#458) and its Comments (calibre_find_books shows
+ * an excerpt, #680); undefined when one is unreadable.
  */
 export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
   const identifiers = identifiersOf(entry["identifiers"]);
   const listed = entry["formats"];
   const formats = listed === undefined ? undefined : formatsOf(listed);
-  if (!identifiers || (listed !== undefined && formats === undefined)) return undefined;
+  const comments = optionalString(entry["comments"]);
+  if (!identifiers || comments === false || (listed !== undefined && formats === undefined)) return undefined;
   const authorSort = entry["author_sort"];
   return {
     identifiers,
     ...(formats !== undefined && { formats }),
     ...(typeof authorSort === "string" && { authorSort }),
+    ...(comments !== undefined && { comments }),
   };
 }
 

@@ -1,14 +1,18 @@
 // Calibre's HTML as the Markdown the human sees (#181, Artem's decision), for a Note: lines, `**`/`*`,
-// `- ` items, `[text](url)` for web and mail links; scripts, styles, comments and images go. Linear:
-// tags come from the markup scanner, never a backtracking regex. Pure.
+// `- ` items, `[text](url)` for web and mail links; or as plain text, for a Comments excerpt (#680).
+// Scripts, styles, comments and images go. Linear: tags come from the markup scanner. Pure.
 import { markupTags, withoutComments, type MarkupTag } from "../outline/markup-tags.js";
 import { decodeEntities } from "../outline/pdf-outline.js";
+import { decodePlainEntities } from "./plain-entities.js";
 
 /** Elements whose content is never text the human wrote. */
 const HIDDEN = new Set(["head", "script", "style"]);
 
 /** Elements that start or end a line of their own. */
 const LINE_BREAKS = new Set("p div br hr li ul ol dl dt dd tr table blockquote pre h1 h2 h3 h4 h5 h6".split(" "));
+
+/** Elements that also keep their text apart in plain text, which has no lines to do it. */
+const PLAIN_BREAKS = new Set(["td", "th", "section", "article"]);
 
 /** Markdown's marks for bold and italics, by the element that makes them. */
 const EMPHASIS = new Map([
@@ -62,12 +66,14 @@ function markOf(tag: MarkupTag, openLinks: (string | undefined)[]): string {
   return LINE_BREAKS.has(tag.name) ? "\n" : "";
 }
 
-/** The text between the tags with each tag's Markdown, hidden elements left out. */
-function rawMarkdown(html: string): string {
+/** What a visible tag becomes in plain text: a space where it ends a line, else nothing, so a word stays whole. */
+const plainMarkOf = (tag: MarkupTag): string => (LINE_BREAKS.has(tag.name) || PLAIN_BREAKS.has(tag.name) ? " " : "");
+
+/** The text between the tags with what `mark` makes of each visible tag, hidden elements left out. */
+function withMarks(html: string, mark: (tag: MarkupTag) => string): string {
   let out = "";
   let pos = 0;
   let hiddenUntil: string | undefined;
-  const openLinks: (string | undefined)[] = [];
   for (const tag of markupTags(html)) {
     if (hiddenUntil === undefined) out += html.slice(pos, tag.start);
     pos = tag.end;
@@ -76,10 +82,23 @@ function rawMarkdown(html: string): string {
     } else if (opensHidden(tag)) {
       hiddenUntil = tag.name;
     } else {
-      out += markOf(tag, openLinks);
+      out += mark(tag);
     }
   }
   return hiddenUntil === undefined ? out + html.slice(pos) : out;
+}
+
+/** The text between the tags with each tag's Markdown. */
+function rawMarkdown(html: string): string {
+  const openLinks: (string | undefined)[] = [];
+  return withMarks(html, (tag) => markOf(tag, openLinks));
+}
+
+/** `html` as plain text on one line: tags dropped, entities decoded, runs of whitespace one space (#680). */
+export function htmlPlainText(html: string): string {
+  return decodePlainEntities(withMarks(withoutComments(html, ""), plainMarkOf))
+    .replaceAll(/\s+/g, " ")
+    .trim();
 }
 
 /** A list item whose text starts on the next line (`<li><p>…`) gets it on its own dash's line. */
