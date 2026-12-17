@@ -42,6 +42,8 @@ export interface FindBooksRequest {
   sort?: string | undefined;
   /** The Fields each Book line shows, as the call writes them (`rating, tags`); omitted = the cursor's, else none. */
   include?: string | undefined;
+  /** How many characters of each Book's Comments the page shows; omitted = the cursor's, else the default. */
+  commentsChars?: number | undefined;
   /** Books per page; 0 = only the total. */
   limit: number;
   cursor?: string | undefined;
