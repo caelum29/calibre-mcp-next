@@ -180,6 +180,17 @@ each Server log record carries its `pid`.
   holds the roots of every Code-tab session, so the bridge process is shared by them (seen). Inferred:
   in the Code tab both the model's calls and the view's calls go through that bridge process, which is
   why `interact` works there; whether it works in the Chat tab is not checked.
+- **Live check, 2026-12-17 ~15:17 UTC**, from a Claude session the human ran outside the Code tab
+  (its own report: a cloud session linked to the Mac through the desktop app):
+  - `calibre_find_books` ran in pid 94926, the bridge process; every `calibre_cover_board` of its
+    Widget ran in pid 94842, the chat process (seen: Server log).
+  - pdf-viewer: `display_pdf` answered with a viewUUID, and `interact` [navigate, get_viewer_state]
+    came back "Queued: navigate to page 20" then "Viewer never connected … (no poll within 8s)"
+    (reported by that session). The view itself showed "Tool error: Local file not in allowed list"
+    for the PDF (screenshot). Meanwhile the chat process's log (`mcp-server-pdf-viewer.log`) got the
+    view's `resources/read` and its `tools/call`s, two of them 30 s apart, the long-poll's hold time
+    (seen). So the view read and polled the chat process, whose allowed directories lack the file,
+    while the model's command waited in the bridge process (inferred from the two logs).
 - So a design that needs one process for the model and its Widget works on some days and fails on
   others; nothing in the logs says what decides it. The "no sessions" invariant still holds for this
   reason (inferred).
