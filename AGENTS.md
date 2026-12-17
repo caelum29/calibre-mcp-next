@@ -125,7 +125,7 @@ check surprises you, or a local run needs configuration.
 
 Skills in `.claude/skills/` are vendored copies, refreshed in their own PR, never by hand-edit;
 `nestjs-mcp` and `run-ticket` are ours and edited in place; no skill a dependency ships is linked
-(`pnpm approve <pkg>` in a terminal approves one). When a personal or account skill has the same name as one
+(pnpm's `approve <pkg>` command, run in a terminal, approves one). When a personal or account skill has the same name as one
 here, use this repo's copy. Read
 [docs/agents/skills.md](docs/agents/skills.md) before refreshing a skill or when a Nest skill
 disagrees with this file.
