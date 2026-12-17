@@ -1,9 +1,9 @@
 # Agent skills
 
 Skills in `.claude/skills/` are vendored copies, except `nestjs-mcp` and `run-ticket`, which are
-ours. A git-ignored symlink there is a skill a dependency ships (`migrate-oxlint-config` from
-`@cloudflare/oxlint-config`), linked by `pnpm install` once `permissions` in `pnpm-workspace.yaml`
-allows it; it updates with the dependency. A refresh of the vendored ones is its own PR:
+ours. The repo links no skill that a dependency ships: the answers to pnpm's question are under
+`permissions` in `pnpm-workspace.yaml`, and `pnpm approve <pkg>`, run in a terminal, approves one. A refresh of the
+vendored ones is its own PR:
 
 - **Matt Pocock's engineering flow** (`mattpocock/skills`, commit per skill in `skills-lock.json`).
   `/ask-matt` routes to the right one. Refresh: `npx skills@latest add mattpocock/skills -a
