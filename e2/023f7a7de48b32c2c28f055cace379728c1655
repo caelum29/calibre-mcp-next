@@ -1,0 +1,25 @@
+src/app/find-books.ts
+  s_f51951d924e23f::t_f03eb2a2095113 16,56,100
+src/domain/book/include.ts
+  s_f51951d924e23f::t_f03eb2a2095113 38-39,41-44,47,103-104,109-110,118,124
+src/domain/book/found-books.ts
+  s_f51951d924e23f::t_f03eb2a2095113 99-101,104,143
+README.md
+  s_f51951d924e23f::t_948c7acef27164 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e2023f7a7de48b32c2c28f055cace379728c1655",
+  "prompts": {},
+  "sessions": {
+    "s_f51951d924e23f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "936fa12f-c5f3-492f-9721-3414a5cfb1ce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
