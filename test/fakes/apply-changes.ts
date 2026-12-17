@@ -87,7 +87,8 @@ export function applyChanges(book: Book, changes: FieldChanges): Book | undefine
     if (field.startsWith("#")) {
       const column = next.customFields.find((c) => c.key === field);
       if (!column || (typeof value === "object" && value !== null && !Array.isArray(value))) return undefined;
-      column.value = value;
+      // a long-text column is stored as Comments are: ends stripped, none when empty (#514 recordings)
+      column.value = column.datatype === "comments" ? (text(value) ?? null) : value;
     } else if (!setBuiltIn(next, field, value)) {
       return undefined;
     }

@@ -82,8 +82,19 @@ export type FieldDiff = {
   after: JsonValue;
 };
 
+/** One custom column of datatype comments a call set, with what its write removed and lost (ADR-0049). */
+export type CommentsColumnReport = {
+  field: string;
+  /** What the sanitiser removed from the value; absent when it removed nothing. */
+  removed?: string[];
+  /** The elements the old value held and the new one lacks, for an html column; absent when the write lost none. */
+  lostMarkup?: string[];
+};
+
 /** What one update did to one Book; the tool maps it to its structuredContent. */
 export type BookUpdate = {
+  /** The comments columns the call set; absent when it set none. */
+  commentsColumns?: CommentsColumnReport[];
   libraryId: string;
   bookId: number;
   title: string;

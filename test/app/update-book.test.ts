@@ -184,7 +184,7 @@ describe("updateBook", () => {
     expect(server.writes).toEqual([]);
   });
 
-  it("refuses a custom column the Book lacks or a long-text one, naming the ones it may set", async () => {
+  it("refuses a custom column the Book lacks, naming the ones it may set, a long-text one too", async () => {
     const server = shelf();
     const result = await update(server, { fields: { customFields: { "#genre": "x", "#notes": "y" } } });
     expect(result).toEqual({
@@ -192,8 +192,8 @@ describe("updateBook", () => {
       error: {
         code: "invalid_input",
         reason: "unknown_custom_field",
-        unknown: ["#genre", "#notes"],
-        known: ["#shelf"],
+        unknown: ["#genre"],
+        known: ["#shelf", "#notes"],
         libraryId: "test-library",
       },
     });
