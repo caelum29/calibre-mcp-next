@@ -191,6 +191,19 @@ each Server log record carries its `pid`.
     view's `resources/read` and its `tools/call`s, two of them 30 s apart, the long-poll's hold time
     (seen). So the view read and polled the chat process, whose allowed directories lack the file,
     while the model's command waited in the bridge process (inferred from the two logs).
+- **Same PDF, two surfaces, 2026-12-17 ~15:25 UTC** (`~/Downloads/grokking-ai.pdf`):
+  - From this research's Code-tab session: `display_pdf`, then `interact` [navigate 20,
+    get_viewer_state] answered `currentPage: 20` of 372. The chat process's log got no call (seen).
+  - From the human's linked session: `display_pdf` opened it, `interact` came back "Viewer never
+    connected … (no poll within 8s)" (reported by that session). The chat process's log got
+    `tools/call`s at 15:25:45 and then every 30 s, the long-poll's rhythm (seen); which view sent them
+    is not in the log.
+  - A copy in `~/Documents/pdf-viewer-test/` was refused by `display_pdf` in both sessions with the
+    same allowed list (the Code sessions' folders and `~/Downloads`), so the model's calls of both
+    reached the bridge process (seen). Its allowed list lacks the `pdf_directories` default
+    `~/Documents`; why is not known.
+  - The linked session guessed the view mounts only after the turn ends; the Code-tab run, where
+    `interact` in the same turn worked, does not fit that guess (inferred).
 - So a design that needs one process for the model and its Widget works on some days and fails on
   others; nothing in the logs says what decides it. The "no sessions" invariant still holds for this
   reason (inferred).
