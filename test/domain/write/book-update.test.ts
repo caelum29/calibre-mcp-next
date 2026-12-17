@@ -165,7 +165,7 @@ describe("describeInvalidInput", () => {
       known: ["#shelf", "#read"],
     } as const;
     expect(describeInvalidInput({ ...error, unknown: [...error.unknown], known: [...error.known] })).toBe(
-      "The Book has no custom column #a, #b that this tool can set (long-text columns are left out). Its custom columns: #shelf, #read. Check the names with calibre_get_book.",
+      "The Book has no custom column #a, #b that this tool can set (Markdown columns are left out). Its custom columns: #shelf, #read. Check the names with calibre_get_book.",
     );
   });
 });

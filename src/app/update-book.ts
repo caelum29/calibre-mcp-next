@@ -2,7 +2,8 @@
 // resolved for a write, ADR-0026), puts each Category value in the Library's spelling (ADR-0039), sends
 // one set-fields write (ADR-0025), and after a write with no answer checks one read of the Book before
 // it reports an Unconfirmed write (ADR-0027). Comments are sanitised first, and what the sanitiser
-// removed is reported (ADR-0049). Domain + ports only.
+// removed, and what markup the old Comments lost, is reported (ADR-0049), for a custom column of
+// datatype comments too (#517). Domain + ports only.
 import type { Book } from "../domain/book/book.js";
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
@@ -23,6 +24,7 @@ import {
 } from "../domain/write/book-update.js";
 import { normaliseFieldEdits, type FieldRefusal, type NormalisedFieldEdits } from "../domain/write/field-edit-rules.js";
 import type { StoredFields } from "../domain/write/field-values.js";
+import { commentsColumnReports, commentsColumnsToWrite, lostByChange } from "../domain/write/comments-columns.js";
 import {
   differingSpellings,
   editsInLibrarySpelling,
@@ -59,7 +61,7 @@ export type UpdateBookError =
   | LibraryNotFound
   | FieldRefusal
   | InvalidInput
-  | InLibrary<ContentServerError | BookNotFound | InvalidInput>;
+  | InLibrary<ContentServerError | BookNotFound | InvalidInput | FieldRefusal>;
 
 /** Set the Fields `request` names on one Book, sending one write, and report what changed. */
 export async function updateBook(
@@ -79,11 +81,15 @@ export async function updateBook(
 async function updateIn(
   ports: UpdateBookPorts,
   libraryId: string,
-  { id, fields }: { id: number; fields: NormalisedFieldEdits },
-): Promise<Result<BookUpdate, ContentServerError | BookNotFound | InvalidInput>> {
+  { id, fields: given }: { id: number; fields: NormalisedFieldEdits },
+): Promise<Result<BookUpdate, ContentServerError | BookNotFound | InvalidInput | FieldRefusal>> {
   const before = await ports.server.book(libraryId, id);
   if (!before.ok) return before;
   if (!before.value) return err({ code: "book_not_found", id: String(id), libraryId });
+  // How a comments column is written depends on its column, known only now the Book is read.
+  const columns = commentsColumnsToWrite(before.value.customFields, given);
+  if (!columns.ok) return columns;
+  const fields = columns.value.edits;
   const spellings = await librarySpellings(ports, { libraryId, book: before.value, fields });
   if (!spellings.ok) return spellings;
   const changes = changesFor(before.value, editsInLibrarySpelling(fields, spellings.value));
@@ -94,16 +100,21 @@ async function updateIn(
   const title = after.value.fields["title"];
   const differing = differingSpellings(spellings.value);
   const removed = fields.commentsRemoved ?? [];
+  const changed = fieldDiff(
+    { before: storedFieldsOf(before.value), after: after.value.fields },
+    changes.value,
+    dateColumnsOf(before.value.customFields),
+  );
+  const lost = lostByChange("comments", changed);
+  const reports = commentsColumnReports(before.value.customFields, columns.value.removed, changed);
   return ok({
     libraryId,
     bookId: id,
     title: typeof title === "string" ? title : before.value.title,
-    changed: fieldDiff(
-      { before: storedFieldsOf(before.value), after: after.value.fields },
-      changes.value,
-      dateColumnsOf(before.value.customFields),
-    ),
+    changed,
     ...(removed.length > 0 && { commentsRemoved: removed }),
+    ...(lost.length > 0 && { lostMarkup: lost }),
+    ...(reports.length > 0 && { commentsColumns: reports }),
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });

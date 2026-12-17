@@ -1,6 +1,7 @@
 // How FakeContentServer stores a set-fields write on its in-memory Book: each named Field replaced
 // whole, as Calibre's set-fields does (#31 live probe), a date-only pubdate kept as UTC midnight,
-// a languages entry that is no ISO 639-3 code dropped (#290 recording), and Comments stored as given (#514).
+// a languages entry that is no ISO 639-3 code dropped (#290 recording), and Comments and a comments
+// column stored with their ends stripped, none when empty, never sanitised (#514, #517).
 import type { Book } from "../../src/domain/book/book.js";
 import type { ChangeValue, FieldChanges } from "../../src/domain/write/field-values.js";
 import { languageCode } from "../../src/domain/write/language-codes.js";
@@ -87,7 +88,8 @@ export function applyChanges(book: Book, changes: FieldChanges): Book | undefine
     if (field.startsWith("#")) {
       const column = next.customFields.find((c) => c.key === field);
       if (!column || (typeof value === "object" && value !== null && !Array.isArray(value))) return undefined;
-      column.value = value;
+      // a long-text column is stored as Comments are: ends stripped, none when empty (#514 recordings)
+      column.value = column.datatype === "comments" ? (text(value) ?? null) : value;
     } else if (!setBuiltIn(next, field, value)) {
       return undefined;
     }

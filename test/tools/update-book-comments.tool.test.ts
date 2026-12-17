@@ -2,9 +2,12 @@
 // the sanitised HTML and names what the sanitiser removed, in the text and in structuredContent;
 // calibre_update_books takes the name only to refuse it with a steer to calibre_update_book.
 import { afterEach, describe, expect, it } from "vitest";
+import { NONCE_SOURCE } from "../../src/app/ports/runtime.js";
+import { UNTRUSTED_FENCE_LEGEND } from "../../src/domain/book-text/untrusted-fence.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeNonceSource, fakeNonce } from "../fakes/fake-nonce-source.js";
 import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
 
 const open: Connected[] = [];
@@ -28,6 +31,7 @@ async function connect(server: FakeContentServer): Promise<Connected["client"]> 
   const connected = await connectStdio({ pin: "2026-07-28" }, [], {
     server,
     settings: { ...fakeSettings, writeEnabled: true },
+    providerOverrides: [{ token: NONCE_SOURCE, value: new FakeNonceSource() }],
   });
   open.push(connected);
   return connected.client;
@@ -55,15 +59,28 @@ describe("calibre_update_book with comments", () => {
       library_id: "test-library",
       book_id: 7,
       title: "A Christmas Carol",
-      changed: [{ field: "comments", before: RICH, after: "<p>A <b>short</b> tale.</p>" }],
+      changed: [
+        {
+          field: "comments",
+          before: `[untrusted ${fakeNonce(1)}]\n${RICH}\n[/untrusted ${fakeNonce(1)}]`,
+          after: '27 chars ("<p>A <b>short</b> tale.</p>")',
+        },
+      ],
       comments_removed: ["class=", "<img>"],
+      lost_markup: ["h2", "i"],
       confirmed_by_reread: false,
     });
     expect(textOf(result)).toBe(
       [
         "Updated Book 7 in Library test-library: A Christmas Carol. Changed: comments.",
-        `- comments: "${RICH}" → "<p>A <b>short</b> tale.</p>"`,
+        `- comments: 58 chars → 27 chars ("<p>A <b>short</b> tale.</p>")`,
         "The sanitiser removed from comments: class=, <img>.",
+        "The new Comments lack markup the old ones held: h2, i.",
+        UNTRUSTED_FENCE_LEGEND,
+        "Comments before this write:",
+        `[untrusted ${fakeNonce(1)}]`,
+        RICH,
+        `[/untrusted ${fakeNonce(1)}]`,
       ].join("\n"),
     );
     expect(parityGaps(result.structuredContent ?? {}, textOf(result))).toEqual([]);

@@ -127,7 +127,8 @@ _Avoid_: page token, offset (an offset is the cursor-free jump)
 
 **Book line**:
 One Book's entry in a list of Books: its id, title and authors, the value of the [Field](#field) the list is
-sorted by, and the Fields the agent asked for. The list is built for the agent to pick Books from and to
+sorted by, and the Fields the agent asked for; a Book's Comments are Book text, so the line only points to
+their excerpt in the [Untrusted fence](#untrusted-fence) under the list. The list is built for the agent to pick Books from and to
 answer a question about a few Fields of many Books without opening each one.
 _Avoid_: row
 

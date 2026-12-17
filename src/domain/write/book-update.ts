@@ -3,11 +3,13 @@
 // them (ADR-0027), and the diff of only the Fields that changed (#202). Pure: the use-case in
 // app/update-book.ts reads the Book and sends the write.
 import type { Book, CustomField, SettableFields } from "../book/book.js";
+import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { calendarDay } from "../book/calendar-day.js";
 import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { LibrarySpelling } from "../library/category-item.js";
+import { droppedMarkupLines, isLongTextDiff, longTextDiffLine, replacedLongTextLines } from "./comments-diff.js";
 import {
   holdsDay,
   matchesIntended,
@@ -80,8 +82,19 @@ export type FieldDiff = {
   after: JsonValue;
 };
 
+/** One custom column of datatype comments a call set, with what its write removed and lost (ADR-0049). */
+export type CommentsColumnReport = {
+  field: string;
+  /** What the sanitiser removed from the value; absent when it removed nothing. */
+  removed?: string[];
+  /** The elements the old value held and the new one lacks, for an html column; absent when the write lost none. */
+  lostMarkup?: string[];
+};
+
 /** What one update did to one Book; the tool maps it to its structuredContent. */
 export type BookUpdate = {
+  /** The comments columns the call set; absent when it set none. */
+  commentsColumns?: CommentsColumnReport[];
   libraryId: string;
   bookId: number;
   title: string;
@@ -89,6 +102,8 @@ export type BookUpdate = {
   changed: FieldDiff[];
   /** What the sanitiser removed from the Comments the call set; absent when it removed nothing (ADR-0049). */
   commentsRemoved?: string[];
+  /** The elements the old Comments held and the new ones lack; absent when the write lost none (ADR-0049). */
+  lostMarkup?: string[];
   /** The write's answer was lost, and one read of the Book showed every Field it set (ADR-0027). */
   confirmedByReRead: boolean;
   /** The values written in the Library's spelling, not the case asked for; absent when there are none. Text only (ADR-0039). */
@@ -125,9 +140,13 @@ const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits
   comments: "comments",
 };
 
-/** Custom columns a call may set: not long-text ones, which only calibre_get_book shows, fenced (#472). */
+/** Custom columns a call may set: every one but a comments column Calibre interprets as Markdown (#517). */
 const settableColumns = (columns: readonly CustomField[]): string[] =>
-  columns.flatMap((field) => (field.datatype === "comments" ? [] : [field.key]));
+  columns.flatMap((field) => (field.datatype === "comments" && field.interpretAs === "markdown" ? [] : [field.key]));
+
+/** The custom columns calibre_update_books may set: none of datatype comments, whose text is one Book's own (#517). */
+export const bulkColumnsOf = (columns: readonly CustomField[]): CustomField[] =>
+  columns.filter((field) => field.datatype !== "comments");
 
 /** The custom rating columns of a Book: the port speaks their stars, as the Book's own rating's (#398). */
 export const ratingColumnsOf = (columns: readonly CustomField[]): string[] =>
@@ -280,7 +299,7 @@ export function shown(value: JsonValue): string {
  * The update as text: what changed, each value written in the Library's spelling instead of the case
  * asked for (ADR-0039), each changed Field before → after, and how it was confirmed.
  */
-export function formatBookUpdate(update: BookUpdate): string {
+export function formatBookUpdate(update: BookUpdate, fence: UntrustedFence | null = null): string {
   const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
   const changed =
     update.changed.length === 0
@@ -289,8 +308,10 @@ export function formatBookUpdate(update: BookUpdate): string {
   const lines = [
     head + changed,
     ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
-    ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`),
-    ...(update.commentsRemoved ? [`The sanitiser removed from comments: ${update.commentsRemoved.join(", ")}.`] : []),
+    ...update.changed.map((d) =>
+      isLongTextDiff(update, d) ? longTextDiffLine(d) : `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`,
+    ),
+    ...droppedMarkupLines(update),
   ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
@@ -298,6 +319,8 @@ export function formatBookUpdate(update: BookUpdate): string {
       "Confirmed by re-read: the Content Server's answer to the write was lost, and a read of the Book shows every Field the call set. Do not send it again.",
     );
   }
+  // Last: the old long texts can be long, and what the model must act on comes before them.
+  lines.push(...replacedLongTextLines(update, fence));
   return lines.join("\n");
 }
 
@@ -307,5 +330,5 @@ export function describeInvalidInput(error: Exclude<InvalidInput, RatingOffHalfS
     return "The call sets no Field. Pass at least one Field to set, such as tags or identifiers.";
   }
   const known = error.known.length > 0 ? error.known.join(", ") : "none";
-  return `The Book has no custom column ${error.unknown.join(", ")} that this tool can set (long-text columns are left out). Its custom columns: ${known}. Check the names with calibre_get_book.`;
+  return `The Book has no custom column ${error.unknown.join(", ")} that this tool can set (Markdown columns are left out). Its custom columns: ${known}. Check the names with calibre_get_book.`;
 }
