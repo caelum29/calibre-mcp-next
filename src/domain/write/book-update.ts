@@ -9,7 +9,7 @@ import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { LibrarySpelling } from "../library/category-item.js";
-import { commentsDiffLine, replacedCommentsLines } from "./comments-diff.js";
+import { droppedMarkupLines, isLongTextDiff, longTextDiffLine, replacedLongTextLines } from "./comments-diff.js";
 import {
   holdsDay,
   matchesIntended,
@@ -140,9 +140,13 @@ const EDIT_OF: Record<(typeof BUILT_IN_FIELDS)[number], Exclude<keyof FieldEdits
   comments: "comments",
 };
 
-/** Custom columns a call may set: not long-text ones, which only calibre_get_book shows, fenced (#472). */
+/** Custom columns a call may set: every one but a comments column Calibre interprets as Markdown (#517). */
 const settableColumns = (columns: readonly CustomField[]): string[] =>
-  columns.flatMap((field) => (field.datatype === "comments" ? [] : [field.key]));
+  columns.flatMap((field) => (field.datatype === "comments" && field.interpretAs === "markdown" ? [] : [field.key]));
+
+/** The custom columns calibre_update_books may set: none of datatype comments, whose text is one Book's own (#517). */
+export const bulkColumnsOf = (columns: readonly CustomField[]): CustomField[] =>
+  columns.filter((field) => field.datatype !== "comments");
 
 /** The custom rating columns of a Book: the port speaks their stars, as the Book's own rating's (#398). */
 export const ratingColumnsOf = (columns: readonly CustomField[]): string[] =>
@@ -305,10 +309,9 @@ export function formatBookUpdate(update: BookUpdate, fence: UntrustedFence | nul
     head + changed,
     ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
     ...update.changed.map((d) =>
-      d.field === "comments" ? commentsDiffLine(d) : `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`,
+      isLongTextDiff(update, d) ? longTextDiffLine(d) : `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`,
     ),
-    ...(update.commentsRemoved ? [`The sanitiser removed from comments: ${update.commentsRemoved.join(", ")}.`] : []),
-    ...(update.lostMarkup ? [`The new Comments lack markup the old ones held: ${update.lostMarkup.join(", ")}.`] : []),
+    ...droppedMarkupLines(update),
   ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
@@ -316,8 +319,8 @@ export function formatBookUpdate(update: BookUpdate, fence: UntrustedFence | nul
       "Confirmed by re-read: the Content Server's answer to the write was lost, and a read of the Book shows every Field the call set. Do not send it again.",
     );
   }
-  // Last: the old Comments can be long, and what the model must act on comes before them.
-  lines.push(...replacedCommentsLines(update.changed, fence));
+  // Last: the old long texts can be long, and what the model must act on comes before them.
+  lines.push(...replacedLongTextLines(update, fence));
   return lines.join("\n");
 }
 

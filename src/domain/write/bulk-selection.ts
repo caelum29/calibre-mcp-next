@@ -30,6 +30,7 @@ import { issueBinding, type BindingFor, type ConfirmationSigner, type IssuedConf
 import {
   changesHeld,
   dateColumnsOf,
+  bulkColumnsOf,
   fieldChangesOf,
   pendingDiff,
   settableFieldsOf,
@@ -210,7 +211,7 @@ export function planChange(
 ): Result<PlannedBook[], InvalidInput> {
   // Every Book of a Library has the same custom columns, so the first one's are the Library's.
   const spelled = inLibrarySpelling(change, spellings);
-  const fieldChanges = fieldChangesOf(books[0]?.customFields ?? [], spelled.fields ?? {});
+  const fieldChanges = fieldChangesOf(bulkColumnsOf(books[0]?.customFields ?? []), spelled.fields ?? {});
   if (!fieldChanges.ok) return fieldChanges;
   return ok(planBooks(books, spelled, fieldChanges.value));
 }

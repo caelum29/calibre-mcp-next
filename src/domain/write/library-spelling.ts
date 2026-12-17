@@ -12,7 +12,7 @@ import {
   type CategoryItemRef,
   type LibrarySpelling,
 } from "../library/category-item.js";
-import { fieldChangesOf, type CustomValue, type FieldEdits, type InvalidInput } from "./book-update.js";
+import { bulkColumnsOf, fieldChangesOf, type CustomValue, type FieldEdits, type InvalidInput } from "./book-update.js";
 import type { BulkChange } from "./bulk-update.js";
 import { sameItemName } from "./field-values.js";
 
@@ -72,7 +72,7 @@ export const valuesToSpell = (
   change: BulkChange,
 ): Result<CategoryItemRef[], InvalidInput> =>
   // Every Book of a Library has the same custom columns, so the first one's are the Library's.
-  editValuesToSpell(books[0]?.customFields ?? [], { ...change.fields, tags: tagsOf(change) });
+  editValuesToSpell(bulkColumnsOf(books[0]?.customFields ?? []), { ...change.fields, tags: tagsOf(change) });
 
 /** The spelling one of the call's own Books gives the value, or undefined when none carries it. */
 export const selectionSpelling = (
