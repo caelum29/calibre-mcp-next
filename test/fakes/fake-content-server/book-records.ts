@@ -98,6 +98,7 @@ export class BookRecordsPart extends LibraryPart {
               identifiers: { ...book.identifiers },
               formats: [...book.formats],
               ...(book.authorSort !== undefined && { authorSort: book.authorSort }),
+              ...(book.comments !== undefined && { comments: book.comments }),
               ...settableOf(structuredClone(book)),
             },
           ]

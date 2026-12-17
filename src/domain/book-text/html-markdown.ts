@@ -1,6 +1,7 @@
 // Calibre's HTML as the Markdown the human sees (#181, Artem's decision), for a Note: lines, `**`/`*`,
 // `- ` items, `[text](url)` for web and mail links; scripts, styles, comments and images go. Linear:
-// tags come from the markup scanner, never a backtracking regex. Pure.
+// tags come from the markup scanner, never a backtracking regex. Also as plain text, for an excerpt
+// of a Book's Comments (#680). Pure.
 import { markupTags, withoutComments, type MarkupTag } from "../outline/markup-tags.js";
 import { decodeEntities } from "../outline/pdf-outline.js";
 
@@ -62,12 +63,14 @@ function markOf(tag: MarkupTag, openLinks: (string | undefined)[]): string {
   return LINE_BREAKS.has(tag.name) ? "\n" : "";
 }
 
-/** The text between the tags with each tag's Markdown, hidden elements left out. */
-function rawMarkdown(html: string): string {
+/** What a visible tag becomes in plain text: a space where it ends a line, else nothing, so a word stays whole. */
+const plainMarkOf = (tag: MarkupTag): string => (LINE_BREAKS.has(tag.name) ? " " : "");
+
+/** The text between the tags with what `mark` makes of each visible tag, hidden elements left out. */
+function withMarks(html: string, mark: (tag: MarkupTag) => string): string {
   let out = "";
   let pos = 0;
   let hiddenUntil: string | undefined;
-  const openLinks: (string | undefined)[] = [];
   for (const tag of markupTags(html)) {
     if (hiddenUntil === undefined) out += html.slice(pos, tag.start);
     pos = tag.end;
@@ -76,10 +79,23 @@ function rawMarkdown(html: string): string {
     } else if (opensHidden(tag)) {
       hiddenUntil = tag.name;
     } else {
-      out += markOf(tag, openLinks);
+      out += mark(tag);
     }
   }
   return hiddenUntil === undefined ? out + html.slice(pos) : out;
+}
+
+/** The text between the tags with each tag's Markdown. */
+function rawMarkdown(html: string): string {
+  const openLinks: (string | undefined)[] = [];
+  return withMarks(html, (tag) => markOf(tag, openLinks));
+}
+
+/** `html` as plain text on one line: tags dropped, entities decoded, runs of whitespace one space (#680). */
+export function htmlPlainText(html: string): string {
+  return decodeEntities(withMarks(withoutComments(html, ""), plainMarkOf))
+    .replaceAll(/\s+/g, " ")
+    .trim();
 }
 
 /** A list item whose text starts on the next line (`<li><p>…`) gets it on its own dash's line. */
