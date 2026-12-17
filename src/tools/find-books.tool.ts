@@ -129,23 +129,23 @@ function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookTe
   };
 }
 
-function describeInvalidInput(error: InvalidSort | InvalidInclude | InvalidCommentsChars): string {
+function describeInvalidInput(error: InvalidSort | InvalidInclude | InvalidCommentsChars, withCursor: boolean): string {
   switch (error.reason) {
     case "comments_chars_range":
     case "comments_chars_without_comments":
     case "comments_chars_budget":
-      return describeInvalidCommentsChars(error);
+      return describeInvalidCommentsChars(error, withCursor);
     default:
       return "include" in error ? describeInvalidInclude(error) : describeInvalidSort(error);
   }
 }
 
-function describeError(error: FindBooksError): string {
+function describeError(error: FindBooksError, input: FindBooksInput): string {
   switch (error.code) {
     case "invalid_cursor":
       return describeInvalidCursor(error);
     case "invalid_input":
-      return describeInvalidInput(error);
+      return describeInvalidInput(error, input.cursor !== undefined);
     default:
       return describeSharedError(error);
   }
@@ -199,7 +199,7 @@ export class FindBooksTool {
     });
     if (!found.ok) {
       const facts = { libraryId: failedLibraryId(found.error) };
-      return toolError(found.error.code, describeError(found.error), facts);
+      return toolError(found.error.code, describeError(found.error, input), facts);
     }
     const { libraryId, books, query } = found.value;
     const bookIds = books.map((b) => b.id);

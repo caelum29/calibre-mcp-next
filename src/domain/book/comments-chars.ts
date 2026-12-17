@@ -51,7 +51,7 @@ const RANGE = `${count(COMMENTS_CHARS.min)} to ${count(COMMENTS_CHARS.max)}`;
 export const COMMENTS_CHARS_PARAM = `Characters of each Book's Comments to show, ${RANGE}; default ${DEFAULT_COMMENTS_CHARS}. Only with comments in include.`;
 
 /** What the model reads when calibre_find_books refused a `comments_chars`: why, and the fix. */
-export function describeInvalidCommentsChars(error: InvalidCommentsChars): string {
+export function describeInvalidCommentsChars(error: InvalidCommentsChars, withCursor: boolean): string {
   switch (error.reason) {
     case "comments_chars_range":
       return `comments_chars is ${error.commentsChars}: it takes ${RANGE} characters of each Book's Comments. Pass a number in that range, or leave it out for ${DEFAULT_COMMENTS_CHARS}.`;
@@ -60,7 +60,11 @@ export function describeInvalidCommentsChars(error: InvalidCommentsChars): strin
     case "comments_chars_budget": {
       const { commentsChars: chars, limit } = error;
       const fit = (other: number) => Math.floor(PAGE_COMMENTS_CHARS / other);
-      return `comments_chars ${chars} times limit ${limit} is ${count(limit * chars)} characters of Comments, and a page holds at most ${count(PAGE_COMMENTS_CHARS)}. Lower one of them: comments_chars to ${fit(limit)}, or limit to ${fit(chars)}.`;
+      // a Cursor holds its comments_chars, so with one only the limit can go down
+      const fix = withCursor
+        ? `Pass limit ${fit(chars)} or less with this cursor, or search again without it and with a lower comments_chars.`
+        : `Lower one of them: comments_chars to ${fit(limit)}, or limit to ${fit(chars)}.`;
+      return `comments_chars ${chars} times limit ${limit} is ${count(limit * chars)} characters of Comments, and a page holds at most ${count(PAGE_COMMENTS_CHARS)}. ${fix}`;
     }
   }
 }
