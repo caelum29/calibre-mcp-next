@@ -249,7 +249,10 @@ describe("calibre_find_books refuses an include (#677)", () => {
       "cover",
       'The include "cover" names cover, which a Book line does not show. Take it out: calibre_get_book gives it for one Book.',
     ],
-    ["#shelf", `The include "#shelf" names #shelf, which is not a Field include takes. Valid names: ${VALID}.`],
+    [
+      "#shelf",
+      `The include "#shelf" names #shelf, which is not a custom column of this Library. Valid names: ${VALID}. This Library has no custom column a Book line can show.`,
+    ],
     ["comments", `The include "comments" names comments, which is not a Field include takes. Valid names: ${VALID}.`],
     [
       "rating,stars",

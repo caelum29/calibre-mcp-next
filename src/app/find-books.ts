@@ -2,11 +2,19 @@
 // with the total. The expression goes to Calibre with its ISBNs in both forms (#237) and its regex
 // parentheses escaped again (#465); `limit: 0` asks for the count alone.
 // Its Sort names Calibre Fields as the query does (#392), `newest` the Books added last first (#179);
-// a malformed one is refused before any request, as a malformed `include` is (#677). A Cursor continues
+// a malformed one is refused before any request, as a malformed `include` is (#677); the custom columns
+// an `include` names are checked against the Library's before the search (#679). A Cursor continues
 // the search it came from, in its Sort and with its Fields, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { FoundBooks, InvalidSearchCursor } from "../domain/book/found-books.js";
-import { parseInclude, type BookInclude, type InvalidInclude } from "../domain/book/include.js";
+import {
+  includedColumns,
+  parseInclude,
+  refusedColumn,
+  type BookInclude,
+  type InvalidIncludedColumn,
+  type MalformedInclude,
+} from "../domain/book/include.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import { DEFAULT_BOOK_SORT } from "../domain/book/search.js";
@@ -18,7 +26,7 @@ import { continueSearchCursor, nextSearchCursor, type SearchPosition } from "../
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
-type FindBooksServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
+type FindBooksServer = Pick<ContentServer, "bookSummaries" | "customColumns" | "search" | "searchTerms">;
 
 export interface FindBooksPorts {
   server: FindBooksServer;
@@ -45,8 +53,8 @@ export type FindBooksError =
   | LibraryNotFound
   | InvalidSearchCursor
   | InvalidSort
-  | InvalidInclude
-  | InLibrary<ContentServerError | UnknownSortField>;
+  | MalformedInclude
+  | InLibrary<ContentServerError | UnknownSortField | InvalidIncludedColumn>;
 
 export async function findBooks(
   ports: FindBooksPorts,
@@ -71,6 +79,13 @@ export async function findBooks(
       ? err({ code: "invalid_cursor", reason: "other_search" })
       : err(library.error);
   }
+  if (cursor === undefined) {
+    const checked = await checkColumns(ports.server, library.value, {
+      written: request.include,
+      include: include.value,
+    });
+    if (!checked.ok) return inLibrary(library.value, checked);
+  }
   const start = cursor ?? {
     libraryId: library.value,
     query: request.query ?? "",
@@ -82,8 +97,25 @@ export async function findBooks(
 }
 
 /** The call's `include` in its parsed form; undefined when it gives none, or asks only for the count. */
-function includeOf(request: FindBooksRequest): Result<BookInclude | undefined, InvalidInclude> {
+function includeOf(request: FindBooksRequest): Result<BookInclude | undefined, MalformedInclude> {
   return request.include === undefined || request.limit === 0 ? ok(undefined) : parseInclude(request.include);
+}
+
+/**
+ * Refuses an include that names a custom column the Library cannot show. The columns are read only for
+ * a `#` name, so any other call costs what it did; a Cursor's include was checked when it was issued.
+ */
+async function checkColumns(
+  server: FindBooksServer,
+  libraryId: string,
+  { written = "", include }: { written: string | undefined; include: BookInclude | undefined },
+): Promise<Result<void, ContentServerError | InvalidIncludedColumn>> {
+  const named = includedColumns(include);
+  if (named.length === 0) return ok(undefined);
+  const columns = await server.customColumns(libraryId);
+  if (!columns.ok) return columns;
+  const refused = refusedColumn(written, named, columns.value);
+  return refused === null ? ok(undefined) : err(refused);
 }
 
 /** findBooks bound to its ports: what the tool injects (ADR-0021). */

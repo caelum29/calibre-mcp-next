@@ -83,7 +83,6 @@ describe("findBooks: include", () => {
     ["formats", "rating,formats"],
     ["size", "Size"],
     ["cover", "cover"],
-    ["a custom column", "#shelf"],
     ["comments", "comments"],
     ["a name Calibre lacks", "stars"],
   ])("refuses %s as invalid_input, before any request", async (_title, include) => {
