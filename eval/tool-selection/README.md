@@ -523,7 +523,8 @@ Reading. **"One call instead of three" holds for `include`.** These 7 cases took
 case) and about 6,000 characters, with no `calibre_get_book` call in any of the four runs; in the three runs of
 2026-12-15 above, before `include`, the same cases took 23 to 25 calls and 15,263 to 20,423 characters. **The line
 that names `include` shows no effect of its own here**: the baseline has `include` without it and already made no
-`calibre_get_book` call, so the model found the parameter in the description. The three misses are small and none
+`calibre_get_book` call. The tables hold no call arguments, so they do not show which calls passed `include` or saw
+the line. The three misses are small and none
 points at the line: `en-detail-doyle-years` differs by 19 characters in two runs (a page with the line would be
 about 160 longer), `ru-detail-most-tags` failed on a result of the same 831 characters as its passing runs (the
 weak digit fact noted above), and `en-detail-publication-years` took 3 calls on the baseline too (three Books named

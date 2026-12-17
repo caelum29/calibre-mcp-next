@@ -68,9 +68,9 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
 
 ## Lines only the text carries
 
-The exceptions to "both channels carry every fact" in the other direction: a line of the text with no
-counterpart in `structuredContent`. `test/catalog/channel-parity.test.ts` reads this table, so a line
-is added here only with Artem's decision.
+A line of the text with no counterpart in `structuredContent`. `test/catalog/channel-parity.test.ts`
+reads this table and checks that a `calibre_find_books` page with a next page carries the listed line and no
+other line without a fact; it does not check the other tools.
 
 | Tool                 | Line                                                                                                                                                          | When                                                                                                                                                                      |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
