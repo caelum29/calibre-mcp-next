@@ -12,8 +12,8 @@ import {
   parseInclude,
   refusedColumn,
   type BookInclude,
-  type InvalidInclude,
   type InvalidIncludedColumn,
+  type MalformedInclude,
 } from "../domain/book/include.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
@@ -53,7 +53,7 @@ export type FindBooksError =
   | LibraryNotFound
   | InvalidSearchCursor
   | InvalidSort
-  | InvalidInclude
+  | MalformedInclude
   | InLibrary<ContentServerError | UnknownSortField | InvalidIncludedColumn>;
 
 export async function findBooks(
@@ -97,7 +97,7 @@ export async function findBooks(
 }
 
 /** The call's `include` in its parsed form; undefined when it gives none, or asks only for the count. */
-function includeOf(request: FindBooksRequest): Result<BookInclude | undefined, InvalidInclude> {
+function includeOf(request: FindBooksRequest): Result<BookInclude | undefined, MalformedInclude> {
   return request.include === undefined || request.limit === 0 ? ok(undefined) : parseInclude(request.include);
 }
 

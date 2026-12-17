@@ -96,9 +96,12 @@ function fieldOf(book: FoundBook, key: string): { field: SortField; value: SortV
   return custom === undefined ? undefined : { field: { key, datatype: custom.datatype }, value: custom };
 }
 
+/** The first Field of a Sort, by its lookup name in lower case. */
+const sortedName = (sort: BookSort): string => (sortTerms(sort)[0]?.field ?? "").toLowerCase();
+
 /** The value a Book of a page in `sort` is sorted by, as it shows it; null when there is nothing to add. */
 function shownSortKey(book: FoundBook, sort: BookSort, fenceLong?: FenceLongValue): SortKey | null {
-  const shown = fieldOf(book, (sortTerms(sort)[0]?.field ?? "").toLowerCase());
+  const shown = fieldOf(book, sortedName(sort));
   return shown === undefined ? null : sortKeyOf(shown.field, shown.value, fenceLong);
 }
 
@@ -137,8 +140,7 @@ export function foundFields(
 
 /** The value a Book's line shows for its Sort, unless `include` shows that Field in its own place. */
 function sortKeyPart(book: FoundBook, found: FoundBooks, fenceLong?: FenceLongValue): string {
-  const sorted = (sortTerms(found.sort)[0]?.field ?? "").toLowerCase();
-  if (includedNames(found.include).includes(sorted)) return "";
+  if (includedNames(found.include).includes(sortedName(found.sort))) return "";
   const shown = shownSortKey(book, found.sort, fenceLong);
   return shown === null ? "" : ` — ${labelled(shown)}`;
 }

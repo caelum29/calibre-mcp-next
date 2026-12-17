@@ -35,14 +35,16 @@ export type InvalidIncludedColumn =
   | { code: "invalid_input"; reason: "long_text_column"; include: string; name: string }
   | { code: "invalid_input"; reason: "unknown_column"; include: string; name: string; columns: string[] };
 
-/** An `include` the server refuses: by its text alone, or by the Library's custom columns. */
-export type InvalidInclude =
+/** An `include` the parser refuses before any request. */
+export type MalformedInclude =
   | { code: "invalid_input"; reason: "empty_name" | "too_many_included"; include: string }
-  | { code: "invalid_input"; reason: "not_in_line" | "not_includable"; include: string; name: string }
-  | InvalidIncludedColumn;
+  | { code: "invalid_input"; reason: "not_in_line" | "not_includable"; include: string; name: string };
+
+/** An `include` the server refuses: by its text alone, or by the Library's custom columns. */
+export type InvalidInclude = MalformedInclude | InvalidIncludedColumn;
 
 /** The Fields an `include` parameter names, in the order it names them. */
-export function parseInclude(text: string): Result<BookInclude, InvalidInclude> {
+export function parseInclude(text: string): Result<BookInclude, MalformedInclude> {
   const refused = { code: "invalid_input", include: text } as const;
   const written = text.split(",").map((name) => name.trim().toLowerCase());
   if (written.includes("")) return err({ ...refused, reason: "empty_name" });
@@ -98,13 +100,14 @@ export function includeNudge(
   return page.books.length < 2 || includePassed || page.include !== undefined ? [] : [NUDGE];
 }
 
-const VALID_TEXT = `Valid names: ${INCLUDABLE.join(", ")}.`;
+const validText = (columns: readonly string[] = []): string =>
+  `Valid names: ${[...INCLUDABLE, ...columns].join(", ")}.`;
 
 /** The valid names of one Library: the standard Fields, then its custom columns a Book line can show. */
 function validInLibrary(columns: readonly string[]): string {
   return columns.length === 0
-    ? `${VALID_TEXT} This Library has no custom column a Book line can show.`
-    : `Valid names: ${[...INCLUDABLE, ...columns].join(", ")}.`;
+    ? `${validText()} This Library has no custom column a Book line can show.`
+    : validText(columns);
 }
 
 /** What the model reads when calibre_find_books refused an `include`: why, and how to write one. */
@@ -112,13 +115,13 @@ export function describeInvalidInclude(error: InvalidInclude): string {
   const written = `The include "${oneLine(error.include)}"`;
   switch (error.reason) {
     case "empty_name":
-      return `${written} has an empty name. Write Calibre lookup names separated by commas, e.g. "rating,tags". ${VALID_TEXT}`;
+      return `${written} has an empty name. Write Calibre lookup names separated by commas, e.g. "rating,tags". ${validText()}`;
     case "too_many_included":
       return `${written} names more than ${MAX_INCLUDED_FIELDS} Fields. Keep the ${MAX_INCLUDED_FIELDS} that matter most, e.g. "rating,tags,series".`;
     case "not_in_line":
       return `${written} names ${error.name}, which a Book line does not show. Take it out: calibre_get_book gives it for one Book.`;
     case "not_includable":
-      return `${written} names ${oneLine(error.name)}, which is not a Field include takes. ${VALID_TEXT}`;
+      return `${written} names ${oneLine(error.name)}, which is not a Field include takes. ${validText()}`;
     case "long_text_column":
       return `${written} names ${oneLine(error.name)}, a long text column, which a Book line does not show. Take it out: calibre_get_book gives it for one Book.`;
     case "unknown_column":
