@@ -27,7 +27,7 @@ const FIELDS: CustomField[] = [
   { key: "#price", name: "Price", datatype: "float", value: 9.5 },
   { key: "#mine", name: "My rating", datatype: "rating", value: 3 },
   { key: "#owned", name: "Owned", datatype: "bool", value: true },
-  { key: "#read", name: "Read on", datatype: "datetime", value: "2026-03-05T12:00:00+00:00" },
+  { key: "#read", name: "Read on", datatype: "datetime", value: "2026-03-04T22:00:00+00:00" },
   { key: "#who", name: "Who", datatype: "composite", value: "Pratchett, T." },
   { key: "#summary", name: "Summary", datatype: "comments", value: "<p>long</p>", interpretAs: "html" },
 ];
