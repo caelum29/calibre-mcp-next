@@ -7,7 +7,7 @@ import { describeOtherToolCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
 import { COMMENTS_FIELD, commentsExcerpt } from "./comments-excerpt.js";
-import { includedNames } from "./include.js";
+import { includedNames, showsComments } from "./include.js";
 import type { OtherSearch } from "./search-cursor.js";
 import { sentExpressionLine } from "./sent-expression.js";
 import type { BookSort } from "./search.js";
@@ -41,6 +41,8 @@ export type FoundBooks = {
   books: FoundBook[];
   /** The Fields each Book line shows, in their parsed form (`rating,tags`); absent when none. */
   include?: string;
+  /** How many characters of each Book's Comments the page shows; absent for the default. */
+  commentsChars?: number;
   /** Continues the search at the next page; null on the last page and for a count (limit 0). */
   nextCursor: string | null;
   /** The Search hints of the expression, in their fixed order; empty when nothing looks wrong. */
@@ -63,7 +65,18 @@ const OTHER_SEARCH = {
   none: { differs: "another query, sort or library_id", repeat: "query, sort and library_id" },
   alone: { differs: "another include", repeat: "query, sort, include and library_id" },
   with_others: { differs: "another query, sort, include or library_id", repeat: "query, sort, include and library_id" },
+  comments_alone: { differs: "another comments_chars", repeat: "query, sort, include, comments_chars and library_id" },
+  comments_with_others: {
+    differs: "another query, sort, include, comments_chars or library_id",
+    repeat: "query, sort, include, comments_chars and library_id",
+  },
 } as const;
+
+/** Which wording names what a call repeated differently: `comments_chars` outranks `include`. */
+function otherSearchOf(error: OtherSearch): keyof typeof OTHER_SEARCH {
+  if (error.commentsChars !== undefined) return `comments_${error.commentsChars}`;
+  return error.include ?? "none";
+}
 
 function describeOtherSearch({ differs, repeat }: (typeof OTHER_SEARCH)[keyof typeof OTHER_SEARCH]): string {
   return `This cursor continues a different search (${differs}). Pass only the cursor, or the same ${repeat} it came from, or search again without one.`;
@@ -75,7 +88,7 @@ export function describeInvalidCursor(error: InvalidSearchCursor): string {
     case "unreadable":
       return "This cursor was not issued by this server, or by an older version of it. Pass the cursor exactly as the last result gave it, or search again without one.";
     case "other_search":
-      return describeOtherSearch(OTHER_SEARCH[error.include ?? "none"]);
+      return describeOtherSearch(OTHER_SEARCH[otherSearchOf(error)]);
     case "other_tool":
       return describeOtherToolCursor(error.tool, "calibre_find_books");
   }
@@ -128,8 +141,14 @@ const COMMENTS_ON_LINE = "below";
  * (ADR-0050), and the Comments as `show` puts their excerpt. Null for a column the Book no longer
  * carries, or one that holds long text by now.
  */
-function includedValue(book: FoundBook, name: string, show?: Partial<IncludedFieldShow>): string | null {
-  if (name === COMMENTS_FIELD) return show?.comments?.(commentsExcerpt(book.comments)) ?? COMMENTS_ON_LINE;
+function includedValue(
+  book: FoundBook,
+  name: string,
+  { show, commentsChars }: { show: Partial<IncludedFieldShow> | undefined; commentsChars: number | undefined },
+): string | null {
+  if (name === COMMENTS_FIELD) {
+    return show?.comments?.(commentsExcerpt(book.comments, commentsChars)) ?? COMMENTS_ON_LINE;
+  }
   const found = fieldOf(book, name);
   return found === undefined ? null : (sortKeyOf(found.field, found.value, show?.fenceLong)?.key ?? null);
 }
@@ -141,11 +160,11 @@ function includedValue(book: FoundBook, name: string, show?: Partial<IncludedFie
  */
 export function foundFields(
   book: FoundBook,
-  include: string | undefined,
+  page: Pick<FoundBooks, "include" | "commentsChars">,
   show?: Partial<IncludedFieldShow>,
 ): Record<string, string> | null {
-  const fields = includedNames(include).flatMap((name) => {
-    const value = includedValue(book, name, show);
+  const fields = includedNames(page.include).flatMap((name) => {
+    const value = includedValue(book, name, { show, commentsChars: page.commentsChars });
     return value === null ? [] : [[name, value] as const];
   });
   return fields.length === 0 ? null : Object.fromEntries(fields);
@@ -163,7 +182,7 @@ function sortKeyPart(book: FoundBook, found: FoundBooks, fenceLong?: FenceLongVa
  * and the Fields of the page's `include`, each after its lookup name (#677).
  */
 function foundBookLine(book: FoundBook, found: FoundBooks, fenceLong?: FenceLongValue): string {
-  const fields = Object.entries(foundFields(book, found.include, fenceLong && { fenceLong }) ?? {}).map(
+  const fields = Object.entries(foundFields(book, found, fenceLong && { fenceLong }) ?? {}).map(
     ([name, value]) => ` — ${name} ${value}`,
   );
   return `${bookLine(book, fenceLong)}${sortKeyPart(book, found, fenceLong)}${fields.join("")}`;
@@ -194,8 +213,12 @@ export function formatFoundBooks(found: FoundBooks, limit: number, fence?: Untru
 
 /** The one fenced block under a page's list: each Book's Comments excerpt on a line, in list order (#680). */
 function commentsBlock(found: FoundBooks, fence: UntrustedFence): string[] {
-  if (!includedNames(found.include).includes(COMMENTS_FIELD)) return [];
-  return [fence.wrap(found.books.map((book) => `Book ${book.id}: ${commentsExcerpt(book.comments)}`).join("\n"))];
+  if (!showsComments(found.include)) return [];
+  return [
+    fence.wrap(
+      found.books.map((book) => `Book ${book.id}: ${commentsExcerpt(book.comments, found.commentsChars)}`).join("\n"),
+    ),
+  ];
 }
 
 /** The page's Book lines and its Comments block, after the fence legend when either holds Book text in a fence. */

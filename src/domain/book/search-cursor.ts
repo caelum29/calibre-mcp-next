@@ -18,7 +18,9 @@ import {
 } from "../kernel/cursor.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, type Result } from "../kernel/result.js";
-import { parseInclude, type BookInclude } from "./include.js";
+import { isCommentsChars } from "./comments-chars.js";
+import { DEFAULT_COMMENTS_CHARS } from "./comments-excerpt.js";
+import { parseInclude, showsComments, type BookInclude } from "./include.js";
 import type { BookSort } from "./search.js";
 import { parseSort } from "./sort.js";
 
@@ -30,11 +32,20 @@ export interface SearchPosition {
   sort: BookSort;
   /** The Fields each Book line shows; absent when none. */
   include?: BookInclude;
+  /** How much of each Book's Comments a page shows; absent for the default. */
+  commentsChars?: number;
 }
 
 export function encodeSearchCursor(position: SearchPosition): string {
-  const { libraryId: l, query: q, offset: o, sort: s, include: i } = position;
-  return encodeCursor("calibre_find_books", { l, q, o, s, ...(i !== undefined && { i }) });
+  const { libraryId: l, query: q, offset: o, sort: s, include: i, commentsChars: c } = position;
+  return encodeCursor("calibre_find_books", {
+    l,
+    q,
+    o,
+    s,
+    ...(i !== undefined && { i }),
+    ...(c !== undefined && { c }),
+  });
 }
 
 /** The position a token names, or why it was refused. */
@@ -49,10 +60,13 @@ export interface SearchRepeated {
   sort?: BookSort | undefined;
   /** In its parsed form, so case and spaces repeat the same include; empty names no Field. */
   include?: BookInclude | undefined;
+  commentsChars?: number | undefined;
 }
 
-/** Why a Cursor does not continue the call; `include` says the call repeats another include, alone or with the rest. */
-export type OtherSearch = InvalidCursor<"other_search"> & { include?: "alone" | "with_others" };
+type Differs = "alone" | "with_others";
+
+/** Why a Cursor does not continue the call; `include` and `commentsChars` say the call repeats another of them, alone or with the rest. */
+export type OtherSearch = InvalidCursor<"other_search"> & { include?: Differs; commentsChars?: Differs };
 
 /** The position a token names, unless it was refused or the call repeats another query, sort or include. */
 export function continueSearchCursor(token: string, repeated: SearchRepeated): Result<SearchPosition, OtherSearch> {
@@ -63,8 +77,19 @@ export function continueSearchCursor(token: string, repeated: SearchRepeated): R
   const repeatsOther = (position: SearchPosition) =>
     differs(givenText(repeated.query), position.query) || differs(repeated.sort, position.sort);
   const continued = continuePosition(decoded, repeatsOther, "other_search");
+  const refused = { code: "invalid_cursor", reason: "other_search" } as const;
+  if (!isInvalidCursor(decoded) && repeatsOtherLength(repeated.commentsChars, decoded)) {
+    return err({ ...refused, commentsChars: continued.ok && !otherInclude ? "alone" : "with_others" });
+  }
   if (!otherInclude) return continued;
-  return err({ code: "invalid_cursor", reason: "other_search", include: continued.ok ? "alone" : "with_others" });
+  return err({ ...refused, include: continued.ok ? "alone" : "with_others" });
+}
+
+// Only a Cursor that shows Comments has a length to differ from; a length beside any other is refused
+// as one without comments, and one out of range as out of range.
+function repeatsOtherLength(repeated: number | undefined, position: SearchPosition): boolean {
+  if (!isCommentsChars(repeated) || !showsComments(position.include)) return false;
+  return repeated !== (position.commentsChars ?? DEFAULT_COMMENTS_CHARS);
 }
 
 /** The token for the page after `shown` Books from `position`, or null after the last page. */
@@ -87,9 +112,13 @@ function isInclude(value: unknown): value is BookInclude {
   return parsed.ok && parsed.value !== "" && parsed.value === value;
 }
 
-function positionOf({ l, q, o, s, i }: JsonObject): SearchPosition | undefined {
+function positionOf({ l, q, o, s, i, c }: JsonObject): SearchPosition | undefined {
   if (typeof l !== "string" || typeof q !== "string" || !isCount(o) || !isSort(s)) return undefined;
   const position = { libraryId: l, query: q, offset: o, sort: s };
-  if (i === undefined) return position;
-  return isInclude(i) ? { ...position, include: i } : undefined;
+  if (i === undefined) return c === undefined ? position : undefined;
+  if (!isInclude(i)) return undefined;
+  if (c === undefined) return { ...position, include: i };
+  // The default is never stored, nor a length beside an include that shows no Comments.
+  if (!isCommentsChars(c) || c === DEFAULT_COMMENTS_CHARS || !showsComments(i)) return undefined;
+  return { ...position, include: i, commentsChars: c };
 }
