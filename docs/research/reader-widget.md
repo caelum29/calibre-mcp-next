@@ -62,6 +62,14 @@ Limits that shape a reader:
   this server already carries the Widget handle on a text line for that.
 - Claude Desktop caches a view's HTML per `ui://` URI until the app quits (calibre-mcp lessons).
 
+**A view of its own tab.** The side pane in which the Claude desktop app shows pdf-viewer ("Showing
+in another pane") is the `fullscreen` display mode. pdf-viewer's view declares it, offers a toggle
+button only when the host's `availableDisplayModes` lists `fullscreen`, and sends
+`ui/request-display-mode` on the click (read: `src/mcp-app.ts` around `fullscreen-btn` and
+`requestDisplayMode`; seen in the Code tab on 2026-12-17). It is a view-side feature and needs no
+server state. This server's Cover board and Book card both declare `availableDisplayModes:
+["inline"]` (read: `board/boot.js`, `card/card.js`), so neither offers it today.
+
 So a stdio server has **no channel from the model to a view that is already open**: App-Provided
 Tools are remote-only, and server-side queues need one process. What a stdio server has is: a new
 view per model call, the view's own `tools/call`, `update-model-context` and `ui/message` (inferred
