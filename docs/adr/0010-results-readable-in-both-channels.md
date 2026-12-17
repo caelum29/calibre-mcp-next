@@ -65,3 +65,13 @@ text only; Claude Code shows `structuredContent` on success and the text on `isE
   - **The Untrusted fence stays inside the strings**, in both channels. No `untrusted` key beside a
     value in `structuredContent`: the model has no evidence behind such a key, and code reads trust
     from `_meta` (MCP trust annotations), which a result gets once a client reads it.
+
+## Lines only the text carries
+
+The exceptions to "both channels carry every fact" in the other direction: a line of the text with no
+counterpart in `structuredContent`. `test/catalog/channel-parity.test.ts` reads this table, so a line
+is added here only with Artem's decision.
+
+| Tool                 | Line                                                                                                                                                          | When                                                                                                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `calibre_find_books` | `For a Field of each of these Books, pass include with up to 3 Fields (e.g. "rating,tags" or "series,pubdate") instead of calling calibre_get_book per Book.` | A page of two or more Books without `include` ([ADR-0050](0050-a-book-line-shows-the-fields-the-agent-asks-for-through-include.md)); the parameter's description says it. |
