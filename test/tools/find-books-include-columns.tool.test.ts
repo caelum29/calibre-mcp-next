@@ -201,7 +201,7 @@ describe("calibre_find_books include with a column changed since the Cursor (#67
 });
 
 describe("calibre_find_books refuses a custom column in include (#679)", () => {
-  const VALID = "series, rating, pubdate, timestamp, last_modified, publisher, tags, languages";
+  const VALID = "series, rating, pubdate, timestamp, last_modified, publisher, tags, languages, comments";
 
   it.each([
     [

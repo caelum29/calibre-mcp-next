@@ -6,6 +6,7 @@ import type { Book, BookSnapshot, BookSummary } from "./book.js";
 import { describeOtherToolCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
+import { COMMENTS_FIELD, commentsExcerpt } from "./comments-excerpt.js";
 import { includedNames } from "./include.js";
 import type { OtherSearch } from "./search-cursor.js";
 import { sentExpressionLine } from "./sent-expression.js";
@@ -23,9 +24,9 @@ type SortedFields = Pick<
 
 /**
  * A Book of the page: its summary, when it was added (#179) and the Fields a Sort can show (#392).
- * A Field left out shows as no value.
+ * A Field left out shows as no value. Its Comments are HTML as stored, shown only as a fenced excerpt (#680).
  */
-export interface FoundBook extends BookSummary, Pick<Book, "added">, Partial<SortedFields> {}
+export interface FoundBook extends BookSummary, Pick<Book, "added" | "comments">, Partial<SortedFields> {}
 
 export type FoundBooks = {
   libraryId: string;
@@ -113,26 +114,38 @@ export function foundSortKey(book: FoundBook, sort: BookSort, fenceLong?: FenceL
 /** A sort key as the text shows it: after its label when it has one (`added 2026-11-26T…`). */
 const labelled = (shown: SortKey): string => (shown.label === undefined ? shown.key : `${shown.label} ${shown.key}`);
 
+/** How one channel shows the Fields of an `include`: its long values, and a Book's Comments excerpt. */
+export interface IncludedFieldShow {
+  fenceLong: FenceLongValue;
+  comments: (excerpt: string) => string;
+}
+
+// Comments are Book text: a Book line only points to the block under the list, so nothing a Comment says is on it.
+const COMMENTS_ON_LINE = "below";
+
 /**
  * One Field of a page's `include`, as `book` shows it: the words a sort key of the same Field shows
- * (ADR-0050). Null for a column the Book no longer carries, or one that holds long text by now.
+ * (ADR-0050), and the Comments as `show` puts their excerpt. Null for a column the Book no longer
+ * carries, or one that holds long text by now.
  */
-function includedValue(book: FoundBook, name: string, fenceLong?: FenceLongValue): string | null {
+function includedValue(book: FoundBook, name: string, show?: Partial<IncludedFieldShow>): string | null {
+  if (name === COMMENTS_FIELD) return show?.comments?.(commentsExcerpt(book.comments)) ?? COMMENTS_ON_LINE;
   const found = fieldOf(book, name);
-  return found === undefined ? null : (sortKeyOf(found.field, found.value, fenceLong)?.key ?? null);
+  return found === undefined ? null : (sortKeyOf(found.field, found.value, show?.fenceLong)?.key ?? null);
 }
 
 /**
  * The Fields a Book shows for the page's `include`, lookup name to the value its line shows, in the
- * order named; null when the page shows none.
+ * order named; null when the page shows none. Without `show.comments`, the Comments are the label of
+ * a Book line.
  */
 export function foundFields(
   book: FoundBook,
   include: string | undefined,
-  fenceLong?: FenceLongValue,
+  show?: Partial<IncludedFieldShow>,
 ): Record<string, string> | null {
   const fields = includedNames(include).flatMap((name) => {
-    const value = includedValue(book, name, fenceLong);
+    const value = includedValue(book, name, show);
     return value === null ? [] : [[name, value] as const];
   });
   return fields.length === 0 ? null : Object.fromEntries(fields);
@@ -150,7 +163,7 @@ function sortKeyPart(book: FoundBook, found: FoundBooks, fenceLong?: FenceLongVa
  * and the Fields of the page's `include`, each after its lookup name (#677).
  */
 function foundBookLine(book: FoundBook, found: FoundBooks, fenceLong?: FenceLongValue): string {
-  const fields = Object.entries(foundFields(book, found.include, fenceLong) ?? {}).map(
+  const fields = Object.entries(foundFields(book, found.include, fenceLong && { fenceLong }) ?? {}).map(
     ([name, value]) => ` — ${name} ${value}`,
   );
   return `${bookLine(book, fenceLong)}${sortKeyPart(book, found, fenceLong)}${fields.join("")}`;
@@ -179,12 +192,20 @@ export function formatFoundBooks(found: FoundBooks, limit: number, fence?: Untru
   return lines.join("\n");
 }
 
-/** The page's Book lines, after the fence legend when one of them holds a fenced value. */
+/** The one fenced block under a page's list: each Book's Comments excerpt on a line, in list order (#680). */
+function commentsBlock(found: FoundBooks, fence: UntrustedFence): string[] {
+  if (!includedNames(found.include).includes(COMMENTS_FIELD)) return [];
+  return [fence.wrap(found.books.map((book) => `Book ${book.id}: ${commentsExcerpt(book.comments)}`).join("\n"))];
+}
+
+/** The page's Book lines and its Comments block, after the fence legend when either holds Book text in a fence. */
 function bookLines(found: FoundBooks, fence?: UntrustedFence): string[] {
   const fenceLong = fence === undefined ? undefined : fenceLongValues((text) => fence.wrap(text));
   const lines = found.books.map((book) => foundBookLine(book, found, fenceLong));
-  const fenced = fence !== undefined && lines.some((line) => line.includes(fence.open));
-  return fenced ? [UNTRUSTED_FENCE_LEGEND, ...lines] : lines;
+  if (fence === undefined) return lines;
+  const listed = [...lines, ...commentsBlock(found, fence)];
+  const fenced = listed.some((line) => line.includes(fence.open));
+  return fenced ? [UNTRUSTED_FENCE_LEGEND, ...listed] : listed;
 }
 
 function pageLines(found: FoundBooks, limit: number, fence?: UntrustedFence): string[] {

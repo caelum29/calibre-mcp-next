@@ -61,6 +61,7 @@ describe("findBooks: include", () => {
     ["title,rating,tags,series,authors", "rating,tags,series"],
     ["timestamp,last_modified,publisher", "timestamp,last_modified,publisher"],
     ["languages", "languages"],
+    ["Comments", "comments"],
   ])("reads %j as %s", async (written, parsed) => {
     expect(await includeOf({ include: written })).toBe(parsed);
   });
@@ -83,7 +84,6 @@ describe("findBooks: include", () => {
     ["formats", "rating,formats"],
     ["size", "Size"],
     ["cover", "cover"],
-    ["comments", "comments"],
     ["a name Calibre lacks", "stars"],
   ])("refuses %s as invalid_input, before any request", async (_title, include) => {
     const { ports, requests } = over();

@@ -14,10 +14,11 @@ import {
   foundSortKey,
   type FoundBook,
   type FoundBooks,
+  type IncludedFieldShow,
 } from "../domain/book/found-books.js";
 import { describeInvalidInclude, MAX_INCLUDED_FIELDS, type InvalidInclude } from "../domain/book/include.js";
 import { describeInvalidSort, MAX_SORT_FIELDS, type InvalidSort } from "../domain/book/sort.js";
-import { fenceLongValues, LONG_VALUE_CLAUSE, type FenceLongValue } from "../domain/book-text/long-value.js";
+import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import { formatFoundBooksWithHandle } from "../domain/widget/widget-text.js";
 import { limitParam } from "./kit/coerce.js";
@@ -52,7 +53,7 @@ const findBooksInput = z.object({
     .optional()
     .describe(
       `Up to ${MAX_INCLUDED_FIELDS} Fields to show on each Book, comma-separated as in sort: series, rating, pubdate, timestamp, ` +
-        "last_modified, publisher, tags, languages. With a cursor, omit it or repeat it.",
+        "last_modified, publisher, tags, languages, comments. With a cursor, omit it or repeat it.",
     ),
   limit: limitParam(FOUND_BOOKS_LIMIT, {
     before: "Books per page",
@@ -92,8 +93,9 @@ type BookWire = Omit<z.infer<typeof findBooksOutput>["books"][number], "fields">
 type FindBooksWire = Omit<z.infer<typeof findBooksOutput>, "books"> & { books: BookWire[] };
 
 /** A Book under its wire names, with the value its page is sorted by and its Fields, as its text line shows them (#391, #677). */
-function bookWire(book: FoundBook, page: FoundBooks, long: FenceLongValue): BookWire {
-  const fields = foundFields(book, page.include, long);
+function bookWire(book: FoundBook, page: FoundBooks, show: IncludedFieldShow): BookWire {
+  const long = show.fenceLong;
+  const fields = foundFields(book, page.include, show);
   return {
     book_id: book.id,
     title: long(book.title),
@@ -105,14 +107,15 @@ function bookWire(book: FoundBook, page: FoundBooks, long: FenceLongValue): Book
 
 /** The page under its wire names (ADR-0008, *Wire names*), with the Cover board's handle when it lists Books. */
 function wireOf(found: FoundBooks, widgetHandle: string | null, wrap: WrapBookText): FindBooksWire {
-  const long = fenceLongValues(wrap);
+  // Comments are Book text whatever their length: the excerpt is fenced, as in the text's block (#680)
+  const show = { fenceLong: fenceLongValues(wrap), comments: wrap };
   return {
     library_id: found.libraryId,
     query: found.query,
     total: found.total,
     sort: found.sort,
     offset: found.offset,
-    books: found.books.map((book) => bookWire(book, found, long)),
+    books: found.books.map((book) => bookWire(book, found, show)),
     next_cursor: found.nextCursor,
     hints: found.hints,
     sent_query: found.sentQuery,
