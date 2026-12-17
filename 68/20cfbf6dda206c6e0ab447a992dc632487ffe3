@@ -1,0 +1,19 @@
+src/domain/book-text/plain-entities.ts
+  s_5a2387363735e2::t_db2a72da7c1433 17-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6820cfbf6dda206c6e0ab447a992dc632487ffe3",
+  "prompts": {},
+  "sessions": {
+    "s_5a2387363735e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b2a0c0a-8ebe-434f-a1e1-125e5b2b10de",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
