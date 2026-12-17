@@ -67,6 +67,11 @@ describe("commentsExcerpt on HTML from the web", () => {
     ["a name it does not know as written", "a &nosuch; b", "a &nosuch; b"],
     ["an escaped reference decoded once", "write &amp;mdash; for a dash", "write &mdash; for a dash"],
     ["a numeric reference that names a surrogate as written", "a &#xD800; b", "a &#xD800; b"],
+    [
+      "the upper-case names HTML defines",
+      "Tom &AMP; Jerry &LT;3 &GT; &QUOT;x&QUOT; &COPY; &REG;",
+      'Tom & Jerry <3 > "x" © ®',
+    ],
     ["table cells apart", "<table><tr><td>Author</td><th>Pratchett</th></tr></table>", "Author Pratchett"],
     ["sections apart", "<section>One</section><article>Two</article>", "One Two"],
   ])("gives %s", (_case, comments, excerpt) => {
