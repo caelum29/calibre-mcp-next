@@ -2,7 +2,7 @@
 
 Skills in `.claude/skills/` are vendored copies, except `nestjs-mcp` and `run-ticket`, which are
 ours. The repo links no skill that a dependency ships: the answers to pnpm's question are under
-`permissions` in `pnpm-workspace.yaml`, and pnpm's `approve <pkg>` command, run in a terminal, approves one. A refresh of the
+`permissions` in `pnpm-workspace.yaml`, and pnpm's `approve <pkg>` command, run in a terminal, approves one; a linked skill is a symlink that Stryker cannot copy, so `pnpm mutate` fails (#693). A refresh of the
 vendored ones is its own PR:
 
 - **Matt Pocock's engineering flow** (`mattpocock/skills`, commit per skill in `skills-lock.json`).
