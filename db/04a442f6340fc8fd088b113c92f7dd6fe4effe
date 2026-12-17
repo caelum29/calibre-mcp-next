@@ -1,0 +1,24 @@
+AGENTS.md
+  s_708ac59c891773::t_4b95859491039f 127-129
+pnpm-workspace.yaml
+  s_708ac59c891773::t_054f20fef7a231 9
+  s_708ac59c891773::t_3648a90f9a31f4 12-13
+docs/agents/skills.md
+  s_708ac59c891773::t_4b95859491039f 4-6
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "db04a442f6340fc8fd088b113c92f7dd6fe4effe",
+  "prompts": {},
+  "sessions": {
+    "s_708ac59c891773": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce76d3f6-e398-4bfd-846a-b446288bb1fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
