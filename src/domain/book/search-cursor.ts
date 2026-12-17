@@ -19,8 +19,8 @@ import {
 import type { JsonObject } from "../kernel/json.js";
 import { err, type Result } from "../kernel/result.js";
 import { isCommentsChars } from "./comments-chars.js";
-import { COMMENTS_FIELD, DEFAULT_COMMENTS_CHARS } from "./comments-excerpt.js";
-import { includedNames, parseInclude, type BookInclude } from "./include.js";
+import { DEFAULT_COMMENTS_CHARS } from "./comments-excerpt.js";
+import { parseInclude, showsComments, type BookInclude } from "./include.js";
 import type { BookSort } from "./search.js";
 import { parseSort } from "./sort.js";
 
@@ -84,8 +84,6 @@ export function continueSearchCursor(token: string, repeated: SearchRepeated): R
   if (!otherInclude) return continued;
   return err({ ...refused, include: continued.ok ? "alone" : "with_others" });
 }
-
-const showsComments = (include: BookInclude | undefined): boolean => includedNames(include).includes(COMMENTS_FIELD);
 
 // Only a Cursor that shows Comments has a length to differ from; a length beside any other is refused
 // as one without comments, and one out of range as out of range.

@@ -7,7 +7,7 @@ import { describeOtherToolCursor } from "../kernel/cursor.js";
 import { oneLine } from "../kernel/one-line.js";
 import { bookLine } from "./book-line.js";
 import { COMMENTS_FIELD, commentsExcerpt } from "./comments-excerpt.js";
-import { includedNames } from "./include.js";
+import { includedNames, showsComments } from "./include.js";
 import type { OtherSearch } from "./search-cursor.js";
 import { sentExpressionLine } from "./sent-expression.js";
 import type { BookSort } from "./search.js";
@@ -213,7 +213,7 @@ export function formatFoundBooks(found: FoundBooks, limit: number, fence?: Untru
 
 /** The one fenced block under a page's list: each Book's Comments excerpt on a line, in list order (#680). */
 function commentsBlock(found: FoundBooks, fence: UntrustedFence): string[] {
-  if (!includedNames(found.include).includes(COMMENTS_FIELD)) return [];
+  if (!showsComments(found.include)) return [];
   return [
     fence.wrap(
       found.books.map((book) => `Book ${book.id}: ${commentsExcerpt(book.comments, found.commentsChars)}`).join("\n"),

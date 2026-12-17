@@ -2,8 +2,8 @@
 // shows, what a call may ask for and why one is refused. Pure.
 import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
-import { COMMENTS_FIELD, DEFAULT_COMMENTS_CHARS } from "./comments-excerpt.js";
-import { includedNames, type BookInclude } from "./include.js";
+import { DEFAULT_COMMENTS_CHARS } from "./comments-excerpt.js";
+import { showsComments, type BookInclude } from "./include.js";
 
 export const COMMENTS_CHARS = { min: 20, max: 1000 } as const;
 
@@ -35,7 +35,7 @@ export function checkCommentsChars(asked: CommentsAsked): Result<void, InvalidCo
   if (limit === 0 || commentsChars === undefined) return ok(undefined);
   const refused = { code: "invalid_input" } as const;
   if (!isCommentsChars(commentsChars)) return err({ ...refused, reason: "comments_chars_range", commentsChars });
-  if (!includedNames(include).includes(COMMENTS_FIELD)) {
+  if (!showsComments(include)) {
     return err({ ...refused, reason: "comments_chars_without_comments" });
   }
   return limit * commentsChars > PAGE_COMMENTS_CHARS
