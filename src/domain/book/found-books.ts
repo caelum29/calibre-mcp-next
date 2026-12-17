@@ -12,7 +12,7 @@ import { sentExpressionLine } from "./sent-expression.js";
 import type { BookSort } from "./search.js";
 import { describeSortOrder, sortTerms } from "./sort.js";
 import { sortKeyOf, type SortField, type SortKey, type SortValue } from "./sort-key.js";
-import { standardField, type StandardField } from "./standard-fields.js";
+import { standardField } from "./standard-fields.js";
 import type { Limit } from "../kernel/limit.js";
 
 /** The Fields of a Book a page can be sorted by, beyond its summary, as the Book summaries read gives them. */
@@ -83,11 +83,10 @@ export function describeInvalidCursor(error: InvalidSearchCursor): string {
 const plural = (n: number): string => `${n} ${n === 1 ? "Book" : "Books"}`;
 
 /**
- * The first Field of a Sort, as `book` holds it: a standard Field, or a custom column the Book
- * carries with its datatype. Undefined for a Field the Book summaries read does not give (`size`).
+ * The Field with lower-case lookup name `key`, as `book` holds it: a standard Field, or a custom column
+ * the Book carries with its datatype. Undefined for a Field the Book summaries read does not give (`size`).
  */
-function sortedField(book: FoundBook, sort: BookSort): { field: SortField; value: SortValue } | undefined {
-  const key = (sortTerms(sort)[0]?.field ?? "").toLowerCase();
+function fieldOf(book: FoundBook, key: string): { field: SortField; value: SortValue } | undefined {
   const standard = standardField(key);
   if (standard !== undefined) {
     const { shows } = standard;
@@ -99,7 +98,7 @@ function sortedField(book: FoundBook, sort: BookSort): { field: SortField; value
 
 /** The value a Book of a page in `sort` is sorted by, as it shows it; null when there is nothing to add. */
 function shownSortKey(book: FoundBook, sort: BookSort, fenceLong?: FenceLongValue): SortKey | null {
-  const shown = sortedField(book, sort);
+  const shown = fieldOf(book, (sortTerms(sort)[0]?.field ?? "").toLowerCase());
   return shown === undefined ? null : sortKeyOf(shown.field, shown.value, fenceLong);
 }
 
@@ -111,11 +110,13 @@ export function foundSortKey(book: FoundBook, sort: BookSort, fenceLong?: FenceL
 /** A sort key as the text shows it: after its label when it has one (`added 2026-11-26T…`). */
 const labelled = (shown: SortKey): string => (shown.label === undefined ? shown.key : `${shown.label} ${shown.key}`);
 
-/** One Field of a page's `include`, as `book` shows it: the words a sort key of the same Field shows (ADR-0050). */
-function includedValue(book: FoundBook, field: StandardField, fenceLong?: FenceLongValue): string {
-  const { key, shows } = field;
-  if (shows === undefined) return "";
-  return sortKeyOf({ key, datatype: shows.datatype }, shows.value(book), fenceLong)?.key ?? "";
+/**
+ * One Field of a page's `include`, as `book` shows it: the words a sort key of the same Field shows
+ * (ADR-0050). Null for a column the Book no longer carries, or one that holds long text by now.
+ */
+function includedValue(book: FoundBook, name: string, fenceLong?: FenceLongValue): string | null {
+  const found = fieldOf(book, name);
+  return found === undefined ? null : (sortKeyOf(found.field, found.value, fenceLong)?.key ?? null);
 }
 
 /**
@@ -128,8 +129,8 @@ export function foundFields(
   fenceLong?: FenceLongValue,
 ): Record<string, string> | null {
   const fields = includedNames(include).flatMap((name) => {
-    const field = standardField(name);
-    return field === undefined ? [] : [[name, includedValue(book, field, fenceLong)] as const];
+    const value = includedValue(book, name, fenceLong);
+    return value === null ? [] : [[name, value] as const];
   });
   return fields.length === 0 ? null : Object.fromEntries(fields);
 }
