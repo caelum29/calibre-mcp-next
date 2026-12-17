@@ -1,0 +1,21 @@
+test/tools/update-book-comments-columns.tool.test.ts
+  s_12afd4e852f54c::t_c2b274865ff711 155-163
+test/app/update-book-comments-columns.test.ts
+  s_12afd4e852f54c::t_c2b274865ff711 254-260
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d85fd65dde525ea4eeb036ef87f099e0a42e23dd",
+  "prompts": {},
+  "sessions": {
+    "s_12afd4e852f54c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d7eb5d2-4d6a-41ee-9e9d-5e58678591a3",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
