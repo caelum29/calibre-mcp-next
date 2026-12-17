@@ -1,0 +1,25 @@
+src/domain/book/include.ts
+  s_2b1d23dc307ae7::t_e53e1815d5e17d 72-75
+src/domain/book/comments-chars.ts
+  s_2b1d23dc307ae7::t_e53e1815d5e17d 5-6,38
+src/domain/book/found-books.ts
+  s_2b1d23dc307ae7::t_e53e1815d5e17d 10,216
+src/domain/book/search-cursor.ts
+  s_2b1d23dc307ae7::t_e53e1815d5e17d 22-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b146b707412df2aa1a89a7cc4ec2253c5310941a",
+  "prompts": {},
+  "sessions": {
+    "s_2b1d23dc307ae7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f43518cb-c9cd-42f0-a705-5910665745b6",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
