@@ -56,7 +56,6 @@ const NONE: Record<CalibreDatatype, string> = {
 };
 
 /** The words for no value of `datatype`; one Calibre may add later says no value. */
-/** What a Book shows where a Field of `datatype` has no value. */
 export const noneOf = (datatype: string): string => (isCalibreDatatype(datatype) ? NONE[datatype] : "no value");
 
 /**
