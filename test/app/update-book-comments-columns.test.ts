@@ -251,3 +251,10 @@ describe("updateBook with a comments column, as with the built-in Comments", () 
     expect(formatBookUpdate(update)).not.toContain("Five staves");
   });
 });
+
+describe("updateBook with a comments column beside another Field", () => {
+  it("shows the other Field's diff as its value, not as long text", async () => {
+    const update = await updated({ tags: ["classic"], customFields: { "#notes": "Short." } });
+    expect(formatBookUpdate(update, fence)).toContain('- tags: [] → ["classic"]\n');
+  });
+});

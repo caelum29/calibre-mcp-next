@@ -152,3 +152,12 @@ describe("calibre_update_books with a comments column", () => {
     expect(server.writes).toEqual([]);
   });
 });
+
+describe("calibre_update_book with a comments column the sanitiser removed nothing from", () => {
+  it("still names the lost markup in comments_columns", async () => {
+    const { result } = await update({ "#review": "<p>Five staves.</p>" });
+    expect(result.structuredContent).toMatchObject({
+      comments_columns: [{ field: "#review", lost_markup: ["table", "tr", "td", "img"] }],
+    });
+  });
+});
