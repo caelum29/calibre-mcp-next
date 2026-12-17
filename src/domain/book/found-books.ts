@@ -121,7 +121,7 @@ export interface IncludedFieldShow {
 }
 
 // Comments are Book text: a Book line only points to the block under the list, so nothing a Comment says is on it.
-const COMMENTS_ON_LINE = (): string => "below";
+const COMMENTS_ON_LINE = "below";
 
 /**
  * One Field of a page's `include`, as `book` shows it: the words a sort key of the same Field shows
@@ -129,7 +129,7 @@ const COMMENTS_ON_LINE = (): string => "below";
  * carries, or one that holds long text by now.
  */
 function includedValue(book: FoundBook, name: string, show?: Partial<IncludedFieldShow>): string | null {
-  if (name === COMMENTS_FIELD) return (show?.comments ?? COMMENTS_ON_LINE)(commentsExcerpt(book.comments));
+  if (name === COMMENTS_FIELD) return show?.comments?.(commentsExcerpt(book.comments)) ?? COMMENTS_ON_LINE;
   const found = fieldOf(book, name);
   return found === undefined ? null : (sortKeyOf(found.field, found.value, show?.fenceLong)?.key ?? null);
 }
