@@ -74,11 +74,24 @@ interface Recordings {
 // built from the recorder's servers, so a new one is replayed without a second edit here
 const WRITE_SERVER_TAG = new RegExp(`^(${Object.keys(WRITE_SERVER_FLAGS).join("|")})--`);
 
-const requestKey = (method: string, target: string, hash: string | undefined): string =>
-  `${method} ${target} ${hash ?? ""}`;
+/** What a request is matched on: its method, target, body hash and, for a byte-range GET (#712), its Range. */
+interface MatchedRequest {
+  method: string;
+  target: string;
+  hash: string | undefined;
+  range: string | undefined;
+}
+
+const requestKey = ({ method, target, hash, range }: MatchedRequest): string =>
+  `${method} ${target} ${hash ?? ""} ${range ?? ""}`;
 
 const recordingKey = (recording: Recording): string =>
-  requestKey(recording.method ?? "GET", recording.target, recording.request && bodyHash(recording.request));
+  requestKey({
+    method: recording.method ?? "GET",
+    target: recording.target,
+    hash: recording.request && bodyHash(recording.request),
+    range: recording.range,
+  });
 
 /**
  * The hash a recording of this body carries. A JSON body is hashed as canonical JSON, so its key
@@ -196,7 +209,7 @@ export async function startReplayServer(options: ReplayOptions = {}): Promise<Re
     const { login } = options;
     const challenge = login && recordings[login.scheme];
     if (login && challenge && !authorized(req, login, challenge)) return send(res, challenge);
-    const key = requestKey(method, target, hash);
+    const key = requestKey({ method, target, hash, range });
     const recording = recordings.tagged.get(options.writeServer ?? "local-write")?.get(key) ?? recordings.open.get(key);
     if (recording) return send(res, recording);
     res.writeHead(404, { "content-type": "text/plain" }).end(`no recording for ${method} ${target}`);

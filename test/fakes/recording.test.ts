@@ -186,6 +186,26 @@ describe("the request a recording answers", () => {
     expect(new Set([probe, other, recordingName(target)]).size).toBe(3);
   });
 
+  // #712: a byte-range GET of a Format, one file per range
+  it("names a GET with a Range header after its range, apart from the same GET without one", () => {
+    const target = "/get/PDF/10/test-library";
+    const first = recordingName(target, { method: "GET", range: "bytes=0-1023" });
+    const inside = recordingName(target, { method: "GET", range: "bytes=512-1023" });
+    expect(first).toMatch(/^get-PDF-10-test-library-bytes-0-1023-[0-9a-f]{8}$/);
+    expect(new Set([first, inside, recordingName(target)]).size).toBe(3);
+  });
+
+  it("keeps the Range header a recording answers", () => {
+    const recording = toRecording({
+      target: "/get/PDF/10/test-library",
+      range: "bytes=0-3",
+      status: 206,
+      headers: { "content-type": "application/pdf" },
+      body: new TextEncoder().encode("%PDF"),
+    });
+    expect(recording).toMatchObject({ target: "/get/PDF/10/test-library", range: "bytes=0-3", status: 206 });
+  });
+
   it("hashes a JSON body as canonical JSON, with its keys sorted at every depth", () => {
     expect(bodyHash({ json: { b: 2, a: 1 } })).toBe(SHA_OF_A1_B2);
     const nested = { changes: { title: "t", tags: ["probe"] }, id: 3 };

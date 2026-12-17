@@ -1,0 +1,16 @@
+{
+  "method": "HEAD",
+  "target": "/get/PDF/10/test-library",
+  "status": 200,
+  "headers": {
+    "accept-ranges": "bytes",
+    "connection": "close",
+    "content-disposition": "attachment; filename=\"The Memoirs of Sherlock Holmes - Arthur Conan Doyle_10.pdf\"; filename*=utf-8''The%20Memoirs%20of%20Sherlock%20Holmes%20-%20Arthur%20Conan%20Doyle_10.pdf",
+    "content-length": "1979583",
+    "content-type": "application/pdf",
+    "etag": "\"fb7f8621801ec5040d29882aa26ac2891388ae01\"",
+    "server": "calibre 9.20.0"
+  },
+  "encoding": "base64",
+  "body": ""
+}

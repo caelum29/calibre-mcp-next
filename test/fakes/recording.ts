@@ -14,6 +14,8 @@ interface RecordedRequest {
   target: string;
   /** The request body of a write: JSON as sent, a file only as its sha-256. Absent without a body. */
   request?: StoredRequestBody;
+  /** The `Range` header of a byte-range GET (#712), as sent; absent without one. */
+  range?: string;
 }
 
 interface RecordedResponse extends RecordedRequest {
@@ -48,6 +50,8 @@ export type StoredRequestBody = { json: unknown } | { sha256: string };
 export interface RequestKey {
   method: string;
   bodyHash?: string | undefined;
+  /** The `Range` header of a GET (#712). */
+  range?: string | undefined;
 }
 
 /** True for a GET, which a recording names by leaving its method out. */
@@ -78,9 +82,15 @@ export function recordingName(target: string, request?: RequestKey): string {
     .replaceAll(/^-+|-+$/g, "")
     .slice(0, 80);
   // a GET (never sent with a body) keeps the name it had before writes were recorded
-  if (!request || isGet(request.method)) return `${slug}-${shortHash(target)}`;
+  if (!request || isGet(request.method)) return getName(slug, target, request?.range);
   const { method, bodyHash: hash = "" } = request;
   return `${method.toLowerCase()}-${slug}-${shortHash(`${method} ${target} ${hash}`)}`;
+}
+
+/** A GET's file name; one with a Range header (#712) names the range too, so each range is its own file. */
+function getName(slug: string, target: string, range: string | undefined): string {
+  if (range === undefined) return `${slug}-${shortHash(target)}`;
+  return `${slug}-${range.replaceAll(/[^A-Za-z0-9]+/g, "-")}-${shortHash(`${target} ${range}`)}`;
 }
 
 /** 8 hex chars of FNV-1a, so two long targets with the same prefix never collide. */
@@ -149,6 +159,7 @@ export function toRecording(raw: {
   method?: string;
   target: string;
   requestBody?: RequestBody | undefined;
+  range?: string | undefined;
   status: number;
   headers: Record<string, string>;
   body: Uint8Array;
@@ -156,7 +167,7 @@ export function toRecording(raw: {
   const { target, status, body } = raw;
   // fetch decodes the body, so the stored body is plain: keep `content-encoding` out of the headers.
   const { date: _date, "content-encoding": _encoding, ...headers } = raw.headers;
-  const response = { ...requestPart(raw.method, target, raw.requestBody), status, headers };
+  const response = { ...requestPart(raw, target), status, headers };
   const contentType = headers["content-type"];
   if (!isTextual(contentType)) return { ...response, encoding: "base64", body: Buffer.from(body).toString("base64") };
   const text = scrubLocalPaths(new TextDecoder().decode(body));
@@ -166,10 +177,18 @@ export function toRecording(raw: {
   return { ...response, json: lookup?.success ? scrubLookupAnswer(lookup.data) : json };
 }
 
-/** The method, target and stored body of a recording, in that order; a GET leaves out the method. */
-function requestPart(method: string | undefined, target: string, body: RequestBody | undefined): RecordedRequest {
+/**
+ * The method, target, stored body and Range header of a recording, in that order; a GET leaves out the
+ * method.
+ */
+function requestPart(
+  raw: { method?: string; requestBody?: RequestBody | undefined; range?: string | undefined },
+  target: string,
+): RecordedRequest {
+  const { method, requestBody: body, range } = raw;
   const part: RecordedRequest = isGet(method) ? { target } : { method, target };
   if (body) part.request = "json" in body ? { json: body.json } : { sha256: bodyHash(body) };
+  if (range !== undefined) part.range = range;
   return part;
 }
 

@@ -184,6 +184,37 @@ describe("replaying a write", () => {
   });
 });
 
+// #712: each byte range of a Format answers only its own Range header
+describe("replaying a byte range", () => {
+  let server: ReplayServer;
+  beforeAll(async () => {
+    server = await startReplayServer();
+  });
+  afterAll(() => server.close());
+
+  const pdf = (range?: string): Promise<Response> =>
+    fetch(`${server.url}/get/PDF/10/${LIBRARY}`, range === undefined ? {} : { headers: { range } });
+
+  it("answers a Range request with the recording of that range", async () => {
+    const response = await pdf("bytes=512-1023");
+    expect([response.status, response.headers.get("content-range")]).toEqual([206, "bytes 512-1023/1979583"]);
+    expect((await response.arrayBuffer()).byteLength).toBe(512);
+  });
+
+  it("answers another range of the same target with 404", async () => {
+    expect((await pdf("bytes=0-1")).status).toBe(404);
+  });
+
+  it("answers the target without a Range header with 404: no GET of the whole file is recorded", async () => {
+    expect((await pdf()).status).toBe(404);
+  });
+
+  it("records the Range header of each request", async () => {
+    await pdf("bytes=0-1023");
+    expect(server.requests.at(-1)?.range).toBe("bytes=0-1023");
+  });
+});
+
 describe("the digest check", () => {
   const login = { scheme: "digest", username: "reader", password: "pw" } as const;
   // a POST is answered only from a POST recording (ADR-0025): a hand-made one with no body

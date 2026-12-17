@@ -78,9 +78,11 @@ async function assertTestLibrary(base: string): Promise<void> {
 
 /** Sends one write target and builds its recording, named by method, target and body hash. */
 async function fetchWriteRecording(base: string, write: WriteTarget) {
-  const { method, target, body } = write;
+  const { method, target, body, range } = write;
   // a redirect is recorded as Calibre sent it, like the reads
   const init: RequestInit = { method, redirect: "manual" };
+  // a byte-range GET of a Format (#712)
+  if (range !== undefined) init.headers = { range };
   // the replay server hashes a body as JSON only under this content type, as the transport sends it
   if (body && "json" in body) {
     init.headers = { "content-type": "application/json" };
@@ -100,7 +102,15 @@ async function fetchWriteRecording(base: string, write: WriteTarget) {
     bytes = new Uint8Array(await response.arrayBuffer());
   }
   const headers = Object.fromEntries(response.headers.entries());
-  const recording = toRecording({ method, target, requestBody: body, status: response.status, headers, body: bytes });
+  const recording = toRecording({
+    method,
+    target,
+    requestBody: body,
+    range,
+    status: response.status,
+    headers,
+    body: bytes,
+  });
   return { recording, name: writeRecordingName(write) };
 }
 

@@ -30,16 +30,22 @@ const ANONYMOUS_REFUSAL = "Anonymous users are not allowed to make changes";
 let server: ReplayServer;
 // a request recorded on two servers (taggedByServer) is answered by the replay of its own server
 let readOnly: ReplayServer;
+// #712: Book 10's PDF after a metadata edit, recorded on the book-edit server
+let bookEdit: ReplayServer;
 beforeAll(async () => {
   server = await startReplayServer();
   readOnly = await startReplayServer({ writeServer: "read-only" });
+  bookEdit = await startReplayServer({ writeServer: "book-edit" });
 });
 afterAll(async () => {
-  await Promise.all([server.close(), readOnly.close()]);
+  await Promise.all([server.close(), readOnly.close(), bookEdit.close()]);
 });
 
-const replayOf = (write: WriteTarget): ReplayServer =>
-  write.taggedByServer && write.server === "read-only" ? readOnly : server;
+function replayOf(write: WriteTarget): ReplayServer {
+  if (!write.taggedByServer) return server;
+  if (write.server === "read-only") return readOnly;
+  return write.server === "book-edit" ? bookEdit : server;
+}
 
 /** The write targets on `route` sent to the server `on`, in the recorder's order. */
 const writesTo = (route: string, on: WriteServer = "local-write"): WriteTarget[] =>
@@ -76,6 +82,8 @@ interface Answer {
 /** Sends a write target to the replay server as the recorder sent it to Calibre. */
 async function send(write: WriteTarget): Promise<Answer> {
   const init: RequestInit = { method: write.method };
+  // a byte-range GET of a Format (#712)
+  if (write.range !== undefined) init.headers = { range: write.range };
   if (write.body && "json" in write.body) {
     init.headers = { "content-type": "application/json" };
     init.body = JSON.stringify(write.body.json);

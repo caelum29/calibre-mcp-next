@@ -30,6 +30,8 @@ export interface WriteTarget {
   method: string;
   target: string;
   body?: RequestBody;
+  /** The `Range` header of a byte-range GET (#712); each range records to a file of its own. */
+  range?: string;
   /** The server it is sent to; `local-write` when absent. */
   server?: WriteServer;
   /**

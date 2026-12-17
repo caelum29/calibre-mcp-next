@@ -1,5 +1,6 @@
 // The Book files part of FakeContentServer: cover thumbnails, Data files and Format files, whole or a byte range
 // of one (ADR-0046, #712).
+import { createHash } from "node:crypto";
 import type { BookCover } from "../../../src/domain/book/book.js";
 import type { DataFile } from "../../../src/domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../../src/domain/book/format-range.js";
@@ -90,19 +91,37 @@ export class BookFilesPart extends BookRecordsPart {
   }
 
   formatFile(libraryId: string, id: number, format: string) {
-    const key = formatFileKey(libraryId, id, format);
-    this.downloads.push(key);
+    this.downloads.push(formatFileKey(libraryId, id, format));
     const failure = this.failure ?? this.#downloadFailure;
     if (failure) return Promise.resolve(err(failure));
-    const book = this.books.get(libraryId)?.find((b) => b.id === id);
-    if (!this.serves(libraryId) || !book?.formats.includes(format.toUpperCase())) {
-      return Promise.resolve(this.notFound());
-    }
-    const bytes = this.#files.get(key) ?? new TextEncoder().encode(`${format.toUpperCase()} of book ${id}`);
-    return Promise.resolve(ok(bytes.slice()));
+    const file = this.#storedFile({ libraryId, bookId: id, format });
+    return Promise.resolve(file.ok ? ok(file.value.slice()) : file);
   }
 
-  formatRange(_file: FormatFile, _range: ByteRange): Promise<Result<FormatRange, ContentServerError | RangePastEnd>> {
-    throw new Error(`not implemented: formatRange over ${this.#files.size} files`);
+  /**
+   * A range of the stored file, as Calibre 9.20 answers a Range request (#712): cut at the end of the
+   * file, refused from the end on; the version is the file's sha-1, quoted as an ETag, so it changes
+   * when the file does.
+   */
+  formatRange(file: FormatFile, range: ByteRange): Promise<Result<FormatRange, ContentServerError | RangePastEnd>> {
+    if (this.failure) return Promise.resolve(err(this.failure));
+    const stored = this.#storedFile(file);
+    return Promise.resolve(stored.ok ? rangeOf(stored.value, range) : stored);
   }
+
+  /** The bytes of a Format the Book lists, or Calibre's 404. */
+  #storedFile({ libraryId, bookId, format }: FormatFile): Result<Uint8Array, ContentServerError> {
+    const book = this.books.get(libraryId)?.find((b) => b.id === bookId);
+    if (!this.serves(libraryId) || !book?.formats.includes(format.toUpperCase())) return this.notFound();
+    const key = formatFileKey(libraryId, bookId, format);
+    return ok(this.#files.get(key) ?? new TextEncoder().encode(`${format.toUpperCase()} of book ${bookId}`));
+  }
+}
+
+/** `length` bytes of `bytes` from `start`, cut at the end; Calibre's 416 from the end on. */
+function rangeOf(bytes: Uint8Array, { start, length }: ByteRange): Result<FormatRange, RangePastEnd> {
+  const totalSize = bytes.length;
+  if (start >= totalSize) return err({ code: "invalid_position", totalSize });
+  const version = `"${createHash("sha1").update(bytes).digest("hex")}"`;
+  return ok({ bytes: bytes.slice(start, start + length), totalSize, version });
 }
