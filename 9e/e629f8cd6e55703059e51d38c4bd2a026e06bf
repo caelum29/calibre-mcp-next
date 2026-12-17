@@ -1,0 +1,24 @@
+src/adapters/content-server/format-range-answer.ts
+  s_26c207d19c1e7d::t_01ff8ceda82567 23,28
+test/adapters/content-server/book-files.test.ts
+  s_26c207d19c1e7d::t_be8bc60e0c884d 208-211
+  s_26c207d19c1e7d::t_9931d185e0a515 207,212-213
+test/fakes/format-range-recordings.test.ts
+  s_26c207d19c1e7d::t_01ff8ceda82567 16-17,19,23-24,27-31,35-36
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9ee629f8cd6e55703059e51d38c4bd2a026e06bf",
+  "prompts": {},
+  "sessions": {
+    "s_26c207d19c1e7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30d918ce-485a-429f-81e0-df009ef312dc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
