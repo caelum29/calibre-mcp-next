@@ -1,0 +1,55 @@
+docs/test-library.md
+  s_26c207d19c1e7d::t_74dbcb2f21c5a3 366,379-382
+test/fixtures/content-server/book-edit--post-cdb-set-fields-10-test-library-d77f3c16.json
+  s_26c207d19c1e7d::t_3c2d829d727616 35,55
+test/adapters/content-server/book-files.test.ts
+  s_26c207d19c1e7d::t_4b81f92a93af86 164-211
+test/contracts/content-server-book-files.contract.ts
+  s_26c207d19c1e7d::t_74dbcb2f21c5a3 77-81
+test/fakes/format-range-recordings.test.ts
+  s_26c207d19c1e7d::t_bbec6407530916 7,13-17,19-20,22
+  s_26c207d19c1e7d::t_74dbcb2f21c5a3 1-6,8-12,18,21,23-36
+src/adapters/content-server/book-files.ts
+  s_26c207d19c1e7d::t_68a977f96020d0 44,49
+  s_26c207d19c1e7d::t_0a0c74b749f97f 51
+test/fixtures/content-server/get-PDF-10-test-library-bytes-1979000-1980023-2e2f00a4.json
+  s_26c207d19c1e7d::t_3c2d829d727616 11
+test/fixtures/content-server/book-edit--get-PDF-10-test-library-bytes-0-1023-ce70b6ef.json
+  s_26c207d19c1e7d::t_3c2d829d727616 11
+test/fixtures/content-server/get-PDF-10-test-library-bytes-5000000-5001023-089ef19d.json
+  s_26c207d19c1e7d::t_3c2d829d727616 1-11
+test/fixtures/content-server/get-PDF-10-test-library-bytes-0-1023-ce70b6ef.json
+  s_26c207d19c1e7d::t_3c2d829d727616 11
+test/fixtures/content-server/get-PDF-10-test-library-bytes-1000000-1001023-91ad101d.json
+  s_26c207d19c1e7d::t_3c2d829d727616 11
+test/fixtures/content-server/get-PDF-10-test-library-bytes-1978559-1979582-ea414d9a.json
+  s_26c207d19c1e7d::t_3c2d829d727616 11
+test/fixtures/content-server/get-PDF-10-test-library-bytes-512-1023-57f7cc83.json
+  s_26c207d19c1e7d::t_3c2d829d727616 11
+test/fakes/record-targets/book-files.ts
+  s_26c207d19c1e7d::t_7d5501c66522fd 31,42
+test/fixtures/content-server/head-get-PDF-10-test-library-b0ff837c.json
+  s_26c207d19c1e7d::t_3c2d829d727616 11
+scripts/record-fixtures.ts
+  s_26c207d19c1e7d::t_3c2d829d727616 83-84,86,89,92
+src/adapters/content-server/format-range-answer.ts
+  s_26c207d19c1e7d::t_68a977f96020d0 12-13
+  s_26c207d19c1e7d::t_0a0c74b749f97f 5,15-29,32-34,38,51-52
+  s_26c207d19c1e7d::t_50615adba15186 14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7b52e2127a2703ff441f46eed227192a91a16bb0",
+  "prompts": {},
+  "sessions": {
+    "s_26c207d19c1e7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30d918ce-485a-429f-81e0-df009ef312dc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
