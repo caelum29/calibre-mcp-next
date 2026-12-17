@@ -6,7 +6,7 @@
 import { CUT_MARK_EXAMPLE, holdsCutMark } from "../book/long-text.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { CustomValue, FieldEdits } from "./book-update.js";
-import { holdsText, sanitiseCommentsHtml, type SanitisedHtml } from "./comments-html.js";
+import { holdsText, sanitiseCommentsHtml } from "./comments-html.js";
 import { sameItemName } from "./field-values.js";
 import { languageCode, type UnreadLanguage } from "./language-codes.js";
 import { isFullDate, normalisePubdate } from "./pubdate.js";
@@ -187,16 +187,16 @@ function checkedRatingAndPubdate({ rating, pubdate }: FieldEdits): Result<string
 export function longTextToWrite(
   given: string,
   { field, html }: { field?: string; html: boolean },
-): Result<SanitisedHtml, FieldRefusal> {
-  if (given.trim() === "") return ok({ html: "", removed: [] });
+): Result<{ value: string; removed: string[] }, FieldRefusal> {
+  if (given.trim() === "") return ok({ value: "", removed: [] });
   const named = field === undefined ? {} : { field };
   // Text calibre_get_book showed cut is not the whole text: written back, it would drop the rest.
   if (holdsCutMark(given)) return err({ code: "invalid_input", reason: "cut_comments", ...named });
-  if (!html) return ok({ html: given, removed: [] });
+  if (!html) return ok({ value: given, removed: [] });
   const sanitised = sanitiseCommentsHtml(given);
   // Only "" or whitespace clears: a hostile or mangled value must not wipe the old text (#515).
   return holdsText(sanitised.html)
-    ? ok(sanitised)
+    ? ok({ value: sanitised.html, removed: sanitised.removed })
     : err({ code: "invalid_input", reason: "empty_comments", removed: sanitised.removed, ...named });
 }
 
@@ -222,7 +222,7 @@ export function normaliseFieldEdits(edits: FieldEdits): Result<NormalisedFieldEd
     ...(tags.value && { tags: tags.value }),
     ...(written.value !== undefined && { pubdate: written.value }),
     ...(languages.value && { languages: languages.value }),
-    ...(comments.value && { comments: comments.value.html, commentsRemoved: comments.value.removed }),
+    ...(comments.value && { comments: comments.value.value, commentsRemoved: comments.value.removed }),
   });
 }
 

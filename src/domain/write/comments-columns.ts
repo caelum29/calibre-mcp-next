@@ -47,16 +47,16 @@ export function commentsColumnsToWrite<E extends FieldEdits>(
     if (column === undefined) continue;
     const written = columnToWrite(column, value);
     if (!written.ok) return written;
-    customFields[key] = written.value.html;
+    customFields[key] = written.value.value;
     removed[key] = written.value.removed;
   }
   return ok({ edits: { ...edits, customFields }, removed });
 }
 
-/** The elements a change of one html column lost; none when it did not change. */
-function lostBy(column: CustomField, changed: readonly FieldDiff[]): string[] {
-  const diff = changed.find((entry) => entry.field === column.key);
-  if (formOf(column) !== "html" || typeof diff?.before !== "string") return [];
+/** The elements the change of `field` lost, Comments or an html column; none when it did not change. */
+export function lostByChange(field: string, changed: readonly FieldDiff[]): string[] {
+  const diff = changed.find((entry) => entry.field === field);
+  if (typeof diff?.before !== "string") return [];
   return lostMarkup(diff.before, typeof diff.after === "string" ? diff.after : null);
 }
 
@@ -68,7 +68,7 @@ export function commentsColumnReports(
 ): CommentsColumnReport[] {
   return Object.entries(removed).map(([field, names]) => {
     const column = columns.find((c) => c.key === field);
-    const lost = column === undefined ? [] : lostBy(column, changed);
+    const lost = column !== undefined && formOf(column) === "html" ? lostByChange(field, changed) : [];
     return {
       field,
       ...(names.length > 0 && { removed: [...names] }),

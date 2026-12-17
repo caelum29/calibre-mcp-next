@@ -19,14 +19,12 @@ import {
   ratingColumnsOf,
   storedFieldsOf,
   type BookUpdate,
-  type FieldDiff,
   type FieldEdits,
   type InvalidInput,
 } from "../domain/write/book-update.js";
 import { normaliseFieldEdits, type FieldRefusal, type NormalisedFieldEdits } from "../domain/write/field-edit-rules.js";
 import type { StoredFields } from "../domain/write/field-values.js";
-import { commentsColumnReports, commentsColumnsToWrite } from "../domain/write/comments-columns.js";
-import { lostMarkup } from "../domain/write/lost-markup.js";
+import { commentsColumnReports, commentsColumnsToWrite, lostByChange } from "../domain/write/comments-columns.js";
 import {
   differingSpellings,
   editsInLibrarySpelling,
@@ -107,7 +105,7 @@ async function updateIn(
     changes.value,
     dateColumnsOf(before.value.customFields),
   );
-  const lost = lostByComments(changed);
+  const lost = lostByChange("comments", changed);
   const reports = commentsColumnReports(before.value.customFields, columns.value.removed, changed);
   return ok({
     libraryId,
@@ -120,13 +118,6 @@ async function updateIn(
     confirmedByReRead: after.value.confirmedByReRead,
     ...(differing.length > 0 && { librarySpellings: differing }),
   });
-}
-
-/** The elements a change of the Comments lost; none when the Comments did not change. */
-function lostByComments(changed: readonly FieldDiff[]): string[] {
-  const diff = changed.find((entry) => entry.field === "comments");
-  if (!diff || typeof diff.before !== "string") return [];
-  return lostMarkup(diff.before, typeof diff.after === "string" ? diff.after : null);
 }
 
 /** One Book as read, and the Fields a call sets on it. */
