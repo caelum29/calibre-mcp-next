@@ -1,0 +1,56 @@
+src/adapters/content-server/book-files.ts
+  s_26c207d19c1e7d::t_1f5863ce7465e1 2,13,40-41
+  s_26c207d19c1e7d::t_8c845480f38aaa 42
+test/app/cover-board.test.ts
+  s_26c207d19c1e7d::t_19dc9b35bcd1a0 126
+test/adapters/content-server/content-server.contract.test.ts
+  s_26c207d19c1e7d::t_ab2d2a9543a24d 4,10-12,14-17,20
+test/catalog/secrets.test.ts
+  s_26c207d19c1e7d::t_19dc9b35bcd1a0 84
+test/fakes/fake-content-server/contract.test.ts
+  s_26c207d19c1e7d::t_ab2d2a9543a24d 4
+test/fakes/replay-server.ts
+  s_26c207d19c1e7d::t_68ad64193c20b6 39-40,192-193
+test/fakes/test-library-fake.ts
+  s_26c207d19c1e7d::t_ab2d2a9543a24d 3,23,26
+test/fakes/fake-content-server/book-files.ts
+  s_26c207d19c1e7d::t_19dc9b35bcd1a0 5,105
+  s_26c207d19c1e7d::t_f1dc3d97e06d0c 1-2,104,106
+  s_26c207d19c1e7d::t_cc07f26f5fd3fb 107
+test/contracts/content-server-book-files.contract.ts
+  s_26c207d19c1e7d::t_d5cebcfd633a6c 3,5-16,18,21,38-88
+  s_26c207d19c1e7d::t_19dc9b35bcd1a0 17
+  s_26c207d19c1e7d::t_6e2461f8b4c542 89
+src/app/ports/content-server.ts
+  s_26c207d19c1e7d::t_61f28de05ade75 93-97
+  s_26c207d19c1e7d::t_19dc9b35bcd1a0 6,91-92,98
+test/fakes/record-targets/shared.ts
+  s_26c207d19c1e7d::t_ab2d2a9543a24d 17-20,22
+src/domain/book/format-range.ts
+  s_26c207d19c1e7d::t_19dc9b35bcd1a0 4-10
+  s_26c207d19c1e7d::t_383686f5944afe 1-3,11-36
+test/adapters/content-server/book-files.test.ts
+  s_26c207d19c1e7d::t_ab98f37b0d66c7 103-104,107-108,113-118,120-126,128-132,134-139,141-142,144-145,147-152,154-158,160-163
+  s_26c207d19c1e7d::t_dc9108186bcfa9 105-106,109-112,119,127,140,153
+  s_26c207d19c1e7d::t_2c5b5b43f4a755 133,143,146,159
+test/contracts/content-server.contract.ts
+  s_26c207d19c1e7d::t_ab2d2a9543a24d 20-25,28
+test/fakes/record-targets.ts
+  s_26c207d19c1e7d::t_ab2d2a9543a24d 86
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c0394cc5fcc80a43c30b0399400cc50a523270ae",
+  "prompts": {},
+  "sessions": {
+    "s_26c207d19c1e7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30d918ce-485a-429f-81e0-df009ef312dc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
