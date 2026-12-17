@@ -41,14 +41,14 @@ export function bookFilesOver(
       const { status, bytes } = outcome.value;
       return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
     },
-    async formatRange(file, { start, length }) {
+    async formatRange(file, range) {
       // one request per range: a reader asks for the next chunk, never for the whole file (ADR-0051)
       const outcome = await transport.read({
         method: "GET",
         target: formatTarget(file),
-        range: rangeHeader(start, length),
+        range: rangeHeader(range),
       });
-      return outcome.ok ? readRangeAnswer(base, start, outcome.value) : outcome;
+      return outcome.ok ? readRangeAnswer(base, range, outcome.value) : outcome;
     },
   };
 }

@@ -74,6 +74,11 @@ export function describeBookFilesContract(makeServer: (state?: CalibreState) => 
       expect(result).toEqual({ ok: false, error: { code: "invalid_position", totalSize: PDF_SIZE } });
     });
 
+    it("fails a range that starts far past the end of the file the same way", async () => {
+      const result = await rangeOf(makeServer(), { start: 5_000_000, length: 1024 });
+      expect(result).toEqual({ ok: false, error: { code: "invalid_position", totalSize: PDF_SIZE } });
+    });
+
     it("gives every range of an unchanged file the same version", async () => {
       const first = await rangeOf(makeServer(), { start: 0, length: 1024 });
       const last = await rangeOf(makeServer(), { start: PDF_SIZE - 1024, length: 1024 });

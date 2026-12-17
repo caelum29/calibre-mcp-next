@@ -8,7 +8,7 @@
     "content-length": "1024",
     "content-range": "bytes 1000000-1001023/1979583",
     "content-type": "application/pdf",
-    "etag": "\"fb7f8621801ec5040d29882aa26ac2891388ae01\"",
+    "etag": "\"dd499c4820083bc946d4d7654c39b699a75bf220\"",
     "keep-alive": "timeout=120",
     "server": "calibre 9.20.0"
   },

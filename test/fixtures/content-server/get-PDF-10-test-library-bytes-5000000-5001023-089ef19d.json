@@ -1,0 +1,11 @@
+{
+  "target": "/get/PDF/10/test-library",
+  "range": "bytes=5000000-5001023",
+  "status": 416,
+  "headers": {
+    "content-length": "0",
+    "content-range": "bytes */1979583"
+  },
+  "encoding": "utf8",
+  "body": ""
+}

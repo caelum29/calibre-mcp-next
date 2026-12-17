@@ -28,7 +28,7 @@ const pdfRange = (range: string): WriteTarget => ({ method: "GET", target: PDF_1
 /**
  * The probe of #712 (ADR-0051), on a server of its own so no other write changes Book 10 first: the
  * first bytes, a range inside them, a middle range, the last bytes, a range that runs past the end, one
- * that starts at the end (Calibre's 416), the answer without a Range header (as a HEAD, so the 2 MB file
+ * that starts at the end and one far past it (Calibre's 416), the answer without a Range header (as a HEAD, so the 2 MB file
  * stays out of the repository), then a tag set on Book 10 and the first bytes again, whose version and
  * size change. The edit and the range after it are tagged by server: no other test sees the edited file.
  */
@@ -39,6 +39,7 @@ export const FORMAT_RANGE_TARGETS: readonly WriteTarget[] = [
   pdfRange("bytes=1978559-1979582"),
   pdfRange("bytes=1979000-1980023"),
   pdfRange("bytes=1979583-1980606"),
+  pdfRange("bytes=5000000-5001023"),
   { method: "HEAD", target: PDF_10, server: "book-edit" },
   {
     method: "POST",

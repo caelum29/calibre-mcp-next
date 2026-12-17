@@ -363,6 +363,7 @@ Recorded for [#712](https://github.com/caelum29/calibre-mcp-next/issues/712) on 
 | `bytes=1978559-1979582` | 206    | `bytes 1978559-1979582/1979583` | 1024             |
 | `bytes=1979000-1980023` | 206    | `bytes 1979000-1979582/1979583` | 583              |
 | `bytes=1979583-1980606` | 416    | `bytes */1979583`               | 0                |
+| `bytes=5000000-5001023` | 416    | `bytes */1979583`               | 0                |
 | none (recorded as HEAD) | 200    | —                               | 1979583          |
 
 - **Every answer but the 416 carries `Accept-Ranges: bytes` and the same `ETag`**; no answer carries
@@ -375,7 +376,10 @@ Recorded for [#712](https://github.com/caelum29/calibre-mcp-next/issues/712) on 
 - **A file changed on disk behind Calibre's back is not seen** while the server runs: after `touch` and an
   append to the copy's PDF, the `ETag`, the size and the bytes stayed the same (probed by hand, not recorded).
 - **The `ETag` depends on the file's mtime**: each fresh copy of the Test library gets its own, so the
-  recordings hold the `book-edit` copy's `ETag`, not the Test library's.
+  recordings hold the `book-edit` copy's `ETag`, not the Test library's; the bytes were the same in every copy.
+- **So the Reader's version is the `ETag`**, not `format_metadata`'s size and mtime, which miss a metadata
+  edit that changes the bytes. It is known only from an answer: `calibre_show_book` gets it, with the size,
+  from a range of its own before it signs the Handle.
 - **Behind a login** (`--enable-auth`, digest) the answers are the same after the 401 challenge; that was
   probed by hand on 2026-12-17 and is not recorded (the recorder sends no login).
 

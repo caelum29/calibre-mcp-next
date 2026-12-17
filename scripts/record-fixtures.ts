@@ -80,15 +80,16 @@ async function assertTestLibrary(base: string): Promise<void> {
 async function fetchWriteRecording(base: string, write: WriteTarget) {
   const { method, target, body, range } = write;
   // a redirect is recorded as Calibre sent it, like the reads
-  const init: RequestInit = { method, redirect: "manual" };
+  const requestHeaders = new Headers();
+  const init: RequestInit = { method, redirect: "manual", headers: requestHeaders };
   // a byte-range GET of a Format (#712)
-  if (range !== undefined) init.headers = { range };
+  if (range !== undefined) requestHeaders.set("range", range);
   // the replay server hashes a body as JSON only under this content type, as the transport sends it
   if (body && "json" in body) {
-    init.headers = { "content-type": "application/json" };
+    requestHeaders.set("content-type", "application/json");
     init.body = JSON.stringify(body.json);
   } else if (body) {
-    init.headers = { "content-type": "application/octet-stream" };
+    requestHeaders.set("content-type", "application/octet-stream");
     init.body = body.bytes;
   }
   let response = await fetch(new URL(target, base), init);
