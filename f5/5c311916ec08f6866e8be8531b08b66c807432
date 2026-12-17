@@ -1,0 +1,19 @@
+docs/agents/skills.md
+  s_708ac59c891773::t_08d01c3b71704c 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f55c311916ec08f6866e8be8531b08b66c807432",
+  "prompts": {},
+  "sessions": {
+    "s_708ac59c891773": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce76d3f6-e398-4bfd-846a-b446288bb1fd",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
