@@ -182,6 +182,24 @@ describe("calibre_find_books include with a custom column (#679)", () => {
   });
 });
 
+// The Cursor's include was checked when it was issued, so a column can change before page 2.
+describe("calibre_find_books include with a column changed since the Cursor (#679)", () => {
+  const without = FIELDS.filter((field) => field.key !== "#shelf");
+  const longText: CustomField = { key: "#shelf", name: "Shelf", datatype: "comments", value: "<p>long</p>" };
+
+  it.each<[string, CustomField[]]>([
+    ["deleted", without],
+    ["turned into long text", [...without, longText]],
+  ])("leaves a column %s off page 2 and shows the other Fields", async (_title, now) => {
+    const eric = aBook({ id: 9, title: "Eric", customFields: FIELDS });
+    const first = await call(await connect([mort(), eric]), { include: "#shelf,#mine", limit: 1 });
+    const { next_cursor } = z.object({ next_cursor: z.string() }).parse(first.structured);
+    const books = [mort(now), aBook({ id: 9, title: "Eric", customFields: now })];
+    const second = await call(await connect(books), { cursor: next_cursor, limit: 1 });
+    expect(wireBooks.parse(second.structured).books.map((book) => book.fields)).toEqual([{ "#mine": "3 of 5 stars" }]);
+  });
+});
+
 describe("calibre_find_books refuses a custom column in include (#679)", () => {
   const VALID = "series, rating, pubdate, timestamp, last_modified, publisher, tags, languages";
 
