@@ -148,10 +148,31 @@ All on `main` at `332e75e0`.
   ([ADR-0002](../adr/0002-writes-over-content-server-http.md) keeps it on the Content Server).
 - PDF only: in the main Library here, 1,069 PDF files and 287 EPUB files (seen, `find`).
 
-## 7. Open questions only a run in Claude Desktop answers
+## 7. Two processes in Claude Desktop today
 
-1. Does Desktop still send a view's `tools/call` to a different process than the model's? (decides
-   whether any queue design is even possible)
+Checked 2026-12-17 against Claude Desktop 19.28495.1's logs (`~/Library/Logs/Claude/`) and `ps`;
+each Server log record carries its `pid`.
+
+- **Desktop still starts this server twice** on every launch, a second or so apart, both children of
+  the Desktop app (seen: `ps`, and paired "listening on stdio" records on 2026-12-01, -08, -11, -12,
+  -13 and -16). `main.log` shows two paths: "MCP Server connection requested … Launching", whose
+  traffic goes to `mcp-server-calibre-next.log`, and "[LocalMcpServerManager] Connecting", followed by
+  "[localMcpBridge] announcing calibre-next: 14 tool(s)": the 17 tools without the 3 app-only ones
+  (seen). What the bridge serves is not documented; inferred: the agent surfaces inside Desktop.
+- **Which process a call reaches varies.**
+  - 2026-12-01 and 2026-12-09: the model's calls (`calibre_find_books`, `calibre_get_book`) in one
+    process, the Widgets' calls (`calibre_cover_board`, `calibre_book_card`) in the other (seen: pids
+    33290 / 33536 and 80306 / 80243).
+  - 2026-12-14: `calibre_find_books` and the Widget's `calibre_cover_board` both in pid 53710; its
+    sibling 53630 served no call (seen).
+- So a design that needs one process for the model and its Widget works on some days and fails on
+  others; nothing in the logs says what decides it. The "no sessions" invariant still holds for this
+  reason (inferred).
+
+## 8. Open questions only a run in Claude Desktop answers
+
+1. What decides whether a view's `tools/call` reaches the model's process or its sibling
+   (section 7)? Until that is known, no queue design is safe.
 2. Does `ui/update-model-context` reach the model in Desktop, and when: at once or with the next
    human message?
 3. Is `http://localhost:…` in `connectDomains` accepted?
