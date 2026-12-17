@@ -360,6 +360,17 @@ The Widget that shows the covers of the Books a search ranked, in the order the 
 **Book card**:
 The Widget that shows one Book's details and cover.
 
+**Reader**:
+The Widget that shows one Format of a Book as the human reads it, page by page, opened by the model at a
+place it names: a PDF page, or the place of a Passage or an Outline section. Decided with Artem on
+2026-12-17, [#707](https://github.com/caelum29/calibre-mcp-next/issues/707).
+_Avoid_: viewer (that is Calibre's own desktop app)
+
+**Reader state**:
+What a Reader tells the model about the human's reading: the Book, the PDF page or section, the search, and
+the text the human selected, as Book text inside the Untrusted fence.
+_Avoid_: selection (that is the Books of a bulk Write call), viewer state
+
 ### Diagnosis
 
 **Server log**:

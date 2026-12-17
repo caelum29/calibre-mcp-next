@@ -1,6 +1,8 @@
 # A reader Widget: facts for the grilling round
 
-Status: research note, 2026-12-17, for [#707](https://github.com/caelum29/calibre-mcp-next/issues/707) (grill: a Reader Widget like pdf-viewer). No ADR yet; it gathers the facts behind a choice between
+Decided in [ADR-0051](../adr/0051-the-reader-draws-a-format-in-the-view-from-bytes-fetched-through-a-handle.md); this note keeps the detail behind it.
+
+Status: research note, 2026-12-17, for [#707](https://github.com/caelum29/calibre-mcp-next/issues/707) (grill: a Reader Widget like pdf-viewer). It gathers the facts behind a choice between
 a reader Widget of our own, Calibre's web reader embedded in a Widget, and the desktop viewer opened
 at a position. It decides nothing. Basis: `main` at `332e75e0`, Calibre 9.20.0, poppler 26.11.0,
 `modelcontextprotocol/ext-apps` at `7ddbd2d` (v2.2.0, 2026-12-16), the installed pdf-viewer extension
@@ -86,7 +88,8 @@ from the rows above).
   header (seen, `curl -D -`), and the srv sources set neither (read).
 - **Claude does.** `frameDomains` entries must be `https` origins; IP addresses, private-network names
   and any origin of a local server are refused, and one refused origin keeps the whole view from
-  opening (Claude docs, embedded sites page). A stdio server's view cannot frame `localhost:8080`.
+  opening (Claude docs, embedded sites page). A stdio server's view cannot frame `localhost:8080`. The same page goes further: a local server's view frames no site at all
+  ([calibre-viewer-in-chat.md](calibre-viewer-in-chat.md) §1).
 - `connectDomains` with `http://localhost:…` is undocumented; calibre-mcp#21 saw a Widget's `fetch`
   to the Content Server fail even with it, while `<img>` through `resourceDomains` worked.
 - Even framed, the reader's position (`bookpos`) is an EPUB CFI, not this server's character offset,
