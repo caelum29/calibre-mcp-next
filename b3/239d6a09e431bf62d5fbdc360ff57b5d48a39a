@@ -1,0 +1,19 @@
+test/tools/find-books-include-columns.tool.test.ts
+  s_f51951d924e23f::t_732960ccd9aede 30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b3239d6a09e431bf62d5fbdc360ff57b5d48a39a",
+  "prompts": {},
+  "sessions": {
+    "s_f51951d924e23f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "936fa12f-c5f3-492f-9721-3414a5cfb1ce",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
