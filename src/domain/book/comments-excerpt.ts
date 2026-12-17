@@ -7,12 +7,12 @@ import { noneOf } from "./sort-key.js";
 export const COMMENTS_FIELD = "comments";
 
 /** How much of each Book's Comments a page shows: enough to tell what the Book is about. */
-const EXCERPT_CHARS = 150;
+export const DEFAULT_COMMENTS_CHARS = 150;
 
 /** A Book's Comments as the plain-text excerpt calibre_find_books shows: cut with `…`, or `no value`. */
-export function commentsExcerpt(comments: string | undefined): string {
+export function commentsExcerpt(comments: string | undefined, length = DEFAULT_COMMENTS_CHARS): string {
   // code points, so a cut never splits a surrogate pair
   const chars = Array.from(htmlPlainText(comments ?? ""));
   if (chars.length === 0) return noneOf("comments");
-  return chars.length <= EXCERPT_CHARS ? chars.join("") : `${chars.slice(0, EXCERPT_CHARS).join("")}…`;
+  return chars.length <= length ? chars.join("") : `${chars.slice(0, length).join("")}…`;
 }

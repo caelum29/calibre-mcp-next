@@ -7,6 +7,8 @@
 // the search it came from, in its Sort and with its Fields, and nothing else. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { FoundBooks, InvalidSearchCursor } from "../domain/book/found-books.js";
+import { checkCommentsChars, type CommentsAsked, type InvalidCommentsChars } from "../domain/book/comments-chars.js";
+import { DEFAULT_COMMENTS_CHARS } from "../domain/book/comments-excerpt.js";
 import {
   includedColumns,
   parseInclude,
@@ -22,7 +24,12 @@ import { parseSort, type InvalidSort, type UnknownSortField } from "../domain/bo
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { continueSearchCursor, nextSearchCursor, type SearchPosition } from "../domain/book/search-cursor.js";
+import {
+  continueSearchCursor,
+  nextSearchCursor,
+  type SearchPosition,
+  type SearchRepeated,
+} from "../domain/book/search-cursor.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 
@@ -56,6 +63,7 @@ export type FindBooksError =
   | InvalidSearchCursor
   | InvalidSort
   | MalformedInclude
+  | InvalidCommentsChars
   | InLibrary<ContentServerError | UnknownSortField | InvalidIncludedColumn>;
 
 export async function findBooks(
@@ -66,10 +74,13 @@ export async function findBooks(
   if (!sort.ok) return sort;
   const include = includeOf(request);
   if (!include.ok) return include;
-  const repeated = { query: request.query, sort: sort.value, include: include.value };
+  const commentsChars = commentsCharsOf(request);
+  const repeated = { query: request.query, sort: sort.value, include: include.value, commentsChars };
   const position = request.cursor === undefined ? ok(undefined) : continueSearchCursor(request.cursor, repeated);
   if (!position.ok) return position;
   const cursor = position.value;
+  const comments = checkCommentsChars(commentsAsked(cursor ?? repeated, commentsChars, request.limit));
+  if (!comments.ok) return comments;
   const library = await ports.libraries.resolve({
     requested: request.library,
     boundLibraryId: cursor?.libraryId,
@@ -88,14 +99,39 @@ export async function findBooks(
     });
     if (!checked.ok) return inLibrary(library.value, checked);
   }
-  const start = cursor ?? {
-    libraryId: library.value,
-    query: request.query ?? "",
-    offset: 0,
-    sort: sort.value ?? DEFAULT_BOOK_SORT,
-    ...(include.value && { include: include.value }),
-  };
+  const start = cursor ?? firstPage(library.value, request.query, repeated);
   return inLibrary(library.value, await pageAt(ports.server, start, request.limit));
+}
+
+/** The call's `comments_chars`; a count shows no Comments, so it ignores one as it ignores `include`. */
+function commentsCharsOf(request: FindBooksRequest): number | undefined {
+  return request.limit === 0 ? undefined : request.commentsChars;
+}
+
+/** What the page asks of the Comments: its Fields are the Cursor's, else the call's, and so is its length unless the call gives one. */
+function commentsAsked(
+  search: SearchPosition | SearchRepeated,
+  commentsChars: number | undefined,
+  limit: number,
+): CommentsAsked {
+  return { include: search.include, commentsChars: commentsChars ?? search.commentsChars, limit };
+}
+
+/** Where a search without a Cursor starts. */
+function firstPage(
+  libraryId: string,
+  query = "",
+  { sort = DEFAULT_BOOK_SORT, include, commentsChars }: Omit<SearchRepeated, "query">,
+): SearchPosition {
+  return {
+    libraryId,
+    query,
+    offset: 0,
+    sort,
+    ...(include && { include }),
+    // the default is not stored, so a Cursor at the default reads as one from before #681
+    ...(commentsChars !== undefined && commentsChars !== DEFAULT_COMMENTS_CHARS && { commentsChars }),
+  };
 }
 
 /** The call's `include` in its parsed form; undefined when it gives none, or asks only for the count. */
@@ -141,7 +177,7 @@ async function pageAt(
   start: SearchPosition,
   limit: number,
 ): Promise<Result<FoundBooks, ContentServerError | UnknownSortField>> {
-  const { libraryId, query, offset, sort, include } = start;
+  const { libraryId, query, offset, sort, include, commentsChars } = start;
   const sent = sentExpression(query);
   const page = await server.search(libraryId, sent.query, { offset, limit, sort });
   // Calibre refused the Sort, not the expression: the model fixes the sort.
@@ -162,6 +198,7 @@ async function pageAt(
     books: books.value,
     // A count lists no Book, so it shows no Fields, even from a Cursor that carries some.
     ...(include !== undefined && limit > 0 && { include }),
+    ...(commentsChars !== undefined && limit > 0 && { commentsChars }),
     nextCursor: nextSearchCursor(start, bookIds.length, total),
     hints,
     sentQuery: sent.rewritten ? sent.query : null,
