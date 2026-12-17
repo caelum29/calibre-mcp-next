@@ -204,6 +204,13 @@ describe("formatRange, beyond the recordings", () => {
     expect(result).toEqual(badResponse(url, 206));
   });
 
+  it("refuses a 206 of no bytes, whose range ends before it starts", async () => {
+    const headers = { etag: '"v1"', "content-range": "bytes 3-2/100" };
+    const server = await replay({ intercept: () => ({ status: 206, body: "", headers }) });
+    const result = await createContentServer(settings(server.url)).formatRange(BOOK_10_PDF, { start: 3, length: 4 });
+    expect(result).toEqual(badResponse(server.url, 206));
+  });
+
   it("refuses a 206 whose last byte is numbered as the size it names: bytes count from 0", async () => {
     const { result, url } = await first4Answered(206, "%PDF", { etag: '"v1"', "content-range": "bytes 0-3/3" });
     expect(result).toEqual(badResponse(url, 206));

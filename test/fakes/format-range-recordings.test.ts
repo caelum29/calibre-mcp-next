@@ -13,24 +13,26 @@ const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 /** The parts of a recording these tests read. */
 const StoredAnswer = z.looseObject({ status: z.number(), headers: z.record(z.string(), z.string()) });
 
-/** The status and headers of one record target's recording, the status as text under `status`. */
-function headersOf(write: WriteTarget | undefined): Record<string, string> {
+/** The status and headers of one record target's recording. */
+function answerOf(write: WriteTarget | undefined): z.infer<typeof StoredAnswer> {
   if (!write) throw new Error("no such record target");
-  const text = readFileSync(join(FIXTURES, `${writeRecordingName(write)}.json`), "utf8");
-  const recording = StoredAnswer.parse(JSON.parse(text));
-  return { status: String(recording.status), ...recording.headers };
+  return StoredAnswer.parse(JSON.parse(readFileSync(join(FIXTURES, `${writeRecordingName(write)}.json`), "utf8")));
 }
 
 describe("Book 10's PDF without a Range header (#712)", () => {
-  const head = headersOf(FORMAT_RANGE_TARGETS.find((write) => write.method === "HEAD"));
-  const first = headersOf(FORMAT_RANGE_TARGETS.find((write) => write.range === "bytes=0-1023"));
+  const head = answerOf(FORMAT_RANGE_TARGETS.find((write) => write.method === "HEAD"));
+  const first = answerOf(FORMAT_RANGE_TARGETS.find((write) => write.range === "bytes=0-1023"));
 
   it("is a 200 of the whole served file that offers byte ranges", () => {
-    expect([head["status"], head["content-length"], head["accept-ranges"]]).toEqual(["200", "1979583", "bytes"]);
+    expect([head.status, head.headers["content-length"], head.headers["accept-ranges"]]).toEqual([
+      200,
+      "1979583",
+      "bytes",
+    ]);
   });
 
   it("carries the version the range answers carry, and no Last-Modified", () => {
-    expect(head["etag"]).toBe(first["etag"]);
-    expect(head["last-modified"]).toBeUndefined();
+    expect(head.headers["etag"]).toBe(first.headers["etag"]);
+    expect(head.headers["last-modified"]).toBeUndefined();
   });
 });

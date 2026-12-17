@@ -20,12 +20,12 @@ interface SentSpan {
 }
 
 /**
- * Whether Calibre sent the range asked for: from `start`, no longer than `length` (each chunk stays
+ * Whether Calibre sent the range asked for: from `start`, at least one byte and no longer than `length` (each chunk stays
  * bounded, ADR-0051), inside the file, and with every byte its `Content-Range` names.
  */
 function isAskedFor({ first, last, size }: SentSpan, { start, length }: ByteRange, bytes: Uint8Array): boolean {
   const span = last - first + 1;
-  return first === start && span <= length && last < size && bytes.length === span;
+  return first === start && span >= 1 && span <= length && last < size && bytes.length === span;
 }
 
 /**
