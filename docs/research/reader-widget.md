@@ -202,8 +202,13 @@ each Server log record carries its `pid`.
     same allowed list (the Code sessions' folders and `~/Downloads`), so the model's calls of both
     reached the bridge process (seen). Its allowed list lacks the `pdf_directories` default
     `~/Documents`; why is not known.
-  - The linked session guessed the view mounts only after the turn ends; the Code-tab run, where
-    `interact` in the same turn worked, does not fit that guess (inferred).
+  - The linked session guessed the view mounts only after the turn ends. In the Code tab, a second
+    PDF opened while the first view held the side pane: `interact` in the same turn got "Viewer never
+    connected", and the chat process's log got no call either; on the human's next message the same
+    viewUUID answered (page 9 of 516, fullscreen), and the app's widget context held its
+    `update-model-context` (page text and a page image) (seen). So a view may not start until the
+    turn ends or the view is shown, and the first view's same-turn success was not guaranteed
+    (inferred).
 - So a design that needs one process for the model and its Widget works on some days and fails on
   others; nothing in the logs says what decides it. The "no sessions" invariant still holds for this
   reason (inferred).
