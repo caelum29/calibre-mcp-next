@@ -137,3 +137,15 @@ describe("calibre_find_books comments_chars in tools/list (#681)", () => {
     });
   });
 });
+
+describe("calibre_find_books comments_chars budget on a Cursor (#681)", () => {
+  // Another comments_chars with a Cursor is refused, so lowering it is no fix here.
+  it.each([{}, { comments_chars: 1000 }])("names the limit to pass, beside %j", async (repeated) => {
+    const client = await connect();
+    const first = page.parse((await call({ include: "comments", comments_chars: 1000, limit: 1 }, client)).structured);
+    expect(await call({ cursor: first.next_cursor, ...repeated, limit: 11 }, client)).toMatchObject({
+      isError: true,
+      text: "[invalid_input] comments_chars 1000 times limit 11 is 11,000 characters of Comments, and a page holds at most 10,000. Pass limit 10 or less with this cursor, or search again without it and with a lower comments_chars.",
+    });
+  });
+});
