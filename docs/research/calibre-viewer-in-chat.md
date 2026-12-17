@@ -1,7 +1,9 @@
 # Calibre's own viewer in chat: every path, and what each costs
 
+Decided in [ADR-0051](../adr/0051-the-reader-draws-a-format-in-the-view-from-bytes-fetched-through-a-handle.md); this note keeps the detail behind it.
+
 Status: research note, 2026-12-17, for [#707](https://github.com/caelum29/calibre-mcp-next/issues/707) (grill: a
-Reader Widget like pdf-viewer). No ADR yet. It follows [reader-widget.md](reader-widget.md) and does not repeat it;
+Reader Widget like pdf-viewer). It follows [reader-widget.md](reader-widget.md) and does not repeat it;
 it asks whether a view can show Calibre's own e-book viewer (web or desktop) with all its features, and whether the
 model can drive it: navigate, search, read where the human is and what they selected. It sets aside this server's
 current limits (stdio, no sessions, no HTTP) and decides nothing.

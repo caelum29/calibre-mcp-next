@@ -1,6 +1,8 @@
 # A reader Widget: facts for the grilling round
 
-Status: research note, 2026-12-17, for [#707](https://github.com/caelum29/calibre-mcp-next/issues/707) (grill: a Reader Widget like pdf-viewer). No ADR yet; it gathers the facts behind a choice between
+Decided in [ADR-0051](../adr/0051-the-reader-draws-a-format-in-the-view-from-bytes-fetched-through-a-handle.md); this note keeps the detail behind it.
+
+Status: research note, 2026-12-17, for [#707](https://github.com/caelum29/calibre-mcp-next/issues/707) (grill: a Reader Widget like pdf-viewer). It gathers the facts behind a choice between
 a reader Widget of our own, Calibre's web reader embedded in a Widget, and the desktop viewer opened
 at a position. It decides nothing. Basis: `main` at `332e75e0`, Calibre 9.20.0, poppler 26.11.0,
 `modelcontextprotocol/ext-apps` at `7ddbd2d` (v2.2.0, 2026-12-16), the installed pdf-viewer extension
