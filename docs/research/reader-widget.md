@@ -173,6 +173,13 @@ each Server log record carries its `pid`.
     33290 / 33536 and 80306 / 80243).
   - 2026-12-14: `calibre_find_books` and the Widget's `calibre_cover_board` both in pid 53710; its
     sibling 53630 served no call (seen).
+- **pdf-viewer is started twice as well**, as an Electron UtilityProcess rather than `node`: the same
+  "Launching" and "[LocalMcpServerManager] Connecting" pair, then "[localMcpBridge] announcing
+  pdf-viewer: 3 tool(s)" (seen: `main.log`, 2026-12-16). Its `display_pdf` refusal on 2026-12-17
+  listed as allowed directories the folders of about ten different Claude Code sessions: one process
+  holds the roots of every Code-tab session, so the bridge process is shared by them (seen). Inferred:
+  in the Code tab both the model's calls and the view's calls go through that bridge process, which is
+  why `interact` works there; whether it works in the Chat tab is not checked.
 - So a design that needs one process for the model and its Widget works on some days and fails on
   others; nothing in the logs says what decides it. The "no sessions" invariant still holds for this
   reason (inferred).
