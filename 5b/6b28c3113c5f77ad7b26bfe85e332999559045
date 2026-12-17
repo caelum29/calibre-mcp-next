@@ -1,0 +1,21 @@
+test/domain/book/found-books-comments.test.ts
+  s_5a2387363735e2::t_8303078d321ded 1-23
+test/domain/book/comments-excerpt.test.ts
+  s_5a2387363735e2::t_8303078d321ded 75-80
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5b6b28c3113c5f77ad7b26bfe85e332999559045",
+  "prompts": {},
+  "sessions": {
+    "s_5a2387363735e2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2b2a0c0a-8ebe-434f-a1e1-125e5b2b10de",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
