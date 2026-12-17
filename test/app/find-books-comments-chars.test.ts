@@ -191,3 +191,31 @@ describe("findBooks: comments_chars and the Cursor", () => {
     });
   });
 });
+
+describe("findBooks: comments_chars at the edges of the Cursor", () => {
+  it("continues a search that was asked for the default by name", async () => {
+    const cursor = await cursorOf({ commentsChars: 150 });
+    expect(await find({ cursor, include: undefined })).toMatchObject({ ok: true, value: { offset: 2 } });
+  });
+
+  it("ignores another comments_chars beside a Cursor for limit 0", async () => {
+    const cursor = await cursorOf({ commentsChars: 300 });
+    expect(await find({ cursor, commentsChars: 400, limit: 0, include: undefined })).toMatchObject({ ok: true });
+  });
+
+  it("shows no length for a count, even from a Cursor that carries one", async () => {
+    const cursor = await cursorOf({ commentsChars: 300 });
+    const found = await find({ cursor, limit: 0, include: undefined });
+    expect(found.ok && "commentsChars" in found.value).toBe(false);
+  });
+
+  it("refuses a token with comments_chars and no include as unreadable", async () => {
+    const forged = Buffer.from(
+      JSON.stringify({ l: "My_Books", q: "", o: 2, s: "title", c: 300, k: "calibre_find_books" }),
+    ).toString("base64url");
+    expect(await find({ cursor: forged, include: undefined })).toEqual({
+      ok: false,
+      error: { code: "invalid_cursor", reason: "unreadable" },
+    });
+  });
+});
