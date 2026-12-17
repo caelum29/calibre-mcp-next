@@ -56,8 +56,11 @@ const NUDGE = `For a Field of each of these Books, pass include with up to ${MAX
  * The line that tells a page of Books `include` exists. None for fewer than two Books, where there is
  * no call per Book to save, and none when the call passed `include` or its Cursor carries one.
  */
-export function includeNudge(page: { books: number; asked: boolean }): string[] {
-  return page.books < 2 || page.asked ? [] : [NUDGE];
+export function includeNudge(
+  page: { books: readonly unknown[]; include?: BookInclude },
+  includePassed: boolean,
+): string[] {
+  return page.books.length < 2 || includePassed || page.include !== undefined ? [] : [NUDGE];
 }
 
 const VALID_TEXT = `Valid names: ${INCLUDABLE.join(", ")}.`;

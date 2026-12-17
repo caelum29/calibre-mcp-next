@@ -68,8 +68,7 @@ export function formatFoundBooksWithHandle(
   { handle, fence, includePassed }: { handle: string | null; fence: UntrustedFence; includePassed: boolean },
 ): string {
   const lines = formatFoundBooks(found, limit, fence).split("\n");
-  const asked = includePassed || found.include !== undefined;
-  lines.splice(-1, 0, ...includeNudge({ books: found.books.length, asked }));
+  lines.splice(-1, 0, ...includeNudge(found, includePassed));
   if (handle !== null) lines.splice(-1, 0, widgetHandleLine(handle));
   return lines.join("\n");
 }
