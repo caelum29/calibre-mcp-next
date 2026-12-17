@@ -1,0 +1,21 @@
+docs/research/neptune-memory-lessons.md
+  s_a50e7defed281a::t_c4b401ab5d3afa 1-406
+docs/research/README.md
+  s_a50e7defed281a::t_1e766b0e65edc5 8-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4ea8f17355a5fab6c8f225576c1f22438af08b0a",
+  "prompts": {},
+  "sessions": {
+    "s_a50e7defed281a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "62f118c4-bf24-4d98-9d31-6c2862389481",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
