@@ -5,8 +5,9 @@ decision is the ADR that cites it ([docs/adr/](../adr/README.md)), and where the
 ADR wins. A note stays after its ADR is accepted when a later ticket still needs its detail, and
 its first line names that ADR.
 
-| Note                                                   | Used by                                                                                                                        |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| [write-path.md](write-path.md)                         | [ADR-0002](../adr/0002-writes-over-content-server-http.md); the route table for the Write slice live probe (#31)               |
-| [claude-p-tool-eval.md](claude-p-tool-eval.md)         | No ADR: recommends keeping `pnpm tool:eval` on the Claude API, not `claude -p` (spike on branch `research/claude-p-tool-eval`) |
-| [tracing-for-tool-calls.md](tracing-for-tool-calls.md) | No ADR yet: facts for the grilling of #663 (traces for tool calls on top of the Server log)                                    |
+| Note                                                   | Used by                                                                                                                                                                   |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [write-path.md](write-path.md)                         | [ADR-0002](../adr/0002-writes-over-content-server-http.md); the route table for the Write slice live probe (#31)                                                          |
+| [claude-p-tool-eval.md](claude-p-tool-eval.md)         | No ADR: recommends keeping `pnpm tool:eval` on the Claude API, not `claude -p` (spike on branch `research/claude-p-tool-eval`)                                            |
+| [tracing-for-tool-calls.md](tracing-for-tool-calls.md) | No ADR yet: facts for the grilling of #663 (traces for tool calls on top of the Server log)                                                                               |
+| [neptune-memory-lessons.md](neptune-memory-lessons.md) | No ADR: lessons from AWS NeptuneMemory for the Semantic slice after parity (ADR-0005), tool results (ADR-0008, ADR-0042) and the Write slice; ranked candidates for Artem |
