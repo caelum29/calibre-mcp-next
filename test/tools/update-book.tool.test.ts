@@ -139,7 +139,7 @@ describe("calibre_update_book", () => {
       arguments: { book_id: 7, library_id: "test-library", custom_fields: { "#genre": "x" } },
     });
     expect(textOf(result)).toBe(
-      "[invalid_input] The Book has no custom column #genre that this tool can set (long-text columns are left out). Its custom columns: none. Check the names with calibre_get_book.",
+      "[invalid_input] The Book has no custom column #genre that this tool can set (Markdown columns are left out). Its custom columns: none. Check the names with calibre_get_book.",
     );
   });
 

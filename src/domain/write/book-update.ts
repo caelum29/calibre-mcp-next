@@ -330,5 +330,5 @@ export function describeInvalidInput(error: Exclude<InvalidInput, RatingOffHalfS
     return "The call sets no Field. Pass at least one Field to set, such as tags or identifiers.";
   }
   const known = error.known.length > 0 ? error.known.join(", ") : "none";
-  return `The Book has no custom column ${error.unknown.join(", ")} that this tool can set (long-text columns are left out). Its custom columns: ${known}. Check the names with calibre_get_book.`;
+  return `The Book has no custom column ${error.unknown.join(", ")} that this tool can set (Markdown columns are left out). Its custom columns: ${known}. Check the names with calibre_get_book.`;
 }
