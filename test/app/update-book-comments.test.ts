@@ -64,6 +64,7 @@ describe("updateBook with comments", () => {
         title: "A Christmas Carol",
         changed: [{ field: "comments", before: RICH, after: "<p>A <b>short</b> tale.</p>" }],
         commentsRemoved: ["class=", "<img>"],
+        lostMarkup: ["h2", "i"],
         confirmedByReRead: false,
       },
     });

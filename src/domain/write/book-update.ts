@@ -3,11 +3,13 @@
 // them (ADR-0027), and the diff of only the Fields that changed (#202). Pure: the use-case in
 // app/update-book.ts reads the Book and sends the write.
 import type { Book, CustomField, SettableFields } from "../book/book.js";
+import type { UntrustedFence } from "../book-text/untrusted-fence.js";
 import { calendarDay } from "../book/calendar-day.js";
 import type { JsonValue } from "../kernel/json.js";
 import { oneLine } from "../kernel/one-line.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import type { LibrarySpelling } from "../library/category-item.js";
+import { commentsDiffLine, replacedCommentsLines } from "./comments-diff.js";
 import {
   holdsDay,
   matchesIntended,
@@ -89,6 +91,8 @@ export type BookUpdate = {
   changed: FieldDiff[];
   /** What the sanitiser removed from the Comments the call set; absent when it removed nothing (ADR-0049). */
   commentsRemoved?: string[];
+  /** The elements the old Comments held and the new ones lack; absent when the write lost none (ADR-0049). */
+  lostMarkup?: string[];
   /** The write's answer was lost, and one read of the Book showed every Field it set (ADR-0027). */
   confirmedByReRead: boolean;
   /** The values written in the Library's spelling, not the case asked for; absent when there are none. Text only (ADR-0039). */
@@ -280,7 +284,7 @@ export function shown(value: JsonValue): string {
  * The update as text: what changed, each value written in the Library's spelling instead of the case
  * asked for (ADR-0039), each changed Field before → after, and how it was confirmed.
  */
-export function formatBookUpdate(update: BookUpdate): string {
+export function formatBookUpdate(update: BookUpdate, fence: UntrustedFence | null = null): string {
   const head = `Updated Book ${update.bookId} in Library ${update.libraryId}: ${oneLine(update.title)}.`;
   const changed =
     update.changed.length === 0
@@ -289,8 +293,11 @@ export function formatBookUpdate(update: BookUpdate): string {
   const lines = [
     head + changed,
     ...(update.librarySpellings ?? []).map((spelling) => spellingLine("wrote", spelling)),
-    ...update.changed.map((d) => `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`),
+    ...update.changed.map((d) =>
+      d.field === "comments" ? commentsDiffLine(d) : `- ${d.field}: ${shown(d.before)} → ${shown(d.after)}`,
+    ),
     ...(update.commentsRemoved ? [`The sanitiser removed from comments: ${update.commentsRemoved.join(", ")}.`] : []),
+    ...(update.lostMarkup ? [`The new Comments lack markup the old ones held: ${update.lostMarkup.join(", ")}.`] : []),
   ];
   if (update.confirmedByReRead) {
     // The model must not repeat a write that already landed (#342, #413).
@@ -298,6 +305,8 @@ export function formatBookUpdate(update: BookUpdate): string {
       "Confirmed by re-read: the Content Server's answer to the write was lost, and a read of the Book shows every Field the call set. Do not send it again.",
     );
   }
+  // Last: the old Comments can be long, and what the model must act on comes before them.
+  lines.push(...replacedCommentsLines(update.changed, fence));
   return lines.join("\n");
 }
 
