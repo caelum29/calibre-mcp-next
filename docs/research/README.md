@@ -10,3 +10,4 @@ its first line names that ADR.
 | [write-path.md](write-path.md)                         | [ADR-0002](../adr/0002-writes-over-content-server-http.md); the route table for the Write slice live probe (#31)               |
 | [claude-p-tool-eval.md](claude-p-tool-eval.md)         | No ADR: recommends keeping `pnpm tool:eval` on the Claude API, not `claude -p` (spike on branch `research/claude-p-tool-eval`) |
 | [tracing-for-tool-calls.md](tracing-for-tool-calls.md) | No ADR yet: facts for the grilling of #663 (traces for tool calls on top of the Server log)                                    |
+| [reader-widget.md](reader-widget.md)                   | No ticket yet: facts for choosing a reader Widget (pdf-viewer pattern, Calibre viewers, Claude MCP Apps limits)                |
