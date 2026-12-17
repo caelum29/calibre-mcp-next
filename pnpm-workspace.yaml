@@ -6,13 +6,10 @@ allowBuilds:
 # patch unused and `pnpm install` fails until it is re-created (nestjs-mcp skill, Limits).
 patchedDependencies:
   "@nestjs/mcp@0.0.5": patches/@nestjs__mcp@0.0.5.patch
-# Agent skills a dependency ships, linked by pnpm into .claude/skills/ as git-ignored symlinks, so
-# never confused with the vendored skills there. Claude is the only agent this repo targets.
+# Agent skills a dependency ships: pnpm asks before linking one. None is linked here (#693).
 permissions:
   "@cloudflare/oxlint-config":
-    skills: true
-skills:
-  dirs:
-    - .claude/skills
+    build: false
+    skills: false
 # A checkout whose node_modules is older than the lockfile installs before any `pnpm run` or `exec`.
 verifyDepsBeforeRun: install
