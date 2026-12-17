@@ -1,0 +1,19 @@
+docs/research/reader-widget.md
+  s_96ee2602e5729e::t_bfd2c44b58b16d 176-182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7a389a9d864ac9e5b9c7475a38ab644d6adfcd11",
+  "prompts": {},
+  "sessions": {
+    "s_96ee2602e5729e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "93ceaa3f-832b-4dc0-9dcb-624a22f7db4c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
