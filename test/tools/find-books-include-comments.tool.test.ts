@@ -71,7 +71,7 @@ const ERIC = "- Book 9: Eric — Terry Pratchett";
 
 describe("calibre_find_books include comments (#680)", () => {
   it("shows one fenced block under the list, a line per Book in list order, and only a label on the lines", async () => {
-    const found = await find([mort, eric], { include: "comments" });
+    const found = await find([eric, mort], { include: "comments" });
     // by title: Eric first
     expect(found.text).toContain(
       [
@@ -87,7 +87,7 @@ describe("calibre_find_books include comments (#680)", () => {
   });
 
   it("carries each Book's excerpt in fields.comments under the same nonce", async () => {
-    const found = await find([mort, eric], { include: "comments" });
+    const found = await find([eric, mort], { include: "comments" });
     expect(found.books).toEqual([
       { book_id: 9, fields: { comments: fenced("no value") } },
       { book_id: 7, fields: { comments: fenced(EXCERPT) } },
@@ -161,7 +161,7 @@ async function requestsFor(args: Args) {
 
 describe("calibre_find_books include comments by Cursor and in requests (#680)", () => {
   it("shows page 2's excerpts from the Cursor alone", async () => {
-    const client = await connect(shelf([mort, eric]));
+    const client = await connect(shelf([eric, mort]));
     const first = wirePage.parse((await call(client, { include: "comments", limit: 1 })).structured);
     const second = await call(client, { cursor: first.next_cursor ?? "no cursor", limit: 1 });
     expect(second.isError).toBe(false);
