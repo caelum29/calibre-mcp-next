@@ -1,0 +1,25 @@
+src/tools/find-books.tool.ts
+  s_b92b02fb85b9ee::t_69e87623922ee6 192-197
+docs/adr/0010-results-readable-in-both-channels.md
+  s_b92b02fb85b9ee::t_69e87623922ee6 68-77
+src/domain/widget/widget-text.ts
+  s_b92b02fb85b9ee::t_69e87623922ee6 10,61-63,68,71-72
+src/domain/book/include.ts
+  s_b92b02fb85b9ee::t_69e87623922ee6 51-62
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "45291682727060a547225e34d67b29c699b8e961",
+  "prompts": {},
+  "sessions": {
+    "s_b92b02fb85b9ee": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b4a6765-a34d-45bd-b269-f1b24f9df89a",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
