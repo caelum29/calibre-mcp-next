@@ -14,6 +14,13 @@ const NAMED: ReadonlyMap<string, string> = new Map([
   ["gt", ">"],
   ["quot", '"'],
   ["apos", "'"],
+  // the few names HTML also defines in upper case
+  ["AMP", "&"],
+  ["LT", "<"],
+  ["GT", ">"],
+  ["QUOT", '"'],
+  ["COPY", "©"],
+  ["REG", "®"],
   ["OElig", "Œ"],
   ["oelig", "œ"],
   ["Scaron", "Š"],
