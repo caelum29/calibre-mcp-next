@@ -72,6 +72,12 @@ describe("commentsExcerpt on HTML from the web", () => {
       "Tom &AMP; Jerry &LT;3 &GT; &QUOT;x&QUOT; &COPY; &REG;",
       'Tom & Jerry <3 > "x" © ®',
     ],
+    ["a hex reference with a capital X", "&#X41;", "A"],
+    ["a reference past the surrogates", "&#x1F409;", "🐉"],
+    ["the last surrogate as written", "a &#xDFFF; b", "a &#xDFFF; b"],
+    ["a reference to U+0000 as written", "a &#0; b", "a &#0; b"],
+    ["the last code point", "a&#x10FFFF;", `a${String.fromCodePoint(0x10_ff_ff)}`],
+    ["a reference past the last code point as written", "a &#x110000; b", "a &#x110000; b"],
     ["table cells apart", "<table><tr><td>Author</td><th>Pratchett</th></tr></table>", "Author Pratchett"],
     ["sections apart", "<section>One</section><article>Two</article>", "One Two"],
   ])("gives %s", (_case, comments, excerpt) => {
