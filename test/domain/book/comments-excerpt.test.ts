@@ -50,3 +50,26 @@ describe("commentsExcerpt", () => {
     expect(commentsExcerpt(comments)).toBe(excerpt);
   });
 });
+
+describe("commentsExcerpt on HTML from the web", () => {
+  it.each([
+    [
+      "Latin-1 letters by name",
+      "Caf&eacute; &Eacute;mile, Fran&ccedil;ois, Stra&szlig;e, &uuml;ber",
+      "Café Émile, François, Straße, über",
+    ],
+    [
+      "typographic punctuation by name",
+      "&ldquo;Mort&rdquo; &mdash; it&rsquo;s here&hellip; 1891&ndash;1892",
+      "“Mort” — it’s here… 1891–1892",
+    ],
+    ["symbols by name", "&copy; 2004, &laquo;Candide&raquo;, 5&nbsp;&euro; &trade;", "© 2004, «Candide», 5 € ™"],
+    ["a name it does not know as written", "a &nosuch; b", "a &nosuch; b"],
+    ["an escaped reference decoded once", "write &amp;mdash; for a dash", "write &mdash; for a dash"],
+    ["a numeric reference that names a surrogate as written", "a &#xD800; b", "a &#xD800; b"],
+    ["table cells apart", "<table><tr><td>Author</td><th>Pratchett</th></tr></table>", "Author Pratchett"],
+    ["sections apart", "<section>One</section><article>Two</article>", "One Two"],
+  ])("gives %s", (_case, comments, excerpt) => {
+    expect(commentsExcerpt(comments)).toBe(excerpt);
+  });
+});
