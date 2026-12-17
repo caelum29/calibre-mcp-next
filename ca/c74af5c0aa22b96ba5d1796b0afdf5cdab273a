@@ -1,0 +1,71 @@
+test/fakes/test-library-books.ts
+  s_26c207d19c1e7d::t_87c2ed27528011 125
+test/fakes/write-recordings.test.ts
+  s_26c207d19c1e7d::t_87c2ed27528011 33-34,38,41,44-48,85-86
+test/fakes/recording.test.ts
+  s_26c207d19c1e7d::t_e1b44fc48aac9c 189-208
+test/fixtures/content-server/get-PDF-10-test-library-bytes-0-1023-ce70b6ef.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-17
+test/fakes/replay-server.test.ts
+  s_26c207d19c1e7d::t_e1b44fc48aac9c 187-217
+src/adapters/content-server/http/transport.ts
+  s_26c207d19c1e7d::t_e409f5caa8ad6c 28-29,134
+test/fixtures/content-server/get-PDF-10-test-library-bytes-1979000-1980023-2e2f00a4.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-17
+test/fixtures/content-server/get-PDF-10-test-library-bytes-1000000-1001023-91ad101d.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-17
+test/fakes/fake-content-server/book-files.ts
+  s_26c207d19c1e7d::t_051859c824dc06 3,94,97-98,101-117,120-125
+  s_26c207d19c1e7d::t_c4c6ea6b321c45 126-127
+docs/test-library.md
+  s_26c207d19c1e7d::t_ecd65d60da7246 350-381
+test/fixtures/content-server/head-get-PDF-10-test-library-b0ff837c.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-16
+test/fakes/record-targets/book-files.ts
+  s_26c207d19c1e7d::t_b012931bc1f11e 1-2,22-50
+  s_26c207d19c1e7d::t_59242f627da021 51-52
+test/fakes/record-targets/shared.ts
+  s_26c207d19c1e7d::t_3987aa4cf37bb1 33-34
+test/fixtures/content-server/book-edit--post-cdb-set-fields-10-test-library-d77f3c16.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-71
+src/adapters/content-server/book-files.ts
+  s_26c207d19c1e7d::t_4b6421163e3f02 4,9-13,39,44-51
+src/adapters/content-server/format-range-answer.ts
+  s_26c207d19c1e7d::t_4b6421163e3f02 1-38
+scripts/record-fixtures.ts
+  s_26c207d19c1e7d::t_3987aa4cf37bb1 81,84-85,105-113
+test/fixtures/content-server/get-PDF-10-test-library-bytes-1978559-1979582-ea414d9a.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-17
+test/fixtures/content-server/get-PDF-10-test-library-bytes-1979583-1980606-c71248e9.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-11
+test/fakes/record-targets.ts
+  s_26c207d19c1e7d::t_b012931bc1f11e 10-15,114-115,127
+  s_26c207d19c1e7d::t_3987aa4cf37bb1 159,175,196-200,220,222
+test/fixtures/content-server/get-PDF-10-test-library-bytes-512-1023-57f7cc83.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-17
+test/fakes/test-library-fake.ts
+  s_26c207d19c1e7d::t_1762e87aeef831 6,22-41,91-93
+test/fakes/replay-server.ts
+  s_26c207d19c1e7d::t_4367bcdd3e1713 86
+  s_26c207d19c1e7d::t_fc46c08a728237 77-85,89-94,212
+test/fakes/recording.ts
+  s_26c207d19c1e7d::t_4367bcdd3e1713 17-18,53-54,85,90-95,162,170,180-188,191
+test/fixtures/content-server/book-edit--get-PDF-10-test-library-bytes-0-1023-ce70b6ef.json
+  s_26c207d19c1e7d::t_9622c3f32870cf 1-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cac74af5c0aa22b96ba5d1796b0afdf5cdab273a",
+  "prompts": {},
+  "sessions": {
+    "s_26c207d19c1e7d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "30d918ce-485a-429f-81e0-df009ef312dc",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
