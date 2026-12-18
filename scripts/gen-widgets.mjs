@@ -8,7 +8,7 @@
 //   {{include file}}     replaced by that file's content (path relative to the including file)
 //   // {{include file}}  the same for a whole line of a .js source
 //   /*@ … @*/ or <!--@ … @-->  a leading source-only header, dropped from the output
-// Placeholders (__VERSION__, __VARIANT__, __PDFJS_…__) pass through; src/tools/widgets/views.ts fills them.
+// Placeholders (__VERSION__, __VARIANT__, __CHUNK__, __PDFJS_…__) pass through; src/tools/widgets/views.ts fills them.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 

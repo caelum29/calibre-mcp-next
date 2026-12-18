@@ -4,7 +4,7 @@
 "use strict";
 (function () {
 // {{include ../shared/rpc.js}}
-  var CHUNK = 512 * 1024; // the most one calibre_reader_bytes call serves
+  var CHUNK = __CHUNK__; // the most one calibre_reader_bytes call serves
   var RESIZE_PAUSE_MS = 150;
   var el = function (id) { return document.getElementById(id); };
   var handle = null; // of the file calibre_show_book opened
