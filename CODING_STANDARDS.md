@@ -28,6 +28,9 @@ declared schemas; the reviewer checks the rest:
 
 ## Spec review
 
-- **A Deviation shows in behaviour.** An implementation detail Artem cannot see in behaviour (a file
-  name, which folder holds a function, an extra argument form a parser accepts) goes under
-  `## Decisions` of the PR body, not `## Deviations` ([AGENTS.md](AGENTS.md), _Decisions_).
+- A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one,
+  visible or not, when the ticket did not ask for it: a changed existing test assertion (one already on `main`); an added,
+  changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a
+  client-facing value, outcome, error code or message text added or changed. What Artem cannot see
+  and is not on this list goes under `## Decisions`. A kept "not asked for" finding of the Spec
+  review is judged by the same rule. Examples: [AGENTS.md](AGENTS.md), _Decisions_.

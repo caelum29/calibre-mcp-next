@@ -4,11 +4,11 @@
 
 ## Decisions
 
-<!-- ADRs added or touched, or "none". A change that contradicts an ADR says so here. -->
+<!-- ADRs added or touched, or "none". A change that contradicts an ADR says so here; one the ticket did not ask for is also listed under Deviations. -->
 
 ## Deviations
 
-<!-- `none`, or one bullet per value, outcome, limit, error code or ADR the ticket did not ask for, including each 'not asked for' finding of the Spec review that you kept. Artem decides each before merge: write his decision on a line of its own inside the bullet, as `Decided by Artem <YYYY-MM-DD>: …`; guard-git refuses `gh pr merge` without it. An implementation detail Artem cannot see in behaviour goes under `## Decisions`. -->
+<!-- `none`, or one bullet per Deviation. A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one, visible or not, when the ticket did not ask for it: a changed existing test assertion (one already on `main`); an added, changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing value, outcome, error code or message text added or changed. What Artem cannot see and is not on this list goes under `## Decisions`. A kept 'not asked for' finding of the Spec review is judged by the same rule. Examples are in AGENTS.md, Decisions. Artem decides each Deviation before merge: write his decision on a line of its own inside the bullet, as `Decided by Artem <YYYY-MM-DD>: …`; guard-git refuses `gh pr merge` without it. -->
 
 ## Test plan
 

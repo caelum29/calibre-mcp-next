@@ -37,9 +37,11 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    Done when both pass and the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
 4. **Open the PR, then send Artem the Deviations.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them in it. A session Artem started by hand writes none.
 
+   A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one, visible or not, when the ticket did not ask for it: a changed existing test assertion (one already on `main`); an added, changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing value, outcome, error code or message text added or changed. What Artem cannot see and is not on this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by the same rule. Examples: `AGENTS.md`, "Decisions".
+
    Once `node scripts/pr-body-check.mjs <file>` passes, open it: `gh pr create --body-file <file>`.
 
-   Then send Artem the Deviations: every bullet of `## Deviations` plus each "not asked for" finding of the Spec review that you kept. One numbered list, in Ukrainian (code, identifiers and the PR body stay English), with the PR's number and link. Per item (a brief that left one out got `?` back):
+   Then send Artem the Deviations: every bullet of `## Deviations`. One numbered list, in Ukrainian (code, identifiers and the PR body stay English), with the PR's number and link. Per item (a brief that left one out got `?` back):
    - a short name;
    - what the PR does now, with one example of real values (a Book, a tag, a limit), never a placeholder;
    - alternative (b) on the same example;
