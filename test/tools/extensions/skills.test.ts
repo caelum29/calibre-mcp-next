@@ -111,6 +111,12 @@ describe.each([
     expect(records).toContainEqual(expect.objectContaining({ lvl: "error", msg: expect.stringContaining(path) }));
   });
 
+  it("fails the connection over one invalid skill beside a valid one, never serving the rest", async () => {
+    const root = skillsRoot({ "calibre/SKILL.md": manifest("calibre"), "notes/SKILL.md": manifest("other") });
+    const listed = connect(mode, { extensions: [skillsExtension(root)] }).then(listSkills);
+    await expect(listed).rejects.toThrow();
+  });
+
   it("writes the catalog's warnings to the Server log", async () => {
     const root = skillsRoot({ "calibre/SKILL.md": manifest("calibre"), "notes/skill.md": "not a manifest\n" });
     const lines: string[] = [];
