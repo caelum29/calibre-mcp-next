@@ -60,7 +60,9 @@ describe("loadRuntime", () => {
   it("hands the log over before it refuses a value", () => {
     const handed: unknown[] = [];
     const env = { CALIBRE_MCP_DATA_DIR: root, CALIBRE_MCP_TOOLSETS: "core,raeding" };
-    expect(() => loadRuntime(env, (log) => handed.push(log))).toThrow(/"raeding"\. Valid names: core, reading, browse/);
+    expect(() => loadRuntime(env, (log) => handed.push(log))).toThrow(
+      /"raeding"\. Valid names: core, reading, reader, browse/,
+    );
     expect(handed).toHaveLength(1);
   });
 });

@@ -1,0 +1,31 @@
+[
+  {
+    "id": "en-show-book-page",
+    "request": "Show me page 12 of book 14, I want to see it as printed",
+    "tags": { "intent": "reader", "difficulty": "easy", "language": "en", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_show_book", "arguments": { "book_id": 14, "page": 12 } }] }
+  },
+  {
+    "id": "uk-show-book-page",
+    "request": "Відкрий мені PDF книги 13 на 40-й сторінці, хочу подивитися на графіки",
+    "tags": { "intent": "reader", "difficulty": "easy", "language": "uk", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_show_book", "arguments": { "book_id": 13, "page": 40 } }] }
+  },
+  {
+    "id": "ru-show-book",
+    "request": "Покажи мне книгу 10 в читалке рядом с чатом",
+    "tags": { "intent": "reader", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_show_book", "arguments": { "book_id": 10 } }] }
+  },
+  {
+    "id": "en-find-then-show",
+    "request": "Find Pride and Prejudice and open its PDF here so I can look at the first page",
+    "tags": { "intent": "reader", "difficulty": "hard", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        { "tool": "calibre_find_books", "arguments": {} },
+        { "tool": "calibre_show_book", "arguments": { "book_id": 8 } }
+      ]
+    }
+  }
+]

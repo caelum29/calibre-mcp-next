@@ -4,12 +4,14 @@
 // count unknown. Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { RangePastEnd } from "../domain/book/format-range.js";
+import { pdfPageSpans, type PageSpan } from "../domain/book-text/page-offsets.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
-import type { Result } from "../domain/kernel/result.js";
-import type { InLibrary } from "../domain/library/in-library.js";
+import { err, ok, type Result } from "../domain/kernel/result.js";
+import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
-import type { NoPdf, PageOutOfRange, ShownBook } from "../domain/widget/reader-text.js";
-import type { SignerUnavailable } from "./issue-widget-handle.js";
+import { issueReaderHandle } from "../domain/widget/reader-handle.js";
+import type { NoPdf, PageOutOfRange, PdfPages, ShownBook } from "../domain/widget/reader-text.js";
+import { signedOrUnavailable, type SignerUnavailable } from "../domain/widget/widget-handle.js";
 import type { BookTextSource } from "./ports/book-text.js";
 import type { ContentServer } from "./ports/content-server.js";
 import type { BookResolver } from "./ports/library-resolver.js";
@@ -45,11 +47,65 @@ export type ShowBookError =
   | LibraryNotFound
   | InLibrary<ContentServerError | BookNotFound | NoPdf | PageOutOfRange | RangePastEnd>;
 
-export function showBook(
-  _ports: ShowBookPorts,
-  _request: ShowBookRequest,
+export async function showBook(
+  ports: ShowBookPorts,
+  request: ShowBookRequest,
 ): Promise<Result<ShowBookResult, ShowBookError>> {
-  throw new Error("not implemented");
+  const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
+  if (!library.ok) return library;
+  return inLibrary(library.value, await showIn(ports, library.value, request));
+}
+
+/** Reader v1 draws PDF only (ADR-0051). */
+const FORMAT = "PDF";
+
+async function showIn(
+  ports: ShowBookPorts,
+  libraryId: string,
+  request: ShowBookRequest,
+): Promise<Result<ShowBookResult, ContentServerError | BookNotFound | NoPdf | PageOutOfRange | RangePastEnd>> {
+  const found = await ports.libraries.bookId(libraryId, request.bookId);
+  if (!found.ok) return found;
+  const bookId = found.value;
+  const book = await ports.server.book(libraryId, bookId);
+  if (!book.ok) return book;
+  if (!book.value) return err({ code: "book_not_found", id: String(bookId), libraryId });
+  const { title, authors, formats } = book.value;
+  if (!formats.includes(FORMAT)) return err({ code: "format_not_found", bookId, formats });
+  const spans = await pdfPageSpansOf(ports.texts, { libraryId, bookId, signal: request.signal });
+  const page = request.page ?? 1;
+  const pages = pagesAt(spans, page);
+  if (!pages.ok) return pages;
+  // the version the Handle names is the one the bytes tool checks every chunk against (#712)
+  const served = await ports.server.formatRange({ libraryId, bookId, format: FORMAT }, { start: 0, length: 1 });
+  if (!served.ok) return served;
+  const what = { libraryId, bookId, format: FORMAT, version: served.value.version };
+  return ok({
+    libraryId,
+    book: { id: bookId, title, authors },
+    format: FORMAT,
+    page,
+    pages: pages.value,
+    handle: signedOrUnavailable(() => issueReaderHandle(ports.signer, what)),
+  });
+}
+
+/** The spans of the PDF's pages in its Book text; null when that text cannot be had, which costs only the count. */
+async function pdfPageSpansOf(
+  texts: BookTextSource,
+  request: { libraryId: string; bookId: number; signal: AbortSignal | undefined },
+): Promise<PageSpan[] | null> {
+  const text = await texts.bookText({ ...request, format: FORMAT });
+  return text.ok ? pdfPageSpans(text.value.text) : null;
+}
+
+/** The page count and `page`'s span; null with the spans unknown; invalid_position for a page the PDF lacks. */
+function pagesAt(spans: PageSpan[] | null, page: number): Result<PdfPages | null, PageOutOfRange> {
+  const outside = err<PageOutOfRange>({ code: "invalid_position", page, pageCount: spans?.length ?? null });
+  if (page < 1) return outside;
+  if (spans === null) return ok(null);
+  const span = spans[page - 1];
+  return span === undefined ? outside : ok({ count: spans.length, span });
 }
 
 /** showBook bound to its ports: what the tool injects (ADR-0021). */

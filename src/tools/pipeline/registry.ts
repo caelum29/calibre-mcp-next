@@ -17,10 +17,12 @@ import { ListCategoryItemsTool } from "../list-category-items.tool.js";
 import { ListLibrariesTool } from "../list-libraries.tool.js";
 import { OpenBookTool } from "../open-book.tool.js";
 import { ReadBookTool } from "../read-book.tool.js";
+import { ReaderBytesTool } from "../reader-bytes.tool.js";
 import { SearchAnnotationsTool } from "../search-annotations.tool.js";
 import { SearchInBookTool } from "../search-in-book.tool.js";
 import { SearchNotesTool } from "../search-notes.tool.js";
 import { SearchFullTextTool } from "../search-full-text.tool.js";
+import { ShowBookTool } from "../show-book.tool.js";
 import { StatusTool } from "../status.tool.js";
 import { UpdateBookTool } from "../update-book.tool.js";
 import { WidgetViews } from "../widget-views.tool.js";
@@ -45,10 +47,12 @@ export const toolProviders = [
   SearchAnnotationsTool,
   SearchNotesTool,
   ListCategoryItemsTool,
+  ShowBookTool,
   // app-only: only the Widgets call them (ADR-0012), so they come last
   CoverBoardTool,
   BookCardTool,
   OpenBookTool,
+  ReaderBytesTool,
   WidgetViews,
 ] as const satisfies readonly ToolProvider[];
 

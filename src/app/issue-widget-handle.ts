@@ -1,8 +1,12 @@
 // Use-case: the Widget handle a tool result offers (ADR-0012), signed through the Signer port so any
 // server process on the Data directory trusts it. A Signer that cannot sign (no key can be stored in
 // the Data directory) costs the Widgets, never the result: the tool answers without a handle (#24).
-import { err, ok, type Result } from "../domain/kernel/result.js";
-import { issueWidgetHandle as signedHandle } from "../domain/widget/widget-handle.js";
+import type { Result } from "../domain/kernel/result.js";
+import {
+  issueWidgetHandle as signedHandle,
+  signedOrUnavailable,
+  type SignerUnavailable,
+} from "../domain/widget/widget-handle.js";
 import type { Signer } from "./ports/runtime.js";
 
 export interface IssueWidgetHandlePorts {
@@ -16,22 +20,11 @@ export interface WidgetHandleRequest {
   label?: string | undefined;
 }
 
-/** The Signer could not sign: the HMAC adapter found no key it could read or store. */
-export interface SignerUnavailable {
-  code: "signer_unavailable";
-  reason: string;
-}
-
 export function issueWidgetHandle(
   ports: IssueWidgetHandlePorts,
   request: WidgetHandleRequest,
 ): Result<string, SignerUnavailable> {
-  try {
-    return ok(signedHandle(ports.signer, request));
-  } catch (error) {
-    // The adapter throws on its first key read or write (hmac-signer.ts); here that is a missing Widget, not a bug.
-    return err({ code: "signer_unavailable", reason: error instanceof Error ? error.message : String(error) });
-  }
+  return signedOrUnavailable(() => signedHandle(ports.signer, request));
 }
 
 /** issueWidgetHandle bound to its ports: what a tool injects (ADR-0021). */

@@ -2,9 +2,9 @@
 // and the Book card, their MIME type, the `_meta.ui` a tool carries, and a cover as an image block.
 // Plain `@Tool({ _meta })` and `@Resource` carry all of it; only the capability needs an extension.
 import { Logger } from "@nestjs/common";
-import type { SignerUnavailable } from "../../app/issue-widget-handle.js";
 import type { BookCover } from "../../domain/book/book.js";
 import type { Result } from "../../domain/kernel/result.js";
+import type { SignerUnavailable } from "../../domain/widget/widget-handle.js";
 import type { ImageBlock } from "./types.js";
 
 /** The MIME type an MCP Apps host renders as a Widget. */
