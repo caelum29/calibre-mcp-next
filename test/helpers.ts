@@ -2,7 +2,8 @@ import { PassThrough } from "node:stream";
 import { Client, type ClientCapabilities } from "@modelcontextprotocol/client";
 import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";
 import type { Provider } from "@nestjs/common";
-import { McpStdioServer, type McpExtension } from "@nestjs/mcp";
+import type { ServerExtension } from "@modelcontextprotocol/server";
+import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
 import { createJsonlLog, type JsonlLog } from "../src/adapters/log/jsonl-log.js";
 import { AppModule, tappedStdio } from "../src/app.module.js";
@@ -70,7 +71,7 @@ export interface PortOverrides {
   /** What the test client declares (`elicitation` for the human's Confirmation, ADR-0003); none unless given. */
   clientCapabilities?: ClientCapabilities;
   /** The MCP extensions every server instance is set up with (ADR-0038); the production list unless given. */
-  extensions?: McpExtension[];
+  extensions?: ServerExtension[];
 }
 
 /** The wall clock every connection's use-cases read: a Confirmation expires against it. */
