@@ -1,0 +1,19 @@
+test/tools/extensions/skills.test.ts
+  s_91c26d0ea9de15::t_9477e7a2b7b2bb 114-119
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4850609c0c8f9bd990a6a4ac33f843c4186b7458",
+  "prompts": {},
+  "sessions": {
+    "s_91c26d0ea9de15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b513ba42-dc1a-4093-90b0-fe49fa22f01c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
