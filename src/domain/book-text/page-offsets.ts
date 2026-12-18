@@ -8,3 +8,20 @@ export function scanPageStarts(text: string): number[] {
   }
   return starts;
 }
+
+/** Where one page's text lies in a PDF's Book text: `[start, end)`, the page break after it left out. */
+export interface PageSpan {
+  start: number;
+  end: number;
+}
+
+/**
+ * The span of each page of a PDF's Book text, page 1 first. pdftotext ends every page with `\f`,
+ * the last one too, so a text that ends in a page break has no page after it.
+ */
+export function pdfPageSpans(text: string): PageSpan[] {
+  const starts = scanPageStarts(text);
+  const count = starts.length > 1 && starts.at(-1) === text.length ? starts.length - 1 : starts.length;
+  // a page ends where the next one's page break sits; the last, at the end of the text
+  return starts.slice(0, count).map((start, i) => ({ start, end: (starts[i + 1] ?? text.length + 1) - 1 }));
+}

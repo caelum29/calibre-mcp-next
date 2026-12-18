@@ -38,15 +38,35 @@ export function issueWidgetHandle(
   signer: HandleSigner,
   what: { libraryId: string; bookIds: readonly number[]; label?: string | undefined },
 ): string {
-  const claims = {
+  return signClaims(signer, {
     v: VERSION,
     l: what.libraryId,
-    ids: what.bookIds,
+    ids: [...what.bookIds],
     // the label is a heading: a long search expression must not make every handle long
     ...(what.label !== undefined && { q: what.label.slice(0, MAX_LABEL_CHARS) }),
-  };
+  });
+}
+
+/** `claims` as a signed token: base64url JSON, a dot, the signature of that text. */
+export function signClaims(signer: HandleSigner, claims: JsonObject): string {
   const payload = toBase64Url(JSON.stringify(claims));
   return `${payload}.${signer.sign(payload)}`;
+}
+
+/** The Signer could not sign: the HMAC adapter found no key it could read or store. */
+export interface SignerUnavailable {
+  code: "signer_unavailable";
+  reason: string;
+}
+
+/** The Handle `sign` makes, or signer_unavailable when the Signer throws on its first key read or write. */
+export function signedOrUnavailable(sign: () => string): Result<string, SignerUnavailable> {
+  try {
+    return ok(sign());
+  } catch (error) {
+    // The adapter throws on its first key read or write (hmac-signer.ts); a missing Widget, not a bug.
+    return err({ code: "signer_unavailable", reason: error instanceof Error ? error.message : String(error) });
+  }
 }
 
 // JSON.parse answers `any`: narrowed once here, at the boundary; an array fails the version check.
@@ -56,23 +76,27 @@ const isId = (value: unknown): value is number => Number.isSafeInteger(value) &&
 
 /** What a Handle names, once its signature and shape check out; invalid_handle for anything else. */
 export function readWidgetHandle(signer: HandleSigner, token: string): Result<WidgetHandle, InvalidHandle> {
-  const dot = token.indexOf(".");
-  if (dot < 0) return INVALID;
-  const payload = token.slice(0, dot);
-  if (!signer.verify(payload, token.slice(dot + 1))) return INVALID;
-  const handle = claimsOf(payload);
+  const claims = verifiedClaims(signer, token);
+  const handle = claims && widgetHandleOf(claims);
   return handle ? ok(handle) : INVALID;
 }
 
-function claimsOf(payload: string): WidgetHandle | undefined {
+/** The claims of a token whose signature checks out; undefined for any other token. */
+export function verifiedClaims(signer: HandleSigner, token: string): JsonObject | undefined {
+  const dot = token.indexOf(".");
+  if (dot < 0) return undefined;
+  const payload = token.slice(0, dot);
+  if (!signer.verify(payload, token.slice(dot + 1))) return undefined;
   let parsed: unknown;
   try {
     parsed = JSON.parse(fromBase64Url(payload));
   } catch {
     return undefined;
   }
-  if (!isClaims(parsed)) return undefined;
-  const { v, l, ids, q } = parsed;
+  return isClaims(parsed) ? parsed : undefined;
+}
+
+function widgetHandleOf({ v, l, ids, q }: JsonObject): WidgetHandle | undefined {
   const valid =
     v === VERSION &&
     typeof l === "string" &&

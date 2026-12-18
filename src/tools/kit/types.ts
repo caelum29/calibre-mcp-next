@@ -15,13 +15,19 @@ export interface ImageBlock {
   mimeType: string;
 }
 
+/** A file's bytes embedded in a result, base64-encoded: a chunk of the PDF the Reader draws (ADR-0051). */
+export interface ResourceBlock {
+  type: "resource";
+  resource: { uri: string; mimeType: string; blob: string };
+}
+
 /** Structural match of the SDK CallToolResult. */
 export interface ToolResult {
   /**
    * Always non-empty, and always starts with the text block that carries what the model must act on:
-   * clients may drop structuredContent. Only a Widget's app-only tool adds images after it.
+   * clients may drop structuredContent. Only a Widget's app-only tool adds images or a file's bytes after it.
    */
-  content: [TextBlock, ...ImageBlock[]];
+  content: [TextBlock, ...(ImageBlock | ResourceBlock)[]];
   structuredContent?: JsonObject;
   isError?: boolean;
 }

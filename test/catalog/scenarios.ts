@@ -18,6 +18,7 @@ import { listCategoryItemsScenarios } from "./scenarios/list-category-items.js";
 import { listLibrariesScenarios } from "./scenarios/list-libraries.js";
 import { openBookScenarios } from "./scenarios/open-book.js";
 import { readBookScenarios } from "./scenarios/read-book.js";
+import { readerBytesScenarios } from "./scenarios/reader-bytes.js";
 import { removeBooksScenarios } from "./scenarios/remove-books.js";
 import { removeCategoryItemScenarios } from "./scenarios/remove-category-item.js";
 import { renameCategoryItemScenarios } from "./scenarios/rename-category-item.js";
@@ -25,6 +26,7 @@ import { searchAnnotationsScenarios } from "./scenarios/search-annotations.js";
 import { searchFullTextScenarios } from "./scenarios/search-full-text.js";
 import { searchInBookScenarios } from "./scenarios/search-in-book.js";
 import { searchNotesScenarios } from "./scenarios/search-notes.js";
+import { showBookScenarios } from "./scenarios/show-book.js";
 import { statusScenarios } from "./scenarios/status.js";
 import { updateBookScenarios } from "./scenarios/update-book.js";
 import { updateBooksScenarios } from "./scenarios/update-books.js";
@@ -45,6 +47,7 @@ export const SCENARIOS: Scenario[] = [
   ...listLibrariesScenarios,
   ...openBookScenarios,
   ...readBookScenarios,
+  ...readerBytesScenarios,
   ...removeBooksScenarios,
   ...removeCategoryItemScenarios,
   ...renameCategoryItemScenarios,
@@ -52,6 +55,7 @@ export const SCENARIOS: Scenario[] = [
   ...searchFullTextScenarios,
   ...searchInBookScenarios,
   ...searchNotesScenarios,
+  ...showBookScenarios,
   ...statusScenarios,
   ...updateBookScenarios,
   ...updateBooksScenarios,

@@ -161,7 +161,8 @@ const readNames = (...toolsets: Toolset[]): string[] =>
 // #178: CALIBRE_MCP_TOOLSETS picks which tool providers the Slice modules register, once per process.
 describe("Toolsets (#178)", () => {
   const members = toolsetMembers(SHIPPED);
-  const APP_ONLY = SHIPPED.flatMap(appOnlyToolNamesOf);
+  // the core Toolset's app-only tools: a Reader's bytes tool is listed with the reader Toolset only
+  const APP_ONLY = SHIPPED.filter((tool) => tool.toolset === "core").flatMap(appOnlyToolNamesOf);
   const CORE = (members.core ?? []).filter((name) => !APP_ONLY.includes(name));
   const WRITE = writeToolProviders.flatMap(toolNamesOf);
   it("lists every Read, app-only, Curation and Write tool when unset", async () => {

@@ -67,9 +67,14 @@ describe("modelVisible on the real tools/list, Write gate on", () => {
     await connected.close();
   });
 
-  it("leaves out exactly the three Widget-only tools", () => {
+  it("leaves out exactly the Widget-only tools", () => {
     const hidden = listed.map((t) => t.name).filter((name) => !modelVisible(listed).some((t) => t.name === name));
 
-    expect(hidden.sort()).toEqual(["calibre_book_card", "calibre_cover_board", "calibre_open_book"]);
+    expect(hidden.sort()).toEqual([
+      "calibre_book_card",
+      "calibre_cover_board",
+      "calibre_open_book",
+      "calibre_reader_bytes",
+    ]);
   });
 });

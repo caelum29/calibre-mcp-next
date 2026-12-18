@@ -24,6 +24,8 @@ import { createSearchInBook, SEARCH_IN_BOOK } from "./app/search-in-book.js";
 import { createSearchNotes, SEARCH_NOTES } from "./app/search-notes.js";
 import { createGetStatus, GET_STATUS } from "./app/status.js";
 import { createIssueWidgetHandle, ISSUE_WIDGET_HANDLE } from "./app/issue-widget-handle.js";
+import { createReaderBytes, READER_BYTES } from "./app/reader-bytes.js";
+import { createShowBook, SHOW_BOOK } from "./app/show-book.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { readToolProviders } from "./tools/pipeline/registry.js";
 
@@ -89,6 +91,14 @@ const useCases: Provider[] = [
     signer: SIGNER,
     settings: SETTINGS,
   }),
+  // The Reader (ADR-0051): its Handle names the file's version, which every chunk is checked against.
+  provideOverPorts(SHOW_BOOK, createShowBook, {
+    server: CONTENT_SERVER,
+    libraries: LIBRARY_RESOLVER,
+    texts: BOOK_TEXT_SOURCE,
+    signer: SIGNER,
+  }),
+  provideOverPorts(READER_BYTES, createReaderBytes, { server: CONTENT_SERVER, signer: SIGNER }),
 ];
 
 /**

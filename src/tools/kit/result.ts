@@ -4,7 +4,7 @@
 import type { ToolOutcome } from "../../domain/diagnosis/tool-call.js";
 import type { ErrorCode } from "../../domain/kernel/error-codes.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
-import type { ImageBlock, InputRequiredResult, ToolResult } from "./types.js";
+import type { ImageBlock, InputRequiredResult, ResourceBlock, ToolResult } from "./types.js";
 
 /** What a tool states about its call for the `tool call` line: the Library ID it resolved, the Book ids it acted on. */
 export interface OutcomeFacts {
@@ -27,6 +27,15 @@ export function toolOkWithImages(
   images: { images: ImageBlock[]; facts?: OutcomeFacts },
 ): ToolResult {
   return withOutcome({ content: [{ type: "text", text }, ...images.images], structuredContent }, images.facts ?? {});
+}
+
+/** A success with a file's bytes after its text: the Reader's chunk of a PDF (ADR-0051). */
+export function toolOkWithResource(
+  text: string,
+  structuredContent: JsonObject,
+  resource: { resource: ResourceBlock; facts?: OutcomeFacts },
+): ToolResult {
+  return withOutcome({ content: [{ type: "text", text }, resource.resource], structuredContent }, resource.facts ?? {});
 }
 
 /** A failure the model reads as `[code] message`; the log takes `code` from here, never from the text. */
