@@ -1,9 +1,10 @@
 // The Book files capability of the ContentServer port (ADR-0046): a Book's cover thumbnail, its Data
-// files and the bytes of one of its Formats, whole or a byte range of it (#712).
+// files and the bytes of one of them (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
 import { err, ok } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
+import { dataFileNotFound } from "./book-file-writes.js";
 import { parseDataFiles } from "./book-metadata-json.js";
 import type { Transport } from "./http/transport.js";
 import { rangeHeader, readRangeAnswer } from "./format-range-answer.js";
@@ -35,8 +36,14 @@ export function bookFilesOver(
       const files = parseDataFiles(res.value.json);
       return files ? ok(files) : unreadable();
     },
-    dataFile(libraryId, id, name) {
-      throw new Error(`not implemented: dataFile ${name} of Book ${id} in ${libraryId} over ${base}`);
+    async dataFile(libraryId, id, name) {
+      // Calibre names a Data file by its path in the Book's folder, as one path segment (#489)
+      const path = encodeURIComponent(`data/${name}`);
+      const outcome = await get(`/data-files/get/${id}/${path}/${encodeURIComponent(libraryId)}`);
+      if (!outcome.ok) return outcome;
+      const { status, bytes } = outcome.value;
+      if (status === 404) return err(dataFileNotFound(base, outcome.value));
+      return status === 200 ? ok(bytes) : err({ code: "bad_response", retryable: false, url: base, status });
     },
     async formatFile(libraryId, id, format) {
       const outcome = await get(formatTarget({ libraryId, bookId: id, format }));

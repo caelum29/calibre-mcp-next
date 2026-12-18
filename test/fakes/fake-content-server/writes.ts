@@ -1,12 +1,6 @@
 // The Writes part of FakeContentServer: the ContentServerWrites port over the same Books the reads read,
 // so a read after a write sees it (ADR-0025, ADR-0046), with the failures a test plans for the next write.
-import type {
-  AddDataFileCall,
-  AddFormatCall,
-  ContentServerWrites,
-  SetFieldsCall,
-} from "../../../src/app/ports/content-server.js";
-import type { DataFile, FormatSize } from "../../../src/domain/book/book-files.js";
+import type { ContentServerWrites, SetFieldsCall } from "../../../src/app/ports/content-server.js";
 import type { Book } from "../../../src/domain/book/book.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
@@ -79,10 +73,6 @@ export class WritesPart extends MetadataLookupPart {
   readonly uploads: UploadCall[] = [];
   /** Every `deleteBooks` call, in order. */
   readonly deletions: { libraryId: string; bookIds: number[] }[] = [];
-  /** Every `addFormat` call, in order. */
-  readonly formatUploads: { libraryId: string; bookId: number; format: string }[] = [];
-  /** Every `addDataFile` call, in order. */
-  readonly dataFileUploads: { libraryId: string; bookId: number; name: string }[] = [];
   /** Every `changeCategoryItem` call, in order. */
   readonly itemChanges: ({ libraryId: string } & CategoryItemChange)[] = [];
 
@@ -108,7 +98,7 @@ export class WritesPart extends MetadataLookupPart {
     this.#nextItemCount = changed;
   }
 
-  setFields({ libraryId, bookId, changes }: SetFieldsCall) {
+  setFields({ libraryId, bookId, changes, cover }: SetFieldsCall) {
     this.writes.push({ method: "setFields", libraryId, bookId, changes: structuredClone(changes) });
     const planned = this.#nextFailures.get("setFields");
     this.#nextFailures.delete("setFields");
@@ -126,6 +116,9 @@ export class WritesPart extends MetadataLookupPart {
     }
     const written = books.map((other) => (other === book ? applied : other));
     this.#store(libraryId, respellItems(written, applied, Object.keys(changes)));
+    // a cover is a Field of set-fields too (#489): it moves lastModified though no other Field changed
+    if (cover) this.storeCover(libraryId, bookId, cover);
+    if (cover) this.touch(libraryId, bookId);
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }
@@ -170,14 +163,6 @@ export class WritesPart extends MetadataLookupPart {
     return Promise.resolve(planned ? err(planned.error) : ok(undefined));
   }
 
-  addFormat(call: AddFormatCall): Promise<Result<FormatSize[], ContentServerError>> {
-    throw new Error(`not implemented: addFormat of Book ${call.bookId} in ${this.url}`);
-  }
-
-  addDataFile(call: AddDataFileCall): Promise<Result<DataFile[], ContentServerError>> {
-    throw new Error(`not implemented: addDataFile of Book ${call.bookId} in ${this.url}`);
-  }
-
   changeCategoryItem(libraryId: string, change: CategoryItemChange): Promise<Result<number, ContentServerError>> {
     this.itemChanges.push({ libraryId, ...change });
     const planned = this.#nextFailures.get("changeCategoryItem");
@@ -196,6 +181,28 @@ export class WritesPart extends MetadataLookupPart {
     const count = this.#nextItemCount ?? applied.changed;
     this.#nextItemCount = undefined;
     return Promise.resolve(planned ? err(planned.error) : ok(count));
+  }
+
+  /**
+   * Take the failure planned for the next call of `method`: `now` to return before applying, `after` to
+   * return once applied, as when the connection dropped after Calibre applied the write.
+   */
+  protected takePlanned(method: keyof ContentServerWrites): { now?: ContentServerError; after?: ContentServerError } {
+    const planned = this.#nextFailures.get(method);
+    this.#nextFailures.delete(method);
+    if (this.failure) return { now: this.failure };
+    if (!planned) return {};
+    return planned.afterApplying ? { after: planned.error } : { now: planned.error };
+  }
+
+  /** Mark one Book last modified now, as a write Calibre applies to it does (#290). */
+  protected touch(libraryId: string, bookId: number): void {
+    const books = this.books.get(libraryId) ?? [];
+    const now = new Date(this.clock()).toISOString().replace("Z", "+00:00");
+    this.books.set(
+      libraryId,
+      books.map((book) => (book.id === bookId ? { ...book, lastModified: now } : book)),
+    );
   }
 
   /** Store the Books a write left, each one it changed last modified now (#290). */

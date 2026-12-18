@@ -3,7 +3,7 @@ import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
 import type { CalibreState } from "../contracts/content-server.contract.js";
 import { REFUSAL_REASON } from "../contracts/content-server-writes.contract.js";
 import { aCalibreVersion, aLibrary } from "./builders.js";
-import { coverKey, FakeContentServer, formatFileKey } from "./fake-content-server.js";
+import { coverKey, dataFileKey, FakeContentServer, formatFileKey } from "./fake-content-server.js";
 import { TEST_LIBRARY_ANNOTATIONS } from "./test-library-annotations.js";
 import { TEST_LIBRARY_BOOKS } from "./test-library-books.js";
 import { TEST_LIBRARY_CATEGORIES } from "./test-library-categories.js";
@@ -11,6 +11,10 @@ import { TEST_LIBRARY_COMMENTS } from "./test-library-comments.js";
 import { TEST_LIBRARY_CUSTOM_COLUMNS } from "./test-library-columns.js";
 import { TEST_LIBRARY_LOOKUPS } from "./test-library-lookups.js";
 import { TEST_LIBRARY_NOTES } from "./test-library-notes.js";
+
+/** Book 12's Data file, as #177 stored it and #489 read it back (111 bytes). */
+const ERRATA =
+  "Errata for Discrete Mathematics: An Open Introduction, kept as a Calibre data file for calibre-mcp-next tests.\n";
 
 /** The first bytes of a JPEG: what the contract checks of a recorded cover thumbnail. */
 const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
@@ -87,6 +91,7 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
     categories: { [library.id]: TEST_LIBRARY_CATEGORIES },
     // #177 recorded Book 12's Data file on Calibre 9.20
     dataFiles: { [library.id]: { 12: [{ name: "errata.txt", size: 111 }] } },
+    dataFileBytes: { [dataFileKey(library.id, 12, "errata.txt")]: new TextEncoder().encode(ERRATA) },
     covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
     files: {
       [formatFileKey(library.id, 10, "PDF")]: state === "book-10-edited" ? EDITED_BOOK_10_PDF : BOOK_10_PDF,

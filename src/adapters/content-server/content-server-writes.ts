@@ -1,5 +1,5 @@
 // The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields`, `/cdb/add-book`,
-// `/cdb/delete-books` and `/cdb/cmd/items`, each sent once through the one transport the read port uses
+// `/cdb/delete-books`, `/cdb/cmd/items` and a merge's file steps (book-file-writes.ts), each sent once through the one transport the read port uses
 // too, so both share one login. Calibre stores a rating, the Book's own and a custom rating column's,
 // as twice its stars; this adapter converts both ways, so the port speaks the stars of /ajax/book.
 import type {
@@ -14,6 +14,7 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 import type { NamedBook, UploadAnswer } from "../../domain/write/upload.js";
 import { contentServerOver, NO_RETRY_LOG, type ContentServerLog } from "./content-server.js";
+import { dataUrl, fileWritesOver } from "./book-file-writes.js";
 import { itemsRequest, parseItemsAnswer } from "./items-command.js";
 import { createTransport, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
@@ -101,8 +102,14 @@ function writesOver(transport: Transport): ContentServerWrites {
       bookId,
       changes,
       ratingColumns = [],
+      cover,
     }: SetFieldsCall): Promise<Result<StoredFields, ContentServerError>> {
-      const body: JsonValue = { changes: calibreChanges(changes, ratingColumns), loaded_book_ids: [bookId] };
+      // the cover is a Field of set-fields too (#489): replaced whole, as every other Field
+      const sent = {
+        ...calibreChanges(changes, ratingColumns),
+        ...(cover && { cover: dataUrl(cover.bytes, cover.mimeType) }),
+      };
+      const body: JsonValue = { changes: sent, loaded_book_ids: [bookId] };
       const target = `/cdb/set-fields/${bookId}/${encodeURIComponent(libraryId)}`;
       const outcome = await transport.write({ method: "POST", target, body: { json: body } }, SET_FIELDS_TIMEOUT_MS);
       if (!outcome.ok) return outcome;
@@ -139,12 +146,7 @@ function writesOver(transport: Transport): ContentServerWrites {
       // Calibre answers 200 {} whether or not the ids were Books (#31 live probe): nothing more to read.
       return outcome.value.status === 200 ? ok(undefined) : unreadable(outcome.value.status);
     },
-    addFormat(call) {
-      throw new Error(`not implemented: addFormat of Book ${call.bookId} over ${transport.url}`);
-    },
-    addDataFile(call) {
-      throw new Error(`not implemented: addDataFile of Book ${call.bookId} over ${transport.url}`);
-    },
+    ...fileWritesOver(transport),
     async changeCategoryItem(libraryId, change): Promise<Result<number, ContentServerError>> {
       const outcome = await transport.write(itemsRequest(libraryId, change), ITEMS_TIMEOUT_MS);
       return outcome.ok ? parseItemsAnswer(transport.url, outcome.value) : outcome;
