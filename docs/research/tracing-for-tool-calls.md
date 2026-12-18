@@ -31,8 +31,8 @@ The probe scripts are not committed; each is described where it is used so it ca
   packages inject and extract it from 2.5.0 (PR #3115, merged 2026-10-31), only with `openTelemetry:
   true` on `Client` or `McpServer`/`Server` and a registered OpenTelemetry SDK; it is off by default,
   its span names are marked experimental, and 2.5.0 adds `@opentelemetry/api ~1.9.0` as a dependency.
-  This server pins `@modelcontextprotocol/server` **2.4.0** (`package.json`), so it has neither the
-  option nor the dependency.
+  This server pins `@modelcontextprotocol/server` **2.5.0** (`package.json`), so it has both, but
+  `@nestjs/mcp`, which builds the SDK server, passes no `openTelemetry` option.
 - **Claude Code docs.** Traces are a beta (`CLAUDE_CODE_ENABLE_TELEMETRY=1`,
   `CLAUDE_CODE_ENHANCED_TELEMETRY_BETA=1`, `OTEL_TRACES_EXPORTER`). The one MCP statement: "Outbound
   HTTP MCP requests carry `traceparent`", as an HTTP header, only when `ANTHROPIC_BASE_URL` is unset or
@@ -317,9 +317,9 @@ existing lines, not a controlled measurement.
 5. **`durationMs` is the interceptor's time.** It does not include the SDK's argument validation,
    output-schema validation or stdio framing; the wire tap pairs requests with responses but records no
    time (no clock call in `src/adapters/log/wire-tap.ts`).
-6. **Built-in OpenTelemetry needs an SDK upgrade.** The TypeScript SDK's `openTelemetry` option starts
-   at 2.5.0; this server pins 2.4.0, and `@nestjs/mcp` 0.0.5, which builds the SDK server, has no option
-   for it (no `openTelemetry` string in its `dist/`).7. **The Haiku vs Sonnet result is not recorded** in the repository, and the eval as written takes one
+6. **Built-in OpenTelemetry has no way in.** This server pins SDK 2.5.0, which has the `openTelemetry`
+   option, but `@nestjs/mcp` 1.0.0, which builds the SDK server, has no option for it (no
+   `openTelemetry` string in its `dist/`, checked 2026-12-18).7. **The Haiku vs Sonnet result is not recorded** in the repository, and the eval as written takes one
    sample per case at the API's default temperature (section 2), so the ticket's "close to Sonnet" cannot
    be checked from HEAD.
 7. **Side fact from the timings:** `calibre_find_isbn` runs `ebook-convert` on every call (about 1.3 s

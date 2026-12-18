@@ -1,4 +1,4 @@
-// Pins how @modelcontextprotocol/server 2.4.0 answers what it refuses itself (#72): the wire watcher
+// Pins how @modelcontextprotocol/server 2.5.0 answers what it refuses itself (#72): the wire watcher
 // recognises these exact shapes, so an SDK bump that changes them fails here, loudly, not silently
 // in the log. Through the MCP client, both protocol eras.
 import { Injectable } from "@nestjs/common";
@@ -39,7 +39,7 @@ const textOf = (r: { content: unknown }): string =>
 
 const eras: Mode[] = [{ pin: "2026-07-28" }, "legacy"];
 
-describe.each(eras)("SDK 2.4.0 rejections, era %j", (mode) => {
+describe.each(eras)("SDK 2.5.0 rejections, era %j", (mode) => {
   it("answers refused arguments with an isError result starting with the arguments prefix", async () => {
     const c = await connectStdio(mode, []);
     open.push(c);

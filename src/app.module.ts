@@ -4,7 +4,7 @@
 // module joins only with writes on and the write Toolset listed (#178); the Curation module always.
 import { Module, type DynamicModule, type INestApplicationContext } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
-import { McpModule, type McpExtension, type McpModuleOptions } from "@nestjs/mcp";
+import { McpModule, type McpModuleOptions } from "@nestjs/mcp";
 import { tapStdio, type StdioStreams } from "./adapters/log/wire-tap.js";
 import { SERVER_LOG, TOOL_SCHEMAS, type ServerLog, type ToolSchemas } from "./app/ports/log.js";
 import { serverInstructionsOf } from "./domain/diagnosis/status.js";
@@ -41,14 +41,14 @@ export class AppModule {
           // Provided beside the options factory, so tests override the token like any port.
           provideInjectionTokensFrom: [{ provide: MCP_EXTENSIONS, useValue: mcpExtensions }],
           inject: [MCP_EXTENSIONS],
-          useFactory: (extensions: McpExtension[]): McpModuleOptions => ({
+          useFactory: (extensions: NonNullable<McpModuleOptions["extensions"]>): McpModuleOptions => ({
             name: runtime.serverName(),
             version: runtime.serverVersion(),
             ...(instructions !== undefined && { instructions }),
             // Answer 2025 `initialize` clients too, until Claude Desktop, Claude Code and Cowork are
             // confirmed to open 2026-07-28 connections.
             stdio: { legacy: "serve" },
-            // Set up on every server instance, after its tools (ADR-0038).
+            // Set up on every server instance, before its tools are registered (ADR-0052).
             extensions,
           }),
         }),

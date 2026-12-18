@@ -61,7 +61,7 @@ export function clientCapabilitiesOf(ctx: McpContext): ClientCapabilities {
 
 /** The capabilities a request envelope declares, or `unknown` without one. */
 export function capabilitiesIn(envelope: unknown): ClientCapabilities {
-  // The SDK types the envelope as `{}` (2.4.0), so it is parsed for the one key read here.
+  // The SDK types the envelope as `{}` (2.5.0), so it is parsed for the one key read here.
   const parsed = envelopeCapabilities.safeParse(envelope);
   return parsed.success ? declaredCapabilities(parsed.data[CAPABILITIES]) : "unknown";
 }

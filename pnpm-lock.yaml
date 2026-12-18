@@ -182,7 +182,7 @@ settings:
   excludeLinksFromLockfile: false
 
 patchedDependencies:
-  '@nestjs/mcp@0.0.5': cc490786a399f03a4171ad9c8159e6d8b308485ea97139d44c09931e35e7e8c5
+  '@nestjs/mcp@1.0.0': 12eb7d5150302d6dc0dd8c9120d7532f9b3d8fffc74e5428a9b64c3587f8542b
 
 importers:
 
@@ -198,8 +198,8 @@ importers:
         specifier: 12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/mcp':
-        specifier: 0.0.5
-        version: 0.0.5(patch_hash=cc490786a399f03a4171ad9c8159e6d8b308485ea97139d44c09931e35e7e8c5)(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
+        specifier: 1.0.0
+        version: 1.0.0(patch_hash=12eb7d5150302d6dc0dd8c9120d7532f9b3d8fffc74e5428a9b64c3587f8542b)(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)
       reflect-metadata:
         specifier: 0.2.2
         version: 0.2.2
@@ -910,8 +910,8 @@ packages:
       '@nestjs/websockets':
         optional: true
 
-  '@nestjs/mcp@0.0.5':
-    resolution: {integrity: sha512-zz5jb3IaqQ/1h+pCG7tKaGookeSUXmFkNIJndyLFmCgd7noQun/Wtaqx6QPzUpH1vDXaPhhlv9XWS6ZMOUbjMw==}
+  '@nestjs/mcp@1.0.0':
+    resolution: {integrity: sha512-TseMM1qFNO3Qx4QkCk97j0VxmU4nXbEgwwwtkkbp2WmFIYe2OJNXUnpV4Af+owfW/3ixhgBNmhmZnwB7nGkzcA==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@modelcontextprotocol/client': ^2.4.0
@@ -3414,7 +3414,7 @@ snapshots:
       tslib: 2.9.1
       uid: 2.0.2
 
-  '@nestjs/mcp@0.0.5(patch_hash=cc490786a399f03a4171ad9c8159e6d8b308485ea97139d44c09931e35e7e8c5)(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)':
+  '@nestjs/mcp@1.0.0(patch_hash=12eb7d5150302d6dc0dd8c9120d7532f9b3d8fffc74e5428a9b64c3587f8542b)(@modelcontextprotocol/client@2.5.0)(@modelcontextprotocol/server@2.5.0)(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(rxjs@7.8.2)':
     dependencies:
       '@modelcontextprotocol/server': 2.5.0
       '@nestjs/common': 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)

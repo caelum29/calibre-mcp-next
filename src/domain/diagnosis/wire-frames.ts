@@ -4,7 +4,7 @@
 import type { JsonObject, JsonValue } from "../kernel/json.js";
 import { summarizeArgs } from "./tool-call.js";
 
-/** How @modelcontextprotocol/server 2.4.0 words its rejections; test/contracts/sdk-rejections.test.ts pins them. */
+/** How @modelcontextprotocol/server 2.5.0 words its rejections; test/contracts/sdk-rejections.test.ts pins them. */
 export const SDK_REJECTION = {
   arguments: "Input validation error: Invalid arguments for tool ",
   result: "Output validation error: Invalid structured content for tool ",
