@@ -196,3 +196,63 @@ describe("a cover set through set-fields", () => {
     });
   });
 });
+
+// #489 mutation survivors: what each failure carries, and the answers only a 200 can hold
+describe("the file steps' failures in full", () => {
+  it("is a bad_response that is not retryable for an answer it cannot read", async () => {
+    const { replay, writes } = await portsOver(answering(200, "<html>"));
+    expect(await writes.addFormat(epubTo(10))).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: replay.url, status: 200 },
+    });
+  });
+
+  it("is a calibre_too_old that is not retryable, and a 404 with a text a bad_response that is not", async () => {
+    const empty = await portsOver(answering(404));
+    const named = await portsOver(answering(404, "No book with id: 99 in library: test-library"));
+    expect([
+      await empty.writes.addDataFile(errataTo(21)),
+      await named.server.dataFile("test-library", 99, "x"),
+    ]).toEqual([
+      { ok: false, error: { code: "calibre_too_old", retryable: false, url: empty.replay.url, needed: "9.18" } },
+      { ok: false, error: { code: "bad_response", retryable: false, url: named.replay.url, status: 404 } },
+    ]);
+  });
+
+  it("is bad_response for an added Format whose size is missing", async () => {
+    const body = '{"10": {"formats": ["EPUB", "PDF"], "format_sizes": {"EPUB": 5583}}}';
+    const { writes } = await portsOver(answering(200, body));
+    expect(await writes.addFormat(epubTo(10))).toMatchObject({ ok: false, error: { code: "bad_response" } });
+  });
+
+  it.each([201, 400])("is bad_response for a %s carrying a readable added Format", async (status) => {
+    const body = '{"10": {"formats": ["EPUB"], "format_sizes": {"EPUB": 5583}}}';
+    const { writes } = await portsOver(answering(status, body));
+    expect(await writes.addFormat(epubTo(10))).toMatchObject({ ok: false, error: { code: "bad_response", status } });
+  });
+
+  it.each([201, 400])("is bad_response for a %s carrying a readable upload answer", async (status) => {
+    const body = '{"error": "", "data_files": {"data/errata.txt": {"size": 39, "mtime_ns": 1}}}';
+    const { writes } = await portsOver(answering(status, body));
+    expect(await writes.addDataFile(errataTo(21))).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status },
+    });
+  });
+
+  it("is bad_response for a Data file read Calibre answers with another status", async () => {
+    const { replay, server } = await portsOver(answering(400, "x"));
+    expect(await server.dataFile("test-library", 12, "errata.txt")).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: replay.url, status: 400 },
+    });
+  });
+
+  it("passes on a transport failure of a Data file read", async () => {
+    const { server } = await portsOver(answering(401));
+    expect(await server.dataFile("test-library", 12, "errata.txt")).toMatchObject({
+      ok: false,
+      error: { code: "login_required" },
+    });
+  });
+});

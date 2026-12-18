@@ -1,13 +1,24 @@
-// The Book files capability of the ContentServer port (ADR-0046): a Book's cover thumbnail, its Data
-// files and the bytes of one of them (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
+// The Book files capability of the ContentServer port (ADR-0046): a Book's cover thumbnail, the list of its Data
+// files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
 import { err, ok } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
-import { dataFileNotFound } from "./book-file-writes.js";
 import { parseDataFiles } from "./book-metadata-json.js";
-import type { Transport } from "./http/transport.js";
+import type { Answer, Transport } from "./http/transport.js";
+import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
+import { DATA_FILES_SINCE } from "../../domain/book/book-files.js";
 import { rangeHeader, readRangeAnswer } from "./format-range-answer.js";
+
+/**
+ * A 404 of a Data file route, read or upload: an empty one is a Calibre whose router has no such route
+ * (before 7.23), one with a text names the missing Book or file (#489).
+ */
+export function dataFileNotFound(url: string, answer: Pick<Answer, "bytes">): ContentServerError {
+  return answer.bytes.length === 0
+    ? { code: "calibre_too_old", retryable: false, url, needed: DATA_FILES_SINCE }
+    : { code: "bad_response", retryable: false, url, status: 404 };
+}
 
 /** `/get/<FORMAT>/<id>/<library>`: one Format file of a Book, the Format upper-cased as Calibre names it. */
 const formatTarget = ({ libraryId, bookId, format }: FormatFile): string =>

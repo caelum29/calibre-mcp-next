@@ -92,7 +92,7 @@ export interface ContentServer {
    * without the route is `calibre_too_old`). As #489 recorded on Calibre 9.20, it needs no write access;
    * a name the Book does not have is a 404 `bad_response`.
    */
-  dataFile(libraryId: string, bookId: number, name: string): Promise<Result<Uint8Array, ContentServerError>>;
+  dataFile(libraryId: string, id: number, name: string): Promise<Result<Uint8Array, ContentServerError>>;
   /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
   formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
   /**
@@ -258,20 +258,20 @@ export interface SetFieldsCall {
   cover?: BookCover;
 }
 
-/** One file added to a Book: the Book, and the file's bytes. */
-interface FileOfBook {
+/** One file uploaded to a Book: the Book, and the file's bytes. */
+interface BookFileUpload {
   libraryId: string;
   bookId: number;
   bytes: Uint8Array;
 }
 
 /** One Format added to a Book: its name (`EPUB`, in any case) and the file. */
-export interface AddFormatCall extends FileOfBook {
+export interface AddFormatCall extends BookFileUpload {
   format: string;
 }
 
 /** One Data file added to a Book: its name inside the Book's data folder, and the file. */
-export interface AddDataFileCall extends FileOfBook {
+export interface AddDataFileCall extends BookFileUpload {
   name: string;
 }
 

@@ -117,8 +117,10 @@ export class WritesPart extends MetadataLookupPart {
     const written = books.map((other) => (other === book ? applied : other));
     this.#store(libraryId, respellItems(written, applied, Object.keys(changes)));
     // a cover is a Field of set-fields too (#489): it moves lastModified though no other Field changed
-    if (cover) this.storeCover(libraryId, bookId, cover);
-    if (cover) this.touch(libraryId, bookId);
+    if (cover) {
+      this.storeCover(libraryId, bookId, cover);
+      this.touch(libraryId, bookId);
+    }
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }

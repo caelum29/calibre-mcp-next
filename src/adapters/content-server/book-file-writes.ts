@@ -2,18 +2,19 @@
 // `/cdb/set-fields` `added_formats` and a Data file through `/data-files/upload`, each a base64 data URL
 // inside JSON, each sent once (ADR-0025). The cover is a Field of set-fields, so its data URL is built here too.
 import type { ContentServerWrites } from "../../app/ports/content-server.js";
-import { DATA_FILES_SINCE, type DataFile, type FormatSize } from "../../domain/book/book-files.js";
+import type { DataFile, FormatSize } from "../../domain/book/book-files.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
+import { dataFileNotFound } from "./book-files.js";
 import { parseDataFiles } from "./book-metadata-json.js";
-import { reasonOf, type Answer, type Transport } from "./http/transport.js";
+import { reasonOf, type Transport } from "./http/transport.js";
 
 /**
- * One attempt, 120 seconds, as add-book has (ADR-0025): a Format or a Data file is an upload as large as
- * a Book's file. #489 added a 56 MB PDF in 0.6 s on loopback.
+ * ADR-0025: one attempt, 120 seconds (Calibre's own idle-connection timeout), for add-book, and for a Format
+ * or a Data file, an upload as large as a Book's file (#489 added a 56 MB PDF in 0.6 s on loopback).
  */
-const UPLOAD_TIMEOUT_MS = 120_000;
+export const UPLOAD_TIMEOUT_MS = 120_000;
 
 /** A file as set-fields and `/data-files/upload` take it: a base64 data URL; Calibre reads only the part after the comma. */
 export const dataUrl = (bytes: Uint8Array, mimeType = "application/octet-stream"): string =>
@@ -54,16 +55,6 @@ function uploadAnswerOf(url: string, text: string): Result<DataFile[] | undefine
   return ok(parseDataFiles(json));
 }
 
-/**
- * A 404 of a Data file route: an empty one is a Calibre whose router has no such route (before 7.23),
- * one with a text names the missing Book or file.
- */
-export function dataFileNotFound(url: string, answer: Pick<Answer, "bytes">): ContentServerError {
-  return answer.bytes.length === 0
-    ? { code: "calibre_too_old", retryable: false, url, needed: DATA_FILES_SINCE }
-    : { code: "bad_response", retryable: false, url, status: 404 };
-}
-
 /** `addFormat` and `addDataFile` over `transport`. */
 export function fileWritesOver(transport: Transport): Pick<ContentServerWrites, "addFormat" | "addDataFile"> {
   const { url } = transport;
@@ -77,7 +68,7 @@ export function fileWritesOver(transport: Transport): Pick<ContentServerWrites, 
       const outcome = await transport.write({ method: "POST", target, body: { json: body } }, UPLOAD_TIMEOUT_MS);
       if (!outcome.ok) return outcome;
       const { status, text } = outcome.value;
-      // A 2xx is a Committed write even when this server cannot read the answer.
+      // A 200 this server cannot read is still a Committed write: bad_response, which a caller never resends.
       const sizes = status === 200 ? formatSizesOf(objectOf(text), bookId) : undefined;
       return sizes ? ok(sizes) : unreadable(status);
     },
