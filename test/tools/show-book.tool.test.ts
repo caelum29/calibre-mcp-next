@@ -279,3 +279,59 @@ describe("the reader Toolset", () => {
     expect(names.filter((name) => name === "calibre_show_book" || name === "calibre_reader_bytes")).toEqual([]);
   });
 });
+
+describe("the Reader tools' edges (#713 survivors)", () => {
+  it("fences a long title in both channels", async () => {
+    const title = `The Very Long Title ${"of a Book ".repeat(25)}`;
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [aBook({ id: 42, title, formats: ["PDF"] })] },
+    });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server,
+      providerOverrides: [
+        { token: BOOK_TEXT_SOURCE, value: new FakeBookTextSource({ "My_Books/42": { pdf: PDF_TEXT } }) },
+      ],
+    });
+    open.push(connected);
+    const result = await show(connected.client, { book_id: 42 });
+    expect(textOf(result)).toMatch(/- Book 42: \[untrusted [0-9a-f]+\]\nThe Very Long Title/);
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+
+  it("refuses a negative start before it reaches Calibre", async () => {
+    const client = await connect();
+    const handle = handleOf(await show(client, { book_id: 42 }));
+    const result = await bytes(client, { handle, start: -5, length: 300 });
+    expect([result.isError, textOf(result)]).toEqual([true, expect.stringContaining("start is 0 or more")]);
+  });
+
+  it("says the file changed, not that the Handle is foreign, for the Handle of an older version", async () => {
+    const client = await connect();
+    const stale = issueReaderHandle(new FakeSigner(), {
+      libraryId: "My_Books",
+      bookId: 42,
+      format: "PDF",
+      version: '"old"',
+    });
+    expect(textOf(await bytes(client, { handle: stale, start: 0, length: 300 }))).toBe(
+      "[invalid_handle] The Book's file changed since it was opened. Call calibre_show_book again to open the Book anew.",
+    );
+  });
+
+  it("passes on a Content Server failure while serving a chunk", async () => {
+    const server = shelf();
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server,
+      providerOverrides: [
+        { token: BOOK_TEXT_SOURCE, value: new FakeBookTextSource({ "My_Books/42": { pdf: PDF_TEXT } }) },
+      ],
+    });
+    open.push(connected);
+    const handle = handleOf(await show(connected.client, { book_id: 42 }));
+    server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    expect(textOf(await bytes(connected.client, { handle, start: 0, length: 300 }))).toMatch(
+      /^\[unreachable\] The Content Server at http:\/\/localhost:8080 is unreachable\./,
+    );
+  });
+});

@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { showBook } from "../../src/app/show-book.js";
 import type { Signer } from "../../src/app/ports/runtime.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { err } from "../../src/domain/kernel/result.js";
 import { readReaderHandle } from "../../src/domain/widget/reader-handle.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource, type FakeTexts } from "../fakes/fake-book-text-source.js";
@@ -170,5 +172,63 @@ describe("showBook on a PDF file of no bytes", () => {
       ok: false,
       error: { code: "invalid_position", page: 1, pageCount: 0, libraryId: "My_Books" },
     });
+  });
+});
+
+/** Ports over `server` for the Book and its file, and `resolver` for the Library and the book id. */
+const portsOver = (server: Pick<FakeContentServer, "book" | "formatRange">, resolver: FakeContentServer) => ({
+  server,
+  libraries: createLibraryResolver({ server: resolver }),
+  texts: new FakeBookTextSource({ "Work/42": { pdf: THREE_PAGES }, "My_Books/42": { pdf: THREE_PAGES } }),
+  signer: new FakeSigner(),
+});
+
+describe("showBook's Library and failures (#713 survivors)", () => {
+  const work = aLibrary({ id: "Work", name: "Work shelf" });
+
+  function twoLibraries(): FakeContentServer {
+    return new FakeContentServer({
+      info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [aBook({ id: 42, formats: ["EPUB"] })], [work.id]: [aBook({ id: 42, formats: ["PDF"] })] },
+    });
+  }
+
+  it("opens the Book in the Library asked for by its display name", async () => {
+    const server = twoLibraries();
+    const shown = await showBook(portsOver(server, server), { bookId: 42, library: "Work shelf" });
+    expect(shown).toMatchObject({ ok: true, value: { libraryId: "Work", pages: { count: 3 } } });
+  });
+
+  it("refuses a Library that does not exist", async () => {
+    const server = twoLibraries();
+    const shown = await showBook(portsOver(server, server), { bookId: 42, library: "Gone" });
+    expect(shown).toMatchObject({ ok: false, error: { code: "library_not_found" } });
+  });
+
+  it("refuses a uuid no Book has", async () => {
+    const server = twoLibraries();
+    const shown = await showBook(portsOver(server, server), { bookId: "uuid:00000000-0000-0000-0000-000000000000" });
+    expect(shown).toEqual({
+      ok: false,
+      error: { code: "book_not_found", id: "uuid:00000000-0000-0000-0000-000000000000", libraryId: "My_Books" },
+    });
+  });
+
+  it("passes on a Content Server failure while loading the Book", async () => {
+    const server = twoLibraries();
+    server.failBookWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    const shown = await showBook(portsOver(server, server), { bookId: 42, library: "Work" });
+    expect(shown).toMatchObject({ ok: false, error: { code: "unreachable", libraryId: "Work" } });
+  });
+
+  it("passes on a Content Server failure while reading the file's version, not as a page", async () => {
+    const server = twoLibraries();
+    const failing = {
+      book: server.book.bind(server),
+      formatRange: () =>
+        Promise.resolve(err<ContentServerError>({ code: "bad_response", retryable: false, status: 404, url: "x" })),
+    };
+    const shown = await showBook(portsOver(failing, server), { bookId: 42, library: "Work" });
+    expect(shown).toMatchObject({ ok: false, error: { code: "bad_response", libraryId: "Work" } });
   });
 });
