@@ -1,0 +1,17 @@
+{
+  "target": "/get/PDF/10/test-library",
+  "range": "bytes=1979000-1980023",
+  "status": 206,
+  "headers": {
+    "accept-ranges": "bytes",
+    "content-disposition": "attachment; filename=\"The Memoirs of Sherlock Holmes - Arthur Conan Doyle_10.pdf\"; filename*=utf-8''The%20Memoirs%20of%20Sherlock%20Holmes%20-%20Arthur%20Conan%20Doyle_10.pdf",
+    "content-length": "583",
+    "content-range": "bytes 1979000-1979582/1979583",
+    "content-type": "application/pdf",
+    "etag": "\"dd499c4820083bc946d4d7654c39b699a75bf220\"",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "encoding": "base64",
+  "body": "MDAwMTY0MzEyOSAwMDAwMCBuIAowMDAxNjQzMTU4IDAwMDAwIG4gCjAwMDE2NDczMzYgMDAwMDAgbiAKMDAwMTY0NzcxNCAwMDAwMCBuIAowMDAxNjQ3NzQzIDAwMDAwIG4gCjAwMDE2NTI4MzYgMDAwMDAgbiAKMDAwMTY1MzIxNCAwMDAwMCBuIAowMDAxNjUzMjQzIDAwMDAwIG4gCjAwMDE2NTc3NzEgMDAwMDAgbiAKMDAwMTY1ODE1MCAwMDAwMCBuIAowMDAxNjU4MTc5IDAwMDAwIG4gCjAwMDE2NjIxOTcgMDAwMDAgbiAKMDAwMTY2MjU3NSAwMDAwMCBuIAowMDAxNjYyNjA0IDAwMDAwIG4gCjAwMDE2NjY2NjIgMDAwMDAgbiAKMDAwMTY2NzA0MCAwMDAwMCBuIAowMDAxNjY3MDY5IDAwMDAwIG4gCjAwMDE2Njg2MjggMDAwMDAgbiAKMDAwMTkyNDc4OSAwMDAwMCBuIAowMDAxOTI0OTE2IDAwMDAwIG4gCjAwMDE5MjQ5NDUgMDAwMDAgbiAKMDAwMTkyNTA1MCAwMDAwMCBuIAp0cmFpbGVyCjw8L0lEWzxDRkNDNjRCMzUxODQ0QkM0MDg5MzBFRTA5RUUyMDlGMz48Q0ZDQzY0QjM1MTg0NEJDNDA4OTMwRUUwOUVFMjA5RjM+XS9JbmZvIDEgMCBSL1Jvb3QgNDYgMCBSL1NpemUgMjA5Nz4+CnN0YXJ0eHJlZgoxOTM3NDg4CiUlRU9GCg=="
+}

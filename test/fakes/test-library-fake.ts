@@ -1,9 +1,9 @@
 // The Test library as FakeContentServer knows it, for the contract run and the tests of the parts that use it.
 import { withoutCoverQuery } from "../../src/domain/book/book-files.js";
-import type { CalibreWrites } from "../contracts/content-server.contract.js";
+import type { CalibreState } from "../contracts/content-server.contract.js";
 import { REFUSAL_REASON } from "../contracts/content-server-writes.contract.js";
 import { aCalibreVersion, aLibrary } from "./builders.js";
-import { coverKey, FakeContentServer } from "./fake-content-server.js";
+import { coverKey, FakeContentServer, formatFileKey } from "./fake-content-server.js";
 import { TEST_LIBRARY_ANNOTATIONS } from "./test-library-annotations.js";
 import { TEST_LIBRARY_BOOKS } from "./test-library-books.js";
 import { TEST_LIBRARY_CATEGORIES } from "./test-library-categories.js";
@@ -19,11 +19,30 @@ const JPEG_START = new Uint8Array([0xff, 0xd8, 0xff, 0xe0]);
 const DARCY_SNIPPET =
   "…Between him and \u001cDarcy\u001e there was a very steady friendship, in spite of a\ngreat opposition of character. Bingley was endeared to \u001cDarcy\u001e by the\n\neasiness, openness, and ductility of his temper…";
 
-/** The Test library as the fake knows it: one Library of 18 Books, FTS on, Calibre 9.20.0. */
-export function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentServer {
+/**
+ * A stand-in for a PDF as `/get` serves it: `size` bytes, the PDF header first and its end marker last,
+ * the rest a pattern that `seed` shifts, so two stand-ins of one size still differ.
+ */
+function servedPdf(size: number, seed: number): Uint8Array {
+  const bytes = new Uint8Array(size).map((_, i) => (i + seed) % 251);
+  const encoder = new TextEncoder();
+  bytes.set(encoder.encode("%PDF-1.4\n"), 0);
+  bytes.set(encoder.encode("%%EOF\n"), size - 6);
+  return bytes;
+}
+
+/** Book 10's PDF as Calibre 9.20 served it (#712): its size, before and after a tag was set on Book 10. */
+const BOOK_10_PDF = servedPdf(1_979_583, 0);
+const EDITED_BOOK_10_PDF = servedPdf(1_979_431, 1);
+
+/**
+ * The Test library as the fake knows it: one Library of 18 Books, FTS on, Calibre 9.20.0; with
+ * `book-10-edited`, Book 10's PDF after a metadata edit (#712).
+ */
+export function testLibraryFake(state: CalibreState = "allowed"): FakeContentServer {
   const library = aLibrary({ id: "test-library", name: "test-library" });
   return new FakeContentServer({
-    writeAccess: writes === "refused" ? { access: "refused", reason: REFUSAL_REASON } : { access: "allowed" },
+    writeAccess: state === "refused" ? { access: "refused", reason: REFUSAL_REASON } : { access: "allowed" },
     uploads: { "write-probe.epub": { title: "Write Probe", authors: ["Probe Author"] } },
     info: { libraries: [library], defaultLibraryId: library.id, calibreVersion: aCalibreVersion("9.20.0") },
     ftsLibraryIds: [library.id],
@@ -69,6 +88,9 @@ export function testLibraryFake(writes: CalibreWrites = "allowed"): FakeContentS
     // #177 recorded Book 12's Data file on Calibre 9.20
     dataFiles: { [library.id]: { 12: [{ name: "errata.txt", size: 111 }] } },
     covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
+    files: {
+      [formatFileKey(library.id, 10, "PDF")]: state === "book-10-edited" ? EDITED_BOOK_10_PDF : BOOK_10_PDF,
+    },
     lookups: { [library.id]: [...TEST_LIBRARY_LOOKUPS] },
   });
 }

@@ -347,6 +347,42 @@ out of its answer, and `/ajax/book` gives `null`.
   `/ajax/book` carries its value in `user_metadata["#review"]["#value#"]`, and the `set-fields` answer in
   `"#review"` (`/ajax/book`'s top-level `comments` stays `null`).
 
+## Byte ranges of a Format
+
+Recorded for [#712](https://github.com/caelum29/calibre-mcp-next/issues/712) on 2026-12-17 with Calibre 9.20.0
+(`calibre-server` on a fresh copy, the recorder's `book-edit` server), for the Reader's bytes
+([ADR-0051](adr/0051-the-reader-draws-a-format-in-the-view-from-bytes-fetched-through-a-handle.md)). Each row is
+`GET /get/PDF/10/test-library` with the `Range` header given; `FORMAT_RANGE_TARGETS` in
+`test/fakes/record-targets/book-files.ts` lists them.
+
+| Range                   | Status | `Content-Range`                 | `Content-Length` |
+| ----------------------- | ------ | ------------------------------- | ---------------- |
+| `bytes=0-1023`          | 206    | `bytes 0-1023/1979583`          | 1024             |
+| `bytes=512-1023`        | 206    | `bytes 512-1023/1979583`        | 512              |
+| `bytes=1000000-1001023` | 206    | `bytes 1000000-1001023/1979583` | 1024             |
+| `bytes=1978559-1979582` | 206    | `bytes 1978559-1979582/1979583` | 1024             |
+| `bytes=1979000-1980023` | 206    | `bytes 1979000-1979582/1979583` | 583              |
+| `bytes=1979583-1980606` | 416    | `bytes */1979583`               | 0                |
+| `bytes=5000000-5001023` | 416    | `bytes */1979583`               | 0                |
+| none (recorded as HEAD) | 200    | —                               | 1979583          |
+
+- **Every answer but the 416 carries `Accept-Ranges: bytes` and the same `ETag`**; no answer carries
+  `Last-Modified`. A range that runs past the end is cut at the end; one that starts at the end is a 416
+  that names the size.
+- **The file `/get` serves is not the stored file**: Calibre writes the Book's metadata into the PDF it
+  serves, so it is 1,979,583 bytes while `format_metadata` says 1,972,769.
+- **A metadata edit changes the served file**: after `set-fields` gave Book 10 the tag `Probe`, the same range
+  answered `bytes 0-1023/1979431` with another `ETag`, while `format_metadata` kept its size and mtime.
+- **A file changed on disk behind Calibre's back is not seen** while the server runs: after `touch` and an
+  append to the copy's PDF, the `ETag`, the size and the bytes stayed the same (probed by hand, not recorded).
+- **The `ETag` depends on the file's mtime**: each fresh copy of the Test library gets its own, so the
+  recordings hold the `book-edit` copy's `ETag`, not the Test library's; the bytes were the same in every copy.
+- **So the Reader's version is the `ETag`**, not `format_metadata`'s size and mtime, which miss a metadata
+  edit that changes the bytes. It is known only from an answer: `calibre_show_book` gets it, with the size,
+  from a range of its own before it signs the Handle.
+- **Behind a login** (`--enable-auth`, digest) the answers are the same after the 401 challenge; that was
+  probed by hand on 2026-12-17 and is not recorded (the recorder sends no login).
+
 ## Serve for a live check
 
 Two commands, for a live check of this repo's server against the Test library (they work while the

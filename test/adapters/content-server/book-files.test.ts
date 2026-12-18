@@ -100,3 +100,126 @@ describe("coverThumbnail and formatFile, beyond the recordings", () => {
     expect(result).toEqual({ ok: false, error: { code: "unreachable", retryable: true, url } });
   });
 });
+
+describe("formatRange (#712)", () => {
+  const pdf10 = { libraryId: "test-library", bookId: 10, format: "PDF" };
+  const first4 = { start: 0, length: 4 };
+
+  it("asks /get/<FORMAT>/<id>/<library> for the range in one Range request", async () => {
+    const server = await replay();
+    await createContentServer(settings(server.url)).formatRange(
+      { ...pdf10, format: "pdf" },
+      { start: 0, length: 1024 },
+    );
+    expect(server.requests.map((r) => [r.target, r.range])).toEqual([["/get/PDF/10/test-library", "bytes=0-1023"]]);
+  });
+
+  it("sends the login with the range request of a remote Library", async () => {
+    const server = await replay({ login: { scheme: "digest", username: "reader", password: "pw" } });
+    const adapter = createContentServer(settings(server.url, { username: "reader", password: "pw" }));
+    const result = await adapter.formatRange(pdf10, { start: 0, length: 1024 });
+    expect(result.ok && result.value.totalSize).toBe(1_979_583);
+  });
+
+  // Hand-made answers (ADR-0015 exception): Calibre 9.20 always honours the Range (#712), so no
+  // recording shows a server that ignores it.
+  it("refuses a 200 with the whole file, sent where the Range was ignored, as a bad response", async () => {
+    const server = await replay({ intercept: () => ({ body: "%PDF-1.4 the whole file", headers: { etag: '"v1"' } }) });
+    const result = await createContentServer(settings(server.url)).formatRange(pdf10, first4);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 200 },
+    });
+  });
+
+  it("refuses a 206 of another range than the one asked for as a bad response", async () => {
+    const headers = { etag: '"v1"', "content-range": "bytes 4-7/100" };
+    const server = await replay({ intercept: () => ({ status: 206, body: "1.4\n", headers }) });
+    const result = await createContentServer(settings(server.url)).formatRange(pdf10, first4);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 206 },
+    });
+  });
+
+  it("refuses a 206 without an ETag as a bad response: the file would have no version", async () => {
+    const headers = { "content-range": "bytes 0-3/100" };
+    const server = await replay({ intercept: () => ({ status: 206, body: "%PDF", headers }) });
+    const result = await createContentServer(settings(server.url)).formatRange(pdf10, first4);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 206 },
+    });
+  });
+
+  it("calls a 404 (no such Format) a bad response", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "No book format EPUB for id 10" }) });
+    const result = await createContentServer(settings(server.url)).formatRange({ ...pdf10, format: "EPUB" }, first4);
+    expect(result).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 404 },
+    });
+  });
+});
+
+// Added after the #712 mutation run and review: answers no recording shows (ADR-0015 exception), each
+// refused, so a Reader never gets bytes from another place, more bytes than it asked for, or no size.
+const BOOK_10_PDF = { libraryId: "test-library", bookId: 10, format: "PDF" };
+
+/** The adapter's answer to a range of 4 bytes from 0, Calibre answering with `status`, `body` and `headers`. */
+async function first4Answered(status: number, body: string, headers: Record<string, string>) {
+  const server = await replay({ intercept: () => ({ status, body, headers }) });
+  const result = await createContentServer(settings(server.url)).formatRange(BOOK_10_PDF, { start: 0, length: 4 });
+  return { result, url: server.url };
+}
+
+const badResponse = (url: string, status: number) => ({
+  ok: false,
+  error: { code: "bad_response", retryable: false, url, status },
+});
+
+describe("formatRange, beyond the recordings", () => {
+  it("refuses a 416 that does not say the file's size", async () => {
+    const { result, url } = await first4Answered(416, "", {});
+    expect(result).toEqual(badResponse(url, 416));
+  });
+
+  it("refuses a 200 even when it names a range and a version", async () => {
+    const { result, url } = await first4Answered(200, "%PDF", { etag: '"v1"', "content-range": "bytes 0-3/100" });
+    expect(result).toEqual(badResponse(url, 200));
+  });
+
+  it("refuses a 206 whose body is shorter than the range it names", async () => {
+    const { result, url } = await first4Answered(206, "%P", { etag: '"v1"', "content-range": "bytes 0-3/100" });
+    expect(result).toEqual(badResponse(url, 206));
+  });
+
+  it("refuses a 206 with more bytes than were asked for", async () => {
+    const { result, url } = await first4Answered(206, "%PDF-1", { etag: '"v1"', "content-range": "bytes 0-5/100" });
+    expect(result).toEqual(badResponse(url, 206));
+  });
+
+  it("refuses a 206 whose range ends past the size it names", async () => {
+    const { result, url } = await first4Answered(206, "%PDF", { etag: '"v1"', "content-range": "bytes 0-3/2" });
+    expect(result).toEqual(badResponse(url, 206));
+  });
+
+  it("accepts a range of one byte, the smallest that gives the size and the version", async () => {
+    const headers = { etag: '"v1"', "content-range": "bytes 0-0/100" };
+    const server = await replay({ intercept: () => ({ status: 206, body: "%", headers }) });
+    const result = await createContentServer(settings(server.url)).formatRange(BOOK_10_PDF, { start: 0, length: 1 });
+    expect(result).toEqual({ ok: true, value: { bytes: new Uint8Array([0x25]), totalSize: 100, version: '"v1"' } });
+  });
+
+  it("refuses a 206 of no bytes, whose range ends before it starts", async () => {
+    const headers = { etag: '"v1"', "content-range": "bytes 3-2/100" };
+    const server = await replay({ intercept: () => ({ status: 206, body: "", headers }) });
+    const result = await createContentServer(settings(server.url)).formatRange(BOOK_10_PDF, { start: 3, length: 4 });
+    expect(result).toEqual(badResponse(server.url, 206));
+  });
+
+  it("refuses a 206 whose last byte is numbered as the size it names: bytes count from 0", async () => {
+    const { result, url } = await first4Answered(206, "%PDF", { etag: '"v1"', "content-range": "bytes 0-3/3" });
+    expect(result).toEqual(badResponse(url, 206));
+  });
+});

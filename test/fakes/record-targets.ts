@@ -7,7 +7,12 @@
 import { parseArgs } from "node:util";
 import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
 import { ANNOTATION_TARGETS } from "./record-targets/annotations.js";
-import { BOOK_FILE_OPEN_TARGETS, DATA_FILE_WRITE_TARGETS, FORMAT_FILE } from "./record-targets/book-files.js";
+import {
+  BOOK_FILE_OPEN_TARGETS,
+  DATA_FILE_WRITE_TARGETS,
+  FORMAT_FILE,
+  FORMAT_RANGE_TARGETS,
+} from "./record-targets/book-files.js";
 import { BOOK_RECORD_OPEN_TARGETS, TEMPLATE_SEARCH } from "./record-targets/book-records.js";
 import { CATEGORY_OPEN_TARGETS } from "./record-targets/categories.js";
 import { COMMENT_TARGETS } from "./record-targets/comments.js";
@@ -83,6 +88,7 @@ export const WRITE_SERVER_FLAGS: Readonly<Record<WriteServer, readonly string[]>
   // in MB: 0.001 is 1048 bytes, so a small body gets its 413 before the server drops the connection
   "small-body-limit": [...NO_ADDRESS_FALLBACK, "--enable-local-write", "--max-request-body-size", "0.001"],
   "metadata-download": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
+  "book-edit": [...NO_ADDRESS_FALLBACK, "--enable-local-write"],
 };
 
 /**
@@ -105,7 +111,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
  * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
  * with `items` (#360), a day written into a custom date column (#431), and Comments written to one new
  * Book per case and column (#514). Calibre's metadata lookups
- * (#457) run last, on their own server.
+ * (#457) run on their own server, and so do the byte ranges of Book 10's PDF before and after a
+ * metadata edit (#712).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...ANNOTATION_NOTE_TARGETS,
@@ -117,6 +124,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...CUSTOM_DATE_TARGETS,
   ...COMMENT_TARGETS,
   ...LOOKUP_TARGETS,
+  ...FORMAT_RANGE_TARGETS,
 ];
 
 /** One server the recorder starts, with the write targets it sends there in order. */
@@ -148,7 +156,7 @@ export interface RecordTargets {
 
 /** File name (without extension) the recorder writes for a write target; `<server>--` when tagged. */
 export function writeRecordingName(write: WriteTarget): string {
-  const name = recordingName(write.target, { method: write.method, bodyHash: hashOf(write) });
+  const name = recordingName(write.target, { method: write.method, bodyHash: hashOf(write), range: write.range });
   return write.taggedByServer ? `${write.server ?? "local-write"}--${name}` : name;
 }
 
@@ -164,6 +172,7 @@ interface RecordTarget {
   method?: string | undefined;
   body?: RequestBody | undefined;
   server?: WriteServer | undefined;
+  range?: string | undefined;
 }
 
 /** A target whose recording is still to be made on the Mac, and the issue that needs it. */
@@ -184,7 +193,11 @@ interface ExpectedRecording extends RecordTarget {
 }
 
 const sameTarget = (a: RecordTarget, b: RecordTarget): boolean =>
-  a.target === b.target && a.tag === b.tag && (a.method ?? "GET") === (b.method ?? "GET") && hashOf(a) === hashOf(b);
+  a.target === b.target &&
+  a.tag === b.tag &&
+  (a.method ?? "GET") === (b.method ?? "GET") &&
+  hashOf(a) === hashOf(b) &&
+  a.range === b.range;
 
 /** File name (without extension) the recorder writes for a target, tagged for a challenge probe. */
 export function recordingFileName(target: string, tag?: string): string {
@@ -204,9 +217,9 @@ function expectedRecordings(targets: RecordTargets): ExpectedRecording[] {
 }
 
 function label(recording: RecordTarget): string {
-  const { target, tag, method, server = "local-write" } = recording;
+  const { target, tag, method, server = "local-write", range } = recording;
   if (tag) return `${tag} challenge target ${target}`;
-  if (isGet(method)) return `target ${target}`;
+  if (isGet(method)) return range === undefined ? `target ${target}` : `target ${target} (Range ${range})`;
   const hash = hashOf(recording);
   const on = server === "local-write" ? "" : ` on the ${server} server`;
   return `write target ${method} ${target}${on}${hash ? ` (body sha-256 ${hash.slice(0, 12)})` : ""}`;

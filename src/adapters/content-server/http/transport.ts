@@ -25,6 +25,8 @@ export interface TransportRequest {
   method: "GET" | "POST";
   target: string;
   body?: RequestBody;
+  /** The `Range` header of a byte-range GET (#712), such as `bytes=0-1023`. */
+  range?: string;
 }
 
 /** What the Content Server answered. */
@@ -129,6 +131,7 @@ export function createTransport(settings: ContentServerSettings, log: RetryLog, 
   ): Promise<Reply> {
     const headers = new Headers();
     if (authorization) headers.set("authorization", authorization);
+    if (request.range !== undefined) headers.set("range", request.range);
     const init: RequestInit = { method: request.method, headers, signal: clock.timeout(timeoutMs), redirect: "manual" };
     if (request.body && "json" in request.body) {
       headers.set("content-type", "application/json");

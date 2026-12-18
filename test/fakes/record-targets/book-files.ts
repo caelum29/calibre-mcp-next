@@ -1,4 +1,5 @@
-// Record targets of the Book files capability: the cover thumbnail, a Book's Data files and a Format file.
+// Record targets of the Book files capability: the cover thumbnail, a Book's Data files, a Format file and
+// byte ranges of one.
 import { BOOK_IDS, LIBRARY, q, readWithoutWriteAccess, type WriteTarget } from "./shared.js";
 
 /** A Format file, downloaded to convert it locally (ADR-0004, #20). */
@@ -16,6 +17,38 @@ export const BOOK_FILE_OPEN_TARGETS: readonly string[] = [
   `/get/thumb/9/${LIBRARY}?sz=268x356`,
   // Book text (#20): a Format file, downloaded to convert it locally (ADR-0004).
   FORMAT_FILE,
+];
+
+/** Book 10's PDF: 1,979,583 bytes as `/get` serves it, its metadata written in (#712). */
+const PDF_10 = `/get/PDF/10/${LIBRARY}`;
+
+/** A byte-range GET of Book 10's PDF on the `book-edit` server. */
+const pdfRange = (range: string): WriteTarget => ({ method: "GET", target: PDF_10, range, server: "book-edit" });
+
+/**
+ * The probe of #712 (ADR-0051), on a server of its own so no other write changes Book 10 first: the
+ * first bytes, a range inside them, a middle range, the last bytes, a range that runs past the end, one
+ * that starts at the end and one far past it (Calibre's 416), the answer without a Range header (as a HEAD, so the 2 MB file
+ * stays out of the repository), then a tag set on Book 10 and the first bytes again, whose version and
+ * size change. The edit and the range after it are tagged by server: no other test sees the edited file.
+ */
+export const FORMAT_RANGE_TARGETS: readonly WriteTarget[] = [
+  pdfRange("bytes=0-1023"),
+  pdfRange("bytes=512-1023"),
+  pdfRange("bytes=1000000-1001023"),
+  pdfRange("bytes=1978559-1979582"),
+  pdfRange("bytes=1979000-1980023"),
+  pdfRange("bytes=1979583-1980606"),
+  pdfRange("bytes=5000000-5001023"),
+  { method: "HEAD", target: PDF_10, server: "book-edit" },
+  {
+    method: "POST",
+    target: `/cdb/set-fields/10/${LIBRARY}`,
+    body: { json: { changes: { tags: ["Probe"] }, loaded_book_ids: [10] } },
+    server: "book-edit",
+    taggedByServer: true,
+  },
+  { ...pdfRange("bytes=0-1023"), taggedByServer: true },
 ];
 
 /** The Data files of Books 12 and 8, read where Calibre refuses writes. */

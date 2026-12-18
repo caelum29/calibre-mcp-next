@@ -1,11 +1,24 @@
 // What the ContentServer port promises of Book files: the cover thumbnail, a Book's Data files and a Format file
 // (ADR-0046). Run by the main ContentServer contract.
-import { expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
-import type { CalibreWrites } from "./content-server.contract.js";
+import type { ByteRange } from "../../src/domain/book/format-range.js";
+import type { CalibreState } from "./content-server.contract.js";
+
+/** The bytes of Book 10's PDF as `/get` serves it, its metadata written in (#712, Calibre 9.20.0). */
+const PDF_SIZE = 1_979_583;
+/** The same after a tag was set on Book 10 (#712): Calibre wrote the new metadata into the file. */
+const EDITED_PDF_SIZE = 1_979_431;
+
+const ascii = (bytes: Uint8Array): string => new TextDecoder("latin1").decode(bytes);
+
+/** A byte range of Book 10's PDF, the one Format the Test library's Book 10 has. */
+async function rangeOf(server: Promise<ContentServer>, range: ByteRange) {
+  return (await server).formatRange({ libraryId: "test-library", bookId: 10, format: "pdf" }, range);
+}
 
 /** The Book files cases of the ContentServer contract. */
-export function describeBookFilesContract(makeServer: (writes?: CalibreWrites) => Promise<ContentServer>): void {
+export function describeBookFilesContract(makeServer: (state?: CalibreState) => Promise<ContentServer>): void {
   it("gives a Book's cover thumbnail as a JPEG (#24)", async () => {
     const result = await (await makeServer()).coverThumbnail("test-library", 8);
     expect(result.ok && result.value?.mimeType).toBe("image/jpeg");
@@ -21,5 +34,62 @@ export function describeBookFilesContract(makeServer: (writes?: CalibreWrites) =
 
   it("lists no Data file for a Book without any", async () => {
     expect(await (await makeServer()).dataFiles("test-library", 8)).toEqual({ ok: true, value: [] });
+  });
+
+  describe("formatRange (#712)", () => {
+    it("gives the first bytes of a PDF Format, the size of the file served and its version", async () => {
+      const result = await rangeOf(makeServer(), { start: 0, length: 1024 });
+      expect(result.ok && result.value.bytes.length).toBe(1024);
+      expect(result.ok && ascii(result.value.bytes.subarray(0, 8))).toBe("%PDF-1.4");
+      expect(result.ok && result.value.totalSize).toBe(PDF_SIZE);
+      expect(result.ok && result.value.version).toMatch(/\S/);
+    });
+
+    it("gives exactly the bytes of the range asked for", async () => {
+      const first = await rangeOf(makeServer(), { start: 0, length: 1024 });
+      const inside = await rangeOf(makeServer(), { start: 512, length: 512 });
+      expect(inside.ok && [...inside.value.bytes]).toEqual(first.ok && [...first.value.bytes.subarray(512)]);
+    });
+
+    it("gives a range from the middle of the file", async () => {
+      const result = await rangeOf(makeServer(), { start: 1_000_000, length: 1024 });
+      expect(result.ok && [result.value.bytes.length, result.value.totalSize]).toEqual([1024, PDF_SIZE]);
+    });
+
+    it("gives the last bytes of the file, the PDF's end marker last", async () => {
+      const result = await rangeOf(makeServer(), { start: PDF_SIZE - 1024, length: 1024 });
+      expect(result.ok && result.value.bytes.length).toBe(1024);
+      expect(result.ok && ascii(result.value.bytes.subarray(-6))).toBe("%%EOF\n");
+    });
+
+    it("cuts a range that runs past the end of the file at the end", async () => {
+      const last = await rangeOf(makeServer(), { start: PDF_SIZE - 1024, length: 1024 });
+      const cut = await rangeOf(makeServer(), { start: 1_979_000, length: 1024 });
+      expect(cut.ok && cut.value.bytes.length).toBe(583);
+      expect(cut.ok && [...cut.value.bytes]).toEqual(last.ok && [...last.value.bytes.subarray(441)]);
+    });
+
+    it("fails a range that starts at the end of the file as invalid_position, with the file's size", async () => {
+      const result = await rangeOf(makeServer(), { start: PDF_SIZE, length: 1024 });
+      expect(result).toEqual({ ok: false, error: { code: "invalid_position", totalSize: PDF_SIZE } });
+    });
+
+    it("fails a range that starts far past the end of the file the same way", async () => {
+      const result = await rangeOf(makeServer(), { start: 5_000_000, length: 1024 });
+      expect(result).toEqual({ ok: false, error: { code: "invalid_position", totalSize: PDF_SIZE } });
+    });
+
+    it("gives every range of an unchanged file the same version", async () => {
+      const first = await rangeOf(makeServer(), { start: 0, length: 1024 });
+      const last = await rangeOf(makeServer(), { start: PDF_SIZE - 1024, length: 1024 });
+      expect(last.ok && last.value.version).toBe(first.ok && first.value.version);
+    });
+
+    it("gives another version and size once the Book's metadata changed, as Calibre rewrites the file it serves", async () => {
+      const before = await rangeOf(makeServer(), { start: 0, length: 1024 });
+      const after = await rangeOf(makeServer("book-10-edited"), { start: 0, length: 1024 });
+      expect(after.ok && after.value.totalSize).toBe(EDITED_PDF_SIZE);
+      expect(after.ok && after.value.version).not.toBe(before.ok && before.value.version);
+    });
   });
 }

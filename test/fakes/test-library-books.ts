@@ -122,6 +122,7 @@ export const TEST_LIBRARY_BOOKS = [
     authors: ["Arthur Conan Doyle"],
     series: { name: "Sherlock Holmes", index: 2 },
     tags: ["Fiction", "Detective", "Short stories", "Classic"],
+    formats: ["PDF"],
     publisher: "OpenIntro",
     lastModified: "2026-12-06T21:44:58+00:00",
   }),
