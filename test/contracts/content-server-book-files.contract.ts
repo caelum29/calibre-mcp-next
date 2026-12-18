@@ -10,6 +10,10 @@ const PDF_SIZE = 1_979_583;
 /** The same after a tag was set on Book 10 (#712): Calibre wrote the new metadata into the file. */
 const EDITED_PDF_SIZE = 1_979_431;
 
+/** Book 12's Data file in the Test library (#177), 111 bytes. */
+const ERRATA =
+  "Errata for Discrete Mathematics: An Open Introduction, kept as a Calibre data file for calibre-mcp-next tests.\n";
+
 const ascii = (bytes: Uint8Array): string => new TextDecoder("latin1").decode(bytes);
 
 /** A byte range of Book 10's PDF, the one Format the Test library's Book 10 has. */
@@ -34,6 +38,24 @@ export function describeBookFilesContract(makeServer: (state?: CalibreState) => 
 
   it("lists no Data file for a Book without any", async () => {
     expect(await (await makeServer()).dataFiles("test-library", 8)).toEqual({ ok: true, value: [] });
+  });
+
+  // #489 recordings: `/data-files/get` is a GET, so it needs no write access
+  it("gives the bytes of a Book's Data file, where Calibre refuses writes too", async () => {
+    const texts = await Promise.all(
+      [undefined, "refused" as const].map(async (state) => {
+        const result = await (await makeServer(state)).dataFile("test-library", 12, "errata.txt");
+        return result.ok ? new TextDecoder().decode(result.value) : result;
+      }),
+    );
+    expect(texts).toEqual([ERRATA, ERRATA]);
+  });
+
+  it("is a 404 bad_response for a Data file the Book does not have", async () => {
+    expect(await (await makeServer()).dataFile("test-library", 12, "nope.txt")).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", status: 404 },
+    });
   });
 
   describe("formatRange (#712)", () => {

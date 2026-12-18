@@ -90,6 +90,10 @@ export class BookFilesPart extends BookRecordsPart {
     return Promise.resolve(ok(structuredClone(this.#dataFiles.get(libraryId)?.[id] ?? [])));
   }
 
+  dataFile(libraryId: string, id: number, name: string): Promise<Result<Uint8Array, ContentServerError>> {
+    throw new Error(`not implemented: dataFile ${name} of Book ${id} in ${libraryId} at ${this.url}`);
+  }
+
   formatFile(libraryId: string, id: number, format: string) {
     this.downloads.push(formatFileKey(libraryId, id, format));
     const failure = this.failure ?? this.#downloadFailure;

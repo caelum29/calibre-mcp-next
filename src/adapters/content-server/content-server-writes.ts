@@ -139,6 +139,12 @@ function writesOver(transport: Transport): ContentServerWrites {
       // Calibre answers 200 {} whether or not the ids were Books (#31 live probe): nothing more to read.
       return outcome.value.status === 200 ? ok(undefined) : unreadable(outcome.value.status);
     },
+    addFormat(call) {
+      throw new Error(`not implemented: addFormat of Book ${call.bookId} over ${transport.url}`);
+    },
+    addDataFile(call) {
+      throw new Error(`not implemented: addDataFile of Book ${call.bookId} over ${transport.url}`);
+    },
     async changeCategoryItem(libraryId, change): Promise<Result<number, ContentServerError>> {
       const outcome = await transport.write(itemsRequest(libraryId, change), ITEMS_TIMEOUT_MS);
       return outcome.ok ? parseItemsAnswer(transport.url, outcome.value) : outcome;

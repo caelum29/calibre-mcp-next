@@ -16,7 +16,7 @@ const formatTarget = ({ libraryId, bookId, format }: FormatFile): string =>
 export function bookFilesOver(
   transport: Transport,
   reads: AdapterReads,
-): Pick<ContentServer, "coverThumbnail" | "dataFiles" | "formatFile" | "formatRange"> {
+): Pick<ContentServer, "coverThumbnail" | "dataFiles" | "dataFile" | "formatFile" | "formatRange"> {
   const base = transport.url;
   const { get, getJson, unreadable } = reads;
   return {
@@ -34,6 +34,9 @@ export function bookFilesOver(
       if (!res.ok) return res;
       const files = parseDataFiles(res.value.json);
       return files ? ok(files) : unreadable();
+    },
+    dataFile(libraryId, id, name) {
+      throw new Error(`not implemented: dataFile ${name} of Book ${id} in ${libraryId} over ${base}`);
     },
     async formatFile(libraryId, id, format) {
       const outcome = await get(formatTarget({ libraryId, bookId: id, format }));

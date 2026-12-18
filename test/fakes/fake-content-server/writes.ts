@@ -1,6 +1,12 @@
 // The Writes part of FakeContentServer: the ContentServerWrites port over the same Books the reads read,
 // so a read after a write sees it (ADR-0025, ADR-0046), with the failures a test plans for the next write.
-import type { ContentServerWrites, SetFieldsCall } from "../../../src/app/ports/content-server.js";
+import type {
+  AddDataFileCall,
+  AddFormatCall,
+  ContentServerWrites,
+  SetFieldsCall,
+} from "../../../src/app/ports/content-server.js";
+import type { DataFile, FormatSize } from "../../../src/domain/book/book-files.js";
 import type { Book } from "../../../src/domain/book/book.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
@@ -73,6 +79,10 @@ export class WritesPart extends MetadataLookupPart {
   readonly uploads: UploadCall[] = [];
   /** Every `deleteBooks` call, in order. */
   readonly deletions: { libraryId: string; bookIds: number[] }[] = [];
+  /** Every `addFormat` call, in order. */
+  readonly formatUploads: { libraryId: string; bookId: number; format: string }[] = [];
+  /** Every `addDataFile` call, in order. */
+  readonly dataFileUploads: { libraryId: string; bookId: number; name: string }[] = [];
   /** Every `changeCategoryItem` call, in order. */
   readonly itemChanges: ({ libraryId: string } & CategoryItemChange)[] = [];
 
@@ -158,6 +168,14 @@ export class WritesPart extends MetadataLookupPart {
       (this.books.get(libraryId) ?? []).filter((book) => !gone.has(book.id)),
     );
     return Promise.resolve(planned ? err(planned.error) : ok(undefined));
+  }
+
+  addFormat(call: AddFormatCall): Promise<Result<FormatSize[], ContentServerError>> {
+    throw new Error(`not implemented: addFormat of Book ${call.bookId} in ${this.url}`);
+  }
+
+  addDataFile(call: AddDataFileCall): Promise<Result<DataFile[], ContentServerError>> {
+    throw new Error(`not implemented: addDataFile of Book ${call.bookId} in ${this.url}`);
   }
 
   changeCategoryItem(libraryId: string, change: CategoryItemChange): Promise<Result<number, ContentServerError>> {
