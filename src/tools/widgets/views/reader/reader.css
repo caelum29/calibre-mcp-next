@@ -3,6 +3,9 @@
 {{include ../shared/tokens.css}}
 *{box-sizing:border-box}
 html,body{margin:0}
+/* the page is drawn as wide as the view: were the scrollbar to take its room only when shown, a page about as tall
+   as the view would loop, scrollbar, narrower page, shorter page, no scrollbar, and flicker */
+html{scrollbar-gutter:stable}
 body{
   background:var(--bg); color:var(--tx);
   font:14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
