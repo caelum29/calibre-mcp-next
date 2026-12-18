@@ -37,7 +37,7 @@ Curation ([ADR-0001](docs/adr/0001-port-by-vertical-slices.md),
 [ADR-0041](docs/adr/0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md)), use-cases
 before tools. A change that contradicts an ADR says so in its PR.
 A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one,
-visible or not, when the ticket did not ask for it: a changed existing test assertion; an added,
+visible or not, when the ticket did not ask for it: a changed existing test assertion (one already on `main`); an added,
 changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing
 value, outcome, error code or message text added or changed. What Artem cannot see and is not on
 this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by
