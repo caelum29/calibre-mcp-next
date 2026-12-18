@@ -1,0 +1,25 @@
+.claude/skills/nestjs-mcp/SKILL.md
+  s_e4866bfba8cd10::t_922444e394c99d 184
+docs/adr/0052-mcp-extensions-take-the-sdks-server-extension-shape.md
+  s_e4866bfba8cd10::t_519e354bf3094f 22
+docs/agents/skills.md
+  s_e4866bfba8cd10::t_6069a777691de1 15
+docs/research/tracing-for-tool-calls.md
+  s_e4866bfba8cd10::t_02e839ce96b365 322-323,326
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f8b3bd3734b6db05bb74d60e299258dedaeb219e",
+  "prompts": {},
+  "sessions": {
+    "s_e4866bfba8cd10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49fd7eeb-8f38-452c-ba4a-84bc6d70baaa",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
