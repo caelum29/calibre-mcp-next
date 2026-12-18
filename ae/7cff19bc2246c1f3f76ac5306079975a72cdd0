@@ -1,0 +1,22 @@
+test/helpers.ts
+  s_e4866bfba8cd10::t_46713904ef3405 5-6,74
+test/tools/extensions/mcp-extensions.test.ts
+  s_e4866bfba8cd10::t_46713904ef3405 1-4,17-18,21-23,31,49,52,78,80
+  s_e4866bfba8cd10::t_5dd3a4032b0540 94
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ae7cff19bc2246c1f3f76ac5306079975a72cdd0",
+  "prompts": {},
+  "sessions": {
+    "s_e4866bfba8cd10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49fd7eeb-8f38-452c-ba4a-84bc6d70baaa",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
