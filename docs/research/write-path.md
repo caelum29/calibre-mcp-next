@@ -348,8 +348,9 @@ with `--disable-local-write`, one with `--max-request-body-size 1`, each on its 
   Content Server in 7.23.0; 9.13.0 fixed "an error when uploading a data file to a book with no existing data
   files", so an upload to such a Book can fail on 7.23 to 9.12 (unconfirmed how). `/cdb/cmd/data_files` came
   in 9.18.0. A Calibre without a route is expected to answer an empty 404, as 9.20 answers an unknown route
-  (unconfirmed: no Calibre older than 7.23 was tried), which the adapter reads as `calibre_too_old` with the 9.18 this server already asks for Data files (`DATA_FILES_SINCE`,
-  #183).
+  (unconfirmed: no Calibre older than 7.23 was tried), which the adapter reads as `calibre_too_old` with the
+  9.18 this server already asks for Data files (`DATA_FILES_SINCE`, #183), not the 7.23 the routes came in: one
+  version for every Data file step, and 7.23 to 9.12 have the upload bug above.
 
 **Cover: a Field change of `/cdb/set-fields`, never `/cdb/set-cover`.**
 

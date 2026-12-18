@@ -1,18 +1,19 @@
 // The Book files capability of the ContentServer port (ADR-0046): a Book's cover thumbnail, the list of its Data
 // files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
+import { DATA_FILES_SINCE } from "../../domain/book/book-files.js";
 import type { FormatFile } from "../../domain/book/format-range.js";
+import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import { err, ok } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
 import { parseDataFiles } from "./book-metadata-json.js";
 import type { Answer, Transport } from "./http/transport.js";
-import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
-import { DATA_FILES_SINCE } from "../../domain/book/book-files.js";
 import { rangeHeader, readRangeAnswer } from "./format-range-answer.js";
 
 /**
  * A 404 of a Data file route, read or upload: an empty one is a Calibre whose router has no such route
- * (before 7.23), one with a text names the missing Book or file (#489).
+ * (the routes came in 7.23), told to update to the 9.18 every Data file read asks for (#183); one with a
+ * text names the missing Book or file (#489).
  */
 export function dataFileNotFound(url: string, answer: Pick<Answer, "bytes">): ContentServerError {
   return answer.bytes.length === 0
