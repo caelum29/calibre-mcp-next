@@ -1,0 +1,51 @@
+test/contracts/content-server-writes.contract.ts
+  s_42f54582414d45::t_577b914cadb50c 407-412,458,460-461
+  s_42f54582414d45::t_320f36849ba540 7-8,18-19,36-37,44,60-62,65-68,403-405,414-457,459
+  s_42f54582414d45::t_e48f9ed283ed7f 406,413
+  s_42f54582414d45::t_a26e7ebe358635 462
+test/contracts/content-server-book-files.contract.ts
+  s_42f54582414d45::t_320f36849ba540 13-16,43-59
+  s_42f54582414d45::t_f71561bcddacaf 60
+test/fakes/fake-content-server/writes.ts
+  s_42f54582414d45::t_84e403b6e3d421 3-9,82-85,173-179
+  s_42f54582414d45::t_afc7339c37f972 180
+test/adapters/content-server/book-file-writes.test.ts
+  s_42f54582414d45::t_792888e7939f4a 1-46,48-60,62-198
+  s_42f54582414d45::t_0c9b525aa828c0 47
+  s_42f54582414d45::t_2342839602e84e 61
+src/app/ports/content-server.ts
+  s_42f54582414d45::t_54809108c126ca 5,89-95,203-205,208-225,257-275
+test/catalog/secrets.test.ts
+  s_42f54582414d45::t_494aca71be9b51 84-85
+src/domain/book/book-files.ts
+  s_42f54582414d45::t_54809108c126ca 19-24
+test/fakes/fake-content-server/writes.test.ts
+  s_42f54582414d45::t_320f36849ba540 7,14-23,35
+test/adapters/content-server/content-server-writes.contract.test.ts
+  s_42f54582414d45::t_320f36849ba540 38-40,52
+test/app/cover-board.test.ts
+  s_42f54582414d45::t_494aca71be9b51 126
+src/adapters/content-server/book-files.ts
+  s_42f54582414d45::t_84e403b6e3d421 19,38-39
+  s_42f54582414d45::t_36c3b0556d1acf 40
+src/adapters/content-server/content-server-writes.ts
+  s_42f54582414d45::t_84e403b6e3d421 142-147
+test/fakes/fake-content-server/book-files.ts
+  s_42f54582414d45::t_84e403b6e3d421 93-96
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "70bc0c6912a8b56c374673f9501a6afd8f8188cf",
+  "prompts": {},
+  "sessions": {
+    "s_42f54582414d45": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4aa328-58f9-4da1-a459-4e7b21fb37ac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
