@@ -1,0 +1,30 @@
+src/tools/extensions/skills.ts
+  s_91c26d0ea9de15::t_fcba1a210c3885 1-5,7-8,10-25,28-41
+  s_91c26d0ea9de15::t_2e7eb1fe24fcda 26-27
+docs/adr/0013-operating-guidance-has-one-owner-per-fact.md
+  s_91c26d0ea9de15::t_2e7eb1fe24fcda 8-12
+skills/calibre/SKILL.md
+  s_91c26d0ea9de15::t_8ca7c9d42d32b7 1-25
+README.md
+  s_91c26d0ea9de15::t_785a916965c7da 60-63
+package.json
+  s_91c26d0ea9de15::t_eb9863a4cedf64 16-17
+src/tools/extensions/registry.ts
+  s_91c26d0ea9de15::t_8920d866e8f97a 5,10-11
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "36191130846515c79797d08ec679ec021c5c6ed0",
+  "prompts": {},
+  "sessions": {
+    "s_91c26d0ea9de15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b513ba42-dc1a-4093-90b0-fe49fa22f01c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
