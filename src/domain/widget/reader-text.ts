@@ -5,6 +5,7 @@ import { bookLine } from "../book/book-line.js";
 import type { BookSummary } from "../book/book.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
 import type { PageSpan } from "../book-text/page-offsets.js";
+import type { FormatFile } from "../book/format-range.js";
 import type { Limit } from "../kernel/limit.js";
 import { widgetHandleLine } from "./widget-handle.js";
 
@@ -46,10 +47,7 @@ export interface ReaderFileChanged {
 }
 
 /** A chunk of a Format file, as calibre_reader_bytes serves it. */
-export interface ReaderChunk {
-  libraryId: string;
-  bookId: number;
-  format: string;
+export interface ReaderChunk extends FormatFile {
   start: number;
   bytes: Uint8Array;
   totalSize: number;
@@ -81,7 +79,8 @@ function pageLine({ format, page, pages }: ShownBook): string {
   }
   const { start, end } = pages.span;
   return (
-    `${format} page ${page} of ${pages.count}. Its text is offsets ${start} to ${end} of the ${format}'s Book text: ` +
+    `${format} page ${page} of ${pages.count}. Its text runs from offset ${start} up to offset ${end}, not included, ` +
+    `of the ${format}'s Book text: ` +
     `calibre_read_book with format=${format} and offset=${start} reads it.`
   );
 }
@@ -116,12 +115,7 @@ export function describeRangePastEnd(error: { totalSize: number }): string {
   return `The file has ${error.totalSize} bytes; ask for a start below ${error.totalSize}.`;
 }
 
-/** Calibre served the PDF with no bytes at all: nothing to draw. */
-export function describeEmptyPdf(): string {
-  return "The Book's PDF file has no bytes, so the Reader has nothing to show. Check the PDF in Calibre.";
-}
-
-export function describeReaderFileChanged(_error: ReaderFileChanged): string {
+export function describeReaderFileChanged(): string {
   return "The Book's file changed since it was opened. Call calibre_show_book again to open the Book anew.";
 }
 
@@ -133,5 +127,5 @@ export function describeInvalidReaderHandle(): string {
 }
 
 /** The URI a chunk's embedded resource carries: which file it is of; nothing serves it. */
-export const readerFileUri = (chunk: Pick<ReaderChunk, "libraryId" | "bookId" | "format">): string =>
-  `calibre-mcp://reader/${encodeURIComponent(chunk.libraryId)}/${chunk.bookId}/${chunk.format}`;
+export const readerFileUri = (file: FormatFile): string =>
+  `calibre-mcp://reader/${encodeURIComponent(file.libraryId)}/${file.bookId}/${file.format}`;

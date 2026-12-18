@@ -10,12 +10,7 @@ import { describeBookNotFound } from "../domain/book/book-details.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
-import {
-  describeNoPdf,
-  describePageOutOfRange,
-  describeEmptyPdf,
-  formatShownBook,
-} from "../domain/widget/reader-text.js";
+import { describeNoPdf, describePageOutOfRange, formatShownBook } from "../domain/widget/reader-text.js";
 import { bookIdParam, namedBookIds } from "./kit/book-id.js";
 import { CoercedInt } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
@@ -40,8 +35,12 @@ const showBookOutput = z.object({
   format: z.string(),
   page: z.number().int(),
   page_count: z.number().int().nullable(),
-  page_start: z.number().int().nullable(),
-  page_end: z.number().int().nullable(),
+  page_start: z
+    .number()
+    .int()
+    .nullable()
+    .describe("The page's first character in the Book text: calibre_read_book's offset."),
+  page_end: z.number().int().nullable().describe("Where the page's text ends in the Book text, not included."),
   widget_handle: z.string().nullable(),
 });
 
@@ -69,7 +68,7 @@ function describeError(error: ShowBookError): string {
     case "format_not_found":
       return describeNoPdf(error);
     case "invalid_position":
-      return "pageCount" in error ? describePageOutOfRange(error) : describeEmptyPdf();
+      return describePageOutOfRange(error);
     case "book_not_found":
       return describeBookNotFound(error);
     default:

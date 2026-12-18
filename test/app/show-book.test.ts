@@ -154,3 +154,21 @@ describe("showBook", () => {
     });
   });
 });
+
+describe("showBook on a PDF file of no bytes", () => {
+  it("refuses page 1, saying the PDF has no pages", async () => {
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [aBook({ id: 42, formats: ["PDF"] })] },
+      files: { "My_Books/42/PDF": new Uint8Array() },
+    });
+    const texts = new FakeBookTextSource();
+    texts.failWith({ code: "no_text_layer", retryable: false, format: "pdf", reason: "empty" });
+    const ports = { server, libraries: createLibraryResolver({ server }), texts, signer: new FakeSigner() };
+    const shown = await showBook(ports, { bookId: 42 });
+    expect(shown).toEqual({
+      ok: false,
+      error: { code: "invalid_position", page: 1, pageCount: 0, libraryId: "My_Books" },
+    });
+  });
+});

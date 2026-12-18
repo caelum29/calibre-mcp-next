@@ -36,14 +36,14 @@ const readerBytesOutput = z.object({
   book_id: z.number().int(),
   format: z.string(),
   start: z.number().int(),
-  length: z.number().int(),
+  length: z.number().int().describe("The bytes served: fewer than asked when the range runs past the end."),
   total_size: z.number().int(),
 });
 
 function describeError(error: ReaderBytesError): string {
   if (error.code === "invalid_position") return describeRangePastEnd(error);
   if (error.code !== "invalid_handle") return describeSharedError(error);
-  return "reason" in error ? describeReaderFileChanged(error) : describeInvalidReaderHandle();
+  return "reason" in error ? describeReaderFileChanged() : describeInvalidReaderHandle();
 }
 
 /** `calibre_reader_bytes`: one chunk of the PDF a Reader shows, for the Reader only. */

@@ -3,7 +3,6 @@
 // Reader's Handle for the file's current version. Without the Book text the page still opens, its page
 // count unknown. Domain + ports only.
 import type { BookNotFound } from "../domain/book/book-details.js";
-import type { RangePastEnd } from "../domain/book/format-range.js";
 import { pdfPageSpans, type PageSpan } from "../domain/book-text/page-offsets.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
@@ -45,7 +44,7 @@ export interface ShowBookResult extends ShownBook {
 export type ShowBookError =
   | ContentServerError
   | LibraryNotFound
-  | InLibrary<ContentServerError | BookNotFound | NoPdf | PageOutOfRange | RangePastEnd>;
+  | InLibrary<ContentServerError | BookNotFound | NoPdf | PageOutOfRange>;
 
 export async function showBook(
   ports: ShowBookPorts,
@@ -63,7 +62,7 @@ async function showIn(
   ports: ShowBookPorts,
   libraryId: string,
   request: ShowBookRequest,
-): Promise<Result<ShowBookResult, ContentServerError | BookNotFound | NoPdf | PageOutOfRange | RangePastEnd>> {
+): Promise<Result<ShowBookResult, ContentServerError | BookNotFound | NoPdf | PageOutOfRange>> {
   const found = await ports.libraries.bookId(libraryId, request.bookId);
   if (!found.ok) return found;
   const bookId = found.value;
@@ -78,7 +77,11 @@ async function showIn(
   if (!pages.ok) return pages;
   // the version the Handle names is the one the bytes tool checks every chunk against (#712)
   const served = await ports.server.formatRange({ libraryId, bookId, format: FORMAT }, { start: 0, length: 1 });
-  if (!served.ok) return served;
+  // a file of no bytes has no page 1 either
+  if (!served.ok) {
+    const { error } = served;
+    return error.code === "invalid_position" ? err({ code: "invalid_position", page, pageCount: 0 }) : err(error);
+  }
   const what = { libraryId, bookId, format: FORMAT, version: served.value.version };
   return ok({
     libraryId,

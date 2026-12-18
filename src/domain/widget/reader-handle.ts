@@ -1,16 +1,13 @@
 // The Reader's Handle (ADR-0051, GLOSSARY *Handle*, *Reader*): the Library, the Book, the Format and
 // the version of the file calibre_show_book opened, signed through the Signer port because it comes
 // back from the client. The bytes tool serves chunks of that file only while its version holds. Pure.
+import type { FormatFile } from "../book/format-range.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { signClaims, verifiedClaims, type HandleSigner, type InvalidHandle } from "./widget-handle.js";
 
-/** What a Reader's Handle names. */
-export interface ReaderHandle {
-  libraryId: string;
-  bookId: number;
-  /** Upper case, as Calibre lists it (`PDF`). */
-  format: string;
+/** What a Reader's Handle names: the Format file, its Format upper case as Calibre lists it (`PDF`), and its version. */
+export interface ReaderHandle extends FormatFile {
   /** The served file's version, Calibre's ETag as #712 recorded it. */
   version: string;
 }
