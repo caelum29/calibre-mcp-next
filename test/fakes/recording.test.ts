@@ -15,7 +15,13 @@ import {
 const FIXTURES = join(import.meta.dirname, "..", "fixtures", "content-server");
 const MAX_LINE = 500;
 
-/** One message per line over the limit; base64 bodies cannot be wrapped and are left alone. */
+/**
+ * A JSON line holding one base64 data URL: a file sent inside a request body (set-fields `added_formats`
+ * and `cover`, `/data-files/upload`, #489), which cannot be wrapped either.
+ */
+const DATA_URL_LINE = /^\s*"[^"]*": "data:[\w.+/-]+;base64,[\d+/=A-Za-z]*",?$/;
+
+/** One message per line over the limit; base64 bodies and data URLs cannot be wrapped and are left alone. */
 function longLineMessages(file: string, text: string): string[] {
   const recording: unknown = JSON.parse(text);
   if (typeof recording === "object" && recording !== null && "encoding" in recording) {
@@ -24,7 +30,7 @@ function longLineMessages(file: string, text: string): string[] {
   return text
     .split("\n")
     .flatMap((line, index) =>
-      line.length > MAX_LINE
+      line.length > MAX_LINE && !DATA_URL_LINE.test(line)
         ? [
             `${file}:${index + 1} is ${line.length} characters (limit ${MAX_LINE}): fix the recorder, ` +
               `scripts/record-fixtures.ts and toRecording in test/fakes/recording.ts`,
@@ -145,6 +151,16 @@ describe("recording line length", () => {
       "long.json:2 is 501 characters (limit 500): fix the recorder, " +
         "scripts/record-fixtures.ts and toRecording in test/fakes/recording.ts",
     ]);
+  });
+
+  it("accepts a line that is one base64 data URL of a request body (#489)", () => {
+    const upload = `{\n  "data_url": "data:application/octet-stream;base64,${"QUJD".repeat(200)}"\n}`;
+    expect(longLineMessages("upload.json", upload)).toEqual([]);
+  });
+
+  it("still flags a long line that holds a data URL beside other text", () => {
+    const mixed = `{\n  "text": "see data:image/png;base64,${"QUJD".repeat(200)} here"\n}`;
+    expect(longLineMessages("mixed.json", mixed)).toHaveLength(1);
   });
 
   it("accepts a line of 500 characters and any base64 recording", () => {

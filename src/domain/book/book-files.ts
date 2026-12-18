@@ -16,6 +16,12 @@ export interface DataFile {
   size: number;
 }
 
+/** A Format of a Book as Calibre stores it: its upper-case name and the size of its file in bytes (#489). */
+export interface FormatSize {
+  format: string;
+  size: number;
+}
+
 /** The Book's download links: one per Format, and the cover's; null when the Book has no cover. */
 export interface BookLinks {
   downloads: FormatDownload[];

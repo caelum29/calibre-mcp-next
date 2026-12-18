@@ -98,7 +98,7 @@ export class WritesPart extends MetadataLookupPart {
     this.#nextItemCount = changed;
   }
 
-  setFields({ libraryId, bookId, changes }: SetFieldsCall) {
+  setFields({ libraryId, bookId, changes, cover }: SetFieldsCall) {
     this.writes.push({ method: "setFields", libraryId, bookId, changes: structuredClone(changes) });
     const planned = this.#nextFailures.get("setFields");
     this.#nextFailures.delete("setFields");
@@ -116,6 +116,11 @@ export class WritesPart extends MetadataLookupPart {
     }
     const written = books.map((other) => (other === book ? applied : other));
     this.#store(libraryId, respellItems(written, applied, Object.keys(changes)));
+    // a cover is a Field of set-fields too (#489): it moves lastModified though no other Field changed
+    if (cover) {
+      this.storeCover(libraryId, bookId, cover);
+      this.touch(libraryId, bookId);
+    }
     if (planned) return Promise.resolve(err(planned.error));
     return Promise.resolve(ok(storedFieldsOf(structuredClone(applied))));
   }
@@ -178,6 +183,28 @@ export class WritesPart extends MetadataLookupPart {
     const count = this.#nextItemCount ?? applied.changed;
     this.#nextItemCount = undefined;
     return Promise.resolve(planned ? err(planned.error) : ok(count));
+  }
+
+  /**
+   * Take the failure planned for the next call of `method`: `now` to return before applying, `after` to
+   * return once applied, as when the connection dropped after Calibre applied the write.
+   */
+  protected takePlanned(method: keyof ContentServerWrites): { now?: ContentServerError; after?: ContentServerError } {
+    const planned = this.#nextFailures.get(method);
+    this.#nextFailures.delete(method);
+    if (this.failure) return { now: this.failure };
+    if (!planned) return {};
+    return planned.afterApplying ? { after: planned.error } : { now: planned.error };
+  }
+
+  /** Mark one Book last modified now, as a write Calibre applies to it does (#290). */
+  protected touch(libraryId: string, bookId: number): void {
+    const books = this.books.get(libraryId) ?? [];
+    const now = new Date(this.clock()).toISOString().replace("Z", "+00:00");
+    this.books.set(
+      libraryId,
+      books.map((book) => (book.id === bookId ? { ...book, lastModified: now } : book)),
+    );
   }
 
   /** Store the Books a write left, each one it changed last modified now (#290). */

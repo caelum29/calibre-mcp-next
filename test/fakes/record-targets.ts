@@ -7,6 +7,7 @@
 import { parseArgs } from "node:util";
 import { bodyHash, isGet, recordingName, type RequestBody } from "./recording.js";
 import { ANNOTATION_TARGETS } from "./record-targets/annotations.js";
+import { BOOK_FILE_WRITE_TARGETS, DATA_FILE_READ_TARGETS } from "./record-targets/book-file-writes.js";
 import {
   BOOK_FILE_OPEN_TARGETS,
   DATA_FILE_WRITE_TARGETS,
@@ -101,6 +102,7 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
   ...ANNOTATION_TARGETS,
   ...NOTE_TARGETS,
   ...DATA_FILE_WRITE_TARGETS,
+  ...DATA_FILE_READ_TARGETS,
 ];
 
 /**
@@ -110,7 +112,8 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
  * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
  * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
  * with `items` (#360), a day written into a custom date column (#431), and Comments written to one new
- * Book per case and column (#514). Calibre's metadata lookups
+ * Book per case and column (#514), then the steps of a Book merge: Formats, Data files and a
+ * missing cover (#489). Calibre's metadata lookups
  * (#457) run on their own server, and so do the byte ranges of Book 10's PDF before and after a
  * metadata edit (#712).
  */
@@ -123,6 +126,7 @@ export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...AUTHOR_TARGETS,
   ...CUSTOM_DATE_TARGETS,
   ...COMMENT_TARGETS,
+  ...BOOK_FILE_WRITE_TARGETS,
   ...LOOKUP_TARGETS,
   ...FORMAT_RANGE_TARGETS,
 ];

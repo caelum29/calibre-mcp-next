@@ -285,3 +285,90 @@ Format files before → after, and the author's own sort on the hand-set copy:
   Pages still turned in the open window, and a highlight made there 43 s after the rename was saved to the
   Library, on Book 8. Opening the old path again fails with `Book does not exist: Cannot open … as it no
   longer exists`. A Book opened from the Calibre GUI was not tried.
+
+### 8. A Book merge's file steps: Formats, Data files, a missing cover
+
+2026-12-18, Calibre 9.20.0 (`Server: calibre 9.20.0`), macOS, for
+[#489](https://github.com/caelum29/calibre-mcp-next/issues/489), which
+[#493](https://github.com/caelum29/calibre-mcp-next/issues/493) (`calibre_merge_books`,
+[ADR-0043](../adr/0043-book-merge-rebuilds-calibres-gui-merge-from-content-server-steps.md)) builds on.
+Live calls went to `pnpm test-library:serve` and to two more `calibre-server`s through the same wrapper, one
+with `--disable-local-write`, one with `--max-request-body-size 1`, each on its own disposable copy; disk and
+`.caltrash` were read on the copy after. The recordings are `BOOK_FILE_WRITE_TARGETS` and
+`DATA_FILE_READ_TARGETS` in `test/fakes/record-targets/book-file-writes.ts`, checked by
+`test/fakes/book-file-write-recordings.test.ts`. Calibre's source was read at `v9.20.0` (`srv/cdb.py`,
+`srv/content.py`, `db/cli/cmd_add_format.py`, `db/cli/cmd_data_files.py`, `db/backend.py`) to know what to call.
+
+**Formats: `/cdb/set-fields` with `added_formats`, chosen.**
+
+- Request: `{"changes": {"added_formats": [{"ext": "pdf", "data_url": "data:…;base64,…"}]}, "loaded_book_ids": [id]}`.
+  Calibre reads only the part of `data_url` after the comma, upper-cases `ext` as the Format, and refuses a
+  recipe Format (403).
+- Answer: 200 `{"<id>": <the Book as stored>}`, with `formats` and `format_sizes`, the size Calibre stored. The
+  stored size can differ from the file's: the 5553-byte probe EPUB was stored as 5583 bytes, on Book 3 and on
+  Book 10. `last_modified` moves.
+- **A Format the Book already has is replaced, silently**: Book 12's PDF (2,899,776 bytes) sent to Book 21
+  answered 200 and Book 21's PDF went from 2,401,424 to 2,899,776 bytes. The old file is **not** in
+  `.caltrash` (its `f` folder stayed empty). set-fields never refuses, so a merge sends only the Formats the
+  Target Book lacks, which ADR-0043's "the Target Book's copy wins" needs anyway.
+- **56 MB**: Book 13's PDF (56,247,252 bytes, a 74,996,445-byte JSON body) added to Book 9 in 0.56 s on
+  loopback; Book 9 then held `EPUB, PDF` with the PDF at 56,247,252.
+- **Size limit**: `--max-request-body-size` counts the JSON body, so a file of more than about 3/4 of the
+  limit is refused: about 375 MB under the 500 MB default. With a 1 MB limit (1,048,576 bytes), 10 sends of a
+  600,000-byte file (800,119-byte body) were all 200; 10 of 900,000 bytes (1,200,119) gave 9 × 413 and 1 ×
+  EPIPE; 10 of 5,000,000 bytes gave 4 × 413, 3 × EPIPE, 3 × ECONNRESET. The 413 is #31's: `text/plain`,
+  `Connection: close`, `The entity sent with the request exceeds the maximum allowed bytes (<bytes>).` A
+  dropped connection (EPIPE is new beside #31's ECONNRESET) is a `write_unconfirmed`, as for `add-book`.
+- `/cdb/cmd/add_format/0`, not chosen: its file argument is `[name, bytes]`, and JSON has no bytes. Over JSON
+  Calibre answers 200 `{"err": "a bytes-like object is required, not 'str'"}`; only msgpack carries it, which
+  this server does not speak. Its `replace: false` would refuse a Format the Book has, but the merge never
+  sends one.
+
+**Data files: the typed routes, chosen.**
+
+- **List**: `/interface-data/book-metadata` (port `dataFiles`, #183), as before. `/cdb/cmd/data_files/0`
+  `["list", 12]` answers too: `{"result": [true, [{"name": "errata.txt", "size": 111, "mtime": …}]]}`.
+- **Read**: `GET /data-files/get/<id>/<relpath>/<library>`, `relpath` being `data/<name>` **percent-encoded
+  as one segment** (`data%2Ferrata.txt`): 200 with the bytes, `Content-Disposition: attachment`, an `ETag`.
+  With a raw slash it is an empty 404. A name the Book lacks: 404 `No data file data/nope.txt in book 12 in
+  library test-library`; a Book that does not exist: 404 `No book with id: 99 in library: test-library`. It
+  needs **no write access** (200 on the read-only server). `/cdb/cmd/data_files` `get` answered the text of a
+  text file over JSON; a binary file was not tried.
+- **Add**: `POST /data-files/upload/<id>/<library>` with `[{"name": "errata.txt", "data_url": "…"}]`, the file
+  base64 in JSON as for Formats. Answer 200 `{"error": "", "data_files": {"data/errata.txt": {"size", "mtime_ns"}}}`,
+  every Data file of the Book after the upload. **A name the Book already has is overwritten, silently**:
+  Book 12's `errata.txt` went from 111 to 39 bytes, `error` empty, and nothing reached `.caltrash`. **A name
+  with a folder goes into that folder**: `merge conflict/errata.txt` was stored as
+  `data/merge conflict/errata.txt` beside `data/errata.txt`, which is where the GUI's merge puts a Data file
+  whose name the Target Book has (`merge conflict`, `merge conflict 1`, …), so a merge picks that name itself.
+  `../escape.txt` answered 200, `error` empty, and stored nothing. A Book that does not exist: 404 with the
+  text. Adding a Data file **does not move** the Book's `last_modified`. `/cdb/cmd/data_files` `add` over JSON
+  answers `[false, "Invalid arguments for: add"]`: it needs msgpack bytes, as `add_format` does.
+- **Versions** (from Calibre's Changelog, not tried): the typed routes came with "Manage data files" in the
+  Content Server in 7.23.0; 9.13.0 fixed "an error when uploading a data file to a book with no existing data
+  files", so an upload to such a Book can fail on 7.23 to 9.12 (unconfirmed how). `/cdb/cmd/data_files` came
+  in 9.18.0. A Calibre without a route is expected to answer an empty 404, as 9.20 answers an unknown route
+  (unconfirmed: no Calibre older than 7.23 was tried), which the adapter reads as `calibre_too_old` with the
+  9.18 this server already asks for Data files (`DATA_FILES_SINCE`, #183), not the 7.23 the routes came in: one
+  version for every Data file step, and 7.23 to 9.12 have the upload bug above.
+
+**Cover: a Field change of `/cdb/set-fields`, never `/cdb/set-cover`.**
+
+- `{"changes": {"cover": "data:image/jpeg;base64,…"}}` sets a cover on a Book without one: Book 3's cover
+  (124,094 bytes, from `/get/cover/3`) on Book 9, after which `id:9 and cover:false` finds nothing and
+  `id:9 and cover:true` finds Book 9; `last_modified` moves. Calibre takes only JPEG or PNG: anything else is
+  400 `Cover data must be either JPEG or PNG`.
+- **An existing cover is replaced and not trashed**: Book 4's `cover.jpg` went from 103,769 to 124,094 bytes,
+  and `.caltrash` stayed empty. Both routes end in the same `set_cover`, so set-fields is no safer than
+  `/cdb/set-cover` (old #599); it is safe for a merge only because the merge sets a cover on a Target Book
+  that has none, checked with `cover:false` and bound to `last_modified` by its Preview. Setting a cover
+  moves `last_modified`, so a cover added between the Preview and the merge fails the Confirmation.
+- A merge needs the Source Book's full cover bytes; the port reads only a thumbnail (`coverThumbnail`).
+  `/get/cover/<id>` gives the stored file (124,094 bytes for Book 3, the size of its `cover.jpg`), and a
+  generated image for a Book without one (#177): reading it is left to #493.
+
+**Access**: every write above needs write access and nothing more: without `--enable-local-write` each is the
+anonymous 403 `Anonymous users are not allowed to make changes` (recorded for set-fields with a Format, with a
+cover, and for `/data-files/upload`), the same check as `calibre_update_book` and `calibre_remove_books`.
+`/data-files/get` is a GET and needs none. Not tried: a logged-in user (digest), whose 403 has the same shape
+(section 4).

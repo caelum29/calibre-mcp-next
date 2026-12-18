@@ -3,9 +3,10 @@
 // server, so a use-case test cannot pass on behaviour Calibre does not have (ADR-0015). It is the
 // write port too, with state: a read after a write sees it (ADR-0025).
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
-import { WritesPart, type WritesOptions } from "./fake-content-server/writes.js";
+import { FileWritesPart } from "./fake-content-server/file-writes.js";
+import type { WritesOptions } from "./fake-content-server/writes.js";
 
-export { coverKey, formatFileKey } from "./fake-content-server/book-files.js";
+export { coverKey, dataFileKey, formatFileKey } from "./fake-content-server/book-files.js";
 export { type FakeCategory } from "./fake-content-server/categories.js";
 export { type FakeLookup } from "./fake-content-server/metadata-lookup.js";
 export { type FakeNote } from "./fake-content-server/notes.js";
@@ -20,4 +21,4 @@ export type FakeContentServerOptions = WritesOptions;
  * fake-content-server/, each extending the one before it over the shared state, this class the last.
  * `implements` is what the compiler checks: a method of ContentServer that no part provides is an error here.
  */
-export class FakeContentServer extends WritesPart implements ContentServer, ContentServerWrites {}
+export class FakeContentServer extends FileWritesPart implements ContentServer, ContentServerWrites {}

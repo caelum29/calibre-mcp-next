@@ -4,6 +4,8 @@
 // Book 22 and then refused as a duplicate, Book 22 removed, and Book 99, which never existed, "removed". The failure cases of every write method (#33): Calibre
 // refuses it (403) and the connection drops after the request. Each target enters those states its
 // own way: the fake through failNext, the adapter through the 403 recording and the replay drop.
+// #489 adds the file steps of a Book merge: a Format added (and one the Book has, replaced), a Data file
+// added (and one of the same name, overwritten, and one in a folder), and a cover set on Book 9.
 import { describe, expect, it } from "vitest";
 import type { ContentServer, ContentServerWrites } from "../../src/app/ports/content-server.js";
 import type { Book } from "../../src/domain/book/book.js";
@@ -13,6 +15,8 @@ import type { Result } from "../../src/domain/kernel/result.js";
 import { BOOK_IDS, CASE_ONLY_TAGS, PROBE_EPUB } from "../fakes/record-targets.js";
 import { CASE_ONLY_SERIES } from "../fakes/record-targets.js";
 import { MIXED_LANGUAGES } from "../fakes/record-targets.js";
+import { COVER_PNG, ERRATA_COPY, RENAMED_ERRATA } from "../fakes/record-targets/book-file-writes.js";
+import type { FormatSize } from "../../src/domain/book/book-files.js";
 
 /** Calibre's reason in the 403 the read-only server sent (#31 recording). */
 export const REFUSAL_REASON = "Anonymous users are not allowed to make changes";
@@ -29,13 +33,15 @@ export const WRITE_METHODS = [
   "addBook",
   "deleteBooks",
   "changeCategoryItem",
+  "addFormat",
+  "addDataFile",
 ] as const satisfies readonly WriteMethod[];
 
 /** One target of the suite: its write port, and how it enters each failure state. */
 export interface WritesTarget {
   writes: ContentServerWrites;
   /** The read port over the same Library, to see what a write did to another Book (#245). */
-  reads: Pick<ContentServer, "bookSummaries">;
+  reads: Pick<ContentServer, "bookSummaries" | "search">;
   /** Calibre refuses the next write of `method` with HTTP 403 and {@link REFUSAL_REASON}. */
   refuseNext(method: WriteMethod): void;
   /** The next write of `method` reaches Calibre, and its connection drops before any answer. */
@@ -51,7 +57,14 @@ const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result
   deleteBooks: (writes) => writes.deleteBooks("test-library", [22]),
   changeCategoryItem: (writes) =>
     writes.changeCategoryItem("test-library", { action: "remove", field: "tags", item: "Textbook" }),
+  addFormat: (writes) => writes.addFormat({ libraryId: "test-library", bookId: 10, format: "EPUB", bytes: PROBE_EPUB }),
+  addDataFile: (writes) =>
+    writes.addDataFile({ libraryId: "test-library", bookId: 21, name: "errata.txt", bytes: ERRATA_COPY }),
 };
+
+/** Each Format of an answer by name, with its size. */
+const sizesOf = (result: Result<FormatSize[], ContentServerError>): Record<string, number> | ContentServerError =>
+  result.ok ? Object.fromEntries(result.value.map(({ format, size }) => [format, size])) : result.error;
 
 /** One recorded `items` change: how many Books Calibre counts, and what each Book read after it holds. */
 interface ItemCase {
@@ -385,6 +398,66 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
           reason: "No item named No such tag found in the field tags",
         },
       });
+    });
+
+    // #489 recordings. Calibre stores the 5553-byte probe EPUB as 5583 bytes, so the size is Calibre's
+    // own, which the fake does not copy: these cases check the Formats and a size of that order only.
+    it("adds a Format the Book lacks, answering with each of its Formats and its stored size", async () => {
+      const { writes } = await makeTarget();
+      const result = await writes.addFormat({
+        libraryId: "test-library",
+        bookId: 10,
+        format: "EPUB",
+        bytes: PROBE_EPUB,
+      });
+      const sizes = sizesOf(result);
+      expect([Object.keys(sizes).toSorted(), "EPUB" in sizes && sizes.EPUB < 10_000]).toEqual([["EPUB", "PDF"], true]);
+    });
+
+    // Book 3's EPUB is 378,479 bytes before
+    it("replaces a Format the Book already has, its size now the new file's", async () => {
+      const { writes } = await makeTarget();
+      const result = await writes.addFormat({
+        libraryId: "test-library",
+        bookId: 3,
+        format: "epub",
+        bytes: PROBE_EPUB,
+      });
+      const sizes = sizesOf(result);
+      expect([Object.keys(sizes), "EPUB" in sizes && sizes.EPUB < 10_000]).toEqual([["EPUB"], true]);
+    });
+
+    it("adds a Data file to a Book without any, answering with the Book's Data files", async () => {
+      expect(await CALLS.addDataFile((await makeTarget()).writes)).toEqual({
+        ok: true,
+        value: [{ name: "errata.txt", size: 39 }],
+      });
+    });
+
+    // Book 12's errata.txt is 111 bytes before
+    it("overwrites a Data file of the same name, saying nothing", async () => {
+      const { writes } = await makeTarget();
+      const call = { libraryId: "test-library", bookId: 12, name: "errata.txt", bytes: ERRATA_COPY };
+      expect(await writes.addDataFile(call)).toEqual({ ok: true, value: [{ name: "errata.txt", size: 39 }] });
+    });
+
+    it("adds a Data file into a folder of the data folder, beside the file of the same name", async () => {
+      const { writes } = await makeTarget();
+      const call = { libraryId: "test-library", bookId: 12, name: RENAMED_ERRATA, bytes: ERRATA_COPY };
+      const result = await writes.addDataFile(call);
+      const names = result.ok ? result.value.map(({ name }) => name) : result;
+      expect([names, result.ok && result.value.at(-1)]).toEqual([
+        ["errata.txt", RENAMED_ERRATA],
+        { name: RENAMED_ERRATA, size: 39 },
+      ]);
+    });
+
+    it("sets a cover on a Book without one, which Calibre then finds with cover:true", async () => {
+      const { writes, reads } = await makeTarget();
+      const cover = { bytes: COVER_PNG, mimeType: "image/png" };
+      const set = await writes.setFields({ libraryId: "test-library", bookId: 9, changes: {}, cover });
+      const found = await reads.search("test-library", "id:9 and cover:true", { offset: 0, limit: 0 });
+      expect([set.ok, found]).toMatchObject([true, { ok: true, value: { total: 1 } }]);
     });
 
     describe.each(WRITE_METHODS)("%s failures", (method) => {

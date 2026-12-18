@@ -2,7 +2,7 @@
 // Every Calibre call, writes included, goes over its HTTP (ADR-0002), so WRITE_PORTS lives here too.
 import type { AnnotationSearch, StoredAnnotation } from "../../domain/annotations/annotation.js";
 import type { Book, BookCover, BookSummaryRecord } from "../../domain/book/book.js";
-import type { DataFile } from "../../domain/book/book-files.js";
+import type { DataFile, FormatSize } from "../../domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../domain/book/format-range.js";
 import type { PageRequest, SearchPage } from "../../domain/book/search.js";
 import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
@@ -86,6 +86,13 @@ export interface ContentServer {
    * Calibre 9.20, it needs no write access.
    */
   dataFiles(libraryId: string, id: number): Promise<Result<DataFile[], ContentServerError>>;
+  /**
+   * The bytes of one Data file of a Book, by its name inside the Book's data folder (`errata.txt`,
+   * `merge conflict/errata.txt`), through `GET /data-files/get` (Calibre 7.23 and newer; a Calibre
+   * without the route is `calibre_too_old`). As #489 recorded on Calibre 9.20, it needs no write access;
+   * a name the Book does not have is a 404 `bad_response`.
+   */
+  dataFile(libraryId: string, id: number, name: string): Promise<Result<Uint8Array, ContentServerError>>;
   /** The bytes of one Format file of a Book (`format` in any case); a missing Format is a 404 `bad_response`. */
   formatFile(libraryId: string, id: number, format: string): Promise<Result<Uint8Array, ContentServerError>>;
   /**
@@ -193,9 +200,29 @@ export interface ContentServerWrites {
    * Set Fields of one Book (`/cdb/set-fields`). Each Field named in `changes` gets its whole new
    * value, nothing is merged (an `identifiers` change is the full map). Values are in the units of
    * {@link ContentServer.book} (rating in stars, a custom rating column's too). The answer is the
-   * Book's Fields as stored.
+   * Book's Fields as stored. A `cover` replaces the Book's cover, as #489 recorded on Calibre 9.20: its
+   * old cover is not kept in Calibre's trash, so a caller that must keep one sets it only on a Book
+   * without one. Calibre takes a JPEG or a PNG and answers anything else 400, a `bad_response`.
    */
   setFields(call: SetFieldsCall): Promise<Result<StoredFields, ContentServerError>>;
+  /**
+   * Add one Format file to a Book (`/cdb/set-fields` with `added_formats`, the file base64 inside the
+   * JSON). The answer is every Format of the Book with the size Calibre stored, which can differ from the
+   * file's (the 5553-byte probe EPUB was stored as 5583 bytes). As #489 recorded on Calibre 9.20: a
+   * Format the Book already has is replaced, its old file not kept in Calibre's trash, so a caller that
+   * must keep it sends only Formats the Book lacks. Calibre's body limit counts the base64 body, 4/3 of
+   * the file: over it is `upload_too_large`, or `write_unconfirmed` when Calibre drops the connection.
+   */
+  addFormat(call: AddFormatCall): Promise<Result<FormatSize[], ContentServerError>>;
+  /**
+   * Add one Data file to a Book (`/data-files/upload`, the file base64 inside the JSON; a Calibre
+   * without the route is `calibre_too_old`). The answer is the Book's Data files after it. As #489
+   * recorded on Calibre 9.20: a name the Book already has is overwritten, the old file not kept in
+   * Calibre's trash, so a caller that must keep it picks a free name; a name with a folder
+   * (`merge conflict/errata.txt`) goes into that folder of the data folder. The Book's `last_modified`
+   * does not move. Calibre's own failure is a `server_error` with its message.
+   */
+  addDataFile(call: AddDataFileCall): Promise<Result<DataFile[], ContentServerError>>;
   /**
    * Add one file as a new Book (`/cdb/add-book`); Calibre reads its title and authors from the
    * file. With `allowDuplicate` false, Calibre adds nothing when a Book with the same title and
@@ -227,6 +254,25 @@ export interface SetFieldsCall {
   changes: FieldChanges;
   /** The Book's custom rating columns (`#my_rating`): their values are in stars, as the Book's own rating (#398). */
   ratingColumns?: readonly string[];
+  /** A new cover, JPEG or PNG, sent as set-fields' `cover` Field (#489). */
+  cover?: BookCover;
+}
+
+/** One file uploaded to a Book: the Book, and the file's bytes. */
+interface BookFileUpload {
+  libraryId: string;
+  bookId: number;
+  bytes: Uint8Array;
+}
+
+/** One Format added to a Book: its name (`EPUB`, in any case) and the file. */
+export interface AddFormatCall extends BookFileUpload {
+  format: string;
+}
+
+/** One Data file added to a Book: its name inside the Book's data folder, and the file. */
+export interface AddDataFileCall extends BookFileUpload {
+  name: string;
 }
 
 /** DI token for {@link ContentServerWrites}. */

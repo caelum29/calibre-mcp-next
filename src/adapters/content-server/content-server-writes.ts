@@ -1,7 +1,6 @@
-// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): `/cdb/set-fields`, `/cdb/add-book`,
-// `/cdb/delete-books` and `/cdb/cmd/items`, each sent once through the one transport the read port uses
-// too, so both share one login. Calibre stores a rating, the Book's own and a custom rating column's,
-// as twice its stars; this adapter converts both ways, so the port speaks the stars of /ajax/book.
+// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): set-fields, add-book, delete-books, `items` and a
+// merge's file steps (book-file-writes.ts), each sent once over the read port's transport and login. Ratings are
+// stars at the port and twice that in Calibre, a custom rating column's too: this adapter converts both ways.
 import type {
   ContentServer,
   ContentServerSettings,
@@ -14,6 +13,7 @@ import { err, ok, type Result } from "../../domain/kernel/result.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
 import type { NamedBook, UploadAnswer } from "../../domain/write/upload.js";
 import { contentServerOver, NO_RETRY_LOG, type ContentServerLog } from "./content-server.js";
+import { dataUrl, fileWritesOver, UPLOAD_TIMEOUT_MS } from "./book-file-writes.js";
 import { itemsRequest, parseItemsAnswer } from "./items-command.js";
 import { createTransport, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
@@ -25,8 +25,6 @@ const SET_FIELDS_TIMEOUT_MS = 10_000;
 const DELETE_BOOKS_TIMEOUT_MS = 10_000;
 /** One attempt, 30 seconds, for items: one call changes every Book that carries the item (#240). */
 const ITEMS_TIMEOUT_MS = 30_000;
-/** ADR-0025: one attempt, 120 seconds (Calibre's own idle-connection timeout), for add-book. */
-const ADD_BOOK_TIMEOUT_MS = 120_000;
 
 /** The read port and the write port of one Content Server. */
 export interface ContentServerPorts {
@@ -101,8 +99,14 @@ function writesOver(transport: Transport): ContentServerWrites {
       bookId,
       changes,
       ratingColumns = [],
+      cover,
     }: SetFieldsCall): Promise<Result<StoredFields, ContentServerError>> {
-      const body: JsonValue = { changes: calibreChanges(changes, ratingColumns), loaded_book_ids: [bookId] };
+      // the cover is a Field of set-fields too (#489): replaced whole, as every other Field
+      const sent = {
+        ...calibreChanges(changes, ratingColumns),
+        ...(cover && { cover: dataUrl(cover.bytes, cover.mimeType) }),
+      };
+      const body: JsonValue = { changes: sent, loaded_book_ids: [bookId] };
       const target = `/cdb/set-fields/${bookId}/${encodeURIComponent(libraryId)}`;
       const outcome = await transport.write({ method: "POST", target, body: { json: body } }, SET_FIELDS_TIMEOUT_MS);
       if (!outcome.ok) return outcome;
@@ -123,10 +127,7 @@ function writesOver(transport: Transport): ContentServerWrites {
       jobs += 1;
       const duplicates = allowDuplicate ? "y" : "n";
       const target = `/cdb/add-book/${jobs}/${duplicates}/${encodeURIComponent(file.name)}/${encodeURIComponent(libraryId)}`;
-      const outcome = await transport.write(
-        { method: "POST", target, body: { bytes: file.bytes } },
-        ADD_BOOK_TIMEOUT_MS,
-      );
+      const outcome = await transport.write({ method: "POST", target, body: { bytes: file.bytes } }, UPLOAD_TIMEOUT_MS);
       if (!outcome.ok) return outcome;
       // A 2xx is a Committed write even when this server cannot read the answer.
       const answer = parseUploadAnswer(outcome.value);
@@ -139,6 +140,7 @@ function writesOver(transport: Transport): ContentServerWrites {
       // Calibre answers 200 {} whether or not the ids were Books (#31 live probe): nothing more to read.
       return outcome.value.status === 200 ? ok(undefined) : unreadable(outcome.value.status);
     },
+    ...fileWritesOver(transport),
     async changeCategoryItem(libraryId, change): Promise<Result<number, ContentServerError>> {
       const outcome = await transport.write(itemsRequest(libraryId, change), ITEMS_TIMEOUT_MS);
       return outcome.ok ? parseItemsAnswer(transport.url, outcome.value) : outcome;
