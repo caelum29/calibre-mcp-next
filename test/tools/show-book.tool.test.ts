@@ -1,0 +1,273 @@
+// Tool seam (#713, ADR-0051): calibre_show_book opens a Book's PDF at a page with a text result that is
+// complete without the Reader, and the app-only calibre_reader_bytes serves that PDF's bytes in chunks
+// of at most 512 KiB to whoever holds the result's Handle, only while the file is the one it opened.
+import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
+import type { JsonObject } from "../../src/domain/kernel/json.js";
+import { issueReaderHandle } from "../../src/domain/widget/reader-handle.js";
+import { parityGaps } from "../catalog/channel-parity.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
+import { FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
+import { connectStdio, fakeSettings, type Connected } from "../helpers.js";
+
+const open: Connected[] = [];
+afterEach(async () => {
+  await Promise.all(open.splice(0).map((c) => c.close()));
+});
+
+const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
+
+/** A 700 KiB PDF file, each byte its index mod 251, so any chunk is told apart from any other. */
+const PDF_BYTES = Uint8Array.from({ length: 700 * 1024 }, (_, i) => i % 251);
+
+// Three pages as pdftotext writes them; page 2 is offsets 37 to 109.
+const PAGE = "The keeper counted the ships.\n";
+const PDF_TEXT = `Cover\n${PAGE}\fChapter One\n${PAGE}${PAGE}\fChapter Two\n${PAGE}\f`;
+
+function shelf(): FakeContentServer {
+  return new FakeContentServer({
+    info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+    books: {
+      [myBooks.id]: [
+        aBook({ id: 42, title: "Fluent Python", authors: ["Luciano Ramalho"], formats: ["EPUB", "PDF"] }),
+        aBook({ id: 7, title: "Dune", formats: ["EPUB"] }),
+      ],
+    },
+    files: { "My_Books/42/PDF": PDF_BYTES },
+  });
+}
+
+async function connect(
+  texts = new FakeBookTextSource({ "My_Books/42": { pdf: PDF_TEXT } }),
+  settings = fakeSettings,
+): Promise<Connected["client"]> {
+  const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+    server: shelf(),
+    settings,
+    providerOverrides: [{ token: BOOK_TEXT_SOURCE, value: texts }],
+  });
+  open.push(connected);
+  return connected.client;
+}
+
+const textOf = (result: { content: unknown }): string =>
+  z
+    .array(z.object({ type: z.string(), text: z.string().optional() }))
+    .parse(result.content)
+    .map((c) => c.text ?? "")
+    .join("\n");
+
+const handleOf = (result: { structuredContent?: unknown }): string =>
+  z.object({ widget_handle: z.string() }).parse(result.structuredContent).widget_handle;
+
+/** The bytes of a calibre_reader_bytes result's embedded resource. */
+function blobOf(result: { content: unknown }): { mimeType: string; bytes: Uint8Array } {
+  const blocks = z
+    .array(
+      z.union([
+        z.object({ type: z.literal("text"), text: z.string() }),
+        z.object({ type: z.literal("resource"), resource: z.object({ mimeType: z.string(), blob: z.string() }) }),
+      ]),
+    )
+    .parse(result.content);
+  const resource = blocks.find((b) => b.type === "resource");
+  if (resource?.type !== "resource") throw new Error("no embedded resource in the result");
+  return {
+    mimeType: resource.resource.mimeType,
+    bytes: new Uint8Array(Buffer.from(resource.resource.blob, "base64")),
+  };
+}
+
+const show = (client: Connected["client"], args: JsonObject) =>
+  client.callTool({ name: "calibre_show_book", arguments: args });
+
+const bytes = (client: Connected["client"], args: JsonObject) =>
+  client.callTool({ name: "calibre_reader_bytes", arguments: args });
+
+describe("calibre_show_book", () => {
+  it("names the Book, the PDF, the page of how many, its read offset and the Reader's Handle", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2 });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text).toContain("Library My_Books");
+    expect(text).toContain("- Book 42: Fluent Python — Luciano Ramalho");
+    expect(text).toContain("PDF page 2 of 3");
+    expect(text).toContain("calibre_read_book with format=PDF and offset=37");
+    expect(text).toContain(`Widget handle: ${handleOf(result)}`);
+  });
+
+  it("mirrors the text in structuredContent, with the page's start and end offsets", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2 });
+    expect(result.structuredContent).toMatchObject({
+      library_id: "My_Books",
+      book_id: 42,
+      title: "Fluent Python",
+      authors: ["Luciano Ramalho"],
+      format: "PDF",
+      page: 2,
+      page_count: 3,
+      page_start: 37,
+      page_end: 109,
+    });
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+
+  it("opens page 1 when no page is asked for", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42 });
+    expect(textOf(result)).toContain("PDF page 1 of 3");
+  });
+
+  it("opens at the page with the page count unknown when the PDF's Book text cannot be had", async () => {
+    const texts = new FakeBookTextSource();
+    texts.failWith({ code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" });
+    const client = await connect(texts);
+    const result = await show(client, { book_id: 42, page: 250 });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).toContain("PDF page 250, page count unknown");
+    expect(result.structuredContent).toMatchObject({ page: 250, page_count: null, page_start: null, page_end: null });
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+
+  it("refuses a Book without a PDF, naming its Formats and calibre_read_book", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 7 });
+    expect(result.isError).toBe(true);
+    const text = textOf(result);
+    expect(text).toMatch(/^\[format_not_found\]/);
+    expect(text).toContain("EPUB");
+    expect(text).toContain("calibre_read_book");
+  });
+
+  it("refuses an unknown Book, naming calibre_find_books", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 404 });
+    const text = textOf(result);
+    expect(text).toMatch(/^\[book_not_found\]/);
+    expect(text).toContain("calibre_find_books");
+  });
+
+  it("refuses a page past the end, saying the page count and the pages to ask for", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 4 });
+    const text = textOf(result);
+    expect(text).toMatch(/^\[invalid_position\]/);
+    expect(text).toContain("3 pages");
+    expect(text).toContain("calibre_show_book with a page from 1 to 3");
+  });
+
+  it("is listed read-only, idempotent and closed-world, with no Widget yet", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === "calibre_show_book");
+    expect(tool?.annotations).toMatchObject({
+      readOnlyHint: true,
+      destructiveHint: false,
+      idempotentHint: true,
+      openWorldHint: false,
+    });
+    expect(tool?._meta?.["ui"]).toBeUndefined();
+  });
+});
+
+describe("calibre_reader_bytes", () => {
+  it("returns exactly the bytes asked for as a PDF blob, with where they start and the file's size", async () => {
+    const client = await connect();
+    const handle = handleOf(await show(client, { book_id: 42 }));
+    const result = await bytes(client, { handle, start: 1000, length: 300 });
+    expect(result.isError).toBeFalsy();
+    const blob = blobOf(result);
+    expect(blob.mimeType).toBe("application/pdf");
+    expect(blob.bytes).toEqual(PDF_BYTES.slice(1000, 1300));
+    expect(result.structuredContent).toMatchObject({ start: 1000, length: 300, total_size: 716_800 });
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+
+  it("puts a one-line summary in the text, never the bytes", async () => {
+    const client = await connect();
+    const handle = handleOf(await show(client, { book_id: 42 }));
+    const result = await bytes(client, { handle, start: 0, length: 300 });
+    const text = textOf(result);
+    expect(text.split("\n")).toHaveLength(1);
+    expect(text).not.toContain(Buffer.from(PDF_BYTES.slice(0, 30)).toString("base64").slice(0, 20));
+  });
+
+  it("serves the last bytes of the file when the range runs past its end", async () => {
+    const client = await connect();
+    const handle = handleOf(await show(client, { book_id: 42 }));
+    const result = await bytes(client, { handle, start: 716_700, length: 300 });
+    expect(blobOf(result).bytes).toEqual(PDF_BYTES.slice(716_700));
+    expect(result.structuredContent).toMatchObject({ start: 716_700, length: 100, total_size: 716_800 });
+  });
+
+  it("never serves more than 512 KiB", async () => {
+    const client = await connect();
+    const handle = handleOf(await show(client, { book_id: 42 }));
+    const result = await bytes(client, { handle, start: 0, length: 600 * 1024 });
+    expect(blobOf(result).bytes).toEqual(PDF_BYTES.slice(0, 512 * 1024));
+  });
+
+  it("refuses a range that starts at or past the end of the file, saying its size", async () => {
+    const client = await connect();
+    const handle = handleOf(await show(client, { book_id: 42 }));
+    const text = textOf(await bytes(client, { handle, start: 716_800, length: 300 }));
+    expect(text).toMatch(/^\[invalid_position\]/);
+    expect(text).toContain("716800");
+  });
+
+  it("refuses a Handle that was changed", async () => {
+    const client = await connect();
+    const handle = handleOf(await show(client, { book_id: 42 }));
+    const tampered = handle.replace(/^./, (c) => (c === "e" ? "f" : "e"));
+    const text = textOf(await bytes(client, { handle: tampered, start: 0, length: 300 }));
+    expect(text).toMatch(/^\[invalid_handle\]/);
+  });
+
+  it("refuses the Handle of a file that changed since, asking to open the Book again", async () => {
+    const client = await connect();
+    const stale = issueReaderHandle(new FakeSigner(), {
+      libraryId: "My_Books",
+      bookId: 42,
+      format: "PDF",
+      version: '"an older version"',
+    });
+    const text = textOf(await bytes(client, { handle: stale, start: 0, length: 300 }));
+    expect(text).toMatch(/^\[invalid_handle\]/);
+    expect(text).toContain("changed");
+    expect(text).toContain("calibre_show_book");
+  });
+
+  it("refuses a Widget handle of another Widget", async () => {
+    const client = await connect();
+    const found = await client.callTool({ name: "calibre_get_book", arguments: { book_id: 42 } });
+    const text = textOf(await bytes(client, { handle: handleOf(found), start: 0, length: 300 }));
+    expect(text).toMatch(/^\[invalid_handle\]/);
+  });
+
+  it("is listed for the Reader only", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    const tool = tools.find((t) => t.name === "calibre_reader_bytes");
+    expect(tool?._meta?.["ui"]).toEqual({ visibility: ["app"] });
+    expect(tool?.annotations).toMatchObject({ readOnlyHint: true, destructiveHint: false });
+  });
+});
+
+describe("the reader Toolset", () => {
+  it("lists both Reader tools by default", async () => {
+    const client = await connect();
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names).toEqual(expect.arrayContaining(["calibre_show_book", "calibre_reader_bytes"]));
+  });
+
+  it("hides both Reader tools when CALIBRE_MCP_TOOLSETS leaves it out", async () => {
+    const client = await connect(undefined, { ...fakeSettings, toolsets: ["core", "reading"] });
+    const names = (await client.listTools()).tools.map((t) => t.name);
+    expect(names.filter((name) => name === "calibre_show_book" || name === "calibre_reader_bytes")).toEqual([]);
+  });
+});
