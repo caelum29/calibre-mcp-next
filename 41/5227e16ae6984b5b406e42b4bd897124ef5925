@@ -1,0 +1,19 @@
+test/tools/reader-view.tool.test.ts
+  s_017276ba6cf61d::t_748bb3da342f41 22-27,47,55-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "415227e16ae6984b5b406e42b4bd897124ef5925",
+  "prompts": {},
+  "sessions": {
+    "s_017276ba6cf61d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a7de2777-895d-4220-878d-224e72209715",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
