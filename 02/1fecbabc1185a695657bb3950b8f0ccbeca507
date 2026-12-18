@@ -1,0 +1,38 @@
+test/tools/show-book.tool.test.ts
+  s_c8f045991cebd7::t_3bbe600ba87905 1-6,8-25,27-83,85-86,88-98,100-113,116-273
+  s_c8f045991cebd7::t_f3e4fde5416234 7,26,84,87,99,114-115
+src/domain/widget/reader-handle.ts
+  s_c8f045991cebd7::t_c9570c779945a3 1-25
+test/app/show-book.test.ts
+  s_c8f045991cebd7::t_a6935bdee75d70 1-150
+  s_c8f045991cebd7::t_8f430a9c452221 151-153
+  s_c8f045991cebd7::t_5d588b1c350745 154-156
+src/domain/widget/reader-text.ts
+  s_c8f045991cebd7::t_af72b814c9d8ad 1-40
+test/catalog/scenarios.ts
+  s_c8f045991cebd7::t_026341ad22801f 21,29,50,58
+test/catalog/scenarios/reader-bytes.ts
+  s_c8f045991cebd7::t_026341ad22801f 1-28
+  s_c8f045991cebd7::t_b5741df8af9a94 29-32
+src/app/show-book.ts
+  s_c8f045991cebd7::t_af72b814c9d8ad 1-62
+  s_c8f045991cebd7::t_decbb56ca66d14 63-65
+test/catalog/scenarios/show-book.ts
+  s_c8f045991cebd7::t_026341ad22801f 1-54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "021fecbabc1185a695657bb3950b8f0ccbeca507",
+  "prompts": {},
+  "sessions": {
+    "s_c8f045991cebd7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "27bf8c6f-e93c-4247-b143-427ac425e20b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
