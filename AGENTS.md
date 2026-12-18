@@ -36,19 +36,21 @@ Read `GLOSSARY.md` and the ADRs for the area before changing it (index with one 
 Curation ([ADR-0001](docs/adr/0001-port-by-vertical-slices.md),
 [ADR-0041](docs/adr/0041-curation-tools-propose-and-metadata-lookup-goes-through-calibre.md)), use-cases
 before tools. A change that contradicts an ADR says so in its PR.
-A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one, when
-the ticket did not ask for it: a changed existing test assertion; an added or changed ADR; a limit
-or cap set or moved; a hook or CI file touched; a client-facing value, outcome, error code or
-message text added or changed. Anything else goes under `## Decisions`. A kept "not asked for"
-finding of the Spec review is judged by the same rule. The PR lists each Deviation under
-`## Deviations` (or `none`), and Artem decides each before merge; a request to merge is not a decision
-on the Deviations. Decisions are, for example, a file name, which folder holds a function, an extra
-argument form a parser accepts, and these from merged PRs:
+A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one,
+visible or not, when the ticket did not ask for it: a changed existing test assertion; an added,
+changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing
+value, outcome, error code or message text added or changed. What Artem cannot see and is not on
+this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by
+the same rule. The PR lists each Deviation under `## Deviations` (or `none`), and Artem decides each
+before merge; a request to merge is not a decision on the Deviations. Decisions are, for example, a
+file name, which folder holds a function, an extra argument form a parser accepts, and these from
+merged PRs:
 
 - `dataFile` put on the read port, though the ticket listed it among the write port methods (#722);
+- a coverage table marking a route `planned`, not `used`, as no tool calls it yet (#722);
+- a test fixture recorded as a HEAD instead of the whole-file GET the ticket named (#720);
 - a login answer probed by hand instead of recorded (#720);
-- findings written in `docs/test-library.md` as well as in the asked-for comment (#720);
-- a follow-up call an eval case leaves unscored (#653).
+- findings written in `docs/test-library.md` as well as in the asked-for comment (#720).
 
 A PR that closes a ticket with `### Old code` gives each old path a verdict under `## Old code`
 (the PR template lists the four), and the Spec review compares each verdict with the diff.
