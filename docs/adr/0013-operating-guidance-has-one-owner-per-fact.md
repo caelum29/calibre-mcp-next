@@ -5,6 +5,11 @@ date: 2026-11-25
 
 # Operating guidance has one owner per fact
 
+Amended by [#738](https://github.com/caelum29/calibre-mcp-next/issues/738): the server now serves
+`skills/calibre/` over MCP, through an extension that wraps the SDK's skill catalog
+([ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.md)). The missing hook under
+_Delivering the skill_ is history.
+
 The Old server spread how-to-use knowledge over three places that drifted apart: server `instructions`
 (capped at 1,000 characters), a 22 KB account skill whose tool map retold every parameter, and tool
 descriptions in which only 6 of 118 input properties had a description. Server `instructions` are not
