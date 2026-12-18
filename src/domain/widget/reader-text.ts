@@ -3,9 +3,9 @@
 // without the Reader; calibre_reader_bytes' chunk in one line; and why either refused. Pure.
 import { bookLine } from "../book/book-line.js";
 import type { BookSummary } from "../book/book.js";
+import type { FormatFile } from "../book/format-range.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
 import type { PageSpan } from "../book-text/page-offsets.js";
-import type { FormatFile } from "../book/format-range.js";
 import type { Limit } from "../kernel/limit.js";
 import { widgetHandleLine } from "./widget-handle.js";
 
@@ -104,6 +104,10 @@ export function describeNoPdf(error: NoPdf): string {
 export function describePageOutOfRange(error: PageOutOfRange): string {
   if (error.pageCount === null) {
     return `Page ${error.page} is not a page: pages start at 1. Call calibre_show_book with page 1 or more.`;
+  }
+  // a file Calibre serves with no bytes: no page to ask for instead
+  if (error.pageCount === 0) {
+    return "The Book's PDF file has no bytes, so the Reader has no page to show. Read the Book's text with calibre_read_book.";
   }
   return (
     `The PDF has ${error.pageCount} pages; page ${error.page} is not one of them. ` +

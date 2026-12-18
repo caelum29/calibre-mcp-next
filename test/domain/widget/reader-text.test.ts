@@ -69,6 +69,12 @@ describe("the Reader's refusals", () => {
     );
   });
 
+  it("names no page to ask for when the PDF file has no bytes", () => {
+    expect(describePageOutOfRange({ code: "invalid_position", page: 1, pageCount: 0 })).toBe(
+      "The Book's PDF file has no bytes, so the Reader has no page to show. Read the Book's text with calibre_read_book.",
+    );
+  });
+
   it("tells a changed file from a Handle this server did not issue", () => {
     expect([describeReaderFileChanged(), describeInvalidReaderHandle()]).toEqual([
       "The Book's file changed since it was opened. Call calibre_show_book again to open the Book anew.",
