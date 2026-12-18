@@ -116,6 +116,8 @@ describe("the write targets", () => {
         "set-fields/14",
         "set-fields/17",
         "set-fields/18",
+        // #489: a cover set on Book 9, which has none
+        "set-fields/9",
         "cmd/set_metadata",
         "cmd/items",
         "cmd/annotations",

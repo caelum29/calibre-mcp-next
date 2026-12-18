@@ -1,0 +1,15 @@
+{
+  "target": "/data-files/get/12/data%2Ferrata.txt/test-library",
+  "status": 200,
+  "headers": {
+    "accept-ranges": "bytes",
+    "content-disposition": "attachment; filename=\"errata.txt\"; filename*=utf-8''errata.txt",
+    "content-length": "111",
+    "content-type": "text/plain; charset=UTF-8",
+    "etag": "\"aa03e0e9234b88b857dda161dda85b2723271986\"",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.20.0"
+  },
+  "encoding": "utf8",
+  "body": "Errata for Discrete Mathematics: An Open Introduction, kept as a Calibre data file for calibre-mcp-next tests.\n"
+}
