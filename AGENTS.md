@@ -48,7 +48,8 @@ merged PRs:
 
 - `dataFile` put on the read port, though the ticket listed it among the write port methods (#722);
 - a coverage table marking a route `planned`, not `used`, as no tool calls it yet (#722);
-- a test fixture recorded as a HEAD instead of the whole-file GET the ticket named (#720);
+- a test fixture recorded as a HEAD instead of the no-Range
+  GET the ticket named (#720);
 - a login answer probed by hand instead of recorded (#720);
 - findings written in `docs/test-library.md` as well as in the asked-for comment (#720).
 
