@@ -1,0 +1,33 @@
+src/adapters/content-server/book-files.ts
+  s_42f54582414d45::t_e2e3541a91f501 1-2,8-10,13-21
+  s_42f54582414d45::t_d3846b60c66e21 22
+test/fakes/fake-content-server/writes.ts
+  s_42f54582414d45::t_e2e3541a91f501 120-123
+src/adapters/content-server/content-server-writes.ts
+  s_42f54582414d45::t_e2e3541a91f501 1-3,16,130
+src/app/ports/content-server.ts
+  s_42f54582414d45::t_e2e3541a91f501 95,261-262,269,274
+test/adapters/content-server/book-file-writes.test.ts
+  s_42f54582414d45::t_b744e0dd437d04 199-243,246,248-258
+  s_42f54582414d45::t_f385ead14239be 244-245,247
+src/adapters/content-server/book-file-writes.ts
+  s_42f54582414d45::t_e2e3541a91f501 5,9,11,14-15,17,71
+docs/research/write-path.md
+  s_42f54582414d45::t_2a0e2dac6377ae 350-351
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d3f3a96569feb23c7088db8528727a4a3061c3a",
+  "prompts": {},
+  "sessions": {
+    "s_42f54582414d45": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4aa328-58f9-4da1-a459-4e7b21fb37ac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
