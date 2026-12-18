@@ -1,0 +1,21 @@
+.github/dependabot.yml
+  s_e4866bfba8cd10::t_7a4147f7e3b66c 32-33
+test/architecture.test.ts
+  s_e4866bfba8cd10::t_2bd3c8dc1125ae 616
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02b21ca7bcfb80029fa03f485580b8ae7b6acd96",
+  "prompts": {},
+  "sessions": {
+    "s_e4866bfba8cd10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49fd7eeb-8f38-452c-ba4a-84bc6d70baaa",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
