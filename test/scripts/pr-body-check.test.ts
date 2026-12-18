@@ -97,7 +97,7 @@ const PR_208 = readFileSync(join(import.meta.dirname, "..", "fixtures", "pr-bodi
 const DEVIATIONS = "\n\n## Deviations\n\nnone\n";
 
 const missingDeviations = (refs: string) =>
-  `\`## Deviations\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per Deviation: a value, outcome, limit, error code or ADR the ticket did not ask for, including each "not asked for" finding of the Spec review you kept. Artem decides each Deviation before merge.`;
+  `\`## Deviations\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per Deviation as AGENTS.md, "Decisions", defines it. What is not a Deviation goes under \`## Decisions\`, not here. Artem decides each Deviation before merge.`;
 
 const missingSection = (refs: string) =>
   `\`## Left undone\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per acceptance criterion or reviewer finding not done, each naming its follow-up issue (#N). A partial PR writes \`Refs ${refs}\` instead.`;

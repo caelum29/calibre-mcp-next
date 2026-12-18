@@ -205,7 +205,7 @@ const bulletAdvice = (bullet, refs) =>
 
 // a Deviation is decided by Artem, so a closing body lists them even when there is none (#247)
 const missingDeviationsAdvice = (refs) =>
-  `\`## Deviations\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per Deviation: a value, outcome, limit, error code or ADR the ticket did not ask for, including each "not asked for" finding of the Spec review you kept. Artem decides each Deviation before merge.`;
+  `\`## Deviations\` is missing or empty: this body closes ${refs}, so add the section with \`none\`, or one bullet per Deviation as AGENTS.md, "Decisions", defines it. What is not a Deviation goes under \`## Decisions\`, not here. Artem decides each Deviation before merge.`;
 
 /** The sections a closing body written with `## ` headings lacks. */
 function sectionProblems(text, closed) {
