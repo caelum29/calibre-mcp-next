@@ -319,10 +319,11 @@ existing lines, not a controlled measurement.
    time (no clock call in `src/adapters/log/wire-tap.ts`).
 6. **Built-in OpenTelemetry has no way in.** This server pins SDK 2.5.0, which has the `openTelemetry`
    option, but `@nestjs/mcp` 1.0.0, which builds the SDK server, has no option for it (no
-   `openTelemetry` string in its `dist/`, checked 2026-12-18).7. **The Haiku vs Sonnet result is not recorded** in the repository, and the eval as written takes one
+   `openTelemetry` string in its `dist/`, checked 2026-12-18).
+7. **The Haiku vs Sonnet result is not recorded** in the repository, and the eval as written takes one
    sample per case at the API's default temperature (section 2), so the ticket's "close to Sonnet" cannot
    be checked from HEAD.
-7. **Side fact from the timings:** `calibre_find_isbn` runs `ebook-convert` on every call (about 1.3 s
+8. **Side fact from the timings:** `calibre_find_isbn` runs `ebook-convert` on every call (about 1.3 s
    warm on Book 8); the probe saw no Book text cache read or write for it.
 
 ## Sources

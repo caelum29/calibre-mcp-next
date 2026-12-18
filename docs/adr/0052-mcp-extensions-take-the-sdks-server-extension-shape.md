@@ -19,7 +19,7 @@ waited for. `@nestjs/mcp` 1.0.0 still has no option that reaches it
   `{ server, serving }` context of ADR-0038 is gone.
 - **`setup` receives the SDK's `ServerExtensionContext`** and runs inside the constructor, so before
   the module registers the tools, resources and prompts, not after. It runs once per server, as
-  before.
+  before. An async `setup` finishes later, before `connect`, and so do the setups listed after it.
 - **An extension advertises itself with `ctx.capability`** and adds its own methods with
   `ctx.setRequestHandler`. The SDK refuses a second id and a capability set from outside.
 - **A `setup` that throws or rejects still fails that connection.** The Server log gets the error as

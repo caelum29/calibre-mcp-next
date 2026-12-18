@@ -12,7 +12,7 @@ vendored ones is its own PR:
   Refresh: `npx @nestjs/skills@latest add --agent claude nestjs nestjs-testing`. They target HTTP
   apps built with decorator metadata; here the root invariants win: explicit `@Inject(TOKEN)` under
   tsx, and logs on stderr only. Current Nest docs: https://docs.nestjs.com/llms.txt; `@nestjs/mcp`
-  is 0.0.x, so read https://docs.nestjs.com/mcp/overview.md and the installed package's types over
+  is newer than your training data, so read https://docs.nestjs.com/mcp/overview.md and the installed package's types over
   memory.
 - **Our own `nestjs-mcp`**: `@nestjs/mcp` at the pinned version (tool options, results, modules,
   testing, limits), each claim checked against the installed package. Edit it in place; a PR that
