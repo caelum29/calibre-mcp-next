@@ -1,0 +1,33 @@
+diff --git a/dist/interfaces/mcp-module-options.interface.d.ts b/dist/interfaces/mcp-module-options.interface.d.ts
+index c8b5b4504e29d16729e5b0021fcf6cd8e7190778..a42a8dda6d420f8608c3c2ac232913f819f7c17f 100644
+--- a/dist/interfaces/mcp-module-options.interface.d.ts
++++ b/dist/interfaces/mcp-module-options.interface.d.ts
+@@ -1,5 +1,5 @@
+ import type { ControllerOptions, ModuleMetadata, Type } from '@nestjs/common';
+-import type { Icon } from '@modelcontextprotocol/server';
++import type { Icon, ServerExtension } from '@modelcontextprotocol/server';
+ import type { McpPrimitives, McpServing } from './mcp-serving.interface.js';
+ import type { McpTokenVerifier } from './mcp-token-verifier.interface.js';
+ /** How the Streamable HTTP endpoint serves requests. */
+@@ -110,6 +110,8 @@ export interface McpModuleOptions {
+     /** OAuth for the HTTP endpoint. Without it, the endpoint accepts every request its route lets through. */
+     auth?: McpAuthOptions;
+     stdio?: McpStdioOptions;
++    /** The SDK's `extensions` option, handed to every `McpServer` the module builds (see `ServerExtension`). */
++    extensions?: readonly ServerExtension[];
+ }
+ /**
+  * What only the top level of `forRoot()` and `forRootAsync()` takes, because the module's routes and imports must be
+diff --git a/dist/services/mcp-server.factory.js b/dist/services/mcp-server.factory.js
+index c59bc52b818ed0287b54cc367e8f73235dd4e2a5..212a7b26dd02747816e2649960ca65a08f8ba6d3 100644
+--- a/dist/services/mcp-server.factory.js
++++ b/dist/services/mcp-server.factory.js
+@@ -41,7 +41,7 @@ let McpServerFactory = class McpServerFactory {
+             ...(description !== undefined && { description }),
+             ...(websiteUrl !== undefined && { websiteUrl }),
+             ...(icons !== undefined && { icons }),
+-        }, { ...(instructions !== undefined && { instructions }) });
++        }, { ...(instructions !== undefined && { instructions }), extensions: this.options.extensions });
+         for (const tool of primitives.tools) {
+             this.registerTool(server, tool, serving);
+         }

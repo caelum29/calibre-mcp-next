@@ -613,7 +613,7 @@ describe("architecture detectors", () => {
     ["src/main.ts", `import { McpStdioServer } from "@nestjs/mcp";\nimport { AppModule } from "./app.module.js";`],
     ["src/tools/extensions/x.ts", `import type { McpServer } from "@modelcontextprotocol/server";`],
     ["src/tools/extensions/x.ts", `import { StdioServerTransport } from "@modelcontextprotocol/server/stdio";`],
-    ["src/tools/extensions/x.ts", `import type { McpExtension } from "@nestjs/mcp";\nimport { z } from "zod";`],
+    ["src/tools/extensions/x.ts", `import type { McpModuleOptions } from "@nestjs/mcp";\nimport { z } from "zod";`],
   ])("allows %s importing %j", (path, source) => {
     expect(layerViolations([file(path, source)])).toEqual([]);
   });

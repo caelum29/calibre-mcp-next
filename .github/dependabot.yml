@@ -29,8 +29,8 @@ updates:
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
     groups:
-      # @nestjs/mcp is 0.0.x: any bump may change its API, so it always comes as its own PR and is
-      # reviewed against its changelog, never folded into a group.
+      # @nestjs/mcp is patched by exact version (ADR-0038): a bump needs the patch re-created, so it
+      # always comes as its own PR and is reviewed against its changelog, never folded into a group.
       nestjs-mcp:
         patterns: ["@nestjs/mcp"]
       # Server (prod) and client (dev) ship from one release train; bump them together.

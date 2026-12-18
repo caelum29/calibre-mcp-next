@@ -5,6 +5,10 @@ date: 2026-12-01
 
 # `@nestjs/mcp` is patched with an `extensions` option until upstream ships one
 
+Amended by [ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.md): the option takes
+the SDK's `ServerExtension`, `setup` runs before registration, and the log record of a throwing
+`setup` no longer names the extension.
+
 Decided with Artem on 2026-12-01, in a grilling after comparing `@nestjs/mcp` 0.0.5 with
 `@rekog/mcp-nest` 2.1.0.
 
