@@ -181,6 +181,9 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  pdfjs-dist>@napi-rs/canvas: '-'
+
 patchedDependencies:
   '@nestjs/mcp@1.0.0': 12eb7d5150302d6dc0dd8c9120d7532f9b3d8fffc74e5428a9b64c3587f8542b
 
@@ -261,6 +264,9 @@ importers:
       oxlint:
         specifier: 1.98.0
         version: 1.98.0
+      pdfjs-dist:
+        specifier: 6.5.438
+        version: 6.5.438
       tsrs:
         specifier: 7.1.0-rc.4
         version: 7.1.0-rc.4
@@ -2489,6 +2495,10 @@ packages:
   path-to-regexp@8.4.2:
     resolution: {integrity: sha512-qRcuIdP69NPm4qbACK+aDogI5CBDMi1jKe0ry5rSQJz8JVLsC7jV8XpiJjGRLLol3N+R5ihGYcrPLTno6pAdBA==}
 
+  pdfjs-dist@6.5.438:
+    resolution: {integrity: sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==}
+    engines: {node: '>=22.13.0 || >=24'}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -4579,6 +4589,8 @@ snapshots:
   path-key@4.0.0: {}
 
   path-to-regexp@8.4.2: {}
+
+  pdfjs-dist@6.5.438: {}
 
   picocolors@1.1.1: {}
 

@@ -2,5 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**/*.mts"],
   "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["pdfjs-dist"],
   "ignoreBinaries": ["age", "age-keygen"]
 }

@@ -16,7 +16,7 @@ import { CoercedInt } from "./kit/coerce.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { ToolResult } from "./kit/types.js";
-import { offeredHandle } from "./kit/widgets.js";
+import { drawnWith, offeredHandle, READER_URI } from "./kit/widgets.js";
 
 const showBookInput = z.object({
   book_id: bookIdParam(),
@@ -100,6 +100,7 @@ export class ShowBookTool {
     inputSchema: showBookInput,
     outputSchema: showBookOutput,
     annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    _meta: drawnWith(READER_URI),
   })
   async showBook(input: z.infer<typeof showBookInput>, ctx: McpContext): Promise<ToolResult> {
     const shown = await this.run({

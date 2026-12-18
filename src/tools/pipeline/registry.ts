@@ -18,6 +18,7 @@ import { ListLibrariesTool } from "../list-libraries.tool.js";
 import { OpenBookTool } from "../open-book.tool.js";
 import { ReadBookTool } from "../read-book.tool.js";
 import { ReaderBytesTool } from "../reader-bytes.tool.js";
+import { ReaderView } from "../reader-view.tool.js";
 import { SearchAnnotationsTool } from "../search-annotations.tool.js";
 import { SearchInBookTool } from "../search-in-book.tool.js";
 import { SearchNotesTool } from "../search-notes.tool.js";
@@ -54,6 +55,7 @@ export const toolProviders = [
   OpenBookTool,
   ReaderBytesTool,
   WidgetViews,
+  ReaderView,
 ] as const satisfies readonly ToolProvider[];
 
 /** The Curation tools (ADR-0041), listed after the Read tools whatever the Write gate says: they only propose. */
