@@ -68,4 +68,10 @@ describe("the Reader's view", () => {
     expect(html).not.toMatch(/<script[^>]*\ssrc=/);
     expect(markup).not.toMatch(/<link|@import|url\(|\ssrc=/);
   });
+
+  it("keeps the room of a scrollbar whether or not the page needs one, so the page's width never depends on it", async () => {
+    // else a page about as tall as the view loops: scrollbar, narrower page, shorter page, no scrollbar
+    const style = /<style>([\s\S]*?)<\/style>/.exec(await readerHtml(await connect()))?.[1] ?? "";
+    expect(style).toMatch(/^html\{[^}]*scrollbar-gutter:stable/m);
+  });
 });
