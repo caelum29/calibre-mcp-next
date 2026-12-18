@@ -39,7 +39,9 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    Once `node scripts/pr-body-check.mjs <file>` passes, open it: `gh pr create --body-file <file>`.
 
-   Then send Artem the Deviations: every bullet of `## Deviations` plus each "not asked for" finding of the Spec review that you kept. One numbered list, in Ukrainian (code, identifiers and the PR body stay English), with the PR's number and link. Per item (a brief that left one out got `?` back):
+   A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one, when the ticket did not ask for it: a changed existing test assertion; an added or changed ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing value, outcome, error code or message text added or changed. Anything else goes under `## Decisions`. Judge each kept "not asked for" finding of the Spec review by the same rule (examples: `AGENTS.md`, "Decisions").
+
+   Then send Artem the Deviations: every bullet of `## Deviations`. One numbered list, in Ukrainian (code, identifiers and the PR body stay English), with the PR's number and link. Per item (a brief that left one out got `?` back):
    - a short name;
    - what the PR does now, with one example of real values (a Book, a tag, a limit), never a placeholder;
    - alternative (b) on the same example;
