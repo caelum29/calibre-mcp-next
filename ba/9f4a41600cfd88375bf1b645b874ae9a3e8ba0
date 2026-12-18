@@ -1,0 +1,41 @@
+src/adapters/content-server/book-file-writes.ts
+  s_42f54582414d45::t_941df342ca7019 1-4,6-24,27,30-35,38-47,51-80,82-97
+  s_42f54582414d45::t_27238988cb1772 5,48
+  s_42f54582414d45::t_a7a4234fc13287 25-26,28-29,36-37,49-50,81
+src/adapters/content-server/content-server-writes.ts
+  s_42f54582414d45::t_c83f3f8f6f8041 2,17,105,107-112,149
+test/fakes/fake-content-server/writes.ts
+  s_42f54582414d45::t_d995f443e5e0a1 3,101,119-121,186-206
+  s_42f54582414d45::t_56791eb157b0c0 207
+test/fakes/fake-content-server.ts
+  s_42f54582414d45::t_d995f443e5e0a1 6-7,9,24
+test/fakes/fake-content-server/book-files.ts
+  s_42f54582414d45::t_8bf348d8eb9de1 5,148-149,161,163-164,166-167
+  s_42f54582414d45::t_5e0dfef0272d8a 1-2,6,21-26,38-39,47-49,65,106,108-112,134-147,150-160,162,165,168-175
+  s_42f54582414d45::t_6361cb342a9e2a 176
+test/fakes/fake-content-server/file-writes.ts
+  s_42f54582414d45::t_d995f443e5e0a1 1-47
+test/fakes/recording.test.ts
+  s_42f54582414d45::t_746dc6cbb4b334 18-24,33,156-164
+  s_42f54582414d45::t_6a6027f1bc09da 165
+test/fakes/test-library-fake.ts
+  s_42f54582414d45::t_d995f443e5e0a1 6,15-18,94
+src/adapters/content-server/book-files.ts
+  s_42f54582414d45::t_c83f3f8f6f8041 2,7,39-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba9f4a41600cfd88375bf1b645b874ae9a3e8ba0",
+  "prompts": {},
+  "sessions": {
+    "s_42f54582414d45": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da4aa328-58f9-4da1-a459-4e7b21fb37ac",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
