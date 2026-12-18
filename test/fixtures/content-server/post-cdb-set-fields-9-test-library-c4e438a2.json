@@ -1,0 +1,67 @@
+{
+  "method": "POST",
+  "target": "/cdb/set-fields/9/test-library",
+  "request": {
+    "json": {
+      "changes": {
+        "cover": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+      },
+      "loaded_book_ids": [
+        9
+      ]
+    }
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "736",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.20.0"
+  },
+  "json": {
+    "9": {
+      "formats": [
+        "EPUB"
+      ],
+      "format_sizes": {
+        "EPUB": 145996
+      },
+      "format_mtimes": {
+        "EPUB": "2026-12-18T10:26:36.302592+00:00"
+      },
+      "authors": [
+        "H. G. Wells"
+      ],
+      "languages": [
+        "eng"
+      ],
+      "tags": [
+        "Fiction",
+        "Fantasy",
+        "classic",
+        "Editor's \"pick\""
+      ],
+      "identifiers": {
+        "gutenberg": "35"
+      },
+      "author_sort": "Wells, H. G.",
+      "comments": "<p class=\"description\">A cover-less Book: has_cover is false.</p>",
+      "pages": 98,
+      "last_modified": "2026-12-18T10:26:49.924612+00:00",
+      "series_index": 1,
+      "sort": "Time Machine, The",
+      "size": 145996,
+      "timestamp": "2026-11-26T07:49:51+00:00",
+      "title": "The Time Machine",
+      "uuid": "cb094739-445e-4c96-bf1a-4ca935284168",
+      "#label": "The Time Machine ()",
+      "urls_from_identifiers": [],
+      "lang_names": {
+        "eng": "English"
+      }
+    }
+  }
+}

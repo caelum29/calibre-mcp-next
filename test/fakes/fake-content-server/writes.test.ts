@@ -4,11 +4,22 @@ import { storedFieldsOf } from "../../../src/domain/write/book-update.js";
 import {
   describeContentServerWritesContract,
   REFUSAL_REASON,
+  type WriteMethod,
   type WritesTarget,
 } from "../../contracts/content-server-writes.contract.js";
 import { aBook, aLibrary } from "../builders.js";
 import { FakeContentServer } from "../fake-content-server.js";
 import { testLibraryFake } from "../test-library-fake.js";
+
+/** How many calls of each write method reached the fake. */
+const SENT: Record<WriteMethod, (fake: FakeContentServer) => number> = {
+  setFields: (fake) => fake.writes.length,
+  addBook: (fake) => fake.uploads.length,
+  deleteBooks: (fake) => fake.deletions.length,
+  changeCategoryItem: (fake) => fake.itemChanges.length,
+  addFormat: (fake) => fake.formatUploads.length,
+  addDataFile: (fake) => fake.dataFileUploads.length,
+};
 
 /** The fake as a contract target: it enters each failure state through failNext. */
 function fakeTarget(): WritesTarget {
@@ -21,14 +32,7 @@ function fakeTarget(): WritesTarget {
       fake.failNext(method, { code: "write_access_denied", retryable: false, url, reason: REFUSAL_REASON }),
     dropNext: (method) =>
       fake.failNext(method, { code: "write_unconfirmed", retryable: false, url }, { afterApplying: true }),
-    sent: (method) =>
-      method === "addBook"
-        ? fake.uploads.length
-        : method === "deleteBooks"
-          ? fake.deletions.length
-          : method === "changeCategoryItem"
-            ? fake.itemChanges.length
-            : fake.writes.length,
+    sent: (method) => SENT[method](fake),
   };
 }
 

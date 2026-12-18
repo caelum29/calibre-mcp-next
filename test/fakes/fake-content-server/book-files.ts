@@ -1,8 +1,9 @@
-// The Book files part of FakeContentServer: cover thumbnails, Data files and Format files, whole or a byte range
-// of one (ADR-0046, #712).
+// The Book files part of FakeContentServer: cover thumbnails, Data files and their bytes, and Format files, whole
+// or a byte range of one (ADR-0046, #712). It keeps what a merge's file steps write (#489) for the Writes part.
 import { createHash } from "node:crypto";
 import type { BookCover } from "../../../src/domain/book/book.js";
-import type { DataFile } from "../../../src/domain/book/book-files.js";
+import type { AddDataFileCall, AddFormatCall } from "../../../src/app/ports/content-server.js";
+import type { DataFile, FormatSize } from "../../../src/domain/book/book-files.js";
 import type { ByteRange, FormatFile, FormatRange, RangePastEnd } from "../../../src/domain/book/format-range.js";
 import type { ContentServerError } from "../../../src/domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
@@ -17,6 +18,12 @@ export const formatFileKey = (libraryId: string, id: number, format: string): st
 /** Key of {@link BookFilesOptions.covers}: Library ID and book id. */
 export const coverKey = (libraryId: string, id: number): string => `${libraryId}/${id}`;
 
+/** Key of {@link BookFilesOptions.dataFileBytes}: Library ID, book id and the name in the data folder. */
+export const dataFileKey = (libraryId: string, id: number, name: string): string => `${libraryId}/${id}/${name}`;
+
+/** The searches of one Book's cover, as get-book asks (`id:9 and cover:false`). */
+const COVER_SEARCH = /^id:(\d+) and cover:(true|false)$/;
+
 /** The options of the Book files part. */
 export interface BookFilesOptions extends LibraryOptions {
   /**
@@ -28,6 +35,8 @@ export interface BookFilesOptions extends LibraryOptions {
   covers?: Record<string, BookCover>;
   /** Data files per Library ID then book id (#183); a Book not named here has none. */
   dataFiles?: Record<string, Record<number, DataFile[]>>;
+  /** Data file bytes per {@link dataFileKey} (#489); a listed file not named here is `size` zero bytes. */
+  dataFileBytes?: Record<string, Uint8Array>;
 }
 
 /** `coverThumbnail`, `dataFiles` and `formatFile`. */
@@ -35,6 +44,9 @@ export class BookFilesPart extends BookRecordsPart {
   readonly #files: Map<string, Uint8Array>;
   readonly #covers: Map<string, BookCover>;
   readonly #dataFiles: Map<string, Record<number, DataFile[]>>;
+  readonly #dataFileBytes: Map<string, Uint8Array>;
+  /** The {@link coverKey}s of the Books a write gave a cover: their cover searches are answered from it. */
+  readonly #coversWritten = new Set<string>();
   #coverFailure: ContentServerError | undefined;
   #dataFilesFailure: ContentServerError | undefined;
   #downloadFailure: ContentServerError | undefined;
@@ -50,6 +62,7 @@ export class BookFilesPart extends BookRecordsPart {
     this.#files = new Map(Object.entries(options.files ?? {}));
     this.#covers = new Map(Object.entries(options.covers ?? {}));
     this.#dataFiles = mapOf(options.dataFiles);
+    this.#dataFileBytes = mapOf(options.dataFileBytes);
   }
 
   /** Make only `coverThumbnail` fail, as a slow cover does. */
@@ -90,6 +103,15 @@ export class BookFilesPart extends BookRecordsPart {
     return Promise.resolve(ok(structuredClone(this.#dataFiles.get(libraryId)?.[id] ?? [])));
   }
 
+  /** The bytes of a listed Data file, or Calibre's 404. */
+  dataFile(libraryId: string, id: number, name: string): Promise<Result<Uint8Array, ContentServerError>> {
+    if (this.failure) return Promise.resolve(err(this.failure));
+    const file = this.#heldDataFiles(libraryId, id)?.find((f) => f.name === name);
+    if (!file) return Promise.resolve(this.notFound());
+    const bytes = this.#dataFileBytes.get(dataFileKey(libraryId, id, name)) ?? new Uint8Array(file.size);
+    return Promise.resolve(ok(bytes.slice()));
+  }
+
   formatFile(libraryId: string, id: number, format: string) {
     this.downloads.push(formatFileKey(libraryId, id, format));
     const failure = this.failure ?? this.#downloadFailure;
@@ -107,6 +129,49 @@ export class BookFilesPart extends BookRecordsPart {
     if (this.failure) return Promise.resolve(err(this.failure));
     const stored = this.#storedFile(file);
     return Promise.resolve(stored.ok ? rangeOf(stored.value, range) : stored);
+  }
+
+  /** A cover search of a Book a write gave a cover is answered from it; any other search as before. */
+  protected override matched(libraryId: string, query: string): number[] {
+    const [, id = "", wanted] = COVER_SEARCH.exec(query) ?? [];
+    if (!this.#coversWritten.has(coverKey(libraryId, Number(id)))) return super.matched(libraryId, query);
+    return wanted === "true" ? [Number(id)] : [];
+  }
+
+  /** Store a Book's new cover, as set-fields' `cover` does (#489). */
+  protected storeCover(libraryId: string, id: number, cover: BookCover): void {
+    this.#covers.set(coverKey(libraryId, id), { bytes: cover.bytes.slice(), mimeType: cover.mimeType });
+    this.#coversWritten.add(coverKey(libraryId, id));
+  }
+
+  /** Store a Format's bytes, replacing the file of a Format the Book has (#489). */
+  protected storeFormat({ libraryId, bookId, format, bytes }: AddFormatCall): void {
+    this.#files.set(formatFileKey(libraryId, bookId, format), bytes.slice());
+  }
+
+  /** Each Format a Book lists, with the size of the file the fake serves for it. */
+  protected formatSizes(libraryId: string, book: { id: number; formats: readonly string[] }): FormatSize[] {
+    return book.formats.map((format) => {
+      const file = this.#storedFile({ libraryId, bookId: book.id, format });
+      return { format, size: file.ok ? file.value.length : 0 };
+    });
+  }
+
+  /** Store a Data file, overwriting one of the same name, as `/data-files/upload` does (#489); the list after. */
+  protected storeDataFile({ libraryId, bookId, name, bytes }: AddDataFileCall): DataFile[] {
+    const library = this.#dataFiles.get(libraryId) ?? {};
+    const others = (library[bookId] ?? []).filter((file) => file.name !== name);
+    library[bookId] = [...others, { name, size: bytes.length }];
+    this.#dataFiles.set(libraryId, library);
+    this.#dataFileBytes.set(dataFileKey(libraryId, bookId, name), bytes.slice());
+    return structuredClone(library[bookId]);
+  }
+
+  /** The Data files of a Book the Library holds; undefined for a Library or Book it does not. */
+  #heldDataFiles(libraryId: string, id: number): DataFile[] | undefined {
+    const held = this.books.get(libraryId)?.some((book) => book.id === id);
+    if (!this.serves(libraryId) || !held) return undefined;
+    return this.#dataFiles.get(libraryId)?.[id] ?? [];
   }
 
   /** The bytes of a Format the Book lists, or Calibre's 404. */

@@ -35,6 +35,9 @@ const ROUTE: Record<WriteMethod, string> = {
   addBook: "/cdb/add-book/",
   deleteBooks: "/cdb/delete-books/",
   changeCategoryItem: "/cdb/cmd/items/",
+  // addFormat shares set-fields' route: a planned failure goes to the method it was planned for
+  addFormat: "/cdb/set-fields/",
+  addDataFile: "/data-files/upload/",
 };
 
 const started: ReplayServer[] = [];
@@ -46,7 +49,7 @@ async function replayTarget(): Promise<WritesTarget> {
   const planned = new Map<WriteMethod, Canned>();
   const replay = await startReplayServer({
     intercept: (target) => {
-      const method = WRITE_METHODS.find((m) => target.startsWith(ROUTE[m]));
+      const method = WRITE_METHODS.find((m) => target.startsWith(ROUTE[m]) && planned.has(m));
       const canned = method && planned.get(method);
       if (method) planned.delete(method);
       return canned;
