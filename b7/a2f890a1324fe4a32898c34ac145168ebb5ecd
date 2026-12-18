@@ -1,0 +1,56 @@
+src/tools/extensions/registry.ts
+  s_e4866bfba8cd10::t_37fcd708be703b 3,10
+src/tools/extensions/mcp-apps.ts
+  s_e4866bfba8cd10::t_37fcd708be703b 4,11,13
+pnpm-workspace.yaml
+  s_e4866bfba8cd10::t_49850c24578f8e 8
+docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md
+  s_e4866bfba8cd10::t_59499f108000a2 8-11
+src/tools/pipeline/tool-call.interceptor.ts
+  s_e4866bfba8cd10::t_59499f108000a2 63,72
+src/tools/kit/elicitation.ts
+  s_e4866bfba8cd10::t_59499f108000a2 64
+patches/@nestjs__mcp@1.0.0.patch
+  s_e4866bfba8cd10::t_49850c24578f8e 1-33
+test/scripts/tool-eval/path-filter.test.ts
+  s_e4866bfba8cd10::t_37fcd708be703b 81
+docs/adr/README.md
+  s_e4866bfba8cd10::t_59499f108000a2 68
+src/app.module.ts
+  s_e4866bfba8cd10::t_37fcd708be703b 7,51
+  s_e4866bfba8cd10::t_59499f108000a2 44
+AGENTS.md
+  s_e4866bfba8cd10::t_59499f108000a2 65-69
+docs/research/tracing-for-tool-calls.md
+  s_e4866bfba8cd10::t_59499f108000a2 34-35,320-322
+test/contracts/sdk-rejections.test.ts
+  s_e4866bfba8cd10::t_59499f108000a2 1,42
+.claude/skills/nestjs-mcp/SKILL.md
+  s_e4866bfba8cd10::t_41b77db27fc6a6 4,9,99,184,188,190
+docs/adr/0052-mcp-extensions-take-the-sdks-server-extension-shape.md
+  s_e4866bfba8cd10::t_59499f108000a2 1-29
+src/domain/diagnosis/wire-frames.ts
+  s_e4866bfba8cd10::t_59499f108000a2 7
+package.json
+  s_e4866bfba8cd10::t_c86f85caa5bda1 59
+test/tools/pipeline/tool-call.interceptor.test.ts
+  s_e4866bfba8cd10::t_59499f108000a2 219
+pnpm-lock.yaml
+  s_e4866bfba8cd10::t_d3188871f73f79 185,201-202,913-914,3417
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b7a2f890a1324fe4a32898c34ac145168ebb5ecd",
+  "prompts": {},
+  "sessions": {
+    "s_e4866bfba8cd10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49fd7eeb-8f38-452c-ba4a-84bc6d70baaa",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
