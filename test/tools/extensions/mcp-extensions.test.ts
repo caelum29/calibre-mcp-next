@@ -70,9 +70,13 @@ describe.each([
     expect(order.slice(-2)).toEqual(["first", "second"]);
   });
 
-  it("advertises only MCP Apps with the production list (#24)", async () => {
+  it("advertises MCP Apps and Skills with the production list (#24, #738)", async () => {
     const client = await connect(mode);
-    expect(Object.keys(client.getServerCapabilities()?.extensions ?? {})).toEqual(["io.modelcontextprotocol/ui"]);
+    expect(Object.keys(client.getServerCapabilities()?.extensions ?? {})).toEqual([
+      "io.modelcontextprotocol/ui",
+      "io.github.caelum29/skills",
+      "io.modelcontextprotocol/skills",
+    ]);
   });
 
   it("fails the connection when a setup throws, and logs the error", async () => {

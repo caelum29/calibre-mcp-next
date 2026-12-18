@@ -169,8 +169,8 @@ describe.each([
   it("advertises the io.modelcontextprotocol/ui extension", async () => {
     const connected = await connectStdio(mode);
     open.push(connected);
-    expect(connected.client.getServerCapabilities()?.extensions).toEqual({
-      "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] },
+    expect(connected.client.getServerCapabilities()?.extensions?.["io.modelcontextprotocol/ui"]).toEqual({
+      mimeTypes: ["text/html;profile=mcp-app"],
     });
   });
 
