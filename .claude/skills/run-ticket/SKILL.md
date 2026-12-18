@@ -47,7 +47,7 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    End the list with one reply line, one `<n><a|b>` per item, each filled with that item's `Раджу:` option (for three items: `1a 2b 3a`); the recommendations are already in the item text, so the line adds none. Say that Artem may type any other letters. Then end the turn: CI waiting and other work happen after the decisions.
 
-   With no Deviations and no Frozen-test exception, send no question: go to step 5.
+   With no Deviations, send no question (a Frozen-test exception was approved in step 2): go to step 5.
 
    Read the answers:
    - An answer with `?` or `поясни`: explain, record nothing, wait for the next answer.
@@ -57,12 +57,12 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    Record each as `Decided by Artem <YYYY-MM-DD>: (x) <the choice in a few words>` on a line of its own inside its bullet, then update the PR body the way guard-git allows (`docs/agents/environment.md`, "A PR body written in the gh command").
 
    Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, and the `merge-ready` check reports every Deviation decided.
-5. **Merge** once every Deviation has its `Decided by Artem` line and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing, with one exception:
-   - When an answer of his was not the option you recommended and the code or tests changed because of it, the diff he approved is not the diff that would merge. Show him the changed diff, ask for a typed `мерж` once, and end the turn. The approval is his own message in this thread; quote it. When the only `мерж` you have seen is a relayed quote, say that his own message arrives next, do not ask him to repeat it, and wait for it: asking again cost three repeats (retro 27).
+5. **Merge** once every Deviation has its `Decided by Artem` line and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.
    - Check the body has `Code review: <sha>`. When a non-Markdown file changed after that commit, run `code-review` again first.
+   - When an answer of his was not the option you recommended and the code or tests changed because of it, the diff he decided on is not the diff that would merge. Show him the changed diff, ask for a typed `мерж` once, and end the turn. The approval is his own message in this thread; quote it. When the only `мерж` you have seen is a relayed quote, say that his own message arrives next, do not ask him to repeat it, and wait for it: asking again cost three repeats (retro 27).
    - Update the branch, so CI runs on the current `main` (a PR green on a stale base once left `main` red for 32 h): note the head sha (`gh api repos/{owner}/{repo}/pulls/<N> --jq .head.sha`), then `gh api -X PUT repos/{owner}/{repo}/pulls/<N>/update-branch`. The old head's green checks still show for a moment, so read the sha again until it differs. HTTP 422 "no new commits on the base branch" means the branch is current. The merge commit needs no new `code-review`.
    - Wait in the foreground: `gh pr checks <N> --watch --required` with Bash `timeout: 600000`. When the call times out, or reports no checks on the new head yet, run it again. A background watch ends the turn before CI does (CI takes 2 to 3 minutes).
-   - When a required check fails, `git pull origin <branch>` (the update added a commit), fix it on the branch, run `code-review` again, and tell Artem before the next merge attempt.
+   - When a required check fails, `git pull origin <branch>` (the update added a commit), fix it on the branch, run `code-review` again, report it to Artem and end the turn: the next merge attempt waits for his reply.
    - Merge once the required checks pass: `gh pr merge <N> --squash`, never `--auto` (GitHub would merge later with no hook looking). When GitHub refuses because `main` moved again, update the branch again. When the Mac blocks the merge (auto mode with no `autoMode.allow` entry), say so in one line and stop: no retry, no way around it.
    - When the PR added or changed a file in `.github/workflows/`, get one real run with the workflow's own trigger after the merge and report its result in this thread: a workflow that is not a required check can fail at startup and leave every PR green. For `deviation-shadow.yml` (`pull_request_target`) that means editing the body of an open PR (add an HTML comment, which keeps its text), not `workflow_dispatch`. With no open PR, say plainly "first run not checked yet".
 
