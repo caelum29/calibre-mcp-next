@@ -60,6 +60,14 @@ const textOf = (result: { content: unknown }): string =>
     .map((c) => c.text ?? "")
     .join("\n");
 
+/** The text of the text blocks alone: an embedded resource block carries no text line. */
+const textBlocksOf = (result: { content: unknown }): string =>
+  z
+    .array(z.object({ type: z.string(), text: z.string().optional() }))
+    .parse(result.content)
+    .flatMap((c) => (c.type === "text" && c.text !== undefined ? [c.text] : []))
+    .join("\n");
+
 const handleOf = (result: { structuredContent?: unknown }): string =>
   z.object({ widget_handle: z.string() }).parse(result.structuredContent).widget_handle;
 
@@ -192,7 +200,7 @@ describe("calibre_reader_bytes", () => {
     const client = await connect();
     const handle = handleOf(await show(client, { book_id: 42 }));
     const result = await bytes(client, { handle, start: 0, length: 300 });
-    const text = textOf(result);
+    const text = textBlocksOf(result);
     expect(text.split("\n")).toHaveLength(1);
     expect(text).not.toContain(Buffer.from(PDF_BYTES.slice(0, 30)).toString("base64").slice(0, 20));
   });
