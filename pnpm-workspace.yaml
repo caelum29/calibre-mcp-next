@@ -13,3 +13,6 @@ permissions:
     skills: false
 # A checkout whose node_modules is older than the lockfile installs before any `pnpm run` or `exec`.
 verifyDepsBeforeRun: install
+# pdf.js is inlined into the Reader's view and never runs in Node (#714), so its native canvas stays out.
+overrides:
+  "pdfjs-dist>@napi-rs/canvas": "-"

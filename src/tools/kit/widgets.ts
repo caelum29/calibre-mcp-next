@@ -1,5 +1,5 @@
-// MCP Apps names the Widget tools share (SEP-1865, ADR-0012): the ui:// resources of the Cover board
-// and the Book card, their MIME type, the `_meta.ui` a tool carries, and a cover as an image block.
+// MCP Apps names the Widget tools share (SEP-1865, ADR-0012): the ui:// resources of the Cover board,
+// the Book card and the Reader, their MIME type, the `_meta.ui` a tool carries, and a cover as an image block.
 // Plain `@Tool({ _meta })` and `@Resource` carry all of it; only the capability needs an extension.
 import { Logger } from "@nestjs/common";
 import type { BookCover } from "../../domain/book/book.js";
@@ -15,6 +15,9 @@ export const COVER_BOARD_URI = "ui://calibre/cover-board.html";
 
 /** The Book card, drawn beside calibre_get_book. */
 export const BOOK_CARD_URI = "ui://calibre/book-card.html";
+
+/** The Reader, drawn beside calibre_show_book (ADR-0051). */
+export const READER_URI = "ui://calibre/reader.html";
 
 /** The `_meta.ui` of a tool whose result a host draws with the Widget at `resourceUri`. */
 export const drawnWith = (resourceUri: string) => ({ ui: { resourceUri } });

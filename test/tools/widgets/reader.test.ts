@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 import { READER_HTML } from "../../../src/tools/widgets/views.js";
 
 const CHUNK = 512 * 1024;
+/** The Handle of a file that changed since: the fake host refuses its bytes. */
+const STALE = "stale";
 /** A 1,300 KiB PDF file: two whole chunks and a rest. */
 const FILE = Uint8Array.from({ length: 1300 * 1024 }, (_, i) => i % 251);
 
@@ -68,6 +70,7 @@ function pdfStub(pageCount: number) {
     handed: [] as { begin: number; bytes: number[] }[],
     drawn: [] as number[],
     textOf: [] as number[],
+    options: undefined as object | undefined,
   };
   class PDFDataRangeTransport {
     constructor(
@@ -100,6 +103,7 @@ function pdfStub(pageCount: number) {
     TextLayer,
     getDocument: (options: { range: Transport }) => {
       seen.transport = options.range;
+      seen.options = options;
       const getPage = (n: number) =>
         n >= 1 && n <= pageCount ? Promise.resolve(page(n)) : Promise.reject(new Error("Invalid page request."));
       return { promise: Promise.resolve({ numPages: pageCount, getPage }) };
@@ -152,6 +156,11 @@ async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
     postMessage: (message: Sent) => {
       sent.push(message);
       const { id, method, params } = message;
+      if (params?.arguments?.handle === STALE) {
+        const content = [{ type: "text", text: "[invalid_handle] The Book's file changed since it was opened." }];
+        setImmediate(() => host({ id, result: { content, isError: true } }));
+        return;
+      }
       if (method === "ui/initialize") {
         setImmediate(() => host({ id, result: { hostCapabilities: {}, hostContext: { theme: "dark" } } }));
       }
@@ -190,6 +199,7 @@ async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
     initialize: sent.find((m) => m.method === "ui/initialize")?.params,
     theme: root.dataset["theme"],
     box: () => `${byId("pageNo").value} / ${byId("pageCount").textContent}`,
+    state: () => byId("reader").dataset["state"],
     next: () => act("next", "click"),
     previous: () => act("prev", "click"),
     goTo: (page: string) => {
@@ -214,6 +224,7 @@ describe("the Reader opens the Book", () => {
     expect(view.seen.drawn).toEqual([3]);
     expect(view.seen.textOf).toEqual([3]);
     expect(view.box()).toBe("3 / 5");
+    expect(view.state()).toBe("loaded");
   });
 
   it("reads the Handle, the page and the file's size from the text on a host that strips structuredContent", async () => {
@@ -268,6 +279,18 @@ describe("the Reader fetches the file", () => {
     await view.ask(CHUNK, FILE.length);
     expect(view.calls().slice(1)).toEqual([bytesCall(CHUNK, CHUNK), bytesCall(2 * CHUNK, FILE.length - 2 * CHUNK)]);
     expect(view.seen.handed).toEqual([{ begin: CHUNK, bytes: Array.from(FILE.slice(CHUNK)) }]);
+  });
+
+  it("leaves pdf.js to fetch the rest in the background, in chunks the bytes tool serves whole", async () => {
+    const view = await reader(shown(3));
+    // with a stream to wait for, pdf.js would turn its background fetch off
+    expect(view.seen.options).toMatchObject({ rangeChunkSize: CHUNK, disableStream: true });
+  });
+
+  it("says it could not load the pages when the bytes tool refuses, and draws nothing", async () => {
+    const view = await reader({ structuredContent: { widget_handle: STALE, page: 3 }, content: [] });
+    expect(view.state()).toBe("error");
+    expect(view.seen.drawn).toEqual([]);
   });
 });
 

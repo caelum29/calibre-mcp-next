@@ -1,0 +1,34 @@
+<!--@ Reader document (calibre_show_book, ADR-0051). src/tools/widgets/views.ts fills __VERSION__ and the
+     __PDFJS_…__ placeholders with pdfjs.generated.json; the module scripts run in this order, pdf.js first. @-->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>calibre-mcp reader</title>
+<style>
+{{include reader.css}}</style>
+</head>
+<body>
+
+<div class="reader" id="reader" data-state="loading">
+  <nav class="bar" aria-label="Pages">
+    <button class="turn" id="prev" type="button" aria-label="Previous page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <label class="count"><input id="pageNo" type="text" inputmode="numeric" autocomplete="off" aria-label="Page" disabled> / <span id="pageCount">&hellip;</span></label>
+    <button class="turn" id="next" type="button" aria-label="Next page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </nav>
+  <p class="failed" role="alert">Couldn&rsquo;t load the book&rsquo;s pages.</p>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script type="text/plain" id="pdfLicenses">
+__PDFJS_LICENSES__</script>
+<script type="application/json" id="pdfData">__PDFJS_DATA__</script>
+<script type="text/plain" id="pdfWorker">
+__PDFJS_WORKER__</script>
+<script type="module">
+__PDFJS__</script>
+<script type="module">
+{{include reader.js}}</script>
+</body>
+</html>
