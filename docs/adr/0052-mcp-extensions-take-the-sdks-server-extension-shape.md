@@ -1,11 +1,12 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-18
 ---
 
 # MCP extensions take the SDK's `ServerExtension` shape, and the patch only passes the option through
 
-Asked for in [#697](https://github.com/caelum29/calibre-mcp-next/issues/697). Amends
+Decided with Artem on 2026-12-18, on the pull request for
+[#697](https://github.com/caelum29/calibre-mcp-next/issues/697). Amends
 [ADR-0038](0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md).
 
 `@modelcontextprotocol/server` 2.5.0 ships the `extensions` option of `McpServer` that ADR-0038
