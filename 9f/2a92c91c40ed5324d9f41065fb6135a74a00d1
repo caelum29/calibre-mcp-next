@@ -1,0 +1,21 @@
+docs/adr/README.md
+  s_e4866bfba8cd10::t_fe4925d99c0550 68
+docs/adr/0052-mcp-extensions-take-the-sdks-server-extension-shape.md
+  s_e4866bfba8cd10::t_fe4925d99c0550 2,8-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9f2a92c91c40ed5324d9f41065fb6135a74a00d1",
+  "prompts": {},
+  "sessions": {
+    "s_e4866bfba8cd10": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49fd7eeb-8f38-452c-ba4a-84bc6d70baaa",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
