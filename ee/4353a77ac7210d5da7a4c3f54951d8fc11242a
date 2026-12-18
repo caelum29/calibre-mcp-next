@@ -1,0 +1,26 @@
+test/tools/extensions/skills.test.ts
+  s_91c26d0ea9de15::t_7cc0654544411e 1-127,133-134
+  s_91c26d0ea9de15::t_526e2ba04729ea 128-132
+src/tools/extensions/skills.ts
+  s_91c26d0ea9de15::t_5e441cf4d50c72 1-7
+test/tools/cover-board.tool.test.ts
+  s_91c26d0ea9de15::t_ed4db08751c40d 172-173
+test/tools/extensions/mcp-extensions.test.ts
+  s_91c26d0ea9de15::t_6deb860e70dc26 73,75-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee4353a77ac7210d5da7a4c3f54951d8fc11242a",
+  "prompts": {},
+  "sessions": {
+    "s_91c26d0ea9de15": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b513ba42-dc1a-4093-90b0-fe49fa22f01c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
