@@ -57,6 +57,10 @@ The entry points at the main checkout's `dist/main.js`, never at a worktree's. `
 ref and rebuilds it there, so it is the one command that changes what Desktop runs; restart Desktop
 afterwards. It refuses a main checkout with uncommitted or untracked files.
 
+The server also serves the skill `calibre` ([skills/calibre/](skills/calibre/SKILL.md)) to clients
+that load skills over MCP. Not showing up in Claude Code? It skips MCP-served skills when
+`DO_NOT_TRACK` is set: start it with `env -u DO_NOT_TRACK claude`.
+
 Settings are environment variables, listed with their defaults in [.env.example](.env.example).
 Write tools are listed only when `CALIBRE_MCP_ENABLE_WRITE` is on.
 
