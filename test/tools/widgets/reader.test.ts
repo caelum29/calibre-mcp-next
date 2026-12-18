@@ -8,6 +8,8 @@ import { READER_HTML } from "../../../src/tools/widgets/views.js";
 const CHUNK = 512 * 1024;
 /** The Handle of a file that changed since: the fake host refuses its bytes. */
 const STALE = "stale";
+/** The Handle of a file that changes once its first chunk is served. */
+const CHANGING = "changing";
 /** A 1,300 KiB PDF file: two whole chunks and a rest. */
 const FILE = Uint8Array.from({ length: 1300 * 1024 }, (_, i) => i % 251);
 
@@ -156,7 +158,8 @@ async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
     postMessage: (message: Sent) => {
       sent.push(message);
       const { id, method, params } = message;
-      if (params?.arguments?.handle === STALE) {
+      const { handle, start } = params?.arguments ?? {};
+      if (handle === STALE || (handle === CHANGING && start !== 0)) {
         const content = [{ type: "text", text: "[invalid_handle] The Book's file changed since it was opened." }];
         setImmediate(() => host({ id, result: { content, isError: true } }));
         return;
@@ -200,6 +203,10 @@ async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
     theme: root.dataset["theme"],
     box: () => `${byId("pageNo").value} / ${byId("pageCount").textContent}`,
     state: () => byId("reader").dataset["state"],
+    nextTwiceAtOnce: async () => {
+      byId("next").fire("click");
+      await act("next", "click");
+    },
     next: () => act("next", "click"),
     previous: () => act("prev", "click"),
     goTo: (page: string) => {
@@ -292,6 +299,14 @@ describe("the Reader fetches the file", () => {
     expect(view.state()).toBe("error");
     expect(view.seen.drawn).toEqual([]);
   });
+
+  it("says so too when a later chunk is refused, and hands pdf.js nothing for it", async () => {
+    const view = await reader({ structuredContent: { widget_handle: CHANGING, page: 3 }, content: [] });
+    expect(view.state()).toBe("loaded");
+    await view.ask(CHUNK, 2 * CHUNK);
+    expect(view.state()).toBe("error");
+    expect(view.seen.handed).toEqual([]);
+  });
 });
 
 describe("the Reader pages through the Book", () => {
@@ -313,6 +328,14 @@ describe("the Reader pages through the Book", () => {
     await last.next();
     expect(last.seen.drawn).toEqual([5]);
     expect(last.box()).toBe("5 / 5");
+  });
+
+  it("draws only the page the human stops at when they page on before one is loaded", async () => {
+    const view = await reader(shown(3));
+    await view.nextTwiceAtOnce();
+    expect(view.seen.drawn).toEqual([3, 5]);
+    expect(view.seen.textOf).toEqual([3, 5]);
+    expect(view.box()).toBe("5 / 5");
   });
 
   it("goes to the page typed in the page box", async () => {

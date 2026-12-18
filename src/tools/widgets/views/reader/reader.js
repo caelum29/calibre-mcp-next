@@ -11,6 +11,7 @@
   var pdf = null;
   var shownPage = 0; // the page in the box; 0 until the PDF is open
   var drawing = null; // the pdf.js render under way
+  var lostChunk = false; // pdf.js never asks for a chunk twice, so a page that needs this one never comes
   var drawnWidth = 0;
 
   window.addEventListener("message", function (ev) {
@@ -38,11 +39,11 @@
   }
 
   function onToolResult(res) {
+    if (handle) return; // a view belongs to one call: the host sent its result again
     var sc = (res && res.structuredContent) || {};
     var token = sc.widget_handle || lastInText(res, /^Widget handle: (\S+)$/gm);
     var page = sc.page || Number(lastInText(res, /^PDF page (\d+)/gm)) || 1;
     if (!token) { fail(); return; }
-    if (handle) return; // a view belongs to one call: the host sent its result again
     handle = token;
     openBook(page).catch(fail);
   }
@@ -86,7 +87,10 @@
     var first = await readChunk(0, CHUNK);
     var range = new pdfjsLib.PDFDataRangeTransport(first.totalSize, first.bytes, first.bytes.length >= first.totalSize);
     range.requestDataRange = function (begin, end) {
-      readRange(begin, end).then(function (bytes) { range.onDataRange(begin, bytes); }, fail);
+      readRange(begin, end).then(
+        function (bytes) { range.onDataRange(begin, bytes); },
+        function () { lostChunk = true; fail(); }
+      );
     };
     pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([el("pdfWorker").textContent], { type: "text/javascript" }));
     pdf = await pdfjsLib.getDocument({
@@ -105,7 +109,7 @@
     if (!pdf) return;
     if (Number.isInteger(page) && page >= 1 && page <= pdf.numPages && page !== shownPage) {
       shownPage = page;
-      el("reader").dataset.state = "loading";
+      el("reader").dataset.state = lostChunk ? "error" : "loading";
       draw().catch(fail);
     }
     el("pageNo").value = String(shownPage); // a number the Book has no page for goes back to the shown one
@@ -116,10 +120,11 @@
   async function draw() {
     var wanted = shownPage;
     var sheet = el("sheet");
+    if (drawing) { drawing.cancel(); drawing = null; }
+    drawnWidth = sheet.clientWidth;
+    if (!drawnWidth) return; // the host has not laid the view out yet: the ResizeObserver draws it then
     var page = await pdf.getPage(wanted);
     if (wanted !== shownPage) return; // the human paged on while it loaded
-    if (drawing) drawing.cancel();
-    drawnWidth = sheet.clientWidth;
     var viewport = page.getViewport({ scale: drawnWidth / page.getViewport({ scale: 1 }).width });
     var density = window.devicePixelRatio || 1;
     var canvas = document.createElement("canvas");
@@ -127,9 +132,11 @@
     canvas.height = Math.floor(viewport.height * density);
     canvas.style.width = viewport.width + "px";
     canvas.style.height = viewport.height + "px";
+    if (drawing) drawing.cancel(); // the same page at another width
     var render = drawing = page.render({ canvas: canvas, viewport: viewport, transform: [density, 0, 0, density, 0, 0] });
     try { await render.promise; } catch (e) { if (render !== drawing) return; throw e; } // cancelled by a later page
     if (render !== drawing) return;
+    drawing = null;
     var text = document.createElement("div");
     text.className = "textLayer";
     var box = document.createElement("div");
@@ -141,7 +148,8 @@
     box.appendChild(text);
     sheet.replaceChildren(box);
     el("reader").dataset.state = "loaded";
-    await new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport }).render();
+    // without its text the page still reads as printed, so a failure here costs only the selection
+    await new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport }).render().catch(function () {});
   }
 
   function fail() { el("reader").dataset.state = "error"; }
