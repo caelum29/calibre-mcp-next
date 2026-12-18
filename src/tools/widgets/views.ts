@@ -13,3 +13,6 @@ export const COVER_BOARD_HTML = BOARD_TEMPLATE.replaceAll("__VERSION__", VIEW_VE
 
 /** The Book card's HTML, served as `ui://calibre/book-card.html`. */
 export const BOOK_CARD_HTML = CARD_TEMPLATE.replaceAll("__VERSION__", VIEW_VERSION);
+
+/** The Reader's HTML, served as `ui://calibre/reader.html`. Not implemented yet (#714). */
+export const READER_HTML = "";

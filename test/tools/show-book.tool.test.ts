@@ -169,7 +169,7 @@ describe("calibre_show_book", () => {
     expect(text).toContain("calibre_show_book with a page from 1 to 3");
   });
 
-  it("is listed read-only, idempotent and closed-world, with no Widget yet", async () => {
+  it("is listed read-only, idempotent and closed-world, drawn with the Reader", async () => {
     const client = await connect();
     const { tools } = await client.listTools();
     const tool = tools.find((t) => t.name === "calibre_show_book");
@@ -179,7 +179,7 @@ describe("calibre_show_book", () => {
       idempotentHint: true,
       openWorldHint: false,
     });
-    expect(tool?._meta?.["ui"]).toBeUndefined();
+    expect(tool?._meta?.["ui"]).toEqual({ resourceUri: "ui://calibre/reader.html" });
   });
 });
 
