@@ -19,6 +19,12 @@ async function connect(settings: Settings = fakeSettings): Promise<Connected["cl
   return connected.client;
 }
 
+/** The Widgets' resources the server lists, in order; a resource of another kind (a skill) is not theirs. */
+async function widgetUris(client: Connected["client"]): Promise<string[]> {
+  const { resources } = await client.listResources();
+  return resources.map((r) => r.uri).filter((uri) => uri.startsWith("ui://"));
+}
+
 async function readerHtml(client: Connected["client"]): Promise<string> {
   const { contents } = await client.readResource({ uri: READER });
   return z.object({ text: z.string() }).parse(contents[0]).text;
@@ -38,8 +44,7 @@ describe("the Reader's view", () => {
   });
 
   it("is listed beside the Cover board and the Book card", async () => {
-    const { resources } = await (await connect()).listResources();
-    expect(resources.map((r) => r.uri)).toEqual([
+    expect(await widgetUris(await connect())).toEqual([
       "ui://calibre/cover-board.html",
       "ui://calibre/book-card.html",
       READER,
@@ -47,8 +52,8 @@ describe("the Reader's view", () => {
   });
 
   it("is not listed when CALIBRE_MCP_TOOLSETS leaves the reader Toolset out", async () => {
-    const { resources } = await (await connect({ ...fakeSettings, toolsets: ["core", "reading"] })).listResources();
-    expect(resources.map((r) => r.uri)).toEqual(["ui://calibre/cover-board.html", "ui://calibre/book-card.html"]);
+    const client = await connect({ ...fakeSettings, toolsets: ["core", "reading"] });
+    expect(await widgetUris(client)).toEqual(["ui://calibre/cover-board.html", "ui://calibre/book-card.html"]);
   });
 
   it("inlines the pdf.js version package.json pins, with its worker and its license notice", async () => {
