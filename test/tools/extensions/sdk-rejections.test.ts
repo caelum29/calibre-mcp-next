@@ -2,9 +2,11 @@
 // Server log from the request itself, on both eras, and a refused result enters Recent errors.
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
+import { ProtocolError, type ServerExtension } from "@modelcontextprotocol/server";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import { SERVER_LOG } from "../../../src/app/ports/log.js";
+import { sdkRejectionsExtension } from "../../../src/tools/extensions/sdk-rejections.js";
 import type { ToolResult } from "../../../src/tools/kit/types.js";
 import { FakeServerLog } from "../../fakes/fake-server-log.js";
 import { connectStdio, type Connected, type Mode } from "../../helpers.js";
@@ -48,6 +50,23 @@ class WholeObjectTool {
     return { content: [{ type: "text", text: "x" }] };
   }
 }
+
+@Injectable()
+class QuotingTool {
+  @Tool({ name: "test_quote", description: "Succeeds with a text worded like a refusal." })
+  run(): ToolResult {
+    return { content: [{ type: "text", text: "Input validation error: Invalid arguments for tool test_quote: a: b" }] };
+  }
+}
+
+/** An extension inside the rejections one, whose tools/call middleware throws `error`. */
+const throwing = (error: Error): ServerExtension => ({
+  id: "io.example/throwing",
+  setup: (ctx) =>
+    ctx.use("tools/call", () => {
+      throw error;
+    }),
+});
 
 async function connect(mode: Mode, extra: Parameters<typeof connectStdio>[1] = []) {
   const raw: string[] = [];
@@ -161,5 +180,30 @@ describe("SDK rejections, what stays unsaid", () => {
     const records = raw.map((l) => LINE.parse(JSON.parse(l.slice(PREFIX.length))));
     const levels = records.flatMap((r) => (r.msg.startsWith("MCP stdio error: ") ? [r.lvl] : []));
     expect(levels).toEqual(["error"]);
+  });
+
+  it("says nothing about a success whose text is worded like a refusal", async () => {
+    const { client, lines } = await connect(MODERN, [QuotingTool]);
+    await client.callTool({ name: "test_quote", arguments: {} });
+    expect(REJECTIONS.flatMap(lines)).toEqual([]);
+  });
+
+  it("says nothing about a call without a name, and leaves the SDK's answer alone", async () => {
+    const { client, lines } = await connect(MODERN);
+    await expect(client.request({ method: "tools/call" }, z.object({}))).rejects.toMatchObject({ code: -32_602 });
+    expect(REJECTIONS.flatMap(lines)).toEqual([]);
+  });
+
+  it.each([
+    ["another protocol error of the same code", new ProtocolError(-32_602, "Tool calibre_status disabled")],
+    ["the same words under another code", new ProtocolError(-32_603, "Tool calibre_status not found")],
+    ["a plain error carrying both", Object.assign(new Error("Tool calibre_status not found"), { code: -32_602 })],
+  ])("reports no unknown tool for %s", async (_name, error) => {
+    const log = new FakeServerLog();
+    const rejections = sdkRejectionsExtension({ log: () => log, schemas: () => ({ enumKeys: () => new Set() }) });
+    const connected = await connectStdio(MODERN, [], { extensions: [rejections, throwing(error)] });
+    open.push(connected);
+    await expect(connected.client.callTool({ name: "calibre_status", arguments: {} })).rejects.toThrow();
+    expect(log.rejections).toEqual([]);
   });
 });
