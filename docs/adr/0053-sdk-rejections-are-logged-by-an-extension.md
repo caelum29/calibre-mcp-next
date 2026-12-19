@@ -1,11 +1,12 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-19
 ---
 
 # An SDK extension logs what the SDK rejects, and a line that is not JSON leaves no record
 
-Written for [#64](https://github.com/caelum29/calibre-mcp-next/issues/64). Amends
+Decided with Artem on 2026-12-19, on the pull request for
+[#64](https://github.com/caelum29/calibre-mcp-next/issues/64). Amends
 [ADR-0020](0020-server-log-written-for-agents.md), _What the SDK rejects before Nest_.
 
 ADR-0020 wrapped stdin and stdout in a wire tap because nothing else saw the calls the SDK refuses.
