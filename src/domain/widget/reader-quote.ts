@@ -5,8 +5,8 @@
 /** The longest quote, in characters (the Spec's highlight limit). */
 export const QUOTE_CHARS = 300;
 
-// after a sentence's `.!?` ("3.14" is not one, nor the dot of a heading's leading "1." or "A."), or
-// at the line's end
+// after a sentence's `.!?`, or at the line's end; not a sentence's end are the dot of "3.14" and the
+// dot after a lone number or letter the quote starts with, as a heading's "1." or "A." does
 const QUOTE_END = /(?<!^(?:\p{L}|[\d.]+)\.)(?<=[.!?])(?=\s)|\n/u;
 
 /** The text from `offset` to the end of its sentence or line, never past its page; null when it has none. */

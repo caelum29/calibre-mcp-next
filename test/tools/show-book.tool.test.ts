@@ -363,6 +363,10 @@ describe("calibre_show_book at a character offset (#715)", () => {
     expect(text).toMatch(fenced("Chapter One"));
     expect(text).toMatch(fenced(String.raw`The keeper counted the ships\.`));
     expect(result.structuredContent).toMatchObject({ page: 2, offset: 49, page_start: 37, page_end: 109 });
+    expect(result.structuredContent).toMatchObject({
+      section: expect.stringMatching(fenced("Chapter One")),
+      quote: expect.stringMatching(fenced(String.raw`The keeper counted the ships\.`)),
+    });
     expect(parityGaps(result.structuredContent, text)).toEqual([]);
     expect(fenceGaps(result.structuredContent, text)).toEqual([]);
   });
