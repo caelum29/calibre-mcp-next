@@ -16,6 +16,7 @@ import {
   describeInvalidPlace,
   describeNoPdf,
   describeOffsetOutOfRange,
+  describeOffsetWithoutText,
   describePageOutOfRange,
   formatPlaceLines,
   formatShownBook,
@@ -44,8 +45,8 @@ const showBookInput = z.object({
     .string()
     .optional()
     .describe(
-      "The Format the offset came from. The Reader opens PDF only: get the offset with format=PDF and pass PDF " +
-        "here when the Book also has an EPUB or another Format with text.",
+      "The Format the offset came from. The Reader opens PDF only, so any other is refused. Needed with offset " +
+        "when calibre_read_book reads another Format of the Book by default (EPUB, Markdown): get the offset with format=PDF.",
     ),
 });
 
@@ -102,10 +103,8 @@ function describeError(error: ShowBookError): string {
     case "book_not_found":
       return describeBookNotFound(error);
     default:
-      // the Book text is asked for by an offset alone here: a page opens without it
-      return isExtractionError(error)
-        ? `${describeSharedError(error)} The pages still open: call calibre_show_book with page instead of offset.`
-        : describeSharedError(error);
+      // an extraction fails the call only for an offset: a page opens without the Book text
+      return isExtractionError(error) ? describeOffsetWithoutText(error) : describeSharedError(error);
   }
 }
 
@@ -129,8 +128,8 @@ export class ShowBookTool {
       "or at the offset of a Passage or an Outline section. Use it when I want to see the pages themselves. " +
       "Not for reading a Book's text yourself: use calibre_read_book instead, at the offset this result gives for the page. " +
       "Not calibre_open_book, which opens Calibre's own desktop viewer. A Book without a PDF comes back as a " +
-      "format_not_found error; a page or offset past the end as invalid_position; page with offset, or an offset " +
-      "of another Format's text, as invalid_input. " +
+      "format_not_found error; a page or offset past the end as invalid_position; page with offset, a format but " +
+      "PDF, or an offset of another Format's text, as invalid_input. " +
       LONG_VALUE_CLAUSE,
     inputSchema: showBookInput,
     outputSchema: showBookOutput,

@@ -360,6 +360,8 @@ describe("showBook's quote at the offset (#715)", () => {
     { title: "to the end of the sentence", text: "Pi is 3.14 here. Next one.\f", offset: 0, quote: "Pi is 3.14 here." },
     { title: "to the end of the line", text: "A heading\nThe body.\f", offset: 2, quote: "heading" },
     { title: "to the end of the page", text: "no stop here\fNext page.\f", offset: 3, quote: "stop here" },
+    { title: "past a heading's number", text: "1. Introduction\nBody.\f", offset: 0, quote: "1. Introduction" },
+    { title: "past an appendix letter", text: "A. Tables\nBody.\f", offset: 0, quote: "A. Tables" },
     { title: "past the blank lines first", text: "\n\n  Title\nBody.\f", offset: 0, quote: "Title" },
     { title: "none at a page break", text: THREE_PAGES, offset: 3, quote: null },
     { title: "at most 300 characters", text: "a".repeat(400), offset: 0, quote: "a".repeat(300) },

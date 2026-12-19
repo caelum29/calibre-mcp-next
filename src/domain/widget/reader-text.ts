@@ -5,6 +5,7 @@ import { bookLine } from "../book/book-line.js";
 import type { BookSummary } from "../book/book.js";
 import type { FormatFile } from "../book/format-range.js";
 import { chooseExtractFormat } from "../book-text/extract-format.js";
+import { describeExtractionError, type ExtractionError } from "../book-text/extraction-error.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
 import type { PageSpan } from "../book-text/page-offsets.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
@@ -32,7 +33,7 @@ export interface ShownBook {
 export interface ShownPlace {
   /** The character offset the Book was opened at; null when it was opened by page. */
   offset: number | null;
-  /** The Book text at `offset`, for the Reader to find on the page. */
+  /** The Book text at `offset`, for the Reader to mark on the page (#718). */
   quote: string | null;
   /** The title of the Outline section of the place; null without an Outline or before its first section. */
   section: string | null;
@@ -59,7 +60,7 @@ export interface OffsetOutOfRange {
   totalChars: number;
 }
 
-/** A place calibre_show_book cannot take: two places at once, or an offset of another Format's text. */
+/** A place calibre_show_book cannot take: two places at once, a Format but PDF, or an offset of another's text. */
 export type InvalidPlace =
   | { code: "invalid_input"; reason: "page_and_offset" }
   | { code: "invalid_input"; reason: "other_text"; formats: string[] }
@@ -146,6 +147,14 @@ export function describeOffsetOutOfRange({ offset, totalChars }: OffsetOutOfRang
   return (
     `The PDF's Book text has ${totalChars} characters; offset ${offset} is not in it. ` +
     `Call calibre_show_book with an offset from 0 to ${totalChars - 1}, or with a page.`
+  );
+}
+
+/** An offset on a PDF without Book text: the cause, and that the place can still be opened by page. */
+export function describeOffsetWithoutText(error: ExtractionError): string {
+  return (
+    `${describeExtractionError(error)} The Reader opens PDF only, so read another Format with calibre_read_book. ` +
+    "A PDF page may still open: call calibre_show_book with page instead of offset."
   );
 }
 

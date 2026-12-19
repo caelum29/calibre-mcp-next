@@ -431,5 +431,6 @@ describe("calibre_show_book at a character offset (#715)", () => {
     const text = textOf(result);
     expect(text).toMatch(/^\[no_text_layer\] The PDF has no text layer: a scan/);
     expect(text).toContain("calibre_show_book with page");
+    expect(text).toContain("read another Format with calibre_read_book");
   });
 });

@@ -1,12 +1,13 @@
-// The quote the Reader takes from a PDF's Book text at the offset it was opened at, for the view to
-// find on the page (#715, the #711 amendment): the Book text and pdf.js's text layer agree on short
-// runs far better than on offsets. Pure.
+// The quote calibre_show_book takes from a PDF's Book text at the offset it was opened at, for the
+// Reader to mark on the page (#718; the #711 amendment): the Book text and pdf.js's text layer agree
+// on short runs far better than on offsets. Pure.
 
 /** The longest quote, in characters (the Spec's highlight limit). */
 export const QUOTE_CHARS = 300;
 
-// after a sentence's `.!?` ("3.14" is not one), or at the line's end
-const QUOTE_END = /(?<=[.!?])(?=\s)|\n/;
+// after a sentence's `.!?` ("3.14" is not one, nor the dot of a heading's leading "1." or "A."), or
+// at the line's end
+const QUOTE_END = /(?<!^(?:\p{L}|[\d.]+)\.)(?<=[.!?])(?=\s)|\n/u;
 
 /** The text from `offset` to the end of its sentence or line, never past its page; null when it has none. */
 export function quoteAt(text: string, offset: number): string | null {
