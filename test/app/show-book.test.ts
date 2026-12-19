@@ -232,3 +232,140 @@ describe("showBook's Library and failures (#713 survivors)", () => {
     expect(shown).toMatchObject({ ok: false, error: { code: "bad_response", libraryId: "Work" } });
   });
 });
+
+/** Ports over a Book 42 with a PDF only, so an offset needs no format, and Book 7 with an EPUB and a PDF. */
+function placeShelf(texts: FakeTexts) {
+  const server = new FakeContentServer({
+    info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+    books: {
+      [myBooks.id]: [aBook({ id: 42, formats: ["PDF"] }), aBook({ id: 7, formats: ["EPUB", "PDF"] })],
+    },
+    files: { "My_Books/42/PDF": new TextEncoder().encode("%PDF"), "My_Books/7/PDF": new TextEncoder().encode("%PDF") },
+  });
+  const source = new FakeBookTextSource(texts);
+  const libraries = createLibraryResolver({ server });
+  return { ports: { server, libraries, texts: source, signer: new FakeSigner() }, source };
+}
+
+const threePagePlaces = () => placeShelf({ "My_Books/42": { pdf: THREE_PAGES }, "My_Books/7": { pdf: THREE_PAGES } });
+
+describe("showBook at a character offset (#715)", () => {
+  it.each([
+    { offset: 0, page: 1 },
+    { offset: 4, page: 2 },
+    { offset: 10, page: 2 },
+    { offset: 12, page: 3 },
+    { offset: 17, page: 3 },
+  ])("opens page $page for offset $offset", async ({ offset, page }) => {
+    const shown = await showBook(threePagePlaces().ports, { bookId: 42, offset });
+    expect(shown).toMatchObject({ ok: true, value: { page, offset, pages: { count: 3 } } });
+  });
+
+  it("has no offset and no quote when opened by page", async () => {
+    const shown = await showBook(threePagePlaces().ports, { bookId: 42, page: 2 });
+    expect(shown).toMatchObject({ ok: true, value: { offset: null, quote: null } });
+  });
+
+  it("refuses page and offset together, naming no Library", async () => {
+    const shown = await showBook(threePagePlaces().ports, { bookId: 42, page: 2, offset: 4 });
+    expect(shown).toEqual({ ok: false, error: { code: "invalid_input", reason: "page_and_offset" } });
+  });
+
+  it.each([18, -1])("refuses offset %i, saying the text length", async (offset) => {
+    const shown = await showBook(threePagePlaces().ports, { bookId: 42, offset });
+    expect(shown).toEqual({
+      ok: false,
+      error: { code: "invalid_position", offset, totalChars: 18, libraryId: "My_Books" },
+    });
+  });
+
+  it("fails with the extraction's own error when the PDF has no text layer", async () => {
+    const { ports, source } = threePagePlaces();
+    source.failWith({ code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" });
+    const shown = await showBook(ports, { bookId: 42, offset: 4 });
+    expect(shown).toMatchObject({ ok: false, error: { code: "no_text_layer", libraryId: "My_Books" } });
+  });
+
+  it("opens an offset given with format=pdf on a Book whose default text is the EPUB", async () => {
+    const shown = await showBook(threePagePlaces().ports, { bookId: 7, offset: 4, format: "pdf" });
+    expect(shown).toMatchObject({ ok: true, value: { page: 2 } });
+  });
+
+  it("refuses an offset without format when the Book's default text is not the PDF's", async () => {
+    const { ports, source } = threePagePlaces();
+    const shown = await showBook(ports, { bookId: 7, offset: 4 });
+    expect(shown).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "other_text", formats: ["EPUB", "PDF"], libraryId: "My_Books" },
+    });
+    expect(source.requests).toEqual([]);
+  });
+
+  it.each([{ offset: 4 }, { page: 2 }, {}])("refuses format=EPUB with %o", async (place) => {
+    const shown = await showBook(threePagePlaces().ports, { bookId: 7, format: "EPUB", ...place });
+    expect(shown).toEqual({
+      ok: false,
+      error: {
+        code: "invalid_input",
+        reason: "other_format",
+        format: "EPUB",
+        formats: ["EPUB", "PDF"],
+        libraryId: "My_Books",
+      },
+    });
+  });
+});
+
+// Page 1 [0, 36): "Basics" at 11. Page 2 [37, 83): "Details" at 55. Page 3 [84, 97): "Closing" at 84.
+const SECTIONED =
+  "Chapter 0\n\nBasics\nAll about basics.\n\fMore basics here.\nDetails\nThe details follow.\n\fClosing\nBye.\n\f";
+const outlineSources = {
+  pdfOutline: [
+    { title: "Basics", level: 1, page: 1 },
+    { title: "Details", level: 2, page: 2 },
+    { title: "Closing", level: 1, page: 3 },
+  ],
+};
+
+const sectioned = () => placeShelf({ "My_Books/42": { pdf: { text: SECTIONED, outlineSources } } }).ports;
+
+describe("showBook's section of the place (#715)", () => {
+  it.each([
+    { offset: 11, section: "Basics" },
+    { offset: 37, section: "Basics" },
+    { offset: 63, section: "Details" },
+    { offset: 84, section: "Closing" },
+  ])("names $section for offset $offset, the section holding that character", async ({ offset, section }) => {
+    const shown = await showBook(sectioned(), { bookId: 42, offset });
+    expect(shown).toMatchObject({ ok: true, value: { section } });
+  });
+
+  it.each([
+    { page: 1, section: null },
+    { page: 2, section: "Basics" },
+    { page: 3, section: "Closing" },
+  ])("names $section for page $page, the section holding the page's start", async ({ page, section }) => {
+    const shown = await showBook(sectioned(), { bookId: 42, page });
+    expect(shown).toMatchObject({ ok: true, value: { section } });
+  });
+
+  it("names no section for a Book without an Outline", async () => {
+    const shown = await showBook(threePagePlaces().ports, { bookId: 42, offset: 4 });
+    expect(shown).toMatchObject({ ok: true, value: { section: null } });
+  });
+});
+
+describe("showBook's quote at the offset (#715)", () => {
+  it.each([
+    { title: "to the end of the sentence", text: "Pi is 3.14 here. Next one.\f", offset: 0, quote: "Pi is 3.14 here." },
+    { title: "to the end of the line", text: "A heading\nThe body.\f", offset: 2, quote: "heading" },
+    { title: "to the end of the page", text: "no stop here\fNext page.\f", offset: 3, quote: "stop here" },
+    { title: "past the blank lines first", text: "\n\n  Title\nBody.\f", offset: 0, quote: "Title" },
+    { title: "none at a page break", text: THREE_PAGES, offset: 3, quote: null },
+    { title: "at most 300 characters", text: "a".repeat(400), offset: 0, quote: "a".repeat(300) },
+    { title: "not half an emoji", text: `${"a".repeat(299)}\u{1F600} tail`, offset: 0, quote: "a".repeat(299) },
+  ])("takes it $title", async ({ text, offset, quote }) => {
+    const shown = await showBook(placeShelf({ "My_Books/42": { pdf: text } }).ports, { bookId: 42, offset });
+    expect(shown).toMatchObject({ ok: true, value: { quote } });
+  });
+});

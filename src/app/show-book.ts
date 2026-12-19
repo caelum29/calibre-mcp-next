@@ -30,8 +30,12 @@ export interface ShowBookRequest {
   bookId: number | string;
   /** Library ID or display name; omitted = the default one. */
   library?: string | undefined;
-  /** The PDF page to open, from 1; omitted = 1. */
+  /** The PDF page to open, from 1; omitted = 1. Not with `offset`. */
   page?: number | undefined;
+  /** A character offset into the PDF's Book text: opens the page that holds it. */
+  offset?: number | undefined;
+  /** The Format `offset` came from; the Reader opens the PDF only. */
+  format?: string | undefined;
   /** The tool call's signal, for the Book text's conversion. */
   signal?: AbortSignal | undefined;
 }
