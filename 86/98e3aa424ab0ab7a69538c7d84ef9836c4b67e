@@ -1,0 +1,21 @@
+docs/adr/README.md
+  s_50e06571339ab2::t_7922dff4e515a1 69
+docs/adr/0053-sdk-rejections-are-logged-by-an-extension.md
+  s_50e06571339ab2::t_547d9adee2d2b4 2,8-9
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8698e3aa424ab0ab7a69538c7d84ef9836c4b67e",
+  "prompts": {},
+  "sessions": {
+    "s_50e06571339ab2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7edba07a-c1c9-45ae-b29d-cbfaf3d4b178",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
