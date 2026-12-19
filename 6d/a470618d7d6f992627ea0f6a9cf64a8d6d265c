@@ -1,0 +1,40 @@
+src/domain/widget/reader-text.ts
+  s_97df31d59680c4::t_6a37b43ec43df7 7,10,33-40,55-67,103,105-113,145-172
+  s_97df31d59680c4::t_bc5c64d3a86c99 31-32,87-92,98,104
+  s_97df31d59680c4::t_77575a7bcf85c3 173
+src/app/show-book.ts
+  s_97df31d59680c4::t_bc5c64d3a86c99 21,54,129
+  s_97df31d59680c4::t_6a37b43ec43df7 1-6,11,13-20,22,24,58-61,67-70,83,92-96,102-104,111,116-128,130-163
+test/catalog/scenarios/show-book.ts
+  s_97df31d59680c4::t_b9afabbadb2a30 14-25,66-89
+  s_97df31d59680c4::t_974b3c49c5177c 90
+README.md
+  s_97df31d59680c4::t_6a37b43ec43df7 26
+src/domain/outline/book-outline.ts
+  s_97df31d59680c4::t_6a37b43ec43df7 9,60-62
+  s_97df31d59680c4::t_75ef55d9c06aea 63
+src/tools/show-book.tool.ts
+  s_97df31d59680c4::t_bc5c64d3a86c99 20,157
+  s_97df31d59680c4::t_6a37b43ec43df7 1-4,11,15-19,21-22,36-49,87-89,99-101,105-108,112,128-133,145-146
+  s_97df31d59680c4::t_b9afabbadb2a30 66-68
+src/domain/book-text/page-offsets.ts
+  s_97df31d59680c4::t_6a37b43ec43df7 28-31
+src/domain/widget/reader-quote.ts
+  s_97df31d59680c4::t_6a37b43ec43df7 1-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6da470618d7d6f992627ea0f6a9cf64a8d6d265c",
+  "prompts": {},
+  "sessions": {
+    "s_97df31d59680c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "682d221e-68f7-4b9e-8652-3164441d9c0c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
