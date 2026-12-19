@@ -1,0 +1,21 @@
+test/tools/extensions/sdk-rejections.test.ts
+  s_50e06571339ab2::t_180f850c409363 1-121
+test/tools/extensions/mcp-extensions.test.ts
+  s_50e06571339ab2::t_1593960f15f15f 73,79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2dc9a4501ffc0743f5d2984216e632989bfc9c71",
+  "prompts": {},
+  "sessions": {
+    "s_50e06571339ab2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7edba07a-c1c9-45ae-b29d-cbfaf3d4b178",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
