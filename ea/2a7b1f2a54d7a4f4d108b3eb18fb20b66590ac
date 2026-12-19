@@ -1,0 +1,61 @@
+src/main.ts
+  s_50e06571339ab2::t_d629c11e98934c 7,24
+test/catalog/secrets.test.ts
+  s_50e06571339ab2::t_d629c11e98934c 3-4,144
+test/architecture.test.ts
+  s_50e06571339ab2::t_d629c11e98934c 186
+src/adapters/log/log-file.ts
+  s_50e06571339ab2::t_d629c11e98934c 125,128
+docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md
+  s_50e06571339ab2::t_ae1bac560bd022 67,84-85
+test/fakes/fake-server-log.ts
+  s_50e06571339ab2::t_d629c11e98934c 9,76-77,81,86,92
+test/contracts/sdk-rejections.test.ts
+  s_50e06571339ab2::t_d629c11e98934c 1-2,9
+docs/adr/0053-sdk-rejections-are-logged-by-an-extension.md
+  s_50e06571339ab2::t_ae1bac560bd022 1-31
+src/tools/extensions/registry.ts
+  s_50e06571339ab2::t_d629c11e98934c 5,11-20
+docs/adr/README.md
+  s_50e06571339ab2::t_ae1bac560bd022 69
+docs/research/tracing-for-tool-calls.md
+  s_50e06571339ab2::t_ae1bac560bd022 318-319,384
+src/domain/diagnosis/process-record.ts
+  s_50e06571339ab2::t_d629c11e98934c 13
+src/domain/diagnosis/recent-errors.ts
+  s_50e06571339ab2::t_d629c11e98934c 6
+src/tools/pipeline/registry-tool-schemas.ts
+  s_50e06571339ab2::t_d629c11e98934c 2
+docs/adr/0020-server-log-written-for-agents.md
+  s_50e06571339ab2::t_ae1bac560bd022 8-10,89-91,94-98
+src/tools/extensions/sdk-rejections.ts
+  s_50e06571339ab2::t_d629c11e98934c 1-99
+test/tools/extensions/sdk-rejections.test.ts
+  s_50e06571339ab2::t_4071241e6cace0 162-163
+  s_50e06571339ab2::t_b2d2a3ebd8fa1c 7,9,156-161
+  s_50e06571339ab2::t_d629c11e98934c 124-155,164-165
+src/app/ports/log.ts
+  s_50e06571339ab2::t_d629c11e98934c 6,11-12,14
+src/app.module.ts
+  s_50e06571339ab2::t_d629c11e98934c 2-6,23-35,52,76
+src/domain/diagnosis/sdk-rejections.ts
+  s_50e06571339ab2::t_d629c11e98934c 1-30
+test/helpers.ts
+  s_50e06571339ab2::t_d629c11e98934c 9,172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ea2a7b1f2a54d7a4f4d108b3eb18fb20b66590ac",
+  "prompts": {},
+  "sessions": {
+    "s_50e06571339ab2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7edba07a-c1c9-45ae-b29d-cbfaf3d4b178",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
