@@ -13,6 +13,16 @@ body{
 button,input{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:8px}
 svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;stroke-linecap:round;stroke-linejoin:round;display:block}
+[hidden]{display:none !important} /* over the display of the header and the sidebar */
+
+/* ============ the header: cover, title, authors ============ */
+.head{display:flex; align-items:center; gap:12px; padding:10px 12px}
+.cover{position:relative; flex:none; display:grid; place-items:center; width:40px; height:56px; overflow:hidden;
+  color:var(--tx-muted); background:var(--skel); border-radius:4px}
+.cover img{position:absolute; inset:0; width:100%; height:100%; object-fit:cover}
+.about{min-width:0; overflow-wrap:anywhere}
+.about h1{margin:0; font-size:15px; line-height:1.35}
+.about p{margin:0; color:var(--tx-muted)}
 
 /* ============ the bar: previous, the page box, next ============ */
 .bar{position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:center; gap:10px;
@@ -20,6 +30,8 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 .turn{padding:6px; border:0; border-radius:8px; background:none; cursor:pointer}
 .turn:hover:not(:disabled){background:var(--accent-tint)}
 .turn:disabled{opacity:.35; cursor:default}
+.contents{position:absolute; left:12px}
+.contents[aria-expanded="true"]{background:var(--accent-tint)}
 .count{font-variant-numeric:tabular-nums; color:var(--tx-muted)}
 .count input{width:5ch; padding:2px 4px; text-align:right; color:var(--tx);
   background:var(--card); border:1px solid var(--line); border-radius:6px}
@@ -27,7 +39,15 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 /* ============ the page: its canvas, and the text over it ============ */
 .failed{display:none; margin:0; padding:12px; text-align:center; color:var(--tx-muted)}
 .reader[data-state="error"] .failed{display:block}
-.sheet{width:100%}
+.content{display:flex}
+/* the sidebar is as tall as the page beside it and scrolls within that: its list takes no height of its own */
+.outline{position:relative; flex:0 0 min(240px,45%); border-right:1px solid var(--line)}
+.outline ol{position:absolute; inset:0; margin:0; padding:4px 0; overflow-y:auto; list-style:none}
+.entry{display:block; width:100%; padding:4px 8px 4px calc(8px + var(--depth, 0) * 12px); text-align:left;
+  overflow-wrap:anywhere; background:none; border:0; border-left:3px solid transparent; cursor:pointer}
+.entry:hover{background:var(--accent-tint)}
+.entry[aria-current="location"]{font-weight:600; background:var(--accent-tint); border-left-color:var(--accent)}
+.sheet{flex:1; min-width:0; align-self:flex-start}
 .reader[data-state="loading"] .sheet:empty{aspect-ratio:3/4; background:var(--skel)}
 .page{position:relative; background:#fff; overflow:hidden; transition:opacity .15s}
 .reader[data-state="loading"] .page{opacity:.45; transition-delay:.2s} /* the last page, while the next one loads */

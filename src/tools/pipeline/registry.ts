@@ -18,6 +18,7 @@ import { ListLibrariesTool } from "../list-libraries.tool.js";
 import { OpenBookTool } from "../open-book.tool.js";
 import { ReadBookTool } from "../read-book.tool.js";
 import { ReaderBytesTool } from "../reader-bytes.tool.js";
+import { ReaderTool } from "../reader.tool.js";
 import { ReaderView } from "../reader-view.tool.js";
 import { SearchAnnotationsTool } from "../search-annotations.tool.js";
 import { SearchInBookTool } from "../search-in-book.tool.js";
@@ -54,6 +55,7 @@ export const toolProviders = [
   BookCardTool,
   OpenBookTool,
   ReaderBytesTool,
+  ReaderTool,
   WidgetViews,
   ReaderView,
 ] as const satisfies readonly ToolProvider[];

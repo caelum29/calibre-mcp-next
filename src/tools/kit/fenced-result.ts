@@ -3,8 +3,8 @@
 import type { NonceSource } from "../../app/ports/runtime.js";
 import { untrustedFence, type UntrustedFence } from "../../domain/book-text/untrusted-fence.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
-import { toolOk, type OutcomeFacts } from "./result.js";
-import type { ToolResult } from "./types.js";
+import { toolOkWithBlocks, type OutcomeFacts } from "./result.js";
+import type { ImageBlock, ResourceBlock, ToolResult } from "./types.js";
 
 /** Puts one piece of Book text inside the result's Untrusted fence. */
 export type WrapBookText = (text: string) => string;
@@ -17,6 +17,8 @@ export interface FencedResult<T> {
   data: T;
   /** `data` with each Book-text part passed through `wrap`; a part it skips reaches the client bare. */
   fenceData: (data: T, wrap: WrapBookText) => JsonObject;
+  /** The blocks after the text, for a Widget's app-only tool; their Book text passed through `wrap`. */
+  blocks?: (wrap: WrapBookText) => (ImageBlock | ResourceBlock)[];
   /** For the Server log only, as `toolOk` takes them. */
   facts?: OutcomeFacts;
 }
@@ -26,9 +28,9 @@ export function fencedToolOk<T>(nonces: NonceSource, result: FencedResult<T>): T
   // One nonce per result: Book text cannot know it, and both channels must name the same fence.
   const fence = untrustedFence(nonces.nonce());
   // structuredContent is fenced too: some clients show the model only that channel (#99).
-  return toolOk(
-    result.text(fence),
-    result.fenceData(result.data, (text) => fence.wrap(text)),
-    result.facts,
-  );
+  const wrap: WrapBookText = (text) => fence.wrap(text);
+  return toolOkWithBlocks(result.text(fence), result.fenceData(result.data, wrap), {
+    blocks: result.blocks?.(wrap) ?? [],
+    facts: result.facts,
+  });
 }

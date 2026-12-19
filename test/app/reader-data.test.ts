@@ -1,0 +1,83 @@
+// Use-case seam (#716, ADR-0051): what calibre_reader reads for a Handle, and how it fails: a file that
+// changed or lost its bytes, a Book that is gone, a Content Server that does not answer, a cover that
+// cannot be had.
+import { describe, expect, it } from "vitest";
+import { readerData, type ReaderDataPorts } from "../../src/app/reader-data.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import { err, ok } from "../../src/domain/kernel/result.js";
+import { issueReaderHandle } from "../../src/domain/widget/reader-handle.js";
+import { aBook, aLibrary } from "../fakes/builders.js";
+import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
+import { coverKey, FakeContentServer } from "../fakes/fake-content-server.js";
+import { FakeSigner } from "../fakes/fake-signer.js";
+
+const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
+const file = { libraryId: "My_Books", bookId: 42, format: "PDF" };
+const signer = new FakeSigner();
+
+const down: ContentServerError = { code: "unreachable", retryable: true, url: "http://localhost:8080" };
+
+function shelf(bytes = new Uint8Array([1, 2, 3])): FakeContentServer {
+  return new FakeContentServer({
+    info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: [aBook({ id: 42, title: "Fluent Python", formats: ["PDF"] })] },
+    files: { "My_Books/42/PDF": bytes },
+    covers: { [coverKey(myBooks.id, 42)]: { bytes: new Uint8Array([9]), mimeType: "image/jpeg" } },
+  });
+}
+
+/** The ports over `server`, and the Handle of its PDF as calibre_show_book issues it. */
+async function over(server = shelf()) {
+  const served = await server.formatRange(file, { start: 0, length: 1 });
+  const handle = issueReaderHandle(signer, { ...file, version: served.ok ? served.value.version : '"none"' });
+  const texts = new FakeBookTextSource({ "My_Books/42": { pdf: "One\fTwo\f" } });
+  const ports: ReaderDataPorts = { server, texts, signer };
+  return { ports, server, handle };
+}
+
+describe("readerData", () => {
+  it("names the Library and the Book of the Handle on a Content Server failure", async () => {
+    const { ports, server, handle } = await over();
+    server.failWith(down);
+    expect(await readerData(ports, { handle })).toEqual(err({ ...down, libraryId: "My_Books", bookId: 42 }));
+  });
+
+  it("says the file changed when it has no bytes left", async () => {
+    const { ports, handle } = await over(shelf(new Uint8Array()));
+    expect(await readerData(ports, { handle })).toEqual(
+      err({ code: "invalid_handle", reason: "file_changed", libraryId: "My_Books", bookId: 42 }),
+    );
+  });
+
+  it("answers book_not_found for a Book gone between the file's answer and its own", async () => {
+    const { ports, server, handle } = await over();
+    server.book = () => Promise.resolve(ok(undefined));
+    expect(await readerData(ports, { handle })).toEqual(
+      err({ code: "book_not_found", id: "42", libraryId: "My_Books", bookId: 42 }),
+    );
+  });
+
+  it("passes on a failure to read the Book's details", async () => {
+    const { ports, server, handle } = await over();
+    server.book = () => Promise.resolve(err(down));
+    expect(await readerData(ports, { handle })).toEqual(err({ ...down, libraryId: "My_Books", bookId: 42 }));
+  });
+
+  it("asks Calibre for one byte of the file, to learn its size and version", async () => {
+    const { ports, server, handle } = await over();
+    const served = server.formatRange.bind(server);
+    const asked: object[] = [];
+    server.formatRange = (which, range) => {
+      asked.push(range);
+      return served(which, range);
+    };
+    await readerData(ports, { handle });
+    expect(asked).toEqual([{ start: 0, length: 1 }]);
+  });
+
+  it("goes without a cover that cannot be had", async () => {
+    const { ports, server, handle } = await over();
+    server.failCoverWith(down);
+    expect(await readerData(ports, { handle })).toMatchObject({ ok: true, value: { cover: null, pageCount: 2 } });
+  });
+});

@@ -15,10 +15,13 @@ export interface ImageBlock {
   mimeType: string;
 }
 
-/** A file's bytes embedded in a result, base64-encoded: a chunk of the PDF the Reader draws (ADR-0051). */
+/**
+ * A file embedded in a result for the Reader (ADR-0051): a chunk of its PDF, base64-encoded, or the
+ * text its header and sidebar are drawn from (#716).
+ */
 export interface ResourceBlock {
   type: "resource";
-  resource: { uri: string; mimeType: string; blob: string };
+  resource: { uri: string; mimeType: string } & ({ blob: string } | { text: string });
 }
 
 /** Structural match of the SDK CallToolResult. */

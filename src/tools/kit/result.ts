@@ -26,7 +26,7 @@ export function toolOkWithImages(
   structuredContent: JsonObject,
   images: { images: ImageBlock[]; facts?: OutcomeFacts },
 ): ToolResult {
-  return withOutcome({ content: [{ type: "text", text }, ...images.images], structuredContent }, images.facts ?? {});
+  return toolOkWithBlocks(text, structuredContent, { blocks: images.images, facts: images.facts });
 }
 
 /** A success with a file's bytes after its text: the Reader's chunk of a PDF (ADR-0051). */
@@ -35,7 +35,16 @@ export function toolOkWithResource(
   structuredContent: JsonObject,
   resource: { resource: ResourceBlock; facts?: OutcomeFacts },
 ): ToolResult {
-  return withOutcome({ content: [{ type: "text", text }, resource.resource], structuredContent }, resource.facts ?? {});
+  return toolOkWithBlocks(text, structuredContent, { blocks: [resource.resource], facts: resource.facts });
+}
+
+/** A success with images and embedded files after its text, for a Widget's app-only tool (#716). */
+export function toolOkWithBlocks(
+  text: string,
+  structuredContent: JsonObject,
+  after: { blocks: (ImageBlock | ResourceBlock)[]; facts?: OutcomeFacts | undefined },
+): ToolResult {
+  return withOutcome({ content: [{ type: "text", text }, ...after.blocks], structuredContent }, after.facts ?? {});
 }
 
 /** A failure the model reads as `[code] message`; the log takes `code` from here, never from the text. */

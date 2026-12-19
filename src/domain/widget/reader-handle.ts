@@ -12,6 +12,9 @@ export interface ReaderHandle extends FormatFile {
   version: string;
 }
 
+/** A failure on the file a valid Handle names: the Library and the Book it names, for the Server log. */
+export type InReaderFile<E> = E & { libraryId: string; bookId: number };
+
 /** Bump when the payload's shape changes: older Handles are then refused, never misread. */
 const VERSION = 1;
 

@@ -74,6 +74,7 @@ describe("modelVisible on the real tools/list, Write gate on", () => {
       "calibre_book_card",
       "calibre_cover_board",
       "calibre_open_book",
+      "calibre_reader",
       "calibre_reader_bytes",
     ]);
   });
