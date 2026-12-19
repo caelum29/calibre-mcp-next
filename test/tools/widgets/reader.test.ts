@@ -198,7 +198,8 @@ async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
   };
   return {
     seen,
-    calls: () => sent.flatMap((m) => (m.method === "tools/call" && m.params ? [m.params] : [])),
+    // the calls of the bytes tool: the header and Outline have their own test (reader-outline.test.ts)
+    calls: () => sent.flatMap((m) => (m.params?.name === "calibre_reader_bytes" ? [m.params] : [])),
     initialize: sent.find((m) => m.method === "ui/initialize")?.params,
     theme: root.dataset["theme"],
     box: () => `${byId("pageNo").value} / ${byId("pageCount").textContent}`,
