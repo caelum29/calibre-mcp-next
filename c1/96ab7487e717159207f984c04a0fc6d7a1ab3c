@@ -1,0 +1,25 @@
+src/domain/widget/reader-quote.ts
+  s_97df31d59680c4::t_65585ea6fa3073 8-9
+test/app/show-book.test.ts
+  s_97df31d59680c4::t_a079878bafd7af 363-365
+test/domain/widget/reader-text.test.ts
+  s_97df31d59680c4::t_249523498b9436 4,6,8,12,15,99-172
+test/tools/show-book.tool.test.ts
+  s_97df31d59680c4::t_80564e41d1cd13 366-369
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c196ab7487e717159207f984c04a0fc6d7a1ab3c",
+  "prompts": {},
+  "sessions": {
+    "s_97df31d59680c4": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "682d221e-68f7-4b9e-8652-3164441d9c0c",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
