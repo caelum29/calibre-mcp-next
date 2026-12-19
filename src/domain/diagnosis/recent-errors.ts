@@ -3,7 +3,7 @@
 // the first failure". Pure: the log adapter feeds it, the status reads it.
 import type { RetryCounts } from "../content-server/content-server-retry.js";
 import { isServerFault, type ToolCallRecord } from "./tool-call.js";
-import type { ResultRejected } from "./wire-frames.js";
+import type { ResultRejected } from "./sdk-rejections.js";
 
 /** Groups kept: enough for a session's distinct faults, small enough to read in a status. */
 export const RECENT_ERRORS_MAX = 20;

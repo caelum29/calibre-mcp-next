@@ -70,12 +70,13 @@ describe.each([
     expect(order.slice(-2)).toEqual(["first", "second"]);
   });
 
-  it("advertises MCP Apps and Skills with the production list (#24, #738)", async () => {
+  it("advertises MCP Apps, Skills and the rejection log with the production list (#24, #738, #64)", async () => {
     const client = await connect(mode);
     expect(Object.keys(client.getServerCapabilities()?.extensions ?? {})).toEqual([
       "io.modelcontextprotocol/ui",
       "io.github.caelum29/skills",
       "io.modelcontextprotocol/skills",
+      "io.github.caelum29/sdk-rejections",
     ]);
   });
 

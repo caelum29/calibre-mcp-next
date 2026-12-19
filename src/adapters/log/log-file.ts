@@ -122,11 +122,10 @@ Events (the ServerLog port): ${events.map((e) => `"${e}"`).join(", ")}. Other ms
   retryable, path (without its query string), libraryId?}. They carry the tool and call that caused them.
 - "unknown datatype" (warn, once per Library and column): a custom column has a datatype this server does not
   know, and reads as text: meta = {libraryId, column (its #lookup name), datatype (Calibre's name for it)}.
-- What the SDK refuses before or after the tool runs (a wire tap pairs each tools/call with its answer):
+- What the SDK refuses before or after the tool runs:
   "arguments rejected" (warn: the model sent a shape the schema refuses), "result rejected" (error: our
   structuredContent broke our output schema; it also enters Recent errors as internal), meta = {tool,
-  rpcId, path (the schema error path), error, args?}; "unknown tool" (warn) {tool, rpcId}; "invalid frame"
-  (warn) {from: client|server, chars}, never the frame itself.
+  rpcId, path (the schema error path), error, args?}; "unknown tool" (warn) {tool, rpcId}.
 - args summarises the arguments: ids, numbers, booleans and declared enum values verbatim; the top-level query
   verbatim up to 512 characters; every other string as \`[text, N chars]\`; objects as their key names.
 

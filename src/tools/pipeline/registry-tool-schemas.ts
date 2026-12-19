@@ -1,5 +1,5 @@
 // ToolSchemas over @nestjs/mcp's registry: a tool's enum parameters, read once from its declared input
-// schema. The tool call line and the wire tap summarise arguments with it (ADR-0020).
+// schema. The tool call line and the SDK rejections extension summarise arguments with it (ADR-0020).
 import { Inject, Injectable } from "@nestjs/common";
 import { McpRegistry } from "@nestjs/mcp";
 import type { ToolSchemas } from "../../app/ports/log.js";
