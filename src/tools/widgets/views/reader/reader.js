@@ -1,11 +1,12 @@
 /*@ Reader JS (#714, ADR-0051): host handshake, the PDF's bytes through calibre_reader_bytes, one page at a
-   time drawn by pdf.js (the pdfjsLib global of the script before this one). No innerHTML, no console;
-   every text lands via textContent. @*/
+   time drawn by pdf.js (the pdfjsLib global of the script before this one), and the header and Outline
+   sidebar from calibre_reader (#716). No innerHTML, no console; every text lands via textContent. @*/
 "use strict";
 (function () {
 // {{include ../shared/rpc.js}}
   var CHUNK = __CHUNK__; // the most one calibre_reader_bytes call serves
   var RESIZE_PAUSE_MS = 150;
+  var WIDE = 600; // the narrowest view the Outline starts open in, beside the page
   var el = function (id) { return document.getElementById(id); };
   var handle = null; // of the file calibre_show_book opened
   var pdf = null;
@@ -13,6 +14,8 @@
   var drawing = null; // the pdf.js render under way
   var lostChunk = false; // pdf.js never asks for a chunk twice, so a page that needs this one never comes
   var drawnWidth = 0;
+  var sections = []; // the sidebar's entries, each with the page its section starts on
+  var picked = null; // the one the human clicked: it is the marked one while its page is shown
 
   window.addEventListener("message", function (ev) {
     if (ev.source !== window.parent) return; // only the host frame speaks to a view
@@ -46,6 +49,8 @@
     if (!token) { fail(); return; }
     handle = token;
     openBook(page).catch(fail);
+    // without its header and Outline the Book still reads, so a failure here says nothing
+    rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } }).then(showBook).catch(function () {});
   }
 
   /* ================= the file's bytes ================= */
@@ -104,6 +109,72 @@
     goTo(Math.min(page, pdf.numPages));
   }
 
+  /* ================= the header and the Outline ================= */
+  function showBook(res) {
+    var content = (res && res.content) || [];
+    var block = content.find(function (c) { return c && c.type === "resource"; });
+    if (!block || res.isError) return;
+    var book = JSON.parse(block.resource.text.split("\n")[1]); // the line between the Untrusted fence's two
+    el("title").textContent = book.title;
+    el("authors").textContent = book.authors.join(", ");
+    var image = content.find(function (c) { return c && c.type === "image"; });
+    if (image) {
+      var img = document.createElement("img");
+      img.alt = "";
+      img.src = "data:" + image.mimeType + ";base64," + image.data;
+      el("cover").appendChild(img); // over the placeholder
+    }
+    el("head").hidden = false;
+    if (book.sections.length) showOutline(book.sections);
+  }
+
+  function showOutline(list) {
+    var items = list.map(function (section) {
+      var entry = document.createElement("button");
+      entry.type = "button";
+      entry.className = "entry";
+      entry.textContent = section.title;
+      entry.dataset.level = String(section.level);
+      entry.style.setProperty("--depth", String(section.level - 1));
+      var at = { page: section.page, entry: entry };
+      sections.push(at);
+      entry.addEventListener("click", function () {
+        picked = at;
+        goTo(at.page);
+      });
+      var item = document.createElement("li");
+      item.appendChild(entry);
+      return item;
+    });
+    el("sections").replaceChildren.apply(el("sections"), items);
+    el("outlineToggle").hidden = false;
+    openOutline(el("reader").clientWidth >= WIDE);
+  }
+
+  function openOutline(open) {
+    el("outline").hidden = !open;
+    el("outlineToggle").setAttribute("aria-expanded", String(open));
+    markSection(); // a hidden list could not be scrolled to it
+  }
+
+  /** The section of the page: the one clicked, else the last one that starts on it or before. */
+  function markSection() {
+    if (picked && picked.page !== shownPage) picked = null;
+    var current = picked;
+    if (!current) sections.forEach(function (s) { if (s.page <= shownPage) current = s; });
+    sections.forEach(function (s) { s.entry.setAttribute("aria-current", s === current ? "location" : "false"); });
+    if (current) reveal(current.entry);
+  }
+
+  /** Scrolls the sidebar alone: scrollIntoView would move the host's page too. */
+  function reveal(entry) {
+    var list = el("sections");
+    var top = entry.offsetTop;
+    var bottom = top + entry.offsetHeight;
+    if (top < list.scrollTop) list.scrollTop = top;
+    else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+  }
+
   /* ================= one page at a time ================= */
   function goTo(page) {
     if (!pdf) return;
@@ -115,6 +186,7 @@
     el("pageNo").value = String(shownPage); // a number the Book has no page for goes back to the shown one
     el("prev").disabled = shownPage <= 1;
     el("next").disabled = shownPage >= pdf.numPages;
+    markSection();
   }
 
   async function draw() {
@@ -157,10 +229,11 @@
   el("prev").addEventListener("click", function () { goTo(shownPage - 1); });
   el("next").addEventListener("click", function () { goTo(shownPage + 1); });
   el("pageNo").addEventListener("change", function () { goTo(Number(el("pageNo").value)); });
+  el("outlineToggle").addEventListener("click", function () { openOutline(el("outline").hidden); });
 
   /* ================= size ================= */
   var lastHeight = 0, resized = null;
-  new ResizeObserver(function () {
+  var sizes = new ResizeObserver(function () {
     var height = document.documentElement.scrollHeight;
     if (height !== lastHeight) {
       lastHeight = height;
@@ -169,7 +242,9 @@
     if (!shownPage || el("sheet").clientWidth === drawnWidth) return;
     clearTimeout(resized);
     resized = setTimeout(function () { draw().catch(fail); }, RESIZE_PAUSE_MS);
-  }).observe(document.body);
+  });
+  sizes.observe(document.body);
+  sizes.observe(el("sheet")); // the sidebar narrows the page without changing the body's size
 
   /* ================= boot ================= */
   rpcRequest("ui/initialize", {

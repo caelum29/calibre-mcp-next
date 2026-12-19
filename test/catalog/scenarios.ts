@@ -19,6 +19,7 @@ import { listLibrariesScenarios } from "./scenarios/list-libraries.js";
 import { openBookScenarios } from "./scenarios/open-book.js";
 import { readBookScenarios } from "./scenarios/read-book.js";
 import { readerBytesScenarios } from "./scenarios/reader-bytes.js";
+import { readerScenarios } from "./scenarios/reader.js";
 import { removeBooksScenarios } from "./scenarios/remove-books.js";
 import { removeCategoryItemScenarios } from "./scenarios/remove-category-item.js";
 import { renameCategoryItemScenarios } from "./scenarios/rename-category-item.js";
@@ -48,6 +49,7 @@ export const SCENARIOS: Scenario[] = [
   ...openBookScenarios,
   ...readBookScenarios,
   ...readerBytesScenarios,
+  ...readerScenarios,
   ...removeBooksScenarios,
   ...removeCategoryItemScenarios,
   ...renameCategoryItemScenarios,

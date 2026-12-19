@@ -38,6 +38,15 @@ export function toolOkWithResource(
   return withOutcome({ content: [{ type: "text", text }, resource.resource], structuredContent }, resource.facts ?? {});
 }
 
+/** A success with images and embedded files after its text, for a Widget's app-only tool (#716). */
+export function toolOkWithBlocks(
+  text: string,
+  structuredContent: JsonObject,
+  after: { blocks: (ImageBlock | ResourceBlock)[]; facts?: OutcomeFacts | undefined },
+): ToolResult {
+  return withOutcome({ content: [{ type: "text", text }, ...after.blocks], structuredContent }, after.facts ?? {});
+}
+
 /** A failure the model reads as `[code] message`; the log takes `code` from here, never from the text. */
 export function toolError(code: ErrorCode, message: string, facts: OutcomeFacts = {}): ToolResult {
   return withOutcome({ content: [{ type: "text", text: `[${code}] ${message}` }], isError: true }, facts, code);

@@ -12,13 +12,21 @@
 <body>
 
 <div class="reader" id="reader" data-state="loading">
+  <header class="head" id="head" hidden>
+    <span class="cover" id="cover"><svg class="i" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 013 3v13a3 3 0 00-3-3H2zM22 4h-7a3 3 0 00-3 3v13a3 3 0 013-3h7z"/></svg></span>
+    <div class="about"><h1 id="title"></h1><p id="authors"></p></div>
+  </header>
   <nav class="bar" aria-label="Pages">
+    <button class="turn contents" id="outlineToggle" type="button" aria-label="Outline" aria-controls="outline" aria-expanded="false" hidden><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
     <button class="turn" id="prev" type="button" aria-label="Previous page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
     <label class="count"><input id="pageNo" type="text" inputmode="numeric" autocomplete="off" aria-label="Page" disabled> / <span id="pageCount">&hellip;</span></label>
     <button class="turn" id="next" type="button" aria-label="Next page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
   </nav>
   <p class="failed" role="alert">Couldn&rsquo;t load the book&rsquo;s pages.</p>
-  <div class="sheet" id="sheet"></div>
+  <div class="content">
+    <nav class="outline" id="outline" aria-label="Outline" hidden><ol id="sections"></ol></nav>
+    <div class="sheet" id="sheet"></div>
+  </div>
 </div>
 
 <script type="text/plain" id="pdfLicenses">

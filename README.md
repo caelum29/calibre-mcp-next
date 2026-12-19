@@ -28,6 +28,7 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_book_card`: one Book's details, cover and download links, for the Book card Widget only (app-only, hidden from the model).
 - `calibre_open_book`: opens a Book in the local Calibre viewer, for the Widgets' Open button only (app-only, hidden from the model).
 - `calibre_reader_bytes`: one chunk of the PDF a Reader shows, at most 512 KiB, for the Reader only (app-only, hidden from the model).
+- `calibre_reader`: the title, authors, cover and Outline of the Book a Reader shows, with the PDF page each section starts on, for the Reader's header and sidebar only (app-only, hidden from the model).
 - `calibre_check_metadata`: the Metadata checks of a Library, or the Books a query or book_ids name (up to 2000): each Book with no ISBN, an ISBN that fails its checksum, or one stored as ISBN-10 or with hyphens, missing authors, publication date, publisher or tags, a raw file name as title, suspect authors or an author sort that does not match them, and each series with a gap or a repeated number, with its fix and the counts per check; changes nothing, so listed whatever the Write gate says.
 - `calibre_find_isbn`: the ISBN printed in the text of one Book: up to five candidates, each with whether an "ISBN" label preceded it and a snippet of the text around it, and, when they are one ISBN, the ready change for `calibre_update_book` as an ISBN-13; a Book with no candidates says why; changes nothing, so listed whatever the Write gate says.
 - `calibre_find_duplicates`: the Duplicate groups of a Library of up to 2000 Books, or of the Books a query or book_ids name, each compared with the whole Library: same ISBN or same work, with a verdict (`same`, `edition?`, `different`), what the Books share and where they differ, and the recommended Target Book with the rule that chose it; changes nothing, so listed whatever the Write gate says.
@@ -71,7 +72,7 @@ Toolsets that are on, and marks one with no tools yet.
 
 - `core`: `calibre_status`, `calibre_list_libraries`, `calibre_find_books`, `calibre_get_book`, `calibre_read_book`, and the app-only `calibre_cover_board`, `calibre_book_card`, `calibre_open_book`.
 - `reading`: `calibre_search_full_text`, `calibre_search_in_book`, `calibre_get_book_outline`.
-- `reader`: `calibre_show_book`, and the app-only `calibre_reader_bytes`.
+- `reader`: `calibre_show_book`, and the app-only `calibre_reader_bytes` and `calibre_reader`.
 - `browse`: `calibre_list_category_items`.
 - `annotations`: `calibre_search_annotations`, `calibre_search_notes`.
 - `curation`: `calibre_check_metadata`, `calibre_find_isbn`, `calibre_find_duplicates`.

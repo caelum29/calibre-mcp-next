@@ -25,6 +25,7 @@ import { createSearchNotes, SEARCH_NOTES } from "./app/search-notes.js";
 import { createGetStatus, GET_STATUS } from "./app/status.js";
 import { createIssueWidgetHandle, ISSUE_WIDGET_HANDLE } from "./app/issue-widget-handle.js";
 import { createReaderBytes, READER_BYTES } from "./app/reader-bytes.js";
+import { createReaderData, READER_DATA } from "./app/reader-data.js";
 import { createShowBook, SHOW_BOOK } from "./app/show-book.js";
 import { provideOverPorts } from "./provide-over-ports.js";
 import { readToolProviders } from "./tools/pipeline/registry.js";
@@ -99,6 +100,7 @@ const useCases: Provider[] = [
     signer: SIGNER,
   }),
   provideOverPorts(READER_BYTES, createReaderBytes, { server: CONTENT_SERVER, signer: SIGNER }),
+  provideOverPorts(READER_DATA, createReaderData, { server: CONTENT_SERVER, texts: BOOK_TEXT_SOURCE, signer: SIGNER }),
 ];
 
 /**
