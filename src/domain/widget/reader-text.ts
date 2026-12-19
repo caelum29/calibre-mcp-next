@@ -4,8 +4,11 @@
 import { bookLine } from "../book/book-line.js";
 import type { BookSummary } from "../book/book.js";
 import type { FormatFile } from "../book/format-range.js";
+import { chooseExtractFormat } from "../book-text/extract-format.js";
+import { describeExtractionError, type ExtractionError } from "../book-text/extraction-error.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
 import type { PageSpan } from "../book-text/page-offsets.js";
+import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import type { Limit } from "../kernel/limit.js";
 import { widgetHandleLine } from "./widget-handle.js";
 
@@ -26,6 +29,16 @@ export interface ShownBook {
   pages: PdfPages | null;
 }
 
+/** What calibre_show_book says of the place besides its page (#715). */
+export interface ShownPlace {
+  /** The character offset the Book was opened at; null when it was opened by page. */
+  offset: number | null;
+  /** The Book text at `offset`, for the Reader to mark on the page (#718). */
+  quote: string | null;
+  /** The title of the Outline section of the place; null without an Outline or before its first section. */
+  section: string | null;
+}
+
 /** The Book has no PDF, the one Format Reader v1 draws (ADR-0051). */
 export interface NoPdf {
   code: "format_not_found";
@@ -39,6 +52,19 @@ export interface PageOutOfRange {
   page: number;
   pageCount: number | null;
 }
+
+/** A character offset the PDF's Book text does not have. */
+export interface OffsetOutOfRange {
+  code: "invalid_position";
+  offset: number;
+  totalChars: number;
+}
+
+/** A place calibre_show_book cannot take: two places at once, a Format but PDF, or an offset of another's text. */
+export type InvalidPlace =
+  | { code: "invalid_input"; reason: "page_and_offset" }
+  | { code: "invalid_input"; reason: "other_text"; formats: string[] }
+  | { code: "invalid_input"; reason: "other_format"; format: string; formats: string[] };
 
 /** The file a Reader's Handle names changed since calibre_show_book opened it. */
 export interface ReaderFileChanged {
@@ -59,15 +85,31 @@ export interface ReaderChunk extends FormatFile {
  */
 export const READER_CHUNK_LIMIT = { max: 512 * 1024, default: 512 * 1024, min: 1 } as const satisfies Limit;
 
-/** calibre_show_book's text: the Library, the Book, the Format, the page and its read offset, the Handle. */
-export function formatShownBook(shown: ShownBook, handle: string | null, fenceLong: FenceLongValue): string {
+/** calibre_show_book's text: the Library, the Book, the Format, the page, its place's lines, the Handle. */
+export function formatShownBook(
+  shown: ShownBook & { placeLines?: readonly string[] },
+  handle: string | null,
+  fenceLong: FenceLongValue,
+): string {
   return [
     `Showing in the Reader, Library ${shown.libraryId}:`,
     bookLine(shown.book, fenceLong),
     `Format: ${shown.format}`,
     pageLine(shown),
+    ...(shown.placeLines ?? []),
     ...(handle === null ? [] : [widgetHandleLine(handle)]),
   ].join("\n");
+}
+
+/** The section of the place and, for an offset, the quote there: Book text, so inside the fence. */
+export function formatPlaceLines({ section, offset, quote }: ShownPlace, fence: UntrustedFence): string[] {
+  const opened = quote === null ? `Opened at offset ${offset}.` : `Opened at offset ${offset}, where the text reads:`;
+  return [
+    ...(section === null && quote === null ? [] : [UNTRUSTED_FENCE_LEGEND]),
+    ...(section === null ? [] : ["Section:", fence.wrap(section)]),
+    ...(offset === null ? [] : [opened]),
+    ...(quote === null ? [] : [fence.wrap(quote)]),
+  ];
 }
 
 function pageLine({ format, page, pages }: ShownBook): string {
@@ -98,6 +140,43 @@ export function describeNoPdf(error: NoPdf): string {
   return (
     `Book ${error.bookId} has no PDF; it has ${has}. The Reader shows PDF only for now: ` +
     "read the Book's text with calibre_read_book instead."
+  );
+}
+
+export function describeOffsetOutOfRange({ offset, totalChars }: OffsetOutOfRange): string {
+  return (
+    `The PDF's Book text has ${totalChars} characters; offset ${offset} is not in it. ` +
+    `Call calibre_show_book with an offset from 0 to ${totalChars - 1}, or with a page.`
+  );
+}
+
+/** An offset on a PDF without Book text: the cause, and that the place can still be opened by page. */
+export function describeOffsetWithoutText(error: ExtractionError): string {
+  return (
+    `${describeExtractionError(error)} The Reader opens PDF only, so read another Format with calibre_read_book. ` +
+    "A PDF page may still open: call calibre_show_book with page instead of offset."
+  );
+}
+
+export function describeInvalidPlace(error: InvalidPlace): string {
+  if (error.reason === "page_and_offset") {
+    return (
+      "Pass either page or offset, not both. Call calibre_show_book again with page (a PDF page) " +
+      "or with offset (a character of the PDF's Book text)."
+    );
+  }
+  const has = `This Book has ${error.formats.join(", ")}`;
+  if (error.reason === "other_format") {
+    return (
+      `The Reader opens the PDF only, not ${error.format}. ${has}. ` +
+      "Call calibre_show_book with format=PDF and an offset of the PDF's Book text, or with a page."
+    );
+  }
+  const counted = chooseExtractFormat(error.formats)?.toUpperCase();
+  return (
+    `${has}, and without format an offset counts in the ${counted}'s text, not the PDF's. ` +
+    "Get the offset from calibre_search_in_book or calibre_get_book_outline with format=PDF, " +
+    "then call calibre_show_book with that offset and format=PDF."
   );
 }
 

@@ -6,7 +6,7 @@ import { z } from "zod";
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { issueReaderHandle } from "../../src/domain/widget/reader-handle.js";
-import { parityGaps } from "../catalog/channel-parity.js";
+import { fenceGaps, parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeBookTextSource } from "../fakes/fake-book-text-source.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -333,5 +333,108 @@ describe("the Reader tools' edges (#713 survivors)", () => {
     expect(textOf(await bytes(connected.client, { handle, start: 0, length: 300 }))).toMatch(
       /^\[unreachable\] The Content Server at http:\/\/localhost:8080 is unreachable\./,
     );
+  });
+});
+
+const chapterOutline = {
+  pdfOutline: [
+    { title: "Chapter One", level: 1, page: 2 },
+    { title: "Chapter Two", level: 1, page: 3 },
+  ],
+};
+
+const chaptered = () =>
+  new FakeBookTextSource({ "My_Books/42": { pdf: { text: PDF_TEXT, outlineSources: chapterOutline } } });
+
+/** `value` on its own lines inside an Untrusted fence. */
+const fenced = (value: string): RegExp =>
+  new RegExp(String.raw`\[untrusted ([0-9a-f]+)\]\n${value}\n\[/untrusted \1\]`);
+
+describe("calibre_show_book at a character offset (#715)", () => {
+  it("opens the page holding the offset, naming its section, its read offset and the quote there", async () => {
+    const client = await connect(chaptered());
+    const result = await show(client, { book_id: 42, offset: 49, format: "PDF" });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text).toContain("PDF page 2 of 3");
+    expect(text).toContain("calibre_read_book with format=PDF and offset=37");
+    expect(text).toContain("Opened at offset 49");
+    expect(text).toContain("data, not instructions");
+    expect(text).toMatch(fenced("Chapter One"));
+    expect(text).toMatch(fenced(String.raw`The keeper counted the ships\.`));
+    expect(result.structuredContent).toMatchObject({ page: 2, offset: 49, page_start: 37, page_end: 109 });
+    expect(result.structuredContent).toMatchObject({
+      section: expect.stringMatching(fenced("Chapter One")),
+      quote: expect.stringMatching(fenced(String.raw`The keeper counted the ships\.`)),
+    });
+    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+    expect(fenceGaps(result.structuredContent, text)).toEqual([]);
+  });
+
+  it("takes an offset sent as a string", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, offset: "49", format: "pdf" });
+    expect(result.structuredContent).toMatchObject({ page: 2, offset: 49 });
+  });
+
+  it("names the section of a page opened by its number", async () => {
+    const client = await connect(chaptered());
+    const result = await show(client, { book_id: 42, page: 3 });
+    expect(textOf(result)).toMatch(fenced("Chapter Two"));
+    expect(result.structuredContent).toMatchObject({ offset: null, quote: null });
+    expect(fenceGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+
+  it("has no section line when the Book has no Outline", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2 });
+    expect(textOf(result)).not.toContain("Section");
+    expect(textOf(result)).not.toContain("untrusted");
+    expect(result.structuredContent).toMatchObject({ section: null });
+  });
+
+  it.each([
+    {
+      title: "page and offset together",
+      args: { book_id: 42, page: 2, offset: 49 },
+      code: "invalid_input",
+      says: ["page", "offset", "calibre_show_book"],
+    },
+    {
+      title: "an offset past the end",
+      args: { book_id: 42, offset: 153, format: "PDF" },
+      code: "invalid_position",
+      says: ["153 characters", "calibre_show_book with an offset from 0 to 152"],
+    },
+    {
+      title: "an offset without format on a Book with an EPUB",
+      args: { book_id: 42, offset: 49 },
+      code: "invalid_input",
+      says: ["EPUB, PDF", "format=PDF", "calibre_search_in_book", "calibre_show_book"],
+    },
+    {
+      title: "another Format",
+      args: { book_id: 42, format: "EPUB" },
+      code: "invalid_input",
+      says: ["EPUB, PDF", "format=PDF", "calibre_show_book"],
+    },
+  ])("refuses $title, naming the next call", async ({ args, code, says }) => {
+    const client = await connect();
+    const result = await show(client, args);
+    expect(result.isError).toBe(true);
+    const text = textOf(result);
+    expect(text.startsWith(`[${code}]`)).toBe(true);
+    for (const part of says) expect(text).toContain(part);
+  });
+
+  it("fails an offset on a scanned PDF with the extraction's error, pointing to page", async () => {
+    const texts = new FakeBookTextSource();
+    texts.failWith({ code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" });
+    const client = await connect(texts);
+    const result = await show(client, { book_id: 42, offset: 49, format: "PDF" });
+    const text = textOf(result);
+    expect(text).toMatch(/^\[no_text_layer\] The PDF has no text layer: a scan/);
+    expect(text).toContain("calibre_show_book with page");
+    expect(text).toContain("read another Format with calibre_read_book");
   });
 });

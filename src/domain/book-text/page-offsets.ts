@@ -25,3 +25,7 @@ export function pdfPageSpans(text: string): PageSpan[] {
   // a page ends where the next one's page break sits; the last, at the end of the text
   return starts.slice(0, count).map((start, i) => ({ start, end: (starts[i + 1] ?? text.length + 1) - 1 }));
 }
+
+/** The 1-based page holding the character at `offset`; a page break belongs to the page it ends. */
+export const pdfPageAt = (spans: readonly PageSpan[], offset: number): number =>
+  spans.findLastIndex((span) => span.start <= offset) + 1;
