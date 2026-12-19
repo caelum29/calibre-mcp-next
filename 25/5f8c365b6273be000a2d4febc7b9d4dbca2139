@@ -1,0 +1,52 @@
+src/tools/reader.tool.ts
+  s_54b98ae1c49529::t_582a4de556e432 94-95
+  s_54b98ae1c49529::t_ba2459e4afb8ce 1-93,96-124
+src/tools/kit/fenced-result.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 6-7,20-21,31-35
+src/tools/reader-view.tool.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 2-3
+src/tools/widgets/generated.ts
+  s_54b98ae1c49529::t_146697ec298335 9
+src/tools/widgets/views/reader/reader.css
+  s_54b98ae1c49529::t_146697ec298335 16-25,33-34,42-50
+src/tools/kit/types.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 18-21,24
+test/catalog/scenarios/reader.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 1-36
+src/tools/widgets/views/reader/reader.js
+  s_54b98ae1c49529::t_146697ec298335 2-3,9,17-18,52-53,112-177,189,232,236,245-247
+src/app/reader-data.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 1-102
+README.md
+  s_54b98ae1c49529::t_ba2459e4afb8ce 31,75
+docs/adr/0051-the-reader-draws-a-format-in-the-view-from-bytes-fetched-through-a-handle.md
+  s_54b98ae1c49529::t_d6d768f34be3e4 8-11
+src/tools/kit/result.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 41-49
+src/read.module.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 28,103
+src/tools/pipeline/registry.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 21,58
+src/tools/widgets/views/reader/reader.html
+  s_54b98ae1c49529::t_146697ec298335 15-18,20,26-29
+test/catalog/scenarios.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 22,52
+src/domain/widget/reader-data.ts
+  s_54b98ae1c49529::t_ba2459e4afb8ce 1-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "255f8c365b6273be000a2d4febc7b9d4dbca2139",
+  "prompts": {},
+  "sessions": {
+    "s_54b98ae1c49529": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "47d2738e-8e43-4db7-9d38-0d39815400be",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
