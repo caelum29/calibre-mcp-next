@@ -315,8 +315,8 @@ existing lines, not a controlled measurement.
    drops `tracestate` and `baggage` on purpose (`parseTraceparent`'s comment), and has never received a
    valid `traceparent` (section 1).
 5. **`durationMs` is the interceptor's time.** It does not include the SDK's argument validation,
-   output-schema validation or stdio framing; the wire tap pairs requests with responses but records no
-   time (no clock call in `src/adapters/log/wire-tap.ts`).
+   output-schema validation or stdio framing; the wire tap paired requests with responses but recorded
+   no time. (#64 replaced the tap with `src/tools/extensions/sdk-rejections.ts`.)
 6. **Built-in OpenTelemetry has no way in.** This server pins SDK 2.5.0, which has the `openTelemetry`
    option, but `@nestjs/mcp` 1.0.0, which builds the SDK server, has no option for it (no
    `openTelemetry` string in its `dist/`, checked 2026-12-18).
@@ -381,7 +381,7 @@ Arize Phoenix:
 - Licence: `LICENSE` in https://github.com/Arize-ai/phoenix; https://pypi.org/project/arize-phoenix/
 
 This repository (`a40fafe8`): `src/tools/pipeline/tool-call.interceptor.ts`,
-`src/domain/diagnosis/tool-call.ts`, `src/adapters/log/log-file.ts`, `src/adapters/log/wire-tap.ts`,
+`src/domain/diagnosis/tool-call.ts`, `src/adapters/log/log-file.ts`, `src/adapters/log/wire-tap.ts` (since removed),
 `src/adapters/content-server/http/transport.ts`, `src/adapters/converters/run-converter.ts`,
 `src/adapters/storage/file-text-cache.ts`, `scripts/tool-eval.mts`, `scripts/lib/tool-eval/`,
 `package.json`, [ADR-0020](../adr/0020-server-log-written-for-agents.md).

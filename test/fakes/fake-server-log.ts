@@ -6,12 +6,7 @@ import type { ContentServerRetry } from "../../src/domain/content-server/content
 import type { UnknownDatatype } from "../../src/domain/content-server/unknown-datatype.js";
 import { createProcessRecord, type ProcessRecord } from "../../src/domain/diagnosis/process-record.js";
 import type { ServerSnapshot } from "../../src/domain/diagnosis/recent-errors.js";
-import type {
-  ArgumentsRejected,
-  InvalidFrame,
-  ResultRejected,
-  UnknownTool,
-} from "../../src/domain/diagnosis/wire-frames.js";
+import type { ArgumentsRejected, ResultRejected, UnknownTool } from "../../src/domain/diagnosis/sdk-rejections.js";
 import type { ToolCallRecord } from "../../src/domain/diagnosis/tool-call.js";
 
 /** One `tool call` record as the fake received it. */
@@ -78,28 +73,23 @@ export class FakeServerLog implements ServerLog {
     this.unknownDatatypes.push(event);
   }
 
-  /** Every wire event (#72), named as in the log, in order. */
-  readonly wire: [string, unknown][] = [];
+  /** Every SDK rejection (#72), named as in the log, in order. */
+  readonly rejections: [string, unknown][] = [];
 
   /** Keep the event. */
   argumentsRejected(event: ArgumentsRejected): void {
-    this.wire.push(["arguments rejected", event]);
+    this.rejections.push(["arguments rejected", event]);
   }
 
   /** Keep the event; a refused result is an `internal` fault, as in the real log. */
   resultRejected(event: ResultRejected): void {
-    this.wire.push(["result rejected", event]);
+    this.rejections.push(["result rejected", event]);
     this.#record.resultRejected(event);
   }
 
   /** Keep the event. */
   unknownTool(event: UnknownTool): void {
-    this.wire.push(["unknown tool", event]);
-  }
-
-  /** Keep the event. */
-  invalidFrame(event: InvalidFrame): void {
-    this.wire.push(["invalid frame", event]);
+    this.rejections.push(["unknown tool", event]);
   }
 
   /** The `process` constructor argument, plus Recent errors and retry counts from the ProcessRecord. */

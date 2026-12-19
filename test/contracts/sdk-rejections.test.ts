@@ -1,12 +1,12 @@
-// Pins how @modelcontextprotocol/server 2.5.0 answers what it refuses itself (#72): the wire watcher
-// recognises these exact shapes, so an SDK bump that changes them fails here, loudly, not silently
+// Pins how @modelcontextprotocol/server 2.5.0 answers what it refuses itself (#72): the rejections
+// extension recognises these exact shapes, so an SDK bump that changes them fails here, loudly, not silently
 // in the log. Through the MCP client, both protocol eras.
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { ToolResult } from "../../src/tools/kit/types.js";
-import { SDK_REJECTION } from "../../src/domain/diagnosis/wire-frames.js";
+import { SDK_REJECTION } from "../../src/tools/extensions/sdk-rejections.js";
 import { connectStdio, type Connected, type Mode } from "../helpers.js";
 
 const open: Connected[] = [];

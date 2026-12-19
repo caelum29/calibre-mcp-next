@@ -62,7 +62,6 @@ export const SERVER_LOG_EVENTS = {
   argumentsRejected: "arguments rejected",
   resultRejected: "result rejected",
   unknownTool: "unknown tool",
-  invalidFrame: "invalid frame",
 } as const satisfies Record<Exclude<keyof ServerLog, "withCall" | "snapshot">, string>;
 
 // One sink per directory per process: two adapters on one directory (tests build several) share it,
@@ -147,7 +146,6 @@ export function createJsonlLog(deps: JsonlLogDeps): JsonlLog & ServerLog {
       processRecord.resultRejected(event);
     },
     unknownTool: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.unknownTool, meta: event }),
-    invalidFrame: (event) => write({ lvl: "warn", msg: SERVER_LOG_EVENTS.invalidFrame, meta: event }),
     snapshot: () => {
       const now = deps.now();
       return {

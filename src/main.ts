@@ -4,7 +4,7 @@
 // `stdio.legacy` option in app.module.ts) clients that open with `initialize` are still served.
 import { NestFactory } from "@nestjs/core";
 import { McpStdioServer } from "@nestjs/mcp";
-import { AppModule, tappedStdio } from "./app.module.js";
+import { AppModule } from "./app.module.js";
 import { loadRuntime } from "./load-runtime.js";
 
 // The one read of the environment (ADR-0019). The handler goes on as soon as the log exists, so a
@@ -21,6 +21,5 @@ const logger = runtime.log;
 const app = await NestFactory.createApplicationContext(AppModule.forRoot(runtime), { logger });
 app.enableShutdownHooks();
 logger.log(`listening on stdio (node ${process.version})`, "Main");
-// The wire tap logs what the SDK refuses before or after Nest (#72); removed by #64.
-await app.get(McpStdioServer).listen(tappedStdio(app, { stdin: process.stdin, stdout: process.stdout }));
+await app.get(McpStdioServer).listen({ stdin: process.stdin, stdout: process.stdout });
 await app.close();

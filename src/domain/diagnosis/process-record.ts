@@ -10,7 +10,7 @@ import {
   type ServerSnapshot,
 } from "./recent-errors.js";
 import type { ToolCallRecord } from "./tool-call.js";
-import type { ResultRejected } from "./wire-frames.js";
+import type { ResultRejected } from "./sdk-rejections.js";
 
 /** The part of the Server log snapshot the Process record answers. */
 export type ProcessRecordSnapshot = Pick<ServerSnapshot, "contentServerRetries" | "recentErrors">;
