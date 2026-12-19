@@ -169,7 +169,7 @@
 
   /** The section of the page: the one clicked, else the last one that starts on it or before. */
   function markSection() {
-    if (picked && picked.page !== shownPage) picked = null;
+    if (shownPage && picked && picked.page !== shownPage) picked = null; // no page shown yet: the click still waits
     var current = picked;
     if (!current) sections.forEach(function (s) { if (s.page <= shownPage) current = s; });
     sections.forEach(function (s) { s.entry.setAttribute("aria-current", s === current ? "location" : "false"); });

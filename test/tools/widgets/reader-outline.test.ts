@@ -352,6 +352,15 @@ describe("the Reader's Outline", () => {
     expect(view.marked()).toEqual(["Chapter Two"]);
   });
 
+  it("keeps the section clicked while the PDF loads when the sidebar is closed before it has", async () => {
+    const openPdf = holdPdf();
+    const view = await reader();
+    await view.click("Chapter Two");
+    await view.toggle();
+    await openPdf();
+    expect(view.box()).toBe("5");
+  });
+
   it("starts open in a wide view that the host had not laid out yet", async () => {
     const view = await reader(BOOK, { width: 0 });
     await view.layOut(900);
