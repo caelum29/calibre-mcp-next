@@ -11,6 +11,18 @@ const threePages = () => {
   return [{ token: BOOK_TEXT_SOURCE, value: texts }];
 };
 
+/** Book 42's PDF text with an Outline, so a result names a section and quotes the text at an offset. */
+const outlined = () => {
+  const page = "Fluent Python explains the data model.\n".repeat(20);
+  const pdfOutline = [
+    { title: "The Python Data Model", level: 1, page: 1 },
+    { title: "Data Structures", level: 1, page: 2 },
+  ];
+  const text = `The Python Data Model\n${page}\fData Structures\n${page}\f`;
+  const texts = new FakeBookTextSource({ "My_Books/42": { pdf: { text, outlineSources: { pdfOutline } } } });
+  return [{ token: BOOK_TEXT_SOURCE, value: texts }];
+};
+
 /** Book 42's PDF is a scan: its Book text cannot be had. */
 const scannedPdf = () => {
   const texts = new FakeBookTextSource();
@@ -50,5 +62,30 @@ export const showBookScenarios: Scenario[] = [
     server: oneBookShelf,
     ports: threePages,
     logged: { ...MY, bookIds: [9999] },
+  },
+  {
+    title: "an offset, with its section and the quote there",
+    tool: "calibre_show_book",
+    args: { book_id: 42, offset: 30, format: "PDF" },
+    server: oneBookShelf,
+    ports: outlined,
+    logged: BOOK_42,
+  },
+  {
+    title: "page and offset together",
+    tool: "calibre_show_book",
+    args: { book_id: 42, page: 2, offset: 30 },
+    server: oneBookShelf,
+    ports: outlined,
+    // refused before a Library is chosen
+    logged: { bookIds: [42] },
+  },
+  {
+    title: "offset past the end",
+    tool: "calibre_show_book",
+    args: { book_id: 42, offset: 999_999, format: "PDF" },
+    server: oneBookShelf,
+    ports: outlined,
+    logged: BOOK_42,
   },
 ];
