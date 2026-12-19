@@ -1,0 +1,121 @@
+// Extension seam (#64, ADR-0020): what the SDK refuses before or after the Nest callback reaches the
+// Server log from the request itself, on both eras, and a refused result enters Recent errors.
+import { Injectable } from "@nestjs/common";
+import { Tool } from "@nestjs/mcp";
+import { afterEach, describe, expect, it } from "vitest";
+import { z } from "zod";
+import type { ToolResult } from "../../../src/tools/kit/types.js";
+import { connectStdio, type Connected, type Mode } from "../../helpers.js";
+
+const PREFIX = "[calibre-mcp] ";
+const LINE = z.object({ lvl: z.string(), msg: z.string(), meta: z.record(z.string(), z.json()).optional() });
+
+const open: Connected[] = [];
+afterEach(async () => {
+  await Promise.all(open.splice(0).map((c) => c.close()));
+});
+
+@Injectable()
+class BadOutTool {
+  @Tool({ name: "test_bad_out", description: "Breaks its output schema.", outputSchema: z.object({ n: z.number() }) })
+  run(): ToolResult {
+    return { content: [{ type: "text", text: "x" }], structuredContent: { n: "nope" } };
+  }
+}
+
+@Injectable()
+class EnumTool {
+  @Tool({
+    name: "test_enum",
+    description: "Takes a number, an enum and free text.",
+    inputSchema: z.object({ n: z.number(), mode: z.enum(["fast", "slow"]), note: z.string() }),
+  })
+  run(): ToolResult {
+    return { content: [{ type: "text", text: "x" }] };
+  }
+}
+
+@Injectable()
+class WholeObjectTool {
+  @Tool({
+    name: "test_whole",
+    description: "Refuses its arguments as a whole.",
+    inputSchema: z.object({ a: z.string() }).refine(() => false, "Required"),
+  })
+  run(): ToolResult {
+    return { content: [{ type: "text", text: "x" }] };
+  }
+}
+
+async function connect(mode: Mode, extra: Parameters<typeof connectStdio>[1] = []) {
+  const raw: string[] = [];
+  const connected = await connectStdio(mode, extra, { logWriter: (l) => void raw.push(l) });
+  open.push(connected);
+  const lines = (msg: string) =>
+    raw.flatMap((l) => {
+      const line = LINE.parse(JSON.parse(l.slice(PREFIX.length)));
+      return line.msg === msg ? [line] : [];
+    });
+  return { client: connected.client, lines };
+}
+
+describe.each([
+  { mode: { pin: "2026-07-28" } as Mode, era: "modern" },
+  { mode: "legacy" as Mode, era: "legacy" },
+])("SDK rejections in the Server log, $era era", ({ mode }) => {
+  it("logs arguments the SDK refuses, with the schema error path and the arguments summary", async () => {
+    const { client, lines } = await connect(mode);
+    const result = await client.callTool({ name: "calibre_find_books", arguments: { query: 123 } });
+    expect(result.isError).toBe(true);
+    expect(lines("arguments rejected")).toEqual([
+      {
+        lvl: "warn",
+        msg: "arguments rejected",
+        meta: {
+          tool: "calibre_find_books",
+          rpcId: expect.any(Number),
+          path: "query",
+          error: "Invalid input: expected string, received number",
+          args: { query: 123 },
+        },
+      },
+    ]);
+  });
+
+  it("summarises the arguments as sent, with the tool's enum values verbatim", async () => {
+    const { client, lines } = await connect(mode, [EnumTool]);
+    await client.callTool({ name: "test_enum", arguments: { n: "x", mode: "fast", note: "free text" } });
+    expect(lines("arguments rejected").map((l) => l.meta?.["args"])).toEqual([
+      { n: "[text, 1 chars]", mode: "fast", note: "[text, 9 chars]" },
+    ]);
+  });
+
+  it("gives a refusal with no path an empty path and the whole message", async () => {
+    const { client, lines } = await connect(mode, [WholeObjectTool]);
+    await client.callTool({ name: "test_whole", arguments: { a: "b" } });
+    expect(lines("arguments rejected").map((l) => [l.meta?.["path"], l.meta?.["error"]])).toEqual([["", "Required"]]);
+  });
+
+  it("logs a result the SDK refuses at error, and Recent errors shows it as internal", async () => {
+    const { client, lines } = await connect(mode, [BadOutTool]);
+    await client.callTool({ name: "test_bad_out", arguments: {} });
+    expect(lines("result rejected").map((l) => [l.lvl, l.meta?.["tool"], l.meta?.["path"]])).toEqual([
+      ["error", "test_bad_out", "n"],
+    ]);
+    const status = await client.callTool({ name: "calibre_status", arguments: {} });
+    const serverLog = z
+      .object({ server_log: z.object({ recent_errors: z.array(z.json()) }) })
+      .parse(status.structuredContent);
+    expect(serverLog.server_log.recent_errors).toMatchObject([
+      { tool: "test_bad_out", error_code: "internal", count: 1 },
+    ]);
+  });
+
+  it("logs a call to an unknown tool once, and the client still gets the SDK's error", async () => {
+    const { client, lines } = await connect(mode);
+    await expect(client.callTool({ name: "no_such_tool", arguments: {} })).rejects.toThrow(/not found/);
+    expect(lines("unknown tool").map((l) => [l.lvl, l.meta])).toEqual([
+      ["warn", { tool: "no_such_tool", rpcId: expect.any(Number) }],
+    ]);
+  });
+});
