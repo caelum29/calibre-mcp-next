@@ -79,10 +79,10 @@ What was checked in `@modelcontextprotocol/server` 2.4.0 on 2026-12-01:
 - [#11](https://github.com/caelum29/calibre-mcp-next/issues/11) is unblocked;
   [#10](https://github.com/caelum29/calibre-mcp-next/issues/10) too, though nothing runs as a Task
   until the Semantic search Slice has its index build.
-- [#64](https://github.com/caelum29/calibre-mcp-next/issues/64) stays blocked: the stdio wire tap
-  of [ADR-0020](0020-server-log-written-for-agents.md) is kept rather than rebuilt on the SDK's
-  private handler map, and waits for the SDK's `ctx.use("tools/call")` middleware. It shipped, and
-  [ADR-0053](0053-sdk-rejections-are-logged-by-an-extension.md) replaced the tap.
+- [#64](https://github.com/caelum29/calibre-mcp-next/issues/64) replaced the stdio wire tap of
+  [ADR-0020](0020-server-log-written-for-agents.md) once the SDK shipped `ctx.use("tools/call")`
+  middleware ([ADR-0053](0053-sdk-rejections-are-logged-by-an-extension.md)). Until then the tap was
+  kept rather than rebuilt on the SDK's private handler map.
 - Clients on 2025-era connections keep the in-band Confirmation path of
   [ADR-0034](0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md).
 - Extension handlers run outside Nest's guards, interceptors and filters, as upstream's will.
