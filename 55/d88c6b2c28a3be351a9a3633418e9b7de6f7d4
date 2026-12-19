@@ -1,0 +1,19 @@
+test/tools/extensions/sdk-rejections.test.ts
+  s_50e06571339ab2::t_63ffd475b5039e 5,9,54-70,184-208
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55d88c6b2c28a3be351a9a3633418e9b7de6f7d4",
+  "prompts": {},
+  "sessions": {
+    "s_50e06571339ab2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7edba07a-c1c9-45ae-b29d-cbfaf3d4b178",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
