@@ -188,8 +188,9 @@ describe("SDK rejections, what stays unsaid", () => {
     expect(REJECTIONS.flatMap(lines)).toEqual([]);
   });
 
-  it("says nothing about a call without a name, and leaves the SDK's answer alone", async () => {
-    const { client, lines } = await connect(MODERN);
+  // on a legacy connection the client sends no params at all; a 2026-07-28 one adds its envelope
+  it("says nothing about a call without params, and leaves the SDK's answer alone", async () => {
+    const { client, lines } = await connect("legacy");
     await expect(client.request({ method: "tools/call" }, z.object({}))).rejects.toMatchObject({ code: -32_602 });
     expect(REJECTIONS.flatMap(lines)).toEqual([]);
   });
