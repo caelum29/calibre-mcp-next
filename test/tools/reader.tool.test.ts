@@ -6,6 +6,7 @@ import { z } from "zod";
 import { BOOK_TEXT_SOURCE } from "../../src/app/ports/book-text.js";
 import type { BookCover } from "../../src/domain/book/book.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
+import { ok } from "../../src/domain/kernel/result.js";
 import { issueReaderHandle } from "../../src/domain/widget/reader-handle.js";
 import { fenceGaps, parityGaps } from "../catalog/channel-parity.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
@@ -131,6 +132,17 @@ describe("calibre_reader", () => {
     expect(sections.map((s) => s.page)).toEqual([2, 3]);
   });
 
+  it("keeps a bookmark of a page without text, such as a plate, on that page", async () => {
+    const pdfOutline = [
+      { title: "Plate", page: 2, level: 1 },
+      { title: "Chapter One", page: 3, level: 1 },
+    ];
+    const pdf = `${prose}\f\fChapter One\n${prose}\f`;
+    const texts = new FakeBookTextSource({ "My_Books/42": { pdf: { text: pdf, outlineSources: { pdfOutline } } } });
+    const { sections } = dataOf(await readerData(await connect(texts)));
+    expect(sections.map((s) => s.page)).toEqual([2, 3]);
+  });
+
   it("gives the cover as an image block, served by this server", async () => {
     const result = await readerData(await connect());
     expect(coversOf(result)).toEqual([
@@ -196,6 +208,56 @@ describe("calibre_reader", () => {
     expect(textOf(result)).toBe(
       "[invalid_handle] The Book's file changed since it was opened. Call calibre_show_book again to open the Book anew.",
     );
+  });
+
+  it("says in its text that a Book has no cover, its pages are uncounted and it has no sections", async () => {
+    const texts = new FakeBookTextSource();
+    texts.failWith({ code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" });
+    const result = await readerData(await connect(texts, shelf({})));
+    expect(textOf(result).split("\n")).toEqual([
+      "Reader data, Library My_Books:",
+      "- Book 42: Fluent Python — Luciano Ramalho",
+      "Format: PDF, page count unknown, 3000 bytes.",
+      "Outline: 0 sections. Cover: no.",
+    ]);
+  });
+
+  it("says in its text what a Book with a cover and an Outline has", async () => {
+    const text = textOf(await readerData(await connect()));
+    expect(text).toContain("Format: PDF, 5 pages, 3000 bytes.\nOutline: 4 sections. Cover: yes.");
+  });
+
+  it("fences a long title in both channels", async () => {
+    const title = `The Very Long Title ${"of a Book ".repeat(25)}`;
+    const server = new FakeContentServer({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: [aBook({ id: 42, title, formats: ["PDF"] })] },
+      files: { "My_Books/42/PDF": PDF_BYTES },
+    });
+    const result = await readerData(await connect(withOutline(), server));
+    expect(textOf(result)).toMatch(/- Book 42: \[untrusted [0-9a-f]+\]\nThe Very Long Title/);
+    expect(parityGaps(result.structuredContent, textOf(result))).toEqual([]);
+  });
+
+  it("names the data it embeds after the file, beside its own cover", async () => {
+    const { content } = await readerData(await connect());
+    expect(content).toContainEqual(
+      expect.objectContaining({
+        resource: expect.objectContaining({ uri: "calibre-mcp://reader/My_Books/42/PDF/data" }),
+      }),
+    );
+  });
+
+  it("names calibre_find_books for a Book gone since it was opened, and passes on a Content Server failure", async () => {
+    const server = shelf();
+    const client = await connect(withOutline(), server);
+    const handle = await handleFor(client);
+    server.book = () => Promise.resolve(ok(undefined));
+    expect(textOf(await call(client, "calibre_reader", { handle }))).toMatch(
+      /^\[book_not_found\].*calibre_find_books/s,
+    );
+    server.failWith({ code: "unreachable", retryable: true, url: "http://localhost:8080" });
+    expect(textOf(await call(client, "calibre_reader", { handle }))).toMatch(/^\[unreachable\]/);
   });
 
   it("is listed for the Reader only, read-only", async () => {

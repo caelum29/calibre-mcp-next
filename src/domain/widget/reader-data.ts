@@ -33,10 +33,13 @@ export interface ReaderData {
 export function sectionPages(text: string, outline: Outline): ReaderSection[] {
   const spans = pdfPageSpans(text);
   const visible = /\S/g;
+  // a heading the detector found starts at the page break before it, so its page is that of its first visible
+  // character; a bookmark's start is its page already, which may hold no text (a plate)
+  const detected = outline.source === "chapters";
   return outline.sections.map(({ title, level, charStart }) => {
-    // a detected heading starts at the page break before it: its page is that of its first visible character
     visible.lastIndex = charStart;
-    return { title, level, page: pdfPageAt(spans, visible.exec(text)?.index ?? charStart) };
+    const at = detected ? (visible.exec(text)?.index ?? charStart) : charStart;
+    return { title, level, page: pdfPageAt(spans, at) };
   });
 }
 

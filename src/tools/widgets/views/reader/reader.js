@@ -16,6 +16,7 @@
   var drawnWidth = 0;
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
+  var unsized = false; // the Outline came before the host gave the view a width to decide by
 
   window.addEventListener("message", function (ev) {
     if (ev.source !== window.parent) return; // only the host frame speaks to a view
@@ -106,7 +107,7 @@
     }).promise;
     el("pageCount").textContent = String(pdf.numPages);
     el("pageNo").disabled = false;
-    goTo(Math.min(page, pdf.numPages));
+    goTo(Math.min(picked ? picked.page : page, pdf.numPages)); // a section clicked while the PDF loaded
   }
 
   /* ================= the header and the Outline ================= */
@@ -148,7 +149,16 @@
     });
     el("sections").replaceChildren.apply(el("sections"), items);
     el("outlineToggle").hidden = false;
-    openOutline(el("reader").clientWidth >= WIDE);
+    unsized = true;
+    openByWidth();
+  }
+
+  /** The Outline starts open beside the page in a view wide enough for both; once, then the button decides. */
+  function openByWidth() {
+    var width = el("reader").clientWidth;
+    if (!unsized || !width) return;
+    unsized = false;
+    openOutline(width >= WIDE);
   }
 
   function openOutline(open) {
@@ -220,6 +230,7 @@
     box.appendChild(text);
     sheet.replaceChildren(box);
     el("reader").dataset.state = "loaded";
+    markSection(); // the sidebar is as tall as the page, so only now can it be scrolled to the marked entry
     // without its text the page still reads as printed, so a failure here costs only the selection
     await new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport }).render().catch(function () {});
   }
@@ -239,6 +250,7 @@
       lastHeight = height;
       rpcNotify("ui/notifications/size-changed", { height: height, width: document.documentElement.scrollWidth });
     }
+    openByWidth();
     if (!shownPage || el("sheet").clientWidth === drawnWidth) return;
     clearTimeout(resized);
     resized = setTimeout(function () { draw().catch(fail); }, RESIZE_PAUSE_MS);

@@ -6,7 +6,6 @@ import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
 import { NONCE_SOURCE, type NonceSource } from "../app/ports/runtime.js";
 import { READER_DATA, type ReaderDataError, type ReadReaderData } from "../app/reader-data.js";
-import { describeBookNotFound } from "../domain/book/book-details.js";
 import { fenceLongValues } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
@@ -64,14 +63,8 @@ function dataBlock(data: ReaderData, wrap: WrapBookText): ResourceBlock {
 }
 
 function describeError(error: ReaderDataError): string {
-  switch (error.code) {
-    case "invalid_handle":
-      return "reason" in error ? describeReaderFileChanged() : describeInvalidReaderHandle();
-    case "book_not_found":
-      return describeBookNotFound(error);
-    default:
-      return describeSharedError(error);
-  }
+  if (error.code !== "invalid_handle") return describeSharedError(error);
+  return "reason" in error ? describeReaderFileChanged() : describeInvalidReaderHandle();
 }
 
 /** `calibre_reader`: the header and Outline of the Book a Reader shows, for the Reader only. */

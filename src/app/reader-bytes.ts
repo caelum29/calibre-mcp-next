@@ -4,7 +4,7 @@
 import type { RangePastEnd } from "../domain/book/format-range.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { readReaderHandle } from "../domain/widget/reader-handle.js";
+import { readReaderHandle, type InReaderFile } from "../domain/widget/reader-handle.js";
 import type { ReaderChunk, ReaderFileChanged } from "../domain/widget/reader-text.js";
 import type { InvalidHandle } from "../domain/widget/widget-handle.js";
 import type { ContentServer } from "./ports/content-server.js";
@@ -22,9 +22,6 @@ export interface ReaderBytesRequest {
   /** How many bytes, at least 1; the tool caps it. */
   length: number;
 }
-
-/** A failure on the file a valid Handle names: the Library and the Book it names, for the Server log. */
-export type InReaderFile<E> = E & { libraryId: string; bookId: number };
 
 export type ReaderBytesError = InvalidHandle | InReaderFile<ContentServerError | RangePastEnd | ReaderFileChanged>;
 

@@ -8,7 +8,7 @@ import type { ContentServerError } from "../domain/content-server/content-server
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { buildOutline } from "../domain/outline/book-outline.js";
 import { sectionPages, type ReaderData } from "../domain/widget/reader-data.js";
-import { readReaderHandle, type ReaderHandle } from "../domain/widget/reader-handle.js";
+import { readReaderHandle, type InReaderFile, type ReaderHandle } from "../domain/widget/reader-handle.js";
 import type { ReaderFileChanged } from "../domain/widget/reader-text.js";
 import type { InvalidHandle } from "../domain/widget/widget-handle.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
@@ -30,8 +30,7 @@ export interface ReaderDataRequest {
 /** What stops the Book a valid Handle names from being described. */
 type FileError = ContentServerError | ReaderFileChanged | BookNotFound;
 
-/** A failure names the Library and the Book of its Handle, for the Server log. */
-export type ReaderDataError = InvalidHandle | (FileError & { libraryId: string; bookId: number });
+export type ReaderDataError = InvalidHandle | InReaderFile<FileError>;
 
 export async function readerData(
   ports: ReaderDataPorts,

@@ -140,6 +140,23 @@ interface Opened {
   refused?: boolean;
 }
 
+const nothing = () => undefined;
+
+/** Settles once pdf.js has the next Reader's document; {@link holdPdf} keeps it back. */
+let pdfGate = Promise.resolve();
+
+/** Holds the next Reader's PDF back until the returned function is called. */
+function holdPdf(): () => Promise<void> {
+  let open: () => void = nothing;
+  pdfGate = new Promise<void>((resolve) => {
+    open = resolve;
+  });
+  return () => {
+    open();
+    return settle();
+  };
+}
+
 /** The Reader opened at `page` on a Book, on a host that answers both of its tools. */
 async function reader(book: Book = BOOK, { page = 1, width = 900, refused = false }: Opened = {}) {
   const elements = new Map<string, Element>();
@@ -177,10 +194,18 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
   };
   const root = { ...stubElement(), scrollHeight: 0, scrollWidth: 0 };
   const document = { getElementById: byId, createElement: stubElement, documentElement: root, body: stubElement() };
+  let resized: () => void = nothing;
   class ResizeObserver {
+    constructor(callback: () => void) {
+      resized = callback;
+    }
     observe() {}
   }
   const { pdfjsLib, drawn } = pdfStub();
+  const getDocument = pdfjsLib.getDocument;
+  const gate = pdfGate;
+  pdfGate = Promise.resolve();
+  pdfjsLib.getDocument = () => ({ promise: gate.then(() => getDocument().promise) });
   const URL = { createObjectURL: () => "blob:worker" };
   const globals = { window, document, pdfjsLib, ResizeObserver, Blob, URL, atob, setTimeout, clearTimeout };
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
@@ -200,6 +225,12 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
   return {
     byId,
     drawn,
+    /** The host lays the view out at `laidOut` pixels. */
+    layOut: async (laidOut: number) => {
+      for (const element of elements.values()) element.clientWidth = laidOut;
+      resized();
+      await settle();
+    },
     dataCalls: () => sent.flatMap((m) => (m.params?.name === "calibre_reader" ? [m.params] : [])),
     entries: () => entries().map((e) => e.textContent),
     levels: () => entries().map((e) => e.dataset["level"]),
@@ -310,6 +341,28 @@ describe("the Reader's Outline", () => {
     expect(view.sidebar()).toEqual({ shown: false, toggle: true, expanded: "false" });
     await view.toggle();
     expect(view.sidebar()).toEqual({ shown: true, toggle: true, expanded: "true" });
+  });
+
+  it("opens at the section clicked while the PDF was still loading", async () => {
+    const openPdf = holdPdf();
+    const view = await reader();
+    await view.click("Chapter Two");
+    await openPdf();
+    expect(view.box()).toBe("5");
+    expect(view.marked()).toEqual(["Chapter Two"]);
+  });
+
+  it("starts open in a wide view that the host had not laid out yet", async () => {
+    const view = await reader(BOOK, { width: 0 });
+    await view.layOut(900);
+    expect(view.sidebar()).toEqual({ shown: true, toggle: true, expanded: "true" });
+  });
+
+  it("stays as the human left it when the view is resized", async () => {
+    const view = await reader(BOOK, { width: 900 });
+    await view.toggle();
+    await view.layOut(1000);
+    expect(view.sidebar()).toMatchObject({ shown: false });
   });
 
   it("shows no sidebar and no button for a Book without an Outline", async () => {
