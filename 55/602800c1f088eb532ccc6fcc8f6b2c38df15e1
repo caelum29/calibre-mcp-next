@@ -1,0 +1,21 @@
+docs/adr/0020-server-log-written-for-agents.md
+  s_50e06571339ab2::t_c8f1f2168bff9f 89-91,94-106
+docs/adr/0038-nestjs-mcp-is-patched-with-an-extensions-option-until-upstream-ships-one.md
+  s_50e06571339ab2::t_c8f1f2168bff9f 82-85
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55602800c1f088eb532ccc6fcc8f6b2c38df15e1",
+  "prompts": {},
+  "sessions": {
+    "s_50e06571339ab2": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7edba07a-c1c9-45ae-b29d-cbfaf3d4b178",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
