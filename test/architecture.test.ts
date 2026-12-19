@@ -183,7 +183,7 @@ function sliceViolations(files: readonly SourceFile[]): string[] {
   });
 }
 
-// main.ts hands process.stdout to McpStdioServer through the wire tap (#72): the one place the
+// main.ts hands process.stdout to McpStdioServer (#72): the one place the
 // stream is passed on, not written to. Only that exact hand-over is exempt; the e2e test parses stdout.
 const STDIO_HAND_OVER = "{ stdin: process.stdin, stdout: process.stdout }";
 const withoutStdioHandOver = (f: SourceFile, source: string): string =>

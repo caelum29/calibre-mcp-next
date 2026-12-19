@@ -5,6 +5,9 @@ date: 2026-11-26
 
 # The Server log is written for agents, and calibre_status shows Recent errors
 
+Amended by [ADR-0053](0053-sdk-rejections-are-logged-by-an-extension.md): an SDK extension replaces
+the wire tap of _What the SDK rejects before Nest_, and the `invalid frame` event is dropped.
+
 Decided with Artem in the grilling of [#43](https://github.com/caelum29/calibre-mcp-next/issues/43).
 Before it, failures reached three places with no shared policy: a failed `Result` returned to the
 model, a stderr line from `InternalErrorFilter`, and nothing at all for the Content Server adapter's
@@ -83,24 +86,16 @@ calibre-mcp built this already (`src/logging.ts`, `src/call-log.ts`; its issues 
 
 ## What the SDK rejects before Nest
 
-`@modelcontextprotocol/server` 2.4.0 validates a call's arguments before the Nest callback runs and
-its `structuredContent` after it, and answers either failure itself with `isError`. Neither reaches
-the interceptor. The first is the class that broke the Old server in Cowork (arrays sent as JSON
+`@modelcontextprotocol/server` validates a call's arguments before the Nest callback runs and its
+`structuredContent` after it, and answers either failure itself with `isError`. Neither reaches the
+interceptor. The first is the class that broke the Old server in Cowork (arrays sent as JSON
 strings); the second is a bug of ours that the interceptor would log as a success.
 
-Until `@nestjs/mcp` offers a way to observe them, `src/adapters/log/wire-tap.ts` wraps the stdin and
-stdout streams that `main.ts` passes to `McpStdioServer.listen()`. It reads frames without changing
-a byte, pairs a `tools/call` request with its response by JSON-RPC id, and logs `arguments rejected`
-(`warn`, with the schema error path and the arguments summary), `result rejected` (`error`, a Server
-fault recorded as `internal`), calls to an unknown tool, and frames that are not valid JSON-RPC.
-
-The tap is removed by [#64](https://github.com/caelum29/calibre-mcp-next/issues/64) once either
-route ships. The likely first is an SDK extension: the SDK's merged but unreleased extensions API
-(modelcontextprotocol/typescript-sdk#2820, `@experimental`) gives an extension `ctx.use('tools/call',
-…)` middleware around the whole request, validation included, and the `@nestjs/mcp` maintainer
-agreed on nestjs/mcp#47 to pass `extensions` through once an SDK release has it. The other is a
-Nest-side hook or pipeline validation, asked for in nestjs/mcp#50. An extension's `setup` runs per
-connection, so the Recent errors ring stays in the `ServerLog` provider, not in the extension.
+`src/tools/extensions/sdk-rejections.ts` wraps `tools/call` in SDK middleware and logs
+`arguments rejected` (`warn`, with the schema error path and the arguments summary),
+`result rejected` (`error`, a Server fault recorded as `internal`) and calls to an unknown tool. An
+extension's `setup` runs per connection, so the Recent errors ring stays in the `ServerLog` provider,
+not in the extension.
 
 ## Recent errors in calibre_status
 

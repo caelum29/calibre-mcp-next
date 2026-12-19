@@ -6,7 +6,7 @@ import type { ServerExtension } from "@modelcontextprotocol/server";
 import { McpStdioServer } from "@nestjs/mcp";
 import { Test } from "@nestjs/testing";
 import { createJsonlLog, type JsonlLog } from "../src/adapters/log/jsonl-log.js";
-import { AppModule, tappedStdio } from "../src/app.module.js";
+import { AppModule } from "../src/app.module.js";
 import {
   CONTENT_SERVER,
   CONTENT_SERVER_WRITES,
@@ -66,8 +66,6 @@ export interface PortOverrides {
   logDir?: string;
   /** Build the Content Server over the connection's ServerLog, as the composition root does; wins over `server`. */
   serverWith?: (log: ServerLog) => ContentServer;
-  /** Wrap the pipes in the wire tap exactly as main.ts wraps stdin and stdout (#72). */
-  tap?: boolean;
   /** What the test client declares (`elicitation` for the human's Confirmation, ADR-0003); none unless given. */
   clientCapabilities?: ClientCapabilities;
   /** The MCP extensions every server instance is set up with (ADR-0038); the production list unless given. */
@@ -171,8 +169,7 @@ export async function connectStdio(
   await moduleRef.init();
   const toServer = new PassThrough();
   const toClient = new PassThrough();
-  const pipes = { stdin: toServer, stdout: toClient };
-  const served = moduleRef.get(McpStdioServer).listen(ports.tap === true ? tappedStdio(moduleRef, pipes) : pipes);
+  const served = moduleRef.get(McpStdioServer).listen({ stdin: toServer, stdout: toClient });
   const client = new Client(
     { name: "test", version: "0" },
     { versionNegotiation: { mode }, ...(ports.clientCapabilities && { capabilities: ports.clientCapabilities }) },

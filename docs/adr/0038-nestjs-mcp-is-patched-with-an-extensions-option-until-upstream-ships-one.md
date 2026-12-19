@@ -64,7 +64,7 @@ What was checked in `@modelcontextprotocol/server` 2.4.0 on 2026-12-01:
 - **Wait for nestjs/mcp#47.** No date: it waits on an SDK release first.
 - **Switch to `@rekog/mcp-nest` 2.1.0.** It already serves Skills and has a `serverMutator` hook,
   but tools become `@McpController` message handlers under a microservice strategy, its stdio
-  transport takes no streams (the test harness and the wire tap need them), and it has no Tasks either.
+  transport takes no streams (the test harness needs them, and the wire tap did), and it has no Tasks either.
 - **A fork.** A repository to keep, a build to publish and every upstream release to merge, for the
   same ten lines.
 - **Re-export the SDK helpers from the patched `@nestjs/mcp`**, keeping `src/` free of SDK imports.
@@ -81,7 +81,8 @@ What was checked in `@modelcontextprotocol/server` 2.4.0 on 2026-12-01:
   until the Semantic search Slice has its index build.
 - [#64](https://github.com/caelum29/calibre-mcp-next/issues/64) stays blocked: the stdio wire tap
   of [ADR-0020](0020-server-log-written-for-agents.md) is kept rather than rebuilt on the SDK's
-  private handler map, and waits for the SDK's `ctx.use("tools/call")` middleware.
+  private handler map, and waits for the SDK's `ctx.use("tools/call")` middleware. It shipped, and
+  [ADR-0053](0053-sdk-rejections-are-logged-by-an-extension.md) replaced the tap.
 - Clients on 2025-era connections keep the in-band Confirmation path of
   [ADR-0034](0034-elicitation-is-a-hand-built-result-read-through-mcp-context.md).
 - Extension handlers run outside Nest's guards, interceptors and filters, as upstream's will.

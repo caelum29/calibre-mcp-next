@@ -3,14 +3,15 @@
 import type { ContentServerRetry } from "../../domain/content-server/content-server-retry.js";
 import type { UnknownDatatype } from "../../domain/content-server/unknown-datatype.js";
 import type { ServerSnapshot } from "../../domain/diagnosis/recent-errors.js";
+import type { RejectionEvents } from "../../domain/diagnosis/sdk-rejections.js";
 import type { ToolCallRecord } from "../../domain/diagnosis/tool-call.js";
-import type { WireEvents } from "../../domain/diagnosis/wire-frames.js";
 
 /**
  * The Server log's events (ADR-0020): one method per event, never a free-form message, so the
- * `msg` an agent greps for stays stable. Written by the tool call interceptor; use-cases never write it.
+ * `msg` an agent greps for stays stable. Written by the tool call interceptor, the Content Server adapter
+ * and the SDK rejections extension; use-cases never write it.
  */
-export interface ServerLog extends WireEvents {
+export interface ServerLog extends RejectionEvents {
   /** Run one tool call: every line written while `fn` runs carries `tool` and a fresh `call` id. */
   withCall<T>(tool: string, fn: () => Promise<T>): Promise<T>;
   /** The `tool call` line that closes the call in progress, at the level its outcome calls for. */
