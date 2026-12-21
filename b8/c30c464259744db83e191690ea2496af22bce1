@@ -1,0 +1,19 @@
+CODING_STANDARDS.md
+  s_6bc0cc65c31e95::t_5fa1c542ad69ea 29-37
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b8c30c464259744db83e191690ea2496af22bce1",
+  "prompts": {},
+  "sessions": {
+    "s_6bc0cc65c31e95": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "74438894-e6bd-424a-8246-6033d47bbac6",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
