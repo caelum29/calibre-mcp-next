@@ -1,6 +1,7 @@
 /*@ Reader JS (#714, ADR-0051): host handshake, the PDF's bytes through calibre_reader_bytes, one page at a
    time drawn by pdf.js (the pdfjsLib global of the script before this one), and the header and Outline
-   sidebar from calibre_reader (#716). No innerHTML, no console; every text lands via textContent. @*/
+   sidebar from calibre_reader (#716), search, zoom, the pane and the failure messages (#717). No innerHTML, no
+   console; every text lands via textContent. @*/
 "use strict";
 (function () {
 // {{include ../shared/rpc.js}}
@@ -12,7 +13,21 @@
   var pdf = null;
   var shownPage = 0; // the page in the box; 0 until the PDF is open
   var drawing = null; // the pdf.js render under way
-  var lostChunk = false; // pdf.js never asks for a chunk twice, so a page that needs this one never comes
+  var range = null; // pdf.js's transport: a chunk it asked for and did not get is handed to it by hand
+  var lost = []; // ranges pdf.js asked for and did not get (it never asks twice): the retry button fetches them again
+  var changed = false; // a chunk was refused as of a file that changed: no retry, the Book has to be opened again
+  var retryAction = null; // what the retry button does
+  var settled = false; // the shown page is drawn
+  var ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]; // of the width of the view; 1 is "fit to width"
+  var MAX_PIXELS = 16 * 1024 * 1024; // the largest canvas a page is drawn on
+  var zoom = 1;
+  var modes = []; // the display modes the host lists
+  var displayMode = "inline";
+  var texts = {}; // page number -> its text as the search reads it, once read
+  var reading = {}; // page number -> the promise of texts[n]
+  var found = null; // the search under way: its query, the matches in the order of the Book, the one shown
+  var finding = 0; // which search the pages being read belong to: a newer one drops the older
+  var layer = null; // the text layer of the page drawn: its page, its spans and which of them carry marks
   var drawnWidth = 0;
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
@@ -30,7 +45,7 @@
     if ((m.method === "ping" || m.method === "ui/resource-teardown") && m.id !== undefined) { rpcRespond(m.id, {}); return; }
     if (m.method === "ui/notifications/tool-result") { onToolResult((m.params && m.params.result) || m.params || {}); return; }
     if (m.method === "ui/notifications/tool-cancelled") { fail(); return; }
-    if (m.method === "ui/notifications/host-context-changed") applyHostContext((m.params && m.params.hostContext) || m.params);
+    if (m.method === "ui/notifications/host-context-changed") onHostContext((m.params && m.params.hostContext) || m.params);
   });
 
   /* ================= what a result says =================
@@ -49,7 +64,7 @@
     var page = sc.page || Number(lastInText(res, /^PDF page (\d+)/gm)) || 1;
     if (!token) { fail(); return; }
     handle = token;
-    openBook(page).catch(fail);
+    openFrom(page);
     // without its header and Outline the Book still reads, so a failure here says nothing
     rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } }).then(showBook).catch(function () {});
   }
@@ -58,7 +73,13 @@
   async function readChunk(start, length) {
     var res = await rpcRequest("tools/call", { name: "calibre_reader_bytes", arguments: { handle: handle, start: start, length: length } });
     var block = ((res && res.content) || []).find(function (c) { return c && c.type === "resource"; });
-    if (!block || res.isError) throw new Error("no bytes in the result");
+    if (!block || res.isError) {
+      var refused = new Error("no bytes in the result");
+      // invalid_handle: a file that changed since it was opened, or a Handle this server never issued; asking again cannot help
+      var said = ((res && res.content) || []).find(function (c) { return c && c.type === "text"; });
+      refused.refused = !!said && said.text.indexOf("[invalid_handle]") === 0;
+      throw refused;
+    }
     var sc = res.structuredContent || {};
     return {
       bytes: bytesOf(block.resource.blob),
@@ -91,13 +112,8 @@
 
   async function openBook(page) {
     var first = await readChunk(0, CHUNK);
-    var range = new pdfjsLib.PDFDataRangeTransport(first.totalSize, first.bytes, first.bytes.length >= first.totalSize);
-    range.requestDataRange = function (begin, end) {
-      readRange(begin, end).then(
-        function (bytes) { range.onDataRange(begin, bytes); },
-        function () { lostChunk = true; fail(); }
-      );
-    };
+    range = new pdfjsLib.PDFDataRangeTransport(first.totalSize, first.bytes, first.bytes.length >= first.totalSize);
+    range.requestDataRange = fetchRange;
     pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([el("pdfWorker").textContent], { type: "text/javascript" }));
     pdf = await pdfjsLib.getDocument({
       range: range,
@@ -109,6 +125,37 @@
     el("pageNo").disabled = false;
     goTo(Math.min(picked ? picked.page : page, pdf.numPages)); // a section clicked while the PDF loaded
   }
+
+  /** Opens the Book; a first chunk that fails for want of an answer gets the retry button. */
+  function openFrom(page) {
+    openBook(page).catch(function (e) { fail(e, function () { openFrom(page); }); });
+  }
+
+  /** One range for pdf.js; a range that fails is kept for the retry button, since pdf.js asks for it only once. */
+  function fetchRange(begin, end) {
+    return readRange(begin, end).then(
+      function (bytes) { range.onDataRange(begin, bytes); },
+      function (e) {
+        if (e && e.refused) changed = true;
+        else lost.push({ begin: begin, end: end });
+        fail(e, retryLost);
+      }
+    );
+  }
+
+  function retryLost() {
+    var wanted = lost;
+    lost = [];
+    Promise.all(wanted.map(function (r) { return fetchRange(r.begin, r.end); })).then(function () {
+      if (!broken()) el("reader").dataset.state = pageState(); // a page that waited for them draws itself
+    });
+  }
+
+  /** A chunk is missing: the page that needs it never comes until it is fetched again. */
+  function broken() { return changed || lost.length > 0; }
+
+  /** What the view shows of the page: the error while a chunk is missing, else loaded once the page is drawn. */
+  function pageState() { return broken() ? "error" : settled ? "loaded" : "loading"; }
 
   /* ================= the header and the Outline ================= */
   function showBook(res) {
@@ -190,7 +237,8 @@
     if (!pdf) return;
     if (Number.isInteger(page) && page >= 1 && page <= pdf.numPages && page !== shownPage) {
       shownPage = page;
-      el("reader").dataset.state = lostChunk ? "error" : "loading";
+      settled = false;
+      el("reader").dataset.state = pageState();
       draw().catch(fail);
     }
     el("pageNo").value = String(shownPage); // a number the Book has no page for goes back to the shown one
@@ -199,16 +247,19 @@
     markSection();
   }
 
+  var drawCount = 0; // the newest draw: an older one that ends late leaves its page's text layer alone
   async function draw() {
     var wanted = shownPage;
+    var mine = ++drawCount;
     var sheet = el("sheet");
     if (drawing) { drawing.cancel(); drawing = null; }
     drawnWidth = sheet.clientWidth;
     if (!drawnWidth) return; // the host has not laid the view out yet: the ResizeObserver draws it then
     var page = await pdf.getPage(wanted);
     if (wanted !== shownPage) return; // the human paged on while it loaded
-    var viewport = page.getViewport({ scale: drawnWidth / page.getViewport({ scale: 1 }).width });
-    var density = window.devicePixelRatio || 1;
+    var viewport = page.getViewport({ scale: zoom * drawnWidth / page.getViewport({ scale: 1 }).width });
+    // a canvas past MAX_PIXELS fails to draw in some browsers: a zoomed page is drawn less sharp instead
+    var density = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (viewport.width * viewport.height)));
     var canvas = document.createElement("canvas");
     canvas.width = Math.floor(viewport.width * density);
     canvas.height = Math.floor(viewport.height * density);
@@ -226,16 +277,209 @@
     box.style.setProperty("--total-scale-factor", String(viewport.scale));
     box.style.setProperty("--scale-round-x", "1px");
     box.style.setProperty("--scale-round-y", "1px");
+    box.style.width = viewport.width + "px"; // a zoomed page is wider than the sheet, which scrolls to it
     box.appendChild(canvas);
     box.appendChild(text);
+    layer = null; // the spans of the page it replaces are gone
     sheet.replaceChildren(box);
-    el("reader").dataset.state = "loaded";
+    settled = true;
+    el("reader").dataset.state = pageState();
     markSection(); // the sidebar is as tall as the page, so only now can it be scrolled to the marked entry
     // without its text the page still reads as printed, so a failure here costs only the selection
-    await new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport }).render().catch(function () {});
+    var spans = new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport });
+    await spans.render().catch(function () {});
+    if (mine !== drawCount) return;
+    layer = { page: wanted, spans: spans.textDivs || [], marked: {} };
+    markHits();
   }
 
-  function fail() { el("reader").dataset.state = "error"; }
+  /* ================= failures ================= */
+  var COULD_NOT_OPEN = "Couldn't load the book's pages.";
+  var CHANGED = "The book's file changed: ask Claude to open it again";
+  var COULD_NOT_LOAD = "Couldn't load part of the book. Check that Calibre is running, then try again.";
+
+  /** The message for what failed; `retry` is what the button does when asking again can help. */
+  function fail(e, retry) {
+    var refused = !!(e && e.refused);
+    // another failure while a chunk is missing still leaves the retry for the chunk
+    retryAction = refused ? null : retry || (lost.length ? retryLost : null);
+    el("reader").dataset.state = "error";
+    el("failedText").textContent = refused ? CHANGED : retryAction ? COULD_NOT_LOAD : COULD_NOT_OPEN;
+    el("retry").hidden = !retryAction;
+  }
+
+  el("retry").addEventListener("click", function () {
+    var run = retryAction;
+    retryAction = null;
+    el("retry").hidden = true;
+    el("reader").dataset.state = "loading";
+    if (run) run();
+  });
+
+  /* ================= zoom ================= */
+  function zoomTo(next) {
+    zoom = next;
+    el("zoomLevel").textContent = zoom === 1 ? "Fit" : Math.round(zoom * 100) + "%";
+    el("zoomOut").disabled = zoom <= ZOOMS[0];
+    el("zoomIn").disabled = zoom >= ZOOMS[ZOOMS.length - 1];
+    if (shownPage) draw().catch(fail); // kept while paging: goTo draws at the same zoom
+  }
+
+  el("zoomIn").addEventListener("click", function () {
+    var up = ZOOMS.filter(function (z) { return z > zoom; });
+    if (up.length) zoomTo(up[0]);
+  });
+  el("zoomOut").addEventListener("click", function () {
+    var down = ZOOMS.filter(function (z) { return z < zoom; });
+    if (down.length) zoomTo(down[down.length - 1]);
+  });
+  el("zoomFit").addEventListener("click", function () { if (zoom !== 1) zoomTo(1); });
+
+  /* ================= the pane ================= */
+  /** Takes what the host says of itself: the theme, the display modes it lists, the one the view is in. */
+  function onHostContext(ctx) {
+    applyHostContext(ctx);
+    if (!ctx) return;
+    if (Array.isArray(ctx.availableDisplayModes)) modes = ctx.availableDisplayModes;
+    if (typeof ctx.displayMode === "string") displayMode = ctx.displayMode;
+    el("pane").hidden = modes.indexOf("fullscreen") < 0; // a host that lists no fullscreen has no pane to open
+    var open = displayMode === "fullscreen";
+    el("pane").setAttribute("aria-label", open ? "Back to the chat" : "Open in a pane");
+    el("pane").setAttribute("aria-pressed", String(open));
+  }
+
+  el("pane").addEventListener("click", function () {
+    var want = displayMode === "fullscreen" ? "inline" : "fullscreen";
+    rpcRequest("ui/request-display-mode", { mode: want }).then(function (r) {
+      onHostContext({ displayMode: (r && r.mode) || want });
+    }).catch(function () {});
+  });
+
+  /* ================= search ================= */
+  /** One page's text as the search reads it: its items joined, a line end as a space, lowercased for the match. */
+  function pageText(n) {
+    if (!reading[n]) {
+      reading[n] = pdf.getPage(n).then(function (page) { return page.getTextContent(); }).then(function (content) {
+        var strs = [], starts = [], text = "";
+        content.items.forEach(function (item) {
+          if (typeof item.str !== "string") return; // marked-content items carry none
+          strs.push(item.str);
+          starts.push(text.length);
+          text += item.str + (item.hasEOL ? " " : "");
+        });
+        var lower = text.toLowerCase();
+        // a letter whose lower case is longer would shift every mark after it: that page is searched as written
+        texts[n] = { strs: strs, starts: starts, text: lower.length === text.length ? lower : text };
+        return texts[n];
+      }, function (e) { delete reading[n]; throw e; });
+    }
+    return reading[n];
+  }
+
+  /** Searches the pages from the one shown to the last, then from the first: the matches near the reader come first. */
+  async function scan(run, which) {
+    var from = Math.max(shownPage, 1);
+    for (var i = 0; i < pdf.numPages; i += 1) {
+      var n = (from - 1 + i) % pdf.numPages + 1;
+      var info = await pageText(n);
+      if (which !== finding) return;
+      var fresh = [];
+      for (var at = info.text.indexOf(run.query); at >= 0; at = info.text.indexOf(run.query, at + run.query.length)) {
+        fresh.push({ page: n, from: at, to: at + run.query.length });
+      }
+      run.scanned += 1;
+      if (fresh.length) {
+        run.hits = run.hits.concat(fresh).sort(function (a, b) { return a.page - b.page || a.from - b.from; });
+        if (!run.current) { run.current = fresh[0]; showHit(); }
+      }
+      showFind();
+    }
+  }
+
+  function startFind() {
+    finding += 1;
+    var query = el("findInput").value.trim().toLowerCase();
+    found = query && pdf ? { query: query, hits: [], current: null, scanned: 0 } : null;
+    markHits();
+    showFind();
+    if (!found) return;
+    var which = finding;
+    scan(found, which).catch(function () {
+      if (which === finding) el("findNote").textContent = "The search stopped: couldn't read the pages.";
+    });
+  }
+
+  /** The count and what the search is still doing. */
+  function showFind() {
+    var total = found ? found.hits.length : 0;
+    var done = found && found.scanned >= pdf.numPages;
+    el("findCount").textContent = total ? (found.hits.indexOf(found.current) + 1) + " / " + total : done ? "No matches" : "";
+    el("findNote").textContent = found && !done ? "Searching\u2026 " + found.scanned + " of " + pdf.numPages + " pages" : "";
+  }
+
+  /** On to the next match (or back), round from the last to the first. */
+  function stepFind(by) {
+    if (!found || !found.hits.length) return;
+    var at = found.hits.indexOf(found.current) + by + found.hits.length;
+    found.current = found.hits[at % found.hits.length];
+    showHit();
+  }
+
+  function showHit() {
+    goTo(found.current.page);
+    markHits();
+    showFind();
+  }
+
+  /** Marks the matches on the drawn page in its text layer, the shown one apart; the rest of the text is left alone. */
+  function markHits() {
+    if (!layer) return;
+    var info = texts[layer.page];
+    var pieces = {};
+    (found ? found.hits : []).forEach(function (hit) {
+      if (hit.page !== layer.page) return;
+      info.starts.forEach(function (begin, k) {
+        var lo = Math.max(hit.from, begin);
+        var hi = Math.min(hit.to, begin + info.strs[k].length);
+        if (lo < hi) (pieces[k] = pieces[k] || []).push({ from: lo - begin, to: hi - begin, current: hit === found.current });
+      });
+    });
+    if (!info || layer.spans.length !== info.strs.length) return; // not read by the search, or spans dropped by pdf.js (a page with too many): none is certain
+    layer.spans.forEach(function (span, k) {
+      if (!pieces[k] && !layer.marked[k]) return;
+      var str = info.strs[k];
+      var nodes = [], at = 0;
+      (pieces[k] || []).forEach(function (piece) {
+        if (piece.from > at) nodes.push(document.createTextNode(str.slice(at, piece.from)));
+        var mark = document.createElement("mark");
+        mark.className = piece.current ? "hit current" : "hit";
+        mark.textContent = str.slice(piece.from, piece.to);
+        nodes.push(mark);
+        at = piece.to;
+      });
+      nodes.push(document.createTextNode(str.slice(at)));
+      span.replaceChildren.apply(span, nodes);
+      layer.marked[k] = !!pieces[k];
+    });
+  }
+
+  function toggleFind() {
+    var open = el("findBar").hidden;
+    el("findBar").hidden = !open;
+    el("findToggle").setAttribute("aria-expanded", String(open));
+    if (open) { el("findInput").focus(); return; }
+    el("findInput").value = ""; // closing ends the search and takes its marks off
+    startFind();
+  }
+
+  el("findToggle").addEventListener("click", toggleFind);
+  el("findInput").addEventListener("input", startFind);
+  el("findInput").addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") { ev.preventDefault(); stepFind(ev.shiftKey ? -1 : 1); }
+    else if (ev.key === "Escape" && !el("findBar").hidden) toggleFind();
+  });
+  el("findNext").addEventListener("click", function () { stepFind(1); });
+  el("findPrev").addEventListener("click", function () { stepFind(-1); });
 
   el("prev").addEventListener("click", function () { goTo(shownPage - 1); });
   el("next").addEventListener("click", function () { goTo(shownPage + 1); });
@@ -261,11 +505,12 @@
   /* ================= boot ================= */
   rpcRequest("ui/initialize", {
     protocolVersion: "2026-01-26",
-    appCapabilities: { availableDisplayModes: ["inline"] },
+    appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] },
     // appInfo (not the client-info field name): the host zod-validates this shape (spike #21)
     appInfo: { name: "calibre-reader", version: "__VERSION__" }
   }).then(function (r) {
-    applyHostContext(r && r.hostContext);
+    onHostContext(r && r.hostContext);
     rpcNotify("ui/notifications/initialized", {});
   }).catch(fail);
+  zoomTo(1); // the label and the buttons for the width of the view
 })();

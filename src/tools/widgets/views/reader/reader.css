@@ -24,9 +24,16 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 .about h1{margin:0; font-size:15px; line-height:1.35}
 .about p{margin:0; color:var(--tx-muted)}
 
-/* ============ the bar: previous, the page box, next ============ */
-.bar{position:sticky; top:0; z-index:2; display:flex; align-items:center; justify-content:center; gap:10px;
-  padding:8px 12px; background:var(--bg); border-bottom:1px solid var(--line)}
+/* ============ the top: the page bar, the view tools and the search, which stay in sight while the page scrolls ============ */
+.top{position:sticky; top:0; z-index:2; background:var(--bg); border-bottom:1px solid var(--line)}
+.bar{position:relative; display:flex; align-items:center; justify-content:center; gap:10px; padding:8px 12px}
+.tools{padding-top:0; gap:6px}
+.level{min-width:4ch; text-align:center; font-variant-numeric:tabular-nums; color:var(--tx-muted)}
+.find{display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:0 12px 8px}
+.find input{flex:1 1 12ch; min-width:0; padding:4px 8px; background:var(--card); border:1px solid var(--line); border-radius:6px}
+.findcount{font-variant-numeric:tabular-nums; color:var(--tx-muted)}
+.findnote{flex:1 0 100%; color:var(--tx-muted)}
+.findnote:empty{display:none}
 .turn{padding:6px; border:0; border-radius:8px; background:none; cursor:pointer}
 .turn:hover:not(:disabled){background:var(--accent-tint)}
 .turn:disabled{opacity:.35; cursor:default}
@@ -38,6 +45,8 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 
 /* ============ the page: its canvas, and the text over it ============ */
 .failed{display:none; margin:0; padding:12px; text-align:center; color:var(--tx-muted)}
+.again{margin-left:8px; padding:4px 10px; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:6px}
+.again:hover{background:var(--accent-tint)}
 .reader[data-state="error"] .failed{display:block}
 .content{display:flex}
 /* the sidebar is as tall as the page beside it and scrolls within that: its list takes no height of its own */
@@ -47,7 +56,7 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
   overflow-wrap:anywhere; background:none; border:0; border-left:3px solid transparent; cursor:pointer}
 .entry:hover{background:var(--accent-tint)}
 .entry[aria-current="location"]{font-weight:600; background:var(--accent-tint); border-left-color:var(--accent)}
-.sheet{flex:1; min-width:0; align-self:flex-start}
+.sheet{flex:1; min-width:0; align-self:flex-start; overflow-x:auto} /* a page zoomed past the width of the view scrolls sideways */
 .reader[data-state="loading"] .sheet:empty{aspect-ratio:3/4; background:var(--skel)}
 .page{position:relative; background:#fff; overflow:hidden; transition:opacity .15s}
 .reader[data-state="loading"] .page{opacity:.45; transition-delay:.2s} /* the last page, while the next one loads */
@@ -72,3 +81,6 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 .textLayer span[role="img"]{user-select:none; cursor:default}
 .textLayer ::selection{background:color-mix(in srgb, AccentColor, transparent 50%); color:transparent}
 .textLayer br::selection{background:transparent}
+/* the matches of the search: the text stays transparent over the canvas, the mark is the colour behind it */
+.textLayer mark.hit{color:transparent; background:rgba(255,213,0,.45); border-radius:2px}
+.textLayer mark.hit.current{background:rgba(255,140,0,.65)}

@@ -260,9 +260,9 @@ describe("the Reader opens the Book", () => {
     expect(view.calls()).toEqual([]);
   });
 
-  it("declares the inline display mode alone and follows the host's theme", async () => {
+  it("declares the inline and fullscreen display modes and follows the host's theme", async () => {
     const view = await reader(shown(1));
-    expect(view.initialize?.appCapabilities).toEqual({ availableDisplayModes: ["inline"] });
+    expect(view.initialize?.appCapabilities).toEqual({ availableDisplayModes: ["inline", "fullscreen"] });
     expect(view.theme).toBe("dark");
   });
 });
