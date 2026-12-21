@@ -82,10 +82,12 @@ async function sizeAtVersion(
 }
 
 /** Without its Book text a Book still has its header: no page count and no Outline. */
-function outlineOf(book: Result<BookText, BookTextError>): Pick<ReaderData, "pageCount" | "sections"> {
-  if (!book.ok) return { pageCount: null, sections: [] };
+function outlineOf(book: Result<BookText, BookTextError>): Pick<ReaderData, "pageCount" | "pageStarts" | "sections"> {
+  if (!book.ok) return { pageCount: null, pageStarts: [], sections: [] };
   const { text, outlineSources } = book.value;
-  return { pageCount: pdfPageSpans(text).length, sections: sectionPages(text, buildOutline(text, outlineSources)) };
+  const pageStarts = pdfPageSpans(text).map((span) => span.start);
+  const sections = sectionPages(text, buildOutline(text, outlineSources));
+  return { pageCount: pageStarts.length, pageStarts, sections };
 }
 
 /** readerData bound to its ports: what the tool injects (ADR-0021). */
