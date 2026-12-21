@@ -78,6 +78,14 @@ describe.each([
     expect(contents).toEqual([expect.objectContaining({ uri: SKILL_URI, text: shipped().text })]);
   });
 
+  it("serves a bundled reference file", async () => {
+    const client = await connect(mode);
+    const uri = "skill://calibre/references/find-a-topic.md";
+    const { contents } = await client.readResource({ uri });
+    const text = readFileSync(join(ROOT, "skills/calibre/references/find-a-topic.md"), "utf8");
+    expect(contents).toEqual([expect.objectContaining({ uri, text })]);
+  });
+
   it("still connects and lists the tools", async () => {
     const client = await connect(mode);
     const { tools } = await client.listTools();
