@@ -1,6 +1,7 @@
 // The Widget views as served: the cover board and the book card ported from calibre-mcp, and the Reader
 // (ADR-0051), each inlined from src/tools/widgets/views/ into generated.ts by `pnpm widgets`, with their
-// placeholders filled; the Reader's are pdf.js itself, from pdfjs.generated.json.
+// placeholders filled; the Reader's are pdf.js itself, from pdfjs.generated.json, and limits and
+// the fence legend it shares with the server.
 import { LONG_VALUE_CHARS } from "../../domain/book-text/long-value.js";
 import { UNTRUSTED_FENCE_LEGEND } from "../../domain/book-text/untrusted-fence.js";
 import { READER_CHUNK_LIMIT } from "../../domain/widget/reader-text.js";

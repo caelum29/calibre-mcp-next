@@ -1,6 +1,6 @@
 // calibre_reader: the app-only tool the Reader calls with the Handle of a calibre_show_book result for
-// its header and sidebar (ADR-0051, #716): the cover as an image block, and the title, authors and Outline
-// as a JSON resource in an Untrusted fence. Its text names the Book and holds no Book text.
+// its header and sidebar (ADR-0051, #716): the cover as an image block, and the title, authors, Outline and
+// each page's offset as a JSON resource in an Untrusted fence. Its text names the Book and holds no Book text.
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";

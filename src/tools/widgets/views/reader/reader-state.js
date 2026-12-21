@@ -25,11 +25,13 @@
   function rememberOpened(res, page) {
     var sc = (res && res.structuredContent) || {};
     var text = textOfResult(res);
-    // these lines stand before any Book text, so the first match is ours
-    var library = /^Showing in the Reader, Library (.*):$/m.exec(text);
-    var book = /^- Book (\d+):/m.exec(text);
+    // Book text (a long title, the section, the quote) may read like one of our lines, so they are read without it
+    var ours = text.replace(/^(.*)\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \2\]/gm, "$1");
+    var library = /^Showing in the Reader, Library (.*):$/m.exec(ours);
+    var book = /^- Book (\d+):/m.exec(ours);
+    var start = /^PDF page \d+ of \d+\. Its text runs from offset (\d+) /m.exec(ours);
+    // a title is one line, so none of them can stand for a label and a fence under it
     var section = /^Section:\n(\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \2\])$/m.exec(text);
-    var start = /^PDF page \d+ of \d+\. Its text runs from offset (\d+) /m.exec(text);
     opened = {
       library: sc.library_id || (library && library[1]),
       id: sc.book_id || (book && Number(book[1])),
@@ -127,11 +129,11 @@
     return "Highlight: not known yet whether " + page + " holds it."; // the page's text has not been read
   }
 
-  function selectedLines(selected, fence) {
-    var cut = selected.total > MAX_SELECTED ? ", the first " + MAX_SELECTED + " of its " + selected.total + " characters" : "";
-    var lines = ["Selected text" + cut + ":", fence(selected.text)];
-    if (selected.before) lines.push("Before it on the PDF page:", fence(selected.before));
-    if (selected.after) lines.push("After it on the PDF page:", fence(selected.after));
+  function selectedLines(chosen, fence) {
+    var cut = chosen.total > MAX_SELECTED ? ", the first " + MAX_SELECTED + " of its " + chosen.total + " characters" : "";
+    var lines = ["Selected text" + cut + ":", fence(chosen.text)];
+    if (chosen.before) lines.push("Before it on the PDF page:", fence(chosen.before));
+    if (chosen.after) lines.push("After it on the PDF page:", fence(chosen.after));
     return lines;
   }
 
@@ -139,17 +141,17 @@
   function readSelection() {
     var selection = window.getSelection();
     if (!layer || layer.page !== shownPage || !selection.rangeCount) return null;
-    var page = document.createRange();
-    page.selectNodeContents(layer.text);
+    var whole = document.createRange(); // the page's text
+    whole.selectNodeContents(layer.text);
     var range = selection.getRangeAt(0).cloneRange();
     // a selection that runs in from the header or out past the page keeps the page's own part
-    if (range.compareBoundaryPoints(range.START_TO_START, page) < 0) range.setStart(page.startContainer, page.startOffset);
-    if (range.compareBoundaryPoints(range.END_TO_END, page) > 0) range.setEnd(page.endContainer, page.endOffset);
+    if (range.compareBoundaryPoints(range.START_TO_START, whole) < 0) range.setStart(whole.startContainer, whole.startOffset);
+    if (range.compareBoundaryPoints(range.END_TO_END, whole) > 0) range.setEnd(whole.endContainer, whole.endOffset);
     var chars = Array.from(textIn(range));
     if (!chars.join("").trim()) return null;
-    var before = page.cloneRange();
+    var before = whole.cloneRange();
     before.setEnd(range.startContainer, range.startOffset);
-    var after = page.cloneRange();
+    var after = whole.cloneRange();
     after.setStart(range.endContainer, range.endOffset);
     return {
       text: chars.slice(0, MAX_SELECTED).join(""),
