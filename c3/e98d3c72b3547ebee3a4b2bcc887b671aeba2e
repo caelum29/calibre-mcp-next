@@ -1,0 +1,21 @@
+test/hooks/guard-env-file.test.ts
+  s_5b71acf848004c::t_4dc23e43053385 1-99,101-151,157-158
+  s_5b71acf848004c::t_41ebacb27db388 100
+  s_5b71acf848004c::t_03d7d8ad86692d 152-156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c3e98d3c72b3547ebee3a4b2bcc887b671aeba2e",
+  "prompts": {},
+  "sessions": {
+    "s_5b71acf848004c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d5257f-a16f-47da-91cd-cacb7a336227",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
