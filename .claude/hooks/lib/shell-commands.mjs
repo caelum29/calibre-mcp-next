@@ -1,6 +1,7 @@
 // Splits a Bash command into its simple commands as far as a hook can without running it: each
 // one's words with the quotes taken off, and the files it takes through `<`. Commands inside
-// substitutions count too; a quoted heredoc body is text, so it gives none (#723).
+// substitutions count too; a quoted heredoc body is text, so it gives none (#723). shell-words.mjs
+// reads the words of one known command where it stands; this one walks the whole command.
 
 const DELIMITER = /(?:'[^']*'|"[^"]*"|\\.|[^\s;&|()<>'"\\])+/y;
 // the redirections, longest first, with what the next word then is
@@ -17,6 +18,9 @@ const REDIRECTS = [
   { operator: ">", next: "skip" },
 ];
 const SEPARATORS = new Set([";", "&", "|", "(", ")"]);
+
+/** `text` as a regular expression that matches it literally. */
+export const literal = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
 /** Adds `text` to the word being read. */
 function append(state, text) {
@@ -67,13 +71,14 @@ function expanding(source, state, closer) {
 /** Skips the bodies of the heredocs opened on the line that just ended; an unquoted one still runs its substitutions. */
 function heredocBodies(source) {
   for (const { delimiter, quoted } of source.heredocs.splice(0)) {
-    const literal = delimiter.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
-    const closing = new RegExp(String.raw`^[\t ]*${literal}[\t ]*(?=\)|$)`, "gm");
+    const closing = new RegExp(String.raw`^[\t ]*${literal(delimiter)}[\t ]*(?=\)|$)`, "gm");
     closing.lastIndex = source.at;
     const found = closing.exec(source.text);
-    const body = source.text.slice(source.at, found?.index);
+    // with no closing line it was no heredoc, as in `$((1<<n))`: what follows stays code
+    if (found === null) continue;
+    const body = source.text.slice(source.at, found.index);
     if (!quoted) expanding({ ...source, text: body, at: 0, heredocs: [] }, {}, "");
-    source.at = found === null ? source.text.length : closing.lastIndex;
+    source.at = closing.lastIndex;
   }
 }
 
@@ -88,14 +93,13 @@ function redirect(source, state, { operator, next }) {
   }
   DELIMITER.lastIndex = source.at + /^-?[\t ]*/.exec(source.text.slice(source.at))[0].length;
   const word = DELIMITER.exec(source.text)?.[0];
-  // `1<<2` in arithmetic is a shift, no heredoc
-  if (word === undefined || /^\d+$/.test(word)) return;
+  if (word === undefined) return;
   source.heredocs.push({ delimiter: word.replaceAll(/['"\\]/g, ""), quoted: /['"\\]/.test(word) });
   source.at = DELIMITER.lastIndex;
 }
 
 /** Reads a quote or an escape at `source.at`; false when there is none. */
-function quoted(source, state) {
+function readQuoted(source, state) {
   const { text, at } = source;
   if (text[at] === "\\") {
     if (text[at + 1] !== "\n") append(state, text[at + 1] ?? "");
@@ -112,7 +116,7 @@ function quoted(source, state) {
 }
 
 /** Reads a substitution or a redirection at `source.at`; false when there is none. */
-function operator(source, state) {
+function readOperator(source, state) {
   const two = source.text.slice(source.at, source.at + 2);
   if (two === "$(" || two === "<(" || two === ">(") substitution(source, state, { length: 2, closer: ")" });
   else if (two.startsWith("`")) substitution(source, state, { length: 1, closer: "`" });
@@ -127,7 +131,7 @@ function operator(source, state) {
 }
 
 /** Reads what ends a word or a command, a comment, or one plain character. */
-function plain(source, state) {
+function readPlain(source, state) {
   const char = source.text[source.at];
   if (char === "#" && state.word === undefined) {
     const end = source.text.indexOf("\n", source.at);
@@ -152,7 +156,7 @@ function scan(source, closer) {
     if (char === closer && depth === 0) break;
     if (char === "(") depth += 1;
     if (char === ")") depth -= 1;
-    if (!quoted(source, state) && !operator(source, state)) plain(source, state);
+    if (!readQuoted(source, state) && !readOperator(source, state)) readPlain(source, state);
   }
   endCommand(source, state);
   source.at += 1;

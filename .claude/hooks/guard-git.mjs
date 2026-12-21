@@ -1,7 +1,8 @@
 // PreToolUse hook (Bash, Read, Grep): refuse a read of an env file (#723), and for Bash the git
-// commands that skip review or destroy work, and the tools this repo does not use. main changes only through a pull request with green CI (AGENTS.md
-// "Process"). Exit 2 blocks the call and shows the agent the reason and the safe alternative. It also
-// runs CI's PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266) and
+// commands that skip review or destroy work, and the tools this repo does not use. main changes
+// only through a pull request with green CI (AGENTS.md "Process"). Exit 2 blocks
+// the call and shows the agent the reason and the safe alternative. It also runs CI's
+// PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266) and
 // a body it cannot read blocks (#279), as does one without a verdict for each old path of the issues it
 // closes (#314). It refuses a push or `gh pr edit` on a PR that is already merged or closed (#264), and
 // a merge with no code review, with a file other than Markdown changed after it, or with an undecided
@@ -88,6 +89,7 @@ if (envRead !== undefined) {
   process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${envRead}\n`);
   process.exit(2);
 }
+if (input.tool_name === "Read" || input.tool_name === "Grep") process.exit(0);
 const command = input.tool_input?.command ?? "";
 const code = withoutQuotedText(command);
 // Every match counts: one command may hold an allowed restore and a refused one.

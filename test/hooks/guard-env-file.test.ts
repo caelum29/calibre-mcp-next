@@ -66,6 +66,11 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["an rg glob that names it", "rg --hidden -g '.env*' KEY"],
     ["a pattern file", "grep -f .env notes.txt"],
     ["a command after a shift in arithmetic", "echo $((1<<2))\ncat .env"],
+    ["a command after a shift by a variable", "echo $((1<<n))\ncat .env"],
+    ["a shell given the command", "bash -c 'source .env && pnpm dev'"],
+    ["a shell given the command with joined options", 'zsh -lc "cat .env"'],
+    ["an eval", "eval 'cat .env'"],
+    ["a sourced file after a runner", "command . .env"],
   ])("refuses %s", (_label, command) => {
     const result = bash(command);
     expect([result.status, result.stderr]).toEqual(REFUSED);
@@ -121,6 +126,13 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["another file", "cat src/env.ts .envrc"],
     ["an exclude written apart", "grep -r KEY . --exclude .env"],
     ["an rg option with its own value", "rg --max-depth 2 .env docs"],
+    ["a find in the current folder behind a runner", "timeout 10 find . -name .env"],
+    ["a find behind env", "env FOO=1 find . -name .env"],
+    ["a long rg option written apart", "rg --context 2 .env docs"],
+    ["a colour option written apart", "rg --color never .env docs"],
+    ["a long grep option written apart", "grep --after-context 3 .env README.md"],
+    ["a file listing", "rg --files -g '.env*'"],
+    ["a shell given a search for the name", "bash -c 'grep -rn .env docs'"],
   ])("allows %s", (_label, command) => {
     expect(bash(command).status).toBe(0);
   });
