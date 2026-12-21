@@ -1,7 +1,8 @@
 /*@ Reader JS (#714, ADR-0051): host handshake, the PDF's bytes through calibre_reader_bytes, one page at a
    time drawn by pdf.js (the pdfjsLib global of the script before this one), and the header and Outline
    sidebar from calibre_reader (#716), search, zoom, the pane and the failure messages (#717), and the quote
-   calibre_show_book passes as `highlight`, marked on the page it opened (#718). No innerHTML, no console; every
+   calibre_show_book passes as `highlight`, marked on the page it opened (#718). What it tells the model of all
+   this is in reader-state.js (#719). No innerHTML, no console; every
    text lands via textContent. @*/
 "use strict";
 (function () {
@@ -28,7 +29,7 @@
   var reading = {}; // page number -> the promise of texts[n]
   var found = null; // the search under way: its query, the matches in the order of the Book, the one shown
   var finding = 0; // which search the pages being read belong to: a newer one drops the older
-  var layer = null; // the text layer of the page drawn: its page, its spans and which of them carry marks
+  var layer = null; // the text layer of the page drawn: its page, its element, its spans and which of them carry marks
   var drawnWidth = 0;
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
@@ -54,9 +55,12 @@
      structuredContent on spec hosts, the text lines on a host that strips it (calibre-mcp #21). A long
      title stands in the text before our own lines, so the last match is ours. */
   function lastInText(res, re) {
-    var text = ((res && res.content) || []).map(function (c) { return (c && c.type === "text" && c.text) || ""; }).join("\n");
-    var all = Array.from(text.matchAll(re));
+    var all = Array.from(textOfResult(res).matchAll(re));
     return all.length ? all[all.length - 1][1] : null;
+  }
+
+  function textOfResult(res) {
+    return ((res && res.content) || []).map(function (c) { return (c && c.type === "text" && c.text) || ""; }).join("\n");
   }
 
   /** The quote of the text's `Highlight:` line, a JSON string on one line so a line break in it stays inside. */
@@ -72,6 +76,7 @@
     var page = sc.page || Number(lastInText(res, /^PDF page (\d+)/gm)) || 1;
     if (!token) { fail(); return; }
     handle = token;
+    rememberOpened(res, page);
     var quote = typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "";
     var quoteKey = keyOf(trimEllipsis(quote)).key;
     // a quote of only ellipsis has an empty key: it settles as not found, it never matches everywhere
@@ -188,6 +193,9 @@
     }
     el("head").hidden = false;
     if (book.sections.length) showOutline(book.sections);
+    opened.title = book.title;
+    pageStarts = book.page_starts || [];
+    noteState();
   }
 
   function showOutline(list) {
@@ -198,7 +206,7 @@
       entry.textContent = section.title;
       entry.dataset.level = String(section.level);
       entry.style.setProperty("--depth", String(section.level - 1));
-      var at = { page: section.page, entry: entry };
+      var at = { page: section.page, title: section.title, entry: entry };
       sections.push(at);
       entry.addEventListener("click", function () {
         picked = at;
@@ -229,10 +237,15 @@
   }
 
   /** The section of the page: the one clicked, else the last one that starts on it or before. */
-  function markSection() {
-    if (shownPage && picked && picked.page !== shownPage) picked = null; // no page shown yet: the click still waits
+  function currentSection() {
     var current = picked;
     if (!current) sections.forEach(function (s) { if (s.page <= shownPage) current = s; });
+    return current;
+  }
+
+  function markSection() {
+    if (shownPage && picked && picked.page !== shownPage) picked = null; // no page shown yet: the click still waits
+    var current = currentSection();
     sections.forEach(function (s) { s.entry.setAttribute("aria-current", s === current ? "location" : "false"); });
     if (current) reveal(current.entry);
   }
@@ -252,6 +265,7 @@
     if (Number.isInteger(page) && page >= 1 && page <= pdf.numPages && page !== shownPage) {
       shownPage = page;
       settled = false;
+      selected = null;
       el("reader").dataset.state = pageState();
       draw().catch(fail);
     }
@@ -259,6 +273,7 @@
     el("prev").disabled = shownPage <= 1;
     el("next").disabled = shownPage >= pdf.numPages;
     markSection();
+    noteState();
   }
 
   var drawCount = 0; // the newest draw: an older one that ends late leaves its page's text layer alone
@@ -295,6 +310,7 @@
     box.appendChild(canvas);
     box.appendChild(text);
     layer = null; // the spans of the page it replaces are gone
+    selected = null; // and what was selected in them
     sheet.replaceChildren(box);
     settled = true;
     el("reader").dataset.state = pageState();
@@ -303,7 +319,7 @@
     var spans = new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport });
     await spans.render().catch(function () {});
     if (mine !== drawCount) return;
-    layer = { page: wanted, spans: spans.textDivs || [], marked: {}, mark: null };
+    layer = { page: wanted, text: text, spans: spans.textDivs || [], marked: {}, mark: null };
     if (highlight && highlight.page === wanted && highlight.range === undefined) {
       // a page whose text cannot be read stays unknown: the next draw asks again
       await pageText(wanted).then(function (info) { highlight.range = locate(info); }, function () {});
@@ -311,6 +327,7 @@
     }
     markHits();
     settleHighlight();
+    noteState();
   }
 
   /* ================= the highlight ================= */
@@ -472,8 +489,9 @@
 
   function startFind() {
     finding += 1;
-    var query = el("findInput").value.trim().toLowerCase();
-    found = query && pdf ? { query: query, hits: [], current: null, scanned: 0 } : null;
+    var typed = el("findInput").value.trim();
+    var query = typed.toLowerCase();
+    found = query && pdf ? { query: query, typed: typed, hits: [], current: null, scanned: 0 } : null;
     markHits();
     showFind();
     if (!found) return;
@@ -489,6 +507,7 @@
     var done = found && found.scanned >= pdf.numPages;
     el("findCount").textContent = total ? (found.hits.indexOf(found.current) + 1) + " / " + total : done ? "No matches" : "";
     el("findNote").textContent = found && !done ? "Searching\u2026 " + found.scanned + " of " + pdf.numPages + " pages" : "";
+    noteState();
   }
 
   /** On to the next match (or back), round from the last to the first. */
@@ -574,6 +593,7 @@
   el("pageNo").addEventListener("change", function () { goTo(Number(el("pageNo").value)); });
   el("outlineToggle").addEventListener("click", function () { openOutline(el("outline").hidden); });
 
+// {{include reader-state.js}}
   /* ================= size ================= */
   var lastHeight = 0, resized = null;
   var sizes = new ResizeObserver(function () {

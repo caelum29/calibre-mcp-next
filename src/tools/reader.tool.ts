@@ -50,11 +50,12 @@ function wireOf(data: ReaderData, wrap: WrapBookText): z.infer<typeof readerOutp
 
 /** What the view draws from: the section titles are Book text, so all of it sits in the fence. */
 function dataBlock(data: ReaderData, wrap: WrapBookText): ResourceBlock {
-  const { libraryId, book, format, pageCount, totalSize, sections } = data;
+  const { libraryId, book, format, pageCount, pageStarts, totalSize, sections } = data;
   const drawn = {
     title: book.title,
     authors: book.authors,
     page_count: pageCount,
+    page_starts: pageStarts,
     total_size: totalSize,
     sections,
   };
