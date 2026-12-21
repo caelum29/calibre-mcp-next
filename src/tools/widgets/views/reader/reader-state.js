@@ -24,20 +24,15 @@
   /** Keeps what the result says of the Book and its place; the text lines say it on a host that strips structuredContent. */
   function rememberOpened(res, page) {
     var sc = (res && res.structuredContent) || {};
-    var text = textOfResult(res);
-    // Book text (a long title or author, the section, the quote) may read like one of our lines, so they are read without it
-    var ours = text.replace(/\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \1\]/g, "");
-    var library = /^Showing in the Reader, Library (.*):$/m.exec(ours);
-    var book = /^- Book (\d+):/m.exec(ours);
-    var start = /^PDF page \d+ of \d+\. Its text runs from offset (\d+) /m.exec(ours);
     // a title is one line, so none of them can stand for a label and a fence under it
-    var section = /^Section:\n(\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \2\])$/m.exec(text);
+    var section = /^Section:\n(\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \2\])$/m.exec(textOfResult(res));
+    var start = lastInText(res, /^PDF page \d+ of \d+\. Its text runs from offset (\d+) /gm);
     opened = {
-      library: sc.library_id || (library && library[1]),
-      id: sc.book_id || (book && Number(book[1])),
+      library: sc.library_id || lastInText(res, /^Showing in the Reader, Library (.*):$/gm),
+      id: sc.book_id || lastInText(res, /^- Book (\d+):/gm),
       title: sc.title ? unfenced(sc.title) : null, // the text line cuts it: calibre_reader gives it whole
       page: page,
-      start: typeof sc.page_start === "number" ? sc.page_start : start && Number(start[1]),
+      start: typeof sc.page_start === "number" ? sc.page_start : start === null ? null : Number(start),
       section: sc.section ? unfenced(sc.section) : section && unfenced(section[1])
     };
   }

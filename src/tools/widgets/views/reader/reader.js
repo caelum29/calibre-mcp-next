@@ -52,15 +52,19 @@
   });
 
   /* ================= what a result says =================
-     structuredContent on spec hosts, the text lines on a host that strips it (calibre-mcp #21). A long
-     title stands in the text before our own lines, so the last match is ours. */
+     structuredContent on spec hosts, the text lines on a host that strips it (calibre-mcp #21). */
   function lastInText(res, re) {
-    var all = Array.from(textOfResult(res).matchAll(re));
+    var all = Array.from(ownText(res).matchAll(re));
     return all.length ? all[all.length - 1][1] : null;
   }
 
   function textOfResult(res) {
     return ((res && res.content) || []).map(function (c) { return (c && c.type === "text" && c.text) || ""; }).join("\n");
+  }
+
+  /** The result's own lines: Book text (a long title or author, the section, the quote) may read like one, so its fences are left out. */
+  function ownText(res) {
+    return textOfResult(res).replace(/\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \1\]/g, "");
   }
 
   /** The quote of the text's `Highlight:` line, a JSON string on one line so a line break in it stays inside. */
