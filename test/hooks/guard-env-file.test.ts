@@ -65,6 +65,7 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["a recursive search that names it", "grep -r --include=.env KEY ."],
     ["an rg glob that names it", "rg --hidden -g '.env*' KEY"],
     ["a pattern file", "grep -f .env notes.txt"],
+    ["a command after a shift in arithmetic", "echo $((1<<2))\ncat .env"],
   ])("refuses %s", (_label, command) => {
     const result = bash(command);
     expect([result.status, result.stderr]).toEqual(REFUSED);
@@ -118,6 +119,8 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["the example by path", "grep KEY /work/app/.env.example"],
     ["sourcing the example", ". ./.env.example"],
     ["another file", "cat src/env.ts .envrc"],
+    ["an exclude written apart", "grep -r KEY . --exclude .env"],
+    ["an rg option with its own value", "rg --max-depth 2 .env docs"],
   ])("allows %s", (_label, command) => {
     expect(bash(command).status).toBe(0);
   });
@@ -132,6 +135,7 @@ describe("guard-git hook: reading an env file with Read and Grep (#723)", () => 
     ["Grep with a glob over the env files", "Grep", { pattern: "KEY", glob: "**/.env*" }],
     ["Grep with a suffix glob", "Grep", { pattern: "KEY", glob: "*.env" }],
     ["Grep with .env in a brace", "Grep", { pattern: "KEY", glob: "*.{ts,env}" }],
+    ["Grep with a list of globs", "Grep", { pattern: "KEY", glob: "*.ts,.env" }],
   ])("refuses a %s", (_label, tool, toolInput) => {
     const result = call(tool, toolInput);
     expect([result.status, result.stderr]).toEqual(REFUSED);
