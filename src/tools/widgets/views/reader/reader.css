@@ -84,3 +84,5 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 /* the matches of the search: the text stays transparent over the canvas, the mark is the colour behind it */
 .textLayer mark.hit{color:transparent; background:rgba(255,213,0,.45); border-radius:2px}
 .textLayer mark.hit.current{background:rgba(255,140,0,.65)}
+/* the quote the model asked the Reader to mark: another colour than the search's, so the two read apart */
+.textLayer mark.quote{color:transparent; background:rgba(60,150,255,.4); border-radius:2px}

@@ -10,7 +10,7 @@ import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { buildOutline, sectionTitleAt } from "../domain/outline/book-outline.js";
 import { issueReaderHandle } from "../domain/widget/reader-handle.js";
-import { quoteAt } from "../domain/widget/reader-quote.js";
+import { QUOTE_CHARS, quoteAt } from "../domain/widget/reader-quote.js";
 import type {
   InvalidPlace,
   NoPdf,
@@ -18,6 +18,7 @@ import type {
   PageOutOfRange,
   PdfPages,
   ShownBook,
+  ShownHighlight,
   ShownPlace,
 } from "../domain/widget/reader-text.js";
 import { signedOrUnavailable, type SignerUnavailable } from "../domain/widget/widget-handle.js";
@@ -46,12 +47,14 @@ export interface ShowBookRequest {
   offset?: number | undefined;
   /** The Format `offset` came from; the Reader opens the PDF only. */
   format?: string | undefined;
+  /** A short quote the Reader marks on the opened page; never searched for here, never saved (#718). */
+  highlight?: string | undefined;
   /** The tool call's signal, for the Book text's conversion. */
   signal?: AbortSignal | undefined;
 }
 
 /** The Book opened, and the Reader's Handle; a Signer that cannot sign costs the Reader, not the result. */
-export interface ShowBookResult extends ShownBook, ShownPlace {
+export interface ShowBookResult extends ShownBook, ShownPlace, ShownHighlight {
   handle: Result<string, SignerUnavailable>;
 }
 
@@ -68,9 +71,22 @@ export async function showBook(
   if (request.page !== undefined && request.offset !== undefined) {
     return err({ code: "invalid_input", reason: "page_and_offset" });
   }
+  const tooLong = refusedHighlight(request.highlight);
+  if (tooLong) return err(tooLong);
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
   return inLibrary(library.value, await showIn(ports, library.value, request));
+}
+
+/** The highlight, trimmed: a blank one is none. */
+const highlightOf = (request: ShowBookRequest): string | null => request.highlight?.trim() || null;
+
+/** Longer than the limit is the request's form, refused before anything is read (ADR-0051). */
+function refusedHighlight(highlight: string | undefined): InvalidPlace | null {
+  const length = Array.from(highlight?.trim() ?? "").length;
+  return length > QUOTE_CHARS
+    ? { code: "invalid_input", reason: "highlight_too_long", length, max: QUOTE_CHARS }
+    : null;
 }
 
 /** Reader v1 draws PDF only (ADR-0051). */
@@ -109,6 +125,7 @@ async function showIn(
     book: { id: bookId, title, authors },
     format: FORMAT,
     ...place.value,
+    highlight: highlightOf(request),
     handle: signedOrUnavailable(() => issueReaderHandle(ports.signer, what)),
   });
 }

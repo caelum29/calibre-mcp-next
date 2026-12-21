@@ -39,6 +39,12 @@ export interface ShownPlace {
   section: string | null;
 }
 
+/** The quote calibre_show_book was asked to have the Reader mark on the opened page (#718). */
+export interface ShownHighlight {
+  /** What the model passed, trimmed; null without one. The server never searches the Book text for it. */
+  highlight: string | null;
+}
+
 /** The Book has no PDF, the one Format Reader v1 draws (ADR-0051). */
 export interface NoPdf {
   code: "format_not_found";
@@ -63,6 +69,7 @@ export interface OffsetOutOfRange {
 /** A place calibre_show_book cannot take: two places at once, a Format but PDF, or an offset of another's text. */
 export type InvalidPlace =
   | { code: "invalid_input"; reason: "page_and_offset" }
+  | { code: "invalid_input"; reason: "highlight_too_long"; length: number; max: number }
   | { code: "invalid_input"; reason: "other_text"; formats: string[] }
   | { code: "invalid_input"; reason: "other_format"; format: string; formats: string[] };
 
@@ -85,9 +92,9 @@ export interface ReaderChunk extends FormatFile {
  */
 export const READER_CHUNK_LIMIT = { max: 512 * 1024, default: 512 * 1024, min: 1 } as const satisfies Limit;
 
-/** calibre_show_book's text: the Library, the Book, the Format, the page, its place's lines, the Handle. */
+/** calibre_show_book's text: the Library, the Book, the Format, the page, its place's lines, the highlight, the Handle. */
 export function formatShownBook(
-  shown: ShownBook & { placeLines?: readonly string[] },
+  shown: ShownBook & Partial<ShownHighlight> & { placeLines?: readonly string[] },
   handle: string | null,
   fenceLong: FenceLongValue,
 ): string {
@@ -97,6 +104,7 @@ export function formatShownBook(
     `Format: ${shown.format}`,
     pageLine(shown),
     ...(shown.placeLines ?? []),
+    ...formatHighlightLines(shown.highlight ?? null),
     ...(handle === null ? [] : [widgetHandleLine(handle)]),
   ].join("\n");
 }
@@ -109,6 +117,18 @@ export function formatPlaceLines({ section, offset, quote }: ShownPlace, fence: 
     ...(section === null ? [] : ["Section:", fence.wrap(section)]),
     ...(offset === null ? [] : [opened]),
     ...(quote === null ? [] : [fence.wrap(quote)]),
+  ];
+}
+
+/**
+ * The quote the Reader is to mark, as one JSON string so a line break in it cannot start a line of its own,
+ * and that the server did not search for it. It is the model's own argument, so it needs no fence.
+ */
+function formatHighlightLines(highlight: string | null): string[] {
+  if (highlight === null) return [];
+  return [
+    `Highlight: ${JSON.stringify(highlight)}`,
+    "The Reader will mark it on this page if the page's text holds it; the server did not search for it.",
   ];
 }
 
@@ -163,6 +183,12 @@ export function describeInvalidPlace(error: InvalidPlace): string {
     return (
       "Pass either page or offset, not both. Call calibre_show_book again with page (a PDF page) " +
       "or with offset (a character of the PDF's Book text)."
+    );
+  }
+  if (error.reason === "highlight_too_long") {
+    return (
+      `The highlight is ${error.length} characters; the limit is ${error.max} characters. ` +
+      "Call calibre_show_book again with a shorter quote, a sentence or less."
     );
   }
   const has = `This Book has ${error.formats.join(", ")}`;
