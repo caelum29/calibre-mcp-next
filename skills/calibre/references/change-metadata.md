@@ -18,10 +18,10 @@ anything changes: confirm it as [SKILL.md](../SKILL.md) says.
 - **applied**: written.
 - **No Field changed**, **unchanged** or **nothing_to_change**: the Book already held the value.
   Report it as already so, not as a failure.
-- **Confirmed by re-read**, or a read afterwards showed the change: Calibre's answer was lost, but It is
-  written; do not send it again.
-- **Partial**: a failed write stops the rest. Tell the user which Books were written, which were not
-  and why. To finish, call again as the result says, passing its `retry_ids` as `book_ids` or repeating the query; it gives a
-  new Preview.
+- **Confirmed by re-read**, or a read afterwards showed the change: Calibre's answer was lost, but
+  the change is written. Do not send it again.
+- **Partial**: a failed write stops the rest. Tell the user which Books were written, which were
+  not and why. To finish, call again as the result says, passing its `retry_ids` as `book_ids` or
+  repeating the query; it gives a new Preview.
 - **unconfirmed**, or an error that says the write may have happened: check the Book with
   `calibre_get_book` before any retry.
