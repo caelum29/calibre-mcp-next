@@ -1,0 +1,23 @@
+src/tools/widgets/generated.ts
+  s_b0e84720032d8c::t_8194ffa08a17a2 9
+src/tools/widgets/views/reader/reader-state.js
+  s_b0e84720032d8c::t_45997ea604194e 28-29,31-32,35
+src/tools/widgets/views/reader/reader.js
+  s_b0e84720032d8c::t_f13c5c0b526232 55,57,65-69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c5e5b0507b8bf824570be0eddb5e9e77b6250626",
+  "prompts": {},
+  "sessions": {
+    "s_b0e84720032d8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8eb622af-2c39-47a6-a6b2-9243d2ad55dd",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
