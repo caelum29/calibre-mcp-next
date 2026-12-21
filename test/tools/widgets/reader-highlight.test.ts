@@ -317,3 +317,55 @@ describe("the Reader marks the highlight when its spans are not all there (#718)
     }
   });
 });
+
+describe("the Reader strips an ellipsis at the edges of the quote before matching (#756)", () => {
+  it.each([
+    "\u2026counted the ships\u2026",
+    "...counted the ships...",
+    "\u2026 counted the ships ...",
+    "\u2026\u2026counted the ships....",
+  ])("marks the same words for %j as for the bare quote", async (quote) => {
+    const view = await reader(opened(2, quote));
+    expect(view.spans()).toEqual([
+      "The keeper [counted]",
+      "[the   ships] at dusk. The keeper counted the ships again.",
+    ]);
+    expect(view.status()).toBe("found");
+  });
+
+  it.each(["\u2026counted the ships", "counted the ships\u2026", "...counted the ships", "counted the ships..."])(
+    "marks a quote with an ellipsis at one end only: %j",
+    async (quote) => {
+      const view = await reader(opened(2, quote));
+      expect(view.status()).toBe("found");
+    },
+  );
+
+  it.each(["counted \u2026 ships", "counted ... ships"])(
+    "keeps an ellipsis inside the quote, so %j is not on a page without one",
+    async (quote) => {
+      const view = await reader(opened(2, quote));
+      expect(view.marks()).toEqual([]);
+      expect(view.status()).toBe("not found");
+    },
+  );
+
+  it.each(["\u2026", " \u2026\u2026 ", "...", "\u2026 ... \u2026"])(
+    "marks nothing and settles 'not found' for a quote of only ellipsis: %j",
+    async (quote) => {
+      const view = await reader(opened(2, quote));
+      expect(view.marks()).toEqual([]);
+      expect(view.status()).toBe("not found");
+    },
+  );
+
+  it("strips the edges of a quote read from the text line too", async () => {
+    const lines = [
+      "PDF page 2 of 5. Its text runs from offset 0.",
+      `Highlight: ${JSON.stringify("\u2026counted\nthe ships\u2026")}`,
+      "Widget handle: h1",
+    ];
+    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] });
+    expect(view.spans()[0]).toBe("The keeper [counted]");
+  });
+});
