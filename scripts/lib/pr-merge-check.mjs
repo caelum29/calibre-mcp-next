@@ -1,7 +1,17 @@
-// What guard-git and the merge-ready CI job hold against a merge (#280, #345): no code review on record,
-// a file other than Markdown changed after it, or a Deviation Artem has not decided. PR #277 merged a
-// `src/` change made after its review, and PR #273 merged eight Deviations with no decision recorded.
-import { DEVIATIONS, NONE, proseOf, sectionLines, sectionListItems, signedByArtem } from "./pr-body-check.mjs";
+// What guard-git and the merge-ready CI job hold against a merge (#280, #345, #759): no code review on record,
+// a file other than Markdown changed after it, a Deviation Artem has not decided, or no hand check of an
+// `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
+// with no decision recorded, and PRs #752 and #753 merged without the Code tab check their tickets name.
+import {
+  DEVIATIONS,
+  NONE,
+  maskCode,
+  proseOf,
+  removeComments,
+  sectionLines,
+  sectionListItems,
+  signedByArtem,
+} from "./pr-body-check.mjs";
 
 const TEST_PLAN = /^##[ \t]+test plan[ \t]*$/im;
 // a line of its own, maybe a bullet or ticked checkbox, with a bold label or backticks; of a range
@@ -43,6 +53,27 @@ function deviationProblems(body) {
   const names = undecided.map(({ bullet }) => `"${bullet}"`).join(", ");
   return [
     `\`## Deviations\` has no \`Decided by Artem <YYYY-MM-DD>: …\` line for ${names}: ask Artem for a word on each Deviation and write it into the body first`,
+  ];
+}
+
+// a line of its own, maybe a bullet; `done` says what Artem saw, `skipped` why and which issue owes it
+const HAND_CHECK = /^ {0,3}(?:[-*+][ \t]+)?Hand check by Artem \d{4}-\d{2}-\d{2}:[ \t]*(.*)$/gm;
+const OUTCOME = /^(?:done,[ \t]*\S|skipped,[ \t]*[^ \t;].*;[ \t]*owed in #\d+)/;
+const HAND_CHECK_FORMS =
+  "`Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>` or `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`";
+
+/**
+ * What a `body` that closes the `app-check` issues `numbers` lacks: Artem's hand check, in every line that
+ * starts as one. A line in code or in an HTML comment is not one.
+ */
+export function handCheckProblems(body, numbers) {
+  if (numbers.length === 0) return [];
+  const text = maskCode(removeComments(body.replaceAll("\r\n", "\n")));
+  const lines = [...text.matchAll(HAND_CHECK)];
+  if (lines.length > 0 && lines.every(([, outcome]) => OUTCOME.test(outcome))) return [];
+  const closed = numbers.map((number) => `#${number}`).join(", ");
+  return [
+    `this body closes ${closed}, labelled \`app-check\`, and records no hand check: write one line, on its own, from a message of Artem's: ${HAND_CHECK_FORMS}`,
   ];
 }
 

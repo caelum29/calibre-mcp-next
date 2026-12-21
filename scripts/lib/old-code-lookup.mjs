@@ -7,7 +7,7 @@ import { checkOldCode, closedIssueNumbers } from "./old-code-check.mjs";
 const PACKAGE = new URL("../../package.json", import.meta.url);
 
 /** This repository as `owner/repo`, from package.json, so the check needs no git remote. */
-function repositoryName() {
+export function repositoryName() {
   const { repository } = JSON.parse(readFileSync(PACKAGE, "utf8"));
   return /github\.com\/([^/]+\/[^/]+?)(?:\.git)?$/.exec(repository.url)[1];
 }

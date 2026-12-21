@@ -13,6 +13,8 @@ on:
 
 permissions:
   contents: read
+  # the hand check reads the labels of the issues the PR closes (#759)
+  issues: read
 
 concurrency:
   group: merge-ready-${{ github.event.pull_request.number }}
@@ -32,8 +34,9 @@ jobs:
         with:
           node-version-file: .nvmrc
       # the body reaches the script as an environment variable, never as an expression in it
-      - name: Check the code review covers the head and Artem decided each Deviation
+      - name: Check the code review covers the head, Artem decided each Deviation and made each hand check
         env:
+          GH_TOKEN: ${{ github.token }}
           AUTHOR: ${{ github.event.pull_request.user.login }}
           BASE: ${{ github.event.pull_request.base.sha }}
           BODY: ${{ github.event.pull_request.body }}
