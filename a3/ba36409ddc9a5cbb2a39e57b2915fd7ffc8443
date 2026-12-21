@@ -1,0 +1,24 @@
+test/tools/widgets/reader-state.test.ts
+  s_b0e84720032d8c::t_be569405fe0563 85-86,88,90,100-101,140-141,180,207,361-362,397-398,400-402
+  s_b0e84720032d8c::t_281e1399ed9232 1-84,87,89,91-99,102-139,142-179,181-206,208-360,363-396,399,403-565
+  s_b0e84720032d8c::t_7d22c99638b265 566-567
+test/tools/widgets/stub-dom.ts
+  s_b0e84720032d8c::t_281e1399ed9232 1-33,36-67,69-93,95-96,101-105,107-202,205-207,209-212,214-219,222-242,244-287
+  s_b0e84720032d8c::t_be569405fe0563 34-35,68,94,97-100,106,203-204,208,213,220-221,243
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a3ba36409ddc9a5cbb2a39e57b2915fd7ffc8443",
+  "prompts": {},
+  "sessions": {
+    "s_b0e84720032d8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8eb622af-2c39-47a6-a6b2-9243d2ad55dd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
