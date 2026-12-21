@@ -25,8 +25,8 @@
   function rememberOpened(res, page) {
     var sc = (res && res.structuredContent) || {};
     var text = textOfResult(res);
-    // Book text (a long title, the section, the quote) may read like one of our lines, so they are read without it
-    var ours = text.replace(/^(.*)\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \2\]/gm, "$1");
+    // Book text (a long title or author, the section, the quote) may read like one of our lines, so they are read without it
+    var ours = text.replace(/\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \1\]/g, "");
     var library = /^Showing in the Reader, Library (.*):$/m.exec(ours);
     var book = /^- Book (\d+):/m.exec(ours);
     var start = /^PDF page \d+ of \d+\. Its text runs from offset (\d+) /m.exec(ours);
