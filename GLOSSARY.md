@@ -367,8 +367,8 @@ place it names: a PDF page, or the place of a Passage or an Outline section. Dec
 _Avoid_: viewer (that is Calibre's own desktop app)
 
 **Reader state**:
-What a Reader tells the model about the human's reading: the Book, the PDF page or section, the search, and
-the text the human selected, as Book text inside the Untrusted fence.
+What a Reader tells the model about the human's reading: the Book, the PDF page or section, the search, the
+highlight, and the text the human selected, as Book text inside the Untrusted fence.
 _Avoid_: selection (that is the Books of a bulk Write call), viewer state
 
 ### Diagnosis
