@@ -49,7 +49,13 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    End the list with one reply line, one `<n><a|b>` per item, each filled with that item's `Раджу:` option (for three items: `1a 2b 3a`); the recommendations are already in the item text, so the line adds none. Say that Artem may type any other letters. Then end the turn: CI waiting and other work happen after the decisions.
 
-   With no Deviations, send no question (a Frozen-test exception was approved in step 2): go to step 5.
+   **Hand check.** A ticket labelled `app-check` names a check only Artem can make in a running app. Send its check steps in the same message as the Deviations, or alone when there are none, and end the turn. Write its line only from a message of Artem's, on a line of its own under `## Test plan`:
+   - `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>`
+   - `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`
+
+   No session and no coordinator waives the check. On `skipped`, append the unchecked steps to the open "checks owed" issue (today #758), which `#<N>` names, and name it under `## Left undone`.
+
+   With no Deviations, send no question about them (a Frozen-test exception was approved in step 2): without the `app-check` label, go to step 5.
 
    Read the answers:
    - An answer with `?` or `поясни`: explain, record nothing, wait for the next answer.
@@ -58,8 +64,8 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    Record each as `Decided by Artem <YYYY-MM-DD>: (x) <the choice in a few words>` on a line of its own inside its bullet, then update the PR body the way guard-git allows (`docs/agents/environment.md`, "A PR body written in the gh command").
 
-   Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, and the `merge-ready` check reports every Deviation decided.
-5. **Merge** once every Deviation has its `Decided by Artem` line and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.
+   Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, an `app-check` PR has its `Hand check by Artem` line, and the `merge-ready` check reports every Deviation decided.
+5. **Merge** once every Deviation has its `Decided by Artem` line, an `app-check` ticket its `Hand check by Artem` line, and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.
    - Check the body has `Code review: <sha>`. When a non-Markdown file changed after that commit, run `code-review` again first.
    - When an answer of his was not the option you recommended and the code or tests changed because of it, the diff he decided on is not the diff that would merge. Show him the changed diff, ask for a typed `мерж` once, and end the turn. The approval is his own message in this thread; quote it. When the only `мерж` you have seen is a relayed quote, say that his own message arrives next, do not ask him to repeat it, and wait for it: asking again cost three repeats (retro 27).
    - Update the branch, so CI runs on the current `main` (a PR green on a stale base once left `main` red for 32 h): note the head sha (`gh api repos/{owner}/{repo}/pulls/<N> --jq .head.sha`), then `gh api -X PUT repos/{owner}/{repo}/pulls/<N>/update-branch`. The old head's green checks still show for a moment, so read the sha again until it differs. HTTP 422 "no new commits on the base branch" means the branch is current. The merge commit needs no new `code-review`.
