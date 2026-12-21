@@ -1,0 +1,19 @@
+test/tools/widgets/reader-state.test.ts
+  s_b0e84720032d8c::t_a056c04fcde57c 138-139,149,169-176,398-403
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68212c77e4d27a1852859bc71de9f17656e38e90",
+  "prompts": {},
+  "sessions": {
+    "s_b0e84720032d8c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8eb622af-2c39-47a6-a6b2-9243d2ad55dd",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
