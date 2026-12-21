@@ -1,0 +1,32 @@
+skills/calibre/references/duplicates.md
+  s_b1e4c2b28ad8e1::t_ba987dd85d957e 1-12
+skills/calibre/references/find-a-topic.md
+  s_b1e4c2b28ad8e1::t_ba987dd85d957e 1-23
+skills/calibre/references/change-metadata.md
+  s_b1e4c2b28ad8e1::t_ba987dd85d957e 1-26
+  s_b1e4c2b28ad8e1::t_988fd7c9ab308a 27
+skills/calibre/SKILL.md
+  s_b1e4c2b28ad8e1::t_ba987dd85d957e 3,6,8,10-17,19,21-35
+skills/calibre/references/tidy-a-category.md
+  s_b1e4c2b28ad8e1::t_ba987dd85d957e 1-12
+skills/calibre/references/fix-a-record.md
+  s_b1e4c2b28ad8e1::t_ba987dd85d957e 1-15
+skills/calibre/references/import.md
+  s_b1e4c2b28ad8e1::t_ba987dd85d957e 1-13
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f94292df945d6387e28b0d66d858994212b68299",
+  "prompts": {},
+  "sessions": {
+    "s_b1e4c2b28ad8e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ecaf9b12-8b73-4d35-b174-76c7487eb862",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
