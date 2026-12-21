@@ -4,6 +4,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { env, git, tempDir, write } from "../hooks/temp-repo.js";
+import { ghCalls, ghEnv, type IssueAnswers } from "./issue-gh.js";
 
 const CLI = join(import.meta.dirname, "../../scripts/merge-ready.mjs");
 const UNKNOWN_SHA = "0123456789abcdef0123456789abcdef01234567";
@@ -135,6 +136,84 @@ describe("scripts/merge-ready.mjs (#345)", () => {
       2,
       "",
       expect.stringMatching(/^merge-ready: git could not list the commits after the review: /),
+    ]);
+  });
+});
+
+const APP_CHECK = { labels: ["enhancement", "app-check"] };
+const DONE = "Hand check by Artem 2026-12-21: done, search found the word and zoom fits the pane";
+const SKIPPED = "Hand check by Artem 2026-12-21: skipped, no restart today; owed in #758";
+const NO_HAND_CHECK = (closed: string) =>
+  `This PR must not merge yet:\nthis body closes ${closed}, labelled \`app-check\`, and records no hand check: write one line, on its own, from a message of Artem's: \`Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>\` or \`Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>\`\n`;
+
+/** The CLI on a reviewed PR whose body closes `closes` and holds `line`, with `gh` answering `issues`. */
+function handCheck(issues: IssueAnswers, { closes = "Closes #474.", line = "" } = {}) {
+  const { root, base, reviewed } = repo();
+  const { PATH, FAKE_GH, FAKE_ISSUES } = ghEnv(issues);
+  const text = `${body({ review: reviewed }).replace("Refs #5.", closes)}\n${line}\n`;
+  const result = mergeReady(root, { BODY: text, BASE: base, PATH, FAKE_GH, FAKE_ISSUES });
+  return { ...result, reviewed, calls: ghCalls() };
+}
+
+describe("scripts/merge-ready.mjs: the hand check of an app-check issue (#759)", () => {
+  it("refuses a PR that closes an app-check issue with no line, naming the issue", () => {
+    const result = handCheck({ 474: APP_CHECK });
+    expect([result.status, result.stdout, result.stderr]).toEqual([1, "", NO_HAND_CHECK("#474")]);
+  });
+
+  it("names only the app-check issues among those closed", () => {
+    const issues = { 474: APP_CHECK, 475: APP_CHECK, 5: { labels: ["hitl"] } };
+    const result = handCheck(issues, { closes: "Closes #474, closes #5 and fixes #475." });
+    expect([result.status, result.stderr]).toEqual([1, NO_HAND_CHECK("#474, #475")]);
+  });
+
+  it.each([
+    ["a done line", DONE],
+    ["a skipped line that names the issue that owes it", SKIPPED],
+    ["a line in a bullet", `- ${DONE}`],
+  ])("passes %s", (_label, line) => {
+    const result = handCheck({ 474: APP_CHECK }, { line });
+    expect([result.status, result.stdout]).toEqual([0, `ok: review ${result.reviewed}, 0 Deviations decided\n`]);
+  });
+
+  it.each([
+    ["a skipped line with no issue", "Hand check by Artem 2026-12-21: skipped, no restart today"],
+    ["a skipped line with no issue beside a done line", `${DONE}\nHand check by Artem 2026-12-21: skipped, zoom`],
+    ["a skipped line with no reason", "Hand check by Artem 2026-12-21: skipped, ; owed in #758"],
+    ["a done line with nothing seen", "Hand check by Artem 2026-12-21: done, "],
+    ["a line with no date", "Hand check by Artem: done, all of it"],
+    ["a line inside a sentence", `Still to write: ${DONE}`],
+    ["a line in a code span", `\`${DONE}\``],
+    ["a line in a code span over two lines", `\`the form is\n${DONE}\``],
+    ["a line in a fenced block", `\`\`\`text\n${DONE}\n\`\`\``],
+    ["a line in an HTML comment", `<!--\n${DONE}\n-->`],
+  ])("refuses %s", (_label, line) => {
+    const result = handCheck({ 474: APP_CHECK }, { line });
+    expect([result.status, result.stderr]).toEqual([1, NO_HAND_CHECK("#474")]);
+  });
+
+  it("passes a PR that closes a hitl issue without app-check", () => {
+    const result = handCheck({ 474: { labels: ["hitl"] } });
+    expect([result.status, result.stderr, result.calls.length]).toEqual([0, "", 1]);
+  });
+
+  it.each([
+    ["a Refs issue", "Refs #474."],
+    ["an issue of another repository", "Closes o/r#474."],
+  ])("looks up nothing for %s", (_label, closes) => {
+    const result = handCheck({ 474: APP_CHECK }, { closes });
+    expect([result.status, result.calls]).toEqual([0, []]);
+  });
+
+  it.each([
+    ["fails", "fail", "error connecting to api.github.com"],
+    ["does not answer in 5 s", "slow", "gh did not answer in 5 s"],
+  ] as const)("fails with the reason when gh %s", { timeout: 20_000 }, (_label, answer, reason) => {
+    const result = handCheck(answer, { line: DONE });
+    expect([result.status, result.stdout, result.stderr]).toEqual([
+      2,
+      "",
+      `merge-ready: the hand check was not checked: cannot read #474: ${reason}\n`,
     ]);
   });
 });
