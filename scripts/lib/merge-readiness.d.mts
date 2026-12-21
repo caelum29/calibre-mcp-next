@@ -9,10 +9,14 @@ export interface MergeReadinessInput {
   refresh?: string | undefined;
 }
 
-/** Why the PR must not merge yet, empty when it may; `gitFailed` when git failed rather than the PR. */
+/**
+ * Why the PR must not merge yet, empty when it may; `gitFailed` when git failed rather than the PR;
+ * `unread` when a closed issue could not be read, so the hand check was not made.
+ */
 export interface MergeReadiness {
   problems: string[];
   gitFailed: boolean;
+  unread?: string | undefined;
 }
 
 /** Why the PR with `body` and `head` must not merge into `base` yet, empty when it may. */
