@@ -26,6 +26,15 @@ declared schemas; the reviewer checks the rest:
 - **A tool's limits, and every number its description or hints state, come from its domain report
   module; the tool never declares its own** ([#380, Q7](https://github.com/caelum29/calibre-mcp-next/issues/380#issuecomment-7454991554)).
 
+## Seam tests
+
+[ADR-0014](docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md):
+
+- A parameter that takes a value another tool returns (offset, cursor, quote, Handle) has a seam
+  test that feeds it that tool's real output over the fakes, on test data shaped like a real Book
+  (an excerpt cut from longer text, a heading at the top of a page). A `book_id` passed back
+  unchanged does not count.
+
 ## Spec review
 
 - A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one,
