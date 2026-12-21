@@ -1,0 +1,319 @@
+// Widget view seam (#718): the quote calibre_show_book passes as `highlight` is marked on the page the
+// Reader opened. The served script runs in node:vm against a fake host, a stub DOM and a stub pdf.js whose
+// pages have known text; the test reads what the human sees in each text layer span, whether the view
+// scrolled to the mark, and the status the view keeps for the Reader state (#719).
+import { runInNewContext } from "node:vm";
+import { describe, expect, it } from "vitest";
+import { READER_HTML } from "../../../src/tools/widgets/views.js";
+
+/** A tiny PDF file: the first chunk is all of it. */
+const FILE = Uint8Array.from({ length: 600 }, (_, i) => i % 251);
+
+interface TextItem {
+  str: string;
+  hasEOL?: boolean;
+}
+
+/** Page 2 says the same words twice, the first time across a line end and with extra spaces. */
+const TEXT: Record<number, TextItem[]> = {
+  1: [{ str: "Intro to Python" }],
+  2: [{ str: "The keeper counted", hasEOL: true }, { str: "the   ships at dusk. The keeper counted the ships again." }],
+  3: [{ str: "an inter-", hasEOL: true }, { str: "national treaty was signed." }],
+  4: [{ str: "Nothing to see here" }],
+  5: [{ str: "He said \u201Cit\u2019s fine\u201D and left." }],
+};
+
+interface Sent {
+  id?: number;
+  method?: string;
+}
+
+/** An element as far as the Reader's script touches one. */
+function stubElement(tag = "div") {
+  const listeners = new Map<string, (event: object) => void>();
+  const element = {
+    tag,
+    dataset: {} as Record<string, string>,
+    style: { setProperty: () => undefined },
+    textContent: "",
+    value: "",
+    hidden: false,
+    disabled: false,
+    clientWidth: 612,
+    width: 0,
+    height: 0,
+    className: "",
+    children: [] as object[],
+    scrolledTo: 0,
+    addEventListener: (type: string, listener: (event: object) => void) => void listeners.set(type, listener),
+    setAttribute: () => undefined,
+    appendChild: (child: object) => void element.children.push(child),
+    replaceChildren: (...children: object[]) => void (element.children = children),
+    scrollIntoView: () => void (element.scrolledTo += 1),
+    focus: () => undefined,
+    blur: () => undefined,
+    select: () => undefined,
+    getContext: () => ({}),
+    fire: (type: string) => listeners.get(type)?.({ target: element, preventDefault: () => undefined }),
+  };
+  return element;
+}
+
+type Element = ReturnType<typeof stubElement>;
+
+const isElement = (child: object): child is Element => "tag" in child;
+
+const textOf = (node: object): string => ("data" in node && typeof node.data === "string" ? node.data : "");
+
+/** What the human reads in a text layer's span: its text, with a marked run in [brackets]. */
+const rendered = (div: Element): string =>
+  div.children.length === 0
+    ? div.textContent
+    : div.children.map((child) => (isElement(child) ? `[${child.textContent}]` : textOf(child))).join("");
+
+async function settle() {
+  for (let round = 0; round < 8; round += 1) {
+    await new Promise<void>((resolve) => {
+      setImmediate(resolve);
+    });
+  }
+}
+
+const pdfPage = (n: number) => ({
+  getViewport: ({ scale }: { scale: number }) => ({ width: 612 * scale, height: 792 * scale, scale }),
+  streamTextContent: () => ({ page: n }),
+  getTextContent: () => Promise.resolve({ items: TEXT[n] ?? [] }),
+  render: () => ({ promise: Promise.resolve(), cancel: () => undefined }),
+});
+
+/** pdf.js as far as the Reader uses it: pages with known text, and the text layers it was asked for. */
+function pdfStub() {
+  const layers: { page: number; textDivs: Element[] }[] = [];
+  class PDFDataRangeTransport {
+    constructor(
+      readonly length: number,
+      readonly initialData: Uint8Array,
+    ) {}
+    onDataRange() {}
+  }
+  class TextLayer {
+    textDivs: Element[] = [];
+    constructor(private readonly options: { textContentSource: { page: number } }) {}
+    render() {
+      const { page } = this.options.textContentSource;
+      for (const item of TEXT[page] ?? []) {
+        const div = stubElement("span");
+        div.textContent = item.str;
+        this.textDivs.push(div);
+      }
+      layers.push({ page, textDivs: this.textDivs });
+      return Promise.resolve();
+    }
+    cancel() {}
+  }
+  const pdfjsLib = {
+    GlobalWorkerOptions: {},
+    PDFDataRangeTransport,
+    TextLayer,
+    getDocument: () => ({
+      promise: Promise.resolve({ numPages: 5, getPage: (n: number) => Promise.resolve(pdfPage(n)) }),
+    }),
+  };
+  return { pdfjsLib, layers };
+}
+
+interface Result {
+  structuredContent?: object;
+  content: { type: "text"; text: string }[];
+}
+
+/** The Reader on `result`, on a host that answers every bytes call. */
+async function reader(result: Result) {
+  const elements = new Map<string, Element>();
+  const byId = (id: string) => {
+    const element = elements.get(id) ?? stubElement();
+    elements.set(id, element);
+    return element;
+  };
+  const listeners = new Map<string, (event: object) => void>();
+  const host = (message: object) =>
+    listeners.get("message")?.({ source: parent, data: { jsonrpc: "2.0", ...message } });
+  const parent = {
+    postMessage: ({ id, method, params }: Sent & { params?: { name?: string } }) => {
+      if (method === "ui/initialize") {
+        setImmediate(() => host({ id, result: { hostCapabilities: {}, hostContext: { theme: "dark" } } }));
+      }
+      if (method !== "tools/call") return;
+      const content =
+        params?.name === "calibre_reader_bytes"
+          ? [
+              { type: "text", text: `${FILE.length} bytes from byte 0 of ${FILE.length}: Book 42's PDF in Library L.` },
+              {
+                type: "resource",
+                resource: { mimeType: "application/pdf", blob: Buffer.from(FILE).toString("base64") },
+              },
+            ]
+          : [{ type: "text", text: "no header" }];
+      const failed = params?.name === "calibre_reader_bytes" ? {} : { isError: true };
+      setImmediate(() =>
+        host({ id, result: { content, structuredContent: { start: 0, total_size: FILE.length }, ...failed } }),
+      );
+    },
+  };
+  const window = {
+    parent,
+    devicePixelRatio: 1,
+    addEventListener: (type: string, listener: (event: object) => void) => void listeners.set(type, listener),
+  };
+  const root = { ...stubElement(), scrollHeight: 0, scrollWidth: 0 };
+  const document = {
+    getElementById: byId,
+    createElement: stubElement,
+    createTextNode: (data: string) => ({ data }),
+    documentElement: root,
+    body: stubElement(),
+  };
+  class ResizeObserver {
+    observe() {}
+  }
+  const { pdfjsLib, layers } = pdfStub();
+  const globals = {
+    window,
+    document,
+    pdfjsLib,
+    ResizeObserver,
+    Blob,
+    URL: { createObjectURL: () => "blob:worker" },
+    atob,
+    setTimeout,
+    clearTimeout,
+  };
+  const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
+  runInNewContext(script, globals);
+  await settle();
+  host({ method: "ui/notifications/tool-result", params: result });
+  await settle();
+  const act = async (id: string, event = "click") => {
+    byId(id).fire(event);
+    await settle();
+  };
+  return {
+    /** The text layer of the page drawn last, as the human reads it. */
+    spans: () => (layers.at(-1)?.textDivs ?? []).map((div) => rendered(div)),
+    /** Every mark the view put in the text layers, whichever page. */
+    marks: () => layers.flatMap(({ textDivs }) => textDivs.flatMap((div) => div.children.filter(isElement))),
+    status: () => byId("reader").dataset["highlight"],
+    next: () => act("next"),
+    previous: () => act("prev"),
+    goTo: (page: number) => {
+      byId("pageNo").value = String(page);
+      return act("pageNo", "change");
+    },
+    find: async (query: string) => {
+      await act("findToggle");
+      byId("findInput").value = query;
+      await act("findInput", "input");
+    },
+  };
+}
+
+const opened = (page: number, highlight?: string): Result => ({
+  structuredContent: { widget_handle: "h1", page, highlight: highlight ?? null },
+  content: [],
+});
+
+describe("the Reader marks the highlight", () => {
+  it("marks a quote that runs over a line end and extra spaces, the first match only", async () => {
+    const view = await reader(opened(2, "counted the ships"));
+    expect(view.spans()).toEqual([
+      "The keeper [counted]",
+      "[the   ships] at dusk. The keeper counted the ships again.",
+    ]);
+  });
+
+  it.each(["COUNTED   the\nships", "counted the ships"])("ignores case and white space of %j", async (quote) => {
+    const view = await reader(opened(2, quote));
+    expect(view.spans()[0]).toBe("The keeper [counted]");
+  });
+
+  it("marks a word broken by a hyphen at a line end", async () => {
+    const view = await reader(opened(3, "international treaty"));
+    expect(view.spans()).toEqual(["an [inter-]", "[national treaty] was signed."]);
+  });
+
+  it("finds a quote written with straight quotes in the curly ones of the page", async () => {
+    const view = await reader(opened(5, 'said "it\'s fine"'));
+    expect(view.spans()).toEqual(["He [said \u201Cit\u2019s fine\u201D] and left."]);
+  });
+
+  it("scrolls the mark into view once, and says the highlight was found", async () => {
+    const view = await reader(opened(2, "counted the ships"));
+    expect(view.status()).toBe("found");
+    expect(view.marks().map((mark) => mark.scrolledTo)).toEqual([1, 0]);
+  });
+
+  it("marks nothing for a quote the page does not hold, and keeps 'not found'", async () => {
+    const view = await reader(opened(4, "counted the ships"));
+    expect(view.marks()).toEqual([]);
+    expect(view.status()).toBe("not found");
+  });
+
+  it("looks on the opened page only, not on the ones after it", async () => {
+    const view = await reader(opened(1, "counted the ships"));
+    expect(view.status()).toBe("not found");
+    await view.goTo(2);
+    expect(view.marks()).toEqual([]);
+    expect(view.status()).toBe("not found");
+  });
+
+  it("keeps the mark on its page while the human pages away and back", async () => {
+    const view = await reader(opened(2, "counted the ships"));
+    await view.next();
+    expect(view.marks().filter((mark) => mark.className.includes("quote"))).toHaveLength(2);
+    await view.previous();
+    expect(view.spans()[0]).toBe("The keeper [counted]");
+    expect(view.status()).toBe("found");
+  });
+
+  it("keeps the mark when a search is closed", async () => {
+    const view = await reader(opened(2, "counted the ships"));
+    await view.find("keeper");
+    await view.find("");
+    expect(view.spans()[0]).toBe("The keeper [counted]");
+  });
+
+  it("reads the quote from the text line on a host that strips structuredContent", async () => {
+    const lines = [
+      "Showing in the Reader, Library L:",
+      "- Book 42: Fluent Python",
+      "Format: PDF",
+      "PDF page 2 of 5. Its text runs from offset 0.",
+      `Highlight: ${JSON.stringify("counted\nthe ships")}`,
+      "The Reader will mark it on this page if the page's text holds it; the server did not search for it.",
+      "Widget handle: h1",
+    ];
+    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] });
+    expect(view.spans()[0]).toBe("The keeper [counted]");
+  });
+
+  it("marks nothing and keeps no status without a highlight", async () => {
+    const view = await reader(opened(2));
+    expect(view.marks()).toEqual([]);
+    expect(view.status()).toBeUndefined();
+  });
+});
+
+describe("the Reader marks the highlight when its spans are not all there (#718)", () => {
+  it("says 'not marked', not 'not found', for a page that holds the quote but whose text layer dropped spans", async () => {
+    const original = TEXT[4];
+    // a text layer with a span the page's text has no string for: none of its spans can be told from the text
+    Reflect.set(TEXT, 4, [{ str: "Rare words" }, { str: "and more words" }, { id: "marked" }]);
+    try {
+      const view = await reader(opened(4, "rare words and more"));
+      expect(view.marks()).toEqual([]);
+      expect(view.status()).toBe("not marked");
+    } finally {
+      Reflect.set(TEXT, 4, original);
+    }
+  });
+});

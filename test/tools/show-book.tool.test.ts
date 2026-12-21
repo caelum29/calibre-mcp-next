@@ -438,3 +438,94 @@ describe("calibre_show_book at a character offset (#715)", () => {
     expect(text).toContain("read another Format with calibre_read_book");
   });
 });
+
+describe("calibre_show_book highlight (#718)", () => {
+  const QUOTE = "The keeper counted the ships.";
+
+  it("echoes the quote in the text and in structuredContent, saying the Reader places it", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: QUOTE });
+    expect(result.isError).toBeFalsy();
+    const text = textOf(result);
+    expect(text).toContain(`Highlight: "${QUOTE}"`);
+    expect(text).toContain("The Reader will mark it on this page");
+    expect(text).toContain("the server did not search for it");
+    expect(result.structuredContent).toMatchObject({ page: 2, highlight: QUOTE });
+    expect(parityGaps(result.structuredContent, text)).toEqual([]);
+  });
+
+  it("keeps a quote with a line break on one line of the text, as a JSON string", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: "counted\nthe ships" });
+    expect(textBlocksOf(result)).toContain(String.raw`Highlight: "counted\nthe ships"`);
+    expect(result.structuredContent).toMatchObject({ highlight: "counted\nthe ships" });
+  });
+
+  it("says no highlight without one", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2 });
+    expect(textOf(result)).not.toContain("Highlight");
+    expect(result.structuredContent).toMatchObject({ highlight: null });
+  });
+
+  it("marks on the page an offset opened at as well as on a page", async () => {
+    const client = await connect(chaptered());
+    const result = await show(client, { book_id: 42, offset: 49, format: "PDF", highlight: QUOTE });
+    expect(result.structuredContent).toMatchObject({ page: 2, offset: 49, highlight: QUOTE });
+    expect(textOf(result)).toContain(`Highlight: "${QUOTE}"`);
+  });
+
+  it("takes a quote of exactly 300 characters", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: "a".repeat(300) });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ highlight: "a".repeat(300) });
+  });
+
+  it("refuses a quote of 301 characters as invalid_input, saying the limit and its length", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: "a".repeat(301) });
+    expect(result.isError).toBe(true);
+    const text = textOf(result);
+    expect(text.startsWith("[invalid_input]")).toBe(true);
+    expect(text).toContain("300 characters");
+    expect(text).toContain("301");
+    expect(text).toContain("highlight");
+  });
+
+  it("describes the parameter with its limit in tools/list", async () => {
+    const client = await connect();
+    const { tools } = await client.listTools();
+    const properties = tools.find((t) => t.name === "calibre_show_book")?.inputSchema.properties ?? {};
+    expect(JSON.stringify(properties["highlight"])).toContain("300 characters");
+  });
+});
+
+describe("calibre_show_book highlight edges (#718 survivors)", () => {
+  it("marks the quote without the white space around it, and counts the limit without it", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: `  ${"a".repeat(300)} \n` });
+    expect(result.isError).toBeFalsy();
+    expect(result.structuredContent).toMatchObject({ highlight: "a".repeat(300) });
+    expect(textOf(result)).toContain(`Highlight: "${"a".repeat(300)}"`);
+  });
+
+  it("takes a blank quote as none", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: " \n " });
+    expect(result.structuredContent).toMatchObject({ highlight: null });
+    expect(textOf(result)).not.toContain("Highlight");
+  });
+
+  it("counts a quote in characters, not UTF-16 units", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: "\u{1F4D6}".repeat(300) });
+    expect(result.isError).toBeFalsy();
+  });
+
+  it("tells the model to call again with a shorter quote", async () => {
+    const client = await connect();
+    const result = await show(client, { book_id: 42, page: 2, highlight: "a".repeat(301) });
+    expect(textOf(result)).toContain("Call calibre_show_book again with a shorter quote");
+  });
+});

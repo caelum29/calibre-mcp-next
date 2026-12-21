@@ -1,7 +1,8 @@
 /*@ Reader JS (#714, ADR-0051): host handshake, the PDF's bytes through calibre_reader_bytes, one page at a
    time drawn by pdf.js (the pdfjsLib global of the script before this one), and the header and Outline
-   sidebar from calibre_reader (#716), search, zoom, the pane and the failure messages (#717). No innerHTML, no
-   console; every text lands via textContent. @*/
+   sidebar from calibre_reader (#716), search, zoom, the pane and the failure messages (#717), and the quote
+   calibre_show_book passes as `highlight`, marked on the page it opened (#718). No innerHTML, no console; every
+   text lands via textContent. @*/
 "use strict";
 (function () {
 // {{include ../shared/rpc.js}}
@@ -32,6 +33,7 @@
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
   var unsized = false; // the Outline came before the host gave the view a width to decide by
+  var highlight = null; // the quote to mark: its key, the page it was opened on, where that page holds it (undefined until read, null if nowhere), and whether its status was settled
 
   window.addEventListener("message", function (ev) {
     if (ev.source !== window.parent) return; // only the host frame speaks to a view
@@ -57,6 +59,12 @@
     return all.length ? all[all.length - 1][1] : null;
   }
 
+  /** The quote of the text's `Highlight:` line, a JSON string on one line so a line break in it stays inside. */
+  function quoteInText(res) {
+    var line = lastInText(res, /^Highlight: (".*")$/gm);
+    try { return line === null ? null : JSON.parse(line); } catch (e) { return null; }
+  }
+
   function onToolResult(res) {
     if (handle) return; // a view belongs to one call: the host sent its result again
     var sc = (res && res.structuredContent) || {};
@@ -64,6 +72,8 @@
     var page = sc.page || Number(lastInText(res, /^PDF page (\d+)/gm)) || 1;
     if (!token) { fail(); return; }
     handle = token;
+    var quoteKey = keyOf(typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "").key;
+    highlight = quoteKey ? { key: quoteKey, page: page, range: undefined, settled: false } : null;
     openFrom(page);
     // without its header and Outline the Book still reads, so a failure here says nothing
     rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } }).then(showBook).catch(function () {});
@@ -122,6 +132,7 @@
       BinaryDataFactory: InlinedData
     }).promise;
     el("pageCount").textContent = String(pdf.numPages);
+    if (highlight) highlight.page = Math.min(page, pdf.numPages); // a section clicked while the PDF loaded does not move it
     el("pageNo").disabled = false;
     goTo(Math.min(picked ? picked.page : page, pdf.numPages)); // a section clicked while the PDF loaded
   }
@@ -289,8 +300,46 @@
     var spans = new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport });
     await spans.render().catch(function () {});
     if (mine !== drawCount) return;
-    layer = { page: wanted, spans: spans.textDivs || [], marked: {} };
+    layer = { page: wanted, spans: spans.textDivs || [], marked: {}, mark: null };
+    if (highlight && highlight.page === wanted && highlight.range === undefined) {
+      // a page whose text cannot be read stays unknown: the next draw asks again
+      await pageText(wanted).then(function (info) { highlight.range = locate(info); }, function () {});
+      if (mine !== drawCount) return;
+    }
     markHits();
+    settleHighlight();
+  }
+
+  /* ================= the highlight ================= */
+  /** What a quote and a page's text agree on: no white space or hyphens (a word broken at a line end), straight quotes, lower case. */
+  function keyOf(text) {
+    var key = "", at = [];
+    for (var i = 0; i < text.length; i += 1) {
+      var ch = text.charAt(i);
+      if (/[\s\-\u00ad\u2010\u2011]/.test(ch)) continue;
+      ch = ch.replace(/[\u2018\u2019]/, "'").replace(/[\u201C\u201D]/, '"').toLowerCase();
+      key += ch;
+      for (var j = 0; j < ch.length; j += 1) at.push(i); // where in the text each character of the key stands
+    }
+    return { key: key, at: at };
+  }
+
+  /** The first place in the page's text that holds the quote; null when none does. */
+  function locate(info) {
+    var page = keyOf(info.text);
+    var from = page.key.indexOf(highlight.key);
+    if (from < 0) return null;
+    return { from: page.at[from], to: page.at[from + highlight.key.length - 1] + 1 };
+  }
+
+  /** Once the page holding the quote is drawn: says whether a mark was put on it, and shows it. */
+  function settleHighlight() {
+    if (!highlight || highlight.settled || highlight.range === undefined || highlight.page !== layer.page) return;
+    highlight.settled = true;
+    // a page whose text holds the quote but whose spans pdf.js dropped cannot be marked: not "not found"
+    el("reader").dataset.highlight = layer.mark ? "found" : highlight.range ? "not marked" : "not found";
+    // block: the host's page is the one that scrolls, so the mark is brought to its middle
+    if (layer.mark && typeof layer.mark.scrollIntoView === "function") layer.mark.scrollIntoView({ block: "center", inline: "nearest" });
   }
 
   /* ================= failures ================= */
@@ -436,25 +485,39 @@
     if (!layer) return;
     var info = texts[layer.page];
     var pieces = {};
+    var quoted = highlight && highlight.range && highlight.page === layer.page ? highlight.range : null;
+    var runs = [];
     (found ? found.hits : []).forEach(function (hit) {
       if (hit.page !== layer.page) return;
+      var className = hit === found.current ? "hit current" : "hit";
+      // the quote keeps its place: a match over it marks only what lies outside it
+      if (!quoted || hit.to <= quoted.from || hit.from >= quoted.to) runs.push({ from: hit.from, to: hit.to, className: className });
+      else {
+        if (hit.from < quoted.from) runs.push({ from: hit.from, to: quoted.from, className: className });
+        if (hit.to > quoted.to) runs.push({ from: quoted.to, to: hit.to, className: className });
+      }
+    });
+    if (quoted) runs.push({ from: quoted.from, to: quoted.to, className: "quote", quote: true });
+    if (!info || layer.spans.length !== info.strs.length) return; // not read by the search, or spans dropped by pdf.js (a page with too many): none is certain
+    runs.forEach(function (run) {
       info.starts.forEach(function (begin, k) {
-        var lo = Math.max(hit.from, begin);
-        var hi = Math.min(hit.to, begin + info.strs[k].length);
-        if (lo < hi) (pieces[k] = pieces[k] || []).push({ from: lo - begin, to: hi - begin, current: hit === found.current });
+        var lo = Math.max(run.from, begin);
+        var hi = Math.min(run.to, begin + info.strs[k].length);
+        if (lo < hi) (pieces[k] = pieces[k] || []).push({ from: lo - begin, to: hi - begin, className: run.className, quote: run.quote });
       });
     });
-    if (!info || layer.spans.length !== info.strs.length) return; // not read by the search, or spans dropped by pdf.js (a page with too many): none is certain
+    layer.mark = null; // the first mark of the quote, rebuilt below
     layer.spans.forEach(function (span, k) {
       if (!pieces[k] && !layer.marked[k]) return;
       var str = info.strs[k];
       var nodes = [], at = 0;
-      (pieces[k] || []).forEach(function (piece) {
+      (pieces[k] || []).sort(function (a, b) { return a.from - b.from; }).forEach(function (piece) {
         if (piece.from > at) nodes.push(document.createTextNode(str.slice(at, piece.from)));
         var mark = document.createElement("mark");
-        mark.className = piece.current ? "hit current" : "hit";
+        mark.className = piece.className;
         mark.textContent = str.slice(piece.from, piece.to);
         nodes.push(mark);
+        if (piece.quote && !layer.mark) layer.mark = mark;
         at = piece.to;
       });
       nodes.push(document.createTextNode(str.slice(at)));
