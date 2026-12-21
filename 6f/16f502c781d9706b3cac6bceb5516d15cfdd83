@@ -1,0 +1,19 @@
+test/tools/widgets/reader-highlight.test.ts
+  s_57f7d1111c26e6::t_6347298f115c57 320-371
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6f16f502c781d9706b3cac6bceb5516d15cfdd83",
+  "prompts": {},
+  "sessions": {
+    "s_57f7d1111c26e6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aaf39a5a-5741-4328-a718-042efd65ce7f",
+        "model": "claude-sonnet-5-5"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
