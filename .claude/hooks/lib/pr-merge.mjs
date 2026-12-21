@@ -19,9 +19,12 @@ function verdictOn({ selector, repo, unknown }, cwd) {
     };
   }
   const { number, body, headRefOid: head } = pr.value;
-  const { problems } = mergeReadiness({ body, head, base: "refs/remotes/origin/main", cwd, refresh: "main" });
-  if (problems.length === 0) return { note: `PR #${number} checked: ${mergeRecord(body)}` };
-  return { refusal: `PR #${number} must not merge yet:\n${problems.join("\n")}` };
+  const input = { body, head, base: "refs/remotes/origin/main", cwd, refresh: "main" };
+  const { problems, unread } = mergeReadiness(input);
+  if (problems.length > 0) return { refusal: `PR #${number} must not merge yet:\n${problems.join("\n")}` };
+  const checked = `PR #${number} checked: ${mergeRecord(body)}`;
+  if (unread === undefined) return { note: checked };
+  return { note: `${checked}\nPR #${number}: ${unread}; the merge goes through` };
 }
 
 /**

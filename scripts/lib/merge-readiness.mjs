@@ -1,8 +1,13 @@
 // Whether a PR may merge (#280, #345), for guard-git and the merge-ready CI job alike: mergeProblems on
-// the files the branch changed after its code review, read from git. A commit git cannot find is a
-// problem, since the review then cannot be checked.
+// the files the branch changed after its code review, read from git, and the hand check of the `app-check`
+// issues it closes, read through `gh` (#759). A commit git cannot find is a problem, since the review then
+// cannot be checked; an issue `gh` cannot read is reported apart, since the hook lets such a merge through.
 import { spawnSync } from "node:child_process";
-import { mergeProblems, reviewedCommit } from "./pr-merge-check.mjs";
+import { closedIssues } from "./old-code-lookup.mjs";
+import { handCheckProblems, mergeProblems, reviewedCommit } from "./pr-merge-check.mjs";
+
+// its acceptance criteria name a check only Artem can make in a running app
+const APP_CHECK = "app-check";
 
 // a fetch over a slow line needs more than the 5 s `gh` gets
 const GIT_TIMEOUT_MS = 20_000;
@@ -42,16 +47,35 @@ function changedAfter(reviewed, { head, base, cwd }) {
   return { files: log.stdout.split("\0").filter((file) => file !== "") };
 }
 
-/**
- * Why the PR with `body` and `head` must not merge into `base` yet, empty when it may, and whether git
- * failed rather than the PR. `refresh` names a branch of origin to fetch first, when `base` is its
- * remote-tracking ref: a stale one would count what the PR merged from it on the server.
- */
-export function mergeReadiness({ body, head, base, cwd, refresh }) {
+/** The `app-check` issues `body` closes, and why one could not be read. */
+function appCheckIssues(body, cwd) {
+  const { issues, failed } = closedIssues(body, cwd);
+  const labelled = issues.filter(({ labels }) => labels.some(({ name }) => name === APP_CHECK));
+  return { numbers: labelled.map(({ number }) => number), unread: failed };
+}
+
+/** mergeProblems of `body` on what git says the branch changed after its review. */
+function reviewReadiness({ body, head, base, cwd, refresh }) {
   const reviewed = reviewedCommit(body);
   if (reviewed === undefined) return { problems: mergeProblems(body, []), gitFailed: false };
   if (refresh !== undefined) git(cwd, "fetch", "-q", "origin", refresh);
   const { files = [], problem, gitFailed = false } = changedAfter(reviewed, { head, base, cwd });
   const problems = mergeProblems(body, files);
   return { problems: problem === undefined ? problems : [problem, ...problems], gitFailed };
+}
+
+/**
+ * Why the PR with `body` and `head` must not merge into `base` yet, empty when it may; whether git failed
+ * rather than the PR; and `unread` when a closed issue could not be read, so the hand check was not made.
+ * `refresh` names a branch of origin to fetch first, when `base` is its remote-tracking ref: a stale one
+ * would count what the PR merged from it on the server.
+ */
+export function mergeReadiness(input) {
+  const { problems, gitFailed } = reviewReadiness(input);
+  const { numbers, unread } = appCheckIssues(input.body, input.cwd);
+  return {
+    problems: [...problems, ...handCheckProblems(input.body, numbers)],
+    gitFailed,
+    unread: unread && `the hand check was not checked: ${unread}`,
+  };
 }

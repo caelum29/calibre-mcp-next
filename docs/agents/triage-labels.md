@@ -25,3 +25,4 @@ Edit the "Label in our tracker" column to match whatever vocabulary you actually
 | `bug`, `enhancement`                          | GitHub defaults: something wrong, something new.                                                           |
 | `afk`                                         | An agent can finish it unattended once the ticket is approved.                                             |
 | `hitl`                                        | Needs Artem at a named step: a recording on his Mac, a check in Claude Desktop, a review of eval cases.    |
+| `app-check`                                   | Acceptance criteria name a Code tab or chat check for Artem; `/triage`, `/to-tickets` set it.              |

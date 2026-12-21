@@ -1,5 +1,6 @@
 // A stand-in `gh` that answers `gh api repos/<owner>/<repo>/issues/<N>` from a table, for the tests that
-// run the PR body check in a child process: the check reads the closed issues (#314), never GitHub.
+// run a check in a child process: the checks read the closed issues (#314, #759), never GitHub. It answers
+// `gh pr view` with FAKE_PR, whatever it does about the issues.
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,15 +13,23 @@ const args = process.argv.slice(2);
 appendFileSync(join(__dirname, "calls.log"), args.join(" ") + "\n");
 const issues = JSON.parse(process.env.FAKE_ISSUES ?? "{}");
 const number = /\/issues\/(\d+)$/.exec(args[1] ?? "")?.[1];
-if (process.env.FAKE_GH === "slow") setTimeout(() => {}, 20_000);
+if (args[0] === "pr" && args[1] === "view") process.stdout.write(process.env.FAKE_PR ?? "");
+else if (process.env.FAKE_GH === "slow") setTimeout(() => {}, 20_000);
 else if (process.env.FAKE_GH === "fail" || !(number in issues)) {
   process.stderr.write("error connecting to api.github.com\n");
   process.exitCode = 1;
-} else process.stdout.write(JSON.stringify({ number: Number(number), body: issues[number] }));
+} else {
+  const issue = issues[number];
+  const { body = null, labels = [] } = typeof issue === "string" ? { body: issue } : (issue ?? {});
+  process.stdout.write(JSON.stringify({ number: Number(number), body, labels: labels.map((name) => ({ name })) }));
+}
 `;
 
-/** The issues `gh` knows by number, null for one with no body; "fail" and "slow" make every call do so. */
-export type IssueAnswers = Readonly<Record<number, string | null>> | "fail" | "slow";
+/** An issue's body, null for one with none, or its labels. */
+type Issue = string | null | { labels: readonly string[] };
+
+/** The issues `gh` knows by number; "fail" and "slow" make every issue read do so. */
+export type IssueAnswers = Readonly<Record<number, Issue>> | "fail" | "slow";
 
 const dir = mkdtempSync(join(tmpdir(), "issue-gh-"));
 writeFileSync(join(dir, "gh"), FAKE_GH);

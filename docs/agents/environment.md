@@ -55,8 +55,11 @@
   It runs `scripts/merge-ready.mjs` from the PR head and stays red until the body has its
   `Code review:` line, no file other than Markdown changed after that commit, and each Deviation is
   decided; editing the body re-runs it, `gh pr ready` does not (nothing it reads changes, #437). A PR
-  by `dependabot[bot]` passes with a one-line note. The check reads text: it closes forgotten lines,
-  not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
+  by `dependabot[bot]` passes with a one-line note. A PR that closes an `app-check` issue also needs
+  Artem's hand check on a line of its own, outside code and comments, in the job and in guard-git alike
+  (#759): `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw>` or `…: skipped, <reason>; owed in
+  #<N>`. When a closed issue cannot be read, the job fails and guard-git lets the merge through with a
+  note. The check reads text: it closes forgotten lines, not a forged decision. It is required once Artem adds `merge-ready` and `frozen-red-tests` to the
   required checks of the `protect main` ruleset (the agent's token gets 403 there).
 - **The `Deviation shadow` CI job** (`.github/workflows/deviation-shadow.yml`, #598) labels a PR's
   `## Deviations` and `## Frozen-test exception` items with the classifier frozen at `963034e0`
