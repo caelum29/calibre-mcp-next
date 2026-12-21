@@ -72,8 +72,10 @@
     var page = sc.page || Number(lastInText(res, /^PDF page (\d+)/gm)) || 1;
     if (!token) { fail(); return; }
     handle = token;
-    var quoteKey = keyOf(typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "").key;
-    highlight = quoteKey ? { key: quoteKey, page: page, range: undefined, settled: false } : null;
+    var quote = typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "";
+    var quoteKey = keyOf(trimEllipsis(quote)).key;
+    // a quote of only ellipsis has an empty key: it settles as not found, it never matches everywhere
+    highlight = quoteKey || ELLIPSIS_EDGE.test(quote) ? { key: quoteKey, page: page, range: undefined, settled: false } : null;
     openFrom(page);
     // without its header and Outline the Book still reads, so a failure here says nothing
     rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } }).then(showBook).catch(function () {});
@@ -311,6 +313,14 @@
   }
 
   /* ================= the highlight ================= */
+  /* A Passage excerpt is cut with `…` (or `...`) at each end; the page has none there, so the Reader drops them. */
+  var ELLIPSIS_EDGE = /\u2026|\.{3}/;
+  var ELLIPSIS_RUN = "(?:[\\s\\u2026]|\\.{3,}(?!\\.))+";
+  /** The quote without an ellipsis (and the white space beside it) at its start and end; one inside stays. */
+  function trimEllipsis(text) {
+    return text.replace(new RegExp("^" + ELLIPSIS_RUN), "").replace(new RegExp(ELLIPSIS_RUN + "$"), "");
+  }
+
   /** What a quote and a page's text agree on: no white space or hyphens (a word broken at a line end), straight quotes, lower case. */
   function keyOf(text) {
     var key = "", at = [];
@@ -326,6 +336,7 @@
 
   /** The first place in the page's text that holds the quote; null when none does. */
   function locate(info) {
+    if (!highlight.key) return null;
     var page = keyOf(info.text);
     var from = page.key.indexOf(highlight.key);
     if (from < 0) return null;
