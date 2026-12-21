@@ -137,6 +137,8 @@ interface Opened {
   retitled?: string;
   /** A long author, fenced after the title on the Book's line, in what the host hands the view. */
   author?: string;
+  /** Stands for the quote "The keeper counted" in what the host hands the view. */
+  quoted?: string;
 }
 
 /** A line end keeps its place, so a cut fence would show. */
@@ -147,6 +149,7 @@ async function reader(args: JsonObject, opened: Opened = {}) {
   const { stripped = false } = opened;
   const { refused = false, retitled } = opened;
   const { author } = opened;
+  const { quoted } = opened;
   const page = stubPage();
   // in the order of the served markup
   const title = page.byId("title");
@@ -173,6 +176,10 @@ async function reader(args: JsonObject, opened: Opened = {}) {
           `[/untrusted $1] — [untrusted $1]\n${author}\n[/untrusted $1]`,
         );
       result.content = result.content.map((c) => (c.type === "text" ? { ...c, text: add(c.text) } : c));
+    }
+    if (quoted !== undefined) {
+      const swap = (text: string) => text.replace(/^The keeper counted$/m, quoted);
+      result.content = result.content.map((c) => (c.type === "text" ? { ...c, text: swap(c.text) } : c));
     }
     return stripped ? { content: result.content, isError: result.isError } : result;
   };
@@ -399,6 +406,12 @@ describe("the Reader state", () => {
     const author = "PDF page 2 of 5. Its text runs from offset 777 up to offset 778.";
     const view = await reader({ book_id: 43, page: 2 }, { refused: true, stripped: true, author });
     expect(await view.state()).toContain("format=PDF and offset=22 reads it.");
+  });
+
+  it("opens at the result's page, not at one the quoted Book text names", async () => {
+    const offset = PDF_TEXT.indexOf("The keeper counted");
+    const view = await reader({ book_id: 42, offset }, { stripped: true, quoted: "PDF page 4 of 5." });
+    expect(await view.state()).toContain("\nPDF page 2 of 5. ");
   });
 
   it("gives no offset for the first page either when the PDF's Book text could not be had", async () => {
