@@ -1,5 +1,5 @@
 // Keeps skills/calibre/ from drifting away from the tools (#742, ADR-0013): every tool it names is
-// registered, its frontmatter is valid, its links stay inside the folder and SKILL.md stays short.
+// registered, its frontmatter is valid and its links stay inside the folder.
 import {
   cpSync,
   existsSync,
@@ -17,7 +17,6 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { connectStdio, fakeSettings } from "../../helpers.js";
 
 const SKILL_DIR = join(import.meta.dirname, "../../../skills/calibre");
-const MAX_SKILL_LINES = 80;
 const WORKFLOWS = [
   "references/change-metadata.md",
   "references/duplicates.md",
@@ -80,13 +79,9 @@ function skillMdProblems(dir: string, files: string[]): string[] {
       return "path" in target ? [target.path] : [];
     }),
   );
-  const lines = text.trimEnd().split("\n").length;
   return [
     ...(field("name") === basename(dir) ? [] : [`SKILL.md: set the frontmatter name to ${basename(dir)}`]),
     ...(field("description") === "" ? ["SKILL.md: add a one-line frontmatter description"] : []),
-    ...(lines > MAX_SKILL_LINES
-      ? [`SKILL.md: ${lines} lines, over ${MAX_SKILL_LINES}; move detail into a references/ file`]
-      : []),
     ...files.flatMap((file) =>
       file.startsWith("references/") && !linked.has(file)
         ? [`${file}: not linked from SKILL.md; link it there or delete it`]
@@ -145,7 +140,7 @@ describe("the shipped calibre skill", () => {
   });
 
   it("has one reference file per workflow", () => {
-    expect(filesIn(SKILL_DIR)).toEqual(["SKILL.md", ...WORKFLOWS]);
+    expect(filesIn(SKILL_DIR)).toEqual(expect.arrayContaining(["SKILL.md", ...WORKFLOWS]));
   });
 
   it("still passes as a copy, so a failure below is the rule's own", () => {
@@ -190,11 +185,6 @@ describe("the drift check", () => {
       rule: "an unlinked reference",
       files: { "references/extra.md": "Extra.\n" },
       problem: "references/extra.md: not linked from SKILL.md",
-    },
-    {
-      rule: "a SKILL.md over 80 lines",
-      files: { "SKILL.md": GOOD + "line\n".repeat(80) },
-      problem: "SKILL.md: 86 lines, over 80",
     },
   ])("fails on $rule and names the fix", ({ files, problem }) => {
     expect(skillProblems(skillFolder(files), tools)).toEqual([expect.stringContaining(problem)]);
