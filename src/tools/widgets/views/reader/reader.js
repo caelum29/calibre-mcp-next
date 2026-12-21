@@ -16,9 +16,10 @@
   var range = null; // pdf.js's transport: a chunk it asked for and did not get is handed to it by hand
   var lost = []; // ranges pdf.js asked for and did not get (it never asks twice): the retry button fetches them again
   var changed = false; // a chunk was refused as of a file that changed: no retry, the Book has to be opened again
-  var again = null; // what the retry button does
+  var retryAction = null; // what the retry button does
   var settled = false; // the shown page is drawn
   var ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]; // of the width of the view; 1 is "fit to width"
+  var MAX_PIXELS = 16 * 1024 * 1024; // the largest canvas a page is drawn on
   var zoom = 1;
   var modes = []; // the display modes the host lists
   var displayMode = "inline";
@@ -146,13 +147,15 @@
     var wanted = lost;
     lost = [];
     Promise.all(wanted.map(function (r) { return fetchRange(r.begin, r.end); })).then(function () {
-      if (broken()) return;
-      el("reader").dataset.state = settled ? "loaded" : "loading"; // a page that waited for them draws itself
+      if (!broken()) el("reader").dataset.state = pageState(); // a page that waited for them draws itself
     });
   }
 
   /** A chunk is missing: the page that needs it never comes until it is fetched again. */
   function broken() { return changed || lost.length > 0; }
+
+  /** What the view shows of the page: the error while a chunk is missing, else loaded once the page is drawn. */
+  function pageState() { return broken() ? "error" : settled ? "loaded" : "loading"; }
 
   /* ================= the header and the Outline ================= */
   function showBook(res) {
@@ -235,7 +238,7 @@
     if (Number.isInteger(page) && page >= 1 && page <= pdf.numPages && page !== shownPage) {
       shownPage = page;
       settled = false;
-      el("reader").dataset.state = broken() ? "error" : "loading";
+      el("reader").dataset.state = pageState();
       draw().catch(fail);
     }
     el("pageNo").value = String(shownPage); // a number the Book has no page for goes back to the shown one
@@ -255,7 +258,8 @@
     var page = await pdf.getPage(wanted);
     if (wanted !== shownPage) return; // the human paged on while it loaded
     var viewport = page.getViewport({ scale: zoom * drawnWidth / page.getViewport({ scale: 1 }).width });
-    var density = window.devicePixelRatio || 1;
+    // a canvas past MAX_PIXELS fails to draw in some browsers: a zoomed page is drawn less sharp instead
+    var density = Math.min(window.devicePixelRatio || 1, Math.sqrt(MAX_PIXELS / (viewport.width * viewport.height)));
     var canvas = document.createElement("canvas");
     canvas.width = Math.floor(viewport.width * density);
     canvas.height = Math.floor(viewport.height * density);
@@ -273,12 +277,13 @@
     box.style.setProperty("--total-scale-factor", String(viewport.scale));
     box.style.setProperty("--scale-round-x", "1px");
     box.style.setProperty("--scale-round-y", "1px");
+    box.style.width = viewport.width + "px"; // a zoomed page is wider than the sheet, which scrolls to it
     box.appendChild(canvas);
     box.appendChild(text);
     layer = null; // the spans of the page it replaces are gone
     sheet.replaceChildren(box);
     settled = true;
-    el("reader").dataset.state = broken() ? "error" : "loaded";
+    el("reader").dataset.state = pageState();
     markSection(); // the sidebar is as tall as the page, so only now can it be scrolled to the marked entry
     // without its text the page still reads as printed, so a failure here costs only the selection
     var spans = new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport });
@@ -296,15 +301,16 @@
   /** The message for what failed; `retry` is what the button does when asking again can help. */
   function fail(e, retry) {
     var refused = !!(e && e.refused);
-    again = !refused && typeof retry === "function" ? retry : null;
+    // another failure while a chunk is missing still leaves the retry for the chunk
+    retryAction = refused ? null : retry || (lost.length ? retryLost : null);
     el("reader").dataset.state = "error";
-    el("failedText").textContent = refused ? CHANGED : again ? COULD_NOT_LOAD : COULD_NOT_OPEN;
-    el("retry").hidden = !again;
+    el("failedText").textContent = refused ? CHANGED : retryAction ? COULD_NOT_LOAD : COULD_NOT_OPEN;
+    el("retry").hidden = !retryAction;
   }
 
   el("retry").addEventListener("click", function () {
-    var run = again;
-    again = null;
+    var run = retryAction;
+    retryAction = null;
     el("retry").hidden = true;
     el("reader").dataset.state = "loading";
     if (run) run();
@@ -438,6 +444,7 @@
         if (lo < hi) (pieces[k] = pieces[k] || []).push({ from: lo - begin, to: hi - begin, current: hit === found.current });
       });
     });
+    if (!info || layer.spans.length !== info.strs.length) return; // not read by the search, or spans dropped by pdf.js (a page with too many): none is certain
     layer.spans.forEach(function (span, k) {
       if (!pieces[k] && !layer.marked[k]) return;
       var str = info.strs[k];

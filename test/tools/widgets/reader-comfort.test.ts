@@ -314,6 +314,14 @@ async function reader(handle = "h1", page = 1, { modes, down = false, held = [] 
   };
 }
 
+/** The width the view gave the page it drew, as a CSS length. */
+const pageWidth = (sheet: Element): string => {
+  const box = sheet.children[0];
+  return box && "style" in box && typeof box.style === "object" && box.style && "width" in box.style
+    ? String(box.style.width)
+    : "";
+};
+
 const bytesCall = (start: number, length: number) => ({ handle: "h1", start, length });
 
 describe("the Reader searches the Book", () => {
@@ -458,7 +466,20 @@ describe("the Reader zooms", () => {
   });
 });
 
+describe("a zoomed page", () => {
+  it("is drawn as wide as its zoom, so the sheet scrolls sideways to what is past the view", async () => {
+    const view = await reader("h1", 3);
+    await view.act("zoomIn");
+    expect(pageWidth(view.byId("sheet"))).toBe("765px");
+  });
+});
+
 describe("the Reader's pane", () => {
+  it("asks the host for no display mode before the human clicks", async () => {
+    const view = await reader("h1", 3, { modes: ["inline", "fullscreen"] });
+    expect(view.displayRequests()).toEqual([]);
+  });
+
   it("declares the inline and fullscreen display modes", async () => {
     const view = await reader("h1", 3, { modes: ["inline", "fullscreen"] });
     expect(view.initialize).toMatchObject({ appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } });
@@ -532,6 +553,15 @@ describe("the Reader's messages", () => {
     expect(view.calls().slice(1)).toEqual([bytesCall(CHUNK, CHUNK), bytesCall(CHUNK, CHUNK)]);
     expect(view.state()).toBe("loaded");
     expect(view.byId("retry").hidden).toBe(true);
+  });
+
+  it("keeps the retry for a missing chunk when something else fails meanwhile", async () => {
+    const view = await reader("h1", 3);
+    view.stop();
+    await view.ask(CHUNK, 2 * CHUNK);
+    await view.hostSays({ method: "ui/notifications/tool-cancelled" });
+    expect(view.message()).toBe(COULD_NOT_LOAD);
+    expect(view.byId("retry").hidden).toBe(false);
   });
 
   it("offers a retry when the first chunk fails, and opens the Book on it", async () => {
