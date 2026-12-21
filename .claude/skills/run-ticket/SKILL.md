@@ -47,7 +47,7 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    - alternative (b) on the same example;
    - `Раджу: (a)` or `(b)`, `бо` and the reason.
 
-   End the list with one reply line, one `<n><a|b>` per item, each filled with that item's `Раджу:` option (for three items: `1a 2b 3a`); the recommendations are already in the item text, so the line adds none. Say that Artem may type any other letters. Then end the turn: CI waiting and other work happen after the decisions.
+   End the list with one reply line, one `<n><a|b>` per item, each filled with that item's `Раджу:` option (for three items: `1a 2b 3a`); the recommendations are already in the item text, so the line adds none. Say that Artem may type any other letters. On an `app-check` ticket, add the check steps (**Hand check** below) to the same message. Then end the turn: CI waiting and other work happen after the decisions.
 
    With no Deviations, send no question about them (a Frozen-test exception was approved in step 2): without the `app-check` label, go to step 5.
 

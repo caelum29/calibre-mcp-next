@@ -1,7 +1,7 @@
 // mergeReadiness in process, so a mutation run sees it: merge-ready-cli.test.ts and guard-git-merge.test.ts
 // run the same check through its two callers (#345). Git is real, on a throwaway clone and its bare origin.
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mergeReadiness } from "../../scripts/lib/merge-readiness.mjs";
 import { mergeRecord } from "../../scripts/lib/pr-merge-check.mjs";
 import { git, tempDir, write } from "../hooks/temp-repo.js";
@@ -122,12 +122,14 @@ function closing(issues: IssueAnswers, line = "") {
     if (name === "PATH" || name.startsWith("FAKE_")) vi.stubEnv(name, value);
   }
   const body = `Closes #474, closes #475.\n\n${bodyFor(reviewed)}${line}\n`;
-  const ready = mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root });
-  vi.unstubAllEnvs();
-  return ready;
+  return mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root });
 }
 
 describe("mergeReadiness: the hand check of the issues a body closes (#759)", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   const ISSUES = { 474: { labels: ["hitl", "app-check"] }, 475: { labels: ["app-check"] } };
   const REFUSAL =
     "this body closes #474, #475, labelled `app-check`, and records no hand check: write one line, on its own, from a message of Artem's: `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>` or `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`";
