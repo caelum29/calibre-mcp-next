@@ -1,0 +1,19 @@
+test/scripts/merge-readiness.test.ts
+  s_e0f3f928b5a818::t_7b86e5bd0d0151 8,139-145
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3fcfdbe795327b4c8e6186934fd727863d040df8",
+  "prompts": {},
+  "sessions": {
+    "s_e0f3f928b5a818": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85f5530f-df33-4d55-89b3-bf8419a8d02a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
