@@ -75,7 +75,8 @@
     var quote = typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "";
     var quoteKey = keyOf(trimEllipsis(quote)).key;
     // a quote of only ellipsis has an empty key: it settles as not found, it never matches everywhere
-    highlight = quoteKey || ELLIPSIS_EDGE.test(quote) ? { key: quoteKey, page: page, range: undefined, settled: false } : null;
+    var onlyEllipsis = !quoteKey && quote.trim() !== "" && trimEllipsis(quote) === "";
+    highlight = quoteKey || onlyEllipsis ? { key: quoteKey, page: page, range: undefined, settled: false } : null;
     openFrom(page);
     // without its header and Outline the Book still reads, so a failure here says nothing
     rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } }).then(showBook).catch(function () {});
@@ -313,12 +314,25 @@
   }
 
   /* ================= the highlight ================= */
-  /* A Passage excerpt is cut with `…` (or `...`) at each end; the page has none there, so the Reader drops them. */
-  var ELLIPSIS_EDGE = /\u2026|\.{3}/;
-  var ELLIPSIS_RUN = "(?:[\\s\\u2026]|\\.{3,}(?!\\.))+";
-  /** The quote without an ellipsis (and the white space beside it) at its start and end; one inside stays. */
+  /** How many characters at `at`, walking by `step`, are white space, `…` or a run of three or more dots. */
+  function ellipsisSpan(text, at, step) {
+    var n = 0;
+    while (text.charAt(at + n * step) !== "" && at + n * step >= 0) {
+      var ch = text.charAt(at + n * step);
+      if (/[\s\u2026]/.test(ch)) { n += 1; continue; }
+      var dots = 0;
+      while (text.charAt(at + (n + dots) * step) === "." && at + (n + dots) * step >= 0) dots += 1;
+      if (dots < 3) break;
+      n += dots;
+    }
+    return n;
+  }
+
+  /** A Passage excerpt is cut with `…` (or `...`) at each end and the page has none there: the quote without them and the white space beside them; one inside stays. */
   function trimEllipsis(text) {
-    return text.replace(new RegExp("^" + ELLIPSIS_RUN), "").replace(new RegExp(ELLIPSIS_RUN + "$"), "");
+    var from = ellipsisSpan(text, 0, 1);
+    var to = text.length - ellipsisSpan(text, text.length - 1, -1);
+    return from >= to ? "" : text.slice(from, to);
   }
 
   /** What a quote and a page's text agree on: no white space or hyphens (a word broken at a line end), straight quotes, lower case. */
