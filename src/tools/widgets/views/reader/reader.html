@@ -16,13 +16,30 @@
     <span class="cover" id="cover"><svg class="i" viewBox="0 0 24 24"><path d="M2 4h7a3 3 0 013 3v13a3 3 0 00-3-3H2zM22 4h-7a3 3 0 00-3 3v13a3 3 0 013-3h7z"/></svg></span>
     <div class="about"><h1 id="title"></h1><p id="authors"></p></div>
   </header>
-  <nav class="bar" aria-label="Pages">
-    <button class="turn contents" id="outlineToggle" type="button" aria-label="Outline" aria-controls="outline" aria-expanded="false" hidden><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
-    <button class="turn" id="prev" type="button" aria-label="Previous page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
-    <label class="count"><input id="pageNo" type="text" inputmode="numeric" autocomplete="off" aria-label="Page" disabled> / <span id="pageCount">&hellip;</span></label>
-    <button class="turn" id="next" type="button" aria-label="Next page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
-  </nav>
-  <p class="failed" role="alert">Couldn&rsquo;t load the book&rsquo;s pages.</p>
+  <div class="top">
+    <nav class="bar" aria-label="Pages">
+      <button class="turn contents" id="outlineToggle" type="button" aria-label="Outline" aria-controls="outline" aria-expanded="false" hidden><svg class="i" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button>
+      <button class="turn" id="prev" type="button" aria-label="Previous page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <label class="count"><input id="pageNo" type="text" inputmode="numeric" autocomplete="off" aria-label="Page" disabled> / <span id="pageCount">&hellip;</span></label>
+      <button class="turn" id="next" type="button" aria-label="Next page" disabled><svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    </nav>
+    <div class="bar tools" role="toolbar" aria-label="View">
+      <button class="turn" id="findToggle" type="button" aria-label="Search the book" aria-controls="findBar" aria-expanded="false"><svg class="i" viewBox="0 0 24 24"><path d="M11 4a7 7 0 100 14 7 7 0 000-14zM21 21l-5-5"/></svg></button>
+      <button class="turn" id="zoomOut" type="button" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      <span class="level" id="zoomLevel" aria-live="polite">Fit</span>
+      <button class="turn" id="zoomIn" type="button" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="turn" id="zoomFit" type="button" aria-label="Fit to width"><svg class="i" viewBox="0 0 24 24"><path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/></svg></button>
+      <button class="turn" id="pane" type="button" aria-label="Open in a pane" aria-pressed="false" hidden><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+    </div>
+    <div class="find" id="findBar" role="search" hidden>
+      <input id="findInput" type="text" autocomplete="off" spellcheck="false" aria-label="Search the book" placeholder="Search the book">
+      <span class="findcount" id="findCount" aria-live="polite"></span>
+      <button class="turn" id="findPrev" type="button" aria-label="Previous match"><svg class="i" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg></button>
+      <button class="turn" id="findNext" type="button" aria-label="Next match"><svg class="i" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>
+      <span class="findnote" id="findNote"></span>
+    </div>
+  </div>
+  <p class="failed" role="alert"><span id="failedText">Couldn&rsquo;t load the book&rsquo;s pages.</span> <button class="again" id="retry" type="button" hidden>Try again</button></p>
   <div class="content">
     <nav class="outline" id="outline" aria-label="Outline" hidden><ol id="sections"></ol></nav>
     <div class="sheet" id="sheet"></div>
