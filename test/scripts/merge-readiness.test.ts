@@ -137,7 +137,7 @@ describe("mergeReadiness: the hand check of the issues a body closes (#759)", ()
   });
 
   it("has no problem with a recorded line, CRLF ends included", () => {
-    const line = "Hand check by Artem 2026-12-21: done, all of it\r\nHand check by Artem 2026-12-22: done, again";
+    const line = "Seen today.\r\nHand check by Artem 2026-12-21: done, all of it";
     expect(closing(ISSUES, line)).toEqual({ problems: [], gitFailed: false });
   });
 
@@ -151,6 +151,11 @@ describe("mergeReadiness: the hand check of the issues a body closes (#759)", ()
       gitFailed: false,
       unread: "the hand check was not checked: cannot read #475: error connecting to api.github.com",
     });
+  });
+
+  it("holds a skipped line with no issue against a body that has a done line too", () => {
+    const line = "Hand check by Artem 2026-12-21: done, search\nHand check by Artem 2026-12-21: skipped, zoom";
+    expect(closing(ISSUES, line).problems).toEqual([REFUSAL]);
   });
 
   it("reads no line below an HTML comment that nothing closes, which GitHub hides", () => {
