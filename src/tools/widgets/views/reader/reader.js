@@ -72,8 +72,8 @@
     var page = sc.page || Number(lastInText(res, /^PDF page (\d+)/gm)) || 1;
     if (!token) { fail(); return; }
     handle = token;
-    var said = keyOf(typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "").key;
-    highlight = said ? { key: said, page: page, range: undefined, settled: false } : null;
+    var quoteKey = keyOf(typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "").key;
+    highlight = quoteKey ? { key: quoteKey, page: page, range: undefined, settled: false } : null;
     openFrom(page);
     // without its header and Outline the Book still reads, so a failure here says nothing
     rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } }).then(showBook).catch(function () {});
@@ -300,7 +300,7 @@
     var spans = new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport });
     await spans.render().catch(function () {});
     if (mine !== drawCount) return;
-    layer = { page: wanted, spans: spans.textDivs || [], marked: {}, quote: null };
+    layer = { page: wanted, spans: spans.textDivs || [], marked: {}, mark: null };
     if (highlight && highlight.page === wanted && highlight.range === undefined) {
       // a page whose text cannot be read stays unknown: the next draw asks again
       await pageText(wanted).then(function (info) { highlight.range = locate(info); }, function () {});
@@ -336,9 +336,10 @@
   function settleHighlight() {
     if (!highlight || highlight.settled || highlight.range === undefined || highlight.page !== layer.page) return;
     highlight.settled = true;
-    el("reader").dataset.highlight = layer.quote ? "found" : "not found";
+    // a page whose text holds the quote but whose spans pdf.js dropped cannot be marked: not "not found"
+    el("reader").dataset.highlight = layer.mark ? "found" : highlight.range ? "not marked" : "not found";
     // block: the host's page is the one that scrolls, so the mark is brought to its middle
-    if (layer.quote && typeof layer.quote.scrollIntoView === "function") layer.quote.scrollIntoView({ block: "center", inline: "nearest" });
+    if (layer.mark && typeof layer.mark.scrollIntoView === "function") layer.mark.scrollIntoView({ block: "center", inline: "nearest" });
   }
 
   /* ================= failures ================= */
@@ -484,19 +485,19 @@
     if (!layer) return;
     var info = texts[layer.page];
     var pieces = {};
-    var quote = highlight && highlight.range && highlight.page === layer.page ? highlight.range : null;
+    var quoted = highlight && highlight.range && highlight.page === layer.page ? highlight.range : null;
     var runs = [];
     (found ? found.hits : []).forEach(function (hit) {
       if (hit.page !== layer.page) return;
       var className = hit === found.current ? "hit current" : "hit";
       // the quote keeps its place: a match over it marks only what lies outside it
-      if (!quote || hit.to <= quote.from || hit.from >= quote.to) runs.push({ from: hit.from, to: hit.to, className: className });
+      if (!quoted || hit.to <= quoted.from || hit.from >= quoted.to) runs.push({ from: hit.from, to: hit.to, className: className });
       else {
-        if (hit.from < quote.from) runs.push({ from: hit.from, to: quote.from, className: className });
-        if (hit.to > quote.to) runs.push({ from: quote.to, to: hit.to, className: className });
+        if (hit.from < quoted.from) runs.push({ from: hit.from, to: quoted.from, className: className });
+        if (hit.to > quoted.to) runs.push({ from: quoted.to, to: hit.to, className: className });
       }
     });
-    if (quote) runs.push({ from: quote.from, to: quote.to, className: "quote", quote: true });
+    if (quoted) runs.push({ from: quoted.from, to: quoted.to, className: "quote", quote: true });
     if (!info || layer.spans.length !== info.strs.length) return; // not read by the search, or spans dropped by pdf.js (a page with too many): none is certain
     runs.forEach(function (run) {
       info.starts.forEach(function (begin, k) {
@@ -505,7 +506,7 @@
         if (lo < hi) (pieces[k] = pieces[k] || []).push({ from: lo - begin, to: hi - begin, className: run.className, quote: run.quote });
       });
     });
-    layer.quote = null; // the first span of the quote, rebuilt below
+    layer.mark = null; // the first mark of the quote, rebuilt below
     layer.spans.forEach(function (span, k) {
       if (!pieces[k] && !layer.marked[k]) return;
       var str = info.strs[k];
@@ -516,7 +517,7 @@
         mark.className = piece.className;
         mark.textContent = str.slice(piece.from, piece.to);
         nodes.push(mark);
-        if (piece.quote && !layer.quote) layer.quote = mark;
+        if (piece.quote && !layer.mark) layer.mark = mark;
         at = piece.to;
       });
       nodes.push(document.createTextNode(str.slice(at)));

@@ -302,3 +302,18 @@ describe("the Reader marks the highlight", () => {
     expect(view.status()).toBeUndefined();
   });
 });
+
+describe("the Reader marks the highlight when its spans are not all there (#718)", () => {
+  it("says 'not marked', not 'not found', for a page that holds the quote but whose text layer dropped spans", async () => {
+    const original = TEXT[4];
+    // a text layer with a span the page's text has no string for: none of its spans can be told from the text
+    Reflect.set(TEXT, 4, [{ str: "Rare words" }, { str: "and more words" }, { id: "marked" }]);
+    try {
+      const view = await reader(opened(4, "rare words and more"));
+      expect(view.marks()).toEqual([]);
+      expect(view.status()).toBe("not marked");
+    } finally {
+      Reflect.set(TEXT, 4, original);
+    }
+  });
+});

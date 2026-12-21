@@ -71,19 +71,18 @@ export async function showBook(
   if (request.page !== undefined && request.offset !== undefined) {
     return err({ code: "invalid_input", reason: "page_and_offset" });
   }
-  const tooLong = refusedHighlight(request.highlight);
+  // the quote as the Reader will mark it: trimmed, and a blank one is none
+  const highlight = request.highlight?.trim() || undefined;
+  const tooLong = refusedHighlight(highlight);
   if (tooLong) return err(tooLong);
   const library = await ports.libraries.resolve({ requested: request.library, purpose: "read" });
   if (!library.ok) return library;
-  return inLibrary(library.value, await showIn(ports, library.value, request));
+  return inLibrary(library.value, await showIn(ports, library.value, { ...request, highlight }));
 }
-
-/** The highlight, trimmed: a blank one is none. */
-const highlightOf = (request: ShowBookRequest): string | null => request.highlight?.trim() || null;
 
 /** Longer than the limit is the request's form, refused before anything is read (ADR-0051). */
 function refusedHighlight(highlight: string | undefined): InvalidPlace | null {
-  const length = Array.from(highlight?.trim() ?? "").length;
+  const length = Array.from(highlight ?? "").length;
   return length > QUOTE_CHARS
     ? { code: "invalid_input", reason: "highlight_too_long", length, max: QUOTE_CHARS }
     : null;
@@ -125,7 +124,7 @@ async function showIn(
     book: { id: bookId, title, authors },
     format: FORMAT,
     ...place.value,
-    highlight: highlightOf(request),
+    highlight: request.highlight ?? null,
     handle: signedOrUnavailable(() => issueReaderHandle(ports.signer, what)),
   });
 }

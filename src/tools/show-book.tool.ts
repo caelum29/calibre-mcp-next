@@ -11,6 +11,7 @@ import { describeBookNotFound } from "../domain/book/book-details.js";
 import { isExtractionError } from "../domain/book-text/extraction-error.js";
 import { fenceLongValues, LONG_VALUE_CLAUSE } from "../domain/book-text/long-value.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
+import { QUOTE_CHARS } from "../domain/widget/reader-quote.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
 import {
   describeInvalidPlace,
@@ -52,7 +53,7 @@ const showBookInput = z.object({
     .string()
     .optional()
     .describe(
-      "A short quote from the opened page, at most 300 characters, for the Reader to mark there for the moment: " +
+      `A short quote from the opened page, at most ${QUOTE_CHARS} characters, for the Reader to mark there for the moment: ` +
         "a sentence of a Passage works. The Reader finds it, ignoring line breaks, extra spaces and hyphens at " +
         "line ends, and marks the first match; this server does not search for it and saves nothing.",
     ),
@@ -139,7 +140,7 @@ export class ShowBookTool {
       "Not for reading a Book's text yourself: use calibre_read_book instead, at the offset this result gives for the page. " +
       "Not calibre_open_book, which opens Calibre's own desktop viewer. A Book without a PDF comes back as a " +
       "format_not_found error; a page or offset past the end as invalid_position; page with offset, a format but " +
-      "PDF, an offset of another Format's text, or a highlight over 300 characters, as invalid_input. " +
+      `PDF, an offset of another Format's text, or a highlight over ${QUOTE_CHARS} characters, as invalid_input. ` +
       LONG_VALUE_CLAUSE,
     inputSchema: showBookInput,
     outputSchema: showBookOutput,
