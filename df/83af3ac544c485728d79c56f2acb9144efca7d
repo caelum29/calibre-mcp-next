@@ -1,0 +1,23 @@
+.claude/hooks/lib/env-read.mjs
+  s_5b71acf848004c::t_fb3a2c88bb5e94 137-138,150-154,159,161-162,166-167,170-172,174,181,183-186
+.claude/hooks/lib/shell-commands.mjs
+  s_5b71acf848004c::t_fb3a2c88bb5e94 74
+test/hooks/guard-env-file.test.ts
+  s_5b71acf848004c::t_fb3a2c88bb5e94 74-77,140
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "df83af3ac544c485728d79c56f2acb9144efca7d",
+  "prompts": {},
+  "sessions": {
+    "s_5b71acf848004c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f7d5257f-a16f-47da-91cd-cacb7a336227",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
