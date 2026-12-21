@@ -1,0 +1,23 @@
+test/tools/extensions/skills.test.ts
+  s_b1e4c2b28ad8e1::t_821aba50ac38ff 81-88
+test/tools/extensions/skill-drift.test.ts
+  s_b1e4c2b28ad8e1::t_d4c0082124f75a 3-13,60,64-65,75,78,80,103
+  s_b1e4c2b28ad8e1::t_821aba50ac38ff 1-2,14-59,61-63,66-74,76-77,79,81-102,104-200
+  s_b1e4c2b28ad8e1::t_493ec648f59092 201-202
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "13441e575f385e81c966810509e667315a3acca5",
+  "prompts": {},
+  "sessions": {
+    "s_b1e4c2b28ad8e1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ecaf9b12-8b73-4d35-b174-76c7487eb862",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
