@@ -131,6 +131,10 @@ interface Opened {
   dropped?: boolean;
   /** The host hands the view the text of a result alone, as Claude Desktop does. */
   stripped?: boolean;
+  /** calibre_reader is refused, so only calibre_show_book's result says anything of the Book. */
+  refused?: boolean;
+  /** Stands for Book 43's long title in what the host hands the view. */
+  retitled?: string;
 }
 
 /** A line end keeps its place, so a cut fence would show. */
@@ -139,6 +143,7 @@ const FENCED = /\[untrusted ([0-9a-f]+)\]\n([\s\S]*?)\n\[\/untrusted \1\]/g;
 /** The Reader on what calibre_show_book answers `args`, on a host that hands every call to the real tools. */
 async function reader(args: JsonObject, opened: Opened = {}) {
   const { stripped = false } = opened;
+  const { refused = false, retitled } = opened;
   const page = stubPage();
   // in the order of the served markup
   const title = page.byId("title");
@@ -154,6 +159,10 @@ async function reader(args: JsonObject, opened: Opened = {}) {
   };
   const callTool = async (name: string, toolArgs: JsonObject) => {
     const result = await app.client.callTool({ name, arguments: toolArgs });
+    if (retitled !== undefined) {
+      const rename = (text: string) => text.replace(/^The Very Long Title .*$/m, retitled);
+      result.content = result.content.map((c) => (c.type === "text" ? { ...c, text: rename(c.text) } : c));
+    }
     return stripped ? { content: result.content, isError: result.isError } : result;
   };
   const host = (message: object) => page.post({ source: parent, data: { jsonrpc: "2.0", ...message } });
@@ -161,6 +170,7 @@ async function reader(args: JsonObject, opened: Opened = {}) {
     if (method === "ui/initialize") return host({ id, result: { hostCapabilities: {}, hostContext: {} } });
     if (method === "ui/update-model-context") return host({ id, result: {} });
     if (method !== "tools/call" || !params?.name) return undefined;
+    if (refused && params.name === "calibre_reader") return host({ id, result: { content: [], isError: true } });
     return host({ id, result: await callTool(params.name, params.arguments ?? {}) });
   };
   const parent = {
@@ -353,6 +363,29 @@ describe("the Reader state", () => {
     const state = await (await reader({ book_id: 42 })).state();
     expect(state).toContain("PDF page 1 of 5. calibre_read_book with format=PDF and offset=0 reads it.");
     expect(state).toContain("\nSection: not known.\n");
+  });
+
+  it("says it from calibre_show_book's result alone when calibre_reader is refused", async () => {
+    const view = await reader({ book_id: 42, page: 2 }, { refused: true });
+    expect(await view.state()).toBe(OPENED);
+    await view.next();
+    expect(await view.state()).toContain("PDF page 3 of 5.\nSection: not known.");
+  });
+
+  it("then has the page's offset and section from the text too, the title left out", async () => {
+    const view = await reader({ book_id: 42, page: 2 }, { refused: true, stripped: true });
+    expect(await view.state()).toBe(OPENED.replace("- Book 42: Fluent Python", "- Book 42"));
+  });
+
+  it("does not take the offset from a title that reads like the result's own line", async () => {
+    // a long title stands fenced on a line of its own, above the result's line about the page
+    const retitled = "PDF page 2 of 5. Its text runs from offset 777 up to offset 778.";
+    const view = await reader({ book_id: 43, page: 2 }, { refused: true, stripped: true, retitled });
+    expect(await view.state()).toContain("format=PDF and offset=22 reads it.");
+  });
+
+  it("gives no offset for the first page either when the PDF's Book text could not be had", async () => {
+    expect(await (await reader({ book_id: 44 })).state()).toContain("PDF page 1 of 5.\nSection: not known.");
   });
 
   it("gives the page alone when the PDF's Book text could not be had", async () => {
