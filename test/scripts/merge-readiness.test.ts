@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { mergeReadiness } from "../../scripts/lib/merge-readiness.mjs";
 import { mergeRecord } from "../../scripts/lib/pr-merge-check.mjs";
 import { git, tempDir, write } from "../hooks/temp-repo.js";
-import { ghEnv, type IssueAnswers } from "./issue-gh.js";
+import { ghCalls, ghEnv, type IssueAnswers } from "./issue-gh.js";
 
 const UNKNOWN_SHA = "0123456789abcdef0123456789abcdef01234567";
 const ORIGIN_MAIN = "refs/remotes/origin/main";
@@ -134,6 +134,13 @@ describe("mergeReadiness: the hand check of the issues a body closes (#759)", ()
 
   it("names each app-check issue and the two forms", () => {
     expect(closing(ISSUES)).toEqual({ problems: [REFUSAL], gitFailed: false });
+  });
+
+  it("reads each closed issue of this repository through the API", () => {
+    closing(ISSUES);
+    expect(ghCalls().slice(-2)).toEqual(
+      [474, 475].map((number) => `api repos/caelum29/calibre-mcp-next/issues/${number}`),
+    );
   });
 
   it("has no problem with a recorded line, CRLF ends included", () => {
