@@ -71,7 +71,7 @@ function expanding(source, state, closer) {
 /** Skips the bodies of the heredocs opened on the line that just ended; an unquoted one still runs its substitutions. */
 function heredocBodies(source) {
   for (const { delimiter, quoted } of source.heredocs.splice(0)) {
-    const closing = new RegExp(String.raw`^[\t ]*${literal(delimiter)}[\t ]*(?=\)|$)`, "gm");
+    const closing = new RegExp(String.raw`^[\t ]*${literal(delimiter)}[\t ]*(?=[)\x60]|$)`, "gm");
     closing.lastIndex = source.at;
     const found = closing.exec(source.text);
     // with no closing line it was no heredoc, as in `$((1<<n))`: what follows stays code

@@ -134,8 +134,8 @@ function parseArgs(args, { short, long }) {
 }
 
 /** The arguments of a reader call that it reads as files, or as globs over files. */
-function inputArgs({ reader, args }) {
-  const spec = SCRIPTED[reader];
+function inputArgs({ name, args }) {
+  const spec = SCRIPTED[name];
   if (spec === undefined) return args;
   const { options, operands } = parseArgs(args, spec);
   // `rg --files` prints names only
@@ -147,38 +147,43 @@ function inputArgs({ reader, args }) {
 
 const nameOf = (word = "") => word.slice(word.lastIndexOf("/") + 1);
 
-/** The reader `words` run and its arguments, past assignments, reserved words and runners. */
-function readerCall(words) {
+const isShell = (name) => SHELLS.has(name) || name === "eval";
+const isKnown = (name) => READERS.has(name) || isShell(name);
+
+/** The reader or shell `words` run and its arguments, past assignments, reserved words and runners. */
+function knownCall(words) {
   let at = words.findIndex((word) => !ASSIGNMENT.test(word) && !RESERVED.has(word));
   if (RUNNERS.has(nameOf(words[at]))) {
     // past a runner's options `.` is a folder, as in `timeout 9 find .`, unless it follows at once
     const sourced = words[at + 1] === ".";
-    at = sourced ? at + 1 : words.findIndex((word, index) => index > at && word !== "." && READERS.has(nameOf(word)));
+    at = sourced ? at + 1 : words.findIndex((word, index) => index > at && word !== "." && isKnown(nameOf(word)));
   }
-  const reader = nameOf(words[at]);
-  return at !== -1 && READERS.has(reader) ? { reader, args: words.slice(at + 1) } : undefined;
+  const name = nameOf(words[at]);
+  return at !== -1 && isKnown(name) ? { name, args: words.slice(at + 1) } : undefined;
 }
 
 /** The one allowed read: exactly `grep -o '^[A-Z_]*=' <file>` prints names and no value. */
-function listsNamesOnly({ reader, args }) {
-  return reader === "grep" && args.length === 3 && args[0] === "-o" && args[1] === NAMES_PATTERN;
+function listsNamesOnly({ name, args }) {
+  return name === "grep" && args.length === 3 && args[0] === "-o" && args[1] === NAMES_PATTERN;
 }
 
-/** The command line `words` hands to a shell or to `eval`, else undefined. */
-function nestedCommand([first, ...args]) {
-  if (nameOf(first) === "eval") return args.join(" ");
+/** The command line a shell or `eval` call runs, else undefined. */
+function nestedCommand({ name, args }) {
+  if (name === "eval") return args.join(" ");
   const flag = args.findIndex((arg) => /^-[a-z]*c$/.test(arg));
-  return SHELLS.has(nameOf(first)) && flag !== -1 ? args[flag + 1] : undefined;
+  return flag === -1 ? undefined : args[flag + 1];
 }
 
 /** The env file one simple command reads, else undefined. */
 function envFileOfCommand({ words, inputs }) {
   // `< .env` alone prints the file in zsh
   if (words.length === 0) return inputs.find(targetsEnv);
-  const nested = nestedCommand(words);
-  if (nested !== undefined) return envFileOfLine(nested);
-  const call = readerCall(words);
+  const call = knownCall(words);
   if (call === undefined) return undefined;
+  if (isShell(call.name)) {
+    const nested = nestedCommand(call);
+    return nested === undefined ? undefined : envFileOfLine(nested);
+  }
   if (listsNamesOnly(call) && inputs.length === 0) return undefined;
   return [...inputArgs(call), ...inputs].find(targetsEnv);
 }

@@ -71,6 +71,10 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["a shell given the command with joined options", 'zsh -lc "cat .env"'],
     ["an eval", "eval 'cat .env'"],
     ["a sourced file after a runner", "command . .env"],
+    ["a shell behind an assignment", "FOO=1 bash -c 'source .env && pnpm dev'"],
+    ["a shell behind a runner", "timeout 60 bash -c 'cat .env'"],
+    ["a shell in an if condition", "if bash -c 'grep KEY .env'; then echo; fi"],
+    ["an eval behind a runner", "command eval 'cat .env'"],
   ])("refuses %s", (_label, command) => {
     const result = bash(command);
     expect([result.status, result.stderr]).toEqual(REFUSED);
@@ -133,6 +137,7 @@ describe("guard-git hook: reading an env file in Bash (#723)", () => {
     ["a long grep option written apart", "grep --after-context 3 .env README.md"],
     ["a file listing", "rg --files -g '.env*'"],
     ["a shell given a search for the name", "bash -c 'grep -rn .env docs'"],
+    ["a heredoc closed by a backtick", "echo `cat <<'EOF'\ncat .env\nEOF`"],
   ])("allows %s", (_label, command) => {
     expect(bash(command).status).toBe(0);
   });
