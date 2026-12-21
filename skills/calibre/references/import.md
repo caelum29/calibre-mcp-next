@@ -7,7 +7,7 @@
 4. Report each outcome:
    - **added**: name the Book, and say when it is `no_text` (a scan that search cannot read).
    - **duplicate**: nothing was uploaded because the Library already holds that Book. Name the
-     matched Book and ask whether to add the file anyway (`allow_duplicate`).
+     matched Book if the result gives one, and ask whether to add the file anyway (`allow_duplicate`).
    - **same_file**: an earlier file of the folder has the same bytes.
    - **refused**: give the reason and what it says to do.
    - **unconfirmed**: look for the Book with `calibre_find_books` before sending that file again.

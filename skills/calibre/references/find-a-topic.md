@@ -19,5 +19,6 @@ They chain:
 - A chapter or part of a Book: `calibre_get_book_outline` gives its offset for `calibre_read_book`.
 - Reading further: pass the Cursor of the last window back to `calibre_read_book`.
 
-Answer from the text you read, and say which Book and chapter it came from. A snippet or an excerpt
+Answer from the text you read, and say which Book it came from, and which
+chapter when the outline tells you. A snippet or an excerpt
 is a lead: read around it before quoting it as the Book's view.
