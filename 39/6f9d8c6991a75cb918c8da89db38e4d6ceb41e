@@ -1,0 +1,32 @@
+.claude/hooks/lib/pr-merge.mjs
+  s_e0f3f928b5a818::t_39ca52f8881563 22-27
+scripts/lib/merge-readiness.d.mts
+  s_e0f3f928b5a818::t_39ca52f8881563 12-15,19
+scripts/lib/old-code-lookup.mjs
+  s_e0f3f928b5a818::t_39ca52f8881563 10
+scripts/lib/pr-merge-check.mjs
+  s_e0f3f928b5a818::t_39ca52f8881563 1-14,59-76
+  s_e0f3f928b5a818::t_eaaf941588fe49 77-79
+.github/workflows/merge-ready.yml
+  s_e0f3f928b5a818::t_39ca52f8881563 16-17,37,39
+scripts/lib/merge-readiness.mjs
+  s_e0f3f928b5a818::t_39ca52f8881563 2-4,6-12,52-65,73-88
+scripts/merge-ready.mjs
+  s_e0f3f928b5a818::t_39ca52f8881563 3-4,19-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "396f9d8c6991a75cb918c8da89db38e4d6ceb41e",
+  "prompts": {},
+  "sessions": {
+    "s_e0f3f928b5a818": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "85f5530f-df33-4d55-89b3-bf8419a8d02a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
