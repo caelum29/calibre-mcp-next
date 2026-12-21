@@ -1,10 +1,11 @@
 // mergeReadiness in process, so a mutation run sees it: merge-ready-cli.test.ts and guard-git-merge.test.ts
 // run the same check through its two callers (#345). Git is real, on a throwaway clone and its bare origin.
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { mergeReadiness } from "../../scripts/lib/merge-readiness.mjs";
 import { mergeRecord } from "../../scripts/lib/pr-merge-check.mjs";
 import { git, tempDir, write } from "../hooks/temp-repo.js";
+import { ghEnv, type IssueAnswers } from "./issue-gh.js";
 
 const UNKNOWN_SHA = "0123456789abcdef0123456789abcdef01234567";
 const ORIGIN_MAIN = "refs/remotes/origin/main";
@@ -112,4 +113,48 @@ describe("mergeReadiness (#345)", () => {
 it("mergeRecord names the review and counts the Deviations (#345)", () => {
   const body = bodyFor("917d650").replace("none", "- One.\n- Two.");
   expect(mergeRecord(body)).toBe("review 917d650, 2 Deviations decided");
+});
+
+/** mergeReadiness of a reviewed body that closes #474 and #475 and holds `line`, with `gh` answering `issues`. */
+function closing(issues: IssueAnswers, line = "") {
+  const { root, reviewed } = repo();
+  for (const [name, value] of Object.entries(ghEnv(issues))) {
+    if (name === "PATH" || name.startsWith("FAKE_")) vi.stubEnv(name, value);
+  }
+  const body = `Closes #474, closes #475.\n\n${bodyFor(reviewed)}${line}\n`;
+  const ready = mergeReadiness({ body, head: "HEAD", base: ORIGIN_MAIN, cwd: root });
+  vi.unstubAllEnvs();
+  return ready;
+}
+
+describe("mergeReadiness: the hand check of the issues a body closes (#759)", () => {
+  const ISSUES = { 474: { labels: ["hitl", "app-check"] }, 475: { labels: ["app-check"] } };
+  const REFUSAL =
+    "this body closes #474, #475, labelled `app-check`, and records no hand check: write one line, on its own, from a message of Artem's: `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>` or `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`";
+
+  it("names each app-check issue and the two forms", () => {
+    expect(closing(ISSUES)).toEqual({ problems: [REFUSAL], gitFailed: false });
+  });
+
+  it("has no problem with a recorded line, CRLF ends included", () => {
+    const line = "Hand check by Artem 2026-12-21: done, all of it\r\nHand check by Artem 2026-12-22: done, again";
+    expect(closing(ISSUES, line)).toEqual({ problems: [], gitFailed: false });
+  });
+
+  it("asks for no line when no closed issue is labelled app-check", () => {
+    expect(closing({ 474: { labels: ["hitl"] }, 475: null })).toEqual({ problems: [], gitFailed: false });
+  });
+
+  it("says which issue it could not read, and keeps what it read before", () => {
+    expect(closing({ 474: { labels: ["app-check"] } })).toEqual({
+      problems: [REFUSAL.replace("#474, #475", "#474")],
+      gitFailed: false,
+      unread: "the hand check was not checked: cannot read #475: error connecting to api.github.com",
+    });
+  });
+
+  it("reads no line below an HTML comment that nothing closes, which GitHub hides", () => {
+    const line = "<!--\nHand check by Artem 2026-12-21: done, all of it";
+    expect(closing(ISSUES, line).problems).toEqual([REFUSAL]);
+  });
 });

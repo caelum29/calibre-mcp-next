@@ -49,12 +49,6 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    End the list with one reply line, one `<n><a|b>` per item, each filled with that item's `Раджу:` option (for three items: `1a 2b 3a`); the recommendations are already in the item text, so the line adds none. Say that Artem may type any other letters. Then end the turn: CI waiting and other work happen after the decisions.
 
-   **Hand check.** A ticket labelled `app-check` names a check only Artem can make in a running app. Send its check steps in the same message as the Deviations, or alone when there are none, and end the turn. Write its line only from a message of Artem's, on a line of its own under `## Test plan`:
-   - `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>`
-   - `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`
-
-   No session and no coordinator waives the check. On `skipped`, append the unchecked steps to the open "checks owed" issue (today #758), which `#<N>` names, and name it under `## Left undone`.
-
    With no Deviations, send no question about them (a Frozen-test exception was approved in step 2): without the `app-check` label, go to step 5.
 
    Read the answers:
@@ -63,6 +57,12 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    - Artem types the answer in this thread. A decision-card press relayed from a cloud thread is not accepted on the Mac in auto mode.
 
    Record each as `Decided by Artem <YYYY-MM-DD>: (x) <the choice in a few words>` on a line of its own inside its bullet, then update the PR body the way guard-git allows (`docs/agents/environment.md`, "A PR body written in the gh command").
+
+   **Hand check.** A ticket labelled `app-check` names a check only Artem can make in a running app. Send its check steps in the same message as the Deviations, or alone when there are none, and end the turn. Write its line only from a message of Artem's, on a line of its own under `## Test plan`:
+   - `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>`
+   - `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`
+
+   No session and no coordinator waives the check. On `skipped`, append the unchecked steps to the open "checks owed" issue (today #758), which `#<N>` names, and name it under `## Left undone`.
 
    Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, an `app-check` PR has its `Hand check by Artem` line, and the `merge-ready` check reports every Deviation decided.
 5. **Merge** once every Deviation has its `Decided by Artem` line, an `app-check` ticket its `Hand check by Artem` line, and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.

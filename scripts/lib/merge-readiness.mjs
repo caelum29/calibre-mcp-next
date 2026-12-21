@@ -3,9 +3,7 @@
 // issues it closes, read through `gh` (#759). A commit git cannot find is a problem, since the review then
 // cannot be checked; an issue `gh` cannot read is reported apart, since the hook lets such a merge through.
 import { spawnSync } from "node:child_process";
-import { gh } from "./gh-json.mjs";
-import { closedIssueNumbers } from "./old-code-check.mjs";
-import { repositoryName } from "./old-code-lookup.mjs";
+import { closedIssues } from "./old-code-lookup.mjs";
 import { handCheckProblems, mergeProblems, reviewedCommit } from "./pr-merge-check.mjs";
 
 // its acceptance criteria name a check only Artem can make in a running app
@@ -49,16 +47,11 @@ function changedAfter(reviewed, { head, base, cwd }) {
   return { files: log.stdout.split("\0").filter((file) => file !== "") };
 }
 
-/** The `app-check` issues of this repository that `body` closes, up to the first one `gh` cannot read. */
+/** The `app-check` issues `body` closes, and why one could not be read. */
 function appCheckIssues(body, cwd) {
-  const repository = repositoryName();
-  const numbers = [];
-  for (const number of closedIssueNumbers(body, repository)) {
-    const found = gh(["api", `repos/${repository}/issues/${number}`], cwd);
-    if ("failed" in found) return { numbers, unread: `cannot read #${number}: ${found.failed}` };
-    if (found.value.labels.some(({ name }) => name === APP_CHECK)) numbers.push(number);
-  }
-  return { numbers };
+  const { issues, failed } = closedIssues(body, cwd);
+  const labelled = issues.filter(({ labels }) => labels.some(({ name }) => name === APP_CHECK));
+  return { numbers: labelled.map(({ number }) => number), unread: failed };
 }
 
 /** mergeProblems of `body` on what git says the branch changed after its review. */
