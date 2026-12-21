@@ -21,8 +21,10 @@ export interface ReaderData {
   libraryId: string;
   book: BookSummary;
   format: string;
-  /** Null, and `sections` empty, when the PDF's Book text could not be had. */
+  /** Null, and `pageStarts` and `sections` empty, when the PDF's Book text could not be had. */
   pageCount: number | null;
+  /** Where each page starts in the PDF's Book text, page 1 first: what the Reader state gives as an offset (#719). */
+  pageStarts: number[];
   /** The file's size in bytes. */
   totalSize: number;
   sections: ReaderSection[];
