@@ -1,0 +1,19 @@
+test/tools/widgets/reader-place.test.ts
+  s_22c4187d923eae::t_ee14a888e562fe 364-366
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a32844be0de8ce1ad7d54ebf0e5ccea4a6ce091",
+  "prompts": {},
+  "sessions": {
+    "s_22c4187d923eae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97a40d37-e3d3-4c1d-abc7-e0c2be893405",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
