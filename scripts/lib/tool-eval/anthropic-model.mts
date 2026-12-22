@@ -58,12 +58,17 @@ function usageOf(usage: Anthropic.Usage): Usage {
   };
 }
 
+/** The part of the API client the eval uses, so a test can see the requests. */
+export interface MessagesClient {
+  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): PromiseLike<Anthropic.Message> };
+}
+
 /** One case's conversation, its history kept here, every assistant block sent back unchanged. */
 class ApiSession implements ModelSession {
   private readonly messages: Anthropic.MessageParam[];
 
   constructor(
-    private readonly client: Anthropic,
+    private readonly client: MessagesClient,
     private readonly request: Omit<Anthropic.MessageCreateParamsNonStreaming, "messages">,
     userText: string,
   ) {
@@ -136,8 +141,11 @@ export function turnOf(messages: readonly Anthropic.Message[]): ModelTurn {
 }
 
 /** Claude as the model under test; the key comes from the environment, as the SDK reads it. */
-export function anthropicModel(model: string, alwaysLoaded: ReadonlySet<string>): SelectionModel {
-  const client = new Anthropic();
+export function anthropicModel(
+  model: string,
+  alwaysLoaded: ReadonlySet<string>,
+  client: MessagesClient = new Anthropic(),
+): SelectionModel {
   return {
     id: model,
     start({ request, mode, catalog, instructions }) {
