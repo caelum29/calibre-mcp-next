@@ -200,41 +200,70 @@ export interface TextRange {
   end: number;
 }
 
-/**
- * Snap a page-start offset to the heading line on that page: a page start is up to a page
- * of running header/footer away from the real heading. Falls back to the page start.
- */
-function snapToTitle(text: string, page: TextRange, title: string): number {
-  return findTitleLine(text, page, title)?.start ?? page.start;
-}
-
 /** The lines one heading takes: the offsets of its first and last line (equal on one line). */
 export interface TitleLines {
   start: number;
   last: number;
 }
 
+// "1.2", "3.", "A.1": a section number alone, as pdftotext writes it above a split heading
+const SECTION_NUMBER = /^(?:\d+|[A-Z](?=\.\d))(?:\.\d+)*[.:)]?$/;
+
 /**
- * Offset of the first line in `range` whose letters-and-digits form is a prefix of the
- * title (a wrapped "Chapter 1" line above its title counts) or contains the whole title;
- * null when no line does.
+ * First heading line in `range`: its letters-and-digits form is a prefix of the title (a
+ * wrapped "Chapter 1" line above its title counts) or contains the whole title. A line holding
+ * only the title's own section number also matches joined with the next non-empty line, and a
+ * line holding another section number never matches. Null when no line does.
  */
 export function findTitleLine(text: string, range: TextRange, title: string): TitleLines | null {
-  const { start, end } = range;
   const want = norm(title);
   if (!want) return null;
-  let lineStart = start;
-  while (lineStart < end) {
-    let nl = text.indexOf("\n", lineStart);
-    if (nl === -1 || nl > end) nl = end;
-    const line = norm(text.slice(lineStart, nl));
-    // Prefix match needs some substance so a stray "1" or "a" line doesn't snap.
-    if (line && ((line.length >= Math.min(6, want.length) && want.startsWith(line)) || line.startsWith(want))) {
-      return { start: lineStart, last: lineStart };
+  const first = title.trim().split(/\s+/)[0] ?? "";
+  const number = SECTION_NUMBER.test(first) ? norm(first) : null;
+  for (let at = nextLine(text, range); at; at = nextLine(text, { start: at.next, end: range.end })) {
+    const line = norm(at.line);
+    if (number !== null && SECTION_NUMBER.test(at.line)) {
+      if (line !== number) continue; // a page number, or another section's
+      const below = nextLine(text, { start: at.next, end: range.end });
+      const rest = below ? norm(below.line) : "";
+      if (below && rest && matchesTitle(`${number} ${rest}`, want)) return { start: at.start, last: below.start };
     }
-    lineStart = nl + 1;
+    if (matchesTitle(line, want)) return { start: at.start, last: at.start };
   }
   return null;
+}
+
+/** The first non-empty line of `range`, trimmed, and where the line after it starts. */
+function nextLine(text: string, range: TextRange): { start: number; next: number; line: string } | null {
+  const { start, end } = range;
+  let from = start;
+  while (from < end) {
+    let nl = text.indexOf("\n", from);
+    if (nl === -1 || nl > end) nl = end;
+    const line = text.slice(from, nl).trim();
+    if (line) return { start: from, next: nl + 1, line };
+    from = nl + 1;
+  }
+  return null;
+}
+
+// a prefix match needs some substance so a stray "1" or "a" line doesn't snap
+function matchesTitle(line: string, want: string): boolean {
+  return line !== "" && ((line.length >= Math.min(6, want.length) && want.startsWith(line)) || line.startsWith(want));
+}
+
+/**
+ * The bookmark's heading lines on its page, else the page start: a page start is up to a page
+ * of running header/footer away from the real heading.
+ */
+function headingOnPage(
+  { text, title }: { text: string; title: string },
+  page: TextRange,
+  prev: { startChar: number; last: number } | undefined,
+): TitleLines {
+  // the title line of a split heading is taken: a later bookmark searches below it
+  const from = prev && prev.last > prev.startChar ? Math.max(page.start, prev.last + 1) : page.start;
+  return findTitleLine(text, { start: from, end: page.end }, title) ?? { start: page.start, last: page.start };
 }
 
 /**
@@ -251,18 +280,18 @@ export function outlineChapters(text: string, entries: OutlineEntry[]): ChapterS
   const picked = selectChapterEntries(entries, pageStarts.length);
   if (picked === null) return null;
 
-  const starts: { heading: string; startChar: number }[] = [];
+  const starts: { heading: string; startChar: number; last: number }[] = [];
   for (const e of picked) {
     const p = e.page;
     if (p === null || p > pageStarts.length) continue; // bookmark past the text's last page
     const pageStart = pageStarts[p - 1];
     if (pageStart === undefined) continue; // unreachable: 1 <= p <= pageStarts.length
     const pageEnd = pageStarts[p] ?? text.length;
-    const startChar = snapToTitle(text, { start: pageStart, end: pageEnd }, e.title);
     const prev = starts.at(-1);
+    const found = headingOnPage({ text, title: e.title }, { start: pageStart, end: pageEnd }, prev);
     // Out-of-order or same-offset bookmarks would yield empty/negative spans — drop them.
-    if (prev && startChar <= prev.startChar) continue;
-    starts.push({ heading: e.title, startChar });
+    if (prev && found.start <= prev.startChar) continue;
+    starts.push({ heading: e.title, startChar: found.start, last: found.last });
   }
   if (starts.length < 2) return null;
 

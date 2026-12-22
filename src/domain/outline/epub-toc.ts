@@ -346,7 +346,7 @@ export function isTocPart(isChapterTitle: ChapterTitleTest) {
 function chapterStarts(text: string, toc: EpubToc, picked: TocEntry[]): { heading: string; startChar: number }[] {
   const docIndex = new Map(toc.anchors.map((a, i) => [a.href, i]));
 
-  const starts: { heading: string; startChar: number }[] = [];
+  const starts: { heading: string; startChar: number; last: number }[] = [];
   for (const e of picked) {
     const di = docIndex.get(e.href);
     if (di === undefined) continue; // points at a doc that wasn't anchored
@@ -355,15 +355,12 @@ function chapterStarts(text: string, toc: EpubToc, picked: TocEntry[]): { headin
     const docStart = anchor.start;
     const docEnd = toc.anchors[di + 1]?.start ?? text.length;
     const prev = starts.at(-1);
-    let startChar = docStart;
-    if (e.fragment) {
-      // Mid-doc target: search past the previous chapter so two entries can't share a heading.
-      const from = prev && prev.startChar >= docStart ? prev.startChar + 1 : docStart;
-      startChar =
-        (from < docEnd ? findTitleLine(text, { start: from, end: docEnd }, e.title)?.start : null) ?? docStart;
-    }
+    // Mid-doc target: search past the previous chapter so two entries can't share a heading.
+    const from = prev && prev.startChar >= docStart ? prev.last + 1 : docStart;
+    const found = e.fragment ? findTitleLine(text, { start: from, end: docEnd }, e.title) : null;
+    const startChar = found?.start ?? docStart;
     if (prev && startChar <= prev.startChar) continue;
-    starts.push({ heading: e.title, startChar });
+    starts.push({ heading: e.title, startChar, last: found?.last ?? startChar });
   }
   return starts;
 }
