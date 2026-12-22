@@ -1,0 +1,19 @@
+test/import-specifiers.ts
+  s_51c25512a7a0cc::t_805c66d1d3aa04 4-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4d17b2f85640076cbb76e3c0f4afbc96fd177567",
+  "prompts": {},
+  "sessions": {
+    "s_51c25512a7a0cc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "33ccd39b-288b-4d3e-b087-5cf4ab1282e9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
