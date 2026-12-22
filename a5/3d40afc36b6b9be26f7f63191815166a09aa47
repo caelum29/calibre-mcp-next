@@ -1,0 +1,19 @@
+test/app/chapter-page-start.test.ts
+  s_7a525b0f14a435::t_9d13d3a26614e2 1-88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a53d40afc36b6b9be26f7f63191815166a09aa47",
+  "prompts": {},
+  "sessions": {
+    "s_7a525b0f14a435": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90c93d19-4016-46d8-b070-bb2906b8c842",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
