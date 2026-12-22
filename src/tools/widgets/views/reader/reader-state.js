@@ -72,7 +72,7 @@
         (state.start === null ? "" : " calibre_read_book with format=PDF and offset=" + state.start + " reads it.")
     );
     if (state.section) lines.push("Section:", fence(state.section));
-    else lines.push("Section: not known."); // no Outline, not here yet, or a page before its first section
+    else lines.push("Section: not known."); // no Outline, a page before its first section, or an offset no section holds
     lines.push(searchLine(state.search), highlightLine(state.highlight));
     if (state.selected) lines = lines.concat(selectedLines(state.selected, fence));
     else lines.push("Selected text: none.");

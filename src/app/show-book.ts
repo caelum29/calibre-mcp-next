@@ -9,7 +9,7 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { buildOutline, sectionTitleAt } from "../domain/outline/book-outline.js";
-import { issueReaderHandle, type ReaderHandle } from "../domain/widget/reader-handle.js";
+import { issueReaderHandle, type OpenedPlace } from "../domain/widget/reader-handle.js";
 import { QUOTE_CHARS, quoteAt } from "../domain/widget/reader-quote.js";
 import type {
   InvalidPlace,
@@ -135,7 +135,7 @@ function openedAt(
   { offset, highlight }: ShowBookRequest,
   page: number,
   book: Result<BookText, BookTextError>,
-): Pick<ReaderHandle, "page" | "offset" | "highlight" | "scan"> {
+): OpenedPlace {
   return {
     page,
     ...(offset !== undefined && { offset }),

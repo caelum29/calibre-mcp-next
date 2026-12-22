@@ -69,7 +69,8 @@ function fileOf({ v, k, l, b, f, e }: JsonObject): (FormatFile & Pick<ReaderHand
   return valid ? { libraryId: l, bookId: Number(b), format: f, version: e } : undefined;
 }
 
-type OpenedPlace = Pick<ReaderHandle, "page" | "offset" | "highlight" | "scan">;
+/** The place part of a {@link ReaderHandle}. */
+export type OpenedPlace = Pick<ReaderHandle, "page" | "offset" | "highlight" | "scan">;
 
 function placeOf({ p, o, h, s }: JsonObject): OpenedPlace | undefined {
   const valid =

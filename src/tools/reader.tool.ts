@@ -75,7 +75,7 @@ function describeError(error: ReaderDataError): string {
   return "reason" in error ? describeReaderFileChanged() : describeInvalidReaderHandle();
 }
 
-/** `calibre_reader`: the header and Outline of the Book a Reader shows, for the Reader only. */
+/** `calibre_reader`: the header, Outline and opened place of the Book a Reader shows, for the Reader only. */
 @Injectable()
 export class ReaderTool {
   /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */

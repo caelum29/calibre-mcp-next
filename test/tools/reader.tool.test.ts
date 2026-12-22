@@ -151,6 +151,14 @@ describe("calibre_reader answers the place calibre_show_book opened (#778)", () 
     });
   });
 
+  it("gives a top-level section that holds the offset, with no section above it", async () => {
+    const offset = PDF_TEXT.indexOf("Chapter Two") + 30;
+    expect(await placeAfter(await connect(), { book_id: 42, offset })).toMatchObject({
+      section: "Chapter Two",
+      section_index: 3,
+    });
+  });
+
   it.each([{ page: 3 }, { offset: SECTION_ALPHA }])(
     "gives the highlight as the quote to mark, at %o",
     async (place) => {

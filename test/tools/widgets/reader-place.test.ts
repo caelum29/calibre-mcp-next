@@ -373,3 +373,31 @@ describe("without calibre_reader's answer there is no Reader", () => {
     expect([view.message(), view.retryShown()]).toEqual([CHANGED, false]);
   });
 });
+
+describe("a section clicked before the PDF is open", () => {
+  it("takes the mark from the section holding the offset at once", async () => {
+    const view = await reader({ book_id: 42, offset: at("The keeper counted") }, { held: "calibre_reader_bytes" });
+    await view.click("Section Beta");
+    expect(view.marked()).toEqual(["Section Beta"]);
+  });
+});
+
+describe.each(["text", "line"] as const)("on a host handing %s of the result", (hands) => {
+  it("names the section the human clicks over the one holding the offset", async () => {
+    const view = await reader({ book_id: 42, offset: at("The keeper counted") }, { hands });
+    await view.click("Section Beta");
+    expect([view.marked(), sectionOf(await view.state())]).toEqual([["Section Beta"], "Section Beta"]);
+  });
+
+  it("opens on Try again after calibre_reader failed once", async () => {
+    const view = await reader({ book_id: 42, page: 3 }, { hands, fails: ["down"] });
+    expect([view.view(), view.message()]).toEqual(["error", COULD_NOT_LOAD]);
+    await view.retry();
+    expect([view.drawn, view.view()]).toEqual([[3], "loaded"]);
+  });
+
+  it("says the file changed for a refused Handle", async () => {
+    const view = await reader({ book_id: 42, page: 3 }, { hands, fails: ["refused"] });
+    expect([view.message(), view.retryShown(), view.drawn]).toEqual([CHANGED, false, []]);
+  });
+});

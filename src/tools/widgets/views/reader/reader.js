@@ -21,7 +21,7 @@
   var drawing = null; // the pdf.js render under way
   var range = null; // pdf.js's transport: a chunk it asked for and did not get is handed to it by hand
   var lost = []; // ranges pdf.js asked for and did not get (it never asks twice): the retry button fetches them again
-  var changed = false; // a chunk was refused as of a file that changed: no retry, the Book has to be opened again
+  var changed = false; // the Handle was refused (a file that changed): no retry, the Book has to be opened again
   var settled = false; // the shown page is drawn
   var ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]; // of the width of the view; 1 is "fit to width"
   var MAX_PIXELS = 16 * 1024 * 1024; // the largest canvas a page is drawn on
@@ -36,7 +36,7 @@
   var drawnWidth = 0;
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
-  var holding; // opened at an offset: the entry of the section holding it (null for none), until the human turns the page or clicks
+  var openedSection; // opened at an offset: the entry of the section holding it (null for none), undefined once the human turns the page or clicks
   var unsized = false; // the Outline came before the host gave the view a width to decide by
   var highlight = null; // the quote to mark: its key, the page it was opened on, where that page holds it (undefined until read, null if nowhere), and whether its status was settled
 
@@ -205,9 +205,9 @@
       el("cover").appendChild(img); // over the placeholder
     }
     el("head").hidden = false;
-    takeQuote(book.quote || "", book.page);
+    takeQuote(book.quote || "");
     if (book.sections.length) showOutline(book.sections);
-    if (book.offset !== null) holding = sections[book.section_index] || null;
+    if (book.offset !== null) openedSection = sections[book.section_index] || null;
     markSection();
     answer = book;
   }
@@ -223,9 +223,10 @@
       var at = { page: section.page, title: section.title, entry: entry };
       sections.push(at);
       entry.addEventListener("click", function () {
-        holding = undefined;
+        openedSection = undefined;
         picked = at;
         goTo(at.page);
+        if (!pdf) markSection(); // goTo marks nothing before the PDF is open
       });
       var item = document.createElement("li");
       item.appendChild(entry);
@@ -254,7 +255,7 @@
   /** The section of the page: the one clicked, else the one holding the offset opened at, else the last one that starts on it or before. */
   function currentSection() {
     if (picked) return picked;
-    if (holding !== undefined) return holding;
+    if (openedSection !== undefined) return openedSection;
     var current = null;
     sections.forEach(function (s) { if (s.page <= shownPage) current = s; });
     return current;
@@ -280,7 +281,7 @@
   function goTo(page) {
     if (!pdf) return;
     if (Number.isInteger(page) && page >= 1 && page <= pdf.numPages && page !== shownPage) {
-      if (shownPage) holding = undefined; // the human turned the page
+      if (shownPage) openedSection = undefined; // the human turned the page
       shownPage = page;
       settled = false;
       selected = null;
@@ -349,12 +350,12 @@
   }
 
   /* ================= the highlight ================= */
-  /** The quote calibre_reader answers, to mark on `page`. */
-  function takeQuote(quote, page) {
+  /** The quote calibre_reader answers, to mark on the page the Reader opens at. */
+  function takeQuote(quote) {
     var key = keyOf(trimEllipsis(quote)).key;
     // a quote of only ellipsis has an empty key: it settles as not found, it never matches everywhere
     var onlyEllipsis = !key && quote.trim() !== "" && trimEllipsis(quote) === "";
-    highlight = key || onlyEllipsis ? { key: key, page: page, range: undefined, settled: false } : null;
+    highlight = key || onlyEllipsis ? { key: key, page: 0, range: undefined, settled: false } : null; // the page once open
   }
 
   /** How many characters at `at`, walking by `step`, are white space, `…` or a run of three or more dots. */
