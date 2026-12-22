@@ -1,10 +1,11 @@
 // Widget view seam (#778, ADR-0054): the Reader takes its place from calibre_reader, through the Handle,
-// and nothing else from calibre_show_book's result. The served script runs in node:vm on a fake host that
+// and nothing else from calibre_show_book's result. The served script runs in node:vm on the stand-in host, which
 // hands the view's calls to the real tools, over a stub DOM and a stub pdf.js whose pages hold the same
 // text as the PDF's Book text.
 import { runInNewContext } from "node:vm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
 import { BOOK_TEXT_SOURCE } from "../../../src/app/ports/book-text.js";
 import type { JsonObject } from "../../../src/domain/kernel/json.js";
 import { widgetHandleLine } from "../../../src/domain/widget/widget-handle.js";
@@ -62,9 +63,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-interface Sent {
-  id?: number;
-  method?: string;
+interface Sent extends ViewMessage {
   params?: { name?: string; arguments?: JsonObject; content?: { type: string; text?: string }[] };
 }
 
@@ -152,7 +151,6 @@ async function reader(args: JsonObject, { hands = "all", fails = [], bytesDown =
       });
     }
   };
-  const host = (message: object) => page.post({ source: parent, data: { jsonrpc: "2.0", ...message } });
   const resultOf = async (name: string, toolArgs: JsonObject) => {
     if (name === "calibre_reader") {
       const failure = toFail.shift();
@@ -164,21 +162,33 @@ async function reader(args: JsonObject, { hands = "all", fails = [], bytesDown =
     }
     return app.client.callTool({ name, arguments: toolArgs });
   };
-  const answer = async ({ id, method, params }: Sent) => {
-    if (method === "ui/initialize") return host({ id, result: { hostCapabilities: {}, hostContext: {} } });
-    if (method === "ui/update-model-context") return host({ id, result: {} });
-    if (method !== "tools/call" || !params?.name) return undefined;
-    return host({ id, result: await resultOf(params.name, params.arguments ?? {}) });
+  const shown = await app.client.callTool({ name: "calibre_show_book", arguments: args });
+  const { widget_handle: handle } = z.object({ widget_handle: z.string() }).parse(shown.structuredContent);
+  const handed = {
+    all: shown,
+    text: { content: shown.content },
+    line: { content: [{ type: "text", text: widgetHandleLine(handle) }] },
   };
-  const run = (message: Sent) => {
+  const callTool = async (name: string, toolArgs: JsonObject) => {
+    // a held call is not one `settle` waits for
+    if (holding && name === held) {
+      await new Promise<void>((resolve) => {
+        waiting.push(resolve);
+      });
+    }
     calls += 1;
-    setImmediate(() => void answer(message).finally(() => (calls -= 1)));
+    return resultOf(name, toolArgs).finally(() => (calls -= 1));
   };
+  const standIn = readerHost({
+    result: handed[hands],
+    hostContext: {},
+    callTool,
+    post: (message) => page.post({ source: parent, data: message }),
+  });
   const parent = {
     postMessage: (message: Sent) => {
       sent.push(message);
-      if (holding && message.params?.name === held) waiting.push(() => run(message));
-      else run(message);
+      setImmediate(() => void standIn.receive(message));
     },
   };
   class ResizeObserver {
@@ -206,16 +216,6 @@ async function reader(args: JsonObject, { hands = "all", fails = [], bytesDown =
   };
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
-  await settle();
-
-  const shown = await app.client.callTool({ name: "calibre_show_book", arguments: args });
-  const { widget_handle: handle } = z.object({ widget_handle: z.string() }).parse(shown.structuredContent);
-  const handed = {
-    all: shown,
-    text: { content: shown.content },
-    line: { content: [{ type: "text", text: widgetHandleLine(handle) }] },
-  };
-  host({ method: "ui/notifications/tool-result", params: handed[hands] });
   await settle();
 
   const act = async (element: StubElement) => {

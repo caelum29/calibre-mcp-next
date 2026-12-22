@@ -1,9 +1,10 @@
 // Widget view seam (#718): the quote calibre_show_book passes as `highlight` is marked on the page the
-// Reader opened. The served script runs in node:vm against a fake host, a stub DOM and a stub pdf.js whose
+// Reader opened. The served script runs in node:vm on the stand-in host, over a stub DOM and a stub pdf.js whose
 // pages have known text; the test reads what the human sees in each text layer span, whether the view
 // scrolled to the mark, and the status the view keeps for the Reader state (#719).
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
 import { READER_HTML } from "../../../src/tools/widgets/views.js";
 
 /** A tiny PDF file: the first chunk is all of it. */
@@ -26,11 +27,6 @@ const TEXT: Record<number, TextItem[]> = {
   8: [{ str: "The committee approved the annual budget report after", hasEOL: true }, { str: "a long debate." }],
   9: [{ str: "Run it with --force at -40 degrees, with the prefix pre\u2010 and no more." }],
 };
-
-interface Sent {
-  id?: number;
-  method?: string;
-}
 
 /** An element as far as the Reader's script touches one. */
 function stubElement(tag = "div") {
@@ -148,7 +144,7 @@ function placeResult({ page = 2, highlight = null }: Place) {
   return [{ type: "resource", resource: { mimeType: "application/json", text } }];
 }
 
-/** The Reader on `result`, on a host that answers every call of its own. */
+/** The Reader on `result`, with an answer for every call of its own. */
 async function reader(result: Result, place: Place = result.structuredContent ?? {}) {
   const elements = new Map<string, Element>();
   const byId = (id: string) => {
@@ -157,26 +153,24 @@ async function reader(result: Result, place: Place = result.structuredContent ??
     return element;
   };
   const listeners = new Map<string, (event: object) => void>();
-  const host = (message: object) =>
-    listeners.get("message")?.({ source: parent, data: { jsonrpc: "2.0", ...message } });
+  const callTool = async (name: string) => {
+    const content =
+      name === "calibre_reader_bytes"
+        ? [
+            { type: "text", text: `${FILE.length} bytes from byte 0 of ${FILE.length}: Book 42's PDF in Library L.` },
+            { type: "resource", resource: { mimeType: "application/pdf", blob: Buffer.from(FILE).toString("base64") } },
+          ]
+        : placeResult(place);
+    return { content, structuredContent: { start: 0, total_size: FILE.length } };
+  };
+  const standIn = readerHost({
+    result,
+    hostContext: { theme: "dark" },
+    callTool,
+    post: (message) => listeners.get("message")?.({ source: parent, data: message }),
+  });
   const parent = {
-    postMessage: ({ id, method, params }: Sent & { params?: { name?: string } }) => {
-      if (method === "ui/initialize") {
-        setImmediate(() => host({ id, result: { hostCapabilities: {}, hostContext: { theme: "dark" } } }));
-      }
-      if (method !== "tools/call") return;
-      const content =
-        params?.name === "calibre_reader_bytes"
-          ? [
-              { type: "text", text: `${FILE.length} bytes from byte 0 of ${FILE.length}: Book 42's PDF in Library L.` },
-              {
-                type: "resource",
-                resource: { mimeType: "application/pdf", blob: Buffer.from(FILE).toString("base64") },
-              },
-            ]
-          : placeResult(place);
-      setImmediate(() => host({ id, result: { content, structuredContent: { start: 0, total_size: FILE.length } } }));
-    },
+    postMessage: (message: ViewMessage) => void setImmediate(() => void standIn.receive(message)),
   };
   const window = {
     parent,
@@ -209,7 +203,6 @@ async function reader(result: Result, place: Place = result.structuredContent ??
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
   await settle();
-  host({ method: "ui/notifications/tool-result", params: result });
   await settle();
   const act = async (id: string, event = "click") => {
     byId(id).fire(event);
