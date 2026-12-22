@@ -83,9 +83,9 @@ sentence could pass for it (three fixes in
 - **Opened at an offset with no highlight, the Reader marks the Book text there.** The text result says so.
   The Reader state tells that mark when it was made, and `Highlight: none.` when the quote was not found,
   as the model did not ask for one.
-- **The mark is the match nearest to the offset**, or the first one when opened by page, compared by letters and digits so that ligatures and line
-  ends do not matter. When the whole quote is not on the page, its first 40 characters are looked for, and
-  the Reader state says that only its start is marked.
+- **The mark is the match nearest to the offset**, or the first one when opened by page. Letters and digits
+  are compared, so that ligatures and line ends do not matter. When the whole quote is not on the page, its
+  first 40 characters are looked for, and the Reader state says that only its start is marked.
 - **Opened at an offset, the section is the one that holds it** in the sidebar and the Reader state too, until
   the human turns the page. After that, or opened by page, it is the last section that starts on the page or
   before it.
