@@ -1,8 +1,10 @@
-// Widget view seam (#714): the served Reader's own script runs in node:vm against a fake host, a stub DOM
+// Widget view seam (#714): the served Reader's own script runs in node:vm on the stand-in host, over a stub DOM
 // and a stub pdf.js of a few pages. The test reads the calls the view sends the bytes tool, the bytes
 // pdf.js gets back, the pages it is asked to draw and the page box the human sees.
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
+import type { JsonObject } from "../../../src/domain/kernel/json.js";
 import { READER_HTML } from "../../../src/tools/widgets/views.js";
 
 const CHUNK = 512 * 1024;
@@ -26,9 +28,7 @@ interface ToolCall {
   arguments: { handle: string; start: number; length: number };
 }
 
-interface Sent {
-  id?: number;
-  method?: string;
+interface Sent extends ViewMessage {
   params?: ToolCall & { appCapabilities?: { availableDisplayModes: string[] } };
 }
 
@@ -58,7 +58,7 @@ function stubElement() {
   return element;
 }
 
-/** Lets every answer the fake host queued arrive, and what the view does with it happen. */
+/** Lets every answer the host queued arrive, and what the view does with it happen. */
 async function settle() {
   for (let round = 0; round < 5; round += 1) {
     await new Promise<void>((resolve) => {
@@ -150,7 +150,7 @@ const shown = (page: number): Shown => ({
   content: [{ type: "text", text: shownText(`PDF page ${page} of 5. Its text runs from offset 0.`) }],
 });
 
-/** The Reader after `result`, on a host that answers every bytes call; `stripped` drops structuredContent. */
+/** The Reader after `result`, with an answer for every call; `stripped` drops structuredContent. */
 async function reader(result: Shown, { pageCount = 5, stripped = false, page = result.structuredContent?.page } = {}) {
   const elements = new Map<string, ReturnType<typeof stubElement>>();
   const byId = (id: string) => {
@@ -160,27 +160,26 @@ async function reader(result: Shown, { pageCount = 5, stripped = false, page = r
   };
   const sent: Sent[] = [];
   const listeners = new Map<string, (event: object) => void>();
-  const host = (message: object) =>
-    listeners.get("message")?.({ source: parent, data: { jsonrpc: "2.0", ...message } });
+  const callTool = async (name: string, args: JsonObject) => {
+    const handle = String(args["handle"]);
+    const start = Number(args["start"]);
+    const length = Number(args["length"]);
+    if (handle === STALE || (handle === CHANGING && name === "calibre_reader_bytes" && start !== 0)) {
+      const content = [{ type: "text", text: "[invalid_handle] The Book's file changed since it was opened." }];
+      return { content, isError: true };
+    }
+    return name === "calibre_reader" ? placeResult(page ?? 3) : chunkResult({ handle, start, length }, stripped);
+  };
+  const standIn = readerHost({
+    result,
+    hostContext: { theme: "dark" },
+    callTool,
+    post: (message) => listeners.get("message")?.({ source: parent, data: message }),
+  });
   const parent = {
     postMessage: (message: Sent) => {
       sent.push(message);
-      const { id, method, params } = message;
-      const { handle, start } = params?.arguments ?? {};
-      if (handle === STALE || (handle === CHANGING && params?.name === "calibre_reader_bytes" && start !== 0)) {
-        const content = [{ type: "text", text: "[invalid_handle] The Book's file changed since it was opened." }];
-        setImmediate(() => host({ id, result: { content, isError: true } }));
-        return;
-      }
-      if (method === "ui/initialize") {
-        setImmediate(() => host({ id, result: { hostCapabilities: {}, hostContext: { theme: "dark" } } }));
-      }
-      if (method === "tools/call" && params) {
-        const isPlace = params.name === "calibre_reader";
-        setImmediate(() =>
-          host({ id, result: isPlace ? placeResult(page ?? 3) : chunkResult(params.arguments, stripped) }),
-        );
-      }
+      setImmediate(() => void standIn.receive(message));
     },
   };
   const window = {
@@ -200,7 +199,6 @@ async function reader(result: Shown, { pageCount = 5, stripped = false, page = r
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
   await settle();
-  host({ method: "ui/notifications/tool-result", params: result });
   await settle();
 
   const act = async (id: string, event: string) => {

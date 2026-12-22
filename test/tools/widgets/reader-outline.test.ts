@@ -1,9 +1,16 @@
 // Widget view seam (#716): the Reader's header and Outline sidebar. The served script runs in node:vm
-// against a fake host that answers calibre_reader, a stub DOM built from the served markup and a stub
-// pdf.js. The test reads what the human sees: the header, the entries, the marked one and the page.
+// on the stand-in host, over a stub DOM built from the served markup and a stub
+// pdf.js. The test reads what the human sees: the header, the entries, the marked one and the page. The last
+// describe hands the view's calls to the real tools, so a renamed field of their answer shows (#780).
 import { runInNewContext } from "node:vm";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { readerHost, type ReaderHostOptions, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
+import { BOOK_TEXT_SOURCE } from "../../../src/app/ports/book-text.js";
 import { READER_HTML } from "../../../src/tools/widgets/views.js";
+import { aBook, aLibrary } from "../../fakes/builders.js";
+import { FakeBookTextSource } from "../../fakes/fake-book-text-source.js";
+import { coverKey, FakeContentServer } from "../../fakes/fake-content-server.js";
+import { connectStdio, type Connected } from "../../helpers.js";
 
 interface Section {
   title: string;
@@ -127,9 +134,7 @@ function pdfStub() {
   return { pdfjsLib, drawn };
 }
 
-interface Sent {
-  id?: number;
-  method?: string;
+interface Sent extends ViewMessage {
   params?: { name?: string; arguments?: { handle: string } };
 }
 
@@ -139,6 +144,8 @@ interface Opened {
   width?: number;
   /** calibre_reader refused, as for a file that changed. */
   refused?: boolean;
+  /** The server's result and tools, in place of the hand-written ones: the Book, page and refusal go unused. */
+  served?: Pick<ReaderHostOptions, "result" | "callTool">;
 }
 
 const nothing = () => undefined;
@@ -158,8 +165,8 @@ function holdPdf(): () => Promise<void> {
   };
 }
 
-/** The Reader opened at `page` on a Book, on a host that answers both of its tools. */
-async function reader(book: Book = BOOK, { page = 1, width = 900, refused = false }: Opened = {}) {
+/** The Reader opened at `page` on a Book, with an answer for both of its tools. */
+async function reader(book: Book = BOOK, { page = 1, width = 900, refused = false, served }: Opened = {}) {
   const elements = new Map<string, Element>();
   const byId = (id: string) => {
     let element = elements.get(id);
@@ -173,19 +180,23 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
   };
   const sent: Sent[] = [];
   const listeners = new Map<string, (event: object) => void>();
-  const host = (message: object) =>
-    listeners.get("message")?.({ source: parent, data: { jsonrpc: "2.0", ...message } });
-  const answer = ({ id, method, params }: Sent) => {
-    if (method === "ui/initialize") return host({ id, result: { hostCapabilities: {} } });
-    if (params?.name === "calibre_reader_bytes") return host({ id, result: chunkResult() });
-    if (params?.name !== "calibre_reader") return undefined;
+  const callTool = async (name: string) => {
+    if (name === "calibre_reader_bytes") return chunkResult();
+    if (name !== "calibre_reader") throw new Error(`no answer for ${name}`);
     const refusal = { content: [{ type: "text", text: "[unreachable] No answer." }], isError: true };
-    return host({ id, result: refused ? refusal : dataResult(book, page) });
+    return refused ? refusal : dataResult(book, page);
   };
+  const standIn = readerHost({
+    result: { structuredContent: { widget_handle: "h1", page }, content: [] },
+    callTool,
+    ...served,
+    hostContext: {},
+    post: (message) => listeners.get("message")?.({ source: parent, data: message }),
+  });
   const parent = {
     postMessage: (message: Sent) => {
       sent.push(message);
-      setImmediate(() => answer(message));
+      setImmediate(() => void standIn.receive(message));
     },
   };
   const window = {
@@ -212,10 +223,6 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
   await settle();
-  host({
-    method: "ui/notifications/tool-result",
-    params: { structuredContent: { widget_handle: "h1", page }, content: [] },
-  });
   await settle();
 
   const entries = () => descendants(byId("sections"), "button");
@@ -380,5 +387,62 @@ describe("the Reader's Outline", () => {
   it("shows no sidebar and no button for a Book without an Outline", async () => {
     const view = await reader({ ...BOOK, sections: [] });
     expect(view.sidebar()).toMatchObject({ shown: false, toggle: false });
+  });
+});
+
+describe("the Reader draws what the server answers (#780)", () => {
+  const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
+  const authors = ["Luciano Ramalho", "Guido van Rossum"];
+  const headings = [
+    { title: "Chapter One", page: 2, level: 1 },
+    { title: "Section Alpha", page: 3, level: 2 },
+    { title: "A Detail", page: 4, level: 3 },
+    { title: "Chapter Two", page: 5, level: 1 },
+  ];
+  const text = ["Cover", ...headings.map(({ title }) => title)].map((line) => `${line}\n\f`).join("");
+
+  let app: Connected;
+
+  beforeAll(async () => {
+    const pdf = { text, outlineSources: { pdfOutline: headings } };
+    app = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: new FakeContentServer({
+        info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+        books: { [myBooks.id]: [aBook({ id: 42, title: "Fluent Python", authors, formats: ["PDF"] })] },
+        files: { "My_Books/42/PDF": new Uint8Array(3000).fill(7) },
+        covers: {
+          [coverKey(myBooks.id, 42)]: { bytes: new Uint8Array([0xff, 0xd8, 0x42, 0xff, 0xd9]), mimeType: "image/jpeg" },
+        },
+      }),
+      providerOverrides: [{ token: BOOK_TEXT_SOURCE, value: new FakeBookTextSource({ "My_Books/42": { pdf } }) }],
+    });
+  });
+  afterAll(() => app.close());
+
+  /** The Reader on Book 42 as calibre_show_book answers it, every call of the view going to the real tools. */
+  async function onServer() {
+    const result = await app.client.callTool({ name: "calibre_show_book", arguments: { book_id: 42 } });
+    const served: Opened["served"] = {
+      result,
+      callTool: (name, args) => app.client.callTool({ name, arguments: args }),
+    };
+    return reader(BOOK, { served });
+  }
+
+  it("shows the Book's authors in the header", async () => {
+    const view = await onServer();
+    await vi.waitFor(() => expect(view.byId("authors").textContent).toBe("Luciano Ramalho, Guido van Rossum"));
+  });
+
+  it("shows the Book's cover in the header", async () => {
+    const view = await onServer();
+    await vi.waitFor(() =>
+      expect(view.byId("cover").children).toMatchObject([{ tag: "img", src: "data:image/jpeg;base64,/9hC/9k=" }]),
+    );
+  });
+
+  it("shows the Outline's levels in the sidebar", async () => {
+    const view = await onServer();
+    await vi.waitFor(() => expect(view.levels()).toEqual(["1", "2", "3", "1"]));
   });
 });

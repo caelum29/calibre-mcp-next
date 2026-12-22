@@ -1,9 +1,11 @@
 // Widget view seam (#717): the Reader's search, zoom, pane button and failure messages. The served script
-// runs in node:vm against a fake host, a stub DOM built from the served markup and a stub pdf.js whose
+// runs in node:vm on the stand-in host, over a stub DOM built from the served markup and a stub pdf.js whose
 // pages have known text. The test reads what the human sees: the count, the marks, the scale a page is
 // drawn at, the button and the message, and what the view sends the host.
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
+import type { JsonObject } from "../../../src/domain/kernel/json.js";
 import { READER_HTML } from "../../../src/tools/widgets/views.js";
 
 const CHUNK = 512 * 1024;
@@ -31,9 +33,7 @@ const TEXT: Record<number, TextItem[]> = {
   5: [{ str: "the python", hasEOL: true }, { str: "reader" }],
 };
 
-interface Sent {
-  id?: number;
-  method?: string;
+interface Sent extends ViewMessage {
   params?: { name?: string; mode?: string; arguments?: { handle: string; start: number; length: number } };
 }
 
@@ -193,7 +193,7 @@ interface Opened {
   held?: number[];
 }
 
-/** The Reader opened on page `page` of a five-page PDF, on a host that answers every call of its own. */
+/** The Reader opened on page `page` of a five-page PDF, with an answer for every call of its own. */
 async function reader(handle = "h1", page = 1, { modes, down = false, held = [] }: Opened = {}) {
   const elements = new Map<string, Element>();
   const byId = (id: string) => {
@@ -227,22 +227,21 @@ async function reader(handle = "h1", page = 1, { modes, down = false, held = [] 
       structuredContent: { start, length: chunk.length, total_size: FILE.length },
     };
   };
-  const answer = ({ id, method, params }: Sent) => {
-    if (method === "ui/initialize") {
-      const context = modes ? { availableDisplayModes: modes, displayMode: "inline" } : {};
-      return host({ id, result: { hostCapabilities: {}, hostContext: { theme: "dark", ...context } } });
-    }
-    if (method === "ui/request-display-mode") return host({ id, result: { mode: params?.mode } });
-    if (params?.name === "calibre_reader_bytes" && params.arguments) {
-      return host({ id, result: bytes(params.arguments) });
-    }
-    if (params?.name === "calibre_reader") return host({ id, result: placeResult(page) });
-    return undefined;
-  };
+  const context = modes ? { availableDisplayModes: modes, displayMode: "inline" } : {};
+  const standIn = readerHost({
+    result: { structuredContent: { widget_handle: handle, page }, content: [] },
+    hostContext: { theme: "dark", ...context },
+    callTool: async (name: string, args: JsonObject) => {
+      if (name === "calibre_reader") return placeResult(page);
+      if (name !== "calibre_reader_bytes") throw new Error(`no answer for ${name}`);
+      return bytes({ handle: String(args["handle"]), start: Number(args["start"]), length: Number(args["length"]) });
+    },
+    post: host,
+  });
   const parent = {
     postMessage: (message: Sent) => {
       sent.push(message);
-      setImmediate(() => answer(message));
+      setImmediate(() => void standIn.receive(message));
     },
   };
   const window = {
@@ -267,10 +266,6 @@ async function reader(handle = "h1", page = 1, { modes, down = false, held = [] 
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
   await settle();
-  host({
-    method: "ui/notifications/tool-result",
-    params: { structuredContent: { widget_handle: handle, page }, content: [] },
-  });
   await settle();
 
   const act = async (id: string, event = "click", extra: object = {}) => {

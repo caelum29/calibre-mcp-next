@@ -1,10 +1,11 @@
 // Widget view seam (#719): the Reader state, what the Reader tells the model through ui/update-model-context
-// of where the human is and what they selected. The served script runs in node:vm on a fake host that hands
+// of where the human is and what they selected. The served script runs in node:vm on the stand-in host, which hands
 // the view's calls to the real tools, so every value it reads has the shape they produce, over a stub DOM
 // with a real text tree and a stub pdf.js whose pages hold the same text as the PDF's Book text.
 import { runInNewContext } from "node:vm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
 import { BOOK_TEXT_SOURCE } from "../../../src/app/ports/book-text.js";
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
 import type { JsonObject } from "../../../src/domain/kernel/json.js";
@@ -76,9 +77,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-interface Sent {
-  id?: number;
-  method?: string;
+interface Sent extends ViewMessage {
   params?: { name?: string; arguments?: JsonObject; content?: { type: string; text?: string }[] };
 }
 
@@ -167,6 +166,7 @@ async function reader(args: JsonObject, opened: Opened = {}) {
     }
   };
   const callTool = async (name: string, toolArgs: JsonObject) => {
+    if (refused && name === "calibre_reader") return { content: [], isError: true };
     const result = await app.client.callTool({ name, arguments: toolArgs });
     if (retitled !== undefined) {
       const rename = (text: string) => text.replace(/^The Very Long Title .*$/m, retitled);
@@ -186,19 +186,17 @@ async function reader(args: JsonObject, opened: Opened = {}) {
     }
     return stripped ? { content: result.content, isError: result.isError } : result;
   };
-  const host = (message: object) => page.post({ source: parent, data: { jsonrpc: "2.0", ...message } });
-  const answer = async ({ id, method, params }: Sent) => {
-    if (method === "ui/initialize") return host({ id, result: { hostCapabilities: {}, hostContext: {} } });
-    if (method === "ui/update-model-context") return host({ id, result: {} });
-    if (method !== "tools/call" || !params?.name) return undefined;
-    if (refused && params.name === "calibre_reader") return host({ id, result: { content: [], isError: true } });
-    return host({ id, result: await callTool(params.name, params.arguments ?? {}) });
-  };
+  const standIn = readerHost({
+    result: await callTool("calibre_show_book", args),
+    hostContext: {},
+    callTool,
+    post: (message) => page.post({ source: parent, data: message }),
+  });
   const parent = {
     postMessage: (message: Sent) => {
       sent.push(message);
       calls += 1;
-      setImmediate(() => void answer(message).finally(() => (calls -= 1)));
+      setImmediate(() => void standIn.receive(message).finally(() => (calls -= 1)));
     },
   };
   class ResizeObserver {
@@ -227,8 +225,6 @@ async function reader(args: JsonObject, opened: Opened = {}) {
   };
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
-  await settle();
-  host({ method: "ui/notifications/tool-result", params: await callTool("calibre_show_book", args) });
   await settle();
 
   const act = async (id: string, event = "click") => {
