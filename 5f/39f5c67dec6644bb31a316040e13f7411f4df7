@@ -1,0 +1,22 @@
+scripts/lib/tool-eval/anthropic-model.mts
+  s_e23621d433f918::t_2f1ae5798abf48 61-65,71,144-148
+test/scripts/tool-eval/prompt-cache.test.ts
+  s_e23621d433f918::t_2f1ae5798abf48 1-45
+  s_e23621d433f918::t_c25df47d96661b 46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5f39f5c67dec6644bb31a316040e13f7411f4df7",
+  "prompts": {},
+  "sessions": {
+    "s_e23621d433f918": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "160241ff-754f-457d-96be-38af57688e31",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
