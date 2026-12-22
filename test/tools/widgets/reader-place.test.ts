@@ -328,6 +328,30 @@ describe("the Reader opened at an offset", () => {
   });
 });
 
+describe("the Reader marks the match nearest to the offset (#779)", () => {
+  const PAGE_3 = ["Section Alpha", "The keeper counted the ships.", "Section Beta", "The keeper slept."];
+
+  it("marks the second of two matches when opened at it", async () => {
+    const view = await reader({ book_id: 42, offset: at("The keeper slept"), highlight: "The keeper" });
+    expect(view.spans()).toEqual([...PAGE_3.slice(0, 3), "[The keeper] slept."]);
+  });
+
+  it("marks the first of two matches when opened at it", async () => {
+    const view = await reader({ book_id: 42, offset: at("The keeper counted"), highlight: "The keeper" });
+    expect(view.spans()).toEqual([PAGE_3[0], "[The keeper] counted the ships.", ...PAGE_3.slice(2)]);
+  });
+
+  it("marks the Book text at the offset without a highlight", async () => {
+    const view = await reader({ book_id: 42, offset: at("The keeper slept") });
+    expect(view.spans()).toEqual([...PAGE_3.slice(0, 3), "[The keeper slept.]"]);
+  });
+
+  it("marks the line at the offset when the page has it twice", async () => {
+    const view = await reader({ book_id: 42, offset: PDF_TEXT.lastIndexOf("Exercises") });
+    expect(view.spans()).toEqual(["Chapter Two", "Exercises", "Count the ships.", "[Exercises]", "Count the gulls."]);
+  });
+});
+
 describe("the Reader opens once it has both the place and the PDF", () => {
   it.each(["calibre_reader", "calibre_reader_bytes"] as const)(
     "asks for both at once, and draws nothing and tells nothing while %s has not answered",
