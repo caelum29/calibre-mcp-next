@@ -9,7 +9,7 @@ Decided with Artem on 2026-12-08, grilling
 [#445](https://github.com/caelum29/calibre-mcp-next/issues/445#issuecomment-7527922328) (Q6–Q10,
 Q12, Q13, Q16).
 
-Calibre merges Books only in its GUI (Alt+M): `merge_book_metadata` and `merge_extra_files` run inside
+Calibre merges Books only in its GUI ("Merge book records"): `merge_book_metadata` and `merge_extra_files` run inside
 the desktop app. The Content Server has no merge route, `calibredb` has no merge command, and the
 browser UI has none either (Calibre master `934dbc1`, 9.20.0: `srv/cdb.py`, the 31 commands in
 `db/cli/`, `src/pyj`). The one server-side "merge", `/cdb/copy-to-library` with
