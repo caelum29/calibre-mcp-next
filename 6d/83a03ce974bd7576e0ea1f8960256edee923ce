@@ -1,0 +1,19 @@
+scripts/reader-draw.mts
+  s_5edcfed106b9e6::t_9ede4f245434c7 39-44,69
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d83a03ce974bd7576e0ea1f8960256edee923ce",
+  "prompts": {},
+  "sessions": {
+    "s_5edcfed106b9e6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a4572fb-b6a8-4d37-86a1-58d5fef7f81e",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
