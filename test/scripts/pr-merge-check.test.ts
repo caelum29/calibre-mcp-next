@@ -384,6 +384,15 @@ describe("mergeProblems: a pending Frozen-test exception (#724)", () => {
     ]);
   });
 
+  it.each([
+    ["the file its item names on a later line", `- The helper. ${PENDING}\n  In a.test.ts.`, "a.test.ts"],
+    ["the line itself when its item names no file", `- The helper. ${PENDING}`, `"- The helper. ${PENDING}"`],
+  ])("names %s", (_label, items, name) => {
+    expect(mergeProblems(withException(items), [])).toEqual([
+      expect.stringContaining(`still pending Artem's approval for ${name}:`),
+    ]);
+  });
+
   it("does not read the words of a section above the exception as a pending line", () => {
     const deviations = "- This was pending Artem: now done. Decided by Artem 2026-12-22: (a)";
     const text = `${body({ deviations })}\n## Frozen-test exception\n\n- a.test.ts: x. ${APPROVED}\n`;

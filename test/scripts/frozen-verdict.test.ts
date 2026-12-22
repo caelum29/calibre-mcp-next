@@ -126,6 +126,52 @@ describe("frozenVerdict (#724)", () => {
     expect(report).toContain(INSIDE);
   });
 
+  it("may wait for a changed import of expect", () => {
+    expect(staged(repo().root, edited(["{ expect, it }", "{ describe, expect, it }"])).code).toBe(0);
+  });
+
+  it("may wait for a changed line below the last expect call", () => {
+    const below = `${RED_TEST}const after = 1;\n`;
+    expect(staged(repo(below).root, below.replace("after = 1", "after = 2")).code).toBe(0);
+  });
+
+  it("may wait when a test the change leaves alone is already skipped", () => {
+    const skipped = `${RED_TEST}it.skip("later", () => {});\n`;
+    expect(staged(repo(skipped).root, skipped.replace("25_000", "2_500")).code).toBe(0);
+  });
+
+  it("stops for a test skipped behind a modifier, as `it.concurrent.skip`", () => {
+    const { code, report } = staged(repo().root, edited(['it("adds"', 'it.concurrent.skip("adds"']));
+    expect([code, report]).toEqual([1, expect.stringContaining("[adds .skip]")]);
+  });
+
+  it("judges a line by the copies in its own file only", () => {
+    const { root } = repo();
+    write(root, "test/b.test.ts", 'it("b", () => {\n  expect(b).toBe(\n    1,\n  );\n});\n');
+    write(root, "test/c.test.ts", "const c = [\n    1,\n];\n");
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "test(read): failing test for #7");
+    write(root, "test/c.test.ts", "const c = [\n    2,\n];\n");
+    git(root, "add", "-A");
+    expect(frozenVerdict({ cwd: root, base: "main" }).code).toBe(0);
+  });
+
+  it("stops when the file does not parse as the RED commit wrote it", () => {
+    const broken = "const a = {\n  id: 1,\n";
+    const { code, report } = staged(repo(broken).root, "const a = {\n  id: 2,\n};\n");
+    expect([code, report]).toEqual([1, expect.stringContaining(`${FILE}  [does not parse]`)]);
+  });
+
+  it("counts several waiting lines", () => {
+    const { code, report } = staged(repo().root, edited(["25_000", "2_500"], ['it("adds"', 'it("sums"']));
+    expect([code, report]).toEqual([0, expect.stringContaining("2 RED test lines changed or removed")]);
+  });
+
+  it("returns the git failure when the base ref does not exist", () => {
+    const failed = frozenVerdict({ cwd: repo().root, base: "nowhere" });
+    expect([failed.code, failed.report]).toEqual([2, expect.stringMatching(/^frozen-verdict: git log /)]);
+  });
+
   it("judges the file as the RED commit wrote it, not the lines where it has moved to", () => {
     const { root } = repo();
     // line 3 is now an expect call, and the frozen filler line has moved below it
