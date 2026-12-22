@@ -28,7 +28,7 @@
         at: found.hits.indexOf(found.current) + 1,
         done: found.scanned >= pdf.numPages
       },
-      highlight: highlight && { page: highlight.page, status: el("reader").dataset.highlight },
+      highlight: highlight && { page: highlight.page, own: highlight.own, status: el("reader").dataset.highlight },
       selected: selected
     };
   }
@@ -94,6 +94,8 @@
     if (!highlight) return "Highlight: none.";
     var page = "PDF page " + highlight.page;
     if (highlight.status === "found") return "Highlight: marked on " + page + ".";
+    if (highlight.status === "start") return "Highlight: only its start is marked on " + page + ".";
+    if (highlight.own) return "Highlight: none."; // the model did not ask for this mark, so it hears only of one made
     if (highlight.status === "not found") return "Highlight: not found on " + page + ".";
     if (highlight.status === "not marked") return "Highlight: " + page + " holds it, but the Reader could not mark it.";
     return "Highlight: not known yet whether " + page + " holds it."; // the page's text has not been read

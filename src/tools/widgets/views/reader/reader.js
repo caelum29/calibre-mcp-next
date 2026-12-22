@@ -205,7 +205,7 @@
       el("cover").appendChild(img); // over the placeholder
     }
     el("head").hidden = false;
-    takeQuote(book.quote || "");
+    takeQuote(book);
     if (book.sections.length) showOutline(book.sections);
     if (book.offset !== null) openedSection = sections[book.section_index] || null;
     markSection();
@@ -350,12 +350,14 @@
   }
 
   /* ================= the highlight ================= */
-  /** The quote calibre_reader answers, to mark on the page the Reader opens at. */
-  function takeQuote(quote) {
-    var key = keyOf(trimEllipsis(quote)).key;
-    // a quote of only ellipsis has an empty key: it settles as not found, it never matches everywhere
-    var onlyEllipsis = !key && quote.trim() !== "" && trimEllipsis(quote) === "";
-    highlight = key || onlyEllipsis ? { key: key, page: 0, range: undefined, settled: false } : null; // the page once open
+  /** The quote calibre_reader answers, to mark on the page the Reader opens at: the model's, or (`own_quote`) the Book text at the offset. */
+  function takeQuote(book) {
+    var quote = book.quote || "";
+    // the model's excerpt is cut with an ellipsis the page does not have; the Book text is as the page has it
+    var words = book.own_quote ? quote : trimEllipsis(quote);
+    var share = typeof book.offset_share === "number" ? book.offset_share : null;
+    highlight = quote.trim() === "" ? null
+      : { quote: words, own: book.own_quote === true, share: share, page: 0, range: undefined, settled: false }; // the page once open
   }
 
   /** How many characters at `at`, walking by `step`, are white space, `…` or a run of three or more dots. */
@@ -379,26 +381,66 @@
     return from >= to ? "" : text.slice(from, to);
   }
 
-  /** What a quote and a page's text agree on: no white space or hyphens (a word broken at a line end), straight quotes, lower case. */
+  /**
+   * What a quote and a page's text are compared by (ADR-0054): letters and digits alone, NFKC and
+   * case-folded. `from` and `to` say which characters of the text each character of the key stands for.
+   */
   function keyOf(text) {
-    var key = "", at = [];
-    for (var i = 0; i < text.length; i += 1) {
-      var ch = text.charAt(i);
-      if (/[\s\-\u00ad\u2010\u2011]/.test(ch)) continue;
-      ch = ch.replace(/[\u2018\u2019]/, "'").replace(/[\u201C\u201D]/, '"').toLowerCase();
-      key += ch;
-      for (var j = 0; j < ch.length; j += 1) at.push(i); // where in the text each character of the key stands
+    var key = "", from = [], to = [];
+    var unit = /\P{M}\p{M}*|\p{M}+/gu; // a letter with the marks on it, so that NFKC can compose them
+    for (var m = unit.exec(text); m; m = unit.exec(text)) {
+      // upper case first: it folds what lower case alone keeps apart, as "ß" and "SS"
+      var folded = m[0].normalize("NFKC").toUpperCase().toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+      key += folded;
+      for (var i = 0; i < folded.length; i += 1) { from.push(m.index); to.push(m.index + m[0].length); }
     }
-    return { key: key, at: at };
+    return { key: key, from: from, to: to };
   }
 
-  /** The first place in the page's text that holds the quote; null when none does. */
+  /** Punctuation as the Reader compares it at a quote's edge: straight quotes, no white space or hyphens. */
+  function edgeOf(text) {
+    return text.normalize("NFKC").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\s\-\u00ad\u2010\u2011]/g, "");
+  }
+
+  /** Where a mark ending at `at` ends (`step` 1), or one starting there starts (-1), with the punctuation of `edge` the text also has there. */
+  function withEdge(text, at, edge, step) {
+    var rest = edge, mark = at;
+    for (var i = step > 0 ? at : at - 1; rest && i >= 0 && i < text.length; i += step) {
+      var ch = edgeOf(text.charAt(i));
+      if (!ch) continue;
+      if (step > 0 ? rest.indexOf(ch) !== 0 : !rest.endsWith(ch)) break;
+      rest = step > 0 ? rest.slice(ch.length) : rest.slice(0, -ch.length);
+      mark = step > 0 ? i + 1 : i;
+    }
+    return mark;
+  }
+
+  /** Where `key` stands in the page's key nearest to the share of it before the offset; the first place without one; -1 for none. */
+  function nearest(page, key) {
+    if (!key) return -1;
+    var wanted = highlight.share === null ? 0 : highlight.share * page.length;
+    var best = -1;
+    for (var at = page.indexOf(key); at >= 0; at = page.indexOf(key, at + 1)) {
+      if (best < 0 || Math.abs(at - wanted) < Math.abs(best - wanted)) best = at;
+    }
+    return best;
+  }
+
+  var START = 40; // the letters and digits looked for when the whole quote is not on the page
+
+  /** The place in the page's text to mark for the quote, `start` when only its start is there; null when neither is. */
   function locate(info) {
-    if (!highlight.key) return null;
-    var page = keyOf(info.text);
-    var from = page.key.indexOf(highlight.key);
-    if (from < 0) return null;
-    return { from: page.at[from], to: page.at[from + highlight.key.length - 1] + 1 };
+    var quote = keyOf(highlight.quote), page = keyOf(info.text);
+    var sought = quote.key, letters = Array.from(quote.key);
+    var at = nearest(page.key, sought);
+    var start = at < 0 && letters.length > START;
+    if (start) { sought = letters.slice(0, START).join(""); at = nearest(page.key, sought); }
+    if (at < 0) return null;
+    var from = withEdge(info.text, page.from[at], edgeOf(highlight.quote.slice(0, quote.from[0])), -1);
+    var to = page.to[at + sought.length - 1];
+    // the start of a quote ends inside it, where it has no edge
+    if (!start) to = withEdge(info.text, to, edgeOf(highlight.quote.slice(quote.to[quote.to.length - 1])), 1);
+    return { from: from, to: to, start: start };
   }
 
   /** Once the page holding the quote is drawn: says whether a mark was put on it, and shows it. */
@@ -406,7 +448,7 @@
     if (!highlight || highlight.settled || highlight.range === undefined || highlight.page !== layer.page) return;
     highlight.settled = true;
     // a page whose text holds the quote but whose spans pdf.js dropped cannot be marked: not "not found"
-    el("reader").dataset.highlight = layer.mark ? "found" : highlight.range ? "not marked" : "not found";
+    el("reader").dataset.highlight = layer.mark ? (highlight.range.start ? "start" : "found") : highlight.range ? "not marked" : "not found";
     // block: the host's page is the one that scrolls, so the mark is brought to its middle
     if (layer.mark && typeof layer.mark.scrollIntoView === "function") layer.mark.scrollIntoView({ block: "center", inline: "nearest" });
   }

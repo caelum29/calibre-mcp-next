@@ -14,6 +14,7 @@ import {
   type InReaderFile,
   type ReaderHandle,
 } from "../domain/widget/reader-handle.js";
+import { readerQuote } from "../domain/widget/reader-quote.js";
 import type { ReaderFileChanged } from "../domain/widget/reader-text.js";
 import type { InvalidHandle } from "../domain/widget/widget-handle.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
@@ -72,7 +73,7 @@ async function dataOf(
     ...outlineOf(text, handle.offset),
     page: handle.page,
     offset: handle.offset ?? null,
-    quote: handle.highlight ?? null,
+    ...readerQuote(handle, text?.ok ? text.value.text : null),
     totalSize: served.value,
     cover: (cover.ok && cover.value) || null,
   });

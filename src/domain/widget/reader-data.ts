@@ -6,6 +6,7 @@ import type { BookCover, BookSummary } from "../book/book.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
 import { pdfPageAt, pdfPageSpans } from "../book-text/page-offsets.js";
 import { sectionIndexAt, type Outline } from "../outline/book-outline.js";
+import type { ReaderQuote } from "./reader-quote.js";
 
 /** One Outline section as the Reader's sidebar lists it. */
 export interface ReaderSection {
@@ -17,7 +18,7 @@ export interface ReaderSection {
 }
 
 /** The place calibre_show_book opened, as the Reader takes it from calibre_reader (ADR-0054). */
-export interface ReaderPlace {
+export interface ReaderPlace extends ReaderQuote {
   /** The PDF page, from 1. */
   page: number;
   /** The character offset it was opened at; null by page. */
@@ -26,8 +27,6 @@ export interface ReaderPlace {
   section: string | null;
   /** That section's index in `sections`: two may share a title. */
   sectionIndex: number | null;
-  /** The quote for the Reader to mark on the page; null for none. */
-  quote: string | null;
 }
 
 /** The Book a Reader's Handle names, as its view draws it around the pages. */
