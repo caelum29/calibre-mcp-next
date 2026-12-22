@@ -3,6 +3,7 @@
 // conversions render title page, copyright, praise and TOC as Markdown headings, so the
 // detector sees a "chapter" at char 0 — the leading-heading rules below cover those (#102).
 
+import { pastPageBreaks } from "../../book-text/page-offsets.js";
 import { chapterNumber, detectChapters, isNumberedChapterTitle, type DetectOptions } from "../chapters.js";
 import { isTocPart } from "../epub-toc.js";
 import { pickChapterLevel } from "../pdf-outline.js";
@@ -216,5 +217,8 @@ function firstChapter(source: SectionSource, sections: readonly SectionRange[]):
  * placed for the sections places for the Front matter too, so the two never disagree.
  */
 export function placedFrontMatterEnd(text: string, placed: PlacedSections): number {
-  return cappedBodyStart(text, firstChapter(placed.source, placed.sections)?.charStart ?? 0);
+  const end = cappedBodyStart(text, firstChapter(placed.source, placed.sections)?.charStart ?? 0);
+  // the heading rules find a heading at the top of a page at its page break: the body starts past it, as a
+  // detected section does (#751); an outline's or a table of contents' own places stay
+  return placed.source === "chapters" && end > 0 ? pastPageBreaks(text, end) : end;
 }
