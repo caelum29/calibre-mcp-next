@@ -1,0 +1,21 @@
+test/domain/curation/duplicate-run-text.test.ts
+  s_3d9cfa3d9b64b6::t_96cc234fc3886c 60
+test/tools/find-duplicates.tool.test.ts
+  s_3d9cfa3d9b64b6::t_96cc234fc3886c 152
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "752fd92081e614bd1d6e05f25965f80175351ca3",
+  "prompts": {},
+  "sessions": {
+    "s_3d9cfa3d9b64b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8066cc9-414e-475c-bca8-b907fcf1dca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
