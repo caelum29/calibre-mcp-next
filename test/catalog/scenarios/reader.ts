@@ -4,7 +4,7 @@ import { FakeSigner } from "../../fakes/fake-signer.js";
 import { oneBookShelf, bookTexts, myBooks, BOOK_42, NOTHING } from "../shelves.js";
 import type { Scenario } from "./scenario.js";
 
-const pdf = { libraryId: myBooks.id, bookId: 42, format: "PDF" };
+const pdf = { libraryId: myBooks.id, bookId: 42, format: "PDF", page: 1 };
 
 // The version the shelf's PDF of Book 42 is served with, as calibre_show_book would sign it.
 const served = await oneBookShelf().formatRange(pdf, { start: 0, length: 1 });

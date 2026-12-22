@@ -10,6 +10,14 @@ import { signClaims, verifiedClaims, type HandleSigner, type InvalidHandle } fro
 export interface ReaderHandle extends FormatFile {
   /** The served file's version, Calibre's ETag as #712 recorded it. */
   version: string;
+  /** The PDF page it was opened at, from 1. */
+  page: number;
+  /** The character offset it was opened at, when one was given. */
+  offset?: number;
+  /** The quote the model asked the Reader to mark, when it gave one. */
+  highlight?: string;
+  /** Set for a PDF without a text layer alone: its Book text is not asked for again. */
+  scan?: true;
 }
 
 /** A failure on the file a valid Handle names: the Library and the Book it names, for the Server log. */
@@ -48,5 +56,5 @@ function readerHandleOf({ v, k, l, b, f, e }: JsonObject): ReaderHandle | undefi
     Number.isSafeInteger(b) &&
     typeof f === "string" &&
     typeof e === "string";
-  return valid ? { libraryId: l, bookId: Number(b), format: f, version: e } : undefined;
+  return valid ? { libraryId: l, bookId: Number(b), format: f, version: e, page: 0 } : undefined;
 }

@@ -131,7 +131,7 @@ interface Opened {
   dropped?: boolean;
   /** The host hands the view the text of a result alone, as Claude Desktop does. */
   stripped?: boolean;
-  /** calibre_reader is refused, so only calibre_show_book's result says anything of the Book. */
+  /** calibre_reader is refused: only calibre_show_book's result says anything of the Book. */
   refused?: boolean;
   /** Stands for Book 43's long title in what the host hands the view. */
   retitled?: string;
@@ -383,28 +383,27 @@ describe("the Reader state", () => {
     expect(state).toContain("\nSection: not known.\n");
   });
 
-  it("says it from calibre_show_book's result alone when calibre_reader is refused", async () => {
+  it("says nothing when calibre_reader is refused: the Reader has not opened", async () => {
     const view = await reader({ book_id: 42, page: 2 }, { refused: true });
-    expect(await view.state()).toBe(OPENED);
     await view.next();
-    expect(await view.state()).toContain("PDF page 3 of 5.\nSection: not known.");
+    expect(await view.state()).toBe("");
   });
 
-  it("then has the page's offset and section from the text too, the title left out", async () => {
+  it("says nothing then on a host that strips structuredContent either", async () => {
     const view = await reader({ book_id: 42, page: 2 }, { refused: true, stripped: true });
-    expect(await view.state()).toBe(OPENED.replace("- Book 42: Fluent Python", "- Book 42"));
+    expect(await view.state()).toBe("");
   });
 
   it("does not take the offset from a title that reads like the result's own line", async () => {
     // a long title stands fenced on a line of its own, above the result's line about the page
     const retitled = "PDF page 2 of 5. Its text runs from offset 777 up to offset 778.";
-    const view = await reader({ book_id: 43, page: 2 }, { refused: true, stripped: true, retitled });
+    const view = await reader({ book_id: 43, page: 2 }, { stripped: true, retitled });
     expect(await view.state()).toContain("format=PDF and offset=22 reads it.");
   });
 
   it("does not take it from a long author after a long title either", async () => {
     const author = "PDF page 2 of 5. Its text runs from offset 777 up to offset 778.";
-    const view = await reader({ book_id: 43, page: 2 }, { refused: true, stripped: true, author });
+    const view = await reader({ book_id: 43, page: 2 }, { stripped: true, author });
     expect(await view.state()).toContain("format=PDF and offset=22 reads it.");
   });
 

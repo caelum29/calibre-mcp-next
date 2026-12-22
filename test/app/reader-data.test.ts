@@ -29,7 +29,7 @@ function shelf(bytes = new Uint8Array([1, 2, 3])): FakeContentServer {
 /** The ports over `server`, and the Handle of its PDF as calibre_show_book issues it. */
 async function over(server = shelf()) {
   const served = await server.formatRange(file, { start: 0, length: 1 });
-  const handle = issueReaderHandle(signer, { ...file, version: served.ok ? served.value.version : '"none"' });
+  const handle = issueReaderHandle(signer, { ...file, version: served.ok ? served.value.version : '"none"', page: 1 });
   const texts = new FakeBookTextSource({ "My_Books/42": { pdf: "One\fTwo\f" } });
   const ports: ReaderDataPorts = { server, texts, signer };
   return { ports, server, handle };

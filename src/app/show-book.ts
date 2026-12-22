@@ -118,7 +118,7 @@ async function showIn(
       ? err({ code: "invalid_position", page: place.value.page, pageCount: 0 })
       : err(error);
   }
-  const what = { libraryId, bookId, format: FORMAT, version: served.value.version };
+  const what = { libraryId, bookId, format: FORMAT, version: served.value.version, page: place.value.page };
   return ok({
     libraryId,
     book: { id: bookId, title, authors },
