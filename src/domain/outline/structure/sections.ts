@@ -135,7 +135,7 @@ function snap(text: string, prev: readonly Placed[], target: { from: number; end
   const { from, end, title } = target;
   const last = prev.at(-1);
   const after = last && last.start >= from && last.start < end ? last.start + 1 : from;
-  return (after < end ? findTitleLine(text, { start: after, end }, title) : null) ?? from;
+  return (after < end ? findTitleLine(text, { start: after, end }, title)?.start : null) ?? from;
 }
 
 /**

@@ -359,7 +359,8 @@ function chapterStarts(text: string, toc: EpubToc, picked: TocEntry[]): { headin
     if (e.fragment) {
       // Mid-doc target: search past the previous chapter so two entries can't share a heading.
       const from = prev && prev.startChar >= docStart ? prev.startChar + 1 : docStart;
-      startChar = (from < docEnd ? findTitleLine(text, { start: from, end: docEnd }, e.title) : null) ?? docStart;
+      startChar =
+        (from < docEnd ? findTitleLine(text, { start: from, end: docEnd }, e.title)?.start : null) ?? docStart;
     }
     if (prev && startChar <= prev.startChar) continue;
     starts.push({ heading: e.title, startChar });

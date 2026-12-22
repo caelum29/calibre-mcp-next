@@ -205,7 +205,13 @@ export interface TextRange {
  * of running header/footer away from the real heading. Falls back to the page start.
  */
 function snapToTitle(text: string, page: TextRange, title: string): number {
-  return findTitleLine(text, page, title) ?? page.start;
+  return findTitleLine(text, page, title)?.start ?? page.start;
+}
+
+/** The lines one heading takes: the offsets of its first and last line (equal on one line). */
+export interface TitleLines {
+  start: number;
+  last: number;
 }
 
 /**
@@ -213,7 +219,7 @@ function snapToTitle(text: string, page: TextRange, title: string): number {
  * title (a wrapped "Chapter 1" line above its title counts) or contains the whole title;
  * null when no line does.
  */
-export function findTitleLine(text: string, range: TextRange, title: string): number | null {
+export function findTitleLine(text: string, range: TextRange, title: string): TitleLines | null {
   const { start, end } = range;
   const want = norm(title);
   if (!want) return null;
@@ -224,7 +230,7 @@ export function findTitleLine(text: string, range: TextRange, title: string): nu
     const line = norm(text.slice(lineStart, nl));
     // Prefix match needs some substance so a stray "1" or "a" line doesn't snap.
     if (line && ((line.length >= Math.min(6, want.length) && want.startsWith(line)) || line.startsWith(want))) {
-      return lineStart;
+      return { start: lineStart, last: lineStart };
     }
     lineStart = nl + 1;
   }
