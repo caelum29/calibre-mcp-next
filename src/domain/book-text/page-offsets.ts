@@ -29,3 +29,15 @@ export function pdfPageSpans(text: string): PageSpan[] {
 /** The 1-based page holding the character at `offset`; a page break belongs to the page it ends. */
 export const pdfPageAt = (spans: readonly PageSpan[], offset: number): number =>
   spans.findLastIndex((span) => span.start <= offset) + 1;
+
+// pdftotext writes the page break `\f` at the start of the next page's first line
+const LEADING_PAGE_BREAKS = /[^\S\n]*\f/y;
+
+/**
+ * Where the line at `lineStart` begins on its own page: past the page breaks that lead it, which
+ * belong to the pages they end. A heading at the top of a page starts there (#751).
+ */
+export function pastPageBreaks(text: string, lineStart: number): number {
+  LEADING_PAGE_BREAKS.lastIndex = lineStart;
+  return LEADING_PAGE_BREAKS.test(text) ? LEADING_PAGE_BREAKS.lastIndex : lineStart;
+}

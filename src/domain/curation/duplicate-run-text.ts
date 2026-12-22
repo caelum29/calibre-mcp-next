@@ -18,10 +18,11 @@ import { MAX_COMPARED_BOOKS } from "./duplicate-run.js";
  * them in Calibre. #493 names calibre_merge_books here once that tool exists.
  */
 export const DUPLICATES_WRITES_OFF_NOTE =
-  "Writes are off, so this server merges no Books: merge a group in Calibre with Alt+M, its Target Book selected first.";
+  'Writes are off, so this server merges no Books: merge a group in Calibre with "Merge book records", deleting the other records, its Target Book selected first.';
 
 /** How a group is merged until this server can (#493): Calibre merges into the first Book selected. */
-const MERGE_IN_CALIBRE = "Merge a group in Calibre (Alt+M): select its Target Book first, then its Source Books.";
+const MERGE_IN_CALIBRE =
+  'Merge a group in Calibre with "Merge book records", deleting the other records: select its Target Book first, then its Source Books.';
 
 /** Why a Target Book was chosen, in the model's words. */
 const RULE_WORDS: Record<TargetRule, string> = {
