@@ -1,0 +1,23 @@
+docs/adr/0043-book-merge-rebuilds-calibres-gui-merge-from-content-server-steps.md
+  s_3d9cfa3d9b64b6::t_5d41c06db9b4c2 12
+src/domain/curation/duplicate-run-text.ts
+  s_3d9cfa3d9b64b6::t_5d41c06db9b4c2 21,24-25
+src/tools/find-duplicates.tool.ts
+  s_3d9cfa3d9b64b6::t_5d41c06db9b4c2 180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "38bb0142fa7a065e225bad3d9083502c4ab489e9",
+  "prompts": {},
+  "sessions": {
+    "s_3d9cfa3d9b64b6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "b8066cc9-414e-475c-bca8-b907fcf1dca0",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
