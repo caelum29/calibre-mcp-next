@@ -1,0 +1,21 @@
+docs/test-library.md
+  s_ab68e973f30b13::t_deffc27d87e12b 414
+scripts/lib/reader-host.mts
+  s_ab68e973f30b13::t_deffc27d87e12b 1-2,74,109,111-112,114-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fb4998451ec6594415d2327d7b0abfac02b81f0d",
+  "prompts": {},
+  "sessions": {
+    "s_ab68e973f30b13": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "dc4ef828-f7d1-4ba6-9381-18541fd0f875",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
