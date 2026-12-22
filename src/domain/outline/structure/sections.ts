@@ -18,7 +18,10 @@ export interface SectionRange {
   title: string;
   /** Nesting depth, 1 = top level (parts are a level of their own). */
   level: number;
-  /** Offset of the section start: its title line when found, else its page / spine-doc start. */
+  /**
+   * Offset of the section start: its heading's first line when found, else its page / spine-doc
+   * start, or the start of a split heading before it on that page or doc.
+   */
   charStart: number;
   /** Start of the next section at the same or a higher level (text end for the last). */
   charEnd: number;

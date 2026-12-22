@@ -126,3 +126,67 @@ describe("bookSections: an unfound heading after a split one (#790)", () => {
     expect(bookSections(text, { outline }).sections.map((s) => s.charStart)).toEqual([at, at, at]);
   });
 });
+
+describe("findTitleLine: line shapes around a split heading (#790)", () => {
+  it("takes one line when the number is the last line or a line of punctuation follows", () => {
+    const only = { start: 0, last: 0 };
+    expect([find("10.2.1\n", "10.2.1 Retention"), find("10.2.1\n•\nOther\n", "10.2.1 Retention")]).toEqual([
+      only,
+      only,
+    ]);
+  });
+
+  it("joins the first line of a title that wraps", () => {
+    const text = "1.2\n\nKafka usage in\nmodern systems\n";
+    expect(find(text, "1.2 Kafka usage in modern systems")).toEqual({ start: 0, last: text.indexOf("Kafka") });
+  });
+
+  it("ignores spaces around the number and before the title", () => {
+    const text = "  1.2  \n\n  Kafka usage\n";
+    expect(find(text, "  1.2 Kafka usage")).toEqual({ start: 0, last: text.indexOf("  Kafka") });
+  });
+
+  it("places a title whose number is not set apart as before", () => {
+    expect(find("10.2.1\n", "10.2.1—Retention")).toEqual({ start: 0, last: 0 });
+  });
+
+  it("keeps the one-line rules: six letters of a title, or a line that goes on past it", () => {
+    const at = { start: 0, last: 0 };
+    expect([find("Stream\n", "Stream processing"), find("Kafka usage 35\n", "Kafka usage")]).toEqual([at, at]);
+  });
+});
+
+const starts = (text: string, outline: OutlineEntry[]) =>
+  bookSections(text, { outline }).sections.map((s) => s.charStart);
+
+const entry = (title: string, page: number, level: number): OutlineEntry => ({ title, page, level });
+
+describe("unfound headings stay placed as before (#790)", () => {
+  it("drops an unfound section after a one-line heading lower on the page", () => {
+    const text = `${PAGE_1}\fRunning text.\n\n2.3 Tour of Kafka\nIntro.\n`;
+    const outline = [
+      entry("1.1 Why a new system", 1, 1),
+      entry("2.3 Tour of Kafka", 2, 1),
+      entry("2.3.1 Producers", 2, 2),
+    ];
+    expect(starts(text, outline)).toEqual([0, text.indexOf("2.3 Tour")]);
+  });
+
+  it("starts an unfound section at its own page, not at a split heading of an earlier one", () => {
+    const text = `${PAGE_1}\f1.2\n\nKafka usage\nProse.\n\fNothing to find here.\n`;
+    const outline = [entry("1.1 Why a new system", 1, 1), entry("1.2 Kafka usage", 2, 1), entry("1.3 Myths", 3, 1)];
+    expect(starts(text, outline)).toEqual([0, text.indexOf("1.2\n"), text.lastIndexOf("\f") + 1]);
+  });
+
+  it("drops a bookmark that points back past a split heading at the top of a later page", () => {
+    const text = `${PAGE_1}\fProse.\n\f1.2\n\nKafka usage\nProse.\n`;
+    const outline = [entry("1.1 Why a new system", 1, 1), entry("1.2 Kafka usage", 3, 1), entry("9 Elsewhere", 2, 2)];
+    expect(starts(text, outline)).toEqual([0, text.indexOf("1.2\n")]);
+  });
+
+  it("lets two chapters of one title take one line when the heading is not split", () => {
+    const text = "Cover\n\fProducers\nProse.\nProducers\n";
+    const chapter: OutlineEntry = { title: "Producers", page: 2, level: 1 };
+    expect(outlineChapters(text, [chapter, chapter])).toBeNull();
+  });
+});
