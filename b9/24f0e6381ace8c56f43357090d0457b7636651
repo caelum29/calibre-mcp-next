@@ -1,0 +1,33 @@
+test/scripts/frozen-check-cli.test.ts
+  s_6f69be3fd39c6b::t_a4b6c8c583f909 74-86
+scripts/lib/frozen-verdict.mjs
+  s_6f69be3fd39c6b::t_a4b6c8c583f909 1-6
+test/scripts/pr-merge-check.test.ts
+  s_6f69be3fd39c6b::t_a4b6c8c583f909 335,337-343,347-350,354-357,361-369
+  s_6f69be3fd39c6b::t_ce22afa67e86a4 344-346,351-353,358-360
+  s_6f69be3fd39c6b::t_d45566a7791d80 336
+scripts/lib/frozen-verdict.d.mts
+  s_6f69be3fd39c6b::t_a4b6c8c583f909 1-10
+test/scripts/pr-body-check.test.ts
+  s_6f69be3fd39c6b::t_a4b6c8c583f909 734-757
+test/scripts/frozen-verdict.test.ts
+  s_6f69be3fd39c6b::t_cb21463a9e4b6e 1-77,79-116,118-146,149,151-159
+  s_6f69be3fd39c6b::t_d45566a7791d80 147-148,150
+  s_6f69be3fd39c6b::t_067ffa0585d1c7 78,117
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b924f0e6381ace8c56f43357090d0457b7636651",
+  "prompts": {},
+  "sessions": {
+    "s_6f69be3fd39c6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c276e15f-ce68-43af-b2fb-3680e3d550e2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
