@@ -1,0 +1,47 @@
+AGENTS.md
+  s_5edcfed106b9e6::t_db41859e6a16fc 121-122
+scripts/lib/reader-host.mts
+  s_5edcfed106b9e6::t_f751f44450d435 61-66,69-134
+  s_5edcfed106b9e6::t_a62ad1c6914f99 34,41-42
+scripts/lib/tool-eval/server-tools.mts
+  s_5edcfed106b9e6::t_52a3088fcab6ab 59-60,64,75-84
+package.json
+  s_5edcfed106b9e6::t_52a3088fcab6ab 40
+scripts/lib/reader-browser.mts
+  s_5edcfed106b9e6::t_a4ab30c33988b2 102,131-135,268
+  s_5edcfed106b9e6::t_8265e51a24c135 15
+  s_5edcfed106b9e6::t_3fa18302d5aa9a 166
+  s_5edcfed106b9e6::t_52a3088fcab6ab 178-180,182,200,210,213-217,220-222,225-227,230-235,237-238,240
+  s_5edcfed106b9e6::t_a62ad1c6914f99 92
+  s_5edcfed106b9e6::t_19836919b55327 120-122,142,153,161-163,168-175
+  s_5edcfed106b9e6::t_f751f44450d435 1-14,16,19,28-91,93-101,103-104,107-119,123-130,136-141,143-152,154-160,164-165,167,176-177,181,183-199,201-209,211-212,218-219,223-224,228-229,236,239,241-267,269-276
+  s_5edcfed106b9e6::t_9e831656f7c56e 105-106
+  s_5edcfed106b9e6::t_7921d7d56320b1 17-18,20-27
+.claude/skills/run-ticket/SKILL.md
+  s_5edcfed106b9e6::t_db41859e6a16fc 36
+scripts/lib/reader-draw.mts
+  s_5edcfed106b9e6::t_52a3088fcab6ab 38-44,55,84
+  s_5edcfed106b9e6::t_f751f44450d435 1-2,5-13,15-36,45-53,57-83,85-104
+  s_5edcfed106b9e6::t_48cbfbb56a6175 54,56
+docs/test-library.md
+  s_5edcfed106b9e6::t_db41859e6a16fc 405-418
+scripts/reader-draw.mts
+  s_5edcfed106b9e6::t_52a3088fcab6ab 1-96,98-103
+  s_5edcfed106b9e6::t_48cbfbb56a6175 97
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4854c3ebd12f4bde80c254e0c6859ae4bd34b08a",
+  "prompts": {},
+  "sessions": {
+    "s_5edcfed106b9e6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a4572fb-b6a8-4d37-86a1-58d5fef7f81e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
