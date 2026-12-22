@@ -1,0 +1,19 @@
+README.md
+  s_22c4187d923eae::t_a38b2f9cd22477 26
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bc526e76144d93ba28d040789c745ebc17b81a54",
+  "prompts": {},
+  "sessions": {
+    "s_22c4187d923eae": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "97a40d37-e3d3-4c1d-abc7-e0c2be893405",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
