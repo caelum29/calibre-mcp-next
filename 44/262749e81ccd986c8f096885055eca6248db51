@@ -1,0 +1,23 @@
+docs/adr/0013-operating-guidance-has-one-owner-per-fact.md
+  s_e23621d433f918::t_d1515bb22afe5c 14-15
+src/domain/diagnosis/status.ts
+  s_e23621d433f918::t_afe1a42f7c3bc2 84
+test/tools/server-instructions.tool.test.ts
+  s_e23621d433f918::t_7f8b2c07f8e831 23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44262749e81ccd986c8f096885055eca6248db51",
+  "prompts": {},
+  "sessions": {
+    "s_e23621d433f918": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "160241ff-754f-457d-96be-38af57688e31",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
