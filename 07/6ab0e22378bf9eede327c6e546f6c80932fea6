@@ -1,0 +1,19 @@
+src/domain/diagnosis/status.ts
+  s_e23621d433f918::t_52bab86d41deee 1-2,89,94-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "076ab0e22378bf9eede327c6e546f6c80932fea6",
+  "prompts": {},
+  "sessions": {
+    "s_e23621d433f918": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "160241ff-754f-457d-96be-38af57688e31",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
