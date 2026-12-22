@@ -352,6 +352,29 @@ describe("the Reader marks the match nearest to the offset (#779)", () => {
   });
 });
 
+describe("the Reader opened on what another tool returns (#779)", () => {
+  const passageShape = z.object({ passages: z.array(z.object({ offset: z.number(), excerpt: z.string() })) });
+
+  it("marks the second match for a Passage's offset and words of its excerpt", async () => {
+    const found = await app.client.callTool({
+      name: "calibre_search_in_book",
+      arguments: { book_id: 42, query: "slept" },
+    });
+    const [passage] = passageShape.parse(found.structuredContent).passages;
+    const view = await reader({ book_id: 42, offset: passage?.offset ?? -1, highlight: "The keeper" });
+    expect(passage?.excerpt).toContain("The keeper slept.");
+    expect(view.spans()).toContain("[The keeper] slept.");
+  });
+
+  it("marks the heading at an Outline section's offset", async () => {
+    const outline = await app.client.callTool({ name: "calibre_get_book_outline", arguments: { book_id: 42 } });
+    const sections = z.object({ sections: z.array(z.object({ char_start: z.number() })) });
+    const beta = sections.parse(outline.structuredContent).sections[2];
+    const view = await reader({ book_id: 42, offset: beta?.char_start ?? -1 });
+    expect(view.spans()).toContain("[Section Beta]");
+  });
+});
+
 describe("the Reader opens once it has both the place and the PDF", () => {
   it.each(["calibre_reader", "calibre_reader_bytes"] as const)(
     "asks for both at once, and draws nothing and tells nothing while %s has not answered",

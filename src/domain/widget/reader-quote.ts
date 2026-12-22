@@ -38,12 +38,12 @@ export function readerQuote(
   { offset, highlight }: { offset?: number; highlight?: string },
   text: string | null,
 ): ReaderQuote {
-  const there = offset !== undefined && text !== null ? { offset, text } : null;
-  const own = highlight === undefined && there ? quoteAt(there.text, there.offset) : null;
+  const at = offset !== undefined && text !== null ? { offset, text } : null;
+  const own = highlight === undefined && at ? quoteAt(at.text, at.offset) : null;
   return {
     quote: highlight ?? own,
     ownQuote: own !== null,
-    offsetShare: there && shareBefore(there.text, there.offset),
+    offsetShare: at && shareBefore(at.text, at.offset),
   };
 }
 

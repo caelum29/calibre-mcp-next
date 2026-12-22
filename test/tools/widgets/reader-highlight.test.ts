@@ -24,6 +24,7 @@ const TEXT: Record<number, TextItem[]> = {
   6: [{ str: "The \uFB01rst o\uFB03ce opened." }],
   7: [{ str: "A final officer." }],
   8: [{ str: "The committee approved the annual budget report after", hasEOL: true }, { str: "a long debate." }],
+  9: [{ str: "Run it with --force at -40 degrees, with the prefix pre\u2010 and no more." }],
 };
 
 interface Sent {
@@ -431,6 +432,17 @@ describe("the Reader compares letters and digits alone (#779)", () => {
     const view = await reader(opened(2, quote));
     expect(view.marks()).toEqual([]);
     expect(view.status()).toBe("not found");
+  });
+});
+
+describe("the Reader keeps a hyphen at a quote's edge inside the mark (#779)", () => {
+  it.each([
+    { quote: "--force at", marked: "Run it with [--force at] -40 degrees, with the prefix pre\u2010 and no more." },
+    { quote: "-40 degrees", marked: "Run it with --force at [-40 degrees], with the prefix pre\u2010 and no more." },
+    { quote: "prefix pre-", marked: "Run it with --force at -40 degrees, with the [prefix pre\u2010] and no more." },
+  ])("marks all of $quote", async ({ quote, marked }) => {
+    const view = await reader(opened(9, quote));
+    expect(view.spans()).toEqual([marked]);
   });
 });
 

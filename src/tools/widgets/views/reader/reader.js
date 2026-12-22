@@ -38,7 +38,7 @@
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
   var openedSection; // opened at an offset: the entry of the section holding it (null for none), undefined once the human turns the page or clicks
   var unsized = false; // the Outline came before the host gave the view a width to decide by
-  var highlight = null; // the quote to mark: its key, the page it was opened on, where that page holds it (undefined until read, null if nowhere), and whether its status was settled
+  var highlight = null; // the quote to mark, whether it is the Reader's own, the page it was opened on, where that page holds it (undefined until read, null if nowhere), and whether its status was settled
 
   window.addEventListener("message", function (ev) {
     if (ev.source !== window.parent) return; // only the host frame speaks to a view
@@ -397,9 +397,10 @@
     return { key: key, from: from, to: to };
   }
 
-  /** Punctuation as the Reader compares it at a quote's edge: straight quotes, no white space or hyphens. */
+  /** Punctuation as the Reader compares it at a quote's edge: straight quotes, one kind of hyphen, no white space. */
   function edgeOf(text) {
-    return text.normalize("NFKC").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/[\s\-\u00ad\u2010\u2011]/g, "");
+    return text.normalize("NFKC").replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"')
+      .replace(/\u2010/g, "-").replace(/[\s\u00ad]/g, ""); // NFKC has made U+2011 a U+2010
   }
 
   /** Where a mark ending at `at` ends (`step` 1), or one starting there starts (-1), with the punctuation of `edge` the text also has there. */
@@ -426,21 +427,21 @@
     return best;
   }
 
-  var START = 40; // the letters and digits looked for when the whole quote is not on the page
+  var START_CHARS = 40; // the letters and digits looked for when the whole quote is not on the page
 
-  /** The place in the page's text to mark for the quote, `start` when only its start is there; null when neither is. */
+  /** The place in the page's text to mark for the quote, `startOnly` when only its start is there; null when neither is. */
   function locate(info) {
     var quote = keyOf(highlight.quote), page = keyOf(info.text);
     var sought = quote.key, letters = Array.from(quote.key);
     var at = nearest(page.key, sought);
-    var start = at < 0 && letters.length > START;
-    if (start) { sought = letters.slice(0, START).join(""); at = nearest(page.key, sought); }
+    var startOnly = at < 0 && letters.length > START_CHARS;
+    if (startOnly) { sought = letters.slice(0, START_CHARS).join(""); at = nearest(page.key, sought); }
     if (at < 0) return null;
     var from = withEdge(info.text, page.from[at], edgeOf(highlight.quote.slice(0, quote.from[0])), -1);
     var to = page.to[at + sought.length - 1];
     // the start of a quote ends inside it, where it has no edge
-    if (!start) to = withEdge(info.text, to, edgeOf(highlight.quote.slice(quote.to[quote.to.length - 1])), 1);
-    return { from: from, to: to, start: start };
+    if (!startOnly) to = withEdge(info.text, to, edgeOf(highlight.quote.slice(quote.to[quote.to.length - 1])), 1);
+    return { from: from, to: to, startOnly: startOnly };
   }
 
   /** Once the page holding the quote is drawn: says whether a mark was put on it, and shows it. */
@@ -448,7 +449,7 @@
     if (!highlight || highlight.settled || highlight.range === undefined || highlight.page !== layer.page) return;
     highlight.settled = true;
     // a page whose text holds the quote but whose spans pdf.js dropped cannot be marked: not "not found"
-    el("reader").dataset.highlight = layer.mark ? (highlight.range.start ? "start" : "found") : highlight.range ? "not marked" : "not found";
+    el("reader").dataset.highlight = layer.mark ? (highlight.range.startOnly ? "start" : "found") : highlight.range ? "not marked" : "not found";
     // block: the host's page is the one that scrolls, so the mark is brought to its middle
     if (layer.mark && typeof layer.mark.scrollIntoView === "function") layer.mark.scrollIntoView({ block: "center", inline: "nearest" });
   }
