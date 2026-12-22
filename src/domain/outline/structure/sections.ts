@@ -140,7 +140,11 @@ function snap(text: string, prev: readonly Placed[], target: { from: number; end
   const { from, end, title } = target;
   const before = prev.at(-1);
   const after = before && before.start >= from && before.start < end ? before.last + 1 : from;
-  return (after < end ? findTitleLine(text, { start: after, end }, title) : null) ?? { start: from, last: from };
+  const found = after < end ? findTitleLine(text, { start: after, end }, title) : null;
+  if (found) return found;
+  // behind a split heading the page start is earlier than it: inOrder would drop the entry
+  if (before && after > from && before.last > before.start) return { start: before.start, last: before.last };
+  return { start: from, last: from };
 }
 
 /**
