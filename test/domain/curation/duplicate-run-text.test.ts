@@ -57,7 +57,7 @@ describe("formatDuplicateRun", () => {
   it("shows each group with its verdict, Books, facts and Target Book", () => {
     expect(formatDuplicateRun(run({ bookIds: [8], selected: 1 })).split("\n")).toEqual([
       "Compared 2 of the 2 Books in Library My_Books to find the Duplicates of book_ids 8 (1 in the Library): 1 Duplicate group.",
-      "Showing 1 of 1 group. Merge a group in Calibre (Alt+M): select its Target Book first, then its Source Books.",
+      'Showing 1 of 1 group. Merge a group in Calibre with "Merge book records", deleting the other records: select its Target Book first, then its Source Books.',
       "Group of Books 8, 16: verdict same",
       "- Book 8: Pride and Prejudice — Jane Austen & Anon | Formats EPUB, PDF | ISBN 9780141439518 | published 1998-06-01 | languages eng, fra",
       "- Book 16: Pride & Prejudice — no authors | no Formats | no ISBN (outside the selection)",

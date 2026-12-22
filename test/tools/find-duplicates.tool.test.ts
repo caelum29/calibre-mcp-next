@@ -149,7 +149,7 @@ describe("calibre_find_duplicates over the recorded Test library", () => {
       arguments: { book_ids: [16] },
     });
     const note = runShape.parse(off.structuredContent).writes_off_note;
-    expect(note).toContain("Alt+M");
+    expect(note).toContain("Merge book records");
     expect(textOf(off)).toContain(note ?? "");
     expect(runShape.parse(off.structuredContent).groups).toHaveLength(1);
 
