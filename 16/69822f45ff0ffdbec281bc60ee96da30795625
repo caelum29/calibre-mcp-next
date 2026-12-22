@@ -1,0 +1,19 @@
+test/domain/outline/split-heading-790.test.ts
+  s_5efe8f34fb3462::t_ab7c7186c57131 113-128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1669822f45ff0ffdbec281bc60ee96da30795625",
+  "prompts": {},
+  "sessions": {
+    "s_5efe8f34fb3462": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "852a7fa2-770d-4757-8a1e-95318927d1c9",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
