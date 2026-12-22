@@ -4,7 +4,7 @@
 import type { RangePastEnd } from "../domain/book/format-range.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
-import { readReaderHandle, type InReaderFile } from "../domain/widget/reader-handle.js";
+import { readerFileOf, readReaderHandle, type InReaderFile } from "../domain/widget/reader-handle.js";
 import type { ReaderChunk, ReaderFileChanged } from "../domain/widget/reader-text.js";
 import type { InvalidHandle } from "../domain/widget/widget-handle.js";
 import type { ContentServer } from "./ports/content-server.js";
@@ -31,11 +31,11 @@ export async function readerBytes(
 ): Promise<Result<ReaderChunk, ReaderBytesError>> {
   const handle = readReaderHandle(ports.signer, request.handle);
   if (!handle.ok) return handle;
-  const { version, ...file } = handle.value;
+  const file = readerFileOf(handle.value);
   const { start, length } = request;
   const range = await ports.server.formatRange(file, { start, length });
   if (!range.ok) return err({ ...range.error, libraryId: file.libraryId, bookId: file.bookId });
-  if (range.value.version !== version) {
+  if (range.value.version !== handle.value.version) {
     return err({ code: "invalid_handle", reason: "file_changed", libraryId: file.libraryId, bookId: file.bookId });
   }
   return ok({ ...file, start, bytes: range.value.bytes, totalSize: range.value.totalSize });

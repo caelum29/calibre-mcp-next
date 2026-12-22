@@ -8,45 +8,20 @@
   var AROUND_SELECTED = 200; // and of the page before and after it
   var LONG_VALUE = __LONG_VALUE__; // a title over this many characters is fenced, as in a tool result
   var FENCE_LEGEND = __FENCE_LEGEND__;
-  var opened = null; // what calibre_show_book said: the Library, the Book, and the place it opened
-  var pageStarts = []; // where each PDF page starts in the Book text, once calibre_reader has answered
   var selected = null; // the text the human selected on the shown page, with what stands around it
   var noticed = null; // the state after the last change, as JSON
   var told = null; // the one the model has
   var telling = null; // the timer of the pause
 
-  /** `text` without the server's Untrusted fence around it. */
-  function unfenced(text) {
-    var inside = /^\[untrusted ([0-9a-f]+)\]\n([\s\S]*)\n\[\/untrusted \1\]$/.exec(text);
-    return inside ? inside[2] : text;
-  }
-
-  /** Keeps what the result says of the Book and its place; the text lines say it on a host that strips structuredContent. */
-  function rememberOpened(res, page) {
-    var sc = (res && res.structuredContent) || {};
-    // a title is one line, so none of them can stand for a label and a fence under it
-    var section = /^Section:\n(\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \2\])$/m.exec(textOfResult(res));
-    var start = lastInText(res, /^PDF page \d+ of \d+\. Its text runs from offset (\d+) /gm);
-    opened = {
-      library: sc.library_id || lastInText(res, /^Showing in the Reader, Library (.*):$/gm),
-      id: sc.book_id || lastInText(res, /^- Book (\d+):/gm),
-      title: sc.title ? unfenced(sc.title) : null, // the text line cuts it: calibre_reader gives it whole
-      page: page,
-      start: typeof sc.page_start === "number" ? sc.page_start : start === null ? null : Number(start),
-      section: sc.section ? unfenced(sc.section) : section && unfenced(section[1])
-    };
-  }
-
   /** What the model is to know, as plain values: two equal ones are the same state. */
   function readerState() {
-    var here = shownPage === opened.page; // of any other page only calibre_reader knows the place
-    var start = pageStarts[shownPage - 1];
-    var section = sections.length ? currentSection() : null;
+    var start = (answer.page_starts || [])[shownPage - 1];
+    var section = currentSection();
     return {
       page: shownPage,
-      start: start !== undefined ? start : here ? opened.start : null,
-      title: opened.title,
-      section: section ? section.title : !sections.length && here ? opened.section : null,
+      start: start === undefined ? null : start, // none without the PDF's Book text
+      title: answer.title,
+      section: section && section.title,
       search: found && {
         text: found.typed,
         total: found.hits.length,
@@ -91,7 +66,7 @@
   function stateText(state, fence) {
     var title = state.title && state.title.replace(/[\p{Cc}\u2028\u2029]+/gu, " ").trim();
     var long = !!title && Array.from(title).length > LONG_VALUE;
-    var lines = ["- Book " + opened.id + (title ? ": " + (long ? fence(title) : title) : "")];
+    var lines = ["- Book " + answer.book_id + (title ? ": " + (long ? fence(title) : title) : "")];
     lines.push(
       "PDF page " + state.page + " of " + pdf.numPages + "." +
         (state.start === null ? "" : " calibre_read_book with format=PDF and offset=" + state.start + " reads it.")
@@ -102,7 +77,7 @@
     if (state.selected) lines = lines.concat(selectedLines(state.selected, fence));
     else lines.push("Selected text: none.");
     var fenced = long || state.section || state.selected;
-    return ["Reader state, Library " + opened.library + ": where the human is in the Reader now. It replaces any earlier one."]
+    return ["Reader state, Library " + answer.library_id + ": where the human is in the Reader now. It replaces any earlier one."]
       .concat(fenced ? [FENCE_LEGEND] : [], lines)
       .join("\n");
   }

@@ -9,7 +9,7 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { LibraryNotFound } from "../domain/library/library-choice.js";
 import { buildOutline, sectionTitleAt } from "../domain/outline/book-outline.js";
-import { issueReaderHandle } from "../domain/widget/reader-handle.js";
+import { issueReaderHandle, type ReaderHandle } from "../domain/widget/reader-handle.js";
 import { QUOTE_CHARS, quoteAt } from "../domain/widget/reader-quote.js";
 import type {
   InvalidPlace,
@@ -118,7 +118,8 @@ async function showIn(
       ? err({ code: "invalid_position", page: place.value.page, pageCount: 0 })
       : err(error);
   }
-  const what = { libraryId, bookId, format: FORMAT, version: served.value.version, page: place.value.page };
+  const file = { libraryId, bookId, format: FORMAT, version: served.value.version };
+  const what = { ...file, ...openedAt(request, place.value.page, text) };
   return ok({
     libraryId,
     book: { id: bookId, title, authors },
@@ -127,6 +128,21 @@ async function showIn(
     highlight: request.highlight ?? null,
     handle: signedOrUnavailable(() => issueReaderHandle(ports.signer, what)),
   });
+}
+
+/** The place the Handle names, for calibre_reader to answer (ADR-0054). */
+function openedAt(
+  { offset, highlight }: ShowBookRequest,
+  page: number,
+  book: Result<BookText, BookTextError>,
+): Pick<ReaderHandle, "page" | "offset" | "highlight" | "scan"> {
+  return {
+    page,
+    ...(offset !== undefined && { offset }),
+    ...(highlight !== undefined && { highlight }),
+    // a missing text layer is not cached: saying so here spares converting a scan again
+    ...(!book.ok && book.error.code === "no_text_layer" && { scan: true }),
+  };
 }
 
 /**
