@@ -85,4 +85,13 @@ describe("a detected heading at the top of a PDF page", () => {
     expect(outline.sections.map((s) => s.charStart)).toEqual([MARKDOWN.indexOf("# Tides"), MARKDOWN.indexOf("Lamps")]);
     expect(await pagesOf(MARKDOWN)).toEqual({ opened: [2, 3], sidebar: [2, 3] });
   });
+
+  it("moves the Front matter end with a body heading that is not the first section", async () => {
+    const text = ["# Preface\nA short word before.\n", `# Tides\n${prose}`, `# Lamps\n${prose}`]
+      .map((page) => `${page}\f`)
+      .join("");
+    const { outline } = await outlineOf(text);
+    const body = text.indexOf("# Tides");
+    expect([outline.frontMatterEnd, outline.sections[0]?.charEnd]).toEqual([body, body]);
+  });
 });
