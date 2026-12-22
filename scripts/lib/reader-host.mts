@@ -1,7 +1,10 @@
 // The stand-in MCP Apps host of `pnpm reader:draw` (#761): answers the Reader view's messages. No browser,
-// Playwright or server imports, so the view tests can use it too.
+// Playwright or server imports, so the view tests can move to it (#780).
 
 import type { JsonObject } from "./tool-eval/case.mjs";
+
+/** The host's color theme. */
+export type Theme = "light" | "dark";
 
 /** A message of the view: a request has an id, a notification none. */
 export interface ViewMessage {
@@ -42,7 +45,7 @@ export interface ReaderHostOptions {
   post: (message: HostMessage) => void | Promise<void>;
   /** Drops `structuredContent` from the tool-result notification, as Claude Desktop does. */
   strip?: boolean;
-  theme?: "light" | "dark";
+  theme?: Theme;
 }
 
 /** The host of one Reader view. */

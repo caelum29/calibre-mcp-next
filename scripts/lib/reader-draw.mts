@@ -1,5 +1,6 @@
 // `pnpm reader:draw` (#761): its command line, and the report of what the drawn Reader shows.
 import { parseCallArgs } from "./test-library/call.mjs";
+import type { Theme } from "./reader-host.mjs";
 import type { JsonObject } from "./tool-eval/case.mjs";
 
 /** The options of the drawing, apart from the calibre_show_book arguments. */
@@ -8,7 +9,7 @@ export interface DrawOptions {
   outline: boolean;
   fullscreen: boolean;
   width: number | undefined;
-  theme: "light" | "dark";
+  theme: Theme;
 }
 
 /** The parsed command line, or why it is malformed. */

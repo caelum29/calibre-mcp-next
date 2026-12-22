@@ -134,4 +134,30 @@ describe("readerHost", () => {
     expect(posted).toEqual([]);
     expect(standIn.refused).toEqual([]);
   });
+
+  it("is light by default", async () => {
+    const { standIn, posted } = host();
+
+    await standIn.receive(request(8, "ui/initialize"));
+
+    expect(posted).toMatchObject([{ result: { hostContext: { theme: "light" } } }]);
+  });
+
+  it("keeps the reported height over another notification", async () => {
+    const { standIn } = host();
+    await standIn.receive(notification("ui/notifications/size-changed", { height: 912 }));
+
+    await standIn.receive(notification("ui/notifications/initialized"));
+
+    expect(standIn.height).toBe(912);
+  });
+
+  it("answers nothing to the view's own answers", async () => {
+    const { standIn, posted } = host();
+
+    await standIn.receive({ jsonrpc: "2.0", id: 9 });
+
+    expect(posted).toEqual([]);
+    expect(standIn.refused).toEqual([]);
+  });
 });

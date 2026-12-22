@@ -121,10 +121,10 @@ async function launch(): Promise<Browser> {
 const inPage = (page: Page, fn: string, value: unknown) => page.evaluate(`${fn}(${JSON.stringify(value)})`);
 
 /** Opens the host page and loads the view into it. */
-async function stage(browser: Browser, plan: DrawPlan): Promise<Stage> {
-  const inline = plan.width ?? INLINE_WIDTH;
+async function openStage(browser: Browser, plan: DrawPlan): Promise<Stage> {
+  const widthIn = (mode: string) => plan.width ?? (mode === "fullscreen" ? PANE_WIDTH : INLINE_WIDTH);
   const page = await browser.newPage({
-    viewport: { width: inline, height: HEIGHT },
+    viewport: { width: widthIn("inline"), height: HEIGHT },
     colorScheme: plan.theme,
     deviceScaleFactor: 2,
   });
@@ -136,7 +136,7 @@ async function stage(browser: Browser, plan: DrawPlan): Promise<Stage> {
   let posted = 0;
   const fit = async () => {
     const full = host.displayMode === "fullscreen";
-    const width = plan.width ?? (full ? PANE_WIDTH : INLINE_WIDTH);
+    const width = widthIn(host.displayMode);
     if (page.viewportSize()?.width !== width) await page.setViewportSize({ width, height: HEIGHT });
     // inline, the frame is as tall as the view says it is; in the pane it fills the window and scrolls
     await inPage(page, "standIn.size", full ? "100vh" : `${host.height ?? 100}px`);
@@ -197,45 +197,45 @@ async function missing({ host, posted, facts }: Stage, wanted: Wanted): Promise<
 }
 
 /** Waits until nothing is missing; what still is when the time runs out. */
-async function settle(on: Stage, wanted: Wanted, signal: AbortSignal): Promise<string | undefined> {
+async function settle(stage: Stage, wanted: Wanted, signal: AbortSignal): Promise<string | undefined> {
   const deadline = Date.now() + STEP_TIMEOUT_MS;
   for (;;) {
     signal.throwIfAborted();
-    const lacks = await missing(on, wanted);
+    const lacks = await missing(stage, wanted);
     if (lacks === undefined || Date.now() > deadline) return lacks;
     await sleep(20);
   }
 }
 
 /** Presses what the options ask for, one after the other; what the view still lacked, when something never came. */
-async function operate(on: Stage, plan: DrawPlan): Promise<string | undefined> {
+async function operate(stage: Stage, plan: DrawPlan): Promise<string | undefined> {
   const { signal, highlighted, outline, fullscreen, search } = plan;
   // each step adds to what is waited for, so a later step also waits for the earlier ones
   const wanted: Wanted = { highlighted };
   const press = [
     outline &&
       (async () => {
-        const view = await on.facts();
-        if (view.hasOutline && !view.outlineOpen) await on.view.click("#outlineToggle");
+        const view = await stage.facts();
+        if (view.hasOutline && !view.outlineOpen) await stage.view.click("#outlineToggle");
       }),
     fullscreen &&
       (async () => {
         wanted.fullscreen = true;
-        await on.view.click("#pane");
+        await stage.view.click("#pane");
       }),
     search !== undefined &&
       (async () => {
         wanted.search = search;
-        await on.view.click("#findToggle");
-        await on.view.fill("#findInput", search);
+        await stage.view.click("#findToggle");
+        await stage.view.fill("#findInput", search);
       }),
   ].filter((step) => step !== false);
-  let lacked = await settle(on, wanted, signal);
+  let lacked = await settle(stage, wanted, signal);
   for (const step of press) {
     // a failed view takes no more input
-    if (lacked !== undefined || (await on.facts()).state === "error") return lacked;
+    if (lacked !== undefined || (await stage.facts()).state === "error") return lacked;
     await step();
-    lacked = await settle(on, wanted, signal);
+    lacked = await settle(stage, wanted, signal);
   }
   return lacked;
 }
@@ -247,14 +247,16 @@ export async function drawReader(plan: DrawPlan): Promise<Drawing> {
   plan.signal.addEventListener("abort", close, { once: true });
   try {
     plan.signal.throwIfAborted();
-    const on = await stage(browser, plan);
-    const timedOut = await operate(on, plan);
+    const stage = await openStage(browser, plan);
+    const timedOut = await operate(stage, plan);
     // the pane scrolls within itself, so a mark below the fold is brought into the picture
     if (plan.fullscreen) {
-      await on.view.evaluate('document.querySelector("mark.current, mark.quote")?.scrollIntoView({ block: "center" })');
+      await stage.view.evaluate(
+        '(document.querySelector("mark.quote") ?? document.querySelector("mark.current"))?.scrollIntoView({ block: "center" })',
+      );
     }
-    await on.page.screenshot({ path: plan.screenshot, fullPage: !plan.fullscreen, animations: "disabled" });
-    const view = await on.facts();
+    await stage.page.screenshot({ path: plan.screenshot, fullPage: !plan.fullscreen, animations: "disabled" });
+    const view = await stage.facts();
     const count = view.findCount.split("/").at(-1)?.trim();
     return {
       state: view.state,
@@ -265,8 +267,8 @@ export async function drawReader(plan: DrawPlan): Promise<Drawing> {
       matches: plan.search === undefined ? undefined : Number(count) || 0,
       failure: view.state === "error" ? view.failure : undefined,
       timedOut,
-      consoleErrors: on.consoleErrors,
-      refused: on.host.refused,
+      consoleErrors: stage.consoleErrors,
+      refused: stage.host.refused,
       screenshot: plan.screenshot,
     };
   } finally {

@@ -410,11 +410,12 @@ draws the served Reader in headless Google Chrome inside a stand-in host (`scrip
 which hands the view its result without `structuredContent`, as Claude Desktop does). `--search <text>`
 searches, `--outline` opens the sidebar, `--fullscreen` presses the pane button, `--width <px>` and
 `--theme light|dark` set the view. It prints the view's state, page N of M, the text layer's size, the
-highlight status, the search match count, the console errors, the requests the stand-in refused and the
+highlight status, the search match count, the console errors, the requests the stand-in refused before
+the picture (the view tells its state 1 s after its last change, so a quick run lists none) and the
 path of a screenshot under `reports/reader/`; exit 1 for a tool error, a failed view or a wait that ran
 out of time. It needs Google Chrome (`playwright-core` downloads no browser) and `calibre-server`, so
 neither `pnpm check` nor CI runs it. It is not the host: the sandbox, the pane and chunk delivery are
-checked only in the Code tab, and it does not replace that check (#758 lists the ones owed).
+checked only in the Code tab, and it does not replace that check.
 
 ## Rebuild (Mac with Calibre)
 

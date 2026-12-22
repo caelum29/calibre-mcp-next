@@ -28,11 +28,16 @@ describe("parseDrawArgs", () => {
     });
   });
 
+  it("takes a light theme and a width of one pixel", () => {
+    expect(parseDrawArgs(["--theme", "light", "--width", "1"])).toMatchObject({ theme: "light", width: 1 });
+  });
+
   it.each([
     [["book_id=12", "novalue"], "novalue"],
     [["page:=not json"], "page"],
     [["--search"], "--search needs a value"],
     [["--search", "--outline"], "--search needs a value"],
+    [["--search", "  "], "--search needs a value"],
     [["--width"], "--width needs a value"],
     [["--width", "wide"], "--width takes a number of pixels"],
     [["--width", "0"], "--width takes a number of pixels"],

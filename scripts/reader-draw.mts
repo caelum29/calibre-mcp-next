@@ -24,7 +24,7 @@ const uiWire = z.object({ ui: z.object({ resourceUri: z.string() }) });
 const htmlWire = z.object({ text: z.string() });
 
 /** calibre-server, its start failure naming what reader:draw needs. */
-function needed(spawner: ServerSpawner): ServerSpawner {
+function namingWhatItNeeds(spawner: ServerSpawner): ServerSpawner {
   return {
     start: (args, base) =>
       spawner.start(args, base).catch((error: unknown) => {
@@ -59,7 +59,8 @@ async function draw(base: string, options: Exclude<DrawArgs, { error: string }>,
       ...options,
       html: htmlWire.parse(contents[0]).text,
       result,
-      highlighted: (shown.highlight ?? "").trim() !== "",
+      // the view ignores spaces and hyphens, and marks nothing for a quote of only those
+      highlighted: /[^\s\-\u00ad\u2010\u2011]/.test(shown.highlight ?? ""),
       callTool: (name, args) => client.callTool({ name, arguments: args }),
       screenshot: join(SHOTS, `book${shown.book_id}-${stamp}.png`),
       signal,
@@ -89,7 +90,7 @@ async function main(): Promise<number> {
       {
         source: join(REPO_ROOT, "assets", "test-library"),
         tmpRoot: tmpdir(),
-        spawner: needed(wrappedCalibreServer(process.env)),
+        spawner: namingWhatItNeeds(wrappedCalibreServer(process.env)),
       },
       (base) => draw(base, options, abort.signal),
     );
