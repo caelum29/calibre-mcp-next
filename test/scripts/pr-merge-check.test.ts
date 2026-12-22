@@ -373,6 +373,24 @@ describe("mergeProblems: a pending Frozen-test exception (#724)", () => {
   });
 
   it.each([
+    [
+      "an unclosed fence in an earlier item",
+      `- a.test.ts: x. ${APPROVED}\n\n  \`\`\`\n  cut\n- a.test.ts: y. ${PENDING}`,
+    ],
+    ["an unclosed fence above the section", `\`\`\`\ncut\n\n## Frozen-test exception\n\n- a.test.ts: y. ${PENDING}`],
+  ])("refuses a pending line below %s", (_label, items) => {
+    expect(mergeProblems(withException(items), [])).toEqual([
+      expect.stringContaining("still pending Artem's approval for a.test.ts:"),
+    ]);
+  });
+
+  it("does not read the words of a section above the exception as a pending line", () => {
+    const deviations = "- This was pending Artem: now done. Decided by Artem 2026-12-22: (a)";
+    const text = `${body({ deviations })}\n## Frozen-test exception\n\n- a.test.ts: x. ${APPROVED}\n`;
+    expect(mergeProblems(text, [])).toEqual([]);
+  });
+
+  it.each([
     ["an approved item", `- a.test.ts: x. ${APPROVED}`],
     ["a pending form quoted in a code span", `- a.test.ts: x, was \`${PENDING}\`. ${APPROVED}`],
   ])("passes %s", (_label, items) => {
