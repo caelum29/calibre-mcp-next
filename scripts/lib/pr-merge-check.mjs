@@ -3,6 +3,7 @@
 // exception they have not approved yet, or no hand check of an `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
 // with no decision recorded, and PRs #752 and #753 merged without the Code tab check their tickets name.
 import {
+  APPROVAL_FORM,
   DEVIATIONS,
   NONE,
   maskCode,
@@ -62,7 +63,7 @@ function pendingProblems(body) {
   const pending = pendingExceptions(proseOf(body));
   if (pending.length === 0) return [];
   return [
-    `\`## Frozen-test exception\` is still pending Artem's approval for ${pending.join(", ")}: ask Artem for \`frozen ok <1-4>\` and write \`Approved by Artem <YYYY-MM-DD>: kind <N> …\` in place of the \`Pending Artem:\` line`,
+    `\`## Frozen-test exception\` is still pending Artem's approval for ${pending.join(", ")}: ask Artem for \`frozen ok <1-4>\` and write ${APPROVAL_FORM} in place of the \`Pending Artem:\` line`,
   ];
 }
 

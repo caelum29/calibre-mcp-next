@@ -16,7 +16,7 @@ export function skipReason(body, { parity }) {
   const items = parseDecisions(body);
   if (items.length === 0) return "no-items";
   // the labels freeze on the head before Artem's first Deviation decision, so a later edit cannot relabel it;
-  // a Frozen-test approval freezes nothing: guard-git wants it before the PR opens (Artem's decision 5b on the shadow job's PR, #601)
+  // a Frozen-test approval freezes nothing: it may be there before the PR opens (Artem's decision 5b on the shadow job's PR, #601)
   const decided = items.some(({ section, decision }) => section === "deviation" && decision !== undefined);
   if (!parity && decided) return "decided";
   return undefined;

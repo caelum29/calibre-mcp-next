@@ -257,7 +257,8 @@ const APPROVAL = /\bApproved by Artem \d{4}-\d{2}-\d{2}:[ \t*]*kind [1-4](?![\w-
 // A change outside every expect call waits for Artem until merge (#724): `Pending Artem: <why>` stands where
 // the approval will. An item that holds one is not approved, whatever else it holds: a later change to a
 // file Artem approved waits in the same item.
-const PENDING_MARK = /\bPending Artem:/;
+// Refusing reads any spelling of the mark; opening the PR takes the written form only
+const PENDING_MARK = /\bpending[ \t]+artem[ \t*]*:/i;
 const PENDING_WITH_WHY = /\bPending Artem:[ \t*]*[^\s*]/;
 /** The form of a Frozen-test approval, as the refusals quote it. */
 export const APPROVAL_FORM = "`Approved by Artem <YYYY-MM-DD>: kind <N> …`";
@@ -301,13 +302,30 @@ const noApprovalAdvice = (files) =>
 // a PR opens on a pending item; only a merge waits for the approval (#724)
 const settled = (text) => APPROVAL.test(text) || PENDING_WITH_WHY.test(text);
 
-/** The test files of `text`'s Frozen-test items still pending, each once; a bullet that names none stands in. */
+const opensItem = (line) => ITEM.test(line) || HEADING.test(line);
+
+/** The lines of the list item or paragraph that holds line `at`: up to the items and headings around it. */
+function itemAround(lines, at) {
+  const before = lines.slice(0, at + 1).findLastIndex(opensItem);
+  const after = lines.slice(at + 1).findIndex(opensItem);
+  return lines.slice(Math.max(before, 0), after === -1 ? undefined : at + 1 + after).join("\n");
+}
+
+/**
+ * What `text` holds as still pending: the test files of each item with a `Pending Artem:` line, or the line
+ * itself when its item names none. It reads the whole body, so a second section or a line outside an item
+ * holds the merge too.
+ */
 export function pendingExceptions(text) {
-  const pending = sectionListItems(text, FROZEN_EXCEPTION).filter(({ unquoted }) => PENDING_MARK.test(unquoted));
-  const names = pending.flatMap((item) => {
-    const files = testFilesIn(item.text);
-    return files.length > 0 ? files : [`"${item.bullet}"`];
-  });
+  const plain = removeComments(text);
+  const lines = plain.split("\n");
+  const names = maskCode(plain)
+    .split("\n")
+    .flatMap((line, at) => {
+      if (!PENDING_MARK.test(line)) return [];
+      const files = testFilesIn(itemAround(lines, at));
+      return files.length > 0 ? files : [`"${lines[at].trim()}"`];
+    });
   return [...new Set(names)];
 }
 

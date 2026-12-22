@@ -10,6 +10,7 @@ import {
   FROZEN_EXCEPTION,
   KIND_ADVICE,
   named,
+  pendingExceptions,
   proseOf,
   sectionLines,
   sectionListItems,
@@ -167,7 +168,9 @@ function exceptionProblem(prose, files) {
   const unnamed = files.filter((path) => !named(section, path, files));
   if (unnamed.length > 0) return `does not name ${unnamed.join(", ")}: name each changed file and why`;
   const items = sectionListItems(prose, FROZEN_EXCEPTION);
-  const unapproved = files.filter((path) => !approved(items, path, files));
+  // a pending line anywhere in the body holds its file, also outside the section the approvals are read in
+  const pending = pendingExceptions(prose).join("\n");
+  const unapproved = files.filter((path) => !approved(items, path, files) || named(pending, path, files));
   if (unapproved.length === 0) return undefined;
   return `has no approval with a kind for ${unapproved.join(", ")}: ask Artem and write ${APPROVAL_FORM} into the list item that names each file. ${KIND_ADVICE}`;
 }
@@ -214,10 +217,11 @@ const lineId = ({ sha, file, line }) => `${sha}:${file}:${line}`;
  */
 export function stagedRedLines(git, base) {
   const shas = redCommits(git, base);
-  const gone = (target) => missingLines(git, frozenLines(git, shas, target), target);
-  const before = new Set(gone(TARGETS.HEAD).map(lineId));
-  const taken = gone(TARGETS.index).filter((entry) => !before.has(lineId(entry)));
-  return { frozen: frozenLines(git, shas, TARGETS.index), taken };
+  const atHead = missingLines(git, frozenLines(git, shas, TARGETS.HEAD), TARGETS.HEAD);
+  const before = new Set(atHead.map(lineId));
+  const frozen = frozenLines(git, shas, TARGETS.index);
+  const taken = missingLines(git, frozen, TARGETS.index).filter((entry) => !before.has(lineId(entry)));
+  return { frozen, taken };
 }
 
 /** The report's line for a missing RED line. */
