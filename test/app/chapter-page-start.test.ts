@@ -94,4 +94,30 @@ describe("a detected heading at the top of a PDF page", () => {
     const body = text.indexOf("# Tides");
     expect([outline.frontMatterEnd, outline.sections[0]?.charEnd]).toEqual([body, body]);
   });
+
+  it("claims no Front matter for a blank first page before a long opening", async () => {
+    const text = ["", prose.repeat(3), `Chapter 1. Tides\n${prose}`, `Chapter 2. Lamps\n${prose}`]
+      .map((page) => `${page}\f`)
+      .join("");
+    const { outline } = await outlineOf(text);
+    expect([outline.source, outline.frontMatterEnd]).toEqual(["chapters", 0]);
+  });
+
+  it("leaves the Front matter end of a PDF with bookmarks where its heading rules put it", async () => {
+    const text = ["# Preface\nA short word before.\n", `# Tides\n${prose}`, `# Lamps\n${prose}`]
+      .map((page) => `${page}\f`)
+      .join("");
+    const pdfOutline = [
+      { title: "One", page: 1, level: 1 },
+      { title: "Two", page: 3, level: 1 },
+    ];
+    const { ports } = await outlineOf(text);
+    const texts = new FakeBookTextSource({ "Shelf/7": { pdf: { text, outlineSources: { pdfOutline } } } });
+    const outline = await getBookOutline({ ...ports, texts }, { id: 7, maxLevel: MAX_SECTION_LEVEL });
+    // the page break that ends page 1, as before #751
+    expect(outline).toMatchObject({
+      ok: true,
+      value: { source: "pdf-outline", frontMatterEnd: text.indexOf("# Tides") - 1 },
+    });
+  });
 });
