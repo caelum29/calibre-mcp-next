@@ -110,3 +110,19 @@ describe("findTitleLine: only the title or its beginning completes a lone number
     expect(find(text, "1")).toEqual({ start: at, last: at });
   });
 });
+
+describe("bookSections: an unfound heading after a split one (#790)", () => {
+  // as in Kafka in Action: 2.3.1's number sits inside a table, far from its title
+  const page = "Running text.\n\n2.3\n\nTour of Kafka\nIntro.\n\n2.3.1\n\nRole\n\nProducers and consumers\n";
+  const text = `${PAGE_1}\f${page}`;
+  const outline: OutlineEntry[] = [
+    { title: "2.3 Tour of Kafka", page: 2, level: 1 },
+    { title: "2.3.1 Producers and consumers", page: 2, level: 2 },
+    { title: "2.3.1.1 Acknowledgements", page: 2, level: 3 },
+  ];
+
+  it("keeps it, at the split heading's start", () => {
+    const at = text.indexOf("2.3\n");
+    expect(bookSections(text, { outline }).sections.map((s) => s.charStart)).toEqual([at, at, at]);
+  });
+});
