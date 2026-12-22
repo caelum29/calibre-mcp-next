@@ -161,14 +161,14 @@ async function reader(result: Shown, { pageCount = 5, stripped = false, page = r
   const sent: Sent[] = [];
   const listeners = new Map<string, (event: object) => void>();
   const callTool = async (name: string, args: JsonObject) => {
-    const [start, length] = [Number(args["start"]), Number(args["length"])];
-    const asked = { handle: String(args["handle"]), start, length };
-    const { handle } = asked;
+    const handle = String(args["handle"]);
+    const start = Number(args["start"]);
+    const length = Number(args["length"]);
     if (handle === STALE || (handle === CHANGING && name === "calibre_reader_bytes" && start !== 0)) {
       const content = [{ type: "text", text: "[invalid_handle] The Book's file changed since it was opened." }];
       return { content, isError: true };
     }
-    return name === "calibre_reader" ? placeResult(page ?? 3) : chunkResult(asked, stripped);
+    return name === "calibre_reader" ? placeResult(page ?? 3) : chunkResult({ handle, start, length }, stripped);
   };
   const standIn = readerHost({
     result,

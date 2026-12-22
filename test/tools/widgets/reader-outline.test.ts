@@ -144,7 +144,7 @@ interface Opened {
   width?: number;
   /** calibre_reader refused, as for a file that changed. */
   refused?: boolean;
-  /** The server's result and tools, in place of the hand-written ones. */
+  /** The server's result and tools, in place of the hand-written ones: the Book, page and refusal go unused. */
   served?: Pick<ReaderHostOptions, "result" | "callTool">;
 }
 
@@ -182,6 +182,7 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
   const listeners = new Map<string, (event: object) => void>();
   const callTool = async (name: string) => {
     if (name === "calibre_reader_bytes") return chunkResult();
+    if (name !== "calibre_reader") throw new Error(`no answer for ${name}`);
     const refusal = { content: [{ type: "text", text: "[unreachable] No answer." }], isError: true };
     return refused ? refusal : dataResult(book, page);
   };

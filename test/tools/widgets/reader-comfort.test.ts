@@ -231,10 +231,11 @@ async function reader(handle = "h1", page = 1, { modes, down = false, held = [] 
   const standIn = readerHost({
     result: { structuredContent: { widget_handle: handle, page }, content: [] },
     hostContext: { theme: "dark", ...context },
-    callTool: async (name: string, args: JsonObject) =>
-      name === "calibre_reader"
-        ? placeResult(page)
-        : bytes({ handle: String(args["handle"]), start: Number(args["start"]), length: Number(args["length"]) }),
+    callTool: async (name: string, args: JsonObject) => {
+      if (name === "calibre_reader") return placeResult(page);
+      if (name !== "calibre_reader_bytes") throw new Error(`no answer for ${name}`);
+      return bytes({ handle: String(args["handle"]), start: Number(args["start"]), length: Number(args["length"]) });
+    },
     post: host,
   });
   const parent = {
