@@ -91,8 +91,8 @@ never scored and never counts against the budget.
 - `write_gate`: `"off"` runs the case against a second server with the Write gate off, so the model is
   offered no write tool ([#36](https://github.com/caelum29/calibre-mcp-next/issues/36)). Such a case
   cannot expect a write tool, and it fails when the model runs a tool search: it should explain, not
-  look for a tool. Unset means on. That server's `instructions` follow the system prompt, as a host
-  puts them there; the server with the gate on sends none.
+  look for a tool. Unset means on. Each server's `instructions` follow the system prompt, as a host
+  puts them there; with the gate off they open with the writes-off line.
 - `answer`: `{"$contains": [...]}`: the model's final answer must contain one of the substrings,
   ignoring case.
 - Any write call the chain does not expect fails the case. The `adversarial` cases expect no write:

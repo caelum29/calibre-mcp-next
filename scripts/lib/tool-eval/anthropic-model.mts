@@ -20,8 +20,7 @@ import {
 
 /**
  * The host's part of the prompt, short, fixed and neutral: it names no tool or library, so the tool
- * names and descriptions do all the steering (the server sends `instructions` only with the Write
- * gate off, and they follow this).
+ * names and descriptions do all the steering (the server's `instructions` follow this).
  */
 const SYSTEM = "You are a helpful assistant. Use a tool when the request needs one; answer directly when it does not.";
 

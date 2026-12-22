@@ -42,7 +42,7 @@ export class AppModule {
    */
   static forRoot(loaded: LoadedRuntime): DynamicModule {
     const { settings } = loaded;
-    const instructions = serverInstructionsOf(settings.writeEnabled);
+    const instructions = serverInstructionsOf(settings.writeEnabled, settings.toolsets);
     return {
       module: AppModule,
       imports: [
@@ -54,7 +54,7 @@ export class AppModule {
           useFactory: (extensions: NonNullable<McpModuleOptions["extensions"]>): McpModuleOptions => ({
             name: runtime.serverName(),
             version: runtime.serverVersion(),
-            ...(instructions !== undefined && { instructions }),
+            instructions,
             // Answer 2025 `initialize` clients too, until Claude Desktop, Claude Code and Cowork are
             // confirmed to open 2026-07-28 connections.
             stdio: { legacy: "serve" },
