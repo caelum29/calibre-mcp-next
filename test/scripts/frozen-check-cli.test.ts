@@ -71,3 +71,20 @@ describe("pnpm frozen:check", () => {
     ]);
   });
 });
+
+describe("pnpm frozen:check: a pending exception (#724)", () => {
+  const PENDING = "Pending Artem: a helper number outside every expect call";
+
+  it.each([
+    ["a pending line", PENDING],
+    ["a pending line beside an approval", `Approved by Artem 2026-12-22: kind 2\n  ${PENDING}`],
+    [
+      "a pending line in a second section",
+      `Approved by Artem 2026-12-22: kind 2\n\n## Frozen-test exception\n\n- a.test.ts: again. ${PENDING}`,
+    ],
+  ])("exits 1 on %s", (_label, words) => {
+    const root = changedRed();
+    write(root, "body.md", `## Frozen-test exception\n\n- a.test.ts: the helper. ${words}\n`);
+    expect(frozenCheck(root, "--base", "main", "--pr-body", "body.md").status).toBe(1);
+  });
+});

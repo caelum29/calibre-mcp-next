@@ -47,6 +47,7 @@
     "metrics": "node scripts/metrics.mjs",
     "port:check": "node scripts/port-check.mjs",
     "frozen:check": "node scripts/frozen-check.mjs",
+    "frozen:verdict": "node scripts/frozen-verdict.mjs",
     "red": "node scripts/red.mjs",
     "deviation-backtest": "node scripts/deviation-backtest.mjs",
     "deviation-classify": "node scripts/deviation-classify.mjs",

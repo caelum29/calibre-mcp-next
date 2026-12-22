@@ -38,6 +38,14 @@ test file and why, in a bullet that also holds `Approved by Artem <YYYY-MM-DD>: 
 to renamed setup and tightened assertions too: the check does not judge whether a change weakens the
 test, the reviewer does, from the reason given.
 
+**When the approval comes** (Asked for in #724). A change to an `expect` call, from `expect` through its
+last matcher, or one that adds `.skip`, `.only` or `.todo`, waits for Artem before its commit. Any other
+change to a RED line (a fixture, a helper number) is committed with `Pending Artem: <why>` in its bullet
+and waits before the merge instead: such fixes had stopped sessions mid-work in 7 of 39 PRs (retros 28
+and 29), every one approved. `pnpm frozen:verdict` says which case a staged change is. A changed helper
+that computes an expected value counts as outside `expect`; Artem accepted that and sees it before the
+merge. The check and the merge stay refused while a bullet is pending.
+
 `pnpm frozen:check` checks this locally against `origin/main`; the `Frozen tests` workflow runs it on
 every PR, again when the PR body is edited (#100). RED commits are squashed on merge, so only the PR's
 own commits can be checked. A PR with no RED commit (docs, CI, configuration) passes with a notice.

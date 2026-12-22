@@ -1,11 +1,13 @@
-// What guard-git and the merge-ready CI job hold against a merge (#280, #345, #759): no code review on record,
-// a file other than Markdown changed after it, a Deviation Artem has not decided, or no hand check of an
-// `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
+// What guard-git and the merge-ready CI job hold against a merge (#280, #345, #724, #759): no code review on
+// record, a file other than Markdown changed after it, a Deviation Artem has not decided, a Frozen-test
+// exception they have not approved yet, or no hand check of an `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
 // with no decision recorded, and PRs #752 and #753 merged without the Code tab check their tickets name.
 import {
+  APPROVAL_FORM,
   DEVIATIONS,
   NONE,
   maskCode,
+  pendingExceptions,
   proseOf,
   removeComments,
   sectionLines,
@@ -56,6 +58,15 @@ function deviationProblems(body) {
   ];
 }
 
+/** The Frozen-test items Artem has not approved yet, in one reason: they let the PR open, not merge. */
+function pendingProblems(body) {
+  const pending = pendingExceptions(proseOf(body));
+  if (pending.length === 0) return [];
+  return [
+    `\`## Frozen-test exception\` is still pending Artem's approval for ${pending.join(", ")}: ask Artem for \`frozen ok <1-4>\` and write ${APPROVAL_FORM} in place of the \`Pending Artem:\` line`,
+  ];
+}
+
 // a line of its own, maybe a bullet; `done` says what Artem saw, `skipped` why and which issue owes it
 const HAND_CHECK = /^ {0,3}(?:[-*+][ \t]+)?Hand check by Artem \d{4}-\d{2}-\d{2}:[ \t]*(.*)$/gm;
 const OUTCOME = /^(?:done,[ \t]*\S|skipped,[ \t]*[^ \t;].*;[ \t]*owed in #\d+)/;
@@ -84,7 +95,7 @@ export function handCheckProblems(body, numbers) {
  * files the branch's own commits changed after the reviewed commit, relative to the repo root.
  */
 export function mergeProblems(body, changedFiles) {
-  return [...reviewProblems(body, changedFiles), ...deviationProblems(body)];
+  return [...reviewProblems(body, changedFiles), ...deviationProblems(body), ...pendingProblems(body)];
 }
 
 /** What a body that passed mergeProblems was checked on, for a log line: the review and the Deviations. */

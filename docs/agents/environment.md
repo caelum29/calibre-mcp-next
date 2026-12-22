@@ -27,15 +27,15 @@
   other way, an unknown variable, `--body "$B"`, stdin, a missing file: write the body to a file,
   then run gh on its absolute path as a command of its own). That check includes the format of a
   `## Frozen-test exception` section: it names a test file, and each list item that names one holds
-  `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`; whether those are the changed RED lines stays with
-  `frozen-red-tests`.
+  `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`, or `Pending Artem: <why>` while the change waits
+  for it; whether those are the changed RED lines stays with `frozen-red-tests`.
   The hooks also refuse a `git push` or `gh pr edit` whose PR is
   already merged or closed with none open (looked up through `gh` in at most 5 s; a failed lookup lets
   the command through with a note), refuse a merge (`gh pr merge`, or a `gh api` PUT to
   `…/pulls/<N>/merge`) whose PR body has no `Code review: <sha>` line under `## Test plan`, whose
   branch's own commits changed a file other than Markdown (`*.md`) after that commit (a merge of
   `origin/main` does not count), or whose body holds a Deviation without a
-  `Decided by Artem <YYYY-MM-DD>: …` line (a failed lookup lets the merge through with a note to the
+  `Decided by Artem <YYYY-MM-DD>: …` line or a Frozen-test exception item still `Pending Artem:` (a failed lookup lets the merge through with a note to the
   agent; a merge it checked and allows leaves the agent the line
   `guard-git: PR #N checked: review <sha>, <n> Deviations decided`), refuse turning auto-merge on
   with no lookup (#409: `gh pr merge --auto` in any spelling, or a `gh api graphql` call whose query
@@ -53,8 +53,8 @@
 - **The `merge-ready` CI job** (`.github/workflows/merge-ready.yml`) runs the same check as guard-git's
   merge rule on every PR, drafts too, so a merge with the GitHub button or from a cloud thread is held.
   It runs `scripts/merge-ready.mjs` from the PR head and stays red until the body has its
-  `Code review:` line, no file other than Markdown changed after that commit, and each Deviation is
-  decided; editing the body re-runs it, `gh pr ready` does not (nothing it reads changes, #437). A PR
+  `Code review:` line, no file other than Markdown changed after that commit, each Deviation is
+  decided and no Frozen-test exception item is pending; editing the body re-runs it, `gh pr ready` does not (nothing it reads changes, #437). A PR
   by `dependabot[bot]` passes with a one-line note. A PR that closes an `app-check` issue also needs
   Artem's hand check on a line of its own, outside code and comments, in the job and in guard-git alike
   (#759): `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw>` or `…: skipped, <reason>; owed in
@@ -68,7 +68,7 @@
   rubric come from `main` and it never runs the PR's code, only for PRs from branches of this repository.
   It skips a body with no item, and one whose Deviation already holds a `Decided by Artem` line, so the
   labels freeze on the head before Artem's first decision. A Frozen-test item's `Approved by Artem` line
-  does not skip: guard-git wants it before the PR opens. The labels leave the job only as
+  does not skip: a stopping change has it before the PR opens. The labels leave the job only as
   an artifact encrypted with `age` (installed from its release binary, checksum pinned in the workflow) to
   the repository variable `DEVIATION_SHADOW_AGE_RECIPIENT`: a workflow artifact
   `deviation-shadow-<pr>-<head sha>` with `opus.json.age` and `sonnet.json.age`, kept 90 days; the newest
@@ -124,9 +124,16 @@
   `## Frozen-test exception` section to the PR body: one bullet per file, with why and
   `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`. `N` is Artem's own kind of change (#600): 1 moved
   word for word, 2 a bug in the test itself, 3 adapted to the code or to another feature, 4 the meaning of
-  the acceptance criterion changed. Ask Artem first, for the approval and the number; guard-git refuses
-  `gh pr create`/`gh pr edit` with a bullet without both, and `pnpm frozen:check --pr-body <file>` and the
-  `frozen-red-tests` job fail it.
+  the acceptance criterion changed. Artem gives the approval and the number.
+- **When Artem is asked** (#724): with the change staged, `pnpm frozen:verdict` judges it.
+  - **May wait** (exit 0): each RED line it changes or removes lies outside every `expect` call, read from
+    `expect` through its last matcher in the file as the RED commit wrote it. Commit, write
+    `Pending Artem: <why>` in the bullet in place of the approval, and Artem approves before the merge.
+    guard-git opens the PR on a pending bullet; `pnpm frozen:check --pr-body <file>`, the
+    `frozen-red-tests` job and the merge check refuse it until the approval stands there.
+  - **Stop** (exit 1): a line is inside an `expect` call (or a copy of it is: equal lines cannot be told
+    apart), a test file does not parse, or the change adds `.skip`, `.only` or `.todo`. Artem approves
+    before the commit. Exit 2 (git failed) is no verdict: treat it as stop.
 - **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
   it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
   predates it) on that worktree's staged files with its `node_modules`.
