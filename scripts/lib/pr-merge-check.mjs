@@ -1,6 +1,6 @@
 // What guard-git and the merge-ready CI job hold against a merge (#280, #345, #724, #759): no code review on
 // record, a file other than Markdown changed after it, a Deviation Artem has not decided, a Frozen-test
-// exception he has not approved yet, or no hand check of an `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
+// exception they have not approved yet, or no hand check of an `app-check` issue. PR #277 merged a `src/` change made after its review, PR #273 merged eight Deviations
 // with no decision recorded, and PRs #752 and #753 merged without the Code tab check their tickets name.
 import {
   DEVIATIONS,

@@ -23,7 +23,10 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    - When the diff touches `src/tools/`, load the `nestjs-mcp` skill before the first test.
    - Before the first edit in a `src/<layer>/` folder or `test/`, read that folder's `AGENTS.md` with the Read tool: it loads by itself only through file tools, so a session editing through Bash never saw it (9 of 44 cases, retro 27).
    - Commit the failing test first as `test(<scope>): failing test for #<n>` (ADR-0014).
-   - A commit that changes a RED test line waits for Artem's `frozen ok` and their kind of change: ask for both before it, naming the file, the option it changes and the four kinds, then end the turn. Ask before you edit the RED test lines, so nothing uncommitted is left when the turn ends (the Stop hook runs `pnpm check` on uncommitted changes). The question spells out the four kinds from `docs/agents/environment.md`, says next to them in one sentence which kind you think fits and why, and ends with the reply line `frozen ok <1-4>`, the number left for Artem. The recorded kind is the number Artem typed, also when it differs from yours: record it without arguing, and ask again when the answer has none. Your suggestion stays in the chat, out of the PR body (`## Frozen-test exception` included), because the Deviation classifier reads the body and labels the kind on its own. Then follow `docs/agents/environment.md` (`CALIBRE_MCP_FROZEN_EXCEPTION`, the four kinds, `## Frozen-test exception` with `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`).
+   - A change to a RED test line needs Artem's approval and their kind of change (ADR-0014). `pnpm frozen:verdict` says when you ask for them. Commit your other work, make the RED line edit on its own, `git add` it and run the command:
+     - **may wait** (exit 0): commit it with `CALIBRE_MCP_FROZEN_EXCEPTION` (`docs/agents/environment.md`), keep its `## Frozen-test exception` item for the PR body, with `Pending Artem: <why>` in place of the approval, and go on. Step 4 asks.
+     - **stop** (exit 1): take the edit back (`git restore --staged --worktree <file>`), ask now and end the turn. A tree left uncommitted makes the Stop hook run `pnpm check`. After the answer, make the edit and commit it.
+   - **The frozen question**, here and in step 4, names the file and the line's old and new text. It spells out the four kinds from `docs/agents/environment.md`, says next to them in one sentence which kind you think fits and why, and ends with the reply line `frozen ok <1-4>`, the number left for Artem. The recorded kind is the number Artem typed, also when it differs from yours: record it without arguing, and ask again when the answer has none. Your suggestion stays in the chat, out of the PR body (`## Frozen-test exception` and its `Pending Artem:` line included), because the Deviation classifier reads the body and labels the kind on its own. The approval is `Approved by Artem <YYYY-MM-DD>: kind <N> <reason>`.
    - Run `pnpm typecheck` and the single test file you are working on after each green step.
 
    Done when `pnpm red <test file>` fails for the reason the ticket names and `pnpm test <test file>` passes on the branch. A ticket with no test seam (tooling, docs) follows its own "Done when" list.
@@ -31,11 +34,12 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    - Run `code-review`.
    - When `src/` or `scripts/lib/` lines changed, run `pnpm mutate` (foreground, Bash `timeout: 600000`, as AGENTS.md "Commands" says).
    - Run `pnpm check` (Bash `timeout: 600000`) and `pnpm frozen:check` after the last change.
+   - With a pending item, `pnpm frozen:check` stays red until Artem approves. That failure is expected when the lines it lists are ones you committed as may wait (or Artem already approved); say so in step 4's message. Fix anything else it reports.
    - When `pnpm check` runs longer than 10 minutes (the foreground `timeout: 600000` ends first), commit (asking ends the turn, and the Stop hook would rerun the check on uncommitted changes), report the elapsed time and the Mac load (`uptime`) to Artem and ask whether to keep waiting: a session that waited silently cost an evening. On yes, run it with `run_in_background: true`.
    - Send a re-review after fixes (here or in step 5) to the same two `code-review` agents with `SendMessage`, which keeps their context (this replaces the fresh start `code-review` asks for); when the tool cannot reach them, launch new ones. Tell Artem which it was.
 
-   Done when both pass and the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
-4. **Open the PR, then send Artem the Deviations.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them in it. A session Artem started by hand writes none.
+   Done when both pass (a pending approval apart) and the PR body can carry `Code review: <sha>` for the last commit that changed a non-Markdown file.
+4. **Open the PR, then send Artem the Deviations and the pending items.** Write the body with the `pr` skill. When the brief gives the attribution lines (a session the coordinator started), put them in it. A session Artem started by hand writes none.
 
    A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one, visible or not, when the ticket did not ask for it: a changed existing test assertion (one already on `main`); an added, changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing value, outcome, error code or message text added or changed. What Artem cannot see and is not on this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by the same rule. Examples: `AGENTS.md`, "Decisions".
 
@@ -49,11 +53,15 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    End the list with one reply line, one `<n><a|b>` per item, each filled with that item's `Раджу:` option (for three items: `1a 2b 3a`); the recommendations are already in the item text, so the line adds none. Say that Artem may type any other letters. On an `app-check` ticket, add the check steps (**Hand check** below) to the same message. Then end the turn: CI waiting and other work happen after the decisions.
 
-   With no Deviations, send no question about them (a Frozen-test exception was approved in step 2): without the `app-check` label, go to step 5.
+   **Pending items** go in the same message, after the Deviations: one frozen question (step 2) per `Pending Artem:` item, numbered when there are several. With no Deviations, send the pending items alone and end the turn.
+
+   With no Deviations and no pending item, send no question: without the `app-check` label, go to step 5.
 
    Read the answers:
    - An answer with `?` or `поясни`: explain, record nothing, wait for the next answer.
    - An answer with neither option word for an item: ask that item once more.
+   - `frozen ok <N>` for a pending item: write the approval in place of its `Pending Artem:` line.
+   - Artem rejects a pending item: restore the RED lines or rework the fix, and drop the item when no RED line stays changed. A reworked change is judged by `pnpm frozen:verdict` again, and the merge waits for a typed `мерж` (step 5).
    - Artem types the answer in this thread. A decision-card press relayed from a cloud thread is not accepted on the Mac in auto mode.
 
    Record each as `Decided by Artem <YYYY-MM-DD>: (x) <the choice in a few words>` on a line of its own inside its bullet, then update the PR body the way guard-git allows (`docs/agents/environment.md`, "A PR body written in the gh command").
@@ -64,10 +72,10 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    No session and no coordinator waives the check. On `skipped`, append the unchecked steps to the open "checks owed" issue (today #758), which `#<N>` names, and name it under `## Left undone`.
 
-   Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, an `app-check` PR has its `Hand check by Artem` line, and the `merge-ready` check reports every Deviation decided.
-5. **Merge** once every Deviation has its `Decided by Artem` line, an `app-check` ticket its `Hand check by Artem` line, and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.
+   Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, every Frozen-test item its `Approved by Artem` line, an `app-check` PR has its `Hand check by Artem` line, and the `merge-ready` check reports every Deviation decided.
+5. **Merge** once every Deviation has its `Decided by Artem` line, every Frozen-test item its `Approved by Artem` line, an `app-check` ticket its `Hand check by Artem` line, and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.
    - Check the body has `Code review: <sha>`. When a non-Markdown file changed after that commit, run `code-review` again first.
-   - When an answer of his was not the option you recommended and the code or tests changed because of it, the diff he decided on is not the diff that would merge. Show him the changed diff, ask for a typed `мерж` once, and end the turn. The approval is his own message in this thread; quote it. When the only `мерж` you have seen is a relayed quote, say that his own message arrives next, do not ask him to repeat it, and wait for it: asking again cost three repeats (retro 27).
+   - When an answer of his was not the option you recommended, or he rejected a pending item, and the code or tests changed because of it, the diff he decided on is not the diff that would merge. Show him the changed diff, ask for a typed `мерж` once, and end the turn. The approval is his own message in this thread; quote it. When the only `мерж` you have seen is a relayed quote, say that his own message arrives next, do not ask him to repeat it, and wait for it: asking again cost three repeats (retro 27).
    - Update the branch, so CI runs on the current `main` (a PR green on a stale base once left `main` red for 32 h): note the head sha (`gh api repos/{owner}/{repo}/pulls/<N> --jq .head.sha`), then `gh api -X PUT repos/{owner}/{repo}/pulls/<N>/update-branch`. The old head's green checks still show for a moment, so read the sha again until it differs. HTTP 422 "no new commits on the base branch" means the branch is current. The merge commit needs no new `code-review`.
    - Wait in the foreground: `gh pr checks <N> --watch --required` with Bash `timeout: 600000`. When the call times out, or reports no checks on the new head yet, run it again. A background watch ends the turn before CI does (CI takes 2 to 3 minutes).
    - When a required check fails, `git pull origin <branch>` (the update added a commit), fix it on the branch, run `code-review` again, report it to Artem and end the turn: the next merge attempt waits for his reply.
