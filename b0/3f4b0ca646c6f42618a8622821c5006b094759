@@ -1,0 +1,33 @@
+scripts/lib/reader-draw.mts
+  s_5edcfed106b9e6::t_14687500a1aa23 1-19
+scripts/lib/reader-host.mts
+  s_5edcfed106b9e6::t_bc7f38dbf165a4 11-18
+  s_5edcfed106b9e6::t_aed9f5a1fec5df 1-3,38-39,44-49,52,54,56,58-62,64
+  s_5edcfed106b9e6::t_8b1e0da74a1658 4-10,19-37,40-43,50-51,53,55,57,63
+package.json
+  s_5edcfed106b9e6::t_cdd7c22dc872a6 85
+test/scripts/reader-host.test.ts
+  s_5edcfed106b9e6::t_bc7f38dbf165a4 4,27-29
+  s_5edcfed106b9e6::t_8b1e0da74a1658 88,92,96,102,123
+  s_5edcfed106b9e6::t_1a3db43180a0ef 1-3,5-26,30-87,89-91,93-95,97-101,103-122,124-137
+test/scripts/reader-draw.test.ts
+  s_5edcfed106b9e6::t_daf5bedd7bfeba 1-46
+pnpm-lock.yaml
+  s_5edcfed106b9e6::t_ef26707d9f56fb 270-272,2516-2520,4609-4610
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b03f4b0ca646c6f42618a8622821c5006b094759",
+  "prompts": {},
+  "sessions": {
+    "s_5edcfed106b9e6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a4572fb-b6a8-4d37-86a1-58d5fef7f81e",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
