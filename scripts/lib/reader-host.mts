@@ -1,5 +1,5 @@
-// The stand-in MCP Apps host of `pnpm reader:draw` (#761): answers the Reader view's messages. No browser,
-// Playwright or server imports, so the view tests can move to it (#780).
+// The stand-in MCP Apps host of the Reader view (#761): answers its messages for `pnpm reader:draw` and the
+// view tests (#780). No browser, Playwright or server imports.
 
 import type { JsonObject } from "./tool-eval/case.mjs";
 
@@ -71,7 +71,7 @@ const INTERNAL_ERROR = -32_603;
 
 /** A stand-in host for one view. */
 export function readerHost(options: ReaderHostOptions): ReaderHost {
-  const { result, callTool, post, strip = false, theme = "light" } = options;
+  const { result, callTool, post, strip = false, theme = "light", hostContext } = options;
   const refused: string[] = [];
   let displayMode = "inline";
   let height: number | undefined;
@@ -106,10 +106,13 @@ export function readerHost(options: ReaderHostOptions): ReaderHost {
   async function requested(id: number | string, { method = "", params }: ViewMessage): Promise<void> {
     if (method === "tools/call") return forward(id, params);
     if (method === "ui/initialize") {
-      const hostContext = { theme, displayMode, availableDisplayModes: DISPLAY_MODES };
+      const context = hostContext ?? { theme, displayMode, availableDisplayModes: DISPLAY_MODES };
       const hostInfo = { name: "calibre-reader-draw", version: "0" };
-      return reply(id, { result: { protocolVersion: APPS_PROTOCOL, hostInfo, hostCapabilities: {}, hostContext } });
+      const greeting = { protocolVersion: APPS_PROTOCOL, hostInfo, hostCapabilities: {}, hostContext: context };
+      return reply(id, { result: greeting });
     }
+    // the Reader state: the host takes it, no model reads it here
+    if (method === "ui/update-model-context") return reply(id, { result: {} });
     if (method === "ui/request-display-mode") {
       displayMode = params?.mode ?? displayMode;
       return reply(id, { result: { mode: displayMode } });
