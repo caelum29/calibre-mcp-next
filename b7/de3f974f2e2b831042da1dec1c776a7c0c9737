@@ -1,0 +1,23 @@
+src/domain/book-text/page-offsets.ts
+  s_7a525b0f14a435::t_f9e38c04b314c1 32-43
+src/domain/outline/chapters.ts
+  s_7a525b0f14a435::t_64fb78a9ce92ad 13,309,312,314
+src/domain/outline/structure/front-matter.ts
+  s_7a525b0f14a435::t_e7363e7cd3e95a 6,220-223
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b7de3f974f2e2b831042da1dec1c776a7c0c9737",
+  "prompts": {},
+  "sessions": {
+    "s_7a525b0f14a435": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "90c93d19-4016-46d8-b070-bb2906b8c842",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
