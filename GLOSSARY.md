@@ -332,8 +332,9 @@ Annotations.
 
 **Handle**:
 An opaque, server-issued value in a tool result that names exactly what the model saw (a position in
-a Book text, or the Library and the ranked book ids of a search), so a later call from any server
-process can act on it without server-side state. A Cursor is the Handle for a position.
+a Book text, the Library and the ranked book ids of a search, or the file and the place a Reader was
+opened at), so a later call from any server process can act on it without server-side state. A Cursor
+is the Handle for a position.
 _Avoid_: session id, cache key
 
 **Data directory**:

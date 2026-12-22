@@ -9,6 +9,9 @@ Amended by [#715](https://github.com/caelum29/calibre-mcp-next/issues/715): the 
 `calibre_show_book` carries the section name and, opened at an offset, the quote there, both inside the
 Untrusted fence.
 
+Amended by [ADR-0054](0054-the-readers-handle-names-the-opened-place.md): the Handle names the opened
+place too, and the view takes that place from `calibre_reader`, never from the result's text.
+
 Decided with Artem on 2026-12-17, grilling [#707](https://github.com/caelum29/calibre-mcp-next/issues/707)
 (rounds 1 and 2).
 
