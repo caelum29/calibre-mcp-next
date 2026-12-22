@@ -254,6 +254,11 @@ export const TEST_FILE = /\.(?:test|contract)\.[cm]?[jt]sx?$/;
 // `kind <N>` opens an approval: Artem's own kind of change, which scores the classifier's (#587, #600).
 // A number that goes on (`12`, `2-3`, `2,3`, `2.5`) is not one of the four.
 const APPROVAL = /\bApproved by Artem \d{4}-\d{2}-\d{2}:[ \t*]*kind [1-4](?![\w-]|[./,+–—]\d)/;
+// A change outside every expect call waits for Artem until merge (#724): `Pending Artem: <why>` stands where
+// the approval will. An item that holds one is not approved, whatever else it holds: a later change to a
+// file Artem approved waits in the same item.
+const PENDING_MARK = /\bPending Artem:/;
+const PENDING_WITH_WHY = /\bPending Artem:[ \t*]*[^\s*]/;
 /** The form of a Frozen-test approval, as the refusals quote it. */
 export const APPROVAL_FORM = "`Approved by Artem <YYYY-MM-DD>: kind <N> …`";
 /** The four kinds of change to a RED line (#587 decision 7), as the refusals name them. */
@@ -269,15 +274,20 @@ export function named(text, path, files) {
   return text.includes(path) || (unique && text.includes(name));
 }
 
+const isApproval = (text) => APPROVAL.test(text) && !PENDING_MARK.test(text);
+
+/** Whether at least one item names `path`, and each that does passes `test`. */
+function everyNaming(items, { path, files }, test) {
+  const naming = items.filter(({ text }) => named(text, path, files));
+  return naming.length > 0 && naming.every(({ unquoted }) => test(unquoted));
+}
+
 /**
  * Whether Artem approved `path` in every list item that names it, and at least one does: PR #340's
  * exception sat in a paragraph outside the decisions he answered (#345). `items` come from
  * sectionListItems: an approval is read outside code spans and fenced blocks only.
  */
-export function approved(items, path, files) {
-  const naming = items.filter(({ text }) => named(text, path, files));
-  return naming.length > 0 && naming.every(({ unquoted }) => APPROVAL.test(unquoted));
-}
+export const approved = (items, path, files) => everyNaming(items, { path, files }, isApproval);
 
 /** The test files `text` names, each once, in the order it names them. */
 const testFilesIn = (text) =>
@@ -288,9 +298,22 @@ const NO_TEST_FILE_ADVICE = `\`## Frozen-test exception\` names no test file: wr
 const noApprovalAdvice = (files) =>
   `\`## Frozen-test exception\` has no approval with a kind for ${files.join(", ")}: write ${APPROVAL_FORM}, with a colon right after the date, into the list item that names each file, once Artem has approved it. ${KIND_ADVICE}`;
 
+// a PR opens on a pending item; only a merge waits for the approval (#724)
+const settled = (text) => APPROVAL.test(text) || PENDING_WITH_WHY.test(text);
+
+/** The test files of `text`'s Frozen-test items still pending, each once; a bullet that names none stands in. */
+export function pendingExceptions(text) {
+  const pending = sectionListItems(text, FROZEN_EXCEPTION).filter(({ unquoted }) => PENDING_MARK.test(unquoted));
+  const names = pending.flatMap((item) => {
+    const files = testFilesIn(item.text);
+    return files.length > 0 ? files : [`"${item.bullet}"`];
+  });
+  return [...new Set(names)];
+}
+
 /**
  * What the `## Frozen-test exception` section's format lacks: a test file it names, and Artem's approval
- * in the list items that name each. Whether those are the changed RED lines is the frozen check's to say.
+ * or a pending line in the list items that name each. Whether those are the changed RED lines is the frozen check's to say.
  */
 function frozenExceptionProblems(text) {
   if (!FROZEN_EXCEPTION.test(text)) return [];
@@ -298,7 +321,7 @@ function frozenExceptionProblems(text) {
   const files = testFilesIn(lines.join("\n"));
   if (files.length === 0) return [NO_TEST_FILE_ADVICE];
   const items = sectionListItems(text, FROZEN_EXCEPTION);
-  const unapproved = files.filter((path) => !approved(items, path, files));
+  const unapproved = files.filter((path) => !everyNaming(items, { path, files }, settled));
   return unapproved.length === 0 ? [] : [noApprovalAdvice(unapproved)];
 }
 
@@ -325,7 +348,7 @@ export function closingReferences(text) {
  * the body closes an issue, for a `## Left undone` section whose every bullet names its follow-up issue,
  * a `## Deviations` section, and an issue on every list item that says "deferred"; and, in any body, for
  * a `## Frozen-test exception` section that names its test files with Artem's approval, and their kind
- * of change, in each.
+ * of change, in each, or a `Pending Artem: <why>` line in place of the approval (#724).
  */
 export function checkPrBody(body) {
   const text = body ?? "";

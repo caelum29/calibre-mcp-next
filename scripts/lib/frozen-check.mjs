@@ -53,8 +53,11 @@ const normalise = (line) => line.trim().replaceAll(/\s+/g, " ");
 // marks an error thrown for a failed git command (a bad ref, no repository), told apart from a bug
 const GIT_FAILED = Symbol("git failed");
 
-// a failed git call names the command and git's own message, for the CLI to print
-function gitIn(cwd) {
+/** Whether `error` is a failed git command of gitIn. */
+export const isGitFailure = (error) => error[GIT_FAILED] === true;
+
+/** Runs git in `cwd`; a failed call names the command and git's own message, for a CLI to print. */
+export function gitIn(cwd) {
   return (...args) => {
     const run = spawnSync("git", ["-c", "core.quotePath=false", ...args], {
       cwd,
@@ -82,7 +85,7 @@ function redCommits(git, base) {
  * a hunk its added-line count says where it ends, so an added line that reads `++ b/x` (shown as
  * `+++ b/x`) is not taken for the next file's header; removed lines start with `-` and never are.
  */
-function addedLines(diff) {
+export function addedLines(diff) {
   const added = [];
   const hunk = { file: "", left: 0, line: 0 };
   for (const text of diff.split("\n")) {
@@ -114,12 +117,13 @@ function renamesSince(git, sha, target) {
   return renames;
 }
 
-/** Each RED line, under the path its file has in the target. */
+/** Each RED line, under the path its file has in the target; `file` is its path in the RED commit. */
 function frozenLines(git, shas, target) {
   return shas.flatMap((sha) => {
     const renames = renamesSince(git, sha, target);
     return addedLines(git("show", "--format=", "-U0", "--no-color", "-M", sha)).map(({ file, line, text }) => ({
       path: renames.get(file) ?? file,
+      file,
       line,
       text,
       sha: sha.slice(0, 7),
@@ -145,7 +149,7 @@ function targetText(git, path, target) {
   try {
     return git("show", target.show(path));
   } catch (error) {
-    if (error[GIT_FAILED] !== true) throw error;
+    if (!isGitFailure(error)) throw error;
     return "";
   }
 }
@@ -187,7 +191,7 @@ export function frozenCheck({ cwd, base, body, against = "HEAD", excepted = [] }
     const target = against === "index" ? TARGETS.index : TARGETS.HEAD;
     return check(gitIn(cwd), base, { target, body, excepted });
   } catch (error) {
-    if (error[GIT_FAILED] !== true) throw error;
+    if (!isGitFailure(error)) throw error;
     return { code: 2, report: `frozen-check: ${error.message}` };
   }
 }
@@ -202,8 +206,22 @@ function stagedVerdict(missing, total, excepted) {
   return { code: 0, summary: `${counted}, all in excepted files: ${files}` };
 }
 
+const lineId = ({ sha, file, line }) => `${sha}:${file}:${line}`;
+
+/**
+ * The branch's RED lines since `base`, and of them `taken`: those the staged files no longer have but HEAD
+ * still does, so what the next commit would change.
+ */
+export function stagedRedLines(git, base) {
+  const shas = redCommits(git, base);
+  const gone = (target) => missingLines(git, frozenLines(git, shas, target), target);
+  const before = new Set(gone(TARGETS.HEAD).map(lineId));
+  const taken = gone(TARGETS.index).filter((entry) => !before.has(lineId(entry)));
+  return { frozen: frozenLines(git, shas, TARGETS.index), taken };
+}
+
 /** The report's line for a missing RED line. */
-function missingLine({ path, line, sha, text }) {
+export function missingLine({ path, line, sha, text }) {
   return `${path}:${line} (RED ${sha})  ${text}`;
 }
 
