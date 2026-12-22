@@ -311,21 +311,24 @@ function itemAround(lines, at) {
   return lines.slice(Math.max(before, 0), after === -1 ? undefined : at + 1 + after).join("\n");
 }
 
+// a code span on one line: a mark quoted there is not a pending line
+const LINE_SPAN = /(`+)[^`]*?\1/g;
+
 /**
  * What `text` holds as still pending: the test files of each item with a `Pending Artem:` line, or the line
- * itself when its item names none. It reads the whole body, so a second section or a line outside an item
- * holds the merge too.
+ * itself when its item names none. It reads all that follows the first exception heading, so a second
+ * section or a line outside an item holds the merge too. It only ever refuses, so it masks no fenced block:
+ * one never closed would hide the lines below it.
  */
 export function pendingExceptions(text) {
-  const plain = removeComments(text);
-  const lines = plain.split("\n");
-  const names = maskCode(plain)
-    .split("\n")
-    .flatMap((line, at) => {
-      if (!PENDING_MARK.test(line)) return [];
-      const files = testFilesIn(itemAround(lines, at));
-      return files.length > 0 ? files : [`"${lines[at].trim()}"`];
-    });
+  const from = text.search(FROZEN_EXCEPTION);
+  if (from === -1) return [];
+  const lines = removeComments(text.slice(from)).split("\n");
+  const names = lines.flatMap((line, at) => {
+    if (!PENDING_MARK.test(line.replaceAll(LINE_SPAN, ""))) return [];
+    const files = testFilesIn(itemAround(lines, at));
+    return files.length > 0 ? files : [`"${line.trim()}"`];
+  });
   return [...new Set(names)];
 }
 

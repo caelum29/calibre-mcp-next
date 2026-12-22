@@ -133,7 +133,7 @@
     `frozen-red-tests` job and the merge check refuse it until the approval stands there.
   - **Stop** (exit 1): a line is inside an `expect` call (or a copy of it is: equal lines cannot be told
     apart), a test file does not parse, or the change adds `.skip`, `.only` or `.todo`. Artem approves
-    before the commit.
+    before the commit. Exit 2 (git failed) is no verdict: treat it as stop.
 - **The pre-commit hook checks the worktree the commit runs in**, whichever `.githooks` git starts:
   it runs that worktree's own `pre-commit.mjs` (or the started copy's, when the worktree's branch
   predates it) on that worktree's staged files with its `node_modules`.

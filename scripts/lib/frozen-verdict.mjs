@@ -1,7 +1,6 @@
-// Whether a staged change to RED test lines may wait for Artem until merge, or stops the session before
-// the commit (#724). Only an `expect(…)` call, or a test turned off, stops: fixture fixes stopped sessions
-// mid-work for an approval Artem always gave. Apart from frozen-check.mjs, whose CI job runs without
-// `pnpm install`: this one parses the tests with a dependency.
+// Whether a staged change to RED test lines stops the session or may wait for Artem until merge (#724): an
+// `expect(…)` call or a test turned off stops, a fixture fix does not. Apart from frozen-check.mjs, whose CI
+// job runs without `pnpm install`, since this one parses the tests with a dependency.
 import { parseSync } from "oxc-parser";
 import { addedLines, gitIn, isGitFailure, missingLine, stagedRedLines, TEST_FILE } from "./frozen-check.mjs";
 
@@ -40,8 +39,8 @@ function outline(path, text) {
   const expects = [];
   const turnedOff = [];
   for (const node of nodesOf(program)) {
-    const isCall = node.type === "CallExpression" || node.type === "MemberExpression";
-    if (!isCall) continue;
+    const isCallOrMember = node.type === "CallExpression" || node.type === "MemberExpression";
+    if (!isCallOrMember) continue;
     // `expect` may be the test context's, as in `ctx.expect(a)`
     const names = [...chainNames(node)];
     if (names.includes("expect")) expects.push([lineAt(node.start), lineAt(node.end)]);
