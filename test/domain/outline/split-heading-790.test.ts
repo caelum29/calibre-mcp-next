@@ -96,3 +96,17 @@ describe("a split heading takes both of its lines (#790)", () => {
     expect(epubTocChapters(epub, toc)?.map((c) => c.startChar)).toEqual(epubExpected);
   });
 });
+
+describe("findTitleLine: only the title or its beginning completes a lone number (#790)", () => {
+  it("passes over a numbered list item whose line goes on past the title", () => {
+    const text = "2.\n\nProducers send records.\n\n2 Producers\n";
+    const at = text.indexOf("2 Producers");
+    expect(find(text, "2 Producers")).toEqual({ start: at, last: at });
+  });
+
+  it("takes one line for a title that is only a number", () => {
+    const text = "Running header\n1\n\nGetting started\n";
+    const at = text.indexOf("1\n");
+    expect(find(text, "1")).toEqual({ start: at, last: at });
+  });
+});
