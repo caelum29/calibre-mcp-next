@@ -184,7 +184,7 @@ describe("unfound headings stay placed as before (#790)", () => {
     expect(starts(text, outline)).toEqual([0, text.indexOf("1.2\n")]);
   });
 
-  it("lets two chapters of one title take one line when the heading is not split", () => {
+  it("does not search past a one-line heading for a second chapter of the same title", () => {
     const text = "Cover\n\fProducers\nProse.\nProducers\n";
     const chapter: OutlineEntry = { title: "Producers", page: 2, level: 1 };
     expect(outlineChapters(text, [chapter, chapter])).toBeNull();
