@@ -361,8 +361,9 @@ describe("the Reader opened on what another tool returns (#779)", () => {
       arguments: { book_id: 42, query: "slept" },
     });
     const [passage] = passageShape.parse(found.structuredContent).passages;
-    const view = await reader({ book_id: 42, offset: passage?.offset ?? -1, highlight: "The keeper" });
-    expect(passage?.excerpt).toContain("The keeper slept.");
+    // the words are cut from the excerpt, as the model would pass them on
+    const words = /The keeper(?= slept)/.exec(passage?.excerpt ?? "")?.[0] ?? "";
+    const view = await reader({ book_id: 42, offset: passage?.offset ?? -1, highlight: words });
     expect(view.spans()).toContain("[The keeper] slept.");
   });
 
