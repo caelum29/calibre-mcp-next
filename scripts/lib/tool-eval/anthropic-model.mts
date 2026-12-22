@@ -156,9 +156,16 @@ export function anthropicModel(
           model,
           max_tokens: 16_000,
           // a host puts a server's instructions in the prompt, after its own part
-          system: instructions === undefined ? SYSTEM : `${SYSTEM}\n\n${instructions}`,
+          system: [
+            {
+              type: "text",
+              text: instructions === undefined ? SYSTEM : `${SYSTEM}\n\n${instructions}`,
+              // the tools and system are the same for every case: cases share this cached prefix
+              cache_control: { type: "ephemeral" },
+            },
+          ],
           tools: toolsFor(catalog, mode, alwaysLoaded),
-          // the tools and system are the same for every case: cache them
+          // and the growing conversation of one case
           cache_control: { type: "ephemeral" },
         },
         request,
