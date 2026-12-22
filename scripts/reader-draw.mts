@@ -36,9 +36,12 @@ function namingWhatItNeeds(spawner: ServerSpawner): ServerSpawner {
   };
 }
 
-/** Whether the view will say what it did with `quote`: it marks nothing for one of only spaces, hyphens and ellipses, but still answers one of only ellipses. */
-const marksSomething = (quote: string) =>
-  /[^\s\-\u00ad\u2010\u2011\u2026]/.test(quote) || /^[\s\u2026]*\u2026[\s\u2026]*$/.test(quote);
+/** Whether the view will say what it did with `quote`: not for one it ignores whole, yes for one that is only an ellipsis. */
+function viewAnswersQuote(quote: string): boolean {
+  // as the view trims it: `…`, or three dots or more
+  const rest = quote.replaceAll(/\.{3,}|\u2026/g, " ");
+  return /[^\s\-\u00ad\u2010\u2011]/.test(rest) || (rest.trim() === "" && quote.trim() !== "");
+}
 
 /** Calls calibre_show_book against `base` and draws its result; resolves the exit code. */
 async function draw(base: string, options: Exclude<DrawArgs, { error: string }>, signal: AbortSignal) {
@@ -63,7 +66,7 @@ async function draw(base: string, options: Exclude<DrawArgs, { error: string }>,
       ...options,
       html: htmlWire.parse(contents[0]).text,
       result,
-      highlighted: marksSomething(shown.highlight ?? ""),
+      highlighted: viewAnswersQuote(shown.highlight ?? ""),
       callTool: (name, args) => client.callTool({ name, arguments: args }),
       screenshot: join(SHOTS, `book${shown.book_id}-${stamp}.png`),
       signal,
