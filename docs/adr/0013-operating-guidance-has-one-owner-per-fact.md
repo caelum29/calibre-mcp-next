@@ -10,6 +10,11 @@ Amended by [#738](https://github.com/caelum29/calibre-mcp-next/issues/738): the 
 ([ADR-0052](0052-mcp-extensions-take-the-sdks-server-extension-shape.md)). The missing hook under
 _Delivering the skill_ is history.
 
+Amended by [#743](https://github.com/caelum29/calibre-mcp-next/issues/743): the cross-tool guidance
+exists (`serverInstructionsOf`), capped at 1,500 characters by a test. On the Haiku tool-selection
+eval (144 cases, two runs without the text, one with it) it passed 132 against 138 and 135 with all
+tools loaded, and 121 against 117 and 117 behind tool search; one run cannot tell this from noise.
+
 The Old server spread how-to-use knowledge over three places that drifted apart: server `instructions`
 (capped at 1,000 characters), a 22 KB account skill whose tool map retold every parameter, and tool
 descriptions in which only 6 of 118 input properties had a description. Server `instructions` are not
