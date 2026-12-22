@@ -59,6 +59,8 @@ function dataBlock(data: ReaderData, wrap: WrapBookText): ResourceBlock {
     section: data.section,
     section_index: data.sectionIndex,
     quote: data.quote,
+    own_quote: data.ownQuote,
+    offset_share: data.offsetShare,
     title: book.title,
     authors: book.authors,
     page_count: pageCount,

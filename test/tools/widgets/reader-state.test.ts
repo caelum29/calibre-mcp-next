@@ -85,7 +85,8 @@ interface Sent {
 const linesOf = (page: number) => PAGES[page - 1] ?? [];
 
 /** pdf.js as far as the Reader uses it: a text layer with a span per line and a <br> after it, as pdf.js draws one. */
-function pdfStub({ held = [], dropped = false }: Opened) {
+function pdfStub({ held = [], dropped = false, cut }: Opened) {
+  const onPage = (n: number) => linesOf(n).map((line) => line.slice(0, cut));
   const heldPages = new Set(held);
   const never = new Promise<void>(() => {});
   class PDFDataRangeTransport {}
@@ -93,7 +94,7 @@ function pdfStub({ held = [], dropped = false }: Opened) {
     textDivs: StubElement[] = [];
     constructor(private readonly options: { textContentSource: { page: number }; container: StubElement }) {}
     render() {
-      for (const line of linesOf(this.options.textContentSource.page)) {
+      for (const line of onPage(this.options.textContentSource.page)) {
         const span = new StubElement("span");
         span.textContent = line;
         this.textDivs.push(span);
@@ -110,7 +111,7 @@ function pdfStub({ held = [], dropped = false }: Opened) {
     streamTextContent: () => ({ page: n }),
     getTextContent: async () => {
       if (heldPages.has(n)) await never;
-      return { items: linesOf(n).map((str) => ({ str, hasEOL: true })) };
+      return { items: onPage(n).map((str) => ({ str, hasEOL: true })) };
     },
     render: () => ({ promise: Promise.resolve(), cancel: () => undefined }),
   });
@@ -129,6 +130,8 @@ interface Opened {
   held?: number[];
   /** pdf.js drops a span of every page. */
   dropped?: boolean;
+  /** Every line of a page ends after this many characters, as when the PDF page ends first. */
+  cut?: number;
   /** The host hands the view the text of a result alone, as Claude Desktop does. */
   stripped?: boolean;
   /** calibre_reader is refused: only calibre_show_book's result says anything of the Book. */
@@ -485,6 +488,38 @@ describe("the Reader state tells the highlight", () => {
   it("not known, while the page's text has not come", async () => {
     const view = await reader(highlighted("counted the ships"), { held: [2] });
     expect(await status(view)).toBe("Highlight: not known yet whether PDF page 2 holds it.");
+  });
+});
+
+/** calibre_show_book's arguments opening Book 42 where `words` first stand in its text. */
+const atOffset = (words: string) => ({ book_id: 42, offset: PDF_TEXT.indexOf(words) });
+
+describe("the Reader state tells the highlight (#779)", () => {
+  const START_ONLY = "Highlight: only its start is marked on PDF page 2.";
+
+  it("only its start, for a highlight that runs past the end of the PDF page", async () => {
+    const page2 = "Chapter One The keeper counted the ships at dusk. The keeper slept.";
+    const view = await reader(highlighted(`${page2} And then the night came.`));
+    expect(await status(view)).toBe(START_ONLY);
+  });
+
+  it("marked, for the Book text at the offset", async () => {
+    const view = await reader(atOffset("The keeper counted"));
+    expect(await status(view)).toBe("Highlight: marked on PDF page 2.");
+  });
+
+  it("only its start, for the Book text at the offset", async () => {
+    const view = await reader({ book_id: 42, offset: PDF_TEXT.indexOf("<0000") }, { cut: 100 });
+    expect(await status(view)).toBe("Highlight: only its start is marked on PDF page 4.");
+  });
+
+  it.each([
+    { title: "the page has no words of it", args: atOffset(".\nThe keeper slept"), opened: {} },
+    { title: "the text layer cannot carry the mark", args: atOffset("The keeper counted"), opened: { dropped: true } },
+    { title: "the page's text has not come", args: atOffset("The keeper counted"), opened: { held: [2] } },
+  ])("none, for the Book text at the offset when $title", async ({ args, opened }) => {
+    const view = await reader(args, opened);
+    expect(await status(view)).toBe("Highlight: none.");
   });
 });
 

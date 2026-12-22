@@ -21,6 +21,10 @@ const TEXT: Record<number, TextItem[]> = {
   3: [{ str: "an inter-", hasEOL: true }, { str: "national treaty was signed." }],
   4: [{ str: "Nothing to see here" }],
   5: [{ str: "He said \u201Cit\u2019s fine\u201D and left." }],
+  6: [{ str: "The \uFB01rst o\uFB03ce opened." }],
+  7: [{ str: "A final officer." }],
+  8: [{ str: "The committee approved the annual budget report after", hasEOL: true }, { str: "a long debate." }],
+  9: [{ str: "Run it with --force at -40 degrees, with the prefix pre\u2010 and no more." }],
 };
 
 interface Sent {
@@ -116,7 +120,10 @@ function pdfStub() {
     PDFDataRangeTransport,
     TextLayer,
     getDocument: () => ({
-      promise: Promise.resolve({ numPages: 5, getPage: (n: number) => Promise.resolve(pdfPage(n)) }),
+      promise: Promise.resolve({
+        numPages: Object.keys(TEXT).length,
+        getPage: (n: number) => Promise.resolve(pdfPage(n)),
+      }),
     }),
   };
   return { pdfjsLib, layers };
@@ -375,5 +382,85 @@ describe("the Reader strips an ellipsis at the edges of the quote before matchin
     const answered = { page: 2, highlight: "\u2026counted\nthe ships\u2026" };
     const view = await reader({ content: [{ type: "text", text: "Widget handle: h1" }] }, answered);
     expect(view.spans()[0]).toBe("The keeper [counted]");
+  });
+});
+
+describe("the Reader compares letters and digits alone (#779)", () => {
+  it.each([
+    {
+      title: "a ligature of the page against its letters",
+      page: 6,
+      quote: "first office",
+      spans: ["The [\uFB01rst o\uFB03ce] opened."],
+    },
+    {
+      title: "a ligature of the quote against the page's letters",
+      page: 7,
+      quote: "\uFB01nal o\uFB03cer",
+      spans: ["A [final officer]."],
+    },
+    {
+      title: "a quote that starts and ends inside a ligature",
+      page: 6,
+      quote: "irst of",
+      spans: ["The [\uFB01rst o\uFB03]ce opened."],
+    },
+    {
+      title: "a quote that differs only in punctuation",
+      page: 2,
+      quote: "counted, the: ships!",
+      spans: ["The keeper [counted]", "[the   ships] at dusk. The keeper counted the ships again."],
+    },
+    {
+      title: "the full stop the page has at the quote's end",
+      page: 2,
+      quote: "counted the ships at dusk.",
+      spans: ["The keeper [counted]", "[the   ships at dusk.] The keeper counted the ships again."],
+    },
+    {
+      title: "the quotation mark the page has at the quote's start",
+      page: 5,
+      quote: "\"it's fine",
+      spans: ["He said [\u201Cit\u2019s fine]\u201D and left."],
+    },
+  ])("marks $title", async ({ page, quote, spans }) => {
+    const view = await reader(opened(page, quote));
+    expect(view.spans()).toEqual(spans);
+  });
+
+  it.each(["\u2014", "?!", "- -"])("finds no quote without a letter or a digit: %j", async (quote) => {
+    const view = await reader(opened(2, quote));
+    expect(view.marks()).toEqual([]);
+    expect(view.status()).toBe("not found");
+  });
+});
+
+describe("the Reader keeps a hyphen at a quote's edge inside the mark (#779)", () => {
+  it.each([
+    { quote: "--force at", marked: "Run it with [--force at] -40 degrees, with the prefix pre\u2010 and no more." },
+    { quote: "-40 degrees", marked: "Run it with --force at [-40 degrees], with the prefix pre\u2010 and no more." },
+    { quote: "prefix pre-", marked: "Run it with --force at -40 degrees, with the [prefix pre\u2010] and no more." },
+  ])("marks all of $quote", async ({ quote, marked }) => {
+    const view = await reader(opened(9, quote));
+    expect(view.spans()).toEqual([marked]);
+  });
+});
+
+describe("the Reader marks the quote's start alone (#779)", () => {
+  it("marks its first 40 letters and digits when the whole of 41 is not on the page", async () => {
+    const view = await reader(opened(8, "The committee approved the annual budget reporX"));
+    expect(view.spans()).toEqual(["[The committee approved the annual budget repor]t after", "a long debate."]);
+  });
+
+  it("marks a long quote's start when it runs past the end of the page", async () => {
+    const quote = "The committee approved the annual budget report after a long debate, and then it adjourned.";
+    const view = await reader(opened(8, quote));
+    expect(view.spans()).toEqual(["[The committee approved the annual budget repor]t after", "a long debate."]);
+  });
+
+  it("marks nothing for a quote of 40 letters and digits that is not on the page", async () => {
+    const view = await reader(opened(8, "The committee approved the annual budget repoX"));
+    expect(view.marks()).toEqual([]);
+    expect(view.status()).toBe("not found");
   });
 });

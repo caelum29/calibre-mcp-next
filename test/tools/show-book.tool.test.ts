@@ -441,6 +441,34 @@ describe("calibre_show_book at a character offset (#715)", () => {
   });
 });
 
+describe("calibre_show_book says the Reader marks the text at the offset (#779)", () => {
+  const MARKS = "The Reader will mark these words on this page if it finds them there.";
+
+  it("says so after the quote, for an offset without a highlight", async () => {
+    const result = await show(await connect(chaptered()), { book_id: 42, offset: 49, format: "PDF" });
+    expect(textOf(result)).toContain(MARKS);
+  });
+
+  it.each([
+    { title: "a highlight, which is marked instead", args: { offset: 49, format: "PDF", highlight: "keeper" } },
+    { title: "a page", args: { page: 2 } },
+    {
+      title: "an offset at a page break, where there is no text",
+      args: { offset: PDF_TEXT.indexOf("\f"), format: "PDF" },
+    },
+  ])("does not say so for $title", async ({ args }) => {
+    const result = await show(await connect(chaptered()), { book_id: 42, ...args });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).not.toContain(MARKS);
+  });
+
+  it("says in the highlight parameter which match is marked, with and without an offset", async () => {
+    const { tools } = await (await connect()).listTools();
+    const schema = tools.find((tool) => tool.name === "calibre_show_book")?.inputSchema;
+    expect(JSON.stringify(schema)).toContain("marks the first match, or with offset the match nearest to it");
+  });
+});
+
 describe("calibre_show_book highlight (#718)", () => {
   const QUOTE = "The keeper counted the ships.";
 

@@ -167,6 +167,13 @@ describe("calibre_reader answers the place calibre_show_book opened (#778)", () 
     },
   );
 
+  it("gives the Book text at the offset as the quote to mark, without a highlight (#779)", async () => {
+    const offset = PDF_TEXT.indexOf("The keeper", PDF_TEXT.indexOf("Section Alpha"));
+    expect(await placeAfter(await connect(), { book_id: 42, offset })).toMatchObject({
+      quote: "The keeper counted the ships that passed in the night.",
+    });
+  });
+
   it("keeps a scan's page, and converts the file once for the two calls", async () => {
     const texts = new FakeBookTextSource();
     texts.failWith({ code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" });
