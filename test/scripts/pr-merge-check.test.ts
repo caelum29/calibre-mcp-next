@@ -387,6 +387,7 @@ describe("mergeProblems: a pending Frozen-test exception (#724)", () => {
   it.each([
     ["the file its item names on a later line", `- The helper. ${PENDING}\n  In a.test.ts.`, "a.test.ts"],
     ["the line itself when its item names no file", `- The helper. ${PENDING}`, `"- The helper. ${PENDING}"`],
+    ["a nested line without its indent", `- The helper.\n  ${PENDING}`, `"${PENDING}"`],
   ])("names %s", (_label, items, name) => {
     expect(mergeProblems(withException(items), [])).toEqual([
       expect.stringContaining(`still pending Artem's approval for ${name}:`),

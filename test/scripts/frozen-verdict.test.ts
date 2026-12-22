@@ -140,6 +140,14 @@ describe("frozenVerdict (#724)", () => {
     expect(staged(repo(skipped).root, skipped.replace("25_000", "2_500")).code).toBe(0);
   });
 
+  it("may wait when another file adds a line at the number of an old skip", () => {
+    // line 5 of the test file is a skip the change leaves alone, and line 5 of the new file is added
+    const skipped = RED_TEST.replace('it("adds"', 'it.skip("adds"');
+    const { root } = repo(skipped);
+    write(root, "test/b.test.ts", "// a\n// b\n// c\n// d\nconst e = 5;\n");
+    expect(staged(root, skipped.replace("25_000", "2_500")).code).toBe(0);
+  });
+
   it("stops for a test skipped behind a modifier, as `it.concurrent.skip`", () => {
     const { code, report } = staged(repo().root, edited(['it("adds"', 'it.concurrent.skip("adds"']));
     expect([code, report]).toEqual([1, expect.stringContaining("[adds .skip]")]);
