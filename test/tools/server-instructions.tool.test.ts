@@ -20,8 +20,8 @@ const SKILL_RULES = [
 ];
 const GUIDANCE = [ABOUT, SEARCH, ...SKILL_RULES].join(" ");
 
-// ADR-0013's "about 1,500 characters"; Claude Code cuts at 4,096
-const CAP = 1500;
+// where Claude Code cuts `instructions` (ADR-0013); the value is reviewed before the release (#773)
+const CAP = 4096;
 
 const open: Connected[] = [];
 afterEach(async () => {

@@ -11,7 +11,8 @@ Amended by [#738](https://github.com/caelum29/calibre-mcp-next/issues/738): the 
 _Delivering the skill_ is history.
 
 Amended by [#743](https://github.com/caelum29/calibre-mcp-next/issues/743): the cross-tool guidance
-exists (`serverInstructionsOf`), capped at 1,500 characters by a test. On the Haiku tool-selection
+exists (`serverInstructionsOf`), capped by a test at 4,096 characters, where Claude Code cuts, instead of the 1,500 below, until the
+review of all limits before the release ([#773](https://github.com/caelum29/calibre-mcp-next/issues/773)). On the Haiku tool-selection
 eval (144 cases, two runs without the text, one with it) it passed 132 against 138 and 135 with all
 tools loaded, and 121 against 117 and 117 behind tool search; one run cannot tell this from noise.
 

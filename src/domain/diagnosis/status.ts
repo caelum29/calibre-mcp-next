@@ -81,7 +81,7 @@ export function formatStatus(report: StatusReport): string {
 const WRITES_ON_FIX = "the user can set CALIBRE_MCP_ENABLE_WRITE=1 and restart this server to list them";
 
 // Cross-tool guidance for clients that never load a skill (ADR-0013): only what no tool description
-// says. At most 1,500 characters with the writes-off line, pinned by the test.
+// says. At most 4,096 characters with the writes-off line, pinned by the test (reviewed in #773).
 const ABOUT = "Calibre ebook library: the user's Books, their metadata and their text.";
 // named only while the Toolset that lists both full-text tools is on
 const SEARCH_CHOICE =
