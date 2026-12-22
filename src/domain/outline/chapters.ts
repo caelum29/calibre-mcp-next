@@ -10,6 +10,7 @@
 // A PDF's own outline (bookmarks) or an EPUB's authored TOC outranks all text heuristics
 // when it is usable (#134, #135).
 
+import { pastPageBreaks } from "../book-text/page-offsets.js";
 import { EXPLICIT_CHAPTER, chapterNumber } from "./structure/chapter-numbers.js";
 import { type EpubToc, epubTocChapters } from "./epub-toc.js";
 import { type OutlineEntry, outlineChapters } from "./pdf-outline.js";
@@ -303,24 +304,14 @@ function preferTitledHeadings(best: Map<number, ChosenHeading>, occ: Occurrence[
   }
 }
 
-// pdftotext writes the page break `\f` at the start of the next page's first line, and a page break belongs to
-// the page it ends, so a section that starts at that line would open the page before its heading (#751).
-const LEADING_PAGE_BREAKS = /[^\S\n]*\f/y;
-
-function pastPageBreaks(text: string, lineStart: number): number {
-  LEADING_PAGE_BREAKS.lastIndex = lineStart;
-  return LEADING_PAGE_BREAKS.test(text) ? LEADING_PAGE_BREAKS.lastIndex : lineStart;
-}
-
 /** Spans of the chosen headings, in offset order: each starts on its heading's page and ends where the next starts. */
 function toSpans(text: string, headings: readonly Occurrence[]): ChapterSpan[] {
-  const starts = headings.map((h) => pastPageBreaks(text, h.startChar));
-  return headings.map(({ n, heading, startChar }, i) => ({
+  const placed = headings.map(({ n, heading, startChar }) => ({
     n,
     heading,
-    startChar: starts[i] ?? startChar,
-    endChar: starts[i + 1] ?? text.length,
+    startChar: pastPageBreaks(text, startChar),
   }));
+  return placed.map((c, i) => ({ ...c, endChar: placed[i + 1]?.startChar ?? text.length }));
 }
 
 /** Numeric-heading chapters: one span per distinct number, ordered by offset. */
