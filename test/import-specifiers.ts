@@ -1,8 +1,8 @@
 // The architecture test's import reader (#265): specifiers from TypeScript scanner tokens, so a string,
 // template, regex or comment holding `from "x"` is no import. Without a parser it guesses regex vs division
 // from the previous token; a regex right after `)` or a block's `}` is misread as division.
-import { SyntaxKind } from "typescript/unstable/ast";
-import { createScanner, type Scanner } from "typescript/unstable/ast/scanner";
+import { SyntaxKind } from "typescript/ast";
+import { createScanner, type Scanner } from "typescript/ast/scanner";
 
 // after one of these a `/` divides: they end a value
 const ENDS_VALUE = new Set([
