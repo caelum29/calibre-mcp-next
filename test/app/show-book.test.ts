@@ -134,7 +134,7 @@ describe("showBook", () => {
     if (!shown.ok || !shown.value.handle.ok || !served.ok) throw new Error("expected a shown Book and a served range");
     expect(readReaderHandle(signer, shown.value.handle.value)).toEqual({
       ok: true,
-      value: { libraryId: "My_Books", bookId: 42, format: "PDF", version: served.value.version },
+      value: { libraryId: "My_Books", bookId: 42, format: "PDF", version: served.value.version, page: 2 },
     });
   });
 

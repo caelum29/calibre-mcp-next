@@ -239,6 +239,7 @@ describe("calibre_reader_bytes", () => {
   it("refuses the Handle of a file that changed since, asking to open the Book again", async () => {
     const client = await connect();
     const stale = issueReaderHandle(new FakeSigner(), {
+      page: 1,
       libraryId: "My_Books",
       bookId: 42,
       format: "PDF",
@@ -309,6 +310,7 @@ describe("the Reader tools' edges (#713 survivors)", () => {
   it("says the file changed, not that the Handle is foreign, for the Handle of an older version", async () => {
     const client = await connect();
     const stale = issueReaderHandle(new FakeSigner(), {
+      page: 1,
       libraryId: "My_Books",
       bookId: 42,
       format: "PDF",

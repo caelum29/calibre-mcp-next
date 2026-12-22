@@ -87,6 +87,14 @@ const rendered = (div: Element): string =>
         )
         .join("");
 
+/** calibre_reader's answer, as far as these tests need it: the PDF page it names. */
+function placeResult(page: number) {
+  const book = { library_id: "L", book_id: 42, title: "Fluent Python", authors: [], sections: [], page_starts: [] };
+  const json = JSON.stringify({ ...book, page, offset: null, section: null, section_index: null, quote: null });
+  const text = `[untrusted abcdef12]\n${json}\n[/untrusted abcdef12]`;
+  return { content: [{ type: "resource", resource: { mimeType: "application/json", text } }] };
+}
+
 /** Whether the served markup gives the element `id` the hidden attribute. */
 const hiddenInMarkup = (id: string): boolean =>
   new RegExp(`<[a-z]+[^>]*\\sid="${id}"[^>]*\\shidden[\\s>]`).test(READER_HTML);
@@ -228,9 +236,7 @@ async function reader(handle = "h1", page = 1, { modes, down = false, held = [] 
     if (params?.name === "calibre_reader_bytes" && params.arguments) {
       return host({ id, result: bytes(params.arguments) });
     }
-    if (params?.name === "calibre_reader") {
-      return host({ id, result: { content: [{ type: "text", text: "no header" }], isError: true } });
-    }
+    if (params?.name === "calibre_reader") return host({ id, result: placeResult(page) });
     return undefined;
   };
   const parent = {

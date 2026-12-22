@@ -79,8 +79,9 @@ async function settle() {
 }
 
 /** calibre_reader's answer: the JSON resource in its fence, after the text and the cover. */
-function dataResult({ title, authors, sections, cover }: Book) {
-  const json = JSON.stringify({ title, authors, page_count: 5, total_size: 1000, sections });
+function dataResult({ title, authors, sections, cover }: Book, page: number) {
+  const place = { library_id: "L", book_id: 42, page, offset: null, section: null, section_index: null, quote: null };
+  const json = JSON.stringify({ ...place, title, authors, page_count: 5, total_size: 1000, sections });
   return {
     content: [
       { type: "text", text: "Reader data, Library L:" },
@@ -178,8 +179,8 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
     if (method === "ui/initialize") return host({ id, result: { hostCapabilities: {} } });
     if (params?.name === "calibre_reader_bytes") return host({ id, result: chunkResult() });
     if (params?.name !== "calibre_reader") return undefined;
-    const refusal = { content: [{ type: "text", text: "[invalid_handle] The Book's file changed." }], isError: true };
-    return host({ id, result: refused ? refusal : dataResult(book) });
+    const refusal = { content: [{ type: "text", text: "[unreachable] No answer." }], isError: true };
+    return host({ id, result: refused ? refusal : dataResult(book, page) });
   };
   const parent = {
     postMessage: (message: Sent) => {
@@ -276,11 +277,13 @@ describe("the Reader's header", () => {
     expect(descendants(view.byId("cover"), "img")).toEqual([]);
   });
 
-  it("stays out when calibre_reader is refused, and the page still draws", async () => {
+  it("stays out when calibre_reader is refused, and so does the page: the error offers Try again", async () => {
     const view = await reader(BOOK, { refused: true });
     expect(view.byId("head").hidden).toBe(true);
     expect(view.sidebar()).toMatchObject({ shown: false, toggle: false });
-    expect(view.state()).toBe("loaded");
+    expect(view.state()).toBe("error");
+    expect(view.byId("retry").hidden).toBe(false);
+    expect(view.drawn).toEqual([]);
   });
 });
 

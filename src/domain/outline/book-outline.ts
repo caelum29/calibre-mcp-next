@@ -57,6 +57,12 @@ export function buildOutline(text: string, outlineSources: OutlineSources): Outl
   };
 }
 
+/** The index of the deepest section holding the character at `offset`; null when no section does. */
+export function sectionIndexAt(outline: Outline, offset: number): number | null {
+  const deepest = sectionPathAt(outline.sections, offset).at(-1);
+  return deepest ? outline.sections.indexOf(deepest) : null;
+}
+
 /** The title of the deepest section holding the character at `offset`; null when no section does. */
 export const sectionTitleAt = (outline: Outline, offset: number): string | null =>
   sectionPathAt(outline.sections, offset).at(-1)?.title ?? null;

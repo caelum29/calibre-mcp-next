@@ -5,7 +5,7 @@ import { bookLine } from "../book/book-line.js";
 import type { BookCover, BookSummary } from "../book/book.js";
 import type { FenceLongValue } from "../book-text/long-value.js";
 import { pdfPageAt, pdfPageSpans } from "../book-text/page-offsets.js";
-import type { Outline } from "../outline/book-outline.js";
+import { sectionIndexAt, type Outline } from "../outline/book-outline.js";
 
 /** One Outline section as the Reader's sidebar lists it. */
 export interface ReaderSection {
@@ -16,8 +16,22 @@ export interface ReaderSection {
   page: number;
 }
 
+/** The place calibre_show_book opened, as the Reader takes it from calibre_reader (ADR-0054). */
+export interface ReaderPlace {
+  /** The PDF page, from 1. */
+  page: number;
+  /** The character offset it was opened at; null by page. */
+  offset: number | null;
+  /** The title of the section holding the offset; null by page, or when none does. */
+  section: string | null;
+  /** That section's index in `sections`: two may share a title. */
+  sectionIndex: number | null;
+  /** The quote for the Reader to mark on the page; null for none. */
+  quote: string | null;
+}
+
 /** The Book a Reader's Handle names, as its view draws it around the pages. */
-export interface ReaderData {
+export interface ReaderData extends ReaderPlace {
   libraryId: string;
   book: BookSummary;
   format: string;
@@ -35,6 +49,15 @@ export interface ReaderData {
 export function sectionPages(text: string, outline: Outline): ReaderSection[] {
   const spans = pdfPageSpans(text);
   return outline.sections.map(({ title, level, charStart }) => ({ title, level, page: pdfPageAt(spans, charStart) }));
+}
+
+/** The section holding the character at `offset`; none without an offset. */
+export function sectionHolding(
+  outline: Outline,
+  offset: number | undefined,
+): Pick<ReaderPlace, "section" | "sectionIndex"> {
+  const index = offset === undefined ? null : sectionIndexAt(outline, offset);
+  return { section: index === null ? null : (outline.sections[index]?.title ?? null), sectionIndex: index };
 }
 
 /** calibre_reader's text: the Library, the Book, the file and what the header and sidebar have. */

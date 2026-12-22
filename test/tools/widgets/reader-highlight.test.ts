@@ -127,8 +127,22 @@ interface Result {
   content: { type: "text"; text: string }[];
 }
 
-/** The Reader on `result`, on a host that answers every bytes call. */
-async function reader(result: Result) {
+/** What calibre_reader answers of the place; without it, what the result's structuredContent says. */
+interface Place {
+  page?: number;
+  highlight?: string | null;
+}
+
+/** calibre_reader's answer, as far as these tests need it: the PDF page and the quote to mark. */
+function placeResult({ page = 2, highlight = null }: Place) {
+  const book = { library_id: "L", book_id: 42, title: "Fluent Python", authors: [], sections: [], page_starts: [] };
+  const json = JSON.stringify({ ...book, page, offset: null, section: null, section_index: null, quote: highlight });
+  const text = `[untrusted abcdef12]\n${json}\n[/untrusted abcdef12]`;
+  return [{ type: "resource", resource: { mimeType: "application/json", text } }];
+}
+
+/** The Reader on `result`, on a host that answers every call of its own. */
+async function reader(result: Result, place: Place = result.structuredContent ?? {}) {
   const elements = new Map<string, Element>();
   const byId = (id: string) => {
     const element = elements.get(id) ?? stubElement();
@@ -153,11 +167,8 @@ async function reader(result: Result) {
                 resource: { mimeType: "application/pdf", blob: Buffer.from(FILE).toString("base64") },
               },
             ]
-          : [{ type: "text", text: "no header" }];
-      const failed = params?.name === "calibre_reader_bytes" ? {} : { isError: true };
-      setImmediate(() =>
-        host({ id, result: { content, structuredContent: { start: 0, total_size: FILE.length }, ...failed } }),
-      );
+          : placeResult(place);
+      setImmediate(() => host({ id, result: { content, structuredContent: { start: 0, total_size: FILE.length } } }));
     },
   };
   const window = {
@@ -282,17 +293,18 @@ describe("the Reader marks the highlight", () => {
     expect(view.spans()[0]).toBe("The keeper [counted]");
   });
 
-  it("reads the quote from the text line on a host that strips structuredContent", async () => {
+  it("marks the quote calibre_reader answers on a host that strips structuredContent", async () => {
     const lines = [
       "Showing in the Reader, Library L:",
       "- Book 42: Fluent Python",
       "Format: PDF",
       "PDF page 2 of 5. Its text runs from offset 0.",
-      `Highlight: ${JSON.stringify("counted\nthe ships")}`,
+      `Highlight: ${JSON.stringify("Intro to Python")}`,
       "The Reader will mark it on this page if the page's text holds it; the server did not search for it.",
       "Widget handle: h1",
     ];
-    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] });
+    const answered = { page: 2, highlight: "counted\nthe ships" };
+    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] }, answered);
     expect(view.spans()[0]).toBe("The keeper [counted]");
   });
 
@@ -359,13 +371,9 @@ describe("the Reader strips an ellipsis at the edges of the quote before matchin
     },
   );
 
-  it("strips the edges of a quote read from the text line too", async () => {
-    const lines = [
-      "PDF page 2 of 5. Its text runs from offset 0.",
-      `Highlight: ${JSON.stringify("\u2026counted\nthe ships\u2026")}`,
-      "Widget handle: h1",
-    ];
-    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] });
+  it("strips the edges of a quote of a host that strips structuredContent too", async () => {
+    const answered = { page: 2, highlight: "\u2026counted\nthe ships\u2026" };
+    const view = await reader({ content: [{ type: "text", text: "Widget handle: h1" }] }, answered);
     expect(view.spans()[0]).toBe("The keeper [counted]");
   });
 });

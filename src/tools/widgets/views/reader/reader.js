@@ -1,9 +1,9 @@
 /*@ Reader JS (#714, ADR-0051): host handshake, the PDF's bytes through calibre_reader_bytes, one page at a
-   time drawn by pdf.js (the pdfjsLib global of the script before this one), and the header and Outline
-   sidebar from calibre_reader (#716), search, zoom, the pane and the failure messages (#717), and the quote
-   calibre_show_book passes as `highlight`, marked on the page it opened (#718). What it tells the model of all
-   this is in reader-state.js (#719). No innerHTML, no console; every
-   text lands via textContent. @*/
+   time drawn by pdf.js (the pdfjsLib global of the script before this one), and from calibre_reader the header,
+   the Outline sidebar and the place to open (#716, #778), search, zoom, the pane and the failure messages
+   (#717), and the quote marked on the page it opened (#718). Of calibre_show_book's result it reads the Handle
+   alone (ADR-0054). What it tells the model of all this is in reader-state.js (#719). No innerHTML, no console;
+   every text lands via textContent. @*/
 "use strict";
 (function () {
 // {{include ../shared/rpc.js}}
@@ -12,13 +12,16 @@
   var WIDE = 600; // the narrowest view the Outline starts open in, beside the page
   var el = function (id) { return document.getElementById(id); };
   var handle = null; // of the file calibre_show_book opened
-  var pdf = null;
+  var answer = null; // what calibre_reader said of the Book and the place: the Reader does not open without it
+  var loaded = null; // pdf.js's document, once it is open
+  var pdf = null; // the same, once the Reader has both
+  var unanswered = false; // calibre_reader failed
+  var unopened = false; // the file's first chunk, or pdf.js on it, failed
   var shownPage = 0; // the page in the box; 0 until the PDF is open
   var drawing = null; // the pdf.js render under way
   var range = null; // pdf.js's transport: a chunk it asked for and did not get is handed to it by hand
   var lost = []; // ranges pdf.js asked for and did not get (it never asks twice): the retry button fetches them again
-  var changed = false; // a chunk was refused as of a file that changed: no retry, the Book has to be opened again
-  var retryAction = null; // what the retry button does
+  var changed = false; // the Handle was refused (a file that changed): no retry, the Book has to be opened again
   var settled = false; // the shown page is drawn
   var ZOOMS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3, 4]; // of the width of the view; 1 is "fit to width"
   var MAX_PIXELS = 16 * 1024 * 1024; // the largest canvas a page is drawn on
@@ -33,6 +36,7 @@
   var drawnWidth = 0;
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
+  var openedSection; // opened at an offset: the entry of the section holding it (null for none), undefined once the human turns the page or clicks
   var unsized = false; // the Outline came before the host gave the view a width to decide by
   var highlight = null; // the quote to mark: its key, the page it was opened on, where that page holds it (undefined until read, null if nowhere), and whether its status was settled
 
@@ -67,41 +71,31 @@
     return textOfResult(res).replace(/\[untrusted ([0-9a-f]+)\]\n[\s\S]*?\n\[\/untrusted \1\]/g, "");
   }
 
-  /** The quote of the text's `Highlight:` line, a JSON string on one line so a line break in it stays inside. */
-  function quoteInText(res) {
-    var line = lastInText(res, /^Highlight: (".*")$/gm);
-    try { return line === null ? null : JSON.parse(line); } catch (e) { return null; }
-  }
-
+  /** The Handle is all the view takes from calibre_show_book's result: the rest it asks the server for (ADR-0054). */
   function onToolResult(res) {
     if (handle) return; // a view belongs to one call: the host sent its result again
     var sc = (res && res.structuredContent) || {};
     var token = sc.widget_handle || lastInText(res, /^Widget handle: (\S+)$/gm);
-    var page = sc.page || Number(lastInText(res, /^PDF page (\d+)/gm)) || 1;
     if (!token) { fail(); return; }
     handle = token;
-    rememberOpened(res, page);
-    var quote = typeof sc.highlight === "string" ? sc.highlight : quoteInText(res) || "";
-    var quoteKey = keyOf(trimEllipsis(quote)).key;
-    // a quote of only ellipsis has an empty key: it settles as not found, it never matches everywhere
-    var onlyEllipsis = !quoteKey && quote.trim() !== "" && trimEllipsis(quote) === "";
-    highlight = quoteKey || onlyEllipsis ? { key: quoteKey, page: page, range: undefined, settled: false } : null;
-    openFrom(page);
-    // without its header and Outline the Book still reads, so a failure here says nothing
-    rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } }).then(showBook).catch(function () {});
+    // neither waits for the other
+    askReader();
+    openFile();
+  }
+
+  /** A call of ours that got no answer; `refused` for a file that changed or a Handle this server never issued, where asking again cannot help. */
+  function refusal(res) {
+    var e = new Error("no answer in the result");
+    var said = ((res && res.content) || []).find(function (c) { return c && c.type === "text"; });
+    e.refused = !!said && said.text.indexOf("[invalid_handle]") === 0;
+    return e;
   }
 
   /* ================= the file's bytes ================= */
   async function readChunk(start, length) {
     var res = await rpcRequest("tools/call", { name: "calibre_reader_bytes", arguments: { handle: handle, start: start, length: length } });
     var block = ((res && res.content) || []).find(function (c) { return c && c.type === "resource"; });
-    if (!block || res.isError) {
-      var refused = new Error("no bytes in the result");
-      // invalid_handle: a file that changed since it was opened, or a Handle this server never issued; asking again cannot help
-      var said = ((res && res.content) || []).find(function (c) { return c && c.type === "text"; });
-      refused.refused = !!said && said.text.indexOf("[invalid_handle]") === 0;
-      throw refused;
-    }
+    if (!block || res.isError) throw refusal(res);
     var sc = res.structuredContent || {};
     return {
       bytes: bytesOf(block.resource.blob),
@@ -132,26 +126,33 @@
     }
   }
 
-  async function openBook(page) {
+  async function openBook() {
     var first = await readChunk(0, CHUNK);
     range = new pdfjsLib.PDFDataRangeTransport(first.totalSize, first.bytes, first.bytes.length >= first.totalSize);
     range.requestDataRange = fetchRange;
     pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([el("pdfWorker").textContent], { type: "text/javascript" }));
-    pdf = await pdfjsLib.getDocument({
+    loaded = await pdfjsLib.getDocument({
       range: range,
       rangeChunkSize: CHUNK,
       disableStream: true, // else pdf.js waits for a stream and never fetches the rest in the background
       BinaryDataFactory: InlinedData
     }).promise;
-    el("pageCount").textContent = String(pdf.numPages);
-    if (highlight) highlight.page = Math.min(page, pdf.numPages); // a section clicked while the PDF loaded does not move it
-    el("pageNo").disabled = false;
-    goTo(Math.min(picked ? picked.page : page, pdf.numPages)); // a section clicked while the PDF loaded
+    openReader();
   }
 
-  /** Opens the Book; a first chunk that fails for want of an answer gets the retry button. */
-  function openFrom(page) {
-    openBook(page).catch(function (e) { fail(e, function () { openFrom(page); }); });
+  /** Opens the file; a first chunk that fails for want of an answer gets the retry button. */
+  function openFile() {
+    openBook().catch(function (e) { unopened = true; fail(e); });
+  }
+
+  /** The Reader opens once it has the file and calibre_reader's answer: only then is a page drawn, or a state told. */
+  function openReader() {
+    if (!loaded || !answer || pdf) return;
+    pdf = loaded;
+    el("pageCount").textContent = String(pdf.numPages);
+    if (highlight) highlight.page = Math.min(answer.page, pdf.numPages);
+    el("pageNo").disabled = false;
+    goTo(Math.min(picked ? picked.page : answer.page, pdf.numPages)); // a section clicked while the PDF loaded
   }
 
   /** One range for pdf.js; a range that fails is kept for the retry button, since pdf.js asks for it only once. */
@@ -159,9 +160,8 @@
     return readRange(begin, end).then(
       function (bytes) { range.onDataRange(begin, bytes); },
       function (e) {
-        if (e && e.refused) changed = true;
-        else lost.push({ begin: begin, end: end });
-        fail(e, retryLost);
+        if (!(e && e.refused)) lost.push({ begin: begin, end: end });
+        fail(e);
       }
     );
   }
@@ -174,17 +174,26 @@
     });
   }
 
-  /** A chunk is missing: the page that needs it never comes until it is fetched again. */
-  function broken() { return changed || lost.length > 0; }
+  /** A part did not load: what needs it never comes until it is asked for again. */
+  function missing() { return unanswered || unopened || lost.length > 0; }
 
-  /** What the view shows of the page: the error while a chunk is missing, else loaded once the page is drawn. */
+  function broken() { return changed || missing(); }
+
+  /** What the view shows of the page: the error while a part is missing, else loaded once the page is drawn. */
   function pageState() { return broken() ? "error" : settled ? "loaded" : "loading"; }
 
   /* ================= the header and the Outline ================= */
+  function askReader() {
+    rpcRequest("tools/call", { name: "calibre_reader", arguments: { handle: handle } })
+      .then(showBook)
+      .then(openReader)
+      .catch(function (e) { unanswered = true; fail(e); });
+  }
+
   function showBook(res) {
     var content = (res && res.content) || [];
     var block = content.find(function (c) { return c && c.type === "resource"; });
-    if (!block || res.isError) return;
+    if (!block || res.isError) throw refusal(res);
     var book = JSON.parse(block.resource.text.split("\n")[1]); // the line between the Untrusted fence's two
     el("title").textContent = book.title;
     el("authors").textContent = book.authors.join(", ");
@@ -196,10 +205,11 @@
       el("cover").appendChild(img); // over the placeholder
     }
     el("head").hidden = false;
+    takeQuote(book.quote || "");
     if (book.sections.length) showOutline(book.sections);
-    opened.title = book.title;
-    pageStarts = book.page_starts || [];
-    noteState();
+    if (book.offset !== null) openedSection = sections[book.section_index] || null;
+    markSection();
+    answer = book;
   }
 
   function showOutline(list) {
@@ -213,8 +223,10 @@
       var at = { page: section.page, title: section.title, entry: entry };
       sections.push(at);
       entry.addEventListener("click", function () {
+        openedSection = undefined;
         picked = at;
         goTo(at.page);
+        if (!pdf) markSection(); // goTo marks nothing before the PDF is open
       });
       var item = document.createElement("li");
       item.appendChild(entry);
@@ -240,10 +252,12 @@
     markSection(); // a hidden list could not be scrolled to it
   }
 
-  /** The section of the page: the one clicked, else the last one that starts on it or before. */
+  /** The section of the page: the one clicked, else the one holding the offset opened at, else the last one that starts on it or before. */
   function currentSection() {
-    var current = picked;
-    if (!current) sections.forEach(function (s) { if (s.page <= shownPage) current = s; });
+    if (picked) return picked;
+    if (openedSection !== undefined) return openedSection;
+    var current = null;
+    sections.forEach(function (s) { if (s.page <= shownPage) current = s; });
     return current;
   }
 
@@ -267,6 +281,7 @@
   function goTo(page) {
     if (!pdf) return;
     if (Number.isInteger(page) && page >= 1 && page <= pdf.numPages && page !== shownPage) {
+      if (shownPage) openedSection = undefined; // the human turned the page
       shownPage = page;
       settled = false;
       selected = null;
@@ -335,6 +350,14 @@
   }
 
   /* ================= the highlight ================= */
+  /** The quote calibre_reader answers, to mark on the page the Reader opens at. */
+  function takeQuote(quote) {
+    var key = keyOf(trimEllipsis(quote)).key;
+    // a quote of only ellipsis has an empty key: it settles as not found, it never matches everywhere
+    var onlyEllipsis = !key && quote.trim() !== "" && trimEllipsis(quote) === "";
+    highlight = key || onlyEllipsis ? { key: key, page: 0, range: undefined, settled: false } : null; // the page once open
+  }
+
   /** How many characters at `at`, walking by `step`, are white space, `…` or a run of three or more dots. */
   function ellipsisSpan(text, at, step) {
     var n = 0;
@@ -393,22 +416,21 @@
   var CHANGED = "The book's file changed: ask Claude to open it again";
   var COULD_NOT_LOAD = "Couldn't load part of the book. Check that Calibre is running, then try again.";
 
-  /** The message for what failed; `retry` is what the button does when asking again can help. */
-  function fail(e, retry) {
-    var refused = !!(e && e.refused);
-    // another failure while a chunk is missing still leaves the retry for the chunk
-    retryAction = refused ? null : retry || (lost.length ? retryLost : null);
+  /** The message for what failed; the button asks again for every part that did not load. */
+  function fail(e) {
+    if (e && e.refused) changed = true; // and stays so, whatever fails later
+    var again = !changed && missing();
     el("reader").dataset.state = "error";
-    el("failedText").textContent = refused ? CHANGED : retryAction ? COULD_NOT_LOAD : COULD_NOT_OPEN;
-    el("retry").hidden = !retryAction;
+    el("failedText").textContent = changed ? CHANGED : again ? COULD_NOT_LOAD : COULD_NOT_OPEN;
+    el("retry").hidden = !again;
   }
 
   el("retry").addEventListener("click", function () {
-    var run = retryAction;
-    retryAction = null;
     el("retry").hidden = true;
     el("reader").dataset.state = "loading";
-    if (run) run();
+    if (unanswered) { unanswered = false; askReader(); }
+    if (unopened) { unopened = false; openFile(); }
+    if (lost.length) retryLost();
   });
 
   /* ================= zoom ================= */
