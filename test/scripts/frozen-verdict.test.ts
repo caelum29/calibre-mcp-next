@@ -110,6 +110,22 @@ describe("frozenVerdict (#724)", () => {
     expect(report).toContain(INSIDE);
   });
 
+  it.each<[string, [string, string][], string]>([
+    ["a removed line that leaves the file unparsable", [['it("adds", () => {\n', ""]], "[does not parse]"],
+    ['`it` changed to `it["skip"]`', [['it("adds"', 'it["skip"]("adds"']], "[adds .skip]"],
+  ])("stops for %s", (_label, edits, reason) => {
+    const { code, report } = staged(repo().root, edited(...edits));
+    expect(code).toBe(1);
+    expect(report).toContain(reason);
+  });
+
+  it("stops for a changed line inside the test context's expect", () => {
+    const own = 'it("a", (ctx) => {\n  ctx.expect(a()).toEqual({\n    id: 1,\n  });\n});\n';
+    const { code, report } = staged(repo(own).root, own.replace("id: 1,", "id: 2,"));
+    expect(code).toBe(1);
+    expect(report).toContain(INSIDE);
+  });
+
   it("judges the file as the RED commit wrote it, not the lines where it has moved to", () => {
     const { root } = repo();
     // line 3 is now an expect call, and the frozen filler line has moved below it

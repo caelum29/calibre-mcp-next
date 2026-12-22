@@ -361,6 +361,18 @@ describe("mergeProblems: a pending Frozen-test exception (#724)", () => {
   });
 
   it.each([
+    ["a bold label closed before the colon", `- a.test.ts: x. ${APPROVED}\n  **Pending Artem**: the helper`],
+    ["a lower-case form", `- a.test.ts: x. ${APPROVED}\n  pending Artem: the helper`],
+    ["a paragraph above the first item", `a.test.ts: ${PENDING}\n\n- a.test.ts: x. ${APPROVED}`],
+    ["a thematic break", `- a.test.ts: x. ${APPROVED}\n\n---\n\n- a.test.ts: the helper. ${PENDING}`],
+    ["a second section", `- a.test.ts: x. ${APPROVED}\n\n## Frozen-test exception\n\n- a.test.ts: y. ${PENDING}`],
+  ])("refuses a pending line behind %s", (_label, items) => {
+    expect(mergeProblems(withException(items), [])).toEqual([
+      expect.stringContaining("still pending Artem's approval for a.test.ts:"),
+    ]);
+  });
+
+  it.each([
     ["an approved item", `- a.test.ts: x. ${APPROVED}`],
     ["a pending form quoted in a code span", `- a.test.ts: x, was \`${PENDING}\`. ${APPROVED}`],
   ])("passes %s", (_label, items) => {
