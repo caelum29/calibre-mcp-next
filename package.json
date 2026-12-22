@@ -37,6 +37,7 @@
     "tool:eval": "tsx --env-file-if-exists=.env scripts/tool-eval.mts",
     "test-library:serve": "tsx scripts/test-library-serve.mts",
     "test-library:call": "tsx scripts/test-library-call.mts",
+    "reader:draw": "tsx scripts/reader-draw.mts",
     "worktree:setup": "node scripts/worktree-setup.mjs",
     "worktree:clean": "node scripts/worktree-clean.mjs",
     "desktop": "node scripts/desktop.mjs",
