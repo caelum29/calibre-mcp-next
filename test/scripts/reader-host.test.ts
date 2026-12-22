@@ -46,6 +46,24 @@ describe("readerHost", () => {
     ]);
   });
 
+  it("answers ui/initialize with a host context it was given, in place of its own", async () => {
+    const { standIn, posted } = host({ hostContext: { theme: "dark" } });
+
+    await standIn.receive(request(1, "ui/initialize"));
+
+    expect(posted).toHaveLength(1);
+    expect(posted[0]).toHaveProperty("result.hostContext", { theme: "dark" });
+  });
+
+  it("answers ui/update-model-context with an empty result and refuses nothing", async () => {
+    const { standIn, posted } = host();
+
+    await standIn.receive(request(10, "ui/update-model-context", { content: [] }));
+
+    expect(posted).toEqual([{ jsonrpc: "2.0", id: 10, result: {} }]);
+    expect(standIn.refused).toEqual([]);
+  });
+
   it("sends the tool result once the view says it is initialized", async () => {
     const { standIn, posted } = host();
 
@@ -117,12 +135,12 @@ describe("readerHost", () => {
   it("answers any other request with a JSON-RPC error and lists its method", async () => {
     const { standIn, posted } = host();
 
-    await standIn.receive(request(7, "ui/update-model-context", { content: [] }));
+    await standIn.receive(request(7, "ui/open-link"));
 
     expect(posted).toEqual([
-      { jsonrpc: "2.0", id: 7, error: { code: -32_601, message: "Method not found: ui/update-model-context" } },
+      { jsonrpc: "2.0", id: 7, error: { code: -32_601, message: "Method not found: ui/open-link" } },
     ]);
-    expect(standIn.refused).toEqual(["ui/update-model-context"]);
+    expect(standIn.refused).toEqual(["ui/open-link"]);
   });
 
   it("keeps the height the view reports and answers no notification", async () => {

@@ -46,6 +46,8 @@ export interface ReaderHostOptions {
   /** Drops `structuredContent` from the tool-result notification, as Claude Desktop does. */
   strip?: boolean;
   theme?: Theme;
+  /** Answers `ui/initialize` as its host context, in place of the theme and display modes. */
+  hostContext?: object;
 }
 
 /** The host of one Reader view. */
