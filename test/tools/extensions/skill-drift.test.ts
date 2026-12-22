@@ -14,6 +14,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { toolProblems } from "../../catalog/tool-names.js";
 import { connectStdio, fakeSettings } from "../../helpers.js";
 
 const SKILL_DIR = join(import.meta.dirname, "../../../skills/calibre");
@@ -48,12 +49,6 @@ function targetOf(dir: string, file: string, link: string): { path: string } | {
   const inside = path === "" ? file : relative(dir, resolve(dir, dirname(file), path));
   if (inside.startsWith("..")) return refuse("points outside the folder");
   return { path: inside };
-}
-
-function toolProblems(file: string, text: string, tools: ReadonlySet<string>): string[] {
-  return (text.match(/calibre_[a-z0-9_]+/g) ?? [])
-    .filter((name) => !tools.has(name))
-    .map((name) => `${file}: ${name} is not a registered tool; use a name from tools/list or remove it`);
 }
 
 function linkProblems(dir: string, file: string, text: string): string[] {
