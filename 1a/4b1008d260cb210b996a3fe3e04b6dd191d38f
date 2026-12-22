@@ -1,0 +1,25 @@
+docs/agents/environment.md
+  s_6f69be3fd39c6b::t_637a84522e780c 30-31,38,56-57,127-136
+docs/adr/0014-test-first-at-seams-agreed-in-the-ticket.md
+  s_6f69be3fd39c6b::t_637a84522e780c 41-48
+.claude/skills/run-ticket/SKILL.md
+  s_6f69be3fd39c6b::t_637a84522e780c 26-29,37,41-42,56-58,63-64,75-76,78
+scripts/lib/pr-merge-check.mjs
+  s_6f69be3fd39c6b::t_637a84522e780c 3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1a4b1008d260cb210b996a3fe3e04b6dd191d38f",
+  "prompts": {},
+  "sessions": {
+    "s_6f69be3fd39c6b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c276e15f-ce68-43af-b2fb-3680e3d550e2",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
