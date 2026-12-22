@@ -1,14 +1,20 @@
 // Use-case: what the Reader draws around the pages of the Book its Handle names (ADR-0051, #716): the
-// title, authors and cover, the Outline with each section's PDF page, the page count and the file's size.
-// A file that changed since calibre_show_book is refused, as its chunks are. Nothing is kept between calls.
+// title, authors and cover, the Outline with each section's PDF page, the page count, the file's size and
+// the place opened (ADR-0054). A file that changed since calibre_show_book is refused, as its chunks are.
 import type { BookNotFound } from "../domain/book/book-details.js";
 import type { FormatFile } from "../domain/book/format-range.js";
 import { pdfPageSpans } from "../domain/book-text/page-offsets.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { buildOutline } from "../domain/outline/book-outline.js";
-import { sectionPages, type ReaderData } from "../domain/widget/reader-data.js";
-import { readReaderHandle, type InReaderFile, type ReaderHandle } from "../domain/widget/reader-handle.js";
+import { sectionHolding, sectionPages, type ReaderData } from "../domain/widget/reader-data.js";
+import {
+  readerFileOf,
+  readReaderHandle,
+  type InReaderFile,
+  type ReaderHandle,
+} from "../domain/widget/reader-handle.js";
+import { readerQuote } from "../domain/widget/reader-quote.js";
 import type { ReaderFileChanged } from "../domain/widget/reader-text.js";
 import type { InvalidHandle } from "../domain/widget/widget-handle.js";
 import type { BookText, BookTextError, BookTextSource } from "./ports/book-text.js";
@@ -45,24 +51,29 @@ export async function readerData(
 
 async function dataOf(
   ports: ReaderDataPorts,
-  { version, ...file }: ReaderHandle,
+  handle: ReaderHandle,
   signal: AbortSignal | undefined,
 ): Promise<Result<ReaderData, FileError>> {
+  const file = readerFileOf(handle);
   // the Handle's version first: nothing of a file that changed since is answered
-  const served = await sizeAtVersion(ports, file, version);
+  const served = await sizeAtVersion(ports, file, handle.version);
   if (!served.ok) return served;
   const { libraryId, bookId, format } = file;
   const book = await ports.server.book(libraryId, bookId);
   if (!book.ok) return book;
   if (!book.value) return err({ code: "book_not_found", id: String(bookId), libraryId });
   const { title, authors } = book.value;
-  const text = await ports.texts.bookText({ libraryId, bookId, format, signal });
+  // a scan has no text to convert it for
+  const text = handle.scan ? null : await ports.texts.bookText({ libraryId, bookId, format, signal });
   const cover = await ports.server.coverThumbnail(libraryId, bookId);
   return ok({
     libraryId,
     book: { id: bookId, title, authors },
     format,
-    ...outlineOf(text),
+    ...outlineOf(text, handle.offset),
+    page: handle.page,
+    offset: handle.offset ?? null,
+    ...readerQuote(handle, text?.ok ? text.value.text : null),
     totalSize: served.value,
     cover: (cover.ok && cover.value) || null,
   });
@@ -81,13 +92,20 @@ async function sizeAtVersion(
   return range.value.version === version ? ok(range.value.totalSize) : changed;
 }
 
-/** Without its Book text a Book still has its header: no page count and no Outline. */
-function outlineOf(book: Result<BookText, BookTextError>): Pick<ReaderData, "pageCount" | "pageStarts" | "sections"> {
-  if (!book.ok) return { pageCount: null, pageStarts: [], sections: [] };
+type FromText = Pick<ReaderData, "pageCount" | "pageStarts" | "sections" | "section" | "sectionIndex">;
+
+/** Without its Book text a Book still has its header: no page count, no Outline and no section. */
+function outlineOf(book: Result<BookText, BookTextError> | null, offset: number | undefined): FromText {
+  if (!book?.ok) return { pageCount: null, pageStarts: [], sections: [], section: null, sectionIndex: null };
   const { text, outlineSources } = book.value;
   const pageStarts = pdfPageSpans(text).map((span) => span.start);
-  const sections = sectionPages(text, buildOutline(text, outlineSources));
-  return { pageCount: pageStarts.length, pageStarts, sections };
+  const outline = buildOutline(text, outlineSources);
+  return {
+    pageCount: pageStarts.length,
+    pageStarts,
+    sections: sectionPages(text, outline),
+    ...sectionHolding(outline, offset),
+  };
 }
 
 /** readerData bound to its ports: what the tool injects (ADR-0021). */

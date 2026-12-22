@@ -94,7 +94,7 @@ export const READER_CHUNK_LIMIT = { max: 512 * 1024, default: 512 * 1024, min: 1
 
 /** calibre_show_book's text: the Library, the Book, the Format, the page, its place's lines, the highlight, the Handle. */
 export function formatShownBook(
-  shown: ShownBook & Partial<ShownHighlight> & { placeLines?: readonly string[] },
+  shown: ShownBook & Partial<ShownHighlight> & Partial<ShownPlace> & { placeLines?: readonly string[] },
   handle: string | null,
   fenceLong: FenceLongValue,
 ): string {
@@ -104,7 +104,7 @@ export function formatShownBook(
     `Format: ${shown.format}`,
     pageLine(shown),
     ...(shown.placeLines ?? []),
-    ...formatHighlightLines(shown.highlight ?? null),
+    ...formatMarkLines(shown.highlight ?? null, shown.quote ?? null),
     ...(handle === null ? [] : [widgetHandleLine(handle)]),
   ].join("\n");
 }
@@ -121,11 +121,14 @@ export function formatPlaceLines({ section, offset, quote }: ShownPlace, fence: 
 }
 
 /**
- * The quote the Reader is to mark, as one JSON string so a line break in it cannot start a line of its own,
- * and that the server did not search for it. It is the model's own argument, so it needs no fence.
+ * What the Reader is to mark. The model's highlight as one JSON string, so a line break in it cannot start
+ * a line of its own, and that the server did not search for it: it is the model's own argument, so it needs
+ * no fence. Without one, the Book text at the offset, which the place's lines have just quoted.
  */
-function formatHighlightLines(highlight: string | null): string[] {
-  if (highlight === null) return [];
+function formatMarkLines(highlight: string | null, quote: string | null): string[] {
+  if (highlight === null) {
+    return quote === null ? [] : ["The Reader will mark these words on this page if it finds them there."];
+  }
   return [
     `Highlight: ${JSON.stringify(highlight)}`,
     "The Reader will mark it on this page if the page's text holds it; the server did not search for it.",

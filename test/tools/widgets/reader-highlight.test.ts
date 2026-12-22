@@ -1,9 +1,10 @@
 // Widget view seam (#718): the quote calibre_show_book passes as `highlight` is marked on the page the
-// Reader opened. The served script runs in node:vm against a fake host, a stub DOM and a stub pdf.js whose
+// Reader opened. The served script runs in node:vm on the stand-in host, over a stub DOM and a stub pdf.js whose
 // pages have known text; the test reads what the human sees in each text layer span, whether the view
 // scrolled to the mark, and the status the view keeps for the Reader state (#719).
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
 import { READER_HTML } from "../../../src/tools/widgets/views.js";
 
 /** A tiny PDF file: the first chunk is all of it. */
@@ -21,12 +22,11 @@ const TEXT: Record<number, TextItem[]> = {
   3: [{ str: "an inter-", hasEOL: true }, { str: "national treaty was signed." }],
   4: [{ str: "Nothing to see here" }],
   5: [{ str: "He said \u201Cit\u2019s fine\u201D and left." }],
+  6: [{ str: "The \uFB01rst o\uFB03ce opened." }],
+  7: [{ str: "A final officer." }],
+  8: [{ str: "The committee approved the annual budget report after", hasEOL: true }, { str: "a long debate." }],
+  9: [{ str: "Run it with --force at -40 degrees, with the prefix pre\u2010 and no more." }],
 };
-
-interface Sent {
-  id?: number;
-  method?: string;
-}
 
 /** An element as far as the Reader's script touches one. */
 function stubElement(tag = "div") {
@@ -116,7 +116,10 @@ function pdfStub() {
     PDFDataRangeTransport,
     TextLayer,
     getDocument: () => ({
-      promise: Promise.resolve({ numPages: 5, getPage: (n: number) => Promise.resolve(pdfPage(n)) }),
+      promise: Promise.resolve({
+        numPages: Object.keys(TEXT).length,
+        getPage: (n: number) => Promise.resolve(pdfPage(n)),
+      }),
     }),
   };
   return { pdfjsLib, layers };
@@ -127,8 +130,22 @@ interface Result {
   content: { type: "text"; text: string }[];
 }
 
-/** The Reader on `result`, on a host that answers every bytes call. */
-async function reader(result: Result) {
+/** What calibre_reader answers of the place; without it, what the result's structuredContent says. */
+interface Place {
+  page?: number;
+  highlight?: string | null;
+}
+
+/** calibre_reader's answer, as far as these tests need it: the PDF page and the quote to mark. */
+function placeResult({ page = 2, highlight = null }: Place) {
+  const book = { library_id: "L", book_id: 42, title: "Fluent Python", authors: [], sections: [], page_starts: [] };
+  const json = JSON.stringify({ ...book, page, offset: null, section: null, section_index: null, quote: highlight });
+  const text = `[untrusted abcdef12]\n${json}\n[/untrusted abcdef12]`;
+  return [{ type: "resource", resource: { mimeType: "application/json", text } }];
+}
+
+/** The Reader on `result`, with an answer for every call of its own. */
+async function reader(result: Result, place: Place = result.structuredContent ?? {}) {
   const elements = new Map<string, Element>();
   const byId = (id: string) => {
     const element = elements.get(id) ?? stubElement();
@@ -136,29 +153,24 @@ async function reader(result: Result) {
     return element;
   };
   const listeners = new Map<string, (event: object) => void>();
-  const host = (message: object) =>
-    listeners.get("message")?.({ source: parent, data: { jsonrpc: "2.0", ...message } });
+  const callTool = async (name: string) => {
+    const content =
+      name === "calibre_reader_bytes"
+        ? [
+            { type: "text", text: `${FILE.length} bytes from byte 0 of ${FILE.length}: Book 42's PDF in Library L.` },
+            { type: "resource", resource: { mimeType: "application/pdf", blob: Buffer.from(FILE).toString("base64") } },
+          ]
+        : placeResult(place);
+    return { content, structuredContent: { start: 0, total_size: FILE.length } };
+  };
+  const standIn = readerHost({
+    result,
+    hostContext: { theme: "dark" },
+    callTool,
+    post: (message) => listeners.get("message")?.({ source: parent, data: message }),
+  });
   const parent = {
-    postMessage: ({ id, method, params }: Sent & { params?: { name?: string } }) => {
-      if (method === "ui/initialize") {
-        setImmediate(() => host({ id, result: { hostCapabilities: {}, hostContext: { theme: "dark" } } }));
-      }
-      if (method !== "tools/call") return;
-      const content =
-        params?.name === "calibre_reader_bytes"
-          ? [
-              { type: "text", text: `${FILE.length} bytes from byte 0 of ${FILE.length}: Book 42's PDF in Library L.` },
-              {
-                type: "resource",
-                resource: { mimeType: "application/pdf", blob: Buffer.from(FILE).toString("base64") },
-              },
-            ]
-          : [{ type: "text", text: "no header" }];
-      const failed = params?.name === "calibre_reader_bytes" ? {} : { isError: true };
-      setImmediate(() =>
-        host({ id, result: { content, structuredContent: { start: 0, total_size: FILE.length }, ...failed } }),
-      );
-    },
+    postMessage: (message: ViewMessage) => void setImmediate(() => void standIn.receive(message)),
   };
   const window = {
     parent,
@@ -191,7 +203,6 @@ async function reader(result: Result) {
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
   await settle();
-  host({ method: "ui/notifications/tool-result", params: result });
   await settle();
   const act = async (id: string, event = "click") => {
     byId(id).fire(event);
@@ -282,17 +293,18 @@ describe("the Reader marks the highlight", () => {
     expect(view.spans()[0]).toBe("The keeper [counted]");
   });
 
-  it("reads the quote from the text line on a host that strips structuredContent", async () => {
+  it("marks the quote calibre_reader answers on a host that strips structuredContent", async () => {
     const lines = [
       "Showing in the Reader, Library L:",
       "- Book 42: Fluent Python",
       "Format: PDF",
       "PDF page 2 of 5. Its text runs from offset 0.",
-      `Highlight: ${JSON.stringify("counted\nthe ships")}`,
+      `Highlight: ${JSON.stringify("Intro to Python")}`,
       "The Reader will mark it on this page if the page's text holds it; the server did not search for it.",
       "Widget handle: h1",
     ];
-    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] });
+    const answered = { page: 2, highlight: "counted\nthe ships" };
+    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] }, answered);
     expect(view.spans()[0]).toBe("The keeper [counted]");
   });
 
@@ -359,13 +371,89 @@ describe("the Reader strips an ellipsis at the edges of the quote before matchin
     },
   );
 
-  it("strips the edges of a quote read from the text line too", async () => {
-    const lines = [
-      "PDF page 2 of 5. Its text runs from offset 0.",
-      `Highlight: ${JSON.stringify("\u2026counted\nthe ships\u2026")}`,
-      "Widget handle: h1",
-    ];
-    const view = await reader({ content: [{ type: "text", text: lines.join("\n") }] });
+  it("strips the edges of a quote of a host that strips structuredContent too", async () => {
+    const answered = { page: 2, highlight: "\u2026counted\nthe ships\u2026" };
+    const view = await reader({ content: [{ type: "text", text: "Widget handle: h1" }] }, answered);
     expect(view.spans()[0]).toBe("The keeper [counted]");
+  });
+});
+
+describe("the Reader compares letters and digits alone (#779)", () => {
+  it.each([
+    {
+      title: "a ligature of the page against its letters",
+      page: 6,
+      quote: "first office",
+      spans: ["The [\uFB01rst o\uFB03ce] opened."],
+    },
+    {
+      title: "a ligature of the quote against the page's letters",
+      page: 7,
+      quote: "\uFB01nal o\uFB03cer",
+      spans: ["A [final officer]."],
+    },
+    {
+      title: "a quote that starts and ends inside a ligature",
+      page: 6,
+      quote: "irst of",
+      spans: ["The [\uFB01rst o\uFB03]ce opened."],
+    },
+    {
+      title: "a quote that differs only in punctuation",
+      page: 2,
+      quote: "counted, the: ships!",
+      spans: ["The keeper [counted]", "[the   ships] at dusk. The keeper counted the ships again."],
+    },
+    {
+      title: "the full stop the page has at the quote's end",
+      page: 2,
+      quote: "counted the ships at dusk.",
+      spans: ["The keeper [counted]", "[the   ships at dusk.] The keeper counted the ships again."],
+    },
+    {
+      title: "the quotation mark the page has at the quote's start",
+      page: 5,
+      quote: "\"it's fine",
+      spans: ["He said [\u201Cit\u2019s fine]\u201D and left."],
+    },
+  ])("marks $title", async ({ page, quote, spans }) => {
+    const view = await reader(opened(page, quote));
+    expect(view.spans()).toEqual(spans);
+  });
+
+  it.each(["\u2014", "?!", "- -"])("finds no quote without a letter or a digit: %j", async (quote) => {
+    const view = await reader(opened(2, quote));
+    expect(view.marks()).toEqual([]);
+    expect(view.status()).toBe("not found");
+  });
+});
+
+describe("the Reader keeps a hyphen at a quote's edge inside the mark (#779)", () => {
+  it.each([
+    { quote: "--force at", marked: "Run it with [--force at] -40 degrees, with the prefix pre\u2010 and no more." },
+    { quote: "-40 degrees", marked: "Run it with --force at [-40 degrees], with the prefix pre\u2010 and no more." },
+    { quote: "prefix pre-", marked: "Run it with --force at -40 degrees, with the [prefix pre\u2010] and no more." },
+  ])("marks all of $quote", async ({ quote, marked }) => {
+    const view = await reader(opened(9, quote));
+    expect(view.spans()).toEqual([marked]);
+  });
+});
+
+describe("the Reader marks the quote's start alone (#779)", () => {
+  it("marks its first 40 letters and digits when the whole of 41 is not on the page", async () => {
+    const view = await reader(opened(8, "The committee approved the annual budget reporX"));
+    expect(view.spans()).toEqual(["[The committee approved the annual budget repor]t after", "a long debate."]);
+  });
+
+  it("marks a long quote's start when it runs past the end of the page", async () => {
+    const quote = "The committee approved the annual budget report after a long debate, and then it adjourned.";
+    const view = await reader(opened(8, quote));
+    expect(view.spans()).toEqual(["[The committee approved the annual budget repor]t after", "a long debate."]);
+  });
+
+  it("marks nothing for a quote of 40 letters and digits that is not on the page", async () => {
+    const view = await reader(opened(8, "The committee approved the annual budget repoX"));
+    expect(view.marks()).toEqual([]);
+    expect(view.status()).toBe("not found");
   });
 });

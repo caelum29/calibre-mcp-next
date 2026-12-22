@@ -19,7 +19,7 @@ const print = (text: string) => process.stdout.write(`${text}\n`);
 const log = (line: string) => process.stderr.write(`${line}\n`);
 
 /** What this script reads of the server's answers. */
-const shownWire = z.object({ book_id: z.number(), highlight: z.string().nullable() });
+const shownWire = z.object({ book_id: z.number(), highlight: z.string().nullable(), quote: z.string().nullable() });
 const uiWire = z.object({ ui: z.object({ resourceUri: z.string() }) });
 const htmlWire = z.object({ text: z.string() });
 
@@ -34,13 +34,6 @@ function namingWhatItNeeds(spawner: ServerSpawner): ServerSpawner {
         });
       }),
   };
-}
-
-/** Whether the view will say what it did with `quote`: not for one it ignores whole, yes for one that is only an ellipsis. */
-function viewAnswersQuote(quote: string): boolean {
-  // as the view trims it: `…`, or three dots or more
-  const rest = quote.replaceAll(/\.{3,}|\u2026/g, " ");
-  return /[^\s\-\u00ad\u2010\u2011]/.test(rest) || (rest.trim() === "" && quote.trim() !== "");
 }
 
 /** Calls calibre_show_book against `base` and draws its result; resolves the exit code. */
@@ -66,7 +59,8 @@ async function draw(base: string, options: Exclude<DrawArgs, { error: string }>,
       ...options,
       html: htmlWire.parse(contents[0]).text,
       result,
-      highlighted: viewAnswersQuote(shown.highlight ?? ""),
+      // the model's highlight, else the Book text at the offset: the view says what it did with either
+      highlighted: shown.highlight !== null || shown.quote !== null,
       callTool: (name, args) => client.callTool({ name, arguments: args }),
       screenshot: join(SHOTS, `book${shown.book_id}-${stamp}.png`),
       signal,

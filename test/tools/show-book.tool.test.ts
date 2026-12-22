@@ -239,6 +239,7 @@ describe("calibre_reader_bytes", () => {
   it("refuses the Handle of a file that changed since, asking to open the Book again", async () => {
     const client = await connect();
     const stale = issueReaderHandle(new FakeSigner(), {
+      page: 1,
       libraryId: "My_Books",
       bookId: 42,
       format: "PDF",
@@ -309,6 +310,7 @@ describe("the Reader tools' edges (#713 survivors)", () => {
   it("says the file changed, not that the Handle is foreign, for the Handle of an older version", async () => {
     const client = await connect();
     const stale = issueReaderHandle(new FakeSigner(), {
+      page: 1,
       libraryId: "My_Books",
       bookId: 42,
       format: "PDF",
@@ -436,6 +438,34 @@ describe("calibre_show_book at a character offset (#715)", () => {
     expect(text).toMatch(/^\[no_text_layer\] The PDF has no text layer: a scan/);
     expect(text).toContain("calibre_show_book with page");
     expect(text).toContain("read another Format with calibre_read_book");
+  });
+});
+
+describe("calibre_show_book says the Reader marks the text at the offset (#779)", () => {
+  const MARKS = "The Reader will mark these words on this page if it finds them there.";
+
+  it("says so after the quote, for an offset without a highlight", async () => {
+    const result = await show(await connect(chaptered()), { book_id: 42, offset: 49, format: "PDF" });
+    expect(textOf(result)).toContain(MARKS);
+  });
+
+  it.each([
+    { title: "a highlight, which is marked instead", args: { offset: 49, format: "PDF", highlight: "keeper" } },
+    { title: "a page", args: { page: 2 } },
+    {
+      title: "an offset at a page break, where there is no text",
+      args: { offset: PDF_TEXT.indexOf("\f"), format: "PDF" },
+    },
+  ])("does not say so for $title", async ({ args }) => {
+    const result = await show(await connect(chaptered()), { book_id: 42, ...args });
+    expect(result.isError).toBeFalsy();
+    expect(textOf(result)).not.toContain(MARKS);
+  });
+
+  it("says in the highlight parameter which match is marked, with and without an offset", async () => {
+    const { tools } = await (await connect()).listTools();
+    const schema = tools.find((tool) => tool.name === "calibre_show_book")?.inputSchema;
+    expect(JSON.stringify(schema)).toContain("marks the first match, or with offset the match nearest to it");
   });
 });
 

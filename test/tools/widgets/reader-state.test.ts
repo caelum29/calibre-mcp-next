@@ -1,10 +1,11 @@
 // Widget view seam (#719): the Reader state, what the Reader tells the model through ui/update-model-context
-// of where the human is and what they selected. The served script runs in node:vm on a fake host that hands
+// of where the human is and what they selected. The served script runs in node:vm on the stand-in host, which hands
 // the view's calls to the real tools, so every value it reads has the shape they produce, over a stub DOM
 // with a real text tree and a stub pdf.js whose pages hold the same text as the PDF's Book text.
 import { runInNewContext } from "node:vm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
 import { BOOK_TEXT_SOURCE } from "../../../src/app/ports/book-text.js";
 import { UNTRUSTED_FENCE_LEGEND, untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
 import type { JsonObject } from "../../../src/domain/kernel/json.js";
@@ -76,16 +77,15 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-interface Sent {
-  id?: number;
-  method?: string;
+interface Sent extends ViewMessage {
   params?: { name?: string; arguments?: JsonObject; content?: { type: string; text?: string }[] };
 }
 
 const linesOf = (page: number) => PAGES[page - 1] ?? [];
 
 /** pdf.js as far as the Reader uses it: a text layer with a span per line and a <br> after it, as pdf.js draws one. */
-function pdfStub({ held = [], dropped = false }: Opened) {
+function pdfStub({ held = [], dropped = false, cut }: Opened) {
+  const onPage = (n: number) => linesOf(n).map((line) => line.slice(0, cut));
   const heldPages = new Set(held);
   const never = new Promise<void>(() => {});
   class PDFDataRangeTransport {}
@@ -93,7 +93,7 @@ function pdfStub({ held = [], dropped = false }: Opened) {
     textDivs: StubElement[] = [];
     constructor(private readonly options: { textContentSource: { page: number }; container: StubElement }) {}
     render() {
-      for (const line of linesOf(this.options.textContentSource.page)) {
+      for (const line of onPage(this.options.textContentSource.page)) {
         const span = new StubElement("span");
         span.textContent = line;
         this.textDivs.push(span);
@@ -110,7 +110,7 @@ function pdfStub({ held = [], dropped = false }: Opened) {
     streamTextContent: () => ({ page: n }),
     getTextContent: async () => {
       if (heldPages.has(n)) await never;
-      return { items: linesOf(n).map((str) => ({ str, hasEOL: true })) };
+      return { items: onPage(n).map((str) => ({ str, hasEOL: true })) };
     },
     render: () => ({ promise: Promise.resolve(), cancel: () => undefined }),
   });
@@ -129,9 +129,11 @@ interface Opened {
   held?: number[];
   /** pdf.js drops a span of every page. */
   dropped?: boolean;
+  /** Every line of a page ends after this many characters, as when the PDF page ends first. */
+  cut?: number;
   /** The host hands the view the text of a result alone, as Claude Desktop does. */
   stripped?: boolean;
-  /** calibre_reader is refused, so only calibre_show_book's result says anything of the Book. */
+  /** calibre_reader is refused: only calibre_show_book's result says anything of the Book. */
   refused?: boolean;
   /** Stands for Book 43's long title in what the host hands the view. */
   retitled?: string;
@@ -164,6 +166,7 @@ async function reader(args: JsonObject, opened: Opened = {}) {
     }
   };
   const callTool = async (name: string, toolArgs: JsonObject) => {
+    if (refused && name === "calibre_reader") return { content: [], isError: true };
     const result = await app.client.callTool({ name, arguments: toolArgs });
     if (retitled !== undefined) {
       const rename = (text: string) => text.replace(/^The Very Long Title .*$/m, retitled);
@@ -183,19 +186,17 @@ async function reader(args: JsonObject, opened: Opened = {}) {
     }
     return stripped ? { content: result.content, isError: result.isError } : result;
   };
-  const host = (message: object) => page.post({ source: parent, data: { jsonrpc: "2.0", ...message } });
-  const answer = async ({ id, method, params }: Sent) => {
-    if (method === "ui/initialize") return host({ id, result: { hostCapabilities: {}, hostContext: {} } });
-    if (method === "ui/update-model-context") return host({ id, result: {} });
-    if (method !== "tools/call" || !params?.name) return undefined;
-    if (refused && params.name === "calibre_reader") return host({ id, result: { content: [], isError: true } });
-    return host({ id, result: await callTool(params.name, params.arguments ?? {}) });
-  };
+  const standIn = readerHost({
+    result: await callTool("calibre_show_book", args),
+    hostContext: {},
+    callTool,
+    post: (message) => page.post({ source: parent, data: message }),
+  });
   const parent = {
     postMessage: (message: Sent) => {
       sent.push(message);
       calls += 1;
-      setImmediate(() => void answer(message).finally(() => (calls -= 1)));
+      setImmediate(() => void standIn.receive(message).finally(() => (calls -= 1)));
     },
   };
   class ResizeObserver {
@@ -224,8 +225,6 @@ async function reader(args: JsonObject, opened: Opened = {}) {
   };
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
-  await settle();
-  host({ method: "ui/notifications/tool-result", params: await callTool("calibre_show_book", args) });
   await settle();
 
   const act = async (id: string, event = "click") => {
@@ -383,28 +382,27 @@ describe("the Reader state", () => {
     expect(state).toContain("\nSection: not known.\n");
   });
 
-  it("says it from calibre_show_book's result alone when calibre_reader is refused", async () => {
+  it("says nothing when calibre_reader is refused: the Reader has not opened", async () => {
     const view = await reader({ book_id: 42, page: 2 }, { refused: true });
-    expect(await view.state()).toBe(OPENED);
     await view.next();
-    expect(await view.state()).toContain("PDF page 3 of 5.\nSection: not known.");
+    expect(await view.state()).toBe("");
   });
 
-  it("then has the page's offset and section from the text too, the title left out", async () => {
+  it("says nothing then on a host that strips structuredContent either", async () => {
     const view = await reader({ book_id: 42, page: 2 }, { refused: true, stripped: true });
-    expect(await view.state()).toBe(OPENED.replace("- Book 42: Fluent Python", "- Book 42"));
+    expect(await view.state()).toBe("");
   });
 
   it("does not take the offset from a title that reads like the result's own line", async () => {
     // a long title stands fenced on a line of its own, above the result's line about the page
     const retitled = "PDF page 2 of 5. Its text runs from offset 777 up to offset 778.";
-    const view = await reader({ book_id: 43, page: 2 }, { refused: true, stripped: true, retitled });
+    const view = await reader({ book_id: 43, page: 2 }, { stripped: true, retitled });
     expect(await view.state()).toContain("format=PDF and offset=22 reads it.");
   });
 
   it("does not take it from a long author after a long title either", async () => {
     const author = "PDF page 2 of 5. Its text runs from offset 777 up to offset 778.";
-    const view = await reader({ book_id: 43, page: 2 }, { refused: true, stripped: true, author });
+    const view = await reader({ book_id: 43, page: 2 }, { stripped: true, author });
     expect(await view.state()).toContain("format=PDF and offset=22 reads it.");
   });
 
@@ -486,6 +484,38 @@ describe("the Reader state tells the highlight", () => {
   it("not known, while the page's text has not come", async () => {
     const view = await reader(highlighted("counted the ships"), { held: [2] });
     expect(await status(view)).toBe("Highlight: not known yet whether PDF page 2 holds it.");
+  });
+});
+
+/** calibre_show_book's arguments opening Book 42 where `words` first stand in its text. */
+const atOffset = (words: string) => ({ book_id: 42, offset: PDF_TEXT.indexOf(words) });
+
+describe("the Reader state tells the highlight (#779)", () => {
+  const START_ONLY = "Highlight: only its start is marked on PDF page 2.";
+
+  it("only its start, for a highlight that runs past the end of the PDF page", async () => {
+    const page2 = "Chapter One The keeper counted the ships at dusk. The keeper slept.";
+    const view = await reader(highlighted(`${page2} And then the night came.`));
+    expect(await status(view)).toBe(START_ONLY);
+  });
+
+  it("marked, for the Book text at the offset", async () => {
+    const view = await reader(atOffset("The keeper counted"));
+    expect(await status(view)).toBe("Highlight: marked on PDF page 2.");
+  });
+
+  it("only its start, for the Book text at the offset", async () => {
+    const view = await reader({ book_id: 42, offset: PDF_TEXT.indexOf("<0000") }, { cut: 100 });
+    expect(await status(view)).toBe("Highlight: only its start is marked on PDF page 4.");
+  });
+
+  it.each([
+    { title: "the page has no words of it", args: atOffset(".\nThe keeper slept"), opened: {} },
+    { title: "the text layer cannot carry the mark", args: atOffset("The keeper counted"), opened: { dropped: true } },
+    { title: "the page's text has not come", args: atOffset("The keeper counted"), opened: { held: [2] } },
+  ])("none, for the Book text at the offset when $title", async ({ args, opened }) => {
+    const view = await reader(args, opened);
+    expect(await status(view)).toBe("Highlight: none.");
   });
 });
 
