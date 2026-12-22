@@ -36,6 +36,10 @@ function namingWhatItNeeds(spawner: ServerSpawner): ServerSpawner {
   };
 }
 
+/** Whether the view will say what it did with `quote`: it marks nothing for one of only spaces, hyphens and ellipses, but still answers one of only ellipses. */
+const marksSomething = (quote: string) =>
+  /[^\s\-\u00ad\u2010\u2011\u2026]/.test(quote) || /^[\s\u2026]*\u2026[\s\u2026]*$/.test(quote);
+
 /** Calls calibre_show_book against `base` and draws its result; resolves the exit code. */
 async function draw(base: string, options: Exclude<DrawArgs, { error: string }>, signal: AbortSignal) {
   signal.throwIfAborted();
@@ -59,8 +63,7 @@ async function draw(base: string, options: Exclude<DrawArgs, { error: string }>,
       ...options,
       html: htmlWire.parse(contents[0]).text,
       result,
-      // the view ignores spaces and hyphens, and marks nothing for a quote of only those
-      highlighted: /[^\s\-\u00ad\u2010\u2011]/.test(shown.highlight ?? ""),
+      highlighted: marksSomething(shown.highlight ?? ""),
       callTool: (name, args) => client.callTool({ name, arguments: args }),
       screenshot: join(SHOTS, `book${shown.book_id}-${stamp}.png`),
       signal,
