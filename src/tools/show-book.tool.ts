@@ -54,8 +54,9 @@ const showBookInput = z.object({
     .optional()
     .describe(
       `A short quote from the opened page, at most ${QUOTE_CHARS} characters, for the Reader to mark there for the moment: ` +
-        "a sentence of a Passage works. The Reader finds it, ignoring line breaks, extra spaces and hyphens at " +
-        "line ends, and marks the first match; this server does not search for it and saves nothing.",
+        "a sentence of a Passage works. The Reader finds it, ignoring line breaks, spaces and punctuation, and " +
+        "marks the first match, or with offset the match nearest to it; this server does not search for it and " +
+        "saves nothing.",
     ),
 });
 

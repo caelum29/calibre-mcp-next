@@ -1,8 +1,10 @@
-// Widget view seam (#714): the served Reader's own script runs in node:vm against a fake host, a stub DOM
+// Widget view seam (#714): the served Reader's own script runs in node:vm on the stand-in host, over a stub DOM
 // and a stub pdf.js of a few pages. The test reads the calls the view sends the bytes tool, the bytes
 // pdf.js gets back, the pages it is asked to draw and the page box the human sees.
 import { runInNewContext } from "node:vm";
 import { describe, expect, it } from "vitest";
+import { readerHost, type ViewMessage } from "../../../scripts/lib/reader-host.mjs";
+import type { JsonObject } from "../../../src/domain/kernel/json.js";
 import { READER_HTML } from "../../../src/tools/widgets/views.js";
 
 const CHUNK = 512 * 1024;
@@ -13,14 +15,20 @@ const CHANGING = "changing";
 /** A 1,300 KiB PDF file: two whole chunks and a rest. */
 const FILE = Uint8Array.from({ length: 1300 * 1024 }, (_, i) => i % 251);
 
+/** calibre_reader's answer, as far as these tests need it: the PDF page it names. */
+function placeResult(page: number) {
+  const place = { library_id: "L", book_id: 42, title: "Fluent Python", authors: [], sections: [], page_starts: [] };
+  const json = JSON.stringify({ ...place, page, offset: null, section: null, section_index: null, quote: null });
+  const text = `[untrusted abcdef12]\n${json}\n[/untrusted abcdef12]`;
+  return { content: [{ type: "resource", resource: { mimeType: "application/json", text } }] };
+}
+
 interface ToolCall {
   name: string;
   arguments: { handle: string; start: number; length: number };
 }
 
-interface Sent {
-  id?: number;
-  method?: string;
+interface Sent extends ViewMessage {
   params?: ToolCall & { appCapabilities?: { availableDisplayModes: string[] } };
 }
 
@@ -50,7 +58,7 @@ function stubElement() {
   return element;
 }
 
-/** Lets every answer the fake host queued arrive, and what the view does with it happen. */
+/** Lets every answer the host queued arrive, and what the view does with it happen. */
 async function settle() {
   for (let round = 0; round < 5; round += 1) {
     await new Promise<void>((resolve) => {
@@ -142,8 +150,8 @@ const shown = (page: number): Shown => ({
   content: [{ type: "text", text: shownText(`PDF page ${page} of 5. Its text runs from offset 0.`) }],
 });
 
-/** The Reader after `result`, on a host that answers every bytes call; `stripped` drops structuredContent. */
-async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
+/** The Reader after `result`, with an answer for every call; `stripped` drops structuredContent. */
+async function reader(result: Shown, { pageCount = 5, stripped = false, page = result.structuredContent?.page } = {}) {
   const elements = new Map<string, ReturnType<typeof stubElement>>();
   const byId = (id: string) => {
     const element = elements.get(id) ?? stubElement();
@@ -152,24 +160,26 @@ async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
   };
   const sent: Sent[] = [];
   const listeners = new Map<string, (event: object) => void>();
-  const host = (message: object) =>
-    listeners.get("message")?.({ source: parent, data: { jsonrpc: "2.0", ...message } });
+  const callTool = async (name: string, args: JsonObject) => {
+    const handle = String(args["handle"]);
+    const start = Number(args["start"]);
+    const length = Number(args["length"]);
+    if (handle === STALE || (handle === CHANGING && name === "calibre_reader_bytes" && start !== 0)) {
+      const content = [{ type: "text", text: "[invalid_handle] The Book's file changed since it was opened." }];
+      return { content, isError: true };
+    }
+    return name === "calibre_reader" ? placeResult(page ?? 3) : chunkResult({ handle, start, length }, stripped);
+  };
+  const standIn = readerHost({
+    result,
+    hostContext: { theme: "dark" },
+    callTool,
+    post: (message) => listeners.get("message")?.({ source: parent, data: message }),
+  });
   const parent = {
     postMessage: (message: Sent) => {
       sent.push(message);
-      const { id, method, params } = message;
-      const { handle, start } = params?.arguments ?? {};
-      if (handle === STALE || (handle === CHANGING && start !== 0)) {
-        const content = [{ type: "text", text: "[invalid_handle] The Book's file changed since it was opened." }];
-        setImmediate(() => host({ id, result: { content, isError: true } }));
-        return;
-      }
-      if (method === "ui/initialize") {
-        setImmediate(() => host({ id, result: { hostCapabilities: {}, hostContext: { theme: "dark" } } }));
-      }
-      if (method === "tools/call" && params) {
-        setImmediate(() => host({ id, result: chunkResult(params.arguments, stripped) }));
-      }
+      setImmediate(() => void standIn.receive(message));
     },
   };
   const window = {
@@ -189,7 +199,6 @@ async function reader(result: Shown, { pageCount = 5, stripped = false } = {}) {
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
   runInNewContext(script, globals);
   await settle();
-  host({ method: "ui/notifications/tool-result", params: result });
   await settle();
 
   const act = async (id: string, event: string) => {
@@ -235,7 +244,7 @@ describe("the Reader opens the Book", () => {
     expect(view.state()).toBe("loaded");
   });
 
-  it("reads the Handle, the page and the file's size from the text on a host that strips structuredContent", async () => {
+  it("reads the Handle and the file's size from the text on a host that strips structuredContent", async () => {
     const { content } = shown(3);
     const view = await reader({ content }, { stripped: true });
     expect(view.calls()[0]).toEqual(bytesCall(0, CHUNK));
@@ -243,9 +252,9 @@ describe("the Reader opens the Book", () => {
     expect(view.seen.drawn).toEqual([3]);
   });
 
-  it("reads the page from the text when the page count is unknown", async () => {
-    const text = shownText("PDF page 4, page count unknown: the PDF's Book text could not be had.");
-    const view = await reader({ content: [{ type: "text", text }] });
+  it("opens the page calibre_reader answers, not one the result's text names", async () => {
+    const text = shownText("PDF page 2, page count unknown: the PDF's Book text could not be had.");
+    const view = await reader({ content: [{ type: "text", text }] }, { page: 4 });
     expect(view.box()).toBe("4 / 5");
   });
 

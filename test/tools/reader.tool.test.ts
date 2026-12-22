@@ -107,6 +107,89 @@ async function handleFor(client: Connected["client"]): Promise<string> {
 const readerData = async (client: Connected["client"]) =>
   call(client, "calibre_reader", { handle: await handleFor(client) });
 
+const placeShape = z.object({
+  library_id: z.string(),
+  book_id: z.number(),
+  page: z.number(),
+  offset: z.number().nullable(),
+  section: z.string().nullable(),
+  section_index: z.number().nullable(),
+  quote: z.string().nullable(),
+});
+
+/** calibre_show_book with `args`, then calibre_reader with its Handle: the place the Reader is told. */
+async function placeAfter(client: Connected["client"], args: JsonObject) {
+  const shown = await call(client, "calibre_show_book", args);
+  const { widget_handle: handle } = z.object({ widget_handle: z.string() }).parse(shown.structuredContent);
+  const result = await call(client, "calibre_reader", { handle });
+  const block = blocksShape.parse(result.content).find((c) => c.type === "resource");
+  if (block?.type !== "resource") throw new Error("no data resource in the result");
+  return placeShape.parse(JSON.parse(block.resource.text.split("\n")[1] ?? ""));
+}
+
+const SECTION_ALPHA = PDF_TEXT.indexOf("Section Alpha") + 30;
+
+describe("calibre_reader answers the place calibre_show_book opened (#778)", () => {
+  it("gives the PDF page of a call by page, with no offset, section or quote", async () => {
+    expect(await placeAfter(await connect(), { book_id: 42, page: 3 })).toEqual({
+      library_id: "My_Books",
+      book_id: 42,
+      page: 3,
+      offset: null,
+      section: null,
+      section_index: null,
+      quote: null,
+    });
+  });
+
+  it("gives the offset of a call by offset, its PDF page and the section that holds it", async () => {
+    expect(await placeAfter(await connect(), { book_id: 42, offset: SECTION_ALPHA })).toMatchObject({
+      page: 3,
+      offset: SECTION_ALPHA,
+      section: "Section Alpha",
+      section_index: 1,
+    });
+  });
+
+  it("gives a top-level section that holds the offset, with no section above it", async () => {
+    const offset = PDF_TEXT.indexOf("Chapter Two") + 30;
+    expect(await placeAfter(await connect(), { book_id: 42, offset })).toMatchObject({
+      section: "Chapter Two",
+      section_index: 3,
+    });
+  });
+
+  it.each([{ page: 3 }, { offset: SECTION_ALPHA }])(
+    "gives the highlight as the quote to mark, at %o",
+    async (place) => {
+      const args = { book_id: 42, highlight: "  counted the ships ", ...place };
+      expect(await placeAfter(await connect(), args)).toMatchObject({ page: 3, quote: "counted the ships" });
+    },
+  );
+
+  it("gives the Book text at the offset as the quote to mark, without a highlight (#779)", async () => {
+    const offset = PDF_TEXT.indexOf("The keeper", PDF_TEXT.indexOf("Section Alpha"));
+    expect(await placeAfter(await connect(), { book_id: 42, offset })).toMatchObject({
+      quote: "The keeper counted the ships that passed in the night.",
+    });
+  });
+
+  it("keeps a scan's page, and converts the file once for the two calls", async () => {
+    const texts = new FakeBookTextSource();
+    texts.failWith({ code: "no_text_layer", retryable: false, format: "pdf", reason: "a scan" });
+    const place = await placeAfter(await connect(texts), { book_id: 42, page: 4 });
+    expect(place).toMatchObject({ page: 4, offset: null, section: null });
+    expect(texts.requests).toHaveLength(1);
+  });
+
+  it("asks for the Book text again after a failure that is not a missing text layer", async () => {
+    const texts = new FakeBookTextSource();
+    texts.failWith({ code: "conversion_timeout", retryable: true, format: "pdf", seconds: 60 });
+    await placeAfter(await connect(texts), { book_id: 42, page: 4 });
+    expect(texts.requests).toHaveLength(2);
+  });
+});
+
 describe("calibre_reader", () => {
   it("gives the title, the authors, the page count, the file's size and the Outline with each section's page", async () => {
     const result = await readerData(await connect());
@@ -199,6 +282,7 @@ describe("calibre_reader", () => {
 
   it("refuses the Handle of a file that changed since, asking to open the Book again", async () => {
     const stale = issueReaderHandle(new FakeSigner(), {
+      page: 1,
       libraryId: "My_Books",
       bookId: 42,
       format: "PDF",

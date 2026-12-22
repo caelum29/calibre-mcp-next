@@ -1,6 +1,6 @@
 // calibre_reader: the app-only tool the Reader calls with the Handle of a calibre_show_book result for
-// its header and sidebar (ADR-0051, #716): the cover as an image block, and the title, authors, Outline and
-// each page's offset as a JSON resource in an Untrusted fence. Its text names the Book and holds no Book text.
+// its header, sidebar and place (ADR-0051, ADR-0054): the cover as an image block, and the rest as a JSON
+// resource in an Untrusted fence. Its text names the Book and holds no Book text.
 import { Inject, Injectable } from "@nestjs/common";
 import { Tool, type McpContext } from "@nestjs/mcp";
 import { z } from "zod";
@@ -48,10 +48,19 @@ function wireOf(data: ReaderData, wrap: WrapBookText): z.infer<typeof readerOutp
   };
 }
 
-/** What the view draws from: the section titles are Book text, so all of it sits in the fence. */
+/** What the view draws from: the section titles and the quote can be Book text, so all of it sits in the fence. */
 function dataBlock(data: ReaderData, wrap: WrapBookText): ResourceBlock {
   const { libraryId, book, format, pageCount, pageStarts, totalSize, sections } = data;
   const drawn = {
+    library_id: libraryId,
+    book_id: book.id,
+    page: data.page,
+    offset: data.offset,
+    section: data.section,
+    section_index: data.sectionIndex,
+    quote: data.quote,
+    own_quote: data.ownQuote,
+    offset_share: data.offsetShare,
     title: book.title,
     authors: book.authors,
     page_count: pageCount,
@@ -68,7 +77,7 @@ function describeError(error: ReaderDataError): string {
   return "reason" in error ? describeReaderFileChanged() : describeInvalidReaderHandle();
 }
 
-/** `calibre_reader`: the header and Outline of the Book a Reader shows, for the Reader only. */
+/** `calibre_reader`: the header, Outline and opened place of the Book a Reader shows, for the Reader only. */
 @Injectable()
 export class ReaderTool {
   /** Listed only when CALIBRE_MCP_TOOLSETS turns this Toolset on (#178). */
