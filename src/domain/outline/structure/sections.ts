@@ -6,7 +6,7 @@ import { scanPageStarts } from "../../book-text/page-offsets.js";
 import { detectChapters, type DetectOptions } from "../chapters.js";
 import type { EpubToc } from "../epub-toc.js";
 import { BODY_KIND, MATTER_KINDS, type MatterKind } from "./matter-kind.js";
-import { findTitleLine, type OutlineEntry } from "../pdf-outline.js";
+import { findTitleLine, type OutlineEntry, type TitleLines } from "../pdf-outline.js";
 import { MAX_SECTION_LEVEL } from "../section-depth.js";
 
 /** Where a book's spans came from, by precedence. */
@@ -18,7 +18,10 @@ export interface SectionRange {
   title: string;
   /** Nesting depth, 1 = top level (parts are a level of their own). */
   level: number;
-  /** Offset of the section start: its title line when found, else its page / spine-doc start. */
+  /**
+   * Offset of the section start: its heading's first line when found, else its page / spine-doc
+   * start, or the start of a split heading before it on that page or doc.
+   */
   charStart: number;
   /** Start of the next section at the same or a higher level (text end for the last). */
   charEnd: number;
@@ -53,6 +56,8 @@ interface Placed {
   title: string;
   level: number;
   start: number;
+  /** Offset of the heading's last line: `start` unless the heading is split. */
+  last: number;
 }
 
 interface ChunkRange {
@@ -78,7 +83,12 @@ export function bookSections(text: string, structure: DetectOptions): BookSectio
     const toc = structure.epubToc ? placeToc(text, structure.epubToc) : [];
     if (toc.length >= MIN_ENTRIES) return { source: "epub-toc", placed: toc };
     // The text detectors alone: an outline or TOC that did not place is no better here.
-    const chapters = detectChapters(text).chapters.map((c) => ({ title: c.heading, level: 1, start: c.startChar }));
+    const chapters = detectChapters(text).chapters.map((c) => ({
+      title: c.heading,
+      level: 1,
+      start: c.startChar,
+      last: c.startChar,
+    }));
     return chapters.length > 0 ? { source: "chapters", placed: chapters } : null;
   };
   const picked = pick();
@@ -104,11 +114,7 @@ function placeOutline(text: string, entries: readonly OutlineEntry[]): Placed[] 
     const pageStart = pages[e.page - 1];
     if (pageStart === undefined) continue; // unreachable: 1 <= page <= pages.length
     const pageEnd = pages[e.page] ?? text.length;
-    out.push({
-      title: e.title,
-      level: e.level,
-      start: snap(text, out, { from: pageStart, end: pageEnd, title: e.title }),
-    });
+    out.push({ title: e.title, level: e.level, ...snap(text, out, { from: pageStart, end: pageEnd, title: e.title }) });
   }
   return out;
 }
@@ -124,18 +130,24 @@ function placeToc(text: string, toc: EpubToc): Placed[] {
     if (anchor === undefined) continue; // unreachable: di indexes toc.anchors
     const docStart = anchor.start;
     const docEnd = toc.anchors[di + 1]?.start ?? text.length;
-    const start = e.fragment ? snap(text, out, { from: docStart, end: docEnd, title: e.title }) : docStart;
-    out.push({ title: e.title, level: e.level, start });
+    const lines = e.fragment
+      ? snap(text, out, { from: docStart, end: docEnd, title: e.title })
+      : { start: docStart, last: docStart };
+    out.push({ title: e.title, level: e.level, ...lines });
   }
   return out;
 }
 
-/** The title line in [from, end), searched past the previous entry so two can't share a line. */
-function snap(text: string, prev: readonly Placed[], target: { from: number; end: number; title: string }): number {
+/** The title lines in [from, end), searched past the previous entry's so two can't share one. */
+function snap(text: string, prev: readonly Placed[], target: { from: number; end: number; title: string }): TitleLines {
   const { from, end, title } = target;
-  const last = prev.at(-1);
-  const after = last && last.start >= from && last.start < end ? last.start + 1 : from;
-  return (after < end ? findTitleLine(text, { start: after, end }, title) : null) ?? from;
+  const before = prev.at(-1);
+  const after = before && before.start >= from && before.start < end ? before.last + 1 : from;
+  const found = after < end ? findTitleLine(text, { start: after, end }, title) : null;
+  if (found) return found;
+  // behind a split heading the page start is earlier than it: inOrder would drop the entry
+  if (before && after > from && before.last > before.start) return { start: before.start, last: before.last };
+  return { start: from, last: from };
 }
 
 /**
