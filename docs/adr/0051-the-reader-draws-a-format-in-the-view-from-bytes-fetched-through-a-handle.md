@@ -9,6 +9,10 @@ Amended by [#715](https://github.com/caelum29/calibre-mcp-next/issues/715): the 
 `calibre_show_book` carries the section name and, opened at an offset, the quote there, both inside the
 Untrusted fence.
 
+Amended with Artem on 2026-12-22, after an architecture review: the Handle names the opened place too,
+and the view takes that place from an app-only tool, never from the text written for the model. See
+"The place comes through the Handle" below.
+
 Decided with Artem on 2026-12-17, grilling [#707](https://github.com/caelum29/calibre-mcp-next/issues/707)
 (rounds 1 and 2).
 
@@ -60,6 +64,34 @@ whatever works elsewhere is a bonus.
   server, and that stands. The human's Calibre highlights in the Reader wait for #173.
 - **The pane.** The Reader offers `fullscreen`, which the Claude desktop app shows as a pane beside the
   chat. The Cover board and the Book card get it in a ticket of their own.
+
+## The place comes through the Handle
+
+Claude Desktop hands a view the result's text without `structuredContent`, but gives the view's own tool
+calls their whole answer ([ADR-0012](0012-widgets-resolve-handles-not-caches.md)). The Cover board and the
+Book card take only the Handle from the text. The Reader also read the PDF page, the offset, the Library,
+the Book, the section and the highlight out of the model's sentences, so Book text that looked like such a
+sentence could pass for it (three fixes in
+[#764](https://github.com/caelum29/calibre-mcp-next/pull/764)), and a reworded sentence could break the view.
+
+- **The Handle names what was opened**: beside the file and its version, the PDF page, the offset and the
+  highlight when given, and whether the PDF had Book text, so that a scan is not converted again. The view
+  reads nothing else from the result. The highlight makes the Handle longer, by about 830 characters at worst.
+- **`calibre_reader` answers the place**: its page, its section and the quote to mark. The view asks for it
+  while pdf.js opens the file. When it fails, the Reader shows its error with "Try again" instead of pages
+  with no header, since it fails mostly when Calibre does not answer and the bytes fail with it.
+- **Opened at an offset with no highlight, the Reader marks the Book text there.** The text result says so.
+  The Reader state tells that mark when it was made, and `Highlight: none.` when the quote was not found,
+  as the model did not ask for one.
+- **The mark is the match nearest to the offset**, or the first one when opened by page, compared by letters and digits so that ligatures and line
+  ends do not matter. When the whole quote is not on the page, its first 40 characters are looked for, and
+  the Reader state says that only its start is marked.
+- **Opened at an offset, the section is the one that holds it** in the sidebar and the Reader state too, until
+  the human turns the page. After that, or opened by page, it is the last section that starts on the page or
+  before it.
+
+The place is not decided in the view from the parts of the result: that needs either `structuredContent`,
+which is stripped, or the sentences.
 
 ## Considered options
 
