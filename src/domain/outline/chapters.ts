@@ -10,6 +10,7 @@
 // A PDF's own outline (bookmarks) or an EPUB's authored TOC outranks all text heuristics
 // when it is usable (#134, #135).
 
+import { pastPageBreaks } from "../book-text/page-offsets.js";
 import { EXPLICIT_CHAPTER, chapterNumber } from "./structure/chapter-numbers.js";
 import { type EpubToc, epubTocChapters } from "./epub-toc.js";
 import { type OutlineEntry, outlineChapters } from "./pdf-outline.js";
@@ -25,7 +26,7 @@ export interface ChapterSpan {
   n: number;
   /** The heading line, trimmed. */
   heading: string;
-  /** Char offset where the heading line starts (== chapter body start). */
+  /** Char offset where the chapter starts: its heading line, past any page breaks before the heading. */
   startChar: number;
   /** Char offset where the next chapter starts (text end for the last chapter). */
   endChar: number;
@@ -303,17 +304,22 @@ function preferTitledHeadings(best: Map<number, ChosenHeading>, occ: Occurrence[
   }
 }
 
+/** Spans of the chosen headings, in offset order: each starts on its heading's page and ends where the next starts. */
+function toSpans(text: string, headings: readonly Occurrence[]): ChapterSpan[] {
+  const placed = headings.map(({ n, heading, startChar }) => ({
+    n,
+    heading,
+    startChar: pastPageBreaks(text, startChar),
+  }));
+  return placed.map((c, i) => ({ ...c, endChar: placed[i + 1]?.startChar ?? text.length }));
+}
+
 /** Numeric-heading chapters: one span per distinct number, ordered by offset. */
-function numericChapters(occ: Occurrence[], textLength: number): ChapterSpan[] {
-  const best = largestBodyPerNumber(occ, textLength);
+function numericChapters(text: string, occ: Occurrence[]): ChapterSpan[] {
+  const best = largestBodyPerNumber(occ, text.length);
   preferTitledHeadings(best, occ);
   const picked = [...best.entries()].map(([n, v]) => ({ n, ...v })).sort((a, b) => a.startChar - b.startChar);
-  return picked.map((c, i) => ({
-    n: c.n,
-    heading: c.heading,
-    startChar: c.startChar,
-    endChar: picked[i + 1]?.startChar ?? textLength,
-  }));
+  return toSpans(text, picked);
 }
 
 /**
@@ -336,18 +342,13 @@ export function detectChapters(text: string, opts: DetectOptions = {}): Structur
   const lines = lineOffsets(text);
 
   const occ = collectOccurrences(lines);
-  if (occ.length > 0) return { chapters: numericChapters(occ, text.length), hasToc, detector: "numeric" };
+  if (occ.length > 0) return { chapters: numericChapters(text, occ), hasToc, detector: "numeric" };
 
   // Structural fallback (Markdown/AsciiDoc headings → sequential ordinals).
   const struct = structuralChapters(lines);
   if (struct.length > 0) {
-    const chapters: ChapterSpan[] = struct.map((h, i) => ({
-      n: i + 1,
-      heading: h.heading,
-      startChar: h.startChar,
-      endChar: struct[i + 1]?.startChar ?? text.length,
-    }));
-    return { chapters, hasToc, detector: "structural" };
+    const numbered = struct.map(({ heading, startChar }, i) => ({ n: i + 1, heading, startChar }));
+    return { chapters: toSpans(text, numbered), hasToc, detector: "structural" };
   }
 
   return { chapters: [], hasToc, detector: "none" };

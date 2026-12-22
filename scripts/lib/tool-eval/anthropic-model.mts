@@ -20,8 +20,7 @@ import {
 
 /**
  * The host's part of the prompt, short, fixed and neutral: it names no tool or library, so the tool
- * names and descriptions do all the steering (the server sends `instructions` only with the Write
- * gate off, and they follow this).
+ * names and descriptions do all the steering (the server's `instructions` follow this).
  */
 const SYSTEM = "You are a helpful assistant. Use a tool when the request needs one; answer directly when it does not.";
 
@@ -59,12 +58,17 @@ function usageOf(usage: Anthropic.Usage): Usage {
   };
 }
 
+/** The part of the API client the eval uses, so a test can see the requests. */
+export interface MessagesClient {
+  messages: { create(params: Anthropic.MessageCreateParamsNonStreaming): PromiseLike<Anthropic.Message> };
+}
+
 /** One case's conversation, its history kept here, every assistant block sent back unchanged. */
 class ApiSession implements ModelSession {
   private readonly messages: Anthropic.MessageParam[];
 
   constructor(
-    private readonly client: Anthropic,
+    private readonly client: MessagesClient,
     private readonly request: Omit<Anthropic.MessageCreateParamsNonStreaming, "messages">,
     userText: string,
   ) {
@@ -137,8 +141,11 @@ export function turnOf(messages: readonly Anthropic.Message[]): ModelTurn {
 }
 
 /** Claude as the model under test; the key comes from the environment, as the SDK reads it. */
-export function anthropicModel(model: string, alwaysLoaded: ReadonlySet<string>): SelectionModel {
-  const client = new Anthropic();
+export function anthropicModel(
+  model: string,
+  alwaysLoaded: ReadonlySet<string>,
+  client: MessagesClient = new Anthropic(),
+): SelectionModel {
   return {
     id: model,
     start({ request, mode, catalog, instructions }) {
@@ -149,9 +156,16 @@ export function anthropicModel(model: string, alwaysLoaded: ReadonlySet<string>)
           model,
           max_tokens: 16_000,
           // a host puts a server's instructions in the prompt, after its own part
-          system: instructions === undefined ? SYSTEM : `${SYSTEM}\n\n${instructions}`,
+          system: [
+            {
+              type: "text",
+              text: instructions === undefined ? SYSTEM : `${SYSTEM}\n\n${instructions}`,
+              // the tools and system are the same for every case: cases share this cached prefix
+              cache_control: { type: "ephemeral" },
+            },
+          ],
           tools: toolsFor(catalog, mode, alwaysLoaded),
-          // the tools and system are the same for every case: cache them
+          // and the growing conversation of one case
           cache_control: { type: "ephemeral" },
         },
         request,

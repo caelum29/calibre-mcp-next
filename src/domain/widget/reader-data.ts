@@ -34,15 +34,7 @@ export interface ReaderData {
 /** The sections of the Outline of a PDF's Book text, each with the page it starts on. */
 export function sectionPages(text: string, outline: Outline): ReaderSection[] {
   const spans = pdfPageSpans(text);
-  const visible = /\S/g;
-  // a heading the detector found starts at the page break before it, so its page is that of its first visible
-  // character; a bookmark's start is its page already, which may hold no text (a plate)
-  const detected = outline.source === "chapters";
-  return outline.sections.map(({ title, level, charStart }) => {
-    visible.lastIndex = charStart;
-    const at = detected ? (visible.exec(text)?.index ?? charStart) : charStart;
-    return { title, level, page: pdfPageAt(spans, at) };
-  });
+  return outline.sections.map(({ title, level, charStart }) => ({ title, level, page: pdfPageAt(spans, charStart) }));
 }
 
 /** calibre_reader's text: the Library, the Book, the file and what the header and sidebar have. */
