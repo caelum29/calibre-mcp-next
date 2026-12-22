@@ -138,8 +138,8 @@ function placeToc(text: string, toc: EpubToc): Placed[] {
 /** The title lines in [from, end), searched past the previous entry's so two can't share one. */
 function snap(text: string, prev: readonly Placed[], target: { from: number; end: number; title: string }): TitleLines {
   const { from, end, title } = target;
-  const last = prev.at(-1);
-  const after = last && last.start >= from && last.start < end ? last.last + 1 : from;
+  const before = prev.at(-1);
+  const after = before && before.start >= from && before.start < end ? before.last + 1 : from;
   return (after < end ? findTitleLine(text, { start: after, end }, title) : null) ?? { start: from, last: from };
 }
 

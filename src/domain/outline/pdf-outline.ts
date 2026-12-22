@@ -212,8 +212,9 @@ const SECTION_NUMBER = /^(?:\d+|[A-Z](?=\.\d))(?:\.\d+)*[.:)]?$/;
 /**
  * First heading line in `range`: its letters-and-digits form is a prefix of the title (a
  * wrapped "Chapter 1" line above its title counts) or contains the whole title. A line holding
- * only the title's own section number also matches joined with the next non-empty line, and a
- * line holding another section number never matches. Null when no line does.
+ * only the title's own section number also matches when the next non-empty line completes the
+ * title or its beginning, and a line holding another section number never matches. Null when no
+ * line does.
  */
 export function findTitleLine(text: string, range: TextRange, title: string): TitleLines | null {
   const want = norm(title);
@@ -226,7 +227,11 @@ export function findTitleLine(text: string, range: TextRange, title: string): Ti
       if (line !== number) continue; // a page number, or another section's
       const below = nextLine(text, { start: at.next, end: range.end });
       const rest = below ? norm(below.line) : "";
-      if (below && rest && matchesTitle(`${number} ${rest}`, want)) return { start: at.start, last: below.start };
+      // a prefix only: a list item's "2." above prose that starts with the title is not a heading
+      const joined = `${number} ${rest}`;
+      if (below && rest && want.startsWith(joined) && matchesTitle(joined, want)) {
+        return { start: at.start, last: below.start };
+      }
     }
     if (matchesTitle(line, want)) return { start: at.start, last: at.start };
   }
