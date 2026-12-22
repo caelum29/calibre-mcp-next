@@ -731,3 +731,27 @@ describe("checkPrBody: an approval quoted in a fenced block (#604)", () => {
     expect(checkPrBody(body)).toEqual({ ok: true });
   });
 });
+
+// a change outside every expect call waits for Artem until merge, so the PR opens before the approval (#724)
+describe("checkPrBody: a Frozen-test item pending Artem's approval (#724)", () => {
+  const PENDING = "Pending Artem: a helper number outside every expect call";
+
+  it.each([
+    ["on the bullet's line", `- a.test.ts: the filler. ${PENDING}`],
+    ["on a nested line", `- a.test.ts: the filler.\n  ${PENDING}`],
+    ["with a bold label", "- a.test.ts: the filler.\n  **Pending Artem:** a helper number"],
+    ["beside an approved item", `- a.test.ts: x. ${PENDING}\n- b.test.ts: y. Approved by Artem 2026-12-22: kind 2`],
+  ])("passes a pending line %s", (_label, items) => {
+    expect(checkPrBody(`${FROZEN_BODY}${items}\n`)).toEqual({ ok: true });
+  });
+
+  it.each([
+    ["neither an approval nor a pending line", "- a.test.ts: the filler."],
+    ["a pending line with no reason", "- a.test.ts: the filler. Pending Artem:"],
+    ["a pending line in a code span", `- a.test.ts: the form is \`${PENDING}\`.`],
+    ["a pending line in a fenced block", `- a.test.ts: the form:\n\n  \`\`\`\n  ${PENDING}\n  \`\`\``],
+    ["a pending line in a comment", `- a.test.ts: the filler. <!-- ${PENDING} -->`],
+  ])("fails an item with %s", (_label, items) => {
+    expect(checkPrBody(`${FROZEN_BODY}${items}\n`)).toEqual({ ok: false, problems: [noApproval("a.test.ts")] });
+  });
+});

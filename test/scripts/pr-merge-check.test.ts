@@ -332,3 +332,38 @@ describe("mergeProblems: a marker quoted in a fenced block (#604)", () => {
     expect(mergeProblems(body({ deviations: "```\n\n- A." }), [])).toEqual([expect.stringContaining('for "A.":')]);
   });
 });
+
+const withException = (items: string) => `${body()}\n## Frozen-test exception\n\n${items}\n`;
+// a pending Frozen-test item opens the PR, and holds its merge until Artem approves it (#724)
+describe("mergeProblems: a pending Frozen-test exception (#724)", () => {
+  const PENDING = "Pending Artem: a helper number outside every expect call";
+  const APPROVED = "Approved by Artem 2026-12-22: kind 2";
+
+  it("refuses a pending item, naming its file", () => {
+    const items = `- test/a.test.ts: the filler. ${PENDING}`;
+    expect(mergeProblems(withException(items), [])).toEqual([
+      expect.stringContaining("still pending Artem's approval for test/a.test.ts:"),
+    ]);
+  });
+
+  it("names the files of every pending item, not of the approved ones", () => {
+    const items = `- a.test.ts: x. ${PENDING}\n- b.test.ts: y. ${APPROVED}\n- c.test.ts: z.\n  ${PENDING}`;
+    expect(mergeProblems(withException(items), [])).toEqual([
+      expect.stringContaining("still pending Artem's approval for a.test.ts, c.test.ts:"),
+    ]);
+  });
+
+  it("refuses an item that holds a pending line beside an approval, as a later change to the same file", () => {
+    const items = `- a.test.ts: x. ${APPROVED}\n  Also the helper. ${PENDING}`;
+    expect(mergeProblems(withException(items), [])).toEqual([
+      expect.stringContaining("still pending Artem's approval for a.test.ts:"),
+    ]);
+  });
+
+  it.each([
+    ["an approved item", `- a.test.ts: x. ${APPROVED}`],
+    ["a pending form quoted in a code span", `- a.test.ts: x, was \`${PENDING}\`. ${APPROVED}`],
+  ])("passes %s", (_label, items) => {
+    expect(mergeProblems(withException(items), [])).toEqual([]);
+  });
+});
