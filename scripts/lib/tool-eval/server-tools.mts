@@ -56,12 +56,12 @@ export function connectServer(repoRoot: string, serverUrl: string): Promise<Serv
   return connectServerWith(repoRoot, serverUrl, { CALIBRE_MCP_ENABLE_WRITE: "1" });
 }
 
-/** As `connectServer`, with `gate` as the only extra environment the server gets (`pnpm test-library:call`, and the eval's server with the gate off). */
-export async function connectServerWith(
+/** An MCP client of this repo's server, started from `repoRoot` against `serverUrl` with `gate` as its only extra environment. */
+export async function connectClient(
   repoRoot: string,
   serverUrl: string,
   gate: Readonly<Record<string, string>>,
-): Promise<ServerTools> {
+): Promise<Client> {
   const transport = new StdioClientTransport({
     command: process.execPath,
     args: ["--import", "tsx", "src/main.ts"],
@@ -72,6 +72,16 @@ export async function connectServerWith(
   });
   const client = new Client({ name: "calibre-mcp-tool-eval", version: "0" });
   await client.connect(transport);
+  return client;
+}
+
+/** As `connectServer`, with `gate` as the only extra environment the server gets (`pnpm test-library:call`, and the eval's server with the gate off). */
+export async function connectServerWith(
+  repoRoot: string,
+  serverUrl: string,
+  gate: Readonly<Record<string, string>>,
+): Promise<ServerTools> {
+  const client = await connectClient(repoRoot, serverUrl, gate);
   const { tools } = await client.listTools();
   const alwaysLoaded = new Set(
     tools.flatMap((tool) => (tool._meta?.["anthropic/alwaysLoad"] === true ? [tool.name] : [])),

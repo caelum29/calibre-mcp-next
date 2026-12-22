@@ -118,7 +118,8 @@ background) · `pnpm frozen:check` (the branch kept its RED test lines) · `pnpm
 (they fail on the merge-base's `src/`, run in a throwaway worktree; `--repeat <n>` probes a flake
 there, `--count` prints the base's test totals) · `pnpm test-library:serve` (pnpm's `-s` flag drops its banner from stdout for the bare URL; a fresh copy of the Test
 library on a free loopback port, URL on stdout) · `pnpm test-library:call <tool> [key=value]...
-[--url <url>]` (one tool call against it) · `pnpm dev` · `pnpm exec oxfmt <files>` formats the
+[--url <url>]` (one tool call against it) · `pnpm reader:draw book_id=<n>` (the Reader drawn in headless
+Chrome on the Test library, with a screenshot; [docs/test-library.md](docs/test-library.md)) · `pnpm dev` · `pnpm exec oxfmt <files>` formats the
 named files.
 
 ## Process

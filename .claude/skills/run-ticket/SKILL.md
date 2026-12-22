@@ -33,6 +33,7 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 3. **Review and verify.**
    - Run `code-review`.
    - When `src/` or `scripts/lib/` lines changed, run `pnpm mutate` (foreground, Bash `timeout: 600000`, as AGENTS.md "Commands" says).
+   - When the diff changes the Reader view, run `pnpm -s reader:draw` and read its screenshot before you ask for the Code tab check, which it does not replace (`docs/test-library.md`, "Draw the Reader").
    - Run `pnpm check` (Bash `timeout: 600000`) and `pnpm frozen:check` after the last change.
    - With a pending item, `pnpm frozen:check` stays red until Artem approves. That failure is expected when the lines it lists are ones you committed as may wait (or Artem already approved); say so in step 4's message. Fix anything else it reports.
    - When `pnpm check` runs longer than 10 minutes (the foreground `timeout: 600000` ends first), commit (asking ends the turn, and the Stop hook would rerun the check on uncommitted changes), report the elapsed time and the Mac load (`uptime`) to Artem and ask whether to keep waiting: a session that waited silently cost an evening. On yes, run it with `run_in_background: true`.
