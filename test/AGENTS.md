@@ -42,8 +42,9 @@ adapter and its fake both pass), `catalog/` (checks over every listed tool) and 
 - **The Test library** (`assets/test-library/`, gitignored) is for re-recording fixtures with
   `pnpm record:fixtures` and, as a disposable copy, for live checks (`pnpm test-library:serve`, `pnpm test-library:call`); what it holds and how to rebuild it is in
   [docs/test-library.md](../docs/test-library.md).
-- **Under load** (tests time out at 5 s), run tests as `pnpm test <files>`, not `pnpm exec vitest`:
-  with `CALIBRE_MCP_TEST_TIMEOUT_MS` unset and the load per core above 1, it raises the test
-  timeout itself and prints one `test: load …` line, as `pnpm check` and `pnpm mutate` do; CI keeps
-  Vitest's defaults. Set the variable only to force a value. It covers the e2e stdio tests too,
-  which keep at least 30 s (#281). Never edit `vitest.config.ts` for a timeout (#212).
+- **Test timeouts:** run tests as `pnpm test <files>`, not `pnpm exec vitest`: outside CI, with
+  `CALIBRE_MCP_TEST_TIMEOUT_MS` unset, it sets a 60 s test and hook timeout on every run, whatever
+  the load, as `pnpm check` does through it (#774); CI keeps Vitest's defaults. `pnpm mutate` raises
+  it only when the load per core is above 1. Set the variable only to force a value. It covers the
+  e2e stdio tests too, which keep at least 30 s (#281). Never edit `vitest.config.ts` for a timeout
+  (#212).

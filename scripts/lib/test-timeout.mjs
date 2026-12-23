@@ -1,8 +1,8 @@
 // The Vitest timeouts under load (#212): CALIBRE_MCP_TEST_TIMEOUT_MS raises the test and hook
 // timeout together, so nobody edits vitest.config.ts by hand; unset, Vitest's defaults stay.
-// `pnpm test` and `pnpm mutate` set it on a loaded machine through one shared choice (#281).
+// `pnpm test` sets it on every run outside CI (#774), `pnpm mutate` on a loaded machine (#212).
 
-/** The variable `vitest.config.ts` reads and `pnpm test` and `pnpm mutate` set on a loaded machine. */
+/** The variable `vitest.config.ts` reads and `pnpm test` and `pnpm mutate` set. */
 export const TEST_TIMEOUT_ENV = "CALIBRE_MCP_TEST_TIMEOUT_MS";
 
 // Node's setTimeout fires after 1 ms past this, so a larger value would time every test out at once
@@ -30,13 +30,13 @@ export function e2eTestTimeout(value) {
   return Math.max(E2E_MIN_TIMEOUT_MS, testTimeouts(value).testTimeout ?? 0);
 }
 
-/** The test timeout a loaded machine gets (#212). */
+/** The test timeout a local `pnpm test` run (#774) and a loaded `pnpm mutate` run (#212) get. */
 export const LOADED_TEST_TIMEOUT_MS = 60_000;
 /** Above one runnable process per core, the 5 s Vitest default times converter and e2e tests out. */
 export const MAX_LOAD_PER_CORE = 1;
 
 /**
- * The load choice `pnpm test` and `pnpm mutate` share: null on an idle machine; on a loaded one, the
+ * The load choice of `pnpm mutate`: null on an idle machine; on a loaded one, the
  * test-timeout env the caller did not set and the words for it (none when the caller set it).
  */
 export function loadedTestTimeout({ load, cpus, env }) {
@@ -55,11 +55,10 @@ export function loadLine(script, { load, cpus }, parts) {
   return `${script}: load ${load.toFixed(1)} on ${cpus} cores, running with ${parts.join(" and ")}\n`;
 }
 
-/** Outside CI, on a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
-export function testLoadAware(context) {
+/** The env `pnpm test` adds to its child: the 60 s test timeout outside CI, else nothing. */
+export function localTestTimeout({ env }) {
   // CI keeps Vitest's defaults, so a slow test fails there the same on a busy runner and an idle one
-  if (context.env.CI) return null;
-  const loaded = loadedTestTimeout(context);
-  if (loaded === null || loaded.parts.length === 0) return null;
-  return { env: loaded.env, line: loadLine("test", context, loaded.parts) };
+  if (env.CI || env[TEST_TIMEOUT_ENV] !== undefined) return {};
+  // whatever the load: runs started together on an idle machine load it only later (#774)
+  return { [TEST_TIMEOUT_ENV]: String(LOADED_TEST_TIMEOUT_MS) };
 }
