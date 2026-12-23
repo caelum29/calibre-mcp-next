@@ -160,7 +160,7 @@ async function compareBySearch(
   const { libraryId, query, bookIds } = start;
   // The query is never sent here, so it has no total to hint by.
   if (query === "" && bookIds.length === 0) return ok(capped(libraryBooks, 0));
-  const named = query === "" ? ok({ total: bookIds.length, bookIds }) : await queried(server, start);
+  const named = query === "" ? ok({ total: bookIds.length, bookIds }) : await searchSelection(server, start);
   if (!named.ok) return named;
   const { total } = named.value;
   if (total > MAX_COMPARED_BOOKS) return ok(capped(libraryBooks, total));
@@ -183,14 +183,17 @@ async function compareBySearch(
   return ok({ libraryBooks, compared: libraryBooks, capped: false, groups, selected: selected.size, notFound, hints });
 }
 
+/** A run's Library and Calibre query. */
+type QueryRun = Pick<DuplicatePosition, "libraryId" | "query">;
+
 /** The first MAX_COMPARED_BOOKS Books the run's query finds, and how many it finds. */
-function queried(server: FindDuplicatesServer, { libraryId, query }: DuplicatePosition) {
+function searchSelection(server: FindDuplicatesServer, { libraryId, query }: QueryRun) {
   // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
   return server.search(libraryId, sentExpression(query).query, { offset: 0, limit: MAX_COMPARED_BOOKS });
 }
 
 /** The Search hints of the run's query. A filler-word hint would send the model to a search of Book text. */
-function queryHints(server: FindDuplicatesServer, { libraryId, query }: DuplicatePosition, total: number) {
+function queryHints(server: FindDuplicatesServer, { libraryId, query }: QueryRun, total: number) {
   return searchHintsOf(server, { libraryId, query, total }, { fillerWords: false });
 }
 
@@ -209,9 +212,9 @@ async function selection(
     });
   }
   if (query === "") return ok({ selected: held, notFound: [], hints: [] });
-  const found = await queried(server, { libraryId, query, bookIds, after: 0 });
+  const found = await searchSelection(server, { libraryId, query });
   if (!found.ok) return found;
-  const hints = await queryHints(server, { libraryId, query, bookIds, after: 0 }, found.value.total);
+  const hints = await queryHints(server, { libraryId, query }, found.value.total);
   return ok({ selected: new Set(found.value.bookIds), notFound: [], hints });
 }
 

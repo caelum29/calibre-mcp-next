@@ -77,13 +77,15 @@ function strippedTitle(title: string): {
 }
 
 /**
- * The words of the title part {@link similarParts} keys on: no subtitle, edition, year or leading
- * article. A search for them also finds the Books whose titles carry none of those.
+ * The title part {@link similarParts} keys on, folded but with its symbols: no subtitle, edition, year
+ * or leading article. A search for it also finds the Books whose titles carry none of those.
  */
-export function mainWords(title: string): string {
+export function bareTitle(title: string): string {
   const { noYear } = strippedTitle(title);
   const colon = noYear.indexOf(":");
-  return collapseWs(keepWordChars(colon > 0 ? noYear.slice(0, colon) : noYear)).replace(/^(the|a|an)\s+/, "");
+  return collapseWs(colon > 0 ? noYear.slice(0, colon) : noYear)
+    .replace(/^(the|a|an)\s+/, "")
+    .replace(/[\s,;–—-]+$/, "");
 }
 
 /**

@@ -4,7 +4,7 @@
 import { toIsbn13 } from "../book/isbn.js";
 import {
   editionsCompatible,
-  mainWords,
+  bareTitle,
   similarParts,
   type CandidateBook,
   type SimilarParts,
@@ -108,9 +108,9 @@ function verdictOf(a: Profile, b: Profile): DuplicateVerdict {
   return (parts[0].edition ?? 1) === (parts[1].edition ?? 1) ? "same" : "edition?";
 }
 
-/** The title words the rule compares a Book by, for a search of its Duplicates (#492). */
+/** The title the rule compares a Book by, for a search of its Duplicates (#492). */
 export function workTitle(book: CandidateBook): string {
-  return mainWords(unslug(book).title);
+  return bareTitle(unslug(book).title);
 }
 
 /** Why `a` and `b` are Duplicates (the ISBN before the title); undefined when they are not. */

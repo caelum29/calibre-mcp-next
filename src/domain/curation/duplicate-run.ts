@@ -87,7 +87,10 @@ export interface DuplicateRun {
   libraryBooks: number;
   /** How many Books the selection was compared with: the whole Library, or 0 when capped. */
   compared: number;
-  /** How many Books the selection names that the Library has: all of them by default. */
+  /**
+   * How many Books the selection names that the Library has: all of them by default. Capped, what it
+   * names (the book_ids, or what the query matches), 0 for every Book: nothing is read.
+   */
   selected: number;
   /** Whether the run takes more than MAX_COMPARED_BOOKS, so nothing was compared. */
   capped: boolean;

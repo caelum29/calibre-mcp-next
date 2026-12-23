@@ -1,16 +1,21 @@
 // The Library searches that find a Book's Duplicates (#492): the add-time ones (ISBN in both forms,
 // title words, main title) and one for the bare work title. Pure.
-import { duplicateQueries, titleQuery } from "../book/duplicate-check.js";
+import { duplicateQueries, exactTitleQuery } from "../book/duplicate-check.js";
 import { toIsbn13 } from "../book/isbn.js";
 import type { CandidateBook } from "../book/normalize.js";
 import { workTitle } from "./duplicates.js";
+
+// Calibre matches text whatever its case, punctuation and spacing: such searches find the same Books.
+const sameSearch = (query: string): string => query.toLowerCase().replaceAll(/[\s\p{P}]+/gu, "");
 
 /** The Calibre search expressions whose hits are the Book's candidates. */
 export function duplicateSearches(book: CandidateBook): string[] {
   const { title, authors, identifiers } = book;
   const isbn = toIsbn13(identifiers.isbn ?? "") || undefined;
-  // The add-time searches miss a copy whose title lacks this one's edition, year or leading article.
-  const bare = titleQuery(workTitle(book));
-  const queries = duplicateQueries({ title, authors, ...(isbn !== undefined && { isbn }) });
-  return [...new Set(bare === undefined ? queries : [...queries, bare])];
+  const addTime = duplicateQueries({ title, authors, ...(isbn !== undefined && { isbn }) });
+  // The add-time ones miss a copy whose title lacks this one's edition, year or leading article, and
+  // drop its symbols, which Calibre does not ignore ("C++").
+  const bare = exactTitleQuery(workTitle(book));
+  const queries = bare === undefined ? addTime : [...addTime, bare];
+  return [...new Map(queries.toReversed().map((query) => [sameSearch(query), query])).values()].toReversed();
 }

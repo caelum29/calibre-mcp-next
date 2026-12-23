@@ -13,7 +13,7 @@ import { targetOf } from "./target-book.js";
 type Candidate = CandidateBook & FactBook;
 
 /** A Book summary as the Duplicate rule reads it. */
-export function candidateOf(record: BookSummaryRecord): Candidate {
+export function summaryCandidate(record: BookSummaryRecord): Candidate {
   const { id, title, authors, identifiers, published } = record;
   const candidate: CandidateBook = { id, title, authors, identifiers };
   if (published !== undefined) candidate.pubdate = published;
@@ -60,7 +60,7 @@ export function duplicateReports(
   books: readonly BookSummaryRecord[],
   selected: ReadonlySet<number>,
 ): DuplicateGroupReport[] {
-  return duplicateGroups(books.map(candidateOf))
+  return duplicateGroups(books.map(summaryCandidate))
     .filter((group) => group.books.some((book) => selected.has(book.id)))
     .map((group) => reportOf(group, selected));
 }

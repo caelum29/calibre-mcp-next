@@ -36,6 +36,12 @@ const searchable = (main: string): string => main.replace(/^[\s=~^]+/, "");
 // Calibre's quoted search string escapes `\` and `"` with a backslash.
 const escapeQuoted = (text: string): string => text.replaceAll(/[\\"]/g, String.raw`\$&`);
 
+/** `title:"…"` over `text` as it is, symbols kept; undefined when nothing is left to search. */
+export function exactTitleQuery(text: string): string | undefined {
+  const wanted = searchable(text);
+  return wanted ? `title:"${escapeQuoted(wanted)}"` : undefined;
+}
+
 /**
  * `identifiers:isbn:` for both forms of a `978` ISBN in one expression, the one form of any other:
  * the Library keeps the ISBN-10s written before ADR-0033 and by other tools (#232).
@@ -50,11 +56,10 @@ const isbnQuery = (isbn: string): string =>
  * and its title before the subtitle, since `title:"…"` only finds titles containing every word (#370).
  */
 export function duplicateQueries(probe: FileProbe): string[] {
-  const main = searchable(mainTitle(probe.title) ?? "");
   const queries = [
     probe.isbn === undefined ? undefined : isbnQuery(probe.isbn),
     titleQuery(probe.title),
-    main ? `title:"${escapeQuoted(main)}"` : undefined,
+    exactTitleQuery(mainTitle(probe.title) ?? ""),
   ];
   return [...new Set(queries.flatMap((query) => (query === undefined ? [] : [query])))];
 }

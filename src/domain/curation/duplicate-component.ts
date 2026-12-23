@@ -4,7 +4,7 @@ import type { BookSummaryRecord } from "../book/book.js";
 import type { SearchPage } from "../book/search.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { ok, type Result } from "../kernel/result.js";
-import { candidateOf } from "./duplicate-report.js";
+import { summaryCandidate } from "./duplicate-report.js";
 import { duplicateSearches } from "./duplicate-searches.js";
 import { duplicateReason } from "./duplicates.js";
 
@@ -18,7 +18,7 @@ export interface ComponentCalls {
 /** What one run has read so far: each Book once, each search sent once. */
 interface Seen {
   books: Map<number, BookSummaryRecord>;
-  answers: Map<string, number[]>;
+  hitsByQuery: Map<string, number[]>;
 }
 
 /**
@@ -30,15 +30,15 @@ export async function duplicateComponents(
   books: readonly BookSummaryRecord[],
   calls: ComponentCalls,
 ): Promise<Result<BookSummaryRecord[], ContentServerError>> {
-  const seen: Seen = { books: new Map(books.map((book) => [book.id, book])), answers: new Map() };
+  const seen: Seen = { books: new Map(books.map((book) => [book.id, book])), hitsByQuery: new Map() };
   const linked = new Map(seen.books);
   // A Map is walked in insertion order, Books added during the walk included.
   for (const book of linked.values()) {
     const found = await candidatesOf(book, seen, calls);
     if (!found.ok) return found;
-    const from = candidateOf(book);
+    const from = summaryCandidate(book);
     for (const other of found.value) {
-      if (!linked.has(other.id) && duplicateReason(from, candidateOf(other))) linked.set(other.id, other);
+      if (!linked.has(other.id) && duplicateReason(from, summaryCandidate(other))) linked.set(other.id, other);
     }
   }
   return ok([...linked.values()]);
@@ -51,13 +51,13 @@ async function candidatesOf(
   calls: ComponentCalls,
 ): Promise<Result<BookSummaryRecord[], ContentServerError>> {
   const hits = new Set<number>();
-  for (const query of duplicateSearches(candidateOf(book))) {
-    let ids = seen.answers.get(query);
+  for (const query of duplicateSearches(summaryCandidate(book))) {
+    let ids = seen.hitsByQuery.get(query);
     if (ids === undefined) {
       const page = await calls.hitsOf(query);
       if (!page.ok) return page;
       ids = page.value.bookIds;
-      seen.answers.set(query, ids);
+      seen.hitsByQuery.set(query, ids);
     }
     for (const id of ids) hits.add(id);
   }
