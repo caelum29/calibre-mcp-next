@@ -296,7 +296,7 @@
   }
 
   var drawCount = 0; // the newest draw: an older one that ends late leaves its page's text layer alone
-  async function draw(unasked) {
+  async function draw(onResize) {
     var wanted = shownPage;
     var mine = ++drawCount;
     var sheet = el("sheet");
@@ -349,7 +349,7 @@
     }
     markHits();
     if (settleHighlight()) unseen = true;
-    if (unseen || (isShort() && !unasked)) sight();
+    if (unseen || (isShort() && !onResize)) sight();
     else if (isShort()) reaim(); // a redrawn window has lost its place
     noteState();
   }
@@ -479,11 +479,15 @@
     el("more").hidden = !(isShort() && pageHeight > el("sheet").clientHeight + 1); // a whole pixel of rounding
   }
 
+  /** The search's current match, when it stands on the page drawn. */
+  function hitHere() {
+    return found && found.current && found.current.page === layer.page ? found.current : null;
+  }
+
   /** The mark the window is for: the current match, else the quote until the page is turned; null for the top. */
   function aimed() {
     if (!layer) return null;
-    // a match inside the quote has no mark of its own
-    if (found && found.current && found.current.page === layer.page) return layer.current || layer.mark;
+    if (hitHere()) return layer.current;
     return turned ? null : layer.mark;
   }
 
@@ -614,7 +618,6 @@
       }
       showFind();
     }
-    if (!run.current && isShort()) sight();
   }
 
   function startFind() {
@@ -624,10 +627,8 @@
     found = query && pdf ? { query: query, typed: typed, hits: [], current: null, scanned: 0, stopped: false } : null;
     markHits();
     showFind();
-    if (!found) {
-      if (isShort()) sight(); // closed, the window goes back to the quote or the top
-      return;
-    }
+    if (isShort()) sight(); // no match of this query yet: back to the quote or the top
+    if (!found) return;
     var which = finding;
     scan(found, which).catch(function () {
       if (which !== finding) return;
@@ -691,7 +692,7 @@
       });
     });
     layer.mark = layer.current = null; // the first mark of the quote and the one of the current match, rebuilt below
-    var hit = found && found.current && found.current.page === layer.page ? found.current : null;
+    var hit = hitHere();
     layer.spans.forEach(function (span, k) {
       if (!pieces[k] && !layer.marked[k]) return;
       var str = info.strs[k];

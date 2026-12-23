@@ -75,6 +75,7 @@ export class StubElement extends StubNode {
   width = 0;
   height = 0;
   clientHeight = 0;
+  offsetHeight = 0;
   scrollTop = 0;
   /** How often the view asked for the element to be brought into sight. */
   scrolledTo = 0;
@@ -119,6 +120,11 @@ export class StubElement extends StubNode {
   }
 
   focus(): void {}
+
+  /** Where the element stands: a stub lays nothing out, so a test that needs places says them. */
+  getBoundingClientRect(): { top: number } {
+    return { top: 0 };
+  }
 
   scrollIntoView(): void {
     this.scrolledTo += 1;

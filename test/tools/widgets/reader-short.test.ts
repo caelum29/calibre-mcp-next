@@ -27,6 +27,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.restoreAllMocks();
 });
 
 interface Opened {
@@ -397,7 +398,12 @@ describe("what the Reader's window shows", () => {
 
   it("does not move the chat for a redraw at another width", async () => {
     const view = await reader({ quote: "counted the ships" });
+    // the quote stands 400 below the window's top edge: the middle of a 400 window is 200 above that
+    vi.spyOn(StubElement.prototype, "getBoundingClientRect").mockImplementation(function (this: StubElement) {
+      return { top: this.className === "quote" ? 500 : 100 };
+    });
     await view.widthBecomes(500);
     expect(view.quoteSights()).toEqual([0]);
+    expect(view.sheet.scrollTop).toBe(200);
   });
 });
