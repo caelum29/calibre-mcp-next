@@ -10,6 +10,7 @@ import { err } from "../../../src/domain/kernel/result.js";
 import { aLibraryInfo } from "../builders.js";
 import { itemSearch } from "../category-items.js";
 import { steppingNow } from "../last-modified.js";
+import { duplicateSearchIds } from "./title-search.js";
 
 /** A Book the fake holds: Calibre's `author_sort` besides, which only the summaries give (#458). */
 export type FakeBook = Book & Pick<BookSummaryRecord, "authorSort">;
@@ -28,8 +29,8 @@ export interface FakeStateOptions {
   books?: Record<string, FakeBook[]>;
   /**
    * The book ids a search expression matches, per Library ID then expression. The fake cannot
-   * evaluate Calibre's search language: an expression not named here matches nothing, except the
-   * exact search of a Category item, alone or with a query (#240), `id:>=N` (#575), and the empty
+   * evaluate Calibre's search language: an expression not named here matches nothing, except
+   * `title:"…"` and `identifiers:isbn:…` searches (#802), the exact search of a Category item, alone or with a query (#240), `id:>=N` (#575), and the empty
    * expression, which matches every Book of the Library.
    */
   matches?: Record<string, Record<string, number[]>>;
@@ -121,9 +122,8 @@ export class FakeContentServerState {
     if (query === "") return books.map((book) => book.id);
     // A Map, so an expression such as `valueOf` finds no Object.prototype member.
     const named = mapOf(this.namedMatches.get(libraryId));
-    return (
-      named.get(query) ?? idsFrom(books, query) ?? itemSearch(books, query, (limit) => this.matched(libraryId, limit))
-    );
+    const computed = named.get(query) ?? idsFrom(books, query) ?? duplicateSearchIds(books, query);
+    return computed ?? itemSearch(books, query, (limit) => this.matched(libraryId, limit));
   }
 }
 
