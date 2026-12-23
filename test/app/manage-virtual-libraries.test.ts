@@ -448,6 +448,15 @@ describe("manageVirtualLibraries: a change whose answer was lost", () => {
     expect(await renamedBy(meanwhile)).toMatchObject({ ok: false, error: { code: "write_unconfirmed" } });
   });
 
+  it("is write_unconfirmed for a new name when a read finds its expression under another one only", async () => {
+    const server = shelf();
+    server.failNext("addVirtualLibrary", lost);
+    expect(await run(server, { action: "save", name: "New", expression: RUST })).toMatchObject({
+      ok: false,
+      error: { code: "write_unconfirmed" },
+    });
+  });
+
   it("is write_unconfirmed for a replace that a read finds with the old expression", async () => {
     const server = shelf();
     server.failNext("addVirtualLibrary", lost);
