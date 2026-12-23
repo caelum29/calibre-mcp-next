@@ -176,7 +176,7 @@ export class FindDuplicatesTool {
       "one title names a later edition; different), what its Books share and where they differ (two ISBNs, " +
       "languages that differ: likely a translation), each Book's Formats, ISBN, date and languages, and the Book " +
       "to keep with the rule that chose it. Compares the whole Library, or the Books a Calibre query or book_ids " +
-      `select against the whole Library; it cannot compare a Library over ${MAX_COMPARED_BOOKS} Books and says so. ` +
+      `select against the whole Library; a Library over ${MAX_COMPARED_BOOKS} Books cannot be compared whole and needs a query or book_ids. ` +
       'Changes nothing: merge a group in Calibre with "Merge book records", deleting the other records. When more groups remain, the result ends with a cursor. ' +
       "Not for finding a Book by its Fields: use calibre_find_books instead.",
     inputSchema: findDuplicatesInput,
