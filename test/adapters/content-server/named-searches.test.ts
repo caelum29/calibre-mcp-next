@@ -47,6 +47,16 @@ describe("namedSearches", () => {
     expect(server.requests.filter((r) => r.target.startsWith(SAVED))).toEqual([]);
   });
 
+  it("asks for no page when Calibre lists other Categories only", async () => {
+    const authors = [{ name: "Authors", url: "/ajax/category/617574686f7273/test-library", is_category: true }];
+    const server = await replay({
+      intercept: (target) => (target === CATEGORIES ? { body: JSON.stringify(authors) } : undefined),
+    });
+    const named = await createContentServer(settings(server.url)).namedSearches("test-library");
+    expect(named.savedSearches).toEqual([]);
+    expect(server.requests.filter((r) => r.target.startsWith(SAVED))).toEqual([]);
+  });
+
   it("reads every page of a Library with more than 50 Saved searches", async () => {
     const server = await replay({
       intercept: (target) => {
@@ -76,6 +86,9 @@ describe("namedSearches", () => {
   it.each([
     ["the init document cannot be read", { status: 500 }],
     ["the init document names no virtual_libraries", { body: "{}" }],
+    ["the init document is null", { body: "null" }],
+    ["virtual_libraries is null", { body: '{"virtual_libraries": null}' }],
+    ["virtual_libraries is a text", { body: '{"virtual_libraries": "Craft"}' }],
     ["virtual_libraries is a list", { body: '{"virtual_libraries": ["Craft"]}' }],
   ])("leaves only the Virtual libraries unknown when %s", async (_, canned) => {
     const server = await replay({ intercept: (target) => (target === INIT ? canned : undefined) });

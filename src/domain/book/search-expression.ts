@@ -62,16 +62,28 @@ function readTokens(query: string): ExpressionToken[] {
   return unclosed === -1 ? tokens : tokens.slice(0, unclosed + 1);
 }
 
+/** A token that starts a `word:` term, with where its colon is and the token after it. */
+interface FieldToken extends ExpressionToken {
+  colon: number;
+  next: ExpressionToken | undefined;
+}
+
+function fieldTokens(query: string): FieldToken[] {
+  const tokens = readTokens(query);
+  return tokens.flatMap((token, i) => {
+    const colon = token.text.indexOf(":");
+    return token.text.startsWith('"') || colon < 1 ? [] : [{ ...token, colon, next: tokens[i + 1] }];
+  });
+}
+
 /**
  * The `word:` terms of `query` that Calibre reads for a Field, in order: none inside quotes, and none
  * after an unclosed quote, where Calibre reads no further.
  */
 export function locationTerms(query: string): LocationTerm[] {
-  return readTokens(query).flatMap(({ text, start }) => {
-    const colon = text.indexOf(":");
-    if (text.startsWith('"') || colon < 1) return [];
+  return fieldTokens(query).map(({ text, start, colon }) => {
     const term = query.slice(start, start + text.length);
-    return [{ word: term.slice(0, colon), term }];
+    return { word: term.slice(0, colon), term };
   });
 }
 
@@ -97,13 +109,9 @@ const valueOf = (written: string): string =>
  * before the quote (`search:="Rust"` is `Rust`), as a probe of 9.21 showed (#498).
  */
 export function valueTerms(query: string): ValueTerm[] {
-  const tokens = readTokens(query);
-  return tokens.flatMap(({ text, start }, i) => {
-    const colon = text.indexOf(":");
-    if (text.startsWith('"') || colon < 1) return [];
+  return fieldTokens(query).flatMap(({ text, start, colon, next }) => {
     const word = query.slice(start, start + colon);
     const end = start + text.length;
-    const next = tokens[i + 1];
     // After a second colon (`tags:a:b "c"`) the quoted word is a term of its own.
     if (next?.text.startsWith('"') && !text.includes(":", colon + 1)) {
       if (next.text === UNCLOSED_QUOTE) return [];

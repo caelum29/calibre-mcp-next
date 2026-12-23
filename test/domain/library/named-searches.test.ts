@@ -73,6 +73,12 @@ describe("unknownNamedSearch", () => {
     expect(unknownNamedSearch(query, named)).toBeUndefined();
   });
 
+  it("ignores only a leading = of a Saved search's name", () => {
+    const equation = { ...named, savedSearches: ["E=mc2"] };
+    expect(unknownNamedSearch('search:"E=mc2"', equation)).toBeUndefined();
+    expect(unknownNamedSearch('search:"Emc2"', equation)?.term).toBe('search:"Emc2"');
+  });
+
   it("leaves an unclosed quote to Calibre's own refusal: the quote is what is wrong", () => {
     expect(unknownNamedSearch('search:"=Rustt', named)).toBeUndefined();
     expect(unknownNamedSearch('"open vl:Nope', named)).toBeUndefined();

@@ -1,6 +1,5 @@
-// The Saved searches and Virtual libraries of a Library (GLOSSARY, ADR-0044) by name: what the Content
-// Server says of them without write access, and how many of the names a result lists (#498). Pure.
-
+// The Saved searches and Virtual libraries of a Library (GLOSSARY, ADR-0044) by name: how many of the
+// names a result lists, and which term of an expression names one the Library lacks (#498). Pure.
 import { LONG_VALUE_CHARS } from "../book-text/long-value.js";
 import { valueTerms, type ValueTerm } from "../book/search-expression.js";
 import { cut, oneLine } from "../kernel/one-line.js";
@@ -12,17 +11,23 @@ export interface NamedSearches {
 }
 
 /** A result names this many of one kind: a Library with many must not flood it (#486). */
-const MAX_LISTED_NAMES = 20;
+export const MAX_LISTED_NAMES = 20;
 
-/** The names of one kind as a result lists them, with how many it leaves out, absent when none. */
-export type ListedNames = { names: string[]; unlistedCount?: number } | "unknown";
+/** The first names of one kind, with how many are left out, absent when none. */
+type FirstNames = { names: string[]; unlistedCount?: number };
+
+/** The names of one kind as a result lists them. */
+export type ListedNames = FirstNames | "unknown";
+
+function firstNames(names: readonly string[]): FirstNames {
+  const unlistedCount = names.length - MAX_LISTED_NAMES;
+  return { names: names.slice(0, MAX_LISTED_NAMES), ...(unlistedCount > 0 && { unlistedCount }) };
+}
 
 /** The first {@link MAX_LISTED_NAMES} of `names`, in the order given; undefined when the Library has none. */
 export function listedNames(names: readonly string[] | "unknown"): ListedNames | undefined {
   if (names === "unknown") return names;
-  if (names.length === 0) return undefined;
-  const unlistedCount = names.length - MAX_LISTED_NAMES;
-  return { names: names.slice(0, MAX_LISTED_NAMES), ...(unlistedCount > 0 && { unlistedCount }) };
+  return names.length === 0 ? undefined : firstNames(names);
 }
 
 /** A `search:` or `vl:` term that names no Saved search or Virtual library of the Library. */
@@ -93,20 +98,18 @@ export function unknownNamedSearch(query: string, named: NamedSearches): Unknown
   return undefined;
 }
 
+/** A name in quotes, on one line; a long one cut, since an error has no fence to put it in. */
 export const quotedName = (name: string): string => `"${cut(oneLine(name), LONG_VALUE_CHARS)}"`;
 
 /** Names on one line, each in quotes since it may hold a comma, then how many are left out. */
-export function namesLine({ names, unlistedCount }: Exclude<ListedNames, "unknown">, show = quotedName): string {
+export function namesLine({ names, unlistedCount }: FirstNames, show = quotedName): string {
   return `${names.map(show).join(", ")}${unlistedCount === undefined ? "" : `, and ${unlistedCount} more`}`;
 }
 
 /** What the model reads of an unknown name: the term, the names the Library has and how to write one. */
 export function describeUnknownNamedSearch({ kind, term, names }: UnknownNamedSearch): string {
   const { one, many, form } = KINDS[kind];
-  const listed = listedNames(names);
   const have =
-    listed === undefined || listed === "unknown"
-      ? `It has no ${many}.`
-      : `Its ${many}: ${namesLine(listed)}. Write one as ${form}.`;
+    names.length === 0 ? `It has no ${many}.` : `Its ${many}: ${namesLine(firstNames(names))}. Write one as ${form}.`;
   return `${term} names no ${one} this Library has. ${have}`;
 }
