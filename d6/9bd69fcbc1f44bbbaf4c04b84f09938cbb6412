@@ -1,0 +1,136 @@
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-71db8bf5.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-28
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-449f3f8f.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-28
+test/fixtures/content-server/ajax-search-test-library-query-search-3A-22-3DProbe-22-num-20-99575318.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-4,6-10,12,14,16-19,23-25
+  s_0cd9f43fdf5c36::t_5876f5e7bbb5fe 5,11,13,15,20-22
+test/fixtures/content-server/ajax-categories-test-library-2df08a88.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 5,8,60-63
+  s_0cd9f43fdf5c36::t_c9a85c0711af58 64-65
+test/fakes/record-targets.ts
+  s_0cd9f43fdf5c36::t_46ecaabb8dcafb 114-122,126-127
+  s_d66ad928600d34::t_51568b6607a14a 24,33,58-59
+test/fixtures/content-server/ajax-search-test-library-query-vl-3A-22Leisure-20reading-22-num-20-ccb55628.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-28
+test/fixtures/content-server/interface-data-init-library-id-test-library-ea81dcd6.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 5,8,15-20,22,24-29,31,33,35-42,44,46,48,50-53,57,59-63,181,1126-1137,1140-1142,1145,1147-1149,1152-1155,1157-1163,1165-1167,1169-1170,1172-1174,1313-1316,1319-1320,1323,1953,1958,2000,2005,2034,2039,2069,2074,2105,2110,2138,2143
+test/fixtures/content-server/read-only--post-cdb-cmd-saved-searches-0-library-id-test-library-9c5c8ef2.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-17
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-a8c8b44e.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-19
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-f2cad309.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-20
+test/fixtures/content-server/read-only--post-cdb-cmd-virtual-libraries-0-library-id-test-library-7546beb1.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-17
+test/fixtures/content-server/interface-data-init-library-id-test-library-num-0-efe1a105.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 5,8,15-20,22,24-29,31,33,35-42,44,46,48,50-53,57,59-63,1107-1118,1121-1123,1126,1128-1130,1133-1136,1138-1144,1146-1148,1150-1151,1153-1155,1294-1297,1300-1301,1304
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-a40291b7.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-26
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-acbb81c1.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-27
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-a0d94e5a.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-25
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-277030b2.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-28
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-fee39e5c.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-27
+test/fixtures/content-server/ajax-search-test-library-query-vl-3A-22-3DLeisure-20reading-22-num-20-e29d9610.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-11
+test/fixtures/content-server/ajax-search-test-library-query-search-3A-22-3DDetective-20stories-22-num-20-a7df2223.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-26
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-13f2c861.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-25
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-d8e6001a.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-28
+test/contracts/content-server-categories.contract.ts
+  s_0cd9f43fdf5c36::t_ef5f2f028cdd4b 30,137-139
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-97ebcd06.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-27
+test/fixtures/content-server/ajax-search-test-library-query-search-3AProbe-num-20-9f6e6be0.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-4,6-10,12,14,16-19,23-25
+  s_0cd9f43fdf5c36::t_5876f5e7bbb5fe 5,11,13,15,20-22
+test/fakes/test-library-categories.ts
+  s_0cd9f43fdf5c36::t_ef5f2f028cdd4b 63-64
+test/fixtures/content-server/local-write--post-cdb-cmd-virtual-libraries-0-library-id-test-library-7546beb1.json
+  s_0cd9f43fdf5c36::t_5876f5e7bbb5fe 25
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-24,26-30
+test/fixtures/content-server/ajax-search-test-library-query-vl-3A-22Leisure-20reading-22-20and-20search-3A-22-b6a0f6a5.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-26
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-2453691d.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-18
+test/fixtures/content-server/local-write--post-cdb-cmd-saved-searches-0-library-id-test-library-9c5c8ef2.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-24
+test/fakes/write-recordings.test.ts
+  s_0cd9f43fdf5c36::t_ef5f2f028cdd4b 125-126
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-ad1235c8.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-26
+test/fixtures/content-server/ajax-search-test-library-query-search-3A-22-3DNoSuchName-22-num-20-057d7a91.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-11
+test/fixtures/content-server/ajax-search-test-library-query-vl-3AProbe-num-20-784d4746.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-4,6-10,12,14,16-20,22-25
+  s_0cd9f43fdf5c36::t_5876f5e7bbb5fe 5,11,13,15,21
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-aa4c6764.json
+  s_0cd9f43fdf5c36::t_5876f5e7bbb5fe 25
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-24,26-28
+test/fixtures/content-server/ajax-search-test-library-query-vl-3A-22leisure-20reading-22-num-20-21b00408.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-11
+test/fixtures/content-server/ajax-search-test-library-query-search-3A-22detective-20stories-22-num-20-891c63cb.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-26
+docs/content-server-coverage.md
+  s_0cd9f43fdf5c36::t_4327e5f49c224a 87
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-06df50a4.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-23
+docs/test-library.md
+  s_0cd9f43fdf5c36::t_4327e5f49c224a 185-223,497-499
+test/fakes/record-targets/virtual-libraries.ts
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 20,25,30,33,38-41
+  s_0cd9f43fdf5c36::t_ae945a8b74ec86 1-19,21-24,26-29,31-32,34-37,42
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-da9e1325.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-24
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-1d18348f.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-25
+test/fixtures/content-server/post-cdb-cmd-virtual-libraries-0-library-id-test-library-1f3ed027.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-24,26-28
+  s_0cd9f43fdf5c36::t_5876f5e7bbb5fe 25
+test/fixtures/content-server/ajax-category-736561726368-test-library-num-50-sort-name-sort-order-asc-dcfe3685.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-29
+test/fakes/record-targets/saved-searches.ts
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 24-26,32,37,43-45
+  s_0cd9f43fdf5c36::t_1db6d49eabe2f3 1-23,27-28,31,33-36,38-42,46
+  s_0cd9f43fdf5c36::t_c58c79ef924d92 29-30
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-c0413b80.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-23
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-57516845.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-24
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-e97f23be.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-19
+test/fixtures/content-server/ajax-search-test-library-query-vl-3A-22NoSuchName-22-num-20-c094b1d3.json
+  s_0cd9f43fdf5c36::t_f639e2ad8c81ca 1-11
+test/fixtures/content-server/post-cdb-cmd-saved-searches-0-library-id-test-library-3b29d39e.json
+  s_0cd9f43fdf5c36::t_50c03679bfe5d7 1-18
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d69bd69fcbc1f44bbbaf4c04b84f09938cbb6412",
+  "prompts": {},
+  "sessions": {
+    "s_0cd9f43fdf5c36": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e139692-f294-4055-85f1-05776b2556ac",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_d66ad928600d34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be1ed7e3-7b4b-42e3-ada6-9dcf66e3d9ad",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
