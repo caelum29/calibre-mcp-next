@@ -51,6 +51,7 @@ describe("pickSkippedMatch — symbols", () => {
   it("should_count_digits_but_not_case_and_punctuation", () => {
     const parts = [book({ id: 1, title: "dune - part 1" }), book({ id: 2, title: "Dune: Part 2" })];
     expect(pickSkippedMatch("Dune: Part 1", parts)).toBe(1);
+    expect(pickSkippedMatch("Ёлка", [book({ id: 3, title: "Елка" })])).toBe(3);
   });
 
   it("should_not_count_angle_brackets", () => {
