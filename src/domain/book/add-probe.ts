@@ -46,15 +46,16 @@ export function matchAddedBook(
 
 // Case, accents, punctuation and spacing only: calibredb's own check already matched the
 // authors, so anything looser than this could name a different book (#555). Symbols count, as "C++"
-// is not "C" (#809), but for "<" and ">", which calibredb's check drops.
+// is not "C" (#809), but for "<" and ">", which calibredb's check drops. "#" counts too, though it is
+// punctuation to Unicode, as "C#" is not "C" (#811).
 function titleKey(title: string): string {
-  return foldAccents(title.toLowerCase()).replaceAll(/[^\p{L}\p{N}\p{M}\p{S}]+|[<>]+/gu, "");
+  return foldAccents(title.toLowerCase()).replaceAll(/[^\p{L}\p{N}\p{M}\p{S}#]+|[<>]+/gu, "");
 }
 
 /**
  * The library book calibredb skipped an add against (#555): the ONE candidate whose title
- * equals `title` up to case, accents, punctuation and spacing. Undefined when none or several match —
- * the skip result must never name the wrong book.
+ * equals `title` up to case, accents, spacing and punctuation other than `#`. Undefined when none or
+ * several match — the skip result must never name the wrong book.
  */
 export function pickSkippedMatch(title: string, candidates: CandidateBook[]): number | undefined {
   const key = titleKey(title);
