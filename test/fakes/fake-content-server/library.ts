@@ -4,29 +4,42 @@ import type { ContentServerError } from "../../../src/domain/content-server/cont
 import { probeFailed, type WriteAccess } from "../../../src/domain/content-server/write-access.js";
 import { STANDARD_SEARCH_TERMS } from "../../../src/domain/book/search-hints.js";
 import { err, ok } from "../../../src/domain/kernel/result.js";
-import { FakeContentServerState, type FakeStateOptions } from "./state.js";
+import type { NamedSearches } from "../../../src/domain/library/named-searches.js";
+import { FakeContentServerState, mapOf, type FakeStateOptions } from "./state.js";
 
 /** The options of the Library part. */
 export interface LibraryOptions extends FakeStateOptions {
   /** Book count per Library ID; a Library not named here holds none. */
   bookCounts?: Record<string, number>;
+  /** The names of the Saved searches per Library ID (#498), A to Z; a Library not named here has none. */
+  savedSearches?: Record<string, string[]>;
+  /** The names of the Virtual libraries per Library ID (#498), in Calibre's order; none when not named here. */
+  virtualLibraries?: Record<string, string[]>;
 }
 
-/** `libraryInfo`, `ftsEnabled`, `bookCount`, `customColumns`, `searchTerms` and `writeAccess`. */
+/** `libraryInfo`, `ftsEnabled`, `bookCount`, `customColumns`, `searchTerms`, `namedSearches` and `writeAccess`. */
 export class LibraryPart extends FakeContentServerState {
   readonly #counts: Map<string, number>;
+  readonly #names: Record<keyof NamedSearches, Map<string, string[]>>;
+  readonly #nameFailures: Record<keyof NamedSearches, Set<string>> = {
+    savedSearches: new Set(),
+    virtualLibraries: new Set(),
+  };
   readonly #countFailures = new Map<string, ContentServerError>();
   readonly #columnFailures = new Map<string, ContentServerError>();
   #ftsFailure: ContentServerError | undefined;
   #searchTermsFailure: ContentServerError | undefined;
   /** Every `searchTerms` call, as its Library ID, in order. */
   readonly searchTermCalls: string[] = [];
+  /** The Library ID of every read of the Saved search and Virtual library names, in order. */
+  readonly namedSearchReads: string[] = [];
   /** The Library ID of every Write access probe, in order. */
   readonly writeAccessProbes: string[] = [];
 
   constructor(options: LibraryOptions = {}) {
     super(options);
     this.#counts = new Map(Object.entries(options.bookCounts ?? {}));
+    this.#names = { savedSearches: mapOf(options.savedSearches), virtualLibraries: mapOf(options.virtualLibraries) };
   }
 
   /** Make only `ftsEnabled` fail, to see how a use-case copes with one broken call. */
@@ -49,11 +62,18 @@ export class LibraryPart extends FakeContentServerState {
     this.#searchTermsFailure = error;
   }
 
+  /** Make the names of one kind in one Library unreadable, while its Book count still answers. */
+  failNamesOf(kind: keyof NamedSearches, libraryId: string): void {
+    this.#nameFailures[kind].add(libraryId);
+  }
+
   override recover(): void {
     super.recover();
     this.#ftsFailure = undefined;
     this.#countFailures.clear();
     this.#columnFailures.clear();
+    this.#nameFailures.savedSearches.clear();
+    this.#nameFailures.virtualLibraries.clear();
   }
 
   libraryInfo() {
@@ -90,6 +110,18 @@ export class LibraryPart extends FakeContentServerState {
     // Calibre also lets a search name a series column's index.
     const custom = columns.flatMap(({ key, datatype }) => (datatype === "series" ? [key, `${key}_index`] : [key]));
     return Promise.resolve(ok([...STANDARD_SEARCH_TERMS, ...custom]));
+  }
+
+  namedSearches(libraryId: string): Promise<NamedSearches> {
+    this.namedSearchReads.push(libraryId);
+    const namesOf = (kind: keyof NamedSearches): string[] | "unknown" =>
+      this.failure || !this.serves(libraryId) || this.#nameFailures[kind].has(libraryId)
+        ? "unknown"
+        : [...(this.#names[kind].get(libraryId) ?? [])];
+    return Promise.resolve({
+      savedSearches: namesOf("savedSearches"),
+      virtualLibraries: namesOf("virtualLibraries"),
+    });
   }
 
   writeAccess(libraryId: string): Promise<WriteAccess> {

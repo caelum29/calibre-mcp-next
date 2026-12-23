@@ -13,6 +13,7 @@ import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../dom
 import type { CustomColumn } from "../../domain/library/custom-column.js";
 import type { LookupQuery, MetadataLookup } from "../../domain/curation/metadata-lookup.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
+import type { NamedSearches } from "../../domain/library/named-searches.js";
 import type { ItemNote, Note, NoteRef } from "../../domain/notes/note.js";
 import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
@@ -57,6 +58,13 @@ export interface ContentServer {
    * are not among them: Calibre does not expose them.
    */
   searchTerms(libraryId: string): Promise<Result<string[], ContentServerError>>;
+  /**
+   * The names of a Library's Saved searches (the items of `/ajax/category` of its `search` Category, A
+   * to Z) and Virtual libraries (`/interface-data/init`, in the order it gives them), read without write
+   * access on any Calibre version (#498). A read that fails makes its own kind `unknown`, never the call.
+   * Asked beside {@link customColumns}, it shares that call's `/interface-data/init` request.
+   */
+  namedSearches(libraryId: string): Promise<NamedSearches>;
   /**
    * The Books a Calibre search expression matches, one page of their ids, plus the total. The
    * expression goes to Calibre unchanged; an empty one matches every Book. The page's Sort orders

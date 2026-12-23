@@ -52,6 +52,9 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
     ftsLibraryIds: [library.id],
     bookCounts: { [library.id]: 18 },
     customColumns: { [library.id]: [...TEST_LIBRARY_CUSTOM_COLUMNS] },
+    // #497
+    savedSearches: { [library.id]: ["Detective stories"] },
+    virtualLibraries: { [library.id]: ["Leisure reading"] },
     books: {
       [library.id]: TEST_LIBRARY_BOOKS.map((book) => ({ ...book, comments: TEST_LIBRARY_COMMENTS.get(book.id) ?? "" })),
     },

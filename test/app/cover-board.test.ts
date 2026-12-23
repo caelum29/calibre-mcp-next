@@ -120,6 +120,7 @@ describe("coverBoard failures (#24 survivors)", () => {
       bookCount: (l) => fake.bookCount(l),
       customColumns: (l) => fake.customColumns(l),
       searchTerms: (l) => fake.searchTerms(l),
+      namedSearches: (l) => fake.namedSearches(l),
       search: (l, q, p) => fake.search(l, q, p),
       book: (l, id) => fake.book(l, id),
       formatFile: (l, id, f) => fake.formatFile(l, id, f),

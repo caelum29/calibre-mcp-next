@@ -15,7 +15,7 @@ import { reasonOf, type Transport } from "./http/transport.js";
 
 type LibraryReads = Pick<
   ContentServer,
-  "libraryInfo" | "ftsEnabled" | "bookCount" | "customColumns" | "searchTerms" | "writeAccess"
+  "libraryInfo" | "ftsEnabled" | "bookCount" | "customColumns" | "searchTerms" | "namedSearches" | "writeAccess"
 >;
 
 const isRecord = (value: unknown): value is JsonObject =>
@@ -59,6 +59,9 @@ export function libraryOver(transport: Transport, reads: AdapterReads): LibraryR
       if (!res.ok) return res;
       const terms = parseSearchTerms(res.value.json);
       return terms ? ok(terms) : unreadable();
+    },
+    namedSearches(libraryId) {
+      throw new Error(`not implemented: the names of ${libraryId} at ${transport.url}`);
     },
     async writeAccess(libraryId) {
       // A version no module has: Calibre refuses a login without write access before it reads the

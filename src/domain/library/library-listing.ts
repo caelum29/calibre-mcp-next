@@ -5,6 +5,7 @@
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { oneLine } from "../kernel/one-line.js";
 import type { CustomColumn } from "./custom-column.js";
+import type { ListedNames } from "./named-searches.js";
 
 export type ListedLibrary = {
   id: string;
@@ -14,6 +15,10 @@ export type ListedLibrary = {
   bookCount: number | "unknown";
   /** Its Custom columns (#399); `unknown` when asking for them failed: the Library is still listed. */
   customColumns: CustomColumn[] | "unknown";
+  /** Its Saved searches by name (#498); absent when it has none. */
+  savedSearches?: ListedNames;
+  /** Its Virtual libraries by name (#498); absent when it has none. */
+  virtualLibraries?: ListedNames;
 };
 
 export type LibraryListing = {
