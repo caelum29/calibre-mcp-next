@@ -48,6 +48,11 @@ describe("pickSkippedMatch — symbols", () => {
     expect(pickSkippedMatch("C++ Primer", both)).toBe(5);
   });
 
+  it("should_count_digits_but_not_case_and_punctuation", () => {
+    const parts = [book({ id: 1, title: "dune - part 1" }), book({ id: 2, title: "Dune: Part 2" })];
+    expect(pickSkippedMatch("Dune: Part 1", parts)).toBe(1);
+  });
+
   it("should_not_count_angle_brackets", () => {
     expect(pickSkippedMatch("The video Element", [book({ id: 6, title: "The <video> Element" })])).toBe(6);
   });

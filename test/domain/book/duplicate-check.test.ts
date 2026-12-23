@@ -86,6 +86,11 @@ describe("duplicateQueries", () => {
     ]);
   });
 
+  it("should_send_no_extra_search_for_a_leading_sign_or_a_yo", () => {
+    expect(duplicateQueries({ title: "+Programming", authors: [] })).toEqual(['title:"Programming"']);
+    expect(duplicateQueries({ title: "Ёлка", authors: [] })).toEqual(['title:"Ёлка"']);
+  });
+
   it("should_send_no_extra_search_for_an_accented_title_or_one_of_signs_only", () => {
     expect(duplicateQueries({ title: "Pokémon: Gold", authors: [] })).toEqual([
       'title:"Pokemon Gold"',
