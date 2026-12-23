@@ -1,11 +1,12 @@
 // The Duplicates of some Books found by searching the Library (#492, Spec #483 Q4c), for a Library too
 // large to read whole. Pure: the searches and reads run through the calls the use-case gives.
+import { searchKey } from "../book/duplicate-check.js";
 import type { BookSummaryRecord } from "../book/book.js";
 import type { SearchPage } from "../book/search.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { ok, type Result } from "../kernel/result.js";
 import { summaryCandidate } from "./duplicate-report.js";
-import { duplicateSearches, searchKey } from "./duplicate-searches.js";
+import { duplicateSearches } from "./duplicate-searches.js";
 import { duplicateReason } from "./duplicates.js";
 
 /** The reads of the Library the search goes through. */

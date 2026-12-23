@@ -1,7 +1,7 @@
 // PR #352 review (#341): a filename-slug re-import with an edition still matches its library
 // copy. Ported from calibre-mcp test/tools/add-book.dup-probe-341-review.test.ts (its domain part).
 import { describe, expect, it } from "vitest";
-import { matchAddedBook } from "../../../src/domain/book/add-probe.js";
+import { matchAddedBook, pickSkippedMatch } from "../../../src/domain/book/add-probe.js";
 import type { CandidateBook } from "../../../src/domain/book/normalize.js";
 
 const book = (over: Partial<CandidateBook>): CandidateBook => ({
@@ -38,5 +38,23 @@ describe("matchAddedBook — the book itself (#341)", () => {
   it("should_not_match_the_book_against_itself", () => {
     const dune = book({ id: 5, title: "Dune", authors: ["Frank Herbert"] });
     expect(matchAddedBook(dune, [dune])).toBeUndefined();
+  });
+});
+
+// #809: the title Calibre's own check compared keeps "+" and drops "<" and ">".
+describe("pickSkippedMatch — symbols", () => {
+  it("should_tell_a_title_with_a_symbol_from_one_without", () => {
+    const both = [book({ id: 4, title: "C Primer" }), book({ id: 5, title: "C++ Primer" })];
+    expect(pickSkippedMatch("C++ Primer", both)).toBe(5);
+  });
+
+  it("should_count_digits_but_not_case_and_punctuation", () => {
+    const parts = [book({ id: 1, title: "dune - part 1" }), book({ id: 2, title: "Dune: Part 2" })];
+    expect(pickSkippedMatch("Dune: Part 1", parts)).toBe(1);
+    expect(pickSkippedMatch("Ёлка", [book({ id: 3, title: "Елка" })])).toBe(3);
+  });
+
+  it("should_not_count_angle_brackets", () => {
+    expect(pickSkippedMatch("The video Element", [book({ id: 6, title: "The <video> Element" })])).toBe(6);
   });
 });

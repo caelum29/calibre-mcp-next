@@ -65,6 +65,39 @@ describe("duplicateQueries", () => {
   it("should_search_nothing_by_title_for_a_title_without_words", () => {
     expect(duplicateQueries({ title: "—", authors: [] })).toEqual([]);
   });
+
+  // #809: the words lose the sign, and `title:"C Primer"` does not find "C++ Primer".
+  it("should_also_search_a_title_with_its_symbols", () => {
+    expect(duplicateQueries({ title: "C++ Primer", authors: [] })).toEqual(['title:"C Primer"', 'title:"c++ primer"']);
+  });
+
+  it("should_also_search_a_title_without_its_edition_and_leading_article", () => {
+    expect(duplicateQueries({ title: "The C++ Programming Language, 4th Edition", authors: [] })).toEqual([
+      'title:"The C Programming Language 4th Edition"',
+      'title:"c++ programming language"',
+    ]);
+  });
+
+  // The words search already finds every Book a longer text holding its words would.
+  it("should_send_no_extra_search_for_a_sign_at_the_end_or_a_title_past_eight_words", () => {
+    expect(duplicateQueries({ title: "Programming in C++", authors: [] })).toEqual(['title:"Programming in C"']);
+    expect(duplicateQueries({ title: "one two three four five six seven eight nine", authors: [] })).toEqual([
+      'title:"one two three four five six seven eight"',
+    ]);
+  });
+
+  it("should_send_no_extra_search_for_a_leading_sign_or_a_yo", () => {
+    expect(duplicateQueries({ title: "+Programming", authors: [] })).toEqual(['title:"Programming"']);
+    expect(duplicateQueries({ title: "Ёлка", authors: [] })).toEqual(['title:"Ёлка"']);
+  });
+
+  it("should_send_no_extra_search_for_an_accented_title_or_one_of_signs_only", () => {
+    expect(duplicateQueries({ title: "Pokémon: Gold", authors: [] })).toEqual([
+      'title:"Pokemon Gold"',
+      'title:"Pokémon"',
+    ]);
+    expect(duplicateQueries({ title: "+++", authors: [] })).toEqual([]);
+  });
 });
 
 describe("candidateOf", () => {

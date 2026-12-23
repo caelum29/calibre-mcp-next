@@ -2,6 +2,7 @@
 // candidates for a file, and which candidates it duplicates under the one Duplicate rule (#487),
 // by ISBN or by the same work. Pure: the searches run through the read port. The query building is
 // ported from calibre-mcp src/tools/add-dup-probe.ts.
+import { workTitle } from "../curation/duplicates.js";
 import { mainTitle, matchAddedBook } from "./add-probe.js";
 import type { Book } from "./book.js";
 import type { FileProbe } from "./file-probe.js";
@@ -43,6 +44,30 @@ export function exactTitleQuery(text: string): string | undefined {
 }
 
 /**
+ * One key for the searches that find the same Books: Calibre matches text whatever its case,
+ * punctuation and spacing.
+ */
+export const searchKey = (query: string): string => query.toLowerCase().replaceAll(/[\s\p{P}]+/gu, "");
+
+/** The text of a `title:"…"` query as Calibre compares it: it ignores accents too. */
+const comparedText = (query: string): string => searchKey(foldAccents(query.slice("title:".length).toLowerCase()));
+
+/**
+ * The title searches of `queries` that are built, plus one for `text` as it is, its symbols kept,
+ * which the title words lose ("C++", #809). It is left out when a search already sent finds every Book
+ * it would, as a title holding the longer text holds the shorter one, and for no letter or digit.
+ */
+function withSymbolSearch(text: string, queries: readonly (string | undefined)[]): string[] {
+  const sent = [...new Set(queries.flatMap((query) => (query === undefined ? [] : [query])))];
+  const exact = titleQuery(text) === undefined ? undefined : exactTitleQuery(text);
+  if (exact === undefined || sent.some((query) => comparedText(exact).includes(comparedText(query)))) return sent;
+  return [...sent, exact];
+}
+
+/** The searches for the Book Calibre's own check skipped, by the title it read from the file. */
+export const skippedBookQueries = (title: string): string[] => withSymbolSearch(title, [titleQuery(title)]);
+
+/**
  * `identifiers:isbn:` for both forms of a `978` ISBN in one expression, the one form of any other:
  * the Library keeps the ISBN-10s written before ADR-0033 and by other tools (#232).
  */
@@ -53,19 +78,17 @@ const isbnQuery = (isbn: string): string =>
 
 /**
  * The Calibre search expressions whose hits are the file's candidates: its ISBN, its title words,
- * and its title before the subtitle, since `title:"…"` only finds titles containing every word (#370).
+ * its title before the subtitle, since `title:"…"` only finds titles containing every word (#370),
+ * and its bare work title with its symbols (#809).
  */
 export function duplicateQueries(probe: FileProbe): string[] {
-  const queries = [
-    probe.isbn === undefined ? undefined : isbnQuery(probe.isbn),
-    titleQuery(probe.title),
-    exactTitleQuery(mainTitle(probe.title) ?? ""),
-  ];
-  return [...new Set(queries.flatMap((query) => (query === undefined ? [] : [query])))];
+  const bare = workTitle({ id: PROBE_ID, title: probe.title, authors: [], identifiers: {} });
+  const titles = withSymbolSearch(bare, [titleQuery(probe.title), exactTitleQuery(mainTitle(probe.title) ?? "")]);
+  return probe.isbn === undefined ? titles : [isbnQuery(probe.isbn), ...titles];
 }
 
 /** What the matcher reads of a Library Book. */
-export function candidateOf(book: Book): CandidateBook {
+export function candidateOf(book: Pick<Book, "id" | "title" | "authors" | "identifiers" | "published">): CandidateBook {
   const candidate: CandidateBook = {
     id: book.id,
     title: book.title,

@@ -8,11 +8,11 @@
 // that end inside the client's timeout, each continued by a Cursor; a folder of more than 20 files
 // first returns a Preview, and its one Confirmation rides in every Cursor (#574).
 import { pickSkippedMatch } from "../domain/book/add-probe.js";
+import { searchedCandidates } from "../domain/book/duplicate-candidates.js";
 import {
-  candidateOf,
   duplicateQueries,
   findDuplicates,
-  titleQuery,
+  skippedBookQueries,
   type DuplicateMatch,
 } from "../domain/book/duplicate-check.js";
 import { ISBN_SCAN_BOUND, probeFile, type FileProbe } from "../domain/book/file-probe.js";
@@ -52,7 +52,7 @@ import type { LibraryResolver, UnboundResolutionError } from "./ports/library-re
 import type { LocalFile, LocalFiles } from "./ports/local-files.js";
 import type { Clock, Signer } from "./ports/runtime.js";
 
-type AddBooksServer = Pick<ContentServer, "book" | "search">;
+type AddBooksServer = Pick<ContentServer, "book" | "bookSummaries" | "search">;
 
 /** Why a call adds nothing: its Library, its folder, its input, or its Cursor. */
 export type AddBooksError =
@@ -314,29 +314,12 @@ async function duplicateOf(
   return ok(findDuplicates(probe, [...call.added, ...found.value]));
 }
 
-/** Hits per search: a real duplicate of one title is a handful of Books at most. */
-const HITS_PER_QUERY = 20;
-
-/** The Books the searches find, read whole, each once. */
-async function candidates(
-  call: AddCall,
-  queries: readonly string[],
-): Promise<Result<CandidateBook[], ContentServerError>> {
-  const { server } = call.ports;
-  const ids = new Set<number>();
-  for (const query of queries) {
-    const page = await server.search(call.libraryId, query, { offset: 0, limit: HITS_PER_QUERY });
-    if (!page.ok) return page;
-    for (const id of page.value.bookIds) ids.add(id);
-  }
-  const books: CandidateBook[] = [];
-  for (const id of ids) {
-    const book = await server.book(call.libraryId, id);
-    if (!book.ok) return book;
-    if (book.value) books.push(candidateOf(book.value));
-  }
-  return ok(books);
-}
+/** The Books the searches find in the call's Library. */
+const candidates = ({ ports: { server }, libraryId }: AddCall, queries: readonly string[]) =>
+  searchedCandidates(queries, {
+    search: (query, page) => server.search(libraryId, query, page),
+    summaries: (ids) => server.bookSummaries(libraryId, ids),
+  });
 
 /** A file that passed the checks, on its way to the Content Server. */
 interface Upload extends Probed {
@@ -364,8 +347,7 @@ async function upload(call: AddCall, { file, ...checked }: Upload): Promise<File
  * whose title equals the one Calibre read, or none when it cannot tell which.
  */
 async function calibreDuplicate(call: AddCall, path: string, answer: NamedBook): Promise<FileOutcome> {
-  const query = titleQuery(answer.title);
-  const found = query === undefined ? ok([]) : await candidates(call, [query]);
+  const found = await candidates(call, skippedBookQueries(answer.title));
   // A failed lookup only loses the Book id, never the duplicate outcome.
   const match = found.ok ? pickSkippedMatch(answer.title, found.value) : undefined;
   const duplicateOf = match === undefined ? [] : [match];
