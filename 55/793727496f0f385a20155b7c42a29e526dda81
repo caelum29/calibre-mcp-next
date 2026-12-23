@@ -1,0 +1,31 @@
+test/fixtures/content-server/ajax-search-test-library-query-identifiers-3Aisbn-3A9780306406157-20or-20identif-bc51701e.json
+  s_342319bf5697dd::t_f7214f74c5cb50 1-23
+test/fixtures/content-server/ajax-search-test-library-query-title-3A-22Pride-20-23-20Prejudice-22-num-100-119cf096.json
+  s_342319bf5697dd::t_f7214f74c5cb50 1-25
+test/fixtures/content-server/ajax-search-test-library-query-title-3A-22Pride-20Prejudice-22-num-100-9b4b1edb.json
+  s_342319bf5697dd::t_f7214f74c5cb50 1-25
+test/fixtures/content-server/ajax-search-test-library-query-identifiers-3Aisbn-3A9780141439518-20or-20identif-a562ebf4.json
+  s_342319bf5697dd::t_f7214f74c5cb50 1-26
+test/fakes/record-targets/book-records.ts
+  s_342319bf5697dd::t_410fb23d923c61 34-45,71
+test/contracts/content-server-book-records.contract.ts
+  s_342319bf5697dd::t_410fb23d923c61 114-133
+test/fixtures/content-server/ajax-search-test-library-query-title-3A-22Pride-20-2B-20Prejudice-22-num-100-68da21d7.json
+  s_342319bf5697dd::t_f7214f74c5cb50 1-23
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "55793727496f0f385a20155b7c42a29e526dda81",
+  "prompts": {},
+  "sessions": {
+    "s_342319bf5697dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51fe4b2f-a0f4-4778-a699-6feb0da08096",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
