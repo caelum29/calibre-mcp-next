@@ -5,7 +5,7 @@ import type { SearchPage } from "../book/search.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { ok, type Result } from "../kernel/result.js";
 import { summaryCandidate } from "./duplicate-report.js";
-import { duplicateSearches } from "./duplicate-searches.js";
+import { duplicateSearches, searchKey } from "./duplicate-searches.js";
 import { duplicateReason } from "./duplicates.js";
 
 /** The reads of the Library the search goes through. */
@@ -52,12 +52,13 @@ async function candidatesOf(
 ): Promise<Result<BookSummaryRecord[], ContentServerError>> {
   const hits = new Set<number>();
   for (const query of duplicateSearches(summaryCandidate(book))) {
-    let ids = seen.hitsByQuery.get(query);
+    const key = searchKey(query);
+    let ids = seen.hitsByQuery.get(key);
     if (ids === undefined) {
       const page = await calls.hitsOf(query);
       if (!page.ok) return page;
       ids = page.value.bookIds;
-      seen.hitsByQuery.set(query, ids);
+      seen.hitsByQuery.set(key, ids);
     }
     for (const id of ids) hits.add(id);
   }

@@ -5,8 +5,11 @@ import { toIsbn13 } from "../book/isbn.js";
 import type { CandidateBook } from "../book/normalize.js";
 import { workTitle } from "./duplicates.js";
 
-// Calibre matches text whatever its case, punctuation and spacing: such searches find the same Books.
-const sameSearch = (query: string): string => query.toLowerCase().replaceAll(/[\s\p{P}]+/gu, "");
+/**
+ * One key for the searches that find the same Books: Calibre matches text whatever its case,
+ * punctuation and spacing.
+ */
+export const searchKey = (query: string): string => query.toLowerCase().replaceAll(/[\s\p{P}]+/gu, "");
 
 /** The Calibre search expressions whose hits are the Book's candidates. */
 export function duplicateSearches(book: CandidateBook): string[] {
@@ -17,5 +20,6 @@ export function duplicateSearches(book: CandidateBook): string[] {
   // drop its symbols, which Calibre does not ignore ("C++").
   const bare = exactTitleQuery(workTitle(book));
   const queries = bare === undefined ? addTime : [...addTime, bare];
-  return [...new Map(queries.toReversed().map((query) => [sameSearch(query), query])).values()].toReversed();
+  const keys = queries.map(searchKey);
+  return queries.filter((_, at) => keys.indexOf(keys[at] ?? "") === at);
 }
