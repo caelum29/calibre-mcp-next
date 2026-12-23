@@ -1,0 +1,19 @@
+test/tools/manage-saved-searches.tool.test.ts
+  s_8b055253ee5227::t_aaa9b1cd5f1089 7,354-358,366-367,370,373,376,399-410
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1f69a3e165b352c45bdcf3338e2d98b88a8b2837",
+  "prompts": {},
+  "sessions": {
+    "s_8b055253ee5227": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed842f31-5904-4945-b26e-9e2af975c70f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
