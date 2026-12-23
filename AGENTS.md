@@ -54,7 +54,8 @@ merged PRs:
   GET the ticket named (#720);
 - a login answer probed by hand instead of recorded (#720);
 - findings written in `docs/test-library.md` as well as in the asked-for comment (#720);
-- `section_index` in `calibre_reader`'s answer, which only the Reader's view reads (#781).
+- `section_index` in `calibre_reader`'s answer, which only the Reader's view reads (#781, listed there
+  as a Deviation before this exception).
 
 A PR that closes a ticket with `### Old code` gives each old path a verdict under `## Old code`
 (the PR template lists the four), and the Spec review compares each verdict with the diff.
