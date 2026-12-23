@@ -4,6 +4,7 @@
 import type { ElicitRequest, ElicitResult } from "@modelcontextprotocol/client";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { unparsedSearch } from "../../src/domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
 import { parityGaps } from "../catalog/channel-parity.js";
 import { aLibrary } from "../fakes/builders.js";
@@ -350,6 +351,11 @@ describe("calibre_manage_saved_searches failures", () => {
   });
 });
 
+interface LoggedCall {
+  server?: FakeContentServer;
+  answer?: ElicitResult;
+}
+
 describe("calibre_manage_saved_searches in the Server log", () => {
   const PREFIX = "[calibre-mcp] ";
   const toolCallLine = z.object({
@@ -357,15 +363,17 @@ describe("calibre_manage_saved_searches in the Server log", () => {
     meta: z.object({ libraryId: z.string().optional(), error: z.string().optional() }),
   });
 
-  /** What the tool call line of one call says. */
-  async function loggedOf(args: JsonObject) {
+  /** What each tool call line of one call says; with `answer`, the human gives it to the form. */
+  async function loggedOf(args: JsonObject, { server = shelf(), answer }: LoggedCall = {}) {
     const lines: string[] = [];
     const connected = await connectStdio({ pin: "2026-07-28" }, [], {
-      server: shelf(),
+      server,
       settings: { ...fakeSettings, writeEnabled: true },
       logWriter: (line) => void lines.push(line),
+      ...(answer && { clientCapabilities: { elicitation: { form: {} } } }),
     });
     open.push(connected);
+    if (answer) connected.client.setRequestHandler("elicitation/create", () => answer);
     await connected.client.callTool({ name: TOOL, arguments: args });
     return lines.flatMap((line) => {
       const parsed = toolCallLine.safeParse(JSON.parse(line.slice(PREFIX.length)));
@@ -387,6 +395,18 @@ describe("calibre_manage_saved_searches in the Server log", () => {
   it("holds the error the model got when it lists no name", async () => {
     const [line] = await loggedOf({ action: "save", name: "New" });
     expect(line?.error).toMatch(/^\[invalid_input\] expression is missing/);
+  });
+
+  it("holds the error the model got for an expression Calibre cannot parse", async () => {
+    const server = shelf();
+    server.failSearchWith(unparsedSearch(fakeSettings.serverUrl, "tag:(", { status: 500, unknownName: undefined }));
+    const [line] = await loggedOf({ action: "save", name: "New", expression: "tag:(" }, { server });
+    expect(line?.error).toMatch(/^\[invalid_query\] Calibre could not parse/);
+  });
+
+  it("names the Library of the call that asks the human and of the one with their answer", async () => {
+    const logged = await loggedOf({ action: "remove", name: "Rust" }, { answer: { action: "decline" } });
+    expect(logged).toEqual([{ libraryId: LIB }, { libraryId: LIB }]);
   });
 });
 
