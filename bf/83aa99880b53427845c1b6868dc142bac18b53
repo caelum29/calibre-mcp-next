@@ -1,0 +1,20 @@
+test/tools/widgets/reader-short.test.ts
+  s_e54eb115cdf3d7::t_f193ebedd4ba0e 175-182,379-400,402
+  s_e54eb115cdf3d7::t_90ece5758a4ac4 401
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bf83aa99880b53427845c1b6868dc142bac18b53",
+  "prompts": {},
+  "sessions": {
+    "s_e54eb115cdf3d7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7cf584ef-031b-46dd-971c-27a327a5c368",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
