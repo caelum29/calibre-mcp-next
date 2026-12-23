@@ -62,7 +62,7 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 .again{margin-left:8px; padding:4px 10px; cursor:pointer; background:var(--card); border:1px solid var(--line); border-radius:6px}
 .again:hover{background:var(--accent-tint)}
 .reader[data-state="error"] .failed{display:block}
-.content{display:flex}
+.content{display:flex; position:relative}
 /* the sidebar is as tall as the page beside it and scrolls within that: its list takes no height of its own */
 .outline{position:relative; flex:0 0 min(240px,45%); border-right:1px solid var(--line)}
 .outline ol{position:absolute; inset:0; margin:0; padding:4px 0; overflow-y:auto; list-style:none}
@@ -75,6 +75,21 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 .page{position:relative; background:#fff; overflow:hidden; transition:opacity .15s}
 .reader[data-state="loading"] .page{opacity:.45; transition-delay:.2s} /* the last page, while the next one loads */
 .page canvas{display:block}
+
+/* ============ the short view (#787): in chat the Reader is at most 480px high until "Show more". The sheet is a
+   window on the page: the view scrolls it to a mark, and the wheel passes on to the chat ============ */
+.reader[data-view="short"]{display:flex; flex-direction:column; max-height:480px}
+.reader[data-view="short"] .content{min-height:0}
+.reader[data-view="short"] .sheet{align-self:stretch; overflow-y:hidden}
+/* 480px before the page is there, so the chat does not jump when it arrives */
+.reader[data-view="short"][data-state="loading"]:has(.sheet:empty){height:480px}
+.reader[data-view="short"][data-state="loading"] .content:has(.sheet:empty){flex-grow:1}
+.reader[data-view="short"][data-state="loading"] .sheet:empty{aspect-ratio:auto}
+/* room under the page, so that its last lines can stand above the button */
+.reader[data-view="short"] .content:has(.more:not([hidden])) .page{margin-bottom:40px}
+.more{position:absolute; bottom:8px; left:50%; translate:-50% 0; z-index:1; padding:4px 14px; cursor:pointer;
+  background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.more:hover{background:linear-gradient(var(--accent-tint), var(--accent-tint)), var(--card)}
 
 .textLayer{
   color-scheme:only light; position:absolute; inset:0; overflow:clip; text-align:initial; line-height:1;

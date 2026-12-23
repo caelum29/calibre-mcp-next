@@ -408,7 +408,8 @@ Format paths in the recordings.
 `test-library:call` does, calls it through this repo's server on its own copy of the Test library, and
 draws the served Reader in headless Google Chrome inside a stand-in host (`scripts/lib/reader-host.mts`,
 which hands the view its result without `structuredContent`, as Claude Desktop does). `--search <text>`
-searches, `--outline` opens the sidebar, `--fullscreen` presses the pane button, `--width <px>` and
+searches, `--more` presses "Show more" (in chat the Reader is drawn short without it), `--outline` opens the
+sidebar (in chat it presses "Show more" for that), `--fullscreen` presses the pane button, `--width <px>` and
 `--theme light|dark` set the view. It prints the view's state, page N of M, the text layer's size, the
 highlight status, the search match count, the console errors, the requests the stand-in refused before
 the picture and the path of a screenshot under `reports/reader/`; exit 1 for a tool error, a failed view or

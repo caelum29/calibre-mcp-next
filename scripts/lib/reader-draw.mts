@@ -6,6 +6,8 @@ import type { JsonObject } from "./tool-eval/case.mjs";
 /** The options of the drawing, apart from the calibre_show_book arguments. */
 export interface DrawOptions {
   search: string | undefined;
+  /** Presses "Show more"; set only when asked for. */
+  more?: true;
   outline: boolean;
   fullscreen: boolean;
   width: number | undefined;
@@ -47,7 +49,8 @@ export function parseDrawArgs(argv: readonly string[]): DrawArgs {
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i] ?? "";
     const take = VALUE_OPTIONS[arg];
-    if (arg === "--outline") options.outline = true;
+    if (arg === "--more") options.more = true;
+    else if (arg === "--outline") options.outline = true;
     else if (arg === "--fullscreen") options.fullscreen = true;
     else if (take) {
       const value = argv[(i += 1)];

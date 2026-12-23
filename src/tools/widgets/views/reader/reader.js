@@ -1,7 +1,8 @@
 /*@ Reader JS (#714, ADR-0051): host handshake, the PDF's bytes through calibre_reader_bytes, one page at a
    time drawn by pdf.js (the pdfjsLib global of the script before this one), and from calibre_reader the header,
    the Outline sidebar and the place to open (#716, #778), search, zoom, the pane and the failure messages
-   (#717), and the quote marked on the page it opened (#718). Of calibre_show_book's result it reads the Handle
+   (#717), the quote marked on the page it opened (#718), and in chat a short window on the page until "Show
+   more" (#787). Of calibre_show_book's result it reads the Handle
    alone (ADR-0054). What it tells the model of all this is in reader-state.js (#719). No innerHTML, no console;
    every text lands via textContent. @*/
 "use strict";
@@ -33,6 +34,12 @@
   var finding = 0; // which search the pages being read belong to: a newer one drops the older
   var layer = null; // the text layer of the page drawn: its page, its element, its spans and which of them carry marks
   var drawnWidth = 0;
+  var pageHeight = 0; // of the page drawn
+  var expanded = false; // "Show more" was pressed: the Reader is never short again
+  var growing = false; // and the host has not yet made the frame taller for it
+  var turned = false; // the page shown once is not the one shown now: the quote no longer says what the window shows
+  var unseen = false; // the mark the window is for has moved, and is not yet brought into sight
+  var sidebarOpen = false; // as the human left the Outline; the short view shows none
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
   var openedSection; // opened at an offset: the entry of the section holding it (null for none), undefined once the human turns the page or clicks
@@ -234,14 +241,12 @@
       return item;
     });
     el("sections").replaceChildren.apply(el("sections"), items);
-    el("outlineToggle").hidden = false;
-    openOutline(false); // closed until the human asks: the page gets the width
+    showView();
   }
 
   function openOutline(open) {
-    el("outline").hidden = !open;
-    el("outlineToggle").setAttribute("aria-expanded", String(open));
-    markSection(); // a hidden list could not be scrolled to it
+    sidebarOpen = open; // closed until the human asks: the page gets the width
+    showView();
   }
 
   /** The section of the page: the one clicked, else the one holding the offset opened at, else the last one that starts on it or before. */
@@ -273,7 +278,10 @@
   function goTo(page) {
     if (!pdf) return;
     if (Number.isInteger(page) && page >= 1 && page <= pdf.numPages && page !== shownPage) {
-      if (shownPage) openedSection = undefined; // the human turned the page
+      if (shownPage) {
+        openedSection = undefined; // the human turned the page
+        turned = true;
+      }
       shownPage = page;
       settled = false;
       selected = null;
@@ -320,24 +328,28 @@
     box.style.width = viewport.width + "px"; // a zoomed page is wider than the sheet, which scrolls to it
     box.appendChild(canvas);
     box.appendChild(text);
+    if (!layer || layer.page !== wanted) sheet.scrollTop = 0; // a page turned to starts at its top
     layer = null; // the spans of the page it replaces are gone
     selected = null; // and what was selected in them
     sheet.replaceChildren(box);
     settled = true;
     el("reader").dataset.state = pageState();
+    pageHeight = viewport.height;
+    offerMore();
     markSection(); // the sidebar is as tall as the page, so only now can it be scrolled to the marked entry
     // without its text the page still reads as printed, so a failure here costs only the selection
     var spans = new pdfjsLib.TextLayer({ textContentSource: page.streamTextContent(), container: text, viewport: viewport });
     await spans.render().catch(function () {});
     if (mine !== drawCount) return;
-    layer = { page: wanted, text: text, spans: spans.textDivs || [], marked: {}, mark: null };
+    layer = { page: wanted, text: text, spans: spans.textDivs || [], marked: {}, mark: null, current: null };
     if (highlight && highlight.page === wanted && highlight.range === undefined) {
       // a page whose text cannot be read stays unknown: the next draw asks again
       await pageText(wanted).then(function (info) { highlight.range = locate(info); }, function () {});
       if (mine !== drawCount) return;
     }
     markHits();
-    settleHighlight();
+    if (settleHighlight()) unseen = true;
+    if (unseen || isShort()) sight(); // a redrawn window has lost its place
     noteState();
   }
 
@@ -436,14 +448,50 @@
     return { from: from, to: to, startOnly: startOnly };
   }
 
-  /** Once the page holding the quote is drawn: says whether a mark was put on it, and shows it. */
+  /** Once the page holding the quote is drawn: says whether a mark was put on it; true that one time. */
   function settleHighlight() {
-    if (!highlight || highlight.settled || highlight.range === undefined || highlight.page !== layer.page) return;
+    if (!highlight || highlight.settled || highlight.range === undefined || highlight.page !== layer.page) return false;
     highlight.settled = true;
     // a page whose text holds the quote but whose spans pdf.js dropped cannot be marked: not "not found"
     el("reader").dataset.highlight = layer.mark ? (highlight.range.startOnly ? "start" : "found") : highlight.range ? "not marked" : "not found";
-    // block: the host's page is the one that scrolls, so the mark is brought to its middle
-    if (layer.mark && typeof layer.mark.scrollIntoView === "function") layer.mark.scrollIntoView({ block: "center", inline: "nearest" });
+    return true;
+  }
+
+  /* ================= the short view ================= */
+  // in chat alone: the side panel always shows the whole page
+  function isShort() { return !expanded && displayMode === "inline"; }
+
+  /** What follows from the display mode and "Show more": the window, the Outline and its button. */
+  function showView() {
+    var brief = isShort();
+    var sidebar = !brief && sidebarOpen;
+    el("reader").dataset.view = brief ? "short" : "whole";
+    el("outlineToggle").hidden = brief || !sections.length;
+    el("outline").hidden = !sidebar;
+    el("outlineToggle").setAttribute("aria-expanded", String(sidebar));
+    markSection(); // a hidden list could not be scrolled to it
+    offerMore();
+  }
+
+  /** "Show more" is there while the short window cuts part of the page off. */
+  function offerMore() {
+    el("more").hidden = !(isShort() && pageHeight > el("sheet").clientHeight + 1); // a whole pixel of rounding
+  }
+
+  /** The mark the window is for: the current match, else the quote until the page is turned; null for the top. */
+  function aimed() {
+    if (!layer) return null;
+    // a match inside the quote has no mark of its own
+    if (found && found.current && found.current.page === layer.page) return layer.current || layer.mark;
+    return turned ? null : layer.mark;
+  }
+
+  /** Brings the window to its mark, else to the top of the page. Where the chat has to move for it, it does. */
+  function sight(block) {
+    unseen = false;
+    var mark = aimed();
+    if (!mark) el("sheet").scrollTop = 0;
+    else if (typeof mark.scrollIntoView === "function") mark.scrollIntoView({ block: block || "center", inline: "nearest" });
   }
 
   /* ================= failures ================= */
@@ -494,13 +542,21 @@
     applyHostContext(ctx);
     if (!ctx) return;
     if (Array.isArray(ctx.availableDisplayModes)) modes = ctx.availableDisplayModes;
-    if (typeof ctx.displayMode === "string") displayMode = ctx.displayMode;
+    onDisplayMode(ctx.displayMode);
     el("pane").hidden = modes.indexOf("fullscreen") < 0; // a host that lists no fullscreen has no pane to open
     var open = displayMode === "fullscreen";
     var label = open ? "Back to the chat" : "Open in a pane";
     el("pane").setAttribute("aria-label", label);
     el("pane").setAttribute("title", label);
     el("pane").setAttribute("aria-pressed", String(open));
+  }
+
+  /** A change of display mode changes the view; back in the short one, the window finds its place again. */
+  function onDisplayMode(mode) {
+    if (typeof mode !== "string" || mode === displayMode) return;
+    displayMode = mode;
+    showView();
+    if (isShort()) sight();
   }
 
   el("pane").addEventListener("click", function () {
@@ -590,6 +646,8 @@
   function showHit() {
     goTo(found.current.page);
     markHits();
+    unseen = true;
+    if (layer && layer.page === found.current.page) sight(); // else the draw of that page does
     showFind();
   }
 
@@ -619,7 +677,7 @@
         if (lo < hi) (pieces[k] = pieces[k] || []).push({ from: lo - begin, to: hi - begin, className: run.className, quote: run.quote });
       });
     });
-    layer.mark = null; // the first mark of the quote, rebuilt below
+    layer.mark = layer.current = null; // the first marks of the quote and of the current match, rebuilt below
     layer.spans.forEach(function (span, k) {
       if (!pieces[k] && !layer.marked[k]) return;
       var str = info.strs[k];
@@ -631,6 +689,7 @@
         mark.textContent = str.slice(piece.from, piece.to);
         nodes.push(mark);
         if (piece.quote && !layer.mark) layer.mark = mark;
+        if (piece.className === "hit current" && !layer.current) layer.current = mark;
         at = piece.to;
       });
       nodes.push(document.createTextNode(str.slice(at)));
@@ -661,6 +720,21 @@
   el("next").addEventListener("click", function () { goTo(shownPage + 1); });
   el("pageNo").addEventListener("change", function () { goTo(Number(el("pageNo").value)); });
   el("outlineToggle").addEventListener("click", function () { openOutline(el("outline").hidden); });
+  el("more").addEventListener("click", function () {
+    expanded = true;
+    growing = true;
+    showView();
+  });
+  // the frame grows after "Show more" is pressed: only then can the chat be moved to keep the mark in sight
+  var grown = null;
+  window.addEventListener("resize", function () {
+    if (!growing) return;
+    clearTimeout(grown);
+    grown = setTimeout(function () {
+      growing = false;
+      sight("nearest");
+    }, RESIZE_PAUSE_MS);
+  });
 
 // {{include reader-state.js}}
   /* ================= size ================= */
@@ -671,6 +745,7 @@
       lastHeight = height;
       rpcNotify("ui/notifications/size-changed", { height: height, width: document.documentElement.scrollWidth });
     }
+    offerMore(); // the window may have changed with the top or the width
     if (!shownPage || el("sheet").clientWidth === drawnWidth) return;
     clearTimeout(resized);
     resized = setTimeout(function () { draw().catch(fail); }, RESIZE_PAUSE_MS);
@@ -688,5 +763,6 @@
     onHostContext(r && r.hostContext);
     rpcNotify("ui/notifications/initialized", {});
   }).catch(fail);
+  showView();
   zoomTo(1); // the label and the buttons for the width of the view
 })();
