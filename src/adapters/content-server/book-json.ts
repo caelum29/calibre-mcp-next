@@ -153,7 +153,7 @@ function formatsOf(json: Field): string[] | undefined {
  * Each Format's file size from `format_metadata` (#491); a Format Calibre gives no size for is left
  * out, so a Book with a missing file is still read.
  */
-function formatSizesOf(json: Field): FormatSize[] | undefined {
+function formatSizesFromMetadata(json: Field): FormatSize[] | undefined {
   if (!isObject(json)) return undefined;
   return Object.entries(json).flatMap(([format, file]) => {
     const size = isObject(file) ? file["size"] : undefined;
@@ -176,7 +176,7 @@ export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
   const comments = optionalString(entry["comments"]);
   if (!identifiers || comments === false || (listed !== undefined && formats === undefined)) return undefined;
   const authorSort = entry["author_sort"];
-  const formatSizes = formatSizesOf(entry["format_metadata"]);
+  const formatSizes = formatSizesFromMetadata(entry["format_metadata"]);
   return {
     identifiers,
     ...(formats !== undefined && { formats }),

@@ -223,10 +223,9 @@ async function compareBySearch(
   const notFound = bookIds.filter((id) => !selected.has(id));
   const hints = query === "" ? [] : await queryHints(server, start, total);
   const groups = duplicateReports(linked.value, selected);
-  const compared = libraryBooks;
   return ok({
     libraryBooks,
-    compared,
+    compared: libraryBooks,
     capped: false,
     groups,
     books: linked.value,

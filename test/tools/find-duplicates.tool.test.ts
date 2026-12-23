@@ -233,4 +233,26 @@ describe("calibre_find_duplicates: Format sizes and Annotation counts", () => {
     expect(text).toMatch(/- Book 12: .*2 Annotations/);
     expect(text).toMatch(/- Book 21: .*0 Annotations/);
   });
+
+  it("says in both channels why there are no counts for a login that may not read Annotations", async () => {
+    const library = aLibrary({ id: "lib", name: "lib" });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { lib: [1, 2].map((id) => aBook({ id, title: "Emma", authors: ["Jane Austen"] })) },
+    });
+    server.failAnnotationsWith({ code: "write_access_denied", retryable: false, url: "http://x", reason: "no" });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server, settings: fakeSettings });
+    open.push(connected);
+    const result = await connected.client.callTool({ name: "calibre_find_duplicates", arguments: {} });
+    const note = "Annotation counts are unknown, so no Target Book was chosen by them";
+    expect(textOf(result)).toContain(note);
+    const wire = z
+      .object({
+        annotations_note: z.string(),
+        groups: z.array(z.object({ books: z.array(z.record(z.string(), z.unknown())) })),
+      })
+      .parse(result.structuredContent);
+    expect(wire.annotations_note).toContain(note);
+    expect(wire.groups[0]?.books[0]).not.toHaveProperty("annotation_count");
+  });
 });

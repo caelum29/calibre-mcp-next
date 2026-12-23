@@ -58,7 +58,7 @@ export interface DuplicateBook {
   languages: string[];
   /** Whether the call's selection names this Book; false for a Book found only as its Duplicate. */
   selected: boolean;
-  /** Its highlights and bookmarks (#491); null when Calibre does not let this login read them. */
+  /** Its highlights and bookmarks (#491); null until read, and when Calibre gives this login none. */
   annotationCount?: number | null;
 }
 

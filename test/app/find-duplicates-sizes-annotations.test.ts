@@ -106,4 +106,20 @@ describe("findDuplicates: Annotations", () => {
     expect(result).toMatchObject({ annotationsUnavailable: "write_access_denied" });
     expect(result.groups[0]).toMatchObject({ targetId: 1, targetRule: "lowest_id" });
   });
+
+  it("says a Calibre too old for Annotations gives no counts", async () => {
+    const server = serving(twins([1, 2], "Emma"), { annotations });
+    server.failAnnotationsWith({ code: "calibre_too_old", retryable: false, url: "http://x", needed: "9.18" });
+    expect(await run(server)).toMatchObject({ annotationsUnavailable: "calibre_too_old" });
+  });
+
+  it("fails the call when reading Annotations fails another way", async () => {
+    const server = serving(twins([1, 2], "Emma"), { annotations });
+    server.failAnnotationsWith({ code: "timeout", retryable: true, url: "http://x", attempts: 3 });
+    const ports = { server, libraries: createLibraryResolver({ server }), settings: { writeEnabled: true } };
+    expect(await findDuplicates(ports, { limit: 20 })).toMatchObject({
+      ok: false,
+      error: { code: "timeout", libraryId: library.id },
+    });
+  });
 });

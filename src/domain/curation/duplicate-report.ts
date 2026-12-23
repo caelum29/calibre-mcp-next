@@ -36,20 +36,24 @@ function bookOf(record: BookSummaryRecord, selected: boolean): DuplicateBook {
   };
 }
 
+/** A group's Target Book, the rule that chose it, and the other Books. */
+function targetFields(records: readonly BookSummaryRecord[], counts?: ReadonlyMap<number, number>) {
+  const { targetId, rule } = targetOf(records, counts);
+  const sourceIds = records.flatMap((record) => (record.id === targetId ? [] : [record.id]));
+  return { targetId, targetRule: rule, sourceIds };
+}
+
 function reportOf(
   group: { books: Candidate[]; verdict: DuplicateGroupReport["verdict"] },
   selected: ReadonlySet<number>,
 ) {
   const records = group.books.map((book) => book.record);
-  const { targetId, rule } = targetOf(records);
   return {
     verdict: group.verdict,
     books: records.map((record) => bookOf(record, selected.has(record.id))),
     shared: sharedFacts(group.books),
     differ: differFacts(group.books),
-    targetId,
-    targetRule: rule,
-    sourceIds: records.flatMap((record) => (record.id === targetId ? [] : [record.id])),
+    ...targetFields(records),
   } satisfies DuplicateGroupReport;
 }
 
@@ -79,13 +83,10 @@ export function annotatedReports(
   const records = new Map(books.map((book) => [book.id, book]));
   return groups.map((group) => {
     const members = group.books.flatMap(({ id }) => records.get(id) ?? []);
-    const { targetId, rule } = targetOf(members, counts);
     return {
       ...group,
       books: group.books.map((book) => ({ ...book, annotationCount: counts.get(book.id) ?? 0 })),
-      targetId,
-      targetRule: rule,
-      sourceIds: group.books.flatMap(({ id }) => (id === targetId ? [] : [id])),
+      ...targetFields(members, counts),
     };
   });
 }
