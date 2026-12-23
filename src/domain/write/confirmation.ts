@@ -7,6 +7,7 @@
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
+import type { NamedDefinition } from "../library/named-searches.js";
 
 /** What the Confirmation needs of a signer; the Signer port (src/app/ports/runtime.ts) extends it, as domain/ cannot import a port. */
 export interface ConfirmationSigner {
@@ -21,6 +22,7 @@ const SHAPES = {
   rename_category_item: ["carriers"],
   remove_category_item: ["carriers"],
   add_books: ["folder"],
+  remove_saved_search: ["definition"],
 } as const;
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
@@ -71,8 +73,15 @@ export interface FolderBinding extends BindingBase {
   bytes: number;
 }
 
+/** Binds a named definition (a Saved search, ADR-0044) by its name and one digest of its expression (#499). */
+export interface DefinitionBinding extends BindingBase {
+  shape: "definition";
+  name: string;
+  digest: string;
+}
+
 /** What a Confirmation binds, tagged by its shape. */
-export type ConfirmationBinding = BooksBinding | SearchBinding | CarriersBinding | FolderBinding;
+export type ConfirmationBinding = BooksBinding | SearchBinding | CarriersBinding | FolderBinding | DefinitionBinding;
 
 /** The bindings a Confirmation of one purpose may hold. */
 export type BindingFor<P extends ConfirmationPurpose> = Extract<ConfirmationBinding, { shape: ShapeFor<P> }>;
@@ -82,7 +91,8 @@ type PreviewedBooks =
   | { shape: "books"; books: readonly PreviewedBook[] }
   | { shape: "search"; books: readonly PreviewedBook[] }
   | { shape: "carriers"; bookIds: readonly number[] }
-  | ({ shape: "folder" } & FolderSize);
+  | ({ shape: "folder" } & FolderSize)
+  | ({ shape: "definition" } & NamedDefinition);
 
 /** What a Preview showed, for its Confirmation to bind in the shape named. */
 export type PreviewToBind<P extends ConfirmationPurpose> = {
@@ -112,7 +122,8 @@ export type ConfirmationRefused =
       /** For a search Selection: how many Books it found at the Preview and now; its digest names no Book. */
       found?: { previewed: number; now: number };
     }
-  | { code: "confirmation_invalid"; reason: "folder_changed"; previewed: FolderSize; now: FolderSize };
+  | { code: "confirmation_invalid"; reason: "folder_changed"; previewed: FolderSize; now: FolderSize }
+  | { code: "confirmation_invalid"; reason: "definition_changed"; name: string; now: "replaced" | "gone" };
 
 /** A signed Confirmation and the moment it expires. */
 export interface IssuedConfirmation {
@@ -155,6 +166,11 @@ export const folderCallDigest = (
     change: JSON.stringify({ folder, allowDuplicate, ...(tagsFromFolders && { tagsFromFolders }) }),
   });
 
+/** The digest of a call that removes one named definition; the kind is the binding's purpose. */
+export const definitionCallDigest = (signer: ConfirmationSigner, name: string): string => {
+  throw new Error(`not implemented: ${name} ${typeof signer}`);
+};
+
 /** Bump when the token's claims change: older tokens are then refused, never misread (3: an explicit shape and the call's digest, #288). */
 const VERSION = 3;
 
@@ -185,6 +201,8 @@ function shownBooks(signer: ConfirmationSigner, shown: PreviewedBooks): JsonObje
       return { found: shown.bookIds.length, digest: idsDigest(signer, shown.bookIds) };
     case "folder":
       return { files: shown.files, bytes: shown.bytes };
+    case "definition":
+      throw new Error(`not implemented: ${shown.name}`);
   }
 }
 
@@ -276,6 +294,15 @@ export function folderHeld(binding: FolderBinding, now: FolderSize): "held" | Co
     previewed,
     now: { files: now.files, bytes: now.bytes },
   };
+}
+
+/** Whether the human's yes still holds: the Library has the definition with the expression the Preview showed. */
+export function definitionHeld(
+  signer: ConfirmationSigner,
+  binding: DefinitionBinding,
+  now: NamedDefinition | undefined,
+): "held" | ConfirmationRefused {
+  throw new Error(`not implemented: ${binding.name} ${now?.name} ${typeof signer}`);
 }
 
 /** What the use-case read again for an accepted Confirmation: how many Books it found, and the Books read. */

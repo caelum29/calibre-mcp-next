@@ -13,7 +13,7 @@ import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../dom
 import type { CustomColumn } from "../../domain/library/custom-column.js";
 import type { LookupQuery, MetadataLookup } from "../../domain/curation/metadata-lookup.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
-import type { NamedSearches } from "../../domain/library/named-searches.js";
+import type { NamedDefinition, NamedSearches } from "../../domain/library/named-searches.js";
 import type { ItemNote, Note, NoteRef } from "../../domain/notes/note.js";
 import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
@@ -65,6 +65,19 @@ export interface ContentServer {
    * Asked beside {@link customColumns}, it shares that call's `/interface-data/init` request.
    */
   namedSearches(libraryId: string): Promise<NamedSearches>;
+  /**
+   * A Library's Saved searches with their expressions (`POST /cdb/cmd/saved_searches/0`, `list`, Calibre
+   * 9.18 and newer; an older one is `calibre_too_old`). A read sent as POST, on this port (ADR-0025). As
+   * #497 recorded on Calibre 9.21: the command is not `readonly`, so a login without write access gets
+   * 403 `write_access_denied` even to list. Of two names that differ only in case, Calibre gives the
+   * first one's expression for both.
+   */
+  savedSearches(libraryId: string): Promise<Result<NamedDefinition[], ContentServerError>>;
+  /**
+   * A Library's Virtual libraries with their expressions, from `/interface-data/init`, in the order it
+   * gives them. As #497 recorded on Calibre 9.21, it needs no write access.
+   */
+  virtualLibraries(libraryId: string): Promise<Result<NamedDefinition[], ContentServerError>>;
   /**
    * The Books a Calibre search expression matches, one page of their ids, plus the total. The
    * expression goes to Calibre unchanged; an empty one matches every Book. The page's Sort orders
@@ -253,6 +266,19 @@ export interface ContentServerWrites {
    * is how many Books Calibre changed; its own refusal is a `server_error` with Calibre's message.
    */
   changeCategoryItem(libraryId: string, change: CategoryItemChange): Promise<Result<number, ContentServerError>>;
+  /**
+   * Store a Saved search (`/cdb/cmd/saved_searches/0`, `add`, Calibre 9.18 and newer; an older one is
+   * `calibre_too_old`). As #497 recorded on Calibre 9.21: a name the Library has is replaced without a
+   * word, a name that differs only in case is a second entry, and an expression Calibre cannot parse, one
+   * with an unknown name or a template is refused, a `server_error` with its message. The first Saved
+   * search of a running Library makes its Categories answer 500 until Calibre restarts.
+   */
+  addSavedSearch(libraryId: string, definition: NamedDefinition): Promise<Result<void, ContentServerError>>;
+  /**
+   * Remove one Saved search by its exact name (`/cdb/cmd/saved_searches/0`, `remove`). Calibre answers
+   * the same for a name the Library lacks, so a caller that must know looks it up first (#497).
+   */
+  removeSavedSearch(libraryId: string, name: string): Promise<Result<void, ContentServerError>>;
 }
 
 /** One set-fields write: which Book, the changes it sends, and the Book's custom rating columns. */

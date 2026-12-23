@@ -107,6 +107,40 @@ export function describeLibraryContract(makeServer: (writes?: CalibreWrites) => 
     });
   });
 
+  // #499: with their expressions, the Saved searches need write access and the Virtual libraries do not
+  it("lists a Library's Saved searches with their expressions", async () => {
+    expect(await (await makeServer("allowed")).savedSearches("test-library")).toEqual({
+      ok: true,
+      value: [{ name: "Detective stories", expression: 'tags:"=Detective"' }],
+    });
+  });
+
+  it("is write_access_denied for the Saved searches where Calibre refuses writes", async () => {
+    expect(await (await makeServer("refused")).savedSearches("test-library")).toMatchObject({
+      ok: false,
+      error: { code: "write_access_denied", retryable: false, reason: REFUSAL_REASON },
+    });
+  });
+
+  it("lists a Library's Virtual libraries with their expressions, without write access too", async () => {
+    expect(await (await makeServer("refused")).virtualLibraries("test-library")).toEqual({
+      ok: true,
+      value: [
+        {
+          name: "Leisure reading",
+          expression: 'search:"=Detective stories" or tags:"=Science fiction" or tags:"=Romance"',
+        },
+      ],
+    });
+  });
+
+  it("fails the Virtual libraries as a value, not a throw, for a Library it does not serve (#499)", async () => {
+    expect(await (await makeServer()).virtualLibraries("no-such-library")).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", retryable: false },
+    });
+  });
+
   it("says the names are unknown, not a throw, for a Library it does not serve (#498)", async () => {
     expect(await (await makeServer()).namedSearches("no-such-library")).toEqual({
       savedSearches: "unknown",

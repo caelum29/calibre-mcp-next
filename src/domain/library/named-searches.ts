@@ -10,6 +10,13 @@ export interface NamedSearches {
   virtualLibraries: string[] | "unknown";
 }
 
+/** A Saved search or a Virtual library as Calibre stores it (#499). */
+export interface NamedDefinition {
+  name: string;
+  /** Its Search expression. */
+  expression: string;
+}
+
 /** A result names this many of one kind: a Library with many must not flood it (#486). */
 export const MAX_LISTED_NAMES = 20;
 

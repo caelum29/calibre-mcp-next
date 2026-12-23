@@ -1,5 +1,5 @@
-// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): set-fields, add-book, delete-books, `items` and a
-// merge's file steps (book-file-writes.ts), each sent once over the read port's transport and login. Ratings are
+// The ContentServerWrites port over HTTP (ADR-0002, ADR-0025): set-fields, add-book, delete-books, `items`, a
+// merge's file steps (book-file-writes.ts) and `saved_searches` (saved-searches-command.ts), each sent once over the read port's transport and login. Ratings are
 // stars at the port and twice that in Calibre, a custom rating column's too: this adapter converts both ways.
 import type {
   ContentServer,
@@ -15,6 +15,7 @@ import type { NamedBook, UploadAnswer } from "../../domain/write/upload.js";
 import { contentServerOver, NO_RETRY_LOG, type ContentServerLog } from "./content-server.js";
 import { dataUrl, fileWritesOver, UPLOAD_TIMEOUT_MS } from "./book-file-writes.js";
 import { itemsRequest, parseItemsAnswer } from "./items-command.js";
+import { savedSearchWritesOver } from "./saved-searches-command.js";
 import { createTransport, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
 import { isRatingField, parseStoredFields } from "./stored-fields-json.js";
@@ -141,6 +142,7 @@ function writesOver(transport: Transport): ContentServerWrites {
       return outcome.value.status === 200 ? ok(undefined) : unreadable(outcome.value.status);
     },
     ...fileWritesOver(transport),
+    ...savedSearchWritesOver(transport),
     async changeCategoryItem(libraryId, change): Promise<Result<number, ContentServerError>> {
       const outcome = await transport.write(itemsRequest(libraryId, change), ITEMS_TIMEOUT_MS);
       return outcome.ok ? parseItemsAnswer(transport.url, outcome.value) : outcome;

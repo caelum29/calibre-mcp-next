@@ -63,6 +63,10 @@ const saltNotes = (server: ContentServer): ContentServer => ({
   },
 });
 
+/** The definitions of one kind, a sentinel in each name and expression (#499). */
+const saltDefinitions = (read: Awaited<ReturnType<ContentServer["savedSearches"]>>) =>
+  read.ok ? { ...read, value: read.value.map((d) => ({ name: salt(d.name), expression: salt(d.expression) })) } : read;
+
 const saltNames = (names: string[] | "unknown"): string[] | "unknown" =>
   names === "unknown" ? names : names.map((name) => salt(name));
 
@@ -88,6 +92,8 @@ function salted(server: ContentServer): ContentServer {
       const { savedSearches, virtualLibraries } = await server.namedSearches(l);
       return { savedSearches: saltNames(savedSearches), virtualLibraries: saltNames(virtualLibraries) };
     },
+    savedSearches: async (l) => saltDefinitions(await server.savedSearches(l)),
+    virtualLibraries: async (l) => saltDefinitions(await server.virtualLibraries(l)),
     formatFile: (l, id, f) => server.formatFile(l, id, f),
     // #489: no tool reads a Data file's bytes yet
     dataFile: (l, id, n) => server.dataFile(l, id, n),

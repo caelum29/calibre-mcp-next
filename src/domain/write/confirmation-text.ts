@@ -30,6 +30,8 @@ function causeOf(error: ConfirmationRefused, call: RefusedCall): string {
       return error.found ? searchChanged(error.found) : booksChanged(error);
     case "folder_changed":
       return folderChanged(error.previewed, error.now);
+    case "definition_changed":
+      throw new Error(`not implemented: ${error.name}`);
   }
 }
 
