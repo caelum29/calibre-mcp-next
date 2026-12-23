@@ -1,0 +1,18 @@
+{
+  "method": "POST",
+  "target": "/cdb/cmd/virtual_libraries/0?library_id=test-library",
+  "request": {
+    "json": [
+      "remove",
+      "Refused"
+    ]
+  },
+  "status": 403,
+  "headers": {
+    "connection": "close",
+    "content-length": "47",
+    "content-type": "text/plain; charset=UTF-8"
+  },
+  "encoding": "utf8",
+  "body": "Anonymous users are not allowed to make changes"
+}

@@ -27,6 +27,7 @@ export function describeCategoriesContract(makeServer: (writes?: CalibreWrites) 
         { key: "publisher", name: "Publisher" },
         { key: "rating", name: "Rating" },
         { key: "#reading_list", name: "Reading list" },
+        { key: "search", name: "Saved searches" },
         { key: "series", name: "Series" },
         { key: "#shelf", name: "Shelf" },
         { key: "#status", name: "Status" },
@@ -133,7 +134,9 @@ export function describeCategoriesContract(makeServer: (writes?: CalibreWrites) 
     for (const key of keys) {
       const items = await server.categoryItems("test-library", key, page("name"));
       for (const { name, count } of items.ok ? items.value.items : []) {
-        const query = browsedItemQuery(key, name) ?? "";
+        const query = browsedItemQuery(key, name);
+        // a Saved search has no exact search by item name, and Calibre gives it no Book count
+        if (query === null) continue;
         const found = await server.search("test-library", query, { offset: 0, limit: 20 });
         checked.push(query);
         const total = found.ok ? found.value.total : found.error.code;

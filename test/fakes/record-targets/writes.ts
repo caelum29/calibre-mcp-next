@@ -174,14 +174,6 @@ export const EDIT_TARGETS: readonly WriteTarget[] = [
     body: { json: { ...PROBE_TAG_BODY, loaded_book_ids: [4] } },
     server: "read-only",
   },
-  // saved searches need write access even to list them (ADR-0024); notes, annotations and the
-  // trash give the same refusal (docs/research/write-path.md, "Live probe")
-  {
-    method: "POST",
-    target: `/cdb/cmd/saved_searches/0?library_id=${LIBRARY}`,
-    body: { json: ["list"] },
-    server: "read-only",
-  },
   { ...addProbe(3), server: "small-body-limit" },
   // #245: a change of case on one Book (Classic to classic on Book 10), then Book 5, which carries
   // Classic too and was never written: does Calibre rename the tag on every Book? (old #332)

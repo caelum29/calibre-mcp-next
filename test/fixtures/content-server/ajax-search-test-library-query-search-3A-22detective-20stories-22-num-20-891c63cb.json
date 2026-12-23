@@ -1,0 +1,26 @@
+{
+  "target": "/ajax/search/test-library?query=search%3A%22detective%20stories%22&num=20",
+  "status": 200,
+  "headers": {
+    "content-length": "252",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.21.0"
+  },
+  "json": {
+    "total_num": 2,
+    "sort_order": "asc",
+    "num_books_without_search": 18,
+    "offset": 0,
+    "num": 2,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": "search:\"detective stories\"",
+    "library_id": "test-library",
+    "book_ids": [
+      3,
+      10
+    ],
+    "vl": ""
+  }
+}

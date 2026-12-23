@@ -122,6 +122,8 @@ describe("the write targets", () => {
         "cmd/items",
         "cmd/annotations",
         "cmd/notes",
+        "cmd/saved_searches",
+        "cmd/virtual_libraries",
         // #514: a Book added and a Comments value written to it, for each case of each column
         ...PROBE_CASES.map((_, index) => `add-book/${FIRST_JOB + index}`),
         ...PROBE_CASES.map((_, index) => `set-fields/${FIRST_PROBE_BOOK + index}`),

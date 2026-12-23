@@ -21,6 +21,7 @@ import { FULL_TEXT_OPEN_TARGETS } from "./record-targets/full-text.js";
 import { LIBRARY_OPEN_TARGETS, WRITE_ACCESS_TARGETS } from "./record-targets/library.js";
 import { LOOKUP_TARGETS } from "./record-targets/metadata-lookup.js";
 import { NOTE_TARGETS } from "./record-targets/notes.js";
+import { SAVED_SEARCH_OPEN_TARGETS, SAVED_SEARCH_TARGETS } from "./record-targets/saved-searches.js";
 import type { WriteServer, WriteTarget } from "./record-targets/shared.js";
 import {
   AUTHOR_TARGETS,
@@ -29,6 +30,7 @@ import {
   ITEM_TARGETS,
   STORAGE_RULE_TARGETS,
 } from "./record-targets/writes.js";
+import { VIRTUAL_LIBRARY_OPEN_TARGETS, VIRTUAL_LIBRARY_TARGETS } from "./record-targets/virtual-libraries.js";
 
 export { BOOK_IDS, LIBRARY, type WriteServer, type WriteTarget } from "./record-targets/shared.js";
 export { CATEGORY_KINDS, CATEGORY_SORTS, categoryTarget, exactQuery, QUOTED_TAG } from "./record-targets/categories.js";
@@ -53,6 +55,8 @@ export const OPEN_TARGETS: readonly string[] = [
   ...BOOK_FILE_OPEN_TARGETS,
   ...FULL_TEXT_OPEN_TARGETS,
   ...CATEGORY_OPEN_TARGETS,
+  ...SAVED_SEARCH_OPEN_TARGETS,
+  ...VIRTUAL_LIBRARY_OPEN_TARGETS,
 ];
 
 /** Unauthenticated probes of servers that require a login: the 401 challenge. */
@@ -107,18 +111,20 @@ export const ANNOTATION_NOTE_TARGETS: readonly WriteTarget[] = [
 
 /**
  * The writes the recorder records, in this order, each server on its own fresh copy (#31). The
- * local-write server sees one story: the Annotations and Notes read first (#177), a tag set on Book 3, the probe EPUB added as Book 22 and again
- * as a duplicate, Book 22 deleted and then listed in Calibre's trash, a delete of a Book that never
- * existed, a change of case on Book 10 read back on Book 5 (#245), the `items` changes (#240), then what
- * Calibre stores of a respelled series and of a mixed languages value (#290), the authors renamed
- * with `items` (#360), a day written into a custom date column (#431), and Comments written to one new
- * Book per case and column (#514), then the steps of a Book merge: Formats, Data files and a
- * missing cover (#489). Calibre's metadata lookups
- * (#457) run on their own server, and so do the byte ranges of Book 10's PDF before and after a
- * metadata edit (#712).
+ * local-write server sees one story: the Annotations and Notes read first (#177), the `saved_searches`
+ * and `virtual_libraries` commands while the Books are untouched (#497), a tag set on Book 3, the probe
+ * EPUB added as Book 22 and again as a duplicate, Book 22 deleted and then listed in Calibre's trash, a
+ * delete of a Book that never existed, a change of case on Book 10 read back on Book 5 (#245), the
+ * `items` changes (#240), then what Calibre stores of a respelled series and of a mixed languages value
+ * (#290), the authors renamed with `items` (#360), a day written into a custom date column (#431), and
+ * Comments written to one new Book per case and column (#514), then the steps of a Book merge: Formats,
+ * Data files and a missing cover (#489). Calibre's metadata lookups (#457) run on their own server, and
+ * so do the byte ranges of Book 10's PDF before and after a metadata edit (#712).
  */
 export const WRITE_TARGETS: readonly WriteTarget[] = [
   ...ANNOTATION_NOTE_TARGETS,
+  ...SAVED_SEARCH_TARGETS,
+  ...VIRTUAL_LIBRARY_TARGETS,
   ...EDIT_TARGETS,
   ...WRITE_ACCESS_TARGETS,
   ...ITEM_TARGETS,
