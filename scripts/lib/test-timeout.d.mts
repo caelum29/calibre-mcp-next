@@ -1,6 +1,6 @@
 // Types for test-timeout.mjs, so the TypeScript tests and vitest.config.ts can import it without allowJs.
 
-/** The variable `vitest.config.ts` reads and `pnpm test` and `pnpm mutate` set on a loaded machine. */
+/** The variable `vitest.config.ts` reads and `pnpm test` and `pnpm mutate` set. */
 export const TEST_TIMEOUT_ENV: "CALIBRE_MCP_TEST_TIMEOUT_MS";
 
 /** Both Vitest timeouts, in milliseconds. */
@@ -21,15 +21,6 @@ export interface TestLoadContext {
   cpus: number;
   env: Record<string, string | undefined>;
 }
-
-/** What `pnpm test` adds on a loaded machine: the child env and the line it prints. */
-export interface TestLoadAwareRun {
-  env: Record<string, string>;
-  line: string;
-}
-
-/** Outside CI, on a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
-export function testLoadAware(context: TestLoadContext): TestLoadAwareRun | null;
 
 /** The env `pnpm test` adds to its child: the 60 s test timeout outside CI, else nothing. */
 export function localTestTimeout(context: { env: Record<string, string | undefined> }): Record<string, string>;
