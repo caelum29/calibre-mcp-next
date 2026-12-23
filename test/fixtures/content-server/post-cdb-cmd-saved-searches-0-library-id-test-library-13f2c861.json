@@ -1,0 +1,25 @@
+{
+  "method": "POST",
+  "target": "/cdb/cmd/saved_searches/0?library_id=test-library",
+  "request": {
+    "json": [
+      "add",
+      "Probe unknown",
+      "search:\"=NoSuchName\""
+    ]
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "120",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.21.0"
+  },
+  "json": {
+    "err": "Failed to parse search query: (search:\"=NoSuchName\") with error: Unknown saved search: NoSuchName",
+    "tb": ""
+  }
+}

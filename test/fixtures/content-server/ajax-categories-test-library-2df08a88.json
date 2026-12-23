@@ -2,10 +2,10 @@
   "target": "/ajax/categories/test-library",
   "status": 200,
   "headers": {
-    "calibre-uncompressed-length": "1505",
+    "calibre-uncompressed-length": "1633",
     "content-type": "application/json; charset=UTF-8",
     "keep-alive": "timeout=120",
-    "server": "calibre 9.20.0",
+    "server": "calibre 9.21.0",
     "transfer-encoding": "chunked"
   },
   "json": [
@@ -55,6 +55,12 @@
       "url": "/ajax/category/2372656164696e675f6c697374/test-library",
       "name": "Reading list",
       "icon": "/icon/column.png",
+      "is_category": true
+    },
+    {
+      "url": "/ajax/category/736561726368/test-library",
+      "name": "Saved searches",
+      "icon": "/icon/search.png",
       "is_category": true
     },
     {

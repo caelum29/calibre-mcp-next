@@ -1,0 +1,23 @@
+{
+  "method": "POST",
+  "target": "/cdb/cmd/saved_searches/0?library_id=test-library",
+  "request": {
+    "json": [
+      "remove",
+      "Probe"
+    ]
+  },
+  "status": 200,
+  "headers": {
+    "cache-control": "no-cache, must-revalidate",
+    "content-length": "16",
+    "content-type": "application/json; charset=UTF-8",
+    "expires": "Thu, 01 Jan 1970 02:46:40 GMT",
+    "keep-alive": "timeout=120",
+    "pragma": "no-cache",
+    "server": "calibre 9.21.0"
+  },
+  "json": {
+    "result": null
+  }
+}

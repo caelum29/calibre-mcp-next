@@ -60,6 +60,8 @@ export const TEST_LIBRARY_CATEGORIES: FakeCategory[] = [
     ]),
   },
   { key: "#reading_list", name: "Reading list", items: [] },
+  // #497's Saved search: Calibre lists it as an item with no Book count and no rating
+  { key: "search", name: "Saved searches", items: itemsOf([["Detective stories", 0, 0]]) },
   { key: "series", name: "Series", items: itemsOf([["Sherlock Holmes", 2, 5]]) },
   {
     key: "#shelf",

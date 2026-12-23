@@ -182,6 +182,45 @@ Book 8 is annotated in both Formats, Book 11 in its EPUB, Book 12 in its PDF.
 The tag `Editor's "pick"` on Book 9 holds a quote and an apostrophe, for the exact query of a
 Category item.
 
+## Saved searches and Virtual libraries
+
+Added for [#497](https://github.com/caelum29/calibre-mcp-next/issues/497) on 2026-12-23 with Calibre 9.21.0, for the
+tickets of [#486](https://github.com/caelum29/calibre-mcp-next/issues/486). The Virtual library references the Saved
+search, so a removal Preview has a reference to name. `test/test-library-named-searches-doc.test.ts` holds the tables to
+the recordings.
+
+### Saved searches
+
+| Name              | Expression          | Matching Books |
+| ----------------- | ------------------- | -------------- |
+| Detective stories | `tags:"=Detective"` | 3, 10          |
+
+### Virtual libraries
+
+| Name            | Expression                                                                  | Matching Books |
+| --------------- | --------------------------------------------------------------------------- | -------------- |
+| Leisure reading | `search:"=Detective stories" or tags:"=Science fiction" or tags:"=Romance"` | 3, 8, 9, 10    |
+
+What the recordings and the probe of 9.21.0 show (_probed_ marks a claim no recording holds):
+
+- **In an expression**, `search:` ignores the case of the name and needs neither `=` nor quotes around a one-word name;
+  `vl:` matches the name's case, takes no `=`, and needs quotes around a name with a space (_probed_). A name the Library lacks
+  is a 500 with an empty body (recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The `vl=` URL
+  parameter of `/ajax/search` is another thing: an unknown name there is ignored and every Book comes back (_probed_).
+- **Calibre bug** (_probed_): a Library opened with no Saved search, then given its first one over the Content Server, answers
+  `/ajax/categories` and `/interface-data/tag-browser` with a 500 (`KeyError: 'search'`) until Calibre restarts; the
+  GUI's menus show the name, its Tag browser shows no "Saved searches" section. A Library that already had one when it
+  was opened is not affected. So a Rebuild restarts the server before it records.
+- **Names without write access:** Virtual library names and expressions are `virtual_libraries` of
+  `/interface-data/init`; Saved search names are the items of `/ajax/category/736561726368` (`search` in hex), with a
+  Book count of 0 and no expression.
+- **`saved_searches add`** replaces an existing name without a word. A name that differs only in case is a second
+  entry, and `list` and `search:` then give the first one's expression for both (_probed_).
+- **`virtual_libraries`**: names are case-sensitive; `rename` carries the "Virtual library on startup" choice to the new
+  name and `remove` clears it (Calibre's source and a probe that set the preference; no request reads it). Removing
+  a referenced Saved search, or renaming a referenced Virtual library, leaves the referring one broken: `list` gives
+  its count as `null` (_probed_).
+
 ## What the recordings show (Calibre 9.20.0)
 
 Findings of [#177](https://github.com/caelum29/calibre-mcp-next/issues/177), recorded on Calibre 9.20.0.
@@ -455,6 +494,9 @@ with that guard stubbed for this throwaway library only. Never point them at a p
    the two stand-in EPUBs of 17 and 18, the Gutenberg EPUBs of #4650 (19, `fra`) and #19942 (20, `eng`),
    and the 4th edition PDF of Book 12 for 21 (pubdate `2018-12-30T22:00:00+00:00`, Book 12's). Wait for
    `fts_index status` to say 19 of 19 files are indexed.
+   The Saved search and the Virtual library of #497: on the step 2 server,
+   `calibredb … saved_searches add <name> <expression>`, then `calibredb … virtual_libraries add <name> <expression>`,
+   with the values of their tables, and restart that server before step 5 (the Calibre bug above).
 5. Record: `CALIBRE_MCP_SERVER_URL=http://127.0.0.1:8099 pnpm record:fixtures`. With
    `RECORD_DIGEST_URL` (a second server started with `--enable-auth`) and `RECORD_BASIC_URL`
    (`--auth-mode basic`) it also records the 401 challenges. The script refuses a server that serves
