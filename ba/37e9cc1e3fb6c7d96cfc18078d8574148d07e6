@@ -1,0 +1,21 @@
+test/app/find-duplicates-large-library.survivors.test.ts
+  s_d66ad928600d34::t_5d16b8685cf0a2 12,148-159
+test/domain/curation/duplicate-component.test.ts
+  s_d66ad928600d34::t_747c749a883032 5,24-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ba37e9cc1e3fb6c7d96cfc18078d8574148d07e6",
+  "prompts": {},
+  "sessions": {
+    "s_d66ad928600d34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be1ed7e3-7b4b-42e3-ada6-9dcf66e3d9ad",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
