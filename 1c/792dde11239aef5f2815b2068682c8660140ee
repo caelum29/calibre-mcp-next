@@ -1,0 +1,19 @@
+test/tools/widgets/view-height.test.ts
+  s_6ceb318b3473c9::t_3363fe20d4a047 1-114
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "1c792dde11239aef5f2815b2068682c8660140ee",
+  "prompts": {},
+  "sessions": {
+    "s_6ceb318b3473c9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "da7c9588-4153-444f-b9e4-78a131e4cc82",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
