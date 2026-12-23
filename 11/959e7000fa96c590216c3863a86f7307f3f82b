@@ -1,0 +1,69 @@
+src/tools/manage-virtual-libraries.tool.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 1-201
+src/write.module.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 8,74
+  s_4bceaa70021a1f::t_74089f52aa7fe3 75-80
+docs/content-server-coverage.md
+  s_4bceaa70021a1f::t_4011da8bbe0cd1 88
+docs/adr/0020-server-log-written-for-agents.md
+  s_4bceaa70021a1f::t_6f60dfe6ae52ee 68-71
+src/tools/pipeline/registry.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 33,79
+src/domain/library/named-search-references.ts
+  s_4bceaa70021a1f::t_4409ed02e271f2 30-33,35-36
+src/app/manage-saved-searches.ts
+  s_4bceaa70021a1f::t_4409ed02e271f2 9,11-13,69-72,113-115,119,122-124,128,130-131,135,148-150,152-155,158-168
+eval/tool-selection/cases/write.json
+  s_4bceaa70021a1f::t_6f60dfe6ae52ee 719-798
+src/domain/write/virtual-library-change.ts
+  s_4bceaa70021a1f::t_4409ed02e271f2 3-9,30-89
+README.md
+  s_4bceaa70021a1f::t_6f60dfe6ae52ee 40,82
+src/adapters/log/log-file.ts
+  s_4bceaa70021a1f::t_6f60dfe6ae52ee 115
+test/catalog/catalog-lint.ts
+  s_4bceaa70021a1f::t_6f60dfe6ae52ee 83-84,86
+src/domain/write/saved-search-report.ts
+  s_4bceaa70021a1f::t_4409ed02e271f2 6-11,56-59,70-71
+src/app/manage-virtual-libraries.ts
+  s_4bceaa70021a1f::t_4409ed02e271f2 4-5,7-8,10-17,53-54,56,60-73,75-201
+src/domain/write/definition-text.ts
+  s_4bceaa70021a1f::t_08caa7fa68d386 82,85-88
+  s_4bceaa70021a1f::t_ca760f61aebf8d 1-81,83-84,89-143
+src/domain/write/definition-removal.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 58
+  s_4bceaa70021a1f::t_4409ed02e271f2 1-57,59-162
+src/tools/kit/definition-wire.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 1-29
+GLOSSARY.md
+  s_4bceaa70021a1f::t_6f60dfe6ae52ee 251
+src/tools/manage-saved-searches.tool.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 28,77,127,179
+src/adapters/content-server/virtual-libraries-command.ts
+  s_4bceaa70021a1f::t_4409ed02e271f2 3,5-10,12-26,29-37,46-56,58-74
+src/domain/write/saved-search-text.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 1-3,7-18,34-35,45,48-50,59,61,63,94-95,131
+src/domain/write/virtual-library-text.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 1-138
+src/domain/write/definition-write.ts
+  s_4bceaa70021a1f::t_4409ed02e271f2 1-63,67-71
+  s_4bceaa70021a1f::t_ca760f61aebf8d 64-66
+src/domain/diagnosis/tool-call.ts
+  s_4bceaa70021a1f::t_ca760f61aebf8d 13,88
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "11959e7000fa96c590216c3863a86f7307f3f82b",
+  "prompts": {},
+  "sessions": {
+    "s_4bceaa70021a1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3fbbb31e-8e76-464f-8e1b-7258253209ab",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
