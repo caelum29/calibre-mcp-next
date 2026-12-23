@@ -39,8 +39,10 @@ before tools. A change that contradicts an ADR says so in its PR.
 A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one,
 visible or not, when the ticket did not ask for it: a changed existing test assertion (one already on `main`); an added,
 changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing
-value, outcome, error code or message text added or changed. What Artem cannot see and is not on
-this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by
+value, outcome, error code or message text added or changed. A field in the answer of an app-only
+tool (`_meta.ui.visibility: ["app"]`), which only the Widget's view reads, is not client-facing and
+goes under `## Decisions`; what the view then shows stays a Deviation. What Artem cannot see and is
+not on this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by
 the same rule. The PR lists each Deviation under `## Deviations` (or `none`), and Artem decides each
 before merge; a request to merge is not a decision on the Deviations. Decisions are, for example, a
 file name, which folder holds a function, an extra argument form a parser accepts, and these from
@@ -51,7 +53,8 @@ merged PRs:
 - a test fixture recorded as a HEAD instead of the no-Range
   GET the ticket named (#720);
 - a login answer probed by hand instead of recorded (#720);
-- findings written in `docs/test-library.md` as well as in the asked-for comment (#720).
+- findings written in `docs/test-library.md` as well as in the asked-for comment (#720);
+- `section_index` in `calibre_reader`'s answer, which only the Reader's view reads (#781).
 
 A PR that closes a ticket with `### Old code` gives each old path a verdict under `## Old code`
 (the PR template lists the four), and the Spec review compares each verdict with the diff.
