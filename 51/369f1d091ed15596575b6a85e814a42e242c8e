@@ -1,0 +1,46 @@
+test/catalog/scenarios/list-libraries.ts
+  s_5f55959b75c3b9::t_df838658633377 29-40,50-54
+  s_5f55959b75c3b9::t_33660fcf480822 55-56
+src/adapters/content-server/library.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 18,63-64
+  s_5f55959b75c3b9::t_2d6dfd383380c6 65
+test/tools/list-libraries-named-searches.tool.test.ts
+  s_5f55959b75c3b9::t_df838658633377 1-73
+src/domain/library/named-searches.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 1-14
+test/app/cover-board.test.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 123
+test/fakes/fake-content-server/library.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 7-8,14-17,20,23-27,34-35,42,65-69,75-76,115-125
+  s_5f55959b75c3b9::t_179ef3ff1fb45f 126
+test/contracts/content-server-library.contract.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 101-115
+test/fakes/test-library-fake.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 55-57
+test/adapters/content-server/named-searches.test.ts
+  s_5f55959b75c3b9::t_df838658633377 1-87
+test/app/list-libraries-named-searches.test.ts
+  s_5f55959b75c3b9::t_df838658633377 1-115
+test/catalog/secrets.test.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 66-68,86-90
+src/domain/library/library-listing.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 8,18-21
+src/app/ports/content-server.ts
+  s_5f55959b75c3b9::t_ad60c3f6db6ff9 16,61-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "51369f1d091ed15596575b6a85e814a42e242c8e",
+  "prompts": {},
+  "sessions": {
+    "s_5f55959b75c3b9": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ce70a4d7-e593-4170-95af-c4743dc9161b",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
