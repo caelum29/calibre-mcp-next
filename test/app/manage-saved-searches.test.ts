@@ -200,6 +200,15 @@ describe("manageSavedSearches save", () => {
     expect(server.savedSearchChanges).toEqual([]);
   });
 
+  it("creates one without the Virtual libraries, as nothing can lead back to a new name", async () => {
+    const server = shelf();
+    server.failDefinitionsOf("virtualLibraries", { code: "timeout", retryable: true, url, attempts: 3 });
+    expect(await run(server, { action: "save", name: "Kubernetes", expression: KUBERNETES })).toMatchObject({
+      ok: true,
+      value: { outcome: "created" },
+    });
+  });
+
   it("runs the expression before it writes", async () => {
     const server = shelf();
     server.failNext("addSavedSearch", { code: "write_access_denied", retryable: false, url, reason: "read-only" });
