@@ -1,0 +1,19 @@
+test/app/manage-saved-searches.test.ts
+  s_8b055253ee5227::t_a700285a386c55 203-211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fbca0e8d76e9f3935d9384439ccb4d0d7715680e",
+  "prompts": {},
+  "sessions": {
+    "s_8b055253ee5227": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed842f31-5904-4945-b26e-9e2af975c70f",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
