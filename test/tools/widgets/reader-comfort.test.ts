@@ -117,7 +117,7 @@ interface Layer {
 }
 
 /** pdf.js as far as the Reader uses it: pages with known text, and what it was asked to draw and read. */
-function pdfStub(pageCount: number, held: number[]) {
+function pdfStub(pageCount: number, held: number[], unread: number[]) {
   const seen = {
     drawn: [] as number[],
     scales: [] as number[],
@@ -163,6 +163,7 @@ function pdfStub(pageCount: number, held: number[]) {
     getTextContent: async () => {
       seen.textRead.push(n);
       if (heldPages.has(n)) await gate;
+      if (unread.includes(n)) throw new Error(`page ${n} cannot be read`);
       return { items: TEXT[n] ?? [] };
     },
     render: ({ viewport }: { viewport: { scale: number } }) => {
@@ -191,10 +192,12 @@ interface Opened {
   down?: boolean;
   /** Pages whose text pdf.js has not loaded yet, until `view.arrive()`. */
   held?: number[];
+  /** Pages whose text cannot be read. */
+  unread?: number[];
 }
 
 /** The Reader opened on page `page` of a five-page PDF, with an answer for every call of its own. */
-async function reader(handle = "h1", page = 1, { modes, down = false, held = [] }: Opened = {}) {
+async function reader(handle = "h1", page = 1, { modes, down = false, held = [], unread = [] }: Opened = {}) {
   const elements = new Map<string, Element>();
   const byId = (id: string) => {
     let element = elements.get(id);
@@ -260,7 +263,7 @@ async function reader(handle = "h1", page = 1, { modes, down = false, held = [] 
   class ResizeObserver {
     observe() {}
   }
-  const { pdfjsLib, seen, release } = pdfStub(5, held);
+  const { pdfjsLib, seen, release } = pdfStub(5, held, unread);
   const URL = { createObjectURL: () => "blob:worker" };
   const globals = { window, document, pdfjsLib, ResizeObserver, Blob, URL, atob, setTimeout, clearTimeout };
   const script = [...READER_HTML.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].at(-1)?.[1] ?? "";
@@ -401,6 +404,13 @@ describe("the Reader searches the Book", () => {
     await view.arrive();
     expect(view.count()).toBe("1 / 5");
     expect(view.note()).toBe("");
+  });
+
+  it("still says the search stopped after a step through what it had found", async () => {
+    const view = await reader("h1", 1, { unread: [4] });
+    await view.find("python");
+    await view.act("findNext");
+    expect(view.note()).toBe("The search stopped: couldn't read the pages.");
   });
 
   it("marks the matches on the page, the current one apart, and moves the mark with the walk", async () => {
