@@ -180,6 +180,26 @@ describe("manageSavedSearches save", () => {
     expect(server.savedSearchChanges).toEqual([]);
   });
 
+  // Seen on Calibre 9.21: it stores it, and then answers 500 to vl:"Systems" and search:"=Rust" alike
+  it("refuses an expression that leads back to the Saved search through a Virtual library", async () => {
+    const server = shelf({ virtualLibraries: { [LIB]: { Systems: 'search:"=Rust" or tags:"=C"' } } });
+    expect(await run(server, { action: "save", name: "Rust", expression: 'vl:"Systems"' })).toMatchObject({
+      ok: false,
+      error: { code: "invalid_input", reason: "names_itself", name: "Rust" },
+    });
+    expect(server.savedSearchChanges).toEqual([]);
+  });
+
+  it("replaces nothing when it cannot read the Virtual libraries the expression may lead through", async () => {
+    const server = shelf();
+    server.failDefinitionsOf("virtualLibraries", { code: "timeout", retryable: true, url, attempts: 3 });
+    expect(await run(server, { action: "save", name: "Rust", expression: KUBERNETES })).toMatchObject({
+      ok: false,
+      error: { code: "timeout", libraryId: LIB },
+    });
+    expect(server.savedSearchChanges).toEqual([]);
+  });
+
   it("runs the expression before it writes", async () => {
     const server = shelf();
     server.failNext("addSavedSearch", { code: "write_access_denied", retryable: false, url, reason: "read-only" });

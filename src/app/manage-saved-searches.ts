@@ -125,8 +125,14 @@ async function save(
   if (!before.ok) return before;
   const replaced = findDefinition(before.value, asked.name);
   const definition = { name: replaced?.name ?? asked.name, expression: sent.query };
-  if (leadsBackTo(definition.name, sent.query, before.value)) {
-    return err({ code: "invalid_input", reason: "names_itself", name: definition.name });
+  if (replaced) {
+    // Only a name the Library has can be led back to: Calibre has just run every definition on the way.
+    const virtualLibraries = await server.virtualLibraries(libraryId);
+    if (!virtualLibraries.ok) return virtualLibraries;
+    const definitions = { savedSearches: before.value, virtualLibraries: virtualLibraries.value };
+    if (leadsBackTo(definition.name, sent.query, definitions)) {
+      return err({ code: "invalid_input", reason: "names_itself", name: definition.name });
+    }
   }
   const written = await landed(server, libraryId, {
     answer: await writes.addSavedSearch(libraryId, definition),
