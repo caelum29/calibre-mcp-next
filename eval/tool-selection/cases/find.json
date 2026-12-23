@@ -346,5 +346,43 @@
         }
       ]
     }
+  },
+  {
+    "id": "en-find-in-saved-search",
+    "request": "Which books does my saved search Detective stories find?",
+    "tags": {
+      "intent": "saved-search",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": { "query": { "$contains": ["search:\"=Detective stories\""] } }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-topic-in-virtual-library",
+    "request": "What's in Leisure reading about time travel?",
+    "tags": {
+      "intent": "virtual-library",
+      "difficulty": "hard",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_find_books",
+          "arguments": { "query": { "$contains": ["vl:\"Leisure reading\""] } }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]
