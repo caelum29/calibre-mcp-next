@@ -28,6 +28,10 @@ describe("parseDrawArgs", () => {
     });
   });
 
+  it("takes --more, which presses Show more", () => {
+    expect(parseDrawArgs(["--more", "book_id=12"])).toMatchObject({ args: { book_id: "12" }, more: true });
+  });
+
   it("takes a light theme and a width of one pixel", () => {
     expect(parseDrawArgs(["--theme", "light", "--width", "1"])).toMatchObject({ theme: "light", width: 1 });
   });

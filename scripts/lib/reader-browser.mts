@@ -54,6 +54,7 @@ window.readerDraw = () => {
     pageCount: el("pageCount").textContent,
     highlight: el("reader").dataset.highlight,
     pane: el("pane").getAttribute("aria-pressed"),
+    offersMore: !el("more").hidden,
     hasOutline: !el("outlineToggle").hidden,
     outlineOpen: !el("outline").hidden,
     findCount: el("findCount").textContent,
@@ -76,6 +77,7 @@ interface ViewFacts {
   pageCount: string;
   highlight?: string;
   pane: string;
+  offersMore: boolean;
   hasOutline: boolean;
   outlineOpen: boolean;
   findCount: string;
@@ -209,19 +211,24 @@ async function settle(stage: Stage, wanted: Wanted, signal: AbortSignal): Promis
 
 /** Presses what the options ask for, one after the other; what the view still lacked, when something never came. */
 async function operate(stage: Stage, plan: DrawPlan): Promise<string | undefined> {
-  const { signal, highlighted, outline, fullscreen, search } = plan;
+  const { signal, highlighted, more, outline, fullscreen, search } = plan;
   // each step adds to what is waited for, so a later step also waits for the earlier ones
   const wanted: Wanted = { highlighted };
   const press = [
-    outline &&
+    // the Outline button is not in the short view, so in chat --outline presses "Show more" first
+    (more || (outline && !fullscreen)) &&
       (async () => {
-        const view = await stage.facts();
-        if (view.hasOutline && !view.outlineOpen) await stage.view.click("#outlineToggle");
+        if ((await stage.facts()).offersMore) await stage.view.click("#more");
       }),
     fullscreen &&
       (async () => {
         wanted.fullscreen = true;
         await stage.view.click("#pane");
+      }),
+    outline &&
+      (async () => {
+        const view = await stage.facts();
+        if (view.hasOutline && !view.outlineOpen) await stage.view.click("#outlineToggle");
       }),
     search !== undefined &&
       (async () => {
