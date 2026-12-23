@@ -1,0 +1,24 @@
+eval/tool-selection/cases/write.json
+  s_498ad6274c1b68::t_144fe383fb78b4 799-802
+  s_498ad6274c1b68::t_6bffe77579f350 813
+  s_498ad6274c1b68::t_6d47ae0831d3a1 803-812,814-817
+eval/tool-selection/cases/find.json
+  s_498ad6274c1b68::t_144fe383fb78b4 349-362,364-381,383-386
+  s_498ad6274c1b68::t_6bffe77579f350 363,382
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ee2d2d22e822373d06059852585dc40c4b427674",
+  "prompts": {},
+  "sessions": {
+    "s_498ad6274c1b68": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "09d8ff78-6b83-440e-bae1-d68080b60028",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
