@@ -345,3 +345,26 @@ describe("calibre_manage_virtual_libraries in tools/list", () => {
     expect(description).toContain('vl:"Name"');
   });
 });
+
+describe("calibre_manage_virtual_libraries facts beside the result", () => {
+  it("gives the Search hints of a saved expression that finds no Book", async () => {
+    const { call } = await connect(shelf());
+    const result = await call({ action: "save", name: "Kafka", expression: "tagz:kafka" });
+    expect(result.structured).toMatchObject({
+      book_count: 0,
+      hints: [expect.stringContaining("`tagz:` is not a Field")],
+    });
+    expect(result.gaps).toEqual([]);
+  });
+
+  it("names the Library in the Server log of the call that asks the human", async () => {
+    const lines: string[] = [];
+    const { call } = await connect(shelf(), {
+      answer: { action: "decline" },
+      logWriter: (line) => void lines.push(line),
+    });
+    await call({ action: "remove", name: "Rust" });
+    const toolCalls = lines.filter((one) => one.includes('"msg":"tool call"'));
+    expect(toolCalls).toEqual([expect.stringContaining(LIB), expect.stringContaining(LIB)]);
+  });
+});

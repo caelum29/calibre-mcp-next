@@ -37,6 +37,10 @@ describe("virtualLibraryCounts over HTTP", () => {
     ["an expression that is no text", listed({ Craft: [1, 2] })],
     ["a count that is no number", listed({ Craft: ["tags:craft", "2"] })],
     ["a list", listed(["Craft"])],
+    ["an empty list", listed([])],
+    ["an empty text", listed("")],
+    ["no value", listed(null)],
+    ["a third element beside expression and count", listed({ Craft: ["tags:craft", 2, 3] })],
   ])("is bad_response, not retryable, when Calibre lists %s", async (_, answer) => {
     const { url, read } = await readFrom(answer);
     expect(read).toEqual({ ok: false, error: { code: "bad_response", retryable: false, url, status: 200 } });

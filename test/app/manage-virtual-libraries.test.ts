@@ -6,6 +6,8 @@ import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { manageSavedSearches } from "../../src/app/manage-saved-searches.js";
 import { manageVirtualLibraries, type ManageVirtualLibrariesRequest } from "../../src/app/manage-virtual-libraries.js";
 import { unparsedSearch } from "../../src/domain/content-server/content-server-error.js";
+import { err } from "../../src/domain/kernel/result.js";
+import type { NamedSearches } from "../../src/domain/library/named-searches.js";
 import { CONFIRMATION_TTL_MS } from "../../src/domain/write/confirmation.js";
 import { aLibrary } from "../fakes/builders.js";
 import { FakeContentServer, type FakeContentServerOptions } from "../fakes/fake-content-server.js";
@@ -356,5 +358,111 @@ describe("manageVirtualLibraries malformed calls", () => {
     const server = shelf();
     expect(await run(server, request)).toMatchObject({ ok: false, error: { code: "invalid_input", reason } });
     expect([server.virtualLibraryChanges, server.searches]).toEqual([[], []]);
+  });
+});
+
+/** {@link shelf} beside a second Library. */
+const two = () => shelf({ info: { libraries: [programming, work], defaultLibraryId: LIB } });
+
+describe("manageVirtualLibraries: the Library", () => {
+  it("is the Default Library for a list that names none, as it changes nothing", async () => {
+    expect(await run(two(), { action: "list" })).toMatchObject({ ok: true, value: { libraryId: LIB } });
+  });
+
+  it.each([
+    { action: "save", name: "Kubernetes", expression: KUBERNETES },
+    { action: "rename", name: "Rust", newName: "Go" },
+    { action: "remove", name: "Rust" },
+  ])("must be named for $action while more than one is served (ADR-0026)", async (request) => {
+    expect(await run(two(), request)).toMatchObject({
+      ok: false,
+      error: { code: "library_not_found", reason: "write_needs_library" },
+    });
+  });
+
+  it("must be one the Content Server serves for a removal", async () => {
+    expect(await run(shelf(), { action: "remove", name: "Rust", library: "Cookbooks" })).toMatchObject({
+      ok: false,
+      error: { code: "library_not_found" },
+    });
+  });
+
+  it("refuses a Confirmation passed with another Library", async () => {
+    const server = two();
+    const preview = await run(server, { action: "remove", name: "Rust", library: LIB });
+    if (!preview.ok || preview.value.outcome !== "preview") throw new Error("no Preview");
+    const confirmation = { token: preview.value.confirmation, accepted: true };
+    expect(await run(server, { action: "remove", name: "Rust", library: "Work", confirmation })).toMatchObject({
+      ok: false,
+      error: { code: "confirmation_invalid", reason: "other_call" },
+    });
+  });
+});
+
+describe("manageVirtualLibraries reads that fail", () => {
+  const down = { code: "server_error", retryable: true, url, status: 500 } as const;
+
+  it.each<[keyof NamedSearches, ManageVirtualLibrariesRequest]>([
+    ["virtualLibraries", { action: "save", name: "New", expression: KUBERNETES }],
+    ["virtualLibraries", { action: "rename", name: "Rust", newName: "Go" }],
+    ["savedSearches", { action: "rename", name: "Rust", newName: "Go" }],
+    ["savedSearches", { action: "save", name: "Rust", expression: KUBERNETES }],
+  ])("writes nothing when the %s cannot be read for %j", async (kind, request) => {
+    const server = shelf();
+    server.failDefinitionsOf(kind, down);
+    expect(await run(server, request)).toEqual({ ok: false, error: { ...down, libraryId: LIB } });
+    expect(server.virtualLibraryChanges).toEqual([]);
+  });
+
+  it("saves a new name without reading the Saved searches, which cannot lead back to it", async () => {
+    const server = shelf();
+    server.failDefinitionsOf("savedSearches", down);
+    expect(await run(server, { action: "save", name: "New", expression: KUBERNETES })).toMatchObject({ ok: true });
+  });
+});
+
+type Meanwhile = (server: FakeContentServer) => ReturnType<FakeContentServer["removeVirtualLibrary"]>;
+
+/** A rename that does `meanwhile` to the Library in place of itself and then gets no answer. */
+const renamedBy = async (meanwhile: Meanwhile) => {
+  const server = shelf();
+  const writes = {
+    addVirtualLibrary: server.addVirtualLibrary.bind(server),
+    removeVirtualLibrary: server.removeVirtualLibrary.bind(server),
+    renameVirtualLibrary: async () => {
+      await meanwhile(server);
+      return err(lost);
+    },
+  };
+  return manageVirtualLibraries({ ...ports(server), writes }, { action: "rename", name: "Rust", newName: "Go" });
+};
+
+describe("manageVirtualLibraries: a change whose answer was lost", () => {
+  it.each<[string, Meanwhile]>([
+    ["the old name is gone without the new one", (server) => server.removeVirtualLibrary(LIB, "Rust")],
+    [
+      "the new name is there beside the old one",
+      (server) => server.addVirtualLibrary(LIB, { name: "Go", expression: RUST, replace: true }),
+    ],
+  ])("is write_unconfirmed when %s", async (_, meanwhile) => {
+    expect(await renamedBy(meanwhile)).toMatchObject({ ok: false, error: { code: "write_unconfirmed" } });
+  });
+
+  it("is write_unconfirmed for a replace that a read finds with the old expression", async () => {
+    const server = shelf();
+    server.failNext("addVirtualLibrary", lost);
+    expect(await run(server, { action: "save", name: "Rust", expression: KUBERNETES })).toMatchObject({
+      ok: false,
+      error: { code: "write_unconfirmed" },
+    });
+  });
+});
+
+describe("manageVirtualLibraries blank arguments", () => {
+  it.each<[ManageVirtualLibrariesRequest, string]>([
+    [{ action: "remove", name: "  " }, "no_name"],
+    [{ action: "save", name: "New", expression: "  " }, "no_expression"],
+  ])("refuses %j: %s", async (request, reason) => {
+    expect(await run(shelf(), request)).toMatchObject({ ok: false, error: { code: "invalid_input", reason } });
   });
 });
