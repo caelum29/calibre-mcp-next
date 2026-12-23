@@ -1,0 +1,23 @@
+test/fakes/fake-content-server/state.ts
+  s_342319bf5697dd::t_bd759acfe816b8 13,33-35,126-127
+test/fakes/fake-content-server/duplicate-search.test.ts
+  s_342319bf5697dd::t_bd759acfe816b8 1-25
+test/fakes/fake-content-server/duplicate-search.ts
+  s_342319bf5697dd::t_bd759acfe816b8 1-29
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "971b2a8b9eee53f03d10966b108bdcae85974325",
+  "prompts": {},
+  "sessions": {
+    "s_342319bf5697dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51fe4b2f-a0f4-4778-a699-6feb0da08096",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
