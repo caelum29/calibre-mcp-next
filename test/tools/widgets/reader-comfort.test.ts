@@ -560,7 +560,6 @@ describe("the Reader's hints", () => {
       "Previous match",
       "Next match",
       "Try again",
-      "Show more",
     ]);
   });
 
