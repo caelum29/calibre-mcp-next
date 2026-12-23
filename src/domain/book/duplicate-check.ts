@@ -53,20 +53,19 @@ export const searchKey = (query: string): string => query.toLowerCase().replaceA
 const comparedText = (query: string): string => searchKey(foldAccents(query.slice("title:".length).toLowerCase()));
 
 /**
- * The title searches of `queries` that are built, plus one for the bare work title with its symbols,
+ * The title searches of `queries` that are built, plus one for `text` as it is, its symbols kept,
  * which the title words lose ("C++", #809). It is left out when a search already sent finds every Book
- * it would, as a title holding the longer text holds the shorter one, and without a letter or digit.
+ * it would, as a title holding the longer text holds the shorter one, and for no letter or digit.
  */
-function withBareTitle(title: string, queries: readonly (string | undefined)[]): string[] {
+function withSymbolSearch(text: string, queries: readonly (string | undefined)[]): string[] {
   const sent = [...new Set(queries.flatMap((query) => (query === undefined ? [] : [query])))];
-  const bare = workTitle({ id: PROBE_ID, title, authors: [], identifiers: {} });
-  const exact = titleQuery(bare) === undefined ? undefined : exactTitleQuery(bare);
+  const exact = titleQuery(text) === undefined ? undefined : exactTitleQuery(text);
   if (exact === undefined || sent.some((query) => comparedText(exact).includes(comparedText(query)))) return sent;
   return [...sent, exact];
 }
 
 /** The searches for the Book Calibre's own check skipped, by the title it read from the file. */
-export const skippedBookQueries = (title: string): string[] => withBareTitle(title, [titleQuery(title)]);
+export const skippedBookQueries = (title: string): string[] => withSymbolSearch(title, [titleQuery(title)]);
 
 /**
  * `identifiers:isbn:` for both forms of a `978` ISBN in one expression, the one form of any other:
@@ -83,7 +82,8 @@ const isbnQuery = (isbn: string): string =>
  * and its bare work title with its symbols (#809).
  */
 export function duplicateQueries(probe: FileProbe): string[] {
-  const titles = withBareTitle(probe.title, [titleQuery(probe.title), exactTitleQuery(mainTitle(probe.title) ?? "")]);
+  const bare = workTitle({ id: PROBE_ID, title: probe.title, authors: [], identifiers: {} });
+  const titles = withSymbolSearch(bare, [titleQuery(probe.title), exactTitleQuery(mainTitle(probe.title) ?? "")]);
   return probe.isbn === undefined ? titles : [isbnQuery(probe.isbn), ...titles];
 }
 

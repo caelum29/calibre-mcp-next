@@ -45,10 +45,10 @@ export function matchAddedBook(
 }
 
 // Case, accents, punctuation and spacing only: calibredb's own check already matched the
-// authors, so anything looser than this could name a different book (#555). Symbols count: "C++"
-// is not "C" (#809).
+// authors, so anything looser than this could name a different book (#555). Symbols count, as "C++"
+// is not "C" (#809), but for "<" and ">", which calibredb's check drops.
 function titleKey(title: string): string {
-  return foldAccents(title.toLowerCase()).replaceAll(/[^\p{L}\p{N}\p{M}\p{S}]+/gu, "");
+  return foldAccents(title.toLowerCase()).replaceAll(/[^\p{L}\p{N}\p{M}\p{S}]+|[<>]+/gu, "");
 }
 
 /**
