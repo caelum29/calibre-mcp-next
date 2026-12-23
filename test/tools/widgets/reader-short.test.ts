@@ -172,6 +172,14 @@ async function reader(opened: Opened = {}) {
       stub.byId("findInput").value = query;
       await act("findInput", "input");
     },
+    /** The host lays the view out at another width, and the view draws the page again after its pause. */
+    widthBecomes: async (width: number) => {
+      sheet.clientWidth = width;
+      resized();
+      await settle();
+      vi.advanceTimersByTime(PAUSE);
+      await settle();
+    },
     /** How often each mark of the quote was brought into sight. */
     quoteSights: () => marks("quote").map((mark) => mark.scrolledTo),
     /** How often the current match was brought into sight. */
@@ -366,6 +374,30 @@ describe("what the Reader's window shows", () => {
     await view.showMore();
     await view.frameResizes();
     await view.zoomIn();
+    expect(view.quoteSights()).toEqual([0]);
+  });
+
+  it("goes back to the quote when the search is closed or finds nothing", async () => {
+    const view = await reader({ quote: "counted the ships" });
+    await view.find("keeper");
+    await view.find("");
+    expect(view.quoteSights()).toEqual([1]);
+    await view.find("keeper");
+    await view.find("walrus");
+    expect(view.quoteSights()).toEqual([1]);
+  });
+
+  it("goes back to the top when a search of a Reader without a quote is closed", async () => {
+    const view = await reader();
+    await view.find("keeper");
+    view.sheet.scrollTop = 300;
+    await view.find("");
+    expect(view.sheet.scrollTop).toBe(0);
+  });
+
+  it("does not move the chat for a redraw at another width", async () => {
+    const view = await reader({ quote: "counted the ships" });
+    await view.widthBecomes(500);
     expect(view.quoteSights()).toEqual([0]);
   });
 });
