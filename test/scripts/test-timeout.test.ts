@@ -1,8 +1,8 @@
 // Tests survive a loaded machine through one variable, CALIBRE_MCP_TEST_TIMEOUT_MS, read by
-// vitest.config.ts (#212): unset keeps Vitest's own defaults; `pnpm test` sets it on a loaded
-// machine, never in CI (#281).
+// vitest.config.ts (#212): unset keeps Vitest's own defaults; `pnpm test` sets it on every run
+// outside CI, whatever the load (#774).
 import { describe, expect, it } from "vitest";
-import { e2eTestTimeout, testLoadAware, testTimeouts } from "../../scripts/lib/test-timeout.mjs";
+import { e2eTestTimeout, localTestTimeout, testTimeouts } from "../../scripts/lib/test-timeout.mjs";
 
 describe("testTimeouts", () => {
   it("sets no timeout when the variable is unset, leaving Vitest's 5 s test and 10 s hook defaults", () => {
@@ -47,34 +47,26 @@ describe("e2eTestTimeout (#281)", () => {
   });
 });
 
-describe("testLoadAware (#281)", () => {
-  it("raises the test timeout when the load per core is above 1, and says so in one line", () => {
-    expect(testLoadAware({ load: 84.13, cpus: 10, env: {} })).toEqual({
-      env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "60000" },
-      line: "test: load 84.1 on 10 cores, running with a 60 s test timeout\n",
-    });
+describe("localTestTimeout (#774)", () => {
+  const SIXTY_SECONDS = { CALIBRE_MCP_TEST_TIMEOUT_MS: "60000" };
+
+  it.each([
+    ["an idle machine", { load: 0.4, cpus: 10, env: {} }],
+    ["a loaded machine", { load: 84.13, cpus: 10, env: {} }],
+    ["an unknown CPU count", { load: 50, cpus: Number.NaN, env: {} }],
+  ])("sets the 60 s test timeout on %s, since runs started together load it only later", (_name, context) => {
+    expect(localTestTimeout(context)).toEqual(SIXTY_SECONDS);
   });
 
-  it("changes nothing at or below one runnable process per core", () => {
-    expect(testLoadAware({ load: 10, cpus: 10, env: {} })).toBeNull();
-    expect(testLoadAware({ load: 3.2, cpus: 10, env: {} })).toBeNull();
+  it("leaves CI on Vitest's defaults, so a slow test still fails there", () => {
+    expect(localTestTimeout({ env: { CI: "true" } })).toEqual({});
   });
 
-  it("reads an unknown CPU count as an idle machine, not a loaded one", () => {
-    expect(testLoadAware({ load: 50, cpus: Number.NaN, env: {} })).toBeNull();
+  it("sets it when CI is set but empty, as on a machine that is not CI", () => {
+    expect(localTestTimeout({ env: { CI: "" } })).toEqual(SIXTY_SECONDS);
   });
 
-  it("leaves CI on Vitest's defaults whatever the load, so a slow test fails there the same on every runner", () => {
-    expect(testLoadAware({ load: 4.8, cpus: 4, env: { CI: "true" } })).toBeNull();
-  });
-
-  it("raises it when CI is set but empty, as on a machine that is not CI", () => {
-    expect(testLoadAware({ load: 4.8, cpus: 4, env: { CI: "" } })?.env).toEqual({
-      CALIBRE_MCP_TEST_TIMEOUT_MS: "60000",
-    });
-  });
-
-  it("keeps a test timeout the caller exported, and prints nothing", () => {
-    expect(testLoadAware({ load: 50, cpus: 10, env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "1000" } })).toBeNull();
+  it("keeps a test timeout the caller exported", () => {
+    expect(localTestTimeout({ env: { CALIBRE_MCP_TEST_TIMEOUT_MS: "1000" } })).toEqual({});
   });
 });
