@@ -1,0 +1,19 @@
+test/domain/book/add-probe.test.ts
+  s_33974f71482f04::t_11abc89c596c59 54
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2f941e9902d8f3c59c7d7dff3c8d2d74ab5b56d4",
+  "prompts": {},
+  "sessions": {
+    "s_33974f71482f04": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "fcab4912-11ee-45d9-b000-e1cf86d8605a",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
