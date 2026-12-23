@@ -666,8 +666,7 @@
   /* ================= size ================= */
   var lastHeight = 0, resized = null;
   var sizes = new ResizeObserver(function () {
-    // not scrollHeight: it is never less than the frame the host gave, so the view could only grow (#785)
-    var height = Math.ceil(document.documentElement.getBoundingClientRect().height);
+    var height = contentHeight();
     if (height !== lastHeight) {
       lastHeight = height;
       rpcNotify("ui/notifications/size-changed", { height: height, width: document.documentElement.scrollWidth });

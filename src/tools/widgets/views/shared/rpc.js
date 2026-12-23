@@ -1,5 +1,5 @@
 /*@ JSON-RPC plumbing shared by the board, card and figures widgets (#271): request/notify/respond
-   over postMessage, the pending-call table and the host theme hook. A fragment of each widget's
+   over postMessage, the pending-call table, the host theme hook and the height a view reports. A fragment of each widget's
    IIFE; the per-widget message listener stays in the widget (its tool-input handling differs).
    Included before __DEBUG__, whose probe wraps rpcRequest. @*/
   /* ================= JSON-RPC over postMessage ================= */
@@ -19,6 +19,11 @@
     window.parent.postMessage({ jsonrpc: "2.0", id: id, result: result }, "*");
   }
 
+  // what size-changed reports: not scrollHeight, which is never less than the frame the host gave,
+  // so a view could only grow (#785)
+  function contentHeight() {
+    return Math.ceil(document.documentElement.getBoundingClientRect().height);
+  }
   // light/dark follows the host; no theme in the context hands control back to prefers-color-scheme
   function applyHostContext(ctx) {
     if (!ctx) return;

@@ -262,9 +262,7 @@
 
   var lastH = 0;
   function reportSize() {
-    // not scrollHeight: it is never less than the frame the host gave, so the view could only grow (#785)
-    var h = document.body.dataset.collapsed === "1" ? 0
-      : Math.ceil(document.documentElement.getBoundingClientRect().height);
+    var h = document.body.dataset.collapsed === "1" ? 0 : contentHeight();
     if (h === lastH) return;
     lastH = h;
     rpcNotify("ui/notifications/size-changed", { height: h, width: document.documentElement.scrollWidth });
