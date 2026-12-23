@@ -101,6 +101,18 @@ describe("findDuplicates over the cap: the per-Book search", () => {
     expect(server.asked).toEqual(['title:"Dune"']);
   });
 
+  it("searches on from no candidate that is no Duplicate", async () => {
+    const server = new SearchingServer([...dunes(), aBook({ id: 3, title: "Dune Messiah" }), ...filler]);
+    await run(server, { bookIds: [1] });
+    expect(server.asked).toEqual(['title:"Dune"']);
+  });
+
+  it("strips only a leading article from the work title, not one inside a word", async () => {
+    const books = [aBook({ id: 1, title: "Banana Bread, 2nd Edition" }), aBook({ id: 2, title: "Banana Bread" })];
+    const result = await run(new SearchingServer([...books, ...filler]), { bookIds: [1] });
+    expect(idsOf(result)).toEqual([[1, 2]]);
+  });
+
   it("leaves out a candidate that is no Duplicate", async () => {
     const books = [...dunes(), aBook({ id: 3, title: "Dune Messiah" }), aBook({ id: 4, title: "Dune Messiah" })];
     const result = await run(new SearchingServer([...books, ...filler]), { bookIds: [1] });
