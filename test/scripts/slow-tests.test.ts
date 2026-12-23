@@ -118,6 +118,7 @@ describe("secondRunCheck: the slow tests' files run once more (#805)", () => {
 
   it("refuses a second report with no test in it, from a run that did not fail", () => {
     expect(again([]).code).toBe(2);
+    expect(again([]).report).toBe("slow-tests: the second run's report holds no finished test");
   });
 });
 
