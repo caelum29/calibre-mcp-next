@@ -103,7 +103,7 @@ function countOf({ bookCount: count, countError }: ListedSavedSearch): string {
 /** What a save stored, how many Books it finds, and what to do about either. */
 function savedLines(saved: SavedSearchCreated | SavedSearchReplaced, show: Show): string[] {
   const { libraryId, name, expression, askedExpression, bookCount: count, hints = [] } = saved;
-  const what = saved.outcome === "created" ? "created" : `replaced, was: ${show.expression(saved.previousExpression)}`;
+  const what = saved.outcome === "created" ? "created." : `replaced, was: ${show.expression(saved.previousExpression)}`;
   const lines = [
     `The Saved search ${show.name(name)} of Library ${libraryId} is ${what}`,
     `It holds the expression ${show.expression(expression)}`,

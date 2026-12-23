@@ -178,6 +178,16 @@ describe("calibre_manage_saved_searches save", () => {
     expect(result.gaps).toEqual([]);
   });
 
+  it("puts a name over 200 characters inside the fence, and says how to write one", async () => {
+    const { call } = await connect(shelf());
+    const result = await call({ action: "save", name: "N".repeat(201), expression: RUST });
+    expect(result.structured).toMatchObject({
+      name: expect.stringMatching(/^\[untrusted [0-9a-f]+\]\nN{201}\n/) as unknown,
+    });
+    expect(result.text).toContain('search:"=Name", with the name');
+    expect(result.gaps).toEqual([]);
+  });
+
   it("says that a write whose answer was lost was found stored", async () => {
     const server = shelf();
     server.failNext("addSavedSearch", lost, { afterApplying: true });

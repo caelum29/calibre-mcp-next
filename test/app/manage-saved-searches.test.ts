@@ -337,6 +337,25 @@ describe("manageSavedSearches remove", () => {
     });
   });
 
+  // the Preview shows the Library's spelling, and the confirming call may repeat either
+  it("takes the Confirmation with the name in another case", async () => {
+    const server = shelf();
+    const request = {
+      ...(await confirmed(server)),
+      confirmation: { token: await token(server, "rust"), accepted: true },
+    };
+    expect(await run(server, request)).toMatchObject({ ok: true, value: { outcome: "removed", name: "Rust" } });
+  });
+
+  it("fails the Preview when it cannot read the Virtual libraries, rather than hide what names it", async () => {
+    const server = referenced();
+    server.failDefinitionsOf("virtualLibraries", { code: "bad_response", retryable: false, url, status: 200 });
+    expect(await run(server, { action: "remove", name: "Rust" })).toMatchObject({
+      ok: false,
+      error: { code: "bad_response", libraryId: LIB },
+    });
+  });
+
   it("refuses the Confirmation of another Library", async () => {
     const server = two();
     const preview = await run(server, { action: "remove", name: "Rust", library: LIB });
