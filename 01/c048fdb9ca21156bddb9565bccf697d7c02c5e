@@ -1,0 +1,19 @@
+test/test-library-named-searches-doc.test.ts
+  s_0cd9f43fdf5c36::t_fc87747858014a 1-104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "01c048fdb9ca21156bddb9565bccf697d7c02c5e",
+  "prompts": {},
+  "sessions": {
+    "s_0cd9f43fdf5c36": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e139692-f294-4055-85f1-05776b2556ac",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
