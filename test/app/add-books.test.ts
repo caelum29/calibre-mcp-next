@@ -617,6 +617,27 @@ describe("addBooks, a title with a symbol", () => {
     ]);
   });
 
+  it("looks a plain title with a subtitle up with one search after Calibre's own check", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 6, title: "Clean Code: A Handbook", authors: ["Robert C. Martin"] })],
+      files: { "/books/x123.epub": "text" },
+      uploads: { "x123.epub": { title: "Clean Code: A Handbook", authors: ["Robert C. Martin"] } },
+    });
+
+    const result = await add({ paths: ["/books/x123.epub"] });
+
+    expect([result.ok && result.value.files[0], server.searches.map((s) => s.query)]).toEqual([
+      {
+        outcome: "duplicate",
+        path: "/books/x123.epub",
+        title: "Clean Code: A Handbook",
+        duplicateOf: [6],
+        reason: "calibre",
+      },
+      ['title:"x123"', 'title:"Clean Code A Handbook"'],
+    ]);
+  });
+
   it("finds a copy that sorts after 120 other hits of its short title, reading the hits in batches", async () => {
     const others = Array.from({ length: 120 }, (_, at) =>
       aBook({ id: at + 1, title: `Concurrency in Go, part ${at + 1}`, authors: ["Katherine Cox-Buday"] }),
