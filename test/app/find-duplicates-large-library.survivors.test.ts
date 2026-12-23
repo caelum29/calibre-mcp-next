@@ -9,6 +9,7 @@ import { foldAccents } from "../../src/domain/book/normalize.js";
 import type { PageRequest } from "../../src/domain/book/search.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { MAX_COMPARED_BOOKS } from "../../src/domain/curation/duplicate-run.js";
+import { formatDuplicateRun } from "../../src/domain/curation/duplicate-run-text.js";
 import { err, ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
@@ -144,6 +145,18 @@ describe("findDuplicates over the cap: the per-Book search", () => {
 });
 
 describe("findDuplicates over the cap: the selection", () => {
+  it("says a capped book_ids selection is too large, not that every Book was asked for", async () => {
+    const ids = filler.map((book) => book.id);
+    const result = await run(new SearchingServer([...dunes(), ...filler]), { bookIds: ids });
+    expect(formatDuplicateRun(result)).toContain(`Capped: the selection holds ${ids.length} Books`);
+  });
+
+  it("names no book_ids as not found when every Book is asked for, and hints nothing for book_ids", async () => {
+    const server = new SearchingServer([...dunes(), ...filler]);
+    expect(await run(server, {})).toMatchObject({ capped: true, notFound: [], hints: [] });
+    expect(await run(server, { bookIds: [1] })).toMatchObject({ hints: [] });
+  });
+
   it(`compares a selection of exactly ${MAX_COMPARED_BOOKS} Books`, async () => {
     const ids = filler.slice(0, MAX_COMPARED_BOOKS).map((book) => book.id);
     const result = await run(new SearchingServer([...dunes(), ...filler]), { bookIds: ids });
