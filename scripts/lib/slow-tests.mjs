@@ -56,3 +56,13 @@ export function slowTestCheck(records) {
   );
   return { code: 1, report: [header, ...lines].join("\n") };
 }
+
+/** The records of the tests that took more than half of their timeout, in the report's order. */
+export function slowRecords(_records) {
+  throw new Error("not implemented");
+}
+
+/** The verdict on the second run of the slow tests' files. */
+export function secondRunCheck(_slow, _secondRun) {
+  throw new Error("not implemented");
+}

@@ -2,7 +2,7 @@
 // over its timeout on main (#366: PR #359's 500-Book tests ran 4962 ms against 5000 ms and went red
 // on the next runner). The check and the records the reporter writes, in process so a mutation run sees them.
 import { describe, expect, it } from "vitest";
-import { durationRecords, slowTestCheck } from "../../scripts/lib/slow-tests.mjs";
+import { durationRecords, secondRunCheck, slowRecords, slowTestCheck } from "../../scripts/lib/slow-tests.mjs";
 
 /** A record on `test/tools/a.test.ts` unless it names another file. */
 const record = (name: string, [durationMs, timeoutMs]: [number, number], file = "test/tools/a.test.ts") => ({
@@ -63,6 +63,61 @@ describe("slowTestCheck (#366)", () => {
       report:
         "slow-tests: the report holds no finished test; did the test step run with --reporter=./scripts/test-durations-reporter.mjs?",
     });
+  });
+});
+
+describe("secondRunCheck: the slow tests' files run once more (#805)", () => {
+  const slowOnce = record("converts", [2600, 5000]);
+  const again = (records: (typeof slowOnce)[], failed = false) => secondRunCheck([slowOnce], { records, failed });
+
+  it("takes the tests over half of their timeout as the ones to run again", () => {
+    expect(slowRecords([record("fast", [3, 5000]), slowOnce, record("at half", [2500, 5000])])).toEqual([slowOnce]);
+  });
+
+  it("passes when the slow test is within half of its timeout the second time, and says so", () => {
+    expect(again([record("converts", [900, 5000])])).toEqual({
+      code: 0,
+      report: "slow-tests: 1 tests were slow once and within half of their timeout on a second run",
+    });
+  });
+
+  it("passes over a test slow only in the second run, also one with the same name in another file", () => {
+    const records = [
+      record("converts", [900, 5000]),
+      record("neighbour", [4000, 5000]),
+      record("converts", [4000, 5000], "test/b.test.ts"),
+    ];
+    expect(again(records).code).toBe(0);
+  });
+
+  it("fails a test slow again, naming it with its second time", () => {
+    expect(again([record("converts", [2700, 5000])])).toEqual({
+      code: 1,
+      report: [
+        "slow-tests: 1 of 1 slow tests took more than half of its timeout again on a second run:",
+        "test/tools/a.test.ts > converts: 2700 ms, over half of its 5000 ms timeout",
+      ].join("\n"),
+    });
+  });
+
+  it("fails when the second run failed, though the slow test was fast", () => {
+    expect(again([record("converts", [900, 5000])], true)).toEqual({
+      code: 1,
+      report: "slow-tests: the second run failed",
+    });
+  });
+
+  it("fails when the second run did not run the slow test: nothing shows it is within half", () => {
+    expect(again([record("neighbour", [3, 5000])])).toEqual({
+      code: 1,
+      report: ["slow-tests: 1 of 1 slow tests did not run on the second run:", "test/tools/a.test.ts > converts"].join(
+        "\n",
+      ),
+    });
+  });
+
+  it("refuses a second report with no test in it, from a run that did not fail", () => {
+    expect(again([]).code).toBe(2);
   });
 });
 
