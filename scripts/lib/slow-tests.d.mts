@@ -34,7 +34,7 @@ export interface SlowTestCheck {
 /** The record of each passed or failed test in `testModules`, in Vitest's order. */
 export function durationRecords(testModules: Iterable<TestFile>): DurationRecord[];
 
-/** Fails each test that took more than half of its timeout, naming it; else one summary line. */
+/** Names each test that took more than half of its timeout (code 1); else one summary line. */
 export function slowTestCheck(records: readonly DurationRecord[]): SlowTestCheck;
 
 /** The second run of the slow tests' files: the records it wrote, and whether Vitest exited non-zero. */

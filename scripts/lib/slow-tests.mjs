@@ -1,5 +1,6 @@
 // CI fails a test that took more than half of its timeout (#366): a slow runner otherwise tips a test
 // that passes near its timeout over it on main, as PR #359's 500-Book tests did at 4962 of 5000 ms.
+// Its file runs once more first, so a slow runner alone does not fail the step (#805).
 
 /** Where the reporter writes the records and the check reads them, from the directory Vitest runs in. */
 export const DURATIONS_FILE = "reports/test-durations.json";
@@ -39,7 +40,7 @@ export function slowRecords(records) {
   return records.filter((test) => timeoutShare(test) > LIMIT_SHARE);
 }
 
-/** Fails each test that took more than half of its timeout, naming it; else one summary line. */
+/** Names each test that took more than half of its timeout (code 1); else one summary line. */
 export function slowTestCheck(records) {
   if (records.length === 0) {
     return {

@@ -1,6 +1,7 @@
 // CI fails a test that took more than half of its timeout, so a slow runner cannot tip a green test
 // over its timeout on main (#366: PR #359's 500-Book tests ran 4962 ms against 5000 ms and went red
-// on the next runner). The check and the records the reporter writes, in process so a mutation run sees them.
+// on the next runner). The check, its verdict on the second run (#805) and the records the reporter
+// writes, in process so a mutation run sees them.
 import { describe, expect, it } from "vitest";
 import { durationRecords, secondRunCheck, slowRecords, slowTestCheck } from "../../scripts/lib/slow-tests.mjs";
 

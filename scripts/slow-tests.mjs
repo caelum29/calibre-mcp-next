@@ -25,28 +25,29 @@ function readRecords(hint) {
 }
 
 /** Prints the check's report and returns its exit code. */
-function print({ code, report }) {
+function printVerdict({ code, report }) {
   // no report to check is not a check result: it goes to stderr, like a missing file
   (code === 2 ? process.stderr : process.stdout).write(`${report}\n`);
   return code;
 }
 
 /** Runs the files of the `slow` tests once more and returns the step's exit code. */
-function secondRun(slow) {
+function rerunSlowFiles(slow) {
   // the first run's report must not pass for the second's
   rmSync(DURATIONS_FILE, { force: true });
   const files = [...new Set(slow.map((test) => test.file))];
   const args = [VITEST, "run", ...files, ...COVERAGE, "--reporter=default", `--reporter=${REPORTER}`];
   const run = spawnSync(process.execPath, args, { stdio: "inherit" });
   const records = readRecords("the second run wrote no report");
-  return records === undefined ? 2 : print(secondRunCheck(slow, { records, failed: run.status !== 0 }));
+  return records === undefined ? 2 : printVerdict(secondRunCheck(slow, { records, failed: run.status !== 0 }));
 }
 
 function check() {
   const records = readRecords("run the tests with --reporter=./scripts/test-durations-reporter.mjs first");
   if (records === undefined) return 2;
-  const code = print(slowTestCheck(records));
-  return code === 1 ? secondRun(slowRecords(records)) : code;
+  const code = printVerdict(slowTestCheck(records));
+  const slow = slowRecords(records);
+  return slow.length === 0 ? code : rerunSlowFiles(slow);
 }
 
 process.exitCode = check();
