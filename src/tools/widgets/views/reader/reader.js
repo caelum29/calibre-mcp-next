@@ -9,7 +9,6 @@
 // {{include ../shared/rpc.js}}
   var CHUNK = __CHUNK__; // the most one calibre_reader_bytes call serves
   var RESIZE_PAUSE_MS = 150;
-  var WIDE = 600; // the narrowest view the Outline starts open in, beside the page
   var el = function (id) { return document.getElementById(id); };
   var handle = null; // of the file calibre_show_book opened
   var answer = null; // what calibre_reader said of the Book and the place: the Reader does not open without it
@@ -37,7 +36,6 @@
   var sections = []; // the sidebar's entries, each with the page its section starts on
   var picked = null; // the one the human clicked: it is the marked one while its page is shown
   var openedSection; // opened at an offset: the entry of the section holding it (null for none), undefined once the human turns the page or clicks
-  var unsized = false; // the Outline came before the host gave the view a width to decide by
   var highlight = null; // the quote to mark, whether it is the Reader's own, the page it was opened on, where that page holds it (undefined until read, null if nowhere), and whether its status was settled
 
   window.addEventListener("message", function (ev) {
@@ -197,6 +195,8 @@
     var book = JSON.parse(block.resource.text.split("\n")[1]); // the line between the Untrusted fence's two
     el("title").textContent = book.title;
     el("authors").textContent = book.authors.join(", ");
+    // both are cut to one line each, so the hint has them whole
+    el("title").title = [book.title, book.authors.join(", ")].filter(Boolean).join("\n");
     var image = content.find(function (c) { return c && c.type === "image"; });
     if (image) {
       var img = document.createElement("img");
@@ -218,6 +218,7 @@
       entry.type = "button";
       entry.className = "entry";
       entry.textContent = section.title;
+      entry.title = section.title;
       entry.dataset.level = String(section.level);
       entry.style.setProperty("--depth", String(section.level - 1));
       var at = { page: section.page, title: section.title, entry: entry };
@@ -234,16 +235,7 @@
     });
     el("sections").replaceChildren.apply(el("sections"), items);
     el("outlineToggle").hidden = false;
-    unsized = true;
-    openByWidth();
-  }
-
-  /** The Outline starts open beside the page in a view wide enough for both; once, then the button decides. */
-  function openByWidth() {
-    var width = el("reader").clientWidth;
-    if (!unsized || !width) return;
-    unsized = false;
-    openOutline(width >= WIDE);
+    openOutline(false); // closed until the human asks: the page gets the width
   }
 
   function openOutline(open) {
@@ -481,6 +473,7 @@
     zoom = next;
     el("zoomLevel").textContent = zoom === 1 ? "Fit" : Math.round(zoom * 100) + "%";
     el("zoomOut").disabled = zoom <= ZOOMS[0];
+    el("zoomLevel").disabled = zoom === 1; // a click goes back to Fit: at Fit there is nowhere to go
     el("zoomIn").disabled = zoom >= ZOOMS[ZOOMS.length - 1];
     if (shownPage) draw().catch(fail); // kept while paging: goTo draws at the same zoom
   }
@@ -493,7 +486,7 @@
     var down = ZOOMS.filter(function (z) { return z < zoom; });
     if (down.length) zoomTo(down[down.length - 1]);
   });
-  el("zoomFit").addEventListener("click", function () { if (zoom !== 1) zoomTo(1); });
+  el("zoomLevel").addEventListener("click", function () { if (zoom !== 1) zoomTo(1); });
 
   /* ================= the pane ================= */
   /** Takes what the host says of itself: the theme, the display modes it lists, the one the view is in. */
@@ -504,7 +497,9 @@
     if (typeof ctx.displayMode === "string") displayMode = ctx.displayMode;
     el("pane").hidden = modes.indexOf("fullscreen") < 0; // a host that lists no fullscreen has no pane to open
     var open = displayMode === "fullscreen";
-    el("pane").setAttribute("aria-label", open ? "Back to the chat" : "Open in a pane");
+    var label = open ? "Back to the chat" : "Open in a pane";
+    el("pane").setAttribute("aria-label", label);
+    el("pane").setAttribute("title", label);
     el("pane").setAttribute("aria-pressed", String(open));
   }
 
@@ -566,7 +561,9 @@
     if (!found) return;
     var which = finding;
     scan(found, which).catch(function () {
-      if (which === finding) el("findNote").textContent = "The search stopped: couldn't read the pages.";
+      if (which !== finding) return;
+      el("findNote").dataset.stopped = "true"; // a line of its own, under the count of what was found
+      el("findNote").textContent = "The search stopped: couldn't read the pages.";
     });
   }
 
@@ -575,6 +572,7 @@
     var total = found ? found.hits.length : 0;
     var done = found && found.scanned >= pdf.numPages;
     el("findCount").textContent = total ? (found.hits.indexOf(found.current) + 1) + " / " + total : done ? "No matches" : "";
+    delete el("findNote").dataset.stopped;
     el("findNote").textContent = found && !done ? "Searching\u2026 " + found.scanned + " of " + pdf.numPages + " pages" : "";
     noteState();
   }
@@ -671,7 +669,6 @@
       lastHeight = height;
       rpcNotify("ui/notifications/size-changed", { height: height, width: document.documentElement.scrollWidth });
     }
-    openByWidth();
     if (!shownPage || el("sheet").clientWidth === drawnWidth) return;
     clearTimeout(resized);
     resized = setTimeout(function () { draw().catch(fail); }, RESIZE_PAUSE_MS);
