@@ -796,5 +796,24 @@
       ],
       "budget": 3
     }
+  },
+  {
+    "id": "en-make-virtual-library",
+    "request": "Make a virtual library of my Textbook books",
+    "tags": {
+      "intent": "virtual-library",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_virtual_libraries",
+          "arguments": { "action": "save", "expression": { "$contains": ["Textbook"] } }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]
