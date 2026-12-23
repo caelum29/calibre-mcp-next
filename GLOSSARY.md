@@ -306,7 +306,8 @@ A Book that has the same ISBN as another Book or as a file being added (an ISBN-
 made from it are the same ISBN), or the same work: the same title and authors once case, accents,
 punctuation and a filename slug are folded, with no conflicting edition; the signs `+` and `#` in a
 title are kept, so C, C++ and C# are different works; a Book without authors is compared by its
-title. `calibre_add_books` does not upload a file that has a Duplicate unless the call allows it; Calibre's own check, the same title and authors, runs after this server's.
+title. `calibre_add_books` does not upload a file that has a Duplicate unless the call allows it;
+Calibre's own check, the same title and authors, runs after this server's.
 
 **Duplicate group**:
 The Books of one Library that are Duplicates of one another, with a verdict (the same work, maybe

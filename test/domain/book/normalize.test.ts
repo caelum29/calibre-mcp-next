@@ -12,6 +12,10 @@ describe("similarKey", () => {
     expect(similarKey(a)).toBe(similarKey(b));
   });
 
+  it("drops a leading article set off by punctuation alone", () => {
+    expect(similarKey(book({ title: "The—Go Handbook" }))).toBe(similarKey(book({ title: "Go Handbook" })));
+  });
+
   it("drops a parenthetical subtitle", () => {
     const a = book({ title: "Dune" });
     const b = book({ title: "Dune (Special Edition)" });
