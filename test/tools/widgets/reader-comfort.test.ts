@@ -442,7 +442,7 @@ describe("the Reader zooms", () => {
     await view.act("zoomIn");
     await view.act("zoomIn");
     await view.act("zoomOut");
-    await view.act("zoomFit");
+    await view.act("zoomLevel");
     expect(view.seen.scales).toEqual([1, 1.25, 1.5, 1.25, 1]);
     expect(view.zoomLabel()).toBe("Fit");
   });
@@ -454,12 +454,19 @@ describe("the Reader zooms", () => {
     expect(view.zoomLabel()).toBe("75%");
   });
 
+  it("cannot press the zoom level at Fit, only at another zoom", async () => {
+    const view = await reader("h1", 3);
+    expect(view.byId("zoomLevel").disabled).toBe(true);
+    await view.act("zoomIn");
+    expect(view.byId("zoomLevel").disabled).toBe(false);
+  });
+
   it("stops at 400% and at 50%", async () => {
     const view = await reader("h1", 3);
     for (let press = 0; press < 5; press += 1) await view.act("zoomIn");
     expect(view.seen.scales.at(-1)).toBe(4);
     expect(view.byId("zoomIn").disabled).toBe(true);
-    await view.act("zoomFit");
+    await view.act("zoomLevel");
     for (let press = 0; press < 2; press += 1) await view.act("zoomOut");
     expect(view.seen.scales.at(-1)).toBe(0.5);
     expect(view.byId("zoomOut").disabled).toBe(true);
@@ -520,6 +527,44 @@ describe("the Reader's pane", () => {
     await view.hostSays({ method: "ui/notifications/host-context-changed", params: { displayMode: "inline" } });
     await view.act("pane");
     expect(view.displayRequests()).toEqual(["fullscreen", "fullscreen"]);
+  });
+});
+
+/** The attribute `name` of each button the served markup has, in order. */
+const buttonAttributes = (name: string): (string | undefined)[] =>
+  [...(READER_HTML.split("<script")[0] ?? "").matchAll(/<button\b[^>]*>/g)].map(
+    ([tag]) => new RegExp(`\\s${name}="([^"]*)"`).exec(tag)?.[1],
+  );
+
+describe("the Reader's hints", () => {
+  it("has one on every button of its markup", () => {
+    expect(buttonAttributes("title")).toEqual([
+      "Outline",
+      "Previous page",
+      "Next page",
+      "Search the book",
+      "Zoom out",
+      "Fit to width",
+      "Zoom in",
+      "Open in a pane",
+      "Previous match",
+      "Next match",
+      "Try again",
+    ]);
+  });
+
+  it("uses the words of each button's accessible name", () => {
+    const hints = buttonAttributes("title");
+    const names = buttonAttributes("aria-label").map((name, i) => name ?? hints[i]); // Try again is named by its text
+    expect(hints).toEqual(names);
+  });
+
+  it("changes the pane button's with its accessible name", async () => {
+    const view = await reader("h1", 3, { modes: ["inline", "fullscreen"] });
+    await view.act("pane");
+    expect(view.byId("pane").attributes.get("title")).toBe("Back to the chat");
+    await view.act("pane");
+    expect(view.byId("pane").attributes.get("title")).toBe("Open in a pane");
   });
 });
 
