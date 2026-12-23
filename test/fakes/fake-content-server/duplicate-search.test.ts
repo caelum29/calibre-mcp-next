@@ -1,5 +1,5 @@
-// What the contract recordings cannot show of the fake's title search: the Test library holds no title
-// with a quote, a backslash or an accent (#802).
+// What the contract recordings cannot show of the fake's Duplicate searches: the Test library holds no
+// title with a quote, a backslash or an accent, and which other expressions the fake leaves alone (#802).
 import { describe, expect, it } from "vitest";
 import { exactTitleQuery } from "../../../src/domain/book/duplicate-check.js";
 import { aBook } from "../builders.js";

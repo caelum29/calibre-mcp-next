@@ -5,7 +5,7 @@ import type { FakeBook } from "./state.js";
 
 // a leading `=`, `~` or `^` is another match kind, which the fake does not answer
 const TITLE = /^title:"(?![=~^])((?:\\["\\]|[^"\\])*)"$/;
-// a whole ISBN, as the Duplicate searches send it
+// digits and a final X only, as the Duplicate searches send an ISBN
 const ISBN = /^identifiers:isbn:(\d+X?)$/;
 
 /** Punctuation (`&`, `#`) and spacing do not count in a title; symbols such as `+` do. */
@@ -23,6 +23,7 @@ function holding(query: string): ((book: FakeBook) => boolean) | undefined {
     const wanted = squash(title.replaceAll(/\\(.)/g, "$1"));
     return (book) => squash(book.title).includes(wanted);
   }
+  // The whole value only: the recordings cannot tell it from the substring match Calibre makes
   const isbns = new Set(query.split(" or ").map((term) => ISBN.exec(term)?.[1]));
   if (isbns.has(undefined)) return undefined;
   return (book) => isbns.has(book.identifiers["isbn"]);
