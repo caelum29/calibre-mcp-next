@@ -1,0 +1,19 @@
+test/scripts/slow-tests.test.ts
+  s_0cefc2740bb7b3::t_c033734802cf6f 121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "803e222ebdfed021fdafa48d3466ba1b88ef21ac",
+  "prompts": {},
+  "sessions": {
+    "s_0cefc2740bb7b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c324739c-0108-408b-ba1e-4ba1c491341d",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
