@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { exactTitleQuery } from "../../../src/domain/book/duplicate-check.js";
 import { aBook } from "../builders.js";
-import { duplicateSearchIds } from "./title-search.js";
+import { duplicateSearchIds } from "./duplicate-search.js";
 
 const books = [aBook({ id: 1, title: String.raw`The "Élan" \ Method` }), aBook({ id: 2, title: "C" })];
 
@@ -12,10 +12,14 @@ describe("duplicateSearchIds", () => {
     expect(duplicateSearchIds(books, exactTitleQuery(String.raw`the "elan" \ method`) ?? "")).toEqual([1]);
   });
 
-  it.each(['title:"=C"', 'title:"C" and tags:x', "title:nosuchbook", "identifiers:isbn:1 or tags:x", ""])(
-    "leaves %s to the rest of the fake",
-    (query) => {
-      expect(duplicateSearchIds(books, query)).toBeUndefined();
-    },
-  );
+  it.each([
+    'title:"=C"',
+    'title:"C" and tags:x',
+    "title:nosuchbook",
+    "identifiers:isbn:1 or tags:x",
+    "identifiers:isbn:true",
+    "",
+  ])("leaves %s to the rest of the fake", (query) => {
+    expect(duplicateSearchIds(books, query)).toBeUndefined();
+  });
 });

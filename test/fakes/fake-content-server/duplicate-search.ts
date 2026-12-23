@@ -5,7 +5,8 @@ import type { FakeBook } from "./state.js";
 
 // a leading `=`, `~` or `^` is another match kind, which the fake does not answer
 const TITLE = /^title:"(?![=~^])((?:\\["\\]|[^"\\])*)"$/;
-const ISBN = "identifiers:isbn:";
+// a whole ISBN, as the Duplicate searches send it
+const ISBN = /^identifiers:isbn:(\d+X?)$/;
 
 /** Punctuation (`&`, `#`) and spacing do not count in a title; symbols such as `+` do. */
 const squash = (text: string): string => foldAccents(text.toLowerCase()).replaceAll(/[\s\p{P}]+/gu, "");
@@ -22,9 +23,7 @@ function holding(query: string): ((book: FakeBook) => boolean) | undefined {
     const wanted = squash(title.replaceAll(/\\(.)/g, "$1"));
     return (book) => squash(book.title).includes(wanted);
   }
-  const terms = query.split(" or ");
-  if (!terms.every((term) => term.startsWith(ISBN))) return undefined;
-  // Calibre matches an identifier's value as a substring
-  const isbns = terms.map((term) => term.slice(ISBN.length));
-  return (book) => isbns.some((isbn) => book.identifiers["isbn"]?.includes(isbn) === true);
+  const isbns = new Set(query.split(" or ").map((term) => ISBN.exec(term)?.[1]));
+  if (isbns.has(undefined)) return undefined;
+  return (book) => isbns.has(book.identifiers["isbn"]);
 }
