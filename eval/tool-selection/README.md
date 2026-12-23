@@ -185,7 +185,7 @@ and the 4 that failed were run twice more ($0.0096). Passes out of the runs made
 
 | case                        | all | deferred | how it fails                                           |
 | --------------------------- | --- | -------- | ------------------------------------------------------ |
-| en-list-saved-searches      | 1/1 | 1/3      | answers through `calibre_find_books`                   |
+| en-list-saved-searches      | 3/3 | 1/3      | answers through `calibre_find_books`                   |
 | uk-save-search              | 1/1 | 1/1      |                                                        |
 | ru-replace-saved-search     | 0/3 | 0/3      | `action: "list"` first, which ends the case (#646)     |
 | en-remove-saved-search      | 1/1 | 1/1      |                                                        |
@@ -199,7 +199,8 @@ and the 4 that failed were run twice more ($0.0096). Passes out of the runs made
 
 Held to the deferred-mode gate below on the first run, `calibre_manage_saved_searches` does not meet it (2 of its 4
 cases) and `calibre_manage_virtual_libraries` does not either on the 4 cases of #500 (3 of 4; 4 of 5 with
-`en-make-virtual-library`).
+`en-make-virtual-library`). The failures are
+[#819](https://github.com/caelum29/calibre-mcp-next/issues/819).
 
 ## Gate in deferred mode
 
