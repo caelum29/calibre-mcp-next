@@ -1,0 +1,43 @@
+test/domain/library/named-search-references.test.ts
+  s_8b055253ee5227::t_c6094b4e0e2066 5,51-66
+  s_8b055253ee5227::t_0047e48f803327 67-68
+README.md
+  s_8b055253ee5227::t_4e8ec624e589df 39,81
+src/app/manage-saved-searches.ts
+  s_8b055253ee5227::t_c6094b4e0e2066 2-3,11,128-130
+src/domain/library/named-search-references.ts
+  s_8b055253ee5227::t_c6094b4e0e2066 3,28-47
+  s_8b055253ee5227::t_3174d60b10c4a4 48
+GLOSSARY.md
+  s_8b055253ee5227::t_b95308ddd36b77 251
+src/domain/library/named-searches.ts
+  s_8b055253ee5227::t_c6094b4e0e2066 20-25,115
+src/domain/write/saved-search-change.ts
+  s_8b055253ee5227::t_c6094b4e0e2066 32
+src/domain/write/saved-search-text.ts
+  s_8b055253ee5227::t_c6094b4e0e2066 198
+src/tools/pipeline/registry.ts
+  s_8b055253ee5227::t_4e8ec624e589df 77
+test/app/manage-saved-searches.test.ts
+  s_8b055253ee5227::t_c6094b4e0e2066 173-182
+test/catalog/tool-identity.test.ts
+  s_8b055253ee5227::t_4e8ec624e589df 88
+docs/adr/0020-server-log-written-for-agents.md
+  s_8b055253ee5227::t_c6094b4e0e2066 44-46
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6d8ae88c91936d46a69108d648351980130947e3",
+  "prompts": {},
+  "sessions": {
+    "s_8b055253ee5227": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed842f31-5904-4945-b26e-9e2af975c70f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
