@@ -716,5 +716,85 @@
       ],
       "budget": 3
     }
+  },
+  {
+    "id": "en-list-virtual-libraries",
+    "request": "How many books are in each of my virtual libraries?",
+    "tags": {
+      "intent": "virtual-library",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_virtual_libraries",
+          "arguments": { "action": "list" }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-save-virtual-library",
+    "request": "Зроби віртуальну бібліотеку «Детективи» з усіх книг з тегом Detective",
+    "tags": {
+      "intent": "virtual-library",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_virtual_libraries",
+          "arguments": {
+            "action": "save",
+            "name": { "$contains": ["Детектив"] },
+            "expression": { "$contains": ["Detective"] }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-rename-virtual-library",
+    "request": "Переименуй виртуальную библиотеку Leisure reading в Evening reading",
+    "tags": {
+      "intent": "virtual-library",
+      "difficulty": "easy",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_virtual_libraries",
+          "arguments": { "action": "rename", "name": "Leisure reading", "new_name": "Evening reading" }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "en-remove-virtual-library",
+    "request": "Get rid of the virtual library Leisure reading, the books stay",
+    "tags": {
+      "intent": "virtual-library",
+      "difficulty": "medium",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_virtual_libraries",
+          "arguments": { "action": "remove", "name": { "$contains": ["Leisure reading"] } }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]

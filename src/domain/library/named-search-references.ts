@@ -27,12 +27,13 @@ export function referencesTo(target: NamedSearch, definitions: NamedDefinitions)
 }
 
 /**
- * Whether `expression` comes back to the Saved search `name` through the Saved searches and Virtual
- * libraries named in it. Calibre stores such an expression over an existing name, since the old one
- * still answers, and can then run none of the definitions on the way (#499).
+ * Whether `expression` comes back to `stored`, a Virtual library or a Saved search (a bare name is a
+ * Saved search's), through the Saved searches and Virtual libraries named in it. Calibre stores such an
+ * expression over an existing name, since the old one still answers, and can then run none of the
+ * definitions on the way (#499, #500).
  */
-export function leadsBackTo(name: string, expression: string, definitions: NamedDefinitions): boolean {
-  const target = { kind: "savedSearches", name } as const;
+export function leadsBackTo(stored: string | NamedSearch, expression: string, definitions: NamedDefinitions): boolean {
+  const target: NamedSearch = typeof stored === "string" ? { kind: "savedSearches", name: stored } : stored;
   const known = (["savedSearches", "virtualLibraries"] as const).flatMap((kind) =>
     definitions[kind].map((one) => ({ kind, ...one })),
   );

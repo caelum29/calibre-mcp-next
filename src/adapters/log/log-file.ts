@@ -112,6 +112,7 @@ client (MCP client name, 2026-07-28 connections only), tool + call (on every lin
 call; \`call\` joins them), meta (event fields).
 Truncation is always marked: strings \`…(+N chars)\` (cap ${stringMax}), arrays \`…(+N items)\`, stacks at 6 frames.
 The home directory is written as \`~\`. Book titles, authors and other metadata text never appear; Books are ids.
+The names of Saved searches and Virtual libraries may appear in an error text.
 
 Events (the ServerLog port): ${events.map((e) => `"${e}"`).join(", ")}. Other msg values are Nest's own lines.
 - "tool call" closes every tool call: meta = {durationMs, isError, errorCode?, error? (the text the model got),

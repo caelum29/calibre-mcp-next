@@ -25,6 +25,7 @@ import {
   SAVED_SEARCH_CALL,
 } from "../domain/write/saved-search-text.js";
 import { confirmedWrite } from "./kit/confirmed-write.js";
+import { previewWire, referencedBySchema } from "./kit/definition-wire.js";
 import { fencedToolOk, type WrapBookText } from "./kit/fenced-result.js";
 import { failedLibraryId, toolError } from "./kit/result.js";
 import type { InputRequiredResult, ToolResult } from "./kit/types.js";
@@ -73,7 +74,7 @@ const manageSavedSearchesOutput = z.object({
   book_count: z.number().optional(),
   hints: z.array(z.string()).optional(),
   restart_calibre: z.boolean().optional(),
-  referenced_by: z.object({ saved_searches: z.array(z.string()), virtual_libraries: z.array(z.string()) }).optional(),
+  referenced_by: referencedBySchema.optional(),
   confirmation: z.string().optional(),
   expires_at: z.string().optional(),
   confirmed_by_reread: z.boolean().optional(),
@@ -123,14 +124,7 @@ function outcomeWire(
         confirmed_by_reread: report.confirmedByReRead,
       };
     case "preview":
-      return {
-        referenced_by: {
-          saved_searches: report.references.savedSearches.map((name) => fenceLong(name)),
-          virtual_libraries: report.references.virtualLibraries.map((name) => fenceLong(name)),
-        },
-        confirmation: report.confirmation,
-        expires_at: report.expiresAt,
-      };
+      return previewWire(report, fenceLong);
     case "removed":
       return { confirmed_by_reread: report.confirmedByReRead };
   }
@@ -182,10 +176,7 @@ export class ManageSavedSearchesTool {
   #resultOf(report: Result<SavedSearchReport, ManageSavedSearchesError>): ToolResult {
     if (!report.ok) {
       const { error } = report;
-      return toolError(error.code, describeError(error), {
-        libraryId: failedLibraryId(error),
-        loggedError: loggedErrorOf(error),
-      });
+      return toolError(error.code, describeError(error), { libraryId: failedLibraryId(error) });
     }
     return fencedToolOk(this.nonces, {
       text: (fence) => formatSavedSearches(report.value, (text) => fence.wrap(text)),
@@ -194,12 +185,6 @@ export class ManageSavedSearchesTool {
       facts: { libraryId: report.value.libraryId },
     });
   }
-}
-
-/** What the Server log says of a failure that lists the Library's Saved searches: their names are the owner's text. */
-function loggedErrorOf(error: ManageSavedSearchesError): string | undefined {
-  if (error.code === "invalid_input" && error.reason === "unknown_name") return "[invalid_input] unknown name";
-  return error.code === "invalid_query" && error.unknownName ? "[invalid_query] unknown name in expression" : undefined;
 }
 
 function describeError(error: ManageSavedSearchesError): string {

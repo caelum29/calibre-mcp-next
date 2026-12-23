@@ -65,7 +65,10 @@ calibre-mcp built this already (`src/logging.ts`, `src/call-log.ts`; its issues 
    path without its query string, and the Library ID.
 3. **No metadata strings.** Book titles, authors and other metadata text stay out of every line;
    `bookIds` identify Books. The Old server's README allowed titles. The arguments summary rule above
-   is what keeps them out of `args`.
+   is what keeps them out of `args`. The names of Saved searches and Virtual libraries are no Book
+   metadata and may appear in the log, in the error text the model got (asked for in
+   [#500](https://github.com/caelum29/calibre-mcp-next/issues/500)): the owner makes them up, and the
+   server and its log are local.
 4. **Our own record format**, not the JSON mode of Nest's `ConsoleLogger`: the field layout is the
    one agents already read in the Old server.
 
