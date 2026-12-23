@@ -29,6 +29,7 @@ import { StatusTool } from "../status.tool.js";
 import { UpdateBookTool } from "../update-book.tool.js";
 import { WidgetViews } from "../widget-views.tool.js";
 import { AddBooksTool } from "../add-books.tool.js";
+import { ManageSavedSearchesTool } from "../manage-saved-searches.tool.js";
 import { RemoveBooksTool } from "../remove-books.tool.js";
 import { RemoveCategoryItemTool } from "../remove-category-item.tool.js";
 import { RenameCategoryItemTool } from "../rename-category-item.tool.js";
@@ -73,6 +74,7 @@ export const writeToolProviders = [
   RemoveBooksTool,
   RenameCategoryItemTool,
   RemoveCategoryItemTool,
+  ManageSavedSearchesTool,
   UpdateBooksTool,
   UpdateBookTool,
 ] as const satisfies readonly ToolProvider[];

@@ -4,6 +4,7 @@
 import { Module } from "@nestjs/common";
 import { ADD_BOOKS, createAddBooks } from "./app/add-books.js";
 import { CHANGE_CATEGORY_ITEM, createChangeCategoryItem } from "./app/change-category-item.js";
+import { createManageSavedSearches, MANAGE_SAVED_SEARCHES } from "./app/manage-saved-searches.js";
 import { CONTENT_SERVER, CONTENT_SERVER_WRITES } from "./app/ports/content-server.js";
 import { METADATA_READER, TEXT_EXTRACTOR } from "./app/ports/converters.js";
 import { LIBRARY_RESOLVER } from "./app/ports/library-resolver.js";
@@ -61,6 +62,13 @@ import { writeToolProviders } from "./tools/pipeline/registry.js";
       signer: SIGNER,
       clock: CLOCK,
       settings: SETTINGS,
+    }),
+    provideOverPorts(MANAGE_SAVED_SEARCHES, createManageSavedSearches, {
+      server: CONTENT_SERVER,
+      writes: CONTENT_SERVER_WRITES,
+      libraries: LIBRARY_RESOLVER,
+      signer: SIGNER,
+      clock: CLOCK,
     }),
     ...writeToolProviders,
   ],

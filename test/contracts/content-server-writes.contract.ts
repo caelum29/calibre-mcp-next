@@ -35,6 +35,8 @@ export const WRITE_METHODS = [
   "changeCategoryItem",
   "addFormat",
   "addDataFile",
+  "addSavedSearch",
+  "removeSavedSearch",
 ] as const satisfies readonly WriteMethod[];
 
 /** One target of the suite: its write port, and how it enters each failure state. */
@@ -60,6 +62,8 @@ const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result
   addFormat: (writes) => writes.addFormat({ libraryId: "test-library", bookId: 10, format: "EPUB", bytes: PROBE_EPUB }),
   addDataFile: (writes) =>
     writes.addDataFile({ libraryId: "test-library", bookId: 21, name: "errata.txt", bytes: ERRATA_COPY }),
+  addSavedSearch: (writes) => writes.addSavedSearch("test-library", { name: "Probe", expression: 'tags:"=Fantasy"' }),
+  removeSavedSearch: (writes) => writes.removeSavedSearch("test-library", "Probe"),
 };
 
 /** Each Format of an answer by name, with its size. */
@@ -458,6 +462,53 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
       const set = await writes.setFields({ libraryId: "test-library", bookId: 9, changes: {}, cover });
       const found = await reads.search("test-library", "id:9 and cover:true", { offset: 0, limit: 0 });
       expect([set.ok, found]).toMatchObject([true, { ok: true, value: { total: 1 } }]);
+    });
+
+    // #497 recordings: `add` says nothing of a name it replaces, so the search after it tells
+    it("stores a Saved search, replacing the one of the same name without a word", async () => {
+      const { writes, reads } = await makeTarget();
+      const stored = await CALLS.addSavedSearch(writes);
+      const replaced = await writes.addSavedSearch("test-library", { name: "Probe", expression: 'tags:"=Romance"' });
+      const found = await reads.search("test-library", 'search:"=Probe"', { offset: 0, limit: 20 });
+      expect([stored, replaced, found]).toEqual([
+        { ok: true, value: undefined },
+        { ok: true, value: undefined },
+        { ok: true, value: { total: 1, bookIds: [8] } },
+      ]);
+    });
+
+    it("answers the removal of a Saved search the Library lacks as it does any other", async () => {
+      const { writes } = await makeTarget();
+      const known = await CALLS.removeSavedSearch(writes);
+      const unknown = await writes.removeSavedSearch("test-library", "NoSuchName");
+      expect([known, unknown]).toEqual([
+        { ok: true, value: undefined },
+        { ok: true, value: undefined },
+      ]);
+    });
+
+    it.each([
+      [
+        "a template",
+        { name: "Probe template", expression: 'template:"{title}#@#:t:a"' },
+        "Templates are not allowed in search expressions",
+      ],
+      [
+        "an expression Calibre cannot parse",
+        { name: "Probe broken", expression: "(tags:detective" },
+        "Failed to parse search query: ((tags:detective) with error: missing )",
+      ],
+      [
+        "an unknown Saved search in the expression",
+        { name: "Probe unknown", expression: 'search:"=NoSuchName"' },
+        'Failed to parse search query: (search:"=NoSuchName") with error: Unknown saved search: NoSuchName',
+      ],
+    ])("is server_error with Calibre's own message for %s", async (_, definition, reason) => {
+      const { writes } = await makeTarget();
+      expect(await writes.addSavedSearch("test-library", definition)).toMatchObject({
+        ok: false,
+        error: { code: "server_error", retryable: false, status: 200, reason },
+      });
     });
 
     describe.each(WRITE_METHODS)("%s failures", (method) => {

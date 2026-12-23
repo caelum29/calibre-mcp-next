@@ -2,11 +2,12 @@
 // showed under an explicit shape (each Book's last_modified, or for a search the count and one digest
 // of the Books, so it stays small for 500: ADR-0035), its Library, one digest of the call and an
 // expiry, signed through the Signer port because it comes back from the client; a Folder import's binds
-// the folder's file count and size instead (#574). Three operations:
+// the folder's file count and size instead (#574), a Saved search's its name and expression (#499). Three operations:
 // issue a binding's token, read one for a call, and judge whether its yes still holds (#288). Pure.
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
+import type { NamedDefinition } from "../library/named-searches.js";
 
 /** What the Confirmation needs of a signer; the Signer port (src/app/ports/runtime.ts) extends it, as domain/ cannot import a port. */
 export interface ConfirmationSigner {
@@ -21,6 +22,7 @@ const SHAPES = {
   rename_category_item: ["carriers"],
   remove_category_item: ["carriers"],
   add_books: ["folder"],
+  remove_saved_search: ["definition"],
 } as const;
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
@@ -71,8 +73,15 @@ export interface FolderBinding extends BindingBase {
   bytes: number;
 }
 
+/** Binds a named definition (a Saved search, ADR-0044) by its name and one digest of its expression (#499). */
+export interface DefinitionBinding extends BindingBase {
+  shape: "definition";
+  name: string;
+  digest: string;
+}
+
 /** What a Confirmation binds, tagged by its shape. */
-export type ConfirmationBinding = BooksBinding | SearchBinding | CarriersBinding | FolderBinding;
+export type ConfirmationBinding = BooksBinding | SearchBinding | CarriersBinding | FolderBinding | DefinitionBinding;
 
 /** The bindings a Confirmation of one purpose may hold. */
 export type BindingFor<P extends ConfirmationPurpose> = Extract<ConfirmationBinding, { shape: ShapeFor<P> }>;
@@ -82,7 +91,8 @@ type PreviewedBooks =
   | { shape: "books"; books: readonly PreviewedBook[] }
   | { shape: "search"; books: readonly PreviewedBook[] }
   | { shape: "carriers"; bookIds: readonly number[] }
-  | ({ shape: "folder" } & FolderSize);
+  | ({ shape: "folder" } & FolderSize)
+  | ({ shape: "definition" } & NamedDefinition);
 
 /** What a Preview showed, for its Confirmation to bind in the shape named. */
 export type PreviewToBind<P extends ConfirmationPurpose> = {
@@ -112,7 +122,8 @@ export type ConfirmationRefused =
       /** For a search Selection: how many Books it found at the Preview and now; its digest names no Book. */
       found?: { previewed: number; now: number };
     }
-  | { code: "confirmation_invalid"; reason: "folder_changed"; previewed: FolderSize; now: FolderSize };
+  | { code: "confirmation_invalid"; reason: "folder_changed"; previewed: FolderSize; now: FolderSize }
+  | { code: "confirmation_invalid"; reason: "definition_changed"; name: string; now: "replaced" | "gone" };
 
 /** A signed Confirmation and the moment it expires. */
 export interface IssuedConfirmation {
@@ -155,6 +166,10 @@ export const folderCallDigest = (
     change: JSON.stringify({ folder, allowDuplicate, ...(tagsFromFolders && { tagsFromFolders }) }),
   });
 
+/** The digest of a call that removes one named definition; the kind is the binding's purpose. */
+export const definitionCallDigest = (signer: ConfirmationSigner, name: string): string =>
+  callDigest(signer, { change: JSON.stringify({ name }) });
+
 /** Bump when the token's claims change: older tokens are then refused, never misread (3: an explicit shape and the call's digest, #288). */
 const VERSION = 3;
 
@@ -185,6 +200,8 @@ function shownBooks(signer: ConfirmationSigner, shown: PreviewedBooks): JsonObje
       return { found: shown.bookIds.length, digest: idsDigest(signer, shown.bookIds) };
     case "folder":
       return { files: shown.files, bytes: shown.bytes };
+    case "definition":
+      return { name: shown.name, digest: expressionDigest(signer, shown.expression) };
   }
 }
 
@@ -240,6 +257,8 @@ function bindingOf(payload: string, purpose: ConfirmationPurpose): ConfirmationB
       return digestBindingOf(parsed, parsed["shape"], base);
     case "folder":
       return folderBindingOf(parsed, base);
+    case "definition":
+      return definitionBindingOf(parsed, base);
     default:
       return undefined;
   }
@@ -264,6 +283,11 @@ function folderBindingOf({ files, bytes }: JsonObject, base: BindingBase): Folde
   return { ...base, shape: "folder", files, bytes };
 }
 
+function definitionBindingOf({ name, digest }: JsonObject, base: BindingBase): DefinitionBinding | undefined {
+  if (typeof name !== "string" || typeof digest !== "string") return undefined;
+  return { ...base, shape: "definition", name, digest };
+}
+
 const isSize = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
 /** Whether the human's yes still holds: the folder holds as many files of the same total size as the Preview showed. */
@@ -277,6 +301,25 @@ export function folderHeld(binding: FolderBinding, now: FolderSize): "held" | Co
     now: { files: now.files, bytes: now.bytes },
   };
 }
+
+/** Whether the human's yes still holds: the Library has the definition with the expression the Preview showed. */
+export function definitionHeld(
+  signer: ConfirmationSigner,
+  binding: DefinitionBinding,
+  now: NamedDefinition | undefined,
+): "held" | ConfirmationRefused {
+  if (now !== undefined && expressionDigest(signer, now.expression) === binding.digest) return "held";
+  return {
+    code: "confirmation_invalid",
+    reason: "definition_changed",
+    name: binding.name,
+    now: now === undefined ? "gone" : "replaced",
+  };
+}
+
+/** One keyed digest of an expression, so the token stays short for a long one. */
+const expressionDigest = (signer: ConfirmationSigner, expression: string): string =>
+  signer.sign(`definition:${expression}`);
 
 /** What the use-case read again for an accepted Confirmation: how many Books it found, and the Books read. */
 interface ReadAgain {

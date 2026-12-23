@@ -38,6 +38,9 @@ const ROUTE: Record<WriteMethod, string> = {
   // addFormat shares set-fields' route: a planned failure goes to the method it was planned for
   addFormat: "/cdb/set-fields/",
   addDataFile: "/data-files/upload/",
+  // both share the command's route: a planned failure goes to the method it was planned for
+  addSavedSearch: "/cdb/cmd/saved_searches/",
+  removeSavedSearch: "/cdb/cmd/saved_searches/",
 };
 
 const started: ReplayServer[] = [];

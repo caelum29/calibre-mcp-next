@@ -10,6 +10,8 @@ import type { ImageBlock, InputRequiredResult, ResourceBlock, ToolResult } from 
 export interface OutcomeFacts {
   libraryId?: string | undefined;
   bookIds?: readonly number[] | undefined;
+  /** For a failure whose text lists the Library's own names, what the Server log says instead (ADR-0020). */
+  loggedError?: string | undefined;
 }
 
 // Keyed by the result object, so the facts travel with it to ToolCallInterceptor and are never serialised.
@@ -71,6 +73,7 @@ function withOutcome<R extends ToolResult | InputRequiredResult>(
   if (errorCode !== undefined) outcome.errorCode = errorCode;
   if (facts.libraryId !== undefined) outcome.libraryId = facts.libraryId;
   if (facts.bookIds !== undefined) outcome.bookIds = facts.bookIds;
+  if (facts.loggedError !== undefined) outcome.loggedError = facts.loggedError;
   outcomes.set(result, outcome);
   return result;
 }

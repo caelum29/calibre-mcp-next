@@ -1,5 +1,6 @@
 // Why a Confirmation did not apply, as the model reads it: one text for every Write tool that asks for
 // a Confirmation (#289), so each refusal leads to the same next step, a new Preview. Pure.
+import { quotedName } from "../library/named-searches.js";
 import type { ConfirmationRefused, FolderSize } from "./confirmation.js";
 import { bookCount } from "./report-lines.js";
 
@@ -30,6 +31,10 @@ function causeOf(error: ConfirmationRefused, call: RefusedCall): string {
       return error.found ? searchChanged(error.found) : booksChanged(error);
     case "folder_changed":
       return folderChanged(error.previewed, error.now);
+    case "definition_changed":
+      return error.now === "gone"
+        ? `${quotedName(error.name)} is no longer in the Library.`
+        : `${quotedName(error.name)} was given another expression since the Preview.`;
   }
 }
 

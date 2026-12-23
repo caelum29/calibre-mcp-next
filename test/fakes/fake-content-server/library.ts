@@ -4,18 +4,33 @@ import type { ContentServerError } from "../../../src/domain/content-server/cont
 import { probeFailed, type WriteAccess } from "../../../src/domain/content-server/write-access.js";
 import { STANDARD_SEARCH_TERMS } from "../../../src/domain/book/search-hints.js";
 import { err, ok } from "../../../src/domain/kernel/result.js";
-import type { NamedSearches, UnknownNamedSearch } from "../../../src/domain/library/named-searches.js";
-import { FakeContentServerState, mapOf, type FakeStateOptions } from "./state.js";
+import type { NamedDefinition, NamedSearches, UnknownNamedSearch } from "../../../src/domain/library/named-searches.js";
+import { FakeContentServerState, type FakeStateOptions } from "./state.js";
 
 /** The options of the Library part. */
 export interface LibraryOptions extends FakeStateOptions {
   /** Book count per Library ID; a Library not named here holds none. */
   bookCounts?: Record<string, number>;
-  /** The names of the Saved searches per Library ID (#498), A to Z; a Library not named here has none. */
-  savedSearches?: Record<string, string[]>;
-  /** The names of the Virtual libraries per Library ID (#498), in Calibre's order; none when not named here. */
-  virtualLibraries?: Record<string, string[]>;
+  /**
+   * The Saved searches per Library ID, A to Z: their names (#498), or each name with its expression
+   * (#499). A Library not named here has none.
+   */
+  savedSearches?: Record<string, NamedOption>;
+  /** The Virtual libraries per Library ID, in Calibre's order, as `savedSearches` gives them. */
+  virtualLibraries?: Record<string, NamedOption>;
 }
+
+/** Names alone, for a test no expression matters to, or each name with its expression. */
+type NamedOption = string[] | Record<string, string>;
+
+/** The definitions of an option; a name alone gets the empty expression. */
+const definitionsOf = (named: NamedOption): NamedDefinition[] =>
+  Array.isArray(named)
+    ? named.map((name) => ({ name, expression: "" }))
+    : Object.entries(named).map(([name, expression]) => ({ name, expression }));
+
+const definitionsByLibrary = (option: Record<string, NamedOption> = {}): Map<string, NamedDefinition[]> =>
+  new Map(Object.entries(option).map(([libraryId, named]) => [libraryId, definitionsOf(named)]));
 
 /** A `search:` or `vl:` term with a quoted or a one-word name, outside quotes. */
 const NAMED_TERM = /(?<![\w:"@])(search|vl):(?:"([^"]*)"|([^\s()"]+))/g;
@@ -23,7 +38,8 @@ const NAMED_TERM = /(?<![\w:"@])(search|vl):(?:"([^"]*)"|([^\s()"]+))/g;
 /** `libraryInfo`, `ftsEnabled`, `bookCount`, `customColumns`, `searchTerms`, `namedSearches` and `writeAccess`. */
 export class LibraryPart extends FakeContentServerState {
   readonly #counts: Map<string, number>;
-  readonly #names: Record<keyof NamedSearches, Map<string, string[]>>;
+  /** The Saved searches and Virtual libraries of each Library; the write part changes the first. */
+  protected readonly definitions: Record<keyof NamedSearches, Map<string, NamedDefinition[]>>;
   readonly #nameFailures: Record<keyof NamedSearches, Set<string>> = {
     savedSearches: new Set(),
     virtualLibraries: new Set(),
@@ -42,7 +58,10 @@ export class LibraryPart extends FakeContentServerState {
   constructor(options: LibraryOptions = {}) {
     super(options);
     this.#counts = new Map(Object.entries(options.bookCounts ?? {}));
-    this.#names = { savedSearches: mapOf(options.savedSearches), virtualLibraries: mapOf(options.virtualLibraries) };
+    this.definitions = {
+      savedSearches: definitionsByLibrary(options.savedSearches),
+      virtualLibraries: definitionsByLibrary(options.virtualLibraries),
+    };
   }
 
   /** Make only `ftsEnabled` fail, to see how a use-case copes with one broken call. */
@@ -128,7 +147,7 @@ export class LibraryPart extends FakeContentServerState {
   protected refusedName(libraryId: string, query: string): { unknownName: UnknownNamedSearch | undefined } | undefined {
     for (const [term, field = "", quoted, bare = ""] of query.matchAll(NAMED_TERM)) {
       const kind = field === "vl" ? "virtualLibraries" : "savedSearches";
-      const held = this.#names[kind].get(libraryId) ?? [];
+      const held = this.#namesOf(kind, libraryId);
       const name = quoted ?? bare;
       const wanted = name.replace(/^=/, "").toLowerCase();
       const found = kind === "virtualLibraries" ? held.includes(name) : held.some((n) => n.toLowerCase() === wanted);
@@ -139,12 +158,16 @@ export class LibraryPart extends FakeContentServerState {
     return undefined;
   }
 
+  #namesOf(kind: keyof NamedSearches, libraryId: string): string[] {
+    return (this.definitions[kind].get(libraryId) ?? []).map(({ name }) => name);
+  }
+
   #readNames(libraryId: string): NamedSearches {
     this.namedSearchReads.push(libraryId);
     const namesOf = (kind: keyof NamedSearches): string[] | "unknown" =>
       this.failure || !this.serves(libraryId) || this.#nameFailures[kind].has(libraryId)
         ? "unknown"
-        : [...(this.#names[kind].get(libraryId) ?? [])];
+        : this.#namesOf(kind, libraryId);
     return { savedSearches: namesOf("savedSearches"), virtualLibraries: namesOf("virtualLibraries") };
   }
 

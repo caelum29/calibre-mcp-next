@@ -16,6 +16,7 @@ import { createTransport, type RetryLog, type Transport } from "./http/transport
 import { libraryOver } from "./library.js";
 import { lookupMetadataOver } from "./metadata-download.js";
 import { notesOver } from "./notes.js";
+import { savedSearchesOver } from "./saved-searches-command.js";
 
 /** The Server log events the Content Server adapter writes: the transport's retries, and #430's datatypes. */
 export type ContentServerLog = RetryLog & Pick<ServerLog, "unknownDatatype">;
@@ -49,6 +50,7 @@ export function contentServerOver(
   const reads = adapterReadsOver(transport, log);
   return {
     ...libraryOver(transport, reads),
+    ...savedSearchesOver(transport),
     ...bookRecordsOver(reads),
     ...bookFilesOver(transport, reads),
     ...fullTextOver(transport, reads),

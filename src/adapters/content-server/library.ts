@@ -1,6 +1,6 @@
 // The Library capability of the ContentServer port (ADR-0046): the Libraries a Content Server has,
-// whether one has full-text search, how many Books it holds, its custom columns, search terms and
-// named searches, and whether the login may write to it. The Write access probe (#223) returns every failure as part of
+// whether one has full-text search, how many Books it holds, its custom columns, search terms, named
+// searches and Virtual libraries, and whether the login may write to it. The Write access probe (#223) returns every failure as part of
 // its answer, not as a ContentServerError.
 import type { ContentServer } from "../../app/ports/content-server.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
@@ -12,10 +12,18 @@ import type { AdapterReads } from "./adapter-reads.js";
 import { cdbTarget } from "./cdb-command.js";
 import { parseCustomColumns, parseSearchTerms } from "./field-metadata-json.js";
 import { reasonOf, type Transport } from "./http/transport.js";
+import { definitionsOf } from "./saved-searches-command.js";
 
 type LibraryReads = Pick<
   ContentServer,
-  "libraryInfo" | "ftsEnabled" | "bookCount" | "customColumns" | "searchTerms" | "namedSearches" | "writeAccess"
+  | "libraryInfo"
+  | "ftsEnabled"
+  | "bookCount"
+  | "customColumns"
+  | "searchTerms"
+  | "namedSearches"
+  | "virtualLibraries"
+  | "writeAccess"
 >;
 
 const isRecord = (value: unknown): value is JsonObject =>
@@ -57,6 +65,12 @@ export function libraryOver(transport: Transport, reads: AdapterReads): LibraryR
       return terms ? ok(terms) : unreadable();
     },
     namedSearches,
+    async virtualLibraries(libraryId) {
+      const res = await initDocument(libraryId);
+      if (!res.ok) return res;
+      const definitions = isRecord(res.value.json) ? definitionsOf(res.value.json["virtual_libraries"]) : undefined;
+      return definitions ? ok(definitions) : unreadable();
+    },
     async writeAccess(libraryId) {
       // A version no module has: Calibre refuses a login without write access before it reads the
       // version, and answers 404 for the version otherwise, so set_metadata never runs.
