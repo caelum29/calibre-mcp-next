@@ -2,7 +2,7 @@
 // fake metadata reader and a fake path policy. The ticket's three Examples (#204, #341, #198), the
 // add roots checked before any read, Calibre's own duplicate check (#555), and every way one file
 // can fail without stopping the others: refused, too large, unconfirmed (ADR-0025, ADR-0027).
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addBooks, type AddBooksRequest } from "../../src/app/add-books.js";
 import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
@@ -530,7 +530,7 @@ describe("addBooks edges", () => {
       files: { "/books/dune.epub": "text" },
       embedded: { text: { title: "Dune" } },
     });
-    server.failBookWith(timeout);
+    server.failSummariesWith(timeout);
     const result = await add({ paths: ["/books/dune.epub"] });
     expect([result.ok && result.value.files[0], server.uploads]).toEqual([
       { outcome: "refused", path: "/books/dune.epub", error: timeout },
@@ -560,7 +560,7 @@ describe("addBooks edges", () => {
       files: { "/books/a.epub": "a" },
       uploads: { "a.epub": { title: "Dune", authors: ["A"] } },
     });
-    failing.server.failBookWith(timeout);
+    failing.server.failSummariesWith(timeout);
     const results = [await wordless.add({ paths: ["/books/a.epub"] }), await failing.add({ paths: ["/books/a.epub"] })];
     expect(results.map((r) => r.ok && r.value.files[0])).toEqual([
       { outcome: "duplicate", path: "/books/a.epub", title: "—", duplicateOf: [], reason: "calibre" },
@@ -578,6 +578,61 @@ describe("addBooks edges", () => {
     expect([result.ok && result.value.files[0], server.writes]).toEqual([
       { outcome: "added", path: "/books/learning-go.epub", bookId: 1, title: "learning-go", fixed: [] },
       [],
+    ]);
+  });
+});
+
+// #809: the title words lose a symbol, and a short title has more hits than one Search page. No
+// `matches` here: the fake answers the title searches from the Books it holds, as Calibre does (#802).
+describe("addBooks, a title with a symbol", () => {
+  it("does not upload a file whose copy lists its authors in another order", async () => {
+    const { server, add } = world({
+      books: [aBook({ id: 7, title: "C++ Primer", authors: ["Stanley Lippman", "Barbara Moo"] })],
+      files: { "/books/primer.epub": "text" },
+      embedded: { text: { title: "C++ Primer", authors: ["Barbara Moo", "Stanley Lippman"] } },
+    });
+
+    const result = await add({ paths: ["/books/primer.epub"] });
+
+    expect([result.ok && result.value.files[0], server.uploads]).toEqual([
+      { outcome: "duplicate", path: "/books/primer.epub", title: "C++ Primer", duplicateOf: [7], reason: "title" },
+      [],
+    ]);
+  });
+
+  it("names the Book Calibre's own check skipped, not the one without the symbol", async () => {
+    const { add } = world({
+      books: [
+        aBook({ id: 4, title: "C Primer", authors: ["Stanley Lippman"] }),
+        aBook({ id: 5, title: "C++ Primer", authors: ["Stanley Lippman"] }),
+      ],
+      files: { "/books/x123.epub": "text" },
+      uploads: { "x123.epub": { title: "C++ Primer", authors: ["Stanley Lippman"] } },
+    });
+
+    const result = await add({ paths: ["/books/x123.epub"] });
+
+    expect(result.ok && result.value.files).toEqual([
+      { outcome: "duplicate", path: "/books/x123.epub", title: "C++ Primer", duplicateOf: [5], reason: "calibre" },
+    ]);
+  });
+
+  it("finds a copy that sorts after 120 other hits of its short title, reading the hits in batches", async () => {
+    const others = Array.from({ length: 120 }, (_, at) =>
+      aBook({ id: at + 1, title: `Concurrency in Go, part ${at + 1}`, authors: ["Katherine Cox-Buday"] }),
+    );
+    const { server, add } = world({
+      books: [...others, aBook({ id: 121, title: "Go", authors: ["Rob Pike"] })],
+      files: { "/books/go.epub": "text" },
+      embedded: { text: { title: "Go", authors: ["Rob Pike"] } },
+    });
+    const summaries = vi.spyOn(server, "bookSummaries");
+
+    const result = await add({ paths: ["/books/go.epub"] });
+
+    expect([result.ok && result.value.files[0], summaries.mock.calls.map(([, ids]) => ids.length)]).toEqual([
+      { outcome: "duplicate", path: "/books/go.epub", title: "Go", duplicateOf: [121], reason: "title" },
+      [100, 21],
     ]);
   });
 });
