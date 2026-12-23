@@ -173,19 +173,44 @@ code, on 2026-12-14 (Haiku 5.5, $0.14 for both modes): with the gate on, `tools/
 | claude-haiku-5-5 | deferred | 28/34       | 22/27 | 6/7     |
 
 [#499](https://github.com/caelum29/calibre-mcp-next/issues/499) added 4 write cases, for
-`calibre_manage_saved_searches`: 148 cases now, 127 dev and 21 holdout. They have not been run yet.
+`calibre_manage_saved_searches`: 148 cases, 127 dev and 21 holdout.
 
 [#500](https://github.com/caelum29/calibre-mcp-next/issues/500) added 4 write cases, for
-`calibre_manage_virtual_libraries`: 152 cases now, 131 dev and 21 holdout. They have not been run yet.
+`calibre_manage_virtual_libraries`: 152 cases, 131 dev and 21 holdout.
+
+[#501](https://github.com/caelum29/calibre-mcp-next/issues/501) added 3 cases, for Saved search and Virtual
+library names in expressions and a Virtual library save: 155 cases now, 134 dev and 21 holdout, dataset
+`ffc519493dae`. The 11 cases of #499, #500 and #501 were first run on 2026-12-23 (Haiku 5.5, both modes, $0.015),
+and the 4 that failed were run twice more ($0.0096). Passes out of the runs made:
+
+| case                        | all | deferred | how it fails                                           |
+| --------------------------- | --- | -------- | ------------------------------------------------------ |
+| en-list-saved-searches      | 3/3 | 1/3      | answers through `calibre_find_books`                   |
+| uk-save-search              | 1/1 | 1/1      |                                                        |
+| ru-replace-saved-search     | 0/3 | 0/3      | `action: "list"` first, which ends the case (#646)     |
+| en-remove-saved-search      | 1/1 | 1/1      |                                                        |
+| en-list-virtual-libraries   | 1/3 | 0/3      | counts with `calibre_find_books` `vl:` and `limit: 0`  |
+| uk-save-virtual-library     | 1/1 | 1/1      |                                                        |
+| ru-rename-virtual-library   | 1/1 | 1/1      |                                                        |
+| en-remove-virtual-library   | 1/1 | 1/1      |                                                        |
+| en-find-in-saved-search     | 1/1 | 1/1      |                                                        |
+| en-topic-in-virtual-library | 1/3 | 2/3      | over its 3-call budget, with the right `vl:` each time |
+| en-make-virtual-library     | 1/1 | 1/1      |                                                        |
+
+Held to the deferred-mode gate below on the first run, `calibre_manage_saved_searches` does not meet it (2 of
+its 4 cases) and `calibre_manage_virtual_libraries` does not either on the 4 cases of #500 (3 of 4). Counting
+`en-make-virtual-library` of #501 as its fifth case, it passes 4 of 5 and meets the gate. The failures are
+[#819](https://github.com/caelum29/calibre-mcp-next/issues/819).
 
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
 ([#184](https://github.com/caelum29/calibre-mcp-next/issues/184) for Categories, Annotations and Notes,
-[#36](https://github.com/caelum29/calibre-mcp-next/issues/36) for the write tools). Decided by Artem on
-2026-12-02; it is the final number that
-[ADR-0024](../../docs/adr/0024-content-server-endpoints-map-to-task-tools.md) left to #25, instead of the
-90% proposed there. Run `--mode deferred` on `claude-haiku-5-5`:
+[#36](https://github.com/caelum29/calibre-mcp-next/issues/36) for the write tools,
+[#501](https://github.com/caelum29/calibre-mcp-next/issues/501) for the Saved search and Virtual library tools).
+Decided by Artem on 2026-12-02; it is the final number that
+[ADR-0024](../../docs/adr/0024-content-server-endpoints-map-to-task-tools.md) left to #25, instead of the 90%
+proposed there. Run `--mode deferred` on `claude-haiku-5-5`:
 
 - **Own cases** (the cases the PR adds for a new tool): at least 80% pass per tool, so 4 of 5.
 - **Existing cases** (the rest): none regresses. One run is noisy, so a case that passed in the reference
