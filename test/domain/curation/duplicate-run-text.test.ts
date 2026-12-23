@@ -88,13 +88,20 @@ describe("formatDuplicateRun", () => {
     ]);
   });
 
-  it("says a capped run compared nothing, never that it found nothing, and asks to narrow it", () => {
+  it("says a capped run over every Book compared nothing, and asks for a query or book_ids", () => {
     const capped = run({ capped: true, compared: 0, libraryBooks: 2345, total: 0, groups: [], selected: 0 });
-    expect(formatDuplicateRun({ ...capped, bookIds: [8] }).split("\n")).toEqual([
-      "Compared 0 of the 2345 Books in Library My_Books to find the Duplicates of book_ids 8: 0 Duplicate groups.",
-      "Capped: Library My_Books holds 2345 Books, more than the 2000 this tool compares, so no Books were compared. Narrow the call with query or book_ids.",
+    expect(formatDuplicateRun(capped).split("\n")).toEqual([
+      "Compared 0 of the 2345 Books in Library My_Books to find the Duplicates of every Book: 0 Duplicate groups.",
+      "Capped: Library My_Books holds 2345 Books, more than the 2000 a run over every Book compares, so no Books were compared. Pass query or book_ids to find the Duplicates of those Books.",
     ]);
-    expect(formatDuplicateRun({ ...capped, query: "tags:x" })).toContain("Duplicates of query tags:x: 0");
+  });
+
+  it("says a capped selection holds too many Books, and asks to narrow it", () => {
+    const capped = run({ capped: true, compared: 0, libraryBooks: 2345, total: 0, groups: [], selected: 2100 });
+    expect(formatDuplicateRun({ ...capped, query: "tags:x" }).split("\n")).toEqual([
+      "Compared 0 of the 2345 Books in Library My_Books to find the Duplicates of query tags:x: 0 Duplicate groups.",
+      "Capped: the selection holds 2100 Books, more than the 2000 this tool compares in one run, so no Books were compared. Narrow query or book_ids.",
+    ]);
   });
 
   it("names the book_ids no Book has, the writes-off line and the cursor, in that order", () => {
