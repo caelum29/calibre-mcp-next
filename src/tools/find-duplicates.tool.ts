@@ -171,8 +171,8 @@ export class FindDuplicatesTool {
     title: "Find duplicate books",
     description:
       "Find duplicate books in my Calibre library: copies with the same ISBN, or the same title and authors once " +
-      'case, accents, punctuation (but not + or # in a title: C++ is not C) and edition suffixes are set aside. Use it when the user asks "do I have ' +
-      'duplicates?" or "is there another copy of this book?". Each group gives a verdict (same; edition? when only ' +
+      "case, accents, punctuation (except + and # in titles) and edition suffixes are set aside. Use it when " +
+      'the user asks "do I have duplicates?" or "is there another copy of this book?". Each group gives a verdict (same; edition? when only ' +
       "one title names a later edition; different), what its Books share and where they differ (two ISBNs, " +
       "languages that differ: likely a translation), each Book's Formats, ISBN, date and languages, and the Book " +
       "to keep with the rule that chose it. Compares the whole Library, or the Books a Calibre query or book_ids " +
