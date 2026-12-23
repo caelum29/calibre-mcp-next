@@ -87,6 +87,18 @@ export class BookFilesPart extends BookRecordsPart {
     this.#coverFailure = undefined;
   }
 
+  /** The summaries with each Format's file size, as `/ajax/books` gives it in `format_metadata` (#491). */
+  override async bookSummaries(libraryId: string, ids: readonly number[]) {
+    const found = await super.bookSummaries(libraryId, ids);
+    if (!found.ok) return found;
+    return ok(
+      found.value.map((book) => ({
+        ...book,
+        formatSizes: this.formatSizes(libraryId, { id: book.id, formats: book.formats ?? [] }),
+      })),
+    );
+  }
+
   coverThumbnail(libraryId: string, id: number): Promise<Result<BookCover | undefined, ContentServerError>> {
     const failure = this.failure ?? this.#coverFailure;
     if (failure) return Promise.resolve(err(failure));

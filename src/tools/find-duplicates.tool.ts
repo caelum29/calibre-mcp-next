@@ -17,7 +17,11 @@ import {
   type GroupFact,
   type SharedFact,
 } from "../domain/curation/duplicate-run.js";
-import { DUPLICATES_WRITES_OFF_NOTE, formatDuplicateRun } from "../domain/curation/duplicate-run-text.js";
+import {
+  ANNOTATIONS_UNAVAILABLE_NOTES,
+  DUPLICATES_WRITES_OFF_NOTE,
+  formatDuplicateRun,
+} from "../domain/curation/duplicate-run-text.js";
 import { describeSharedError } from "../domain/diagnosis/shared-error.js";
 import type { JsonObject } from "../domain/kernel/json.js";
 import type { Toolset } from "../domain/kernel/toolset.js";
@@ -51,7 +55,12 @@ const findDuplicatesInput = z.object({
 });
 
 // Optional, not nullable: an absent value costs no schema characters (ADR-0010 budget).
-const factWire = z.object({ fact: z.string(), book_ids: z.array(z.number()), value: z.string().optional() });
+const factWire = z.object({
+  fact: z.string(),
+  book_ids: z.array(z.number()),
+  value: z.string().optional(),
+  sizes: z.array(z.number()).optional(),
+});
 
 // Plain numbers, not .int(): each integer bound costs about 100 characters of the ADR-0010 budget.
 const findDuplicatesOutput = z.object({
@@ -79,6 +88,7 @@ const findDuplicatesOutput = z.object({
           published: z.string().optional(),
           languages: z.array(z.string()),
           selected: z.boolean(),
+          annotation_count: z.number().optional(),
         }),
       ),
       shared: z.array(factWire),
@@ -90,28 +100,34 @@ const findDuplicatesOutput = z.object({
   ),
   next_cursor: z.string().nullable(),
   writes_off_note: z.string().nullable(),
+  annotations_note: z.string().optional(),
 });
 
 type FindDuplicatesInput = z.infer<typeof findDuplicatesInput>;
 
 /** One shared or differing fact under its wire names; a fact without a value has none. */
-const factOf = ({ fact, bookIds, value }: GroupFact<SharedFact | DifferFact>) => ({
+const factOf = ({ fact, bookIds, value, sizes }: GroupFact<SharedFact | DifferFact>) => ({
   fact,
   book_ids: bookIds,
   ...(value !== null && { value }),
+  ...(sizes !== undefined && { sizes }),
 });
 
 /** One Book under its wire names; no ISBN or publication date is left out. */
-const bookWire = ({ id, title, authors, formats, isbn, published, languages, selected }: DuplicateBook) => ({
-  book_id: id,
-  title,
-  authors,
-  formats,
-  ...(isbn !== null && { isbn }),
-  ...(published !== null && { published }),
-  languages,
-  selected,
-});
+const bookWire = (book: DuplicateBook) => {
+  const { id, title, authors, formats, isbn, published, languages, selected, annotationCount } = book;
+  return {
+    book_id: id,
+    title,
+    authors,
+    formats,
+    ...(isbn !== null && { isbn }),
+    ...(published !== null && { published }),
+    languages,
+    selected,
+    ...(typeof annotationCount === "number" && { annotation_count: annotationCount }),
+  };
+};
 
 /** One group under its wire names. */
 function groupWire(group: DuplicateGroupReport): JsonObject {
@@ -143,6 +159,9 @@ function wireOf(run: DuplicateRun): JsonObject {
     groups: run.groups.map(groupWire),
     next_cursor: run.nextCursor,
     writes_off_note: run.writesOff ? DUPLICATES_WRITES_OFF_NOTE : null,
+    ...(run.annotationsUnavailable !== undefined && {
+      annotations_note: ANNOTATIONS_UNAVAILABLE_NOTES[run.annotationsUnavailable],
+    }),
   };
 }
 

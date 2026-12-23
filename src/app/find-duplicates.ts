@@ -1,6 +1,8 @@
 // Use-case: the Duplicate groups of a Library, or of the Books a query or book_ids select (Spec #483,
 // #490, #492): reads every Book's summary of a Library of up to MAX_COMPARED_BOOKS, or searches a larger
-// one per selected Book, groups with the one Duplicate rule and gives one page of the groups. Read-only.
+// one per selected Book, groups with the one Duplicate rule and gives one page of the groups, with the
+// Annotation counts of that page's Books. Read-only.
+import { visibleAnnotations } from "../domain/annotations/annotation.js";
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
@@ -9,9 +11,10 @@ import { distinctIds } from "../domain/curation/check-cursor.js";
 import type { SelectionBoth } from "../domain/curation/check-run.js";
 import { continueDuplicateCursor, duplicatePage, type DuplicatePosition } from "../domain/curation/duplicate-cursor.js";
 import { duplicateComponents } from "../domain/curation/duplicate-component.js";
-import { duplicateReports } from "../domain/curation/duplicate-report.js";
+import { annotatedReports, duplicateReports } from "../domain/curation/duplicate-report.js";
 import {
   MAX_COMPARED_BOOKS,
+  type AnnotationsUnavailable,
   type DuplicateGroupReport,
   type DuplicateRun,
   type InvalidDuplicateCursor,
@@ -24,7 +27,7 @@ import type { ContentServer } from "./ports/content-server.js";
 import type { LibraryResolver } from "./ports/library-resolver.js";
 import type { Settings } from "./ports/runtime.js";
 
-type FindDuplicatesServer = Pick<ContentServer, "bookSummaries" | "search" | "searchTerms">;
+type FindDuplicatesServer = Pick<ContentServer, "annotations" | "bookSummaries" | "search" | "searchTerms">;
 
 /** What findDuplicates reads through: the Content Server, the Library choice and the Write gate. */
 export interface FindDuplicatesPorts {
@@ -81,7 +84,35 @@ export async function findDuplicates(
   const start = cursor ?? { libraryId: library.value, query: query ?? "", bookIds: distinctIds(bookIds), after: 0 };
   const compared = await compare(ports.server, start);
   if (!compared.ok) return inLibrary(library.value, compared);
-  return ok(runPage(start, compared.value, { limit: request.limit, writesOff: !ports.settings.writeEnabled }));
+  const run = runPage(start, compared.value, { limit: request.limit, writesOff: !ports.settings.writeEnabled });
+  return inLibrary(library.value, await withAnnotations(ports.server, run, compared.value.books));
+}
+
+/**
+ * The page with its Books' Annotation counts; only they are read, never the Library's (#491). A login
+ * Calibre gives no Annotations still gets the groups, and is told why the counts are missing.
+ */
+async function withAnnotations(
+  server: FindDuplicatesServer,
+  run: DuplicateRun,
+  books: readonly BookSummaryRecord[],
+): Promise<Result<DuplicateRun, ContentServerError>> {
+  const counts = new Map<number, number>();
+  for (const { id } of run.groups.flatMap((group) => group.books)) {
+    // Sequential on purpose: one request at a time on the Content Server.
+    const stored = await server.annotations(run.libraryId, { bookId: id });
+    if (stored.ok) counts.set(id, visibleAnnotations(stored.value).length);
+    else {
+      const reason = unavailable(stored.error);
+      return reason ? ok({ ...run, annotationsUnavailable: reason }) : stored;
+    }
+  }
+  return ok({ ...run, groups: annotatedReports(run.groups, books, counts) });
+}
+
+/** Why no Book's Annotations can be read; undefined for a failure that fails the call. */
+function unavailable({ code }: ContentServerError): AnnotationsUnavailable | undefined {
+  return code === "write_access_denied" || code === "calibre_too_old" ? code : undefined;
 }
 
 /** What one call compared: the Library's size, its groups holding a selected Book, and the selection. */
@@ -91,6 +122,8 @@ interface Compared {
   compared: number;
   capped: boolean;
   groups: DuplicateGroupReport[];
+  /** The summaries the groups came from: a page's Target Books are ranked from them again (#491). */
+  books: readonly BookSummaryRecord[];
   selected: number;
   notFound: number[];
   hints: string[];
@@ -99,7 +132,7 @@ interface Compared {
 /** The page of groups after the run's position, with what the run compared. */
 function runPage(
   start: DuplicatePosition,
-  { groups, ...compared }: Compared,
+  { groups, books: _books, ...compared }: Compared,
   { limit, writesOff }: { limit: number; writesOff: boolean },
 ): DuplicateRun {
   const { page, nextCursor } = duplicatePage(start, groups, limit);
@@ -134,7 +167,16 @@ async function compare(
   const { selected, notFound, hints } = chosen.value;
   const groups = duplicateReports(books.value, selected);
   const compared = books.value.length;
-  return ok({ libraryBooks, compared, capped: false, groups, selected: selected.size, notFound, hints });
+  return ok({
+    libraryBooks,
+    compared,
+    capped: false,
+    groups,
+    books: books.value,
+    selected: selected.size,
+    notFound,
+    hints,
+  });
 }
 
 /** A run that compared nothing: `selected` is how many Books its selection holds, 0 for every Book. */
@@ -143,6 +185,7 @@ const capped = (libraryBooks: number, selected: number): Compared => ({
   compared: 0,
   capped: true,
   groups: [],
+  books: [],
   selected,
   notFound: [],
   hints: [],
@@ -180,7 +223,17 @@ async function compareBySearch(
   const notFound = bookIds.filter((id) => !selected.has(id));
   const hints = query === "" ? [] : await queryHints(server, start, total);
   const groups = duplicateReports(linked.value, selected);
-  return ok({ libraryBooks, compared: libraryBooks, capped: false, groups, selected: selected.size, notFound, hints });
+  const compared = libraryBooks;
+  return ok({
+    libraryBooks,
+    compared,
+    capped: false,
+    groups,
+    books: linked.value,
+    selected: selected.size,
+    notFound,
+    hints,
+  });
 }
 
 /** A run's Library and Calibre query. */

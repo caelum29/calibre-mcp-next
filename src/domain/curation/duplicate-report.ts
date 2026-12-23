@@ -31,6 +31,8 @@ function bookOf(record: BookSummaryRecord, selected: boolean): DuplicateBook {
     published: record.published === undefined ? null : calendarDay(record.published),
     languages: record.languages,
     selected,
+    // read for the page's groups only, after the groups are cut (#491)
+    annotationCount: null,
   };
 }
 
@@ -63,4 +65,27 @@ export function duplicateReports(
   return duplicateGroups(books.map(summaryCandidate))
     .filter((group) => group.books.some((book) => selected.has(book.id)))
     .map((group) => reportOf(group, selected));
+}
+
+/**
+ * The groups with each Book's Annotation count, and the Target Book ranked by it (Spec #483 Q5);
+ * `books` holds the summaries of the groups' Books, `counts` their Annotations.
+ */
+export function annotatedReports(
+  groups: readonly DuplicateGroupReport[],
+  books: readonly BookSummaryRecord[],
+  counts: ReadonlyMap<number, number>,
+): DuplicateGroupReport[] {
+  const records = new Map(books.map((book) => [book.id, book]));
+  return groups.map((group) => {
+    const members = group.books.flatMap(({ id }) => records.get(id) ?? []);
+    const { targetId, rule } = targetOf(members, counts);
+    return {
+      ...group,
+      books: group.books.map((book) => ({ ...book, annotationCount: counts.get(book.id) ?? 0 })),
+      targetId,
+      targetRule: rule,
+      sourceIds: group.books.flatMap(({ id }) => (id === targetId ? [] : [id])),
+    };
+  });
 }

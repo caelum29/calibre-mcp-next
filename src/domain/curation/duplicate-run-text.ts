@@ -5,6 +5,7 @@ import { sentExpressionLine } from "../book/sent-expression.js";
 import type {
   DuplicateBook,
   DuplicateGroupReport,
+  AnnotationsUnavailable,
   DuplicateRun,
   GroupFact,
   TargetRule,
@@ -24,11 +25,20 @@ export const DUPLICATES_WRITES_OFF_NOTE =
 const MERGE_IN_CALIBRE =
   'Merge a group in Calibre with "Merge book records", deleting the other records: select its Target Book first, then its Source Books.';
 
+/** What a run says when its Books have no Annotation counts (#491). */
+export const ANNOTATIONS_UNAVAILABLE_NOTES: Record<AnnotationsUnavailable, string> = {
+  write_access_denied:
+    "Annotation counts are unknown, so no Target Book was chosen by them: Calibre lets this login read no Annotations without write access.",
+  calibre_too_old:
+    "Annotation counts are unknown, so no Target Book was chosen by them: reading Annotations needs Calibre 9.18 or newer.",
+};
+
 /** Why a Target Book was chosen, in the model's words. */
 const RULE_WORDS: Record<TargetRule, string> = {
   formats: "most Formats",
   isbn: "a checksum-valid ISBN",
   fields: "more filled Fields",
+  annotations: "has Annotations",
   lowest_id: "the lowest id, all else equal",
 };
 
@@ -41,6 +51,7 @@ export function formatDuplicateRun(run: DuplicateRun): string {
     ...run.hints,
     ...cappedLine(run),
     ...notFoundLine(run),
+    ...(run.annotationsUnavailable === undefined ? [] : [ANNOTATIONS_UNAVAILABLE_NOTES[run.annotationsUnavailable]]),
     ...(run.total === 0 && !run.capped ? [`No Duplicates found among the ${run.compared} Books compared.`] : []),
     ...(shown === 0 ? [] : [`Showing ${shown} of ${plural(run.total, "group")}. ${MERGE_IN_CALIBRE}`]),
     ...run.groups.flatMap((group) => groupLines(group, run.bookIds !== null || run.query !== null)),
@@ -69,6 +80,7 @@ function bookLine(book: DuplicateBook, narrowed: boolean): string {
     book.isbn === null ? "no ISBN" : `ISBN ${book.isbn}`,
     ...(book.published === null ? [] : [`published ${book.published}`]),
     ...(book.languages.length === 0 ? [] : [`languages ${book.languages.join(", ")}`]),
+    ...(typeof book.annotationCount === "number" ? [plural(book.annotationCount, "Annotation")] : []),
   ];
   const outside = narrowed && !book.selected ? " (outside the selection)" : "";
   return `- Book ${book.id}: ${parts.join(" | ")}${outside}`;
@@ -78,9 +90,13 @@ function factsWords(facts: readonly GroupFact<SharedFact | DifferFact>[]): strin
   return facts.length === 0 ? "nothing" : facts.map(factWords).join("; ");
 }
 
-function factWords({ fact, bookIds, value }: GroupFact<SharedFact | DifferFact>): string {
+function factWords({ fact, bookIds, value, sizes }: GroupFact<SharedFact | DifferFact>): string {
   const translation = fact === "languages_differ" ? ", likely a translation" : "";
-  return `${fact}${value === null ? "" : ` ${value}`} (Books ${bookIds.join(", ")})${translation}`;
+  const books =
+    sizes === undefined
+      ? `Books ${bookIds.join(", ")}`
+      : bookIds.map((id, i) => `Book ${id}: ${sizes[i]} bytes`).join(", ");
+  return `${fact}${value === null ? "" : ` ${value}`} (${books})${translation}`;
 }
 
 function selectionWords({ query, bookIds, selected, capped }: DuplicateRun): string {

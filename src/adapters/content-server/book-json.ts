@@ -3,6 +3,7 @@
 // year-101 sentinel), and custom columns sit under `user_metadata` with their value in `#value#`,
 // read as Calibre means it (#398), its datatype by `readDatatype` (#430). Undefined when the body
 // does not have that shape.
+import type { FormatSize } from "../../domain/book/book-files.js";
 import type { Book, BookSummaryRecord, CustomField, FieldValue, SettableFields } from "../../domain/book/book.js";
 import type { CalibreDatatype } from "../../domain/book/field-display.js";
 import { LONG_TEXT_FORMS, type LongTextForm } from "../../domain/book/long-text.js";
@@ -148,12 +149,24 @@ function formatsOf(json: Field): string[] | undefined {
   return isStrings(json) ? json.map((f) => f.toUpperCase()) : undefined;
 }
 
-/** What a Book summary carries beside its Fields: identifiers, Formats, author sort and Comments. */
-type SummaryExtras = Pick<BookSummaryRecord, "identifiers" | "formats" | "authorSort" | "comments">;
+/**
+ * Each Format's file size from `format_metadata` (#491); a Format Calibre gives no size for is left
+ * out, so a Book with a missing file is still read.
+ */
+function formatSizesOf(json: Field): FormatSize[] | undefined {
+  if (!isObject(json)) return undefined;
+  return Object.entries(json).flatMap(([format, file]) => {
+    const size = isObject(file) ? file["size"] : undefined;
+    return typeof size === "number" ? [{ format: format.toUpperCase(), size }] : [];
+  });
+}
+
+/** What a Book summary carries beside its Fields: identifiers, Formats and their sizes, author sort and Comments. */
+type SummaryExtras = Pick<BookSummaryRecord, "identifiers" | "formats" | "formatSizes" | "authorSort" | "comments">;
 
 /**
  * A summary's identifiers (the Metadata checks read its ISBN, #456), its Formats (calibre_find_duplicates
- * ranks a Target Book by them, #490), its author sort (#458) and its Comments (calibre_find_books shows
+ * ranks a Target Book by them, #490) with each file's size (#491), its author sort (#458) and its Comments (calibre_find_books shows
  * an excerpt, #680); undefined when one is unreadable.
  */
 export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
@@ -163,9 +176,11 @@ export function summaryExtras(entry: JsonObject): SummaryExtras | undefined {
   const comments = optionalString(entry["comments"]);
   if (!identifiers || comments === false || (listed !== undefined && formats === undefined)) return undefined;
   const authorSort = entry["author_sort"];
+  const formatSizes = formatSizesOf(entry["format_metadata"]);
   return {
     identifiers,
     ...(formats !== undefined && { formats }),
+    ...(formatSizes !== undefined && { formatSizes }),
     ...(typeof authorSort === "string" && { authorSort }),
     ...(comments !== undefined && { comments }),
   };

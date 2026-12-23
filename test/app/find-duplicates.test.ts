@@ -97,6 +97,7 @@ describe("findDuplicates: the Duplicate groups", () => {
         published: "1998-06-01",
         languages: ["eng"],
         selected: true,
+        annotationCount: 0,
       },
       {
         id: 16,
@@ -107,6 +108,7 @@ describe("findDuplicates: the Duplicate groups", () => {
         published: null,
         languages: ["eng"],
         selected: true,
+        annotationCount: 0,
       },
     ]);
   });
@@ -127,7 +129,7 @@ describe("findDuplicates: the Duplicate groups", () => {
       { fact: "same_authors", bookIds: [10, 11], value: null },
     ]);
     expect(group?.differ).toEqual([
-      { fact: "both_have_format", bookIds: [10, 11], value: "EPUB" },
+      { fact: "both_have_format", bookIds: [10, 11], value: "EPUB", sizes: [15, 15] },
       { fact: "titles_differ", bookIds: [10, 11], value: null },
     ]);
   });
@@ -149,7 +151,7 @@ describe("findDuplicates: the Duplicate groups", () => {
     ]);
     expect(group?.differ).toEqual([
       { fact: "isbns_differ", bookIds: [327, 1429], value: null },
-      { fact: "both_have_format", bookIds: [327, 1429], value: "PDF" },
+      { fact: "both_have_format", bookIds: [327, 1429], value: "PDF", sizes: [15, 16] },
     ]);
   });
 

@@ -100,7 +100,17 @@ function sharedFormats(books: readonly FactBook[]): GroupFact<"both_have_format"
     for (const format of record.formats ?? []) holders.set(format, [...(holders.get(format) ?? []), record.id]);
   }
   const sorted = new Map([...holders].toSorted(([x], [y]) => x.localeCompare(y)));
-  return sharedValues("both_have_format", sorted, true);
+  return sharedValues<"both_have_format">("both_have_format", sorted, true).map((fact) => withSizes(books, fact));
+}
+
+/** The fact with each named Book's file size, left out unless Calibre gave every one (#491). */
+function withSizes(books: readonly FactBook[], fact: GroupFact<"both_have_format">): GroupFact<"both_have_format"> {
+  const sizes = fact.bookIds.flatMap((id) => {
+    const held = books.find(({ record }) => record.id === id)?.record.formatSizes;
+    const file = held?.find(({ format }) => format === fact.value);
+    return file ? [file.size] : [];
+  });
+  return sizes.length === fact.bookIds.length ? { ...fact, sizes } : fact;
 }
 
 /** The edition the titles of some Books name while others name none: one fact per edition named. */

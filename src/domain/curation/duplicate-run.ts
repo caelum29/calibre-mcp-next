@@ -40,7 +40,7 @@ export interface GroupFact<F extends SharedFact | DifferFact> {
 }
 
 /** The rule that decided a group's Target Book (Spec #483 Q5), in the order they are tried. */
-export const TARGET_RULES = ["formats", "isbn", "fields", "lowest_id"] as const;
+export const TARGET_RULES = ["formats", "isbn", "fields", "annotations", "lowest_id"] as const;
 
 export type TargetRule = (typeof TARGET_RULES)[number];
 
@@ -76,6 +76,9 @@ export interface DuplicateGroupReport {
   sourceIds: number[];
 }
 
+/** Why Calibre gives this login no Annotations: it refuses even the read without write access, or is too old. */
+export type AnnotationsUnavailable = "write_access_denied" | "calibre_too_old";
+
 /** One page of a run. */
 export interface DuplicateRun {
   libraryId: string;
@@ -104,8 +107,8 @@ export interface DuplicateRun {
   total: number;
   groups: DuplicateGroupReport[];
   nextCursor: string | null;
-  /** Why the groups have no Annotation counts (#491); null or absent when they have them. */
-  annotationsUnavailable?: "write_access_denied" | "calibre_too_old" | null;
+  /** Why the groups have no Annotation counts (#491); absent when they have them. */
+  annotationsUnavailable?: AnnotationsUnavailable;
   /** Whether the Write gate is off, so this server merges no Books. */
   writesOff: boolean;
 }

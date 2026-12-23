@@ -1,6 +1,6 @@
 // The Target Book a Duplicate group recommends (GLOSSARY: Target Book; Spec #483 Q5): most Formats,
-// then a checksum-valid ISBN, then more filled Fields, then the lower id, with the rule that decided,
-// so the model can say why. #491 adds "has Annotations" before the lower id. Pure.
+// then a checksum-valid ISBN, then more filled Fields, then having Annotations, then the lower id, with
+// the rule that decided, so the model can say why. Pure.
 import type { BookSummaryRecord } from "../book/book.js";
 import { isValidIsbn } from "../book/isbn.js";
 import { hasRealAuthor } from "./authors.js";
@@ -36,11 +36,13 @@ export function filledFields(book: BookSummaryRecord): number {
 }
 
 /** Each rule's score, higher is better, in TARGET_RULES order: the lower id scores higher. */
-function scores(book: BookSummaryRecord): Record<TargetRule, number> {
+function scores(book: BookSummaryRecord, annotations: number): Record<TargetRule, number> {
   return {
     formats: book.formats?.length ?? 0,
     isbn: isValidIsbn(book.identifiers["isbn"] ?? "") ? 1 : 0,
     fields: filledFields(book),
+    // having any counts, not how many
+    annotations: annotations > 0 ? 1 : 0,
     lowest_id: -book.id,
   };
 }
@@ -54,10 +56,16 @@ function firstDifference(
   return undefined;
 }
 
-/** The Target Book of a group of two or more Books, and the rule that put it ahead of the runner-up. */
-export function targetOf(books: readonly BookSummaryRecord[]): TargetChoice {
+/**
+ * The Target Book of a group of two or more Books, and the rule that put it ahead of the runner-up;
+ * `annotations` counts each Book's, none when they were not read.
+ */
+export function targetOf(
+  books: readonly BookSummaryRecord[],
+  annotations: ReadonlyMap<number, number> = new Map(),
+): TargetChoice {
   const ranked = books
-    .map((book) => ({ book, score: scores(book) }))
+    .map((book) => ({ book, score: scores(book, annotations.get(book.id) ?? 0) }))
     .toSorted((x, y) => -(firstDifference(x.score, y.score)?.[1] ?? 0));
   const [winner, runnerUp] = ranked;
   if (winner === undefined) throw new Error("a Duplicate group has two or more Books");
