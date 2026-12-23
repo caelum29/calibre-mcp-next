@@ -198,15 +198,15 @@ and the 4 that failed were run twice more ($0.0096). Passes out of the runs made
 | en-make-virtual-library     | 1/1 | 1/1      |                                                        |
 
 Held to the deferred-mode gate below on the first run, `calibre_manage_saved_searches` does not meet it (2 of its 4
-cases) and `calibre_manage_virtual_libraries` does not either on the 4 cases of #500 (3 of 4; 4 of 5 with
-`en-make-virtual-library`). The failures are
+cases) and `calibre_manage_virtual_libraries` does not either on the 4 cases of #500 (3 of 4). Counting `en-make-virtual-library` of #501 as its fifth case, it passes 4 of 5 and meets the gate. The failures are
 [#819](https://github.com/caelum29/calibre-mcp-next/issues/819).
 
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
 ([#184](https://github.com/caelum29/calibre-mcp-next/issues/184) for Categories, Annotations and Notes,
-[#36](https://github.com/caelum29/calibre-mcp-next/issues/36) for the write tools). Decided by Artem on
+[#36](https://github.com/caelum29/calibre-mcp-next/issues/36) for the write tools,
+[#501](https://github.com/caelum29/calibre-mcp-next/issues/501) for the Saved search and Virtual library tools). Decided by Artem on
 2026-12-02; it is the final number that
 [ADR-0024](../../docs/adr/0024-content-server-endpoints-map-to-task-tools.md) left to #25, instead of the
 90% proposed there. Run `--mode deferred` on `claude-haiku-5-5`:
