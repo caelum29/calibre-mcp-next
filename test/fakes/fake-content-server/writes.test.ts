@@ -21,6 +21,9 @@ const SENT: Record<WriteMethod, (fake: FakeContentServer) => number> = {
   addDataFile: (fake) => fake.dataFileUploads.length,
   addSavedSearch: (fake) => fake.savedSearchChanges.filter(({ action }) => action === "add").length,
   removeSavedSearch: (fake) => fake.savedSearchChanges.filter(({ action }) => action === "remove").length,
+  addVirtualLibrary: (fake) => fake.virtualLibraryChanges.filter(({ action }) => action === "add").length,
+  renameVirtualLibrary: (fake) => fake.virtualLibraryChanges.filter(({ action }) => action === "rename").length,
+  removeVirtualLibrary: (fake) => fake.virtualLibraryChanges.filter(({ action }) => action === "remove").length,
 };
 
 /** The fake as a contract target: it enters each failure state through failNext. */

@@ -37,6 +37,7 @@ In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src
 - `calibre_rename_category_item`: rename one tag, series, publisher or custom column value on every Book that carries it, or merge it into another, only after the user confirms the Preview; needs Calibre 9.18; listed only with the Write gate on.
 - `calibre_remove_category_item`: take one tag, series, publisher or custom column value off every Book that carries it, only after the user confirms the Preview; needs Calibre 9.18; listed only with the Write gate on.
 - `calibre_manage_saved_searches`: list a Library's Saved searches with how many Books each finds, save one (create it, or replace its expression) once Calibre has run it, or remove one after the user confirms the Preview, which names the Saved searches and Virtual libraries that use it; needs Calibre 9.18; listed only with the Write gate on.
+- `calibre_manage_virtual_libraries`: list a Library's Virtual libraries with how many Books each holds, save one (create it, or replace its expression) once Calibre has run it, rename one, which names the Saved searches and Virtual libraries still using the old name, or remove one after the user confirms the Preview; needs Calibre 9.18; listed only with the Write gate on.
 - `calibre_update_books`: add and remove tags on up to 50 Books by id or up to 500 Books a Calibre query finds, only after the user confirms the Preview; each Book is written on its own and reported with its outcome; listed only with the Write gate on.
 - `calibre_update_book`: set Fields of one Book (title, tags, identifiers, custom columns, …); listed only with the Write gate on.
 
@@ -78,7 +79,7 @@ Toolsets that are on, and marks one with no tools yet.
 - `annotations`: `calibre_search_annotations`, `calibre_search_notes`.
 - `curation`: `calibre_check_metadata`, `calibre_find_isbn`, `calibre_find_duplicates`.
 - `trash`: none yet.
-- `write`: `calibre_add_books`, `calibre_remove_books`, `calibre_rename_category_item`, `calibre_remove_category_item`, `calibre_manage_saved_searches`, `calibre_update_books`, `calibre_update_book`; only with `CALIBRE_MCP_ENABLE_WRITE` on too.
+- `write`: `calibre_add_books`, `calibre_remove_books`, `calibre_rename_category_item`, `calibre_remove_category_item`, `calibre_manage_saved_searches`, `calibre_manage_virtual_libraries`, `calibre_update_books`, `calibre_update_book`; only with `CALIBRE_MCP_ENABLE_WRITE` on too.
 
 Until it ships as `calibre-mcp` 1.0 (`docs/adr/0006-next-becomes-calibre-mcp-1-0.md`), it runs
 beside the old server under its own name, `calibre-mcp-next`, with its own data directory, so both

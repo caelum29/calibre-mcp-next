@@ -37,6 +37,9 @@ export const WRITE_METHODS = [
   "addDataFile",
   "addSavedSearch",
   "removeSavedSearch",
+  "addVirtualLibrary",
+  "renameVirtualLibrary",
+  "removeVirtualLibrary",
 ] as const satisfies readonly WriteMethod[];
 
 /** One target of the suite: its write port, and how it enters each failure state. */
@@ -64,7 +67,19 @@ const CALLS: Record<WriteMethod, (writes: ContentServerWrites) => Promise<Result
     writes.addDataFile({ libraryId: "test-library", bookId: 21, name: "errata.txt", bytes: ERRATA_COPY }),
   addSavedSearch: (writes) => writes.addSavedSearch("test-library", { name: "Probe", expression: 'tags:"=Fantasy"' }),
   removeSavedSearch: (writes) => writes.removeSavedSearch("test-library", "Probe"),
+  addVirtualLibrary: (writes) =>
+    writes.addVirtualLibrary("test-library", { name: "Probe", expression: "tags:History", replace: true }),
+  renameVirtualLibrary: (writes) => writes.renameVirtualLibrary("test-library", "Probe", "Probe renamed"),
+  removeVirtualLibrary: (writes) => writes.removeVirtualLibrary("test-library", "Probe renamed"),
 };
+
+// #500, the story #497 recorded on a `Probe` Virtual library: a refusal is Calibre's own words
+const refusedWith = (reason: string) => ({
+  ok: false,
+  error: { code: "server_error", retryable: false, status: 200, reason },
+});
+const addProbe = (writes: ContentServerWrites, expression: string, replace: boolean) =>
+  writes.addVirtualLibrary("test-library", { name: "Probe", expression, replace });
 
 /** Each Format of an answer by name, with its size. */
 const sizesOf = (result: Result<FormatSize[], ContentServerError>): Record<string, number> | ContentServerError =>
@@ -509,6 +524,62 @@ export function describeContentServerWritesContract(name: string, makeTarget: ()
         ok: false,
         error: { code: "server_error", retryable: false, status: 200, reason },
       });
+    });
+
+    it("adds a Virtual library, and takes its name again only when told to replace it", async () => {
+      const { writes } = await makeTarget();
+      const added = await addProbe(writes, "tags:Fantasy", false);
+      const refused = await addProbe(writes, "tags:History", false);
+      const replaced = await CALLS.addVirtualLibrary(writes);
+      expect([added, refused, replaced]).toMatchObject([
+        { ok: true },
+        refusedWith("A Virtual library named Probe already exists"),
+        { ok: true },
+      ]);
+    });
+
+    it("renames a Virtual library, and refuses a taken or unknown name", async () => {
+      const { writes } = await makeTarget();
+      await addProbe(writes, "tags:Fantasy", false);
+      const renamed = await CALLS.renameVirtualLibrary(writes);
+      const taken = await writes.renameVirtualLibrary("test-library", "Probe renamed", "Leisure reading");
+      const unknown = await writes.renameVirtualLibrary("test-library", "NoSuchName", "Other");
+      expect([renamed, taken, unknown]).toMatchObject([
+        { ok: true },
+        refusedWith("A Virtual library named Leisure reading already exists"),
+        refusedWith("No Virtual library named: NoSuchName"),
+      ]);
+    });
+
+    it("removes a Virtual library, and refuses an unknown name", async () => {
+      const { writes } = await makeTarget();
+      await addProbe(writes, "tags:Fantasy", false);
+      await CALLS.renameVirtualLibrary(writes);
+      const removed = await CALLS.removeVirtualLibrary(writes);
+      const unknown = await writes.removeVirtualLibrary("test-library", "NoSuchName");
+      expect([removed, unknown]).toMatchObject([{ ok: true }, refusedWith("No Virtual libraries named: NoSuchName")]);
+    });
+
+    it.each([
+      {
+        what: "a template",
+        definition: { name: "Probe template", expression: 'template:"{title}#@#:t:a"' },
+        reason: "Templates are not allowed in search expressions",
+      },
+      {
+        what: "an expression Calibre cannot parse",
+        definition: { name: "Probe broken", expression: "(tags:detective" },
+        reason: "Failed to parse search query: ((tags:detective) with error: missing )",
+      },
+      {
+        what: "an unknown Saved search in the expression",
+        definition: { name: "Probe unknown", expression: 'search:"=NoSuchName"' },
+        reason: 'Failed to parse search query: (search:"=NoSuchName") with error: Unknown saved search: NoSuchName',
+      },
+    ])("refuses a Virtual library with $what in Calibre's words", async ({ definition, reason }) => {
+      const { writes } = await makeTarget();
+      const answer = await writes.addVirtualLibrary("test-library", { ...definition, replace: false });
+      expect(answer).toMatchObject(refusedWith(reason));
     });
 
     describe.each(WRITE_METHODS)("%s failures", (method) => {

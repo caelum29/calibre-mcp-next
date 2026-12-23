@@ -381,15 +381,19 @@ describe("calibre_manage_saved_searches in the Server log", () => {
     });
   }
 
-  it.each<[string, JsonObject, string]>([
-    ["an unknown name", { action: "remove", name: "Cobol" }, "[invalid_input] unknown name"],
+  it.each<[string, JsonObject, RegExp]>([
+    [
+      "an unknown name",
+      { action: "remove", name: "Cobol" },
+      /^\[invalid_input\] .*no Saved search "Cobol".*"Fresh", "Rust"/,
+    ],
     [
       "an expression that names an unknown one",
       { action: "save", name: "New", expression: 'search:"=Cobol"' },
-      "[invalid_query] unknown name in expression",
+      /^\[invalid_query\] .*Its Saved searches: "Fresh", "Rust"/,
     ],
-  ])("holds none of the Library's names after %s", async (_, args, error) => {
-    expect(await loggedOf(args)).toEqual([{ libraryId: LIB, error }]);
+  ])("holds the error the model got, the Library's names too, after %s", async (_, args, error) => {
+    expect(await loggedOf(args)).toEqual([{ libraryId: LIB, error: expect.stringMatching(error) as unknown }]);
   });
 
   it("holds the error the model got when it lists no name", async () => {

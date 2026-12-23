@@ -10,7 +10,7 @@ export interface ToolCallRecord {
   durationMs: number;
   isError: boolean;
   errorCode?: string;
-  /** The error text the model got, or its `loggedError`, cut at 300 characters. */
+  /** The error text the model got, cut at 300 characters. */
   error?: string;
   textChars?: number;
   structuredChars?: number;
@@ -69,8 +69,6 @@ function summarizeValue(v: JsonValue, keep: boolean): JsonValue {
  */
 export interface ToolOutcome {
   errorCode?: ErrorCode;
-  /** What the line says in place of an error text that lists the owner's own names (ADR-0020 change 3). */
-  loggedError?: string;
   libraryId?: string;
   bookIds?: readonly number[];
 }
@@ -87,7 +85,7 @@ export function summarizeResult(result: unknown, outcome: ToolOutcome = {}): Res
   const texts = content.flatMap((b) => (isFields(b) && typeof b["text"] === "string" ? [b["text"]] : []));
   const out: ResultSummary = { isError: result["isError"] === true };
   if (outcome.errorCode !== undefined) out.errorCode = outcome.errorCode;
-  if (out.isError) out.error = capString(outcome.loggedError ?? texts[0] ?? "", ERROR_TEXT_MAX);
+  if (out.isError) out.error = capString(texts[0] ?? "", ERROR_TEXT_MAX);
   out.textChars = texts.reduce((n, t) => n + t.length, 0);
   const sc = result["structuredContent"];
   if (isFields(sc)) addStructuredSize(out, sc);

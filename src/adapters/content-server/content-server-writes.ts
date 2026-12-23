@@ -16,6 +16,7 @@ import { contentServerOver, NO_RETRY_LOG, type ContentServerLog } from "./conten
 import { dataUrl, fileWritesOver, UPLOAD_TIMEOUT_MS } from "./book-file-writes.js";
 import { itemsRequest, parseItemsAnswer } from "./items-command.js";
 import { savedSearchWritesOver } from "./saved-searches-command.js";
+import { virtualLibraryWritesOver } from "./virtual-libraries-command.js";
 import { createTransport, type Transport } from "./http/transport.js";
 import { realClock, type Clock } from "./http/clock.js";
 import { isRatingField, parseStoredFields } from "./stored-fields-json.js";
@@ -143,6 +144,7 @@ function writesOver(transport: Transport): ContentServerWrites {
     },
     ...fileWritesOver(transport),
     ...savedSearchWritesOver(transport),
+    ...virtualLibraryWritesOver(transport),
     async changeCategoryItem(libraryId, change): Promise<Result<number, ContentServerError>> {
       const outcome = await transport.write(itemsRequest(libraryId, change), ITEMS_TIMEOUT_MS);
       return outcome.ok ? parseItemsAnswer(transport.url, outcome.value) : outcome;

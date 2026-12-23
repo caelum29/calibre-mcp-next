@@ -2,23 +2,15 @@
 // the first 20; `save` runs the expression before it stores it, and stores none that leads back to its own
 // name; `remove` asks for a Confirmation bound to the name and its expression (ADR-0003). A write with
 // no answer is checked by one read (ADR-0027). Domain + ports only.
-import { searchHintsOf } from "../domain/book/search-hints-of.js";
-import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
-import { leadsBackTo, referencesTo } from "../domain/library/named-search-references.js";
+import { leadsBackTo, type NamedDefinitions } from "../domain/library/named-search-references.js";
 import type { NamedDefinition } from "../domain/library/named-searches.js";
-import {
-  definitionCallDigest,
-  definitionHeld,
-  issueBinding,
-  OTHER_CALL,
-  readBinding,
-  type ConfirmationRefused,
-  type DefinitionBinding,
-} from "../domain/write/confirmation.js";
+import type { ConfirmationRefused } from "../domain/write/confirmation.js";
+import { removeDefinition, type RemovalCalls } from "../domain/write/definition-removal.js";
+import { COUNT_ONLY, landed, ranExpression } from "../domain/write/definition-write.js";
 import {
   findDefinition,
   planSavedSearch,
@@ -67,9 +59,6 @@ export type ManageSavedSearchesError =
 
 type Failure = ContentServerError | ConfirmationRefused | SavedSearchInvalid | SavedSearchUnconfirmed;
 
-/** A search that answers only how many Books it finds. */
-const COUNT_ONLY = { offset: 0, limit: 0 } as const;
-
 /** Lists, saves or removes a Library's Saved searches, as the call's action says. */
 export async function manageSavedSearches(
   ports: ManageSavedSearchesPorts,
@@ -77,7 +66,10 @@ export async function manageSavedSearches(
 ): Promise<Result<SavedSearchReport, ManageSavedSearchesError>> {
   const plan = planSavedSearch(request);
   if (!plan.ok) return plan;
-  if (plan.value.action === "remove") return remove(ports, request, plan.value.name);
+  if (plan.value.action === "remove") {
+    const { library: requested, confirmation } = request;
+    return removeDefinition(removalCalls(ports), { name: plan.value.name, library: requested, confirmation });
+  }
   const library = await ports.libraries.resolve({
     requested: request.library,
     // A list changes nothing, so it may fall back on the Default Library; a save may not (ADR-0026).
@@ -118,38 +110,29 @@ async function save(
   asked: NamedDefinition,
 ): Promise<Result<SavedSearchReport, Failure>> {
   // Stored as it is sent, so the Saved search finds the Books counted here (ADR-0042).
-  const sent = sentExpression(asked.expression);
-  const found = await server.search(libraryId, sent.query, COUNT_ONLY);
-  if (!found.ok) return found;
+  const ran = await ranExpression(server, libraryId, asked.expression);
+  if (!ran.ok) return ran;
+  const { query, ...counted } = ran.value;
   const before = await server.savedSearches(libraryId);
   if (!before.ok) return before;
   const replaced = findDefinition(before.value, asked.name);
-  const definition = { name: replaced?.name ?? asked.name, expression: sent.query };
+  const definition = { name: replaced?.name ?? asked.name, expression: query };
   if (replaced) {
     // Only a name the Library has can be led back to: Calibre has just run every definition on the way.
-    const virtualLibraries = await server.virtualLibraries(libraryId);
-    if (!virtualLibraries.ok) return virtualLibraries;
-    const definitions = { savedSearches: before.value, virtualLibraries: virtualLibraries.value };
-    if (leadsBackTo(definition.name, sent.query, definitions)) {
+    const definitions = await withVirtualLibraries(server, libraryId, before.value);
+    if (!definitions.ok) return definitions;
+    if (leadsBackTo(definition.name, query, definitions.value)) {
       return err({ code: "invalid_input", reason: "names_itself", name: definition.name });
     }
   }
-  const written = await landed(server, libraryId, {
+  const written = await landed({
     answer: await writes.addSavedSearch(libraryId, definition),
-    isStored: (now) => now.some(({ name, expression }) => name === definition.name && expression === sent.query),
+    read: () => server.savedSearches(libraryId),
+    isStored: (now) => now.some(({ name, expression }) => name === definition.name && expression === query),
     call: { action: "save", name: definition.name },
   });
   if (!written.ok) return written;
-  const { total } = found.value;
-  const hints = await searchHintsOf(server, { libraryId, query: asked.expression, total });
-  const saved = {
-    libraryId,
-    ...definition,
-    ...(sent.rewritten && { askedExpression: asked.expression }),
-    bookCount: total,
-    ...(hints.length > 0 && { hints }),
-    ...written.value,
-  };
+  const saved = { libraryId, ...definition, ...counted, ...written.value };
   if (replaced) return ok({ outcome: "replaced", ...saved, previousExpression: replaced.expression });
   // Only a Library's first Saved search breaks its Categories, in Calibre 9.21 (#810).
   const restartCalibre = before.value.length === 0 && (await categoriesBroken(server, libraryId));
@@ -162,104 +145,27 @@ async function categoriesBroken(server: SavedSearchServer, libraryId: string): P
   return !read.ok && read.error.code === "server_error";
 }
 
-/** The Preview of a removal, or the removal its accepted Confirmation applies. */
-async function remove(
-  ports: ManageSavedSearchesPorts,
-  { library: requested, confirmation }: ManageSavedSearchesRequest,
-  name: string,
-): Promise<Result<SavedSearchReport, ManageSavedSearchesError>> {
-  // The Preview shows the Library's spelling, so a confirming call that repeats it is the same call.
-  const call = definitionCallDigest(ports.signer, name.toLowerCase());
-  if (!confirmation) {
-    const library = await ports.libraries.resolve({ requested, purpose: "write" });
-    return library.ok ? inLibrary(library.value, await preview(ports, library.value, { name, call })) : library;
-  }
-  const read = readBinding(ports.signer, confirmation.token, {
-    purpose: "remove_saved_search",
-    call,
-    now: ports.clock.now(),
-  });
-  if (!read.ok) return read;
-  const binding = read.value;
-  // The Confirmation names its Library, so the confirming call counts as naming it (ADR-0026).
-  const library = await ports.libraries.resolve({ requested, boundLibraryId: binding.libraryId, purpose: "write" });
-  if (!library.ok) return library.error.code === "bound_to_other_library" ? err(OTHER_CALL) : err(library.error);
-  if (!confirmation.accepted) return ok({ outcome: "declined", libraryId: library.value, name: binding.name });
-  return inLibrary(library.value, await apply(ports, library.value, binding));
-}
-
-/** What the removal of `name` would do, with its signed Confirmation. */
-async function preview(
-  { server, signer, clock }: ManageSavedSearchesPorts,
+/** The Saved searches given, with the Library's Virtual libraries. */
+async function withVirtualLibraries(
+  server: SavedSearchServer,
   libraryId: string,
-  { name, call }: { name: string; call: string },
-): Promise<Result<SavedSearchReport, Failure>> {
-  const read = await server.savedSearches(libraryId);
-  if (!read.ok) return read;
-  const savedSearches = read.value;
-  const definition = findDefinition(savedSearches, name);
-  if (!definition) {
-    const names = savedSearches.map((one) => one.name);
-    return err({ code: "invalid_input", reason: "unknown_name", name, names });
-  }
-  // A Preview that could not read what names it would hide what the removal breaks, so it fails instead.
-  const virtualLibraries = await server.virtualLibraries(libraryId);
-  if (!virtualLibraries.ok) return virtualLibraries;
-  const references = referencesTo(
-    { kind: "savedSearches", name: definition.name },
-    { savedSearches, virtualLibraries: virtualLibraries.value },
-  );
-  const binding = { purpose: "remove_saved_search", shape: "definition", libraryId, call, ...definition } as const;
-  const issued = issueBinding(signer, binding, clock.now());
-  return ok({
-    outcome: "preview",
-    libraryId,
-    ...definition,
-    references,
-    confirmation: issued.token,
-    expiresAt: new Date(issued.expiresAt).toISOString(),
-  });
+  savedSearches: NamedDefinition[],
+): Promise<Result<NamedDefinitions, ContentServerError>> {
+  const read = await server.virtualLibraries(libraryId);
+  return read.ok ? ok({ savedSearches, virtualLibraries: read.value }) : read;
 }
 
-/** The accepted removal: re-read, refuse when the Saved search is no longer the one shown, else remove it once. */
-async function apply(
-  { server, writes, signer }: ManageSavedSearchesPorts,
-  libraryId: string,
-  binding: DefinitionBinding,
-): Promise<Result<SavedSearchReport, Failure>> {
-  const { name } = binding;
-  const current = await server.savedSearches(libraryId);
-  if (!current.ok) return current;
-  const definition = current.value.find((one) => one.name === name);
-  const held = definitionHeld(signer, binding, definition);
-  if (held !== "held") return err(held);
-  const removed = await landed(server, libraryId, {
-    answer: await writes.removeSavedSearch(libraryId, name),
-    isStored: (now) => now.every((one) => one.name !== name),
-    call: { action: "remove", name },
-  });
-  if (!removed.ok) return removed;
-  return ok({ outcome: "removed", libraryId, name, expression: definition?.expression ?? "", ...removed.value });
-}
-
-/** One write's answer, how the list looks once it is done, and what an Unconfirmed write names. */
-interface SentChange {
-  answer: Result<void, ContentServerError>;
-  isStored: (now: readonly NamedDefinition[]) => boolean;
-  call: Pick<SavedSearchUnconfirmed, "action" | "name">;
-}
-
-/** Whether the write is done: by its answer, or by one read when none came, which is no retry (ADR-0027). */
-async function landed(
-  server: Pick<SavedSearchServer, "savedSearches">,
-  libraryId: string,
-  { answer, isStored, call }: SentChange,
-): Promise<Result<{ confirmedByReRead: boolean }, ContentServerError | SavedSearchUnconfirmed>> {
-  if (answer.ok) return ok({ confirmedByReRead: false });
-  if (answer.error.code !== "write_unconfirmed") return answer;
-  const now = await server.savedSearches(libraryId);
-  return now.ok && isStored(now.value) ? ok({ confirmedByReRead: true }) : err({ ...answer.error, ...call });
-}
+/** What the removal of a Saved search reads and writes through. */
+const removalCalls = ({ server, writes, libraries, signer, clock }: ManageSavedSearchesPorts) =>
+  ({
+    kind: "savedSearches",
+    signer,
+    now: () => clock.now(),
+    resolve: (choice) => libraries.resolve({ ...choice, purpose: "write" }),
+    read: (libraryId) => server.savedSearches(libraryId),
+    withOthers: (libraryId, own) => withVirtualLibraries(server, libraryId, own),
+    remove: (libraryId, name) => writes.removeSavedSearch(libraryId, name),
+  }) satisfies RemovalCalls<unknown>;
 
 /** manageSavedSearches bound to its ports: what the tool injects (ADR-0021). */
 export type ManageSavedSearches = (

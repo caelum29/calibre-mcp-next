@@ -74,7 +74,7 @@ export class SavedSearchesPart extends FileWritesPart {
     const { now, after } = this.takePlanned("addSavedSearch");
     const refused = now ? err(now) : this.refuseCommand(libraryId, undefined, undefined);
     if (refused) return Promise.resolve(refused);
-    const reason = this.#refusal(libraryId, definition.expression);
+    const reason = this.calibreRefusal(libraryId, definition.expression);
     if (reason !== undefined) {
       return Promise.resolve(err({ code: "server_error", retryable: false, url: this.url, status: 200, reason }));
     }
@@ -117,7 +117,7 @@ export class SavedSearchesPart extends FileWritesPart {
   }
 
   /** Calibre's own words for an expression it does not store, undefined for one it takes. */
-  #refusal(libraryId: string, expression: string): string | undefined {
+  protected calibreRefusal(libraryId: string, expression: string): string | undefined {
     if (isTemplateSearch(expression)) return "Templates are not allowed in search expressions";
     if (isUnclosed(expression)) {
       return `Failed to parse search query: (${expression}) with error: missing )`;

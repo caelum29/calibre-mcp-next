@@ -13,6 +13,8 @@ import type { ContentServer } from "../../src/app/ports/content-server.js";
 import type { Settings } from "../../src/app/ports/runtime.js";
 import type { StoredAnnotation } from "../../src/domain/annotations/annotation.js";
 import type { Book, BookSummary } from "../../src/domain/book/book.js";
+import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
+import type { Result } from "../../src/domain/kernel/result.js";
 import { startReplayServer, type ReplayServer } from "../fakes/replay-server.js";
 import { connectStdio, fakeSettings, type Connected, type PortOverrides } from "../helpers.js";
 import { SCENARIOS } from "./scenarios.js";
@@ -63,12 +65,21 @@ const saltNotes = (server: ContentServer): ContentServer => ({
   },
 });
 
+// The names of Saved searches and Virtual libraries may reach the Server log, in an error text
+// (ADR-0020, #500), so they carry their own sentinel, which calibre_status must still not show.
+const NAME = "NAME-SENTINEL-2b8d";
+const saltName = (name: string): string => `${name} ${NAME}`;
+
 /** The definitions of one kind, a sentinel in each name and expression (#499). */
-const saltDefinitions = (read: Awaited<ReturnType<ContentServer["savedSearches"]>>) =>
-  read.ok ? { ...read, value: read.value.map((d) => ({ name: salt(d.name), expression: salt(d.expression) })) } : read;
+const saltDefinitions = <T extends { name: string; expression: string }>(
+  read: Result<T[], ContentServerError>,
+): Result<T[], ContentServerError> =>
+  read.ok
+    ? { ...read, value: read.value.map((d) => ({ ...d, name: saltName(d.name), expression: salt(d.expression) })) }
+    : read;
 
 const saltNames = (names: string[] | "unknown"): string[] | "unknown" =>
-  names === "unknown" ? names : names.map((name) => salt(name));
+  names === "unknown" ? names : names.map((name) => saltName(name));
 
 /** The scenario's server, with a title sentinel in every Book's metadata and a text sentinel in every snippet. */
 function salted(server: ContentServer): ContentServer {
@@ -94,6 +105,7 @@ function salted(server: ContentServer): ContentServer {
     },
     savedSearches: async (l) => saltDefinitions(await server.savedSearches(l)),
     virtualLibraries: async (l) => saltDefinitions(await server.virtualLibraries(l)),
+    virtualLibraryCounts: async (l) => saltDefinitions(await server.virtualLibraryCounts(l)),
     formatFile: (l, id, f) => server.formatFile(l, id, f),
     // #489: no tool reads a Data file's bytes yet
     dataFile: (l, id, n) => server.dataFile(l, id, n),
@@ -212,6 +224,7 @@ describe("no secret reaches the Server log or calibre_status", () => {
     const found = await sinks();
     expect(found.stderr).toContain('"msg":"arguments rejected"');
     expect(leaks(found, [PASSWORD, encodeURIComponent(PASSWORD), TITLE, TEXT])).toEqual([]);
+    expect(leaks({ ...found, stderr: "", file: "" }, [NAME])).toEqual([]);
   });
 
   it.each(["basic", "digest"] as const)(
@@ -239,5 +252,6 @@ describe("no secret reaches the Server log or calibre_status", () => {
   it("put the title and text sentinels in front of the model, so the scenarios above were not vacuous", () => {
     const seen = toModel.join("");
     expect([seen.includes(TITLE), seen.includes(TEXT)]).toEqual([true, true]);
+    expect(seen).toContain(NAME);
   });
 });
