@@ -87,9 +87,10 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 .reader[data-view="short"][data-state="loading"] .sheet:empty{aspect-ratio:auto}
 /* room under the page, so that its last lines can stand above the button */
 .reader[data-view="short"] .content:has(.more:not([hidden])) .page{margin-bottom:40px}
-.more{position:absolute; bottom:8px; left:50%; translate:-50% 0; z-index:1; padding:4px 14px; cursor:pointer;
-  background:var(--card); border:1px solid var(--line); border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.25)}
-.more:hover{background:linear-gradient(var(--accent-tint), var(--accent-tint)), var(--card)}
+.more{position:absolute; bottom:8px; left:50%; translate:-50% 0; z-index:1}
+.more button{padding:4px 14px; white-space:nowrap; cursor:pointer; background:var(--card); border:1px solid var(--line);
+  border-radius:999px; box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.more button:hover{background:linear-gradient(var(--accent-tint), var(--accent-tint)), var(--card)}
 
 .textLayer{
   color-scheme:only light; position:absolute; inset:0; overflow:clip; text-align:initial; line-height:1;

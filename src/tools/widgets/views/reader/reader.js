@@ -738,6 +738,11 @@
   el("next").addEventListener("click", function () { goTo(shownPage + 1); });
   el("pageNo").addEventListener("change", function () { goTo(Number(el("pageNo").value)); });
   el("outlineToggle").addEventListener("click", function () { openOutline(el("outline").hidden); });
+  // built here, not in the markup: its words are on it, so it has no hover hint as the icon buttons do (#787)
+  var moreButton = document.createElement("button");
+  moreButton.type = "button";
+  moreButton.textContent = "Show more";
+  el("more").appendChild(moreButton);
   el("more").addEventListener("click", function () {
     expanded = true;
     growing = true;
