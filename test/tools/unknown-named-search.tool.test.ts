@@ -46,3 +46,12 @@ describe("an unknown Saved search or Virtual library name (#498)", () => {
     expect(text).toContain('Its Virtual libraries: "Leisure reading".');
   });
 });
+
+it("calibre_find_books' description says how to scope to a Saved search and a Virtual library (#498)", async () => {
+  const connected = await connectStdio({ pin: "2026-07-28" });
+  open.push(connected);
+  const { tools } = await connected.client.listTools();
+  expect(tools.find(({ name }) => name === "calibre_find_books")?.description).toContain(
+    'search:"=Name" scopes to a Saved search, vl:"Name" to a Virtual library.',
+  );
+});
