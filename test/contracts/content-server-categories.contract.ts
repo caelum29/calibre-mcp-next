@@ -135,7 +135,7 @@ export function describeCategoriesContract(makeServer: (writes?: CalibreWrites) 
       const items = await server.categoryItems("test-library", key, page("name"));
       for (const { name, count } of items.ok ? items.value.items : []) {
         const query = browsedItemQuery(key, name);
-        // a Saved search has no exact search by item name, and Calibre gives it no Book count
+        // no exact search by item name (here a Saved search, which Calibre gives no Book count): nothing to compare
         if (query === null) continue;
         const found = await server.search("test-library", query, { offset: 0, limit: 20 });
         checked.push(query);

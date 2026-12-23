@@ -1,18 +1,17 @@
 // Record targets of the Saved searches capability (#497): the Test library's one Saved search as a
 // search and as a Category page, and Calibre's `saved_searches` command with and without write access.
+import { categoryTarget } from "./categories.js";
 import { command, LIBRARY, onBothServers, search, type WriteTarget } from "./shared.js";
 
 const SAVED_SEARCHES = `/cdb/cmd/saved_searches/0?library_id=${LIBRARY}`;
-
-/** The Category of Saved searches, addressed by its lookup name `search` in hex. */
-const CATEGORY = `/ajax/category/${Buffer.from("search").toString("hex")}/${LIBRARY}`;
 
 /**
  * What the Saved searches capability reads. `/ajax/categories` lists their Category, so its own
  * recording is the Categories capability's.
  */
 export const SAVED_SEARCH_OPEN_TARGETS: readonly string[] = [
-  `${CATEGORY}?num=50&sort=name&sort_order=asc`,
+  // the Category of Saved searches: its lookup name is `search`
+  categoryTarget("search", "num=50&sort=name&sort_order=asc"),
   search('search:"=Detective stories"'),
   // `search:` ignores case and needs no `=`
   search('search:"detective stories"'),

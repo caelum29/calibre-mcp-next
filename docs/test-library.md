@@ -201,13 +201,13 @@ the recordings.
 | --------------- | --------------------------------------------------------------------------- | -------------- |
 | Leisure reading | `search:"=Detective stories" or tags:"=Science fiction" or tags:"=Romance"` | 3, 8, 9, 10    |
 
-What the recordings and the probe of 9.21.0 show:
+What the recordings and the probe of 9.21.0 show (_probed_ marks a claim no recording holds):
 
 - **In an expression**, `search:` ignores the case of the name and needs neither `=` nor quotes around a one-word name;
-  `vl:` matches the name's case, takes no `=`, and needs quotes around a name with a space. A name the Library lacks,
-  in any of these forms, is a 500 with an empty body. The `vl=` URL parameter of `/ajax/search` is another thing: an
-  unknown name there is ignored and every Book comes back.
-- **Calibre bug:** a Library opened with no Saved search, then given its first one over the Content Server, answers
+  `vl:` matches the name's case, takes no `=`, and needs quotes around a name with a space. A name the Library lacks
+  is a 500 with an empty body (recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The `vl=` URL
+  parameter of `/ajax/search` is another thing: an unknown name there is ignored and every Book comes back (_probed_).
+- **Calibre bug** (_probed_): a Library opened with no Saved search, then given its first one over the Content Server, answers
   `/ajax/categories` and `/interface-data/tag-browser` with a 500 (`KeyError: 'search'`) until Calibre restarts; the
   GUI's menus show the name, its Tag browser shows no "Saved searches" section. A Library that already had one when it
   was opened is not affected. So a Rebuild restarts the server before it records.
@@ -215,11 +215,11 @@ What the recordings and the probe of 9.21.0 show:
   `/interface-data/init`; Saved search names are the items of `/ajax/category/736561726368` (`search` in hex), with a
   Book count of 0 and no expression.
 - **`saved_searches add`** replaces an existing name without a word. A name that differs only in case is a second
-  entry, and `list` and `search:` then give the first one's expression for both.
+  entry, and `list` and `search:` then give the first one's expression for both (_probed_).
 - **`virtual_libraries`**: names are case-sensitive; `rename` carries the "Virtual library on startup" choice to the new
   name and `remove` clears it (Calibre's source and a probe that set the preference; no request reads it). Removing
   a referenced Saved search, or renaming a referenced Virtual library, leaves the referring one broken: `list` gives
-  its count as `null`.
+  its count as `null` (_probed_).
 
 ## What the recordings show (Calibre 9.20.0)
 
