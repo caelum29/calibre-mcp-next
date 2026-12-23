@@ -6,56 +6,25 @@ import { describe, expect, it } from "vitest";
 import { findDuplicates, type FindDuplicatesRequest } from "../../src/app/find-duplicates.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { Book } from "../../src/domain/book/book.js";
-import { foldAccents } from "../../src/domain/book/normalize.js";
-import type { PageRequest } from "../../src/domain/book/search.js";
 import { MAX_COMPARED_BOOKS, type DuplicateRun } from "../../src/domain/curation/duplicate-run.js";
-import { ok } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 
 const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 
-/** As Calibre matches text: case, accents, punctuation and spacing aside (probed on calibre 9.21). */
-const squash = (text: string): string => foldAccents(text.toLowerCase()).replaceAll(/[^\p{L}\p{N}\p{M}]+/gu, "");
-
-/** A fake that also answers the `title:"…"` and `identifiers:isbn:` searches by the Books it holds. */
-class SearchingServer extends FakeContentServer {
-  readonly #titles: [number, string, string][];
-
-  constructor(books: Book[], matches: Record<string, number[]> = {}) {
-    super({
-      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
-      books: { [myBooks.id]: books },
-      matches: { [myBooks.id]: matches },
-    });
-    this.#titles = books.map((book) => [book.id, squash(book.title), book.identifiers["isbn"] ?? ""]);
-  }
-
-  #found(query: string): number[] | undefined {
-    const title = /^title:"(.*)"$/.exec(query)?.[1];
-    if (title !== undefined) {
-      const wanted = squash(title);
-      return this.#titles.filter(([, held]) => held.includes(wanted)).map(([id]) => id);
-    }
-    if (!query.startsWith("identifiers:isbn:")) return undefined;
-    const isbns = new Set(query.split(" or ").map((term) => term.slice("identifiers:isbn:".length)));
-    return this.#titles.filter(([, , isbn]) => isbns.has(isbn)).map(([id]) => id);
-  }
-
-  override search(libraryId: string, query: string, page: PageRequest) {
-    const found = this.#found(query);
-    if (found === undefined) return super.search(libraryId, query, page);
-    return Promise.resolve(ok({ total: found.length, bookIds: found.slice(page.offset, page.offset + page.limit) }));
-  }
-}
+const serverOf = (books: Book[], matches: Record<string, number[]> = {}) =>
+  new FakeContentServer({
+    info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+    books: { [myBooks.id]: books },
+    matches: { [myBooks.id]: matches },
+  });
 
 /** Books no Duplicate rule or search of these tests matches: they only take the Library over the cap. */
 const filler = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) =>
   aBook({ id: 10_000 + i, title: `Filler zq${i}x`, authors: ["Nobody"] }),
 );
 
-const large = (books: Book[], matches: Record<string, number[]> = {}) =>
-  new SearchingServer([...books, ...filler], matches);
+const large = (books: Book[], matches: Record<string, number[]> = {}) => serverOf([...books, ...filler], matches);
 
 async function run(server: FakeContentServer, request: Partial<FindDuplicatesRequest> = {}): Promise<DuplicateRun> {
   const ports = { server, libraries: createLibraryResolver({ server }), settings: { writeEnabled: true } };
@@ -178,7 +147,7 @@ describe("findDuplicates: the per-Book search and the in-memory grouping", () =>
         smallLibrary,
         fc.uniqueArray(fc.integer({ min: 1, max: 8 }), { minLength: 1 }),
         async (books, ids) => {
-          const inMemory = await run(new SearchingServer(books), { bookIds: ids });
+          const inMemory = await run(serverOf(books), { bookIds: ids });
           const searched = await run(large(books), { bookIds: ids });
           expect(searched.groups).toEqual(inMemory.groups);
         },

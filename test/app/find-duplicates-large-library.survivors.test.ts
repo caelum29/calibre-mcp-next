@@ -5,12 +5,11 @@ import { describe, expect, it } from "vitest";
 import { findDuplicates, type FindDuplicatesRequest } from "../../src/app/find-duplicates.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { Book } from "../../src/domain/book/book.js";
-import { foldAccents } from "../../src/domain/book/normalize.js";
 import type { PageRequest } from "../../src/domain/book/search.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { MAX_COMPARED_BOOKS } from "../../src/domain/curation/duplicate-run.js";
 import { formatDuplicateRun } from "../../src/domain/curation/duplicate-run-text.js";
-import { err, ok } from "../../src/domain/kernel/result.js";
+import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 
@@ -18,29 +17,18 @@ const myBooks = aLibrary({ id: "My_Books", name: "My Books" });
 const timeout: ContentServerError = { code: "timeout", retryable: true, url: "http://localhost:8080", attempts: 3 };
 const failed = { ok: false, error: { ...timeout, libraryId: "My_Books" } };
 
-/** As calibre 9.21 matches a title: punctuation and spacing aside, but not symbols (`C++` is not `C`). */
-const squash = (text: string): string => foldAccents(text.toLowerCase()).replaceAll(/[\s\p{P}]+/gu, "");
-
 class SearchingServer extends FakeContentServer {
-  readonly asked: string[] = [];
-  readonly #titles: [number, string][];
-
   constructor(books: Book[], matches: Record<string, number[]> = {}) {
     super({
       info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
       books: { [myBooks.id]: books },
       matches: { [myBooks.id]: matches },
     });
-    this.#titles = books.map((book) => [book.id, squash(book.title)]);
   }
 
-  override search(libraryId: string, query: string, page: PageRequest) {
-    const title = /^title:"(.*)"$/.exec(query)?.[1];
-    if (title === undefined) return super.search(libraryId, query, page);
-    this.asked.push(query);
-    const wanted = squash(title);
-    const found = this.#titles.filter(([, held]) => held.includes(wanted)).map(([id]) => id);
-    return Promise.resolve(ok({ total: found.length, bookIds: found.slice(page.offset, page.offset + page.limit) }));
+  /** The title searches sent, in order. */
+  get asked(): string[] {
+    return this.searches.map(({ query }) => query).filter((query) => query.startsWith("title:"));
   }
 }
 
@@ -104,7 +92,7 @@ describe("findDuplicates over the cap: the per-Book search", () => {
     expect(await attempt(server, { bookIds: [1] })).toEqual(failed);
   });
 
-  it("answers a failed query search and a failed Book summaries read with the failure", async () => {
+  it("answers a failed sizing search and a failed Book summaries read with the failure", async () => {
     const search = new SearchingServer([...dunes(), ...filler]);
     search.failSearchWith(timeout);
     expect(await attempt(search, { query: 'tags:"go"' })).toEqual(failed);
