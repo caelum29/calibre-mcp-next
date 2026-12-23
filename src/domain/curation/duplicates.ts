@@ -2,7 +2,13 @@
 // groups, called by calibre_add_books and calibre_find_duplicates alike so they never disagree. Pure;
 // ported from calibre-mcp's workMatch, groupWorkMatch, splitByEdition and add-time probe (ADR-0017).
 import { toIsbn13 } from "../book/isbn.js";
-import { editionsCompatible, similarParts, type CandidateBook, type SimilarParts } from "../book/normalize.js";
+import {
+  editionsCompatible,
+  bareTitle,
+  similarParts,
+  type CandidateBook,
+  type SimilarParts,
+} from "../book/normalize.js";
 
 /**
  * How alike Books are: `same` work, `edition?` when only one side names a later edition (an
@@ -100,6 +106,11 @@ function verdictOf(a: Profile, b: Profile): DuplicateVerdict {
   if (parts === undefined) return "different";
   // An unmarked title reads as the 1st edition: "X" vs "X 1st Edition" stays the same work.
   return (parts[0].edition ?? 1) === (parts[1].edition ?? 1) ? "same" : "edition?";
+}
+
+/** The title the rule compares a Book by, for a search of its Duplicates (#492). */
+export function workTitle(book: CandidateBook): string {
+  return bareTitle(unslug(book).title);
 }
 
 /** Why `a` and `b` are Duplicates (the ISBN before the title); undefined when they are not. */

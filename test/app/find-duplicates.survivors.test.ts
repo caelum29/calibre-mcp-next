@@ -105,10 +105,10 @@ describe("findDuplicates: the size of the Library", () => {
     expect(result).toMatchObject({ capped: false, compared: MAX_COMPARED_BOOKS });
   });
 
-  it("names no book_ids as not found when the Library is too large to compare", async () => {
-    const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1 }));
+  it("names the book_ids no Book has in a Library too large to compare whole", async () => {
+    const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1, title: `T${i + 1}x` }));
     const result = await run(serving(books), { bookIds: [1, 99_999] });
-    expect(result).toMatchObject({ capped: true, notFound: [], selected: 0 });
+    expect(result).toMatchObject({ capped: false, notFound: [99_999], selected: 1 });
   });
 
   it("names no book_ids as not found for a query", async () => {

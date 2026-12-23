@@ -5,7 +5,10 @@ import type { InvalidCursor } from "../kernel/cursor.js";
 import type { Limit } from "../kernel/limit.js";
 import type { DuplicateVerdict } from "./duplicates.js";
 
-/** Most Books of a Library compared in memory (Spec #483 Q4): a larger Library answers `capped`. */
+/**
+ * Most Books one run takes (Spec #483 Q4): a Library of up to this many is compared in memory; a larger
+ * one is searched per selected Book, and a selection over this many answers `capped`.
+ */
 export const MAX_COMPARED_BOOKS = 2000;
 
 /** Duplicate groups per page, within the ADR-0010 budget of about 8K tokens over both channels. */
@@ -82,11 +85,14 @@ export interface DuplicateRun {
   bookIds: number[] | null;
   /** How many Books the Library holds. */
   libraryBooks: number;
-  /** How many Books were compared: the whole Library, or 0 when capped. */
+  /** How many Books the selection was compared with: the whole Library, or 0 when capped. */
   compared: number;
-  /** How many Books the selection names that the Library has: all of them by default. */
+  /**
+   * How many Books the selection names that the Library has: all of them by default. Capped, what it
+   * names (the book_ids, or what the query matches), 0 for every Book: nothing is read.
+   */
   selected: number;
-  /** Whether the Library holds more than MAX_COMPARED_BOOKS, so nothing was compared. */
+  /** Whether the run takes more than MAX_COMPARED_BOOKS, so nothing was compared. */
   capped: boolean;
   /** book_ids no Book of the Library has. */
   notFound: number[];

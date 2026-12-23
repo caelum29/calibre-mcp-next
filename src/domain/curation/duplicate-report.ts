@@ -12,7 +12,8 @@ import { targetOf } from "./target-book.js";
 /** A Book as the Duplicate rule reads it, with its summary beside it. */
 type Candidate = CandidateBook & FactBook;
 
-function candidateOf(record: BookSummaryRecord): Candidate {
+/** A Book summary as the Duplicate rule reads it. */
+export function summaryCandidate(record: BookSummaryRecord): Candidate {
   const { id, title, authors, identifiers, published } = record;
   const candidate: CandidateBook = { id, title, authors, identifiers };
   if (published !== undefined) candidate.pubdate = published;
@@ -51,14 +52,15 @@ function reportOf(
 }
 
 /**
- * The Duplicate groups among `books` (every Book of a Library) that hold a Book of `selected`,
+ * The Duplicate groups among `books` (every Book of a Library, or every Book linked to a selected one)
+ * that hold a Book of `selected`,
  * ordered by their lowest Book id; a group lists every Book of it, selected or not (Spec #483 Q4b).
  */
 export function duplicateReports(
   books: readonly BookSummaryRecord[],
   selected: ReadonlySet<number>,
 ): DuplicateGroupReport[] {
-  return duplicateGroups(books.map(candidateOf))
+  return duplicateGroups(books.map(summaryCandidate))
     .filter((group) => group.books.some((book) => selected.has(book.id)))
     .map((group) => reportOf(group, selected));
 }
