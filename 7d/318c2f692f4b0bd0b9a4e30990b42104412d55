@@ -1,0 +1,23 @@
+src/domain/write/saved-search-text.ts
+  s_8b055253ee5227::t_51f4a84ba0a9e8 106
+test/app/manage-saved-searches.test.ts
+  s_8b055253ee5227::t_5d6c6e849b4236 340-358
+test/tools/manage-saved-searches.tool.test.ts
+  s_8b055253ee5227::t_eaf8e30b1adff9 181-190
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7d318c2f692f4b0bd0b9a4e30990b42104412d55",
+  "prompts": {},
+  "sessions": {
+    "s_8b055253ee5227": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed842f31-5904-4945-b26e-9e2af975c70f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
