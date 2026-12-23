@@ -173,6 +173,7 @@ export class FindBooksTool {
       'limit 0 gives only the count ("how many books by…"). The query is Calibre\'s search language ' +
       '(title:, authors:, tags:, series:"=Exact", rating:>=4, and/or/not). An ISBN, alone or as isbn:…, matches ' +
       "as ISBN-10 and ISBN-13. " +
+      'search:"=Name" scopes to a Saved search, vl:"Name" to a Virtual library. ' +
       'sort orders by Calibre Fields ("-pubdate", "-rating") or "newest" (added last). ' +
       `include shows up to ${MAX_INCLUDED_FIELDS} Fields on each Book ("rating,tags"). ` +
       "When more match, a page ends with a cursor. " +

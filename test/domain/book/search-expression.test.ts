@@ -1,7 +1,12 @@
 // #172: a template search can run code inside Calibre before 9.2.1, so the server refuses any
 // expression that holds one. The table reads expressions the way Calibre's search parser does.
 import { describe, expect, it } from "vitest";
-import { isTemplateSearch, isWholeExpression } from "../../../src/domain/book/search-expression.js";
+import {
+  isTemplateSearch,
+  isWholeExpression,
+  locationTerms,
+  valueTerms,
+} from "../../../src/domain/book/search-expression.js";
 
 describe("isTemplateSearch", () => {
   it.each([
@@ -54,5 +59,26 @@ describe("isWholeExpression", () => {
 
   it.each(["id:7) or (id:8", "(id:7", "id:7)", 'tags:"detective', ")("])("is false for %s", (query) => {
     expect(isWholeExpression(query)).toBe(false);
+  });
+});
+
+describe("locationTerms", () => {
+  it("keeps the terms before an unclosed quote and reads none after it", () => {
+    expect(locationTerms('year:2020 "open tags:x')).toEqual([{ word: "year", term: "year:2020" }]);
+  });
+});
+
+describe("valueTerms", () => {
+  it("reads a quoted word, or a word that starts with its colon, as no term", () => {
+    expect(valueTerms('"tags:x"')).toEqual([]);
+    expect(valueTerms(":x")).toEqual([]);
+    expect(valueTerms("a:x")).toEqual([{ word: "a", value: "x", term: "a:x" }]);
+  });
+
+  it("reads the quoted word after the colon as the value, with its quotes and escapes off", () => {
+    expect(valueTerms(String.raw`search:="Say \"hi\"" b:y`)).toEqual([
+      { word: "search", value: 'Say "hi"', term: String.raw`search:="Say \"hi\""` },
+      { word: "b", value: "y", term: "b:y" },
+    ]);
   });
 });

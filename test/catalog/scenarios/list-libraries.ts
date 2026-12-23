@@ -26,6 +26,18 @@ const customColumns = () => {
   return server;
 };
 
+/** My_Books with 25 Saved searches and a Virtual library (#498); Work's Saved searches could not be read. */
+const namedSearches = () => {
+  const server = new FakeContentServer({
+    info: { libraries: [myBooks, work], defaultLibraryId: myBooks.id },
+    bookCounts: { [myBooks.id]: 3000, [work.id]: 40 },
+    savedSearches: { [myBooks.id]: Array.from({ length: 25 }, (_, i) => `Topic ${i + 1}`) },
+    virtualLibraries: { [myBooks.id]: ["Agent Lab"] },
+  });
+  server.failNamesOf("savedSearches", work.id);
+  return server;
+};
+
 export const listLibrariesScenarios: Scenario[] = [
   { title: "two Libraries", tool: "calibre_list_libraries", args: {}, server: twoLibraries, logged: NOTHING },
   {
@@ -33,6 +45,13 @@ export const listLibrariesScenarios: Scenario[] = [
     tool: "calibre_list_libraries",
     args: {},
     server: customColumns,
+    logged: NOTHING,
+  },
+  {
+    title: "Saved searches and Virtual libraries, one Library's unknown",
+    tool: "calibre_list_libraries",
+    args: {},
+    server: namedSearches,
     logged: NOTHING,
   },
   {

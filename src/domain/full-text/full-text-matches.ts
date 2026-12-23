@@ -1,6 +1,7 @@
 // What Calibre full-text search answers before any snippet: the matching Books, best first, and
 // how far Calibre's own indexing has got. Types, not interfaces: they end up in structuredContent.
 import type { BookSummary } from "../book/book.js";
+import type { UnknownNamedSearch } from "../library/named-searches.js";
 
 /** How many Book files Calibre has still to index for full-text search, of how many. */
 export type FtsIndexing = { left: number; total: number };
@@ -13,6 +14,8 @@ export type InvalidWithin = {
   code: "invalid_input";
   reason: "unparsable_within";
   within: string;
+  /** The Saved search or Virtual library it names and the Library lacks, when that is why (#498). */
+  unknownName?: UnknownNamedSearch;
 };
 
 /** A search with no query and no Cursor to take one from (#447). */

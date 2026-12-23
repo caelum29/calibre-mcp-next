@@ -51,19 +51,74 @@ export interface LocationTerm {
 }
 
 /**
- * The `word:` terms of `query` that Calibre reads for a Field, in order: none inside quotes, and none
- * after an unclosed quote, where Calibre reads no further.
+ * The tokens Calibre reads for a Field, super-quoted text masked: none after an unclosed quote, where
+ * Calibre reads no further, and that quote last, so a term before it is seen to have no value.
  */
-export function locationTerms(query: string): LocationTerm[] {
+function readTokens(query: string): ExpressionToken[] {
   // Same length, so a token's place in the masked query is its place in the query.
   const masked = query.replaceAll(SUPER_QUOTED, (quoted) => "_".repeat(quoted.length));
   const tokens = tokensBy(masked, CATEGORY_TOKEN);
   const unclosed = tokens.findIndex(({ text }) => text === UNCLOSED_QUOTE);
-  return tokens.slice(0, unclosed === -1 ? tokens.length : unclosed).flatMap(({ text, start }) => {
-    const colon = text.indexOf(":");
-    if (text.startsWith('"') || colon < 1) return [];
+  return unclosed === -1 ? tokens : tokens.slice(0, unclosed + 1);
+}
+
+/** A token that starts a `word:` term, with where its colon is and the token after it. */
+interface FieldToken extends ExpressionToken {
+  colon: number;
+  next: ExpressionToken | undefined;
+}
+
+function fieldTokens(query: string): FieldToken[] {
+  const tokens = readTokens(query);
+  return tokens.flatMap((token, i) => {
+    const colon = token.text.indexOf(":");
+    return token.text.startsWith('"') || colon < 1 ? [] : [{ ...token, colon, next: tokens[i + 1] }];
+  });
+}
+
+/**
+ * The `word:` terms of `query` that Calibre reads for a Field, in order: none inside quotes, and none
+ * after an unclosed quote, where Calibre reads no further.
+ */
+export function locationTerms(query: string): LocationTerm[] {
+  return fieldTokens(query).map(({ text, start, colon }) => {
     const term = query.slice(start, start + text.length);
-    return [{ word: term.slice(0, colon), term }];
+    return { word: term.slice(0, colon), term };
+  });
+}
+
+/** A term of an expression with the value Calibre reads for it. */
+export interface ValueTerm {
+  /** The Field's name as written, before the first colon. */
+  word: string;
+  /** The value: its quotes off, its escapes undone. */
+  value: string;
+  /** The whole term as written, a quoted value included. */
+  term: string;
+}
+
+// A super-quoted part is read as it is; elsewhere a backslash escapes only these four.
+const SUPER_QUOTED_OR_ESCAPE = /"""(.*?)"""|\\([\\"()])/gs;
+
+const valueOf = (written: string): string =>
+  written.replaceAll(SUPER_QUOTED_OR_ESCAPE, (_, whole?: string, escaped?: string) => whole ?? escaped ?? "");
+
+/**
+ * The `word:value` terms of `query` as {@link locationTerms} finds them, each with its value. Calibre
+ * reads a quoted word after `word:` as the value, a space between them or not, and drops what stood
+ * before the quote (`search:="Rust"` is `Rust`), as a probe of 9.21 showed (#498).
+ */
+export function valueTerms(query: string): ValueTerm[] {
+  return fieldTokens(query).flatMap(({ text, start, colon, next }) => {
+    const word = query.slice(start, start + colon);
+    const end = start + text.length;
+    // After a second colon (`tags:a:b "c"`) the quoted word is a term of its own.
+    if (next?.text.startsWith('"') && !text.includes(":", colon + 1)) {
+      if (next.text === UNCLOSED_QUOTE) return [];
+      const close = next.start + next.text.length;
+      return [{ word, value: valueOf(query.slice(next.start + 1, close - 1)), term: query.slice(start, close) }];
+    }
+    return [{ word, value: valueOf(query.slice(start + colon + 1, end)), term: query.slice(start, end) }];
   });
 }
 

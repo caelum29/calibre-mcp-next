@@ -98,4 +98,19 @@ export function describeLibraryContract(makeServer: (writes?: CalibreWrites) => 
     const result = await (await makeServer()).searchTerms("no-such-library");
     expect(result).toMatchObject({ ok: false, error: { code: "bad_response", retryable: false } });
   });
+
+  // #498: names alone, which Calibre gives to a login without write access too
+  it("names a Library's Saved searches and Virtual libraries", async () => {
+    expect(await (await makeServer("refused")).namedSearches("test-library")).toEqual({
+      savedSearches: ["Detective stories"],
+      virtualLibraries: ["Leisure reading"],
+    });
+  });
+
+  it("says the names are unknown, not a throw, for a Library it does not serve (#498)", async () => {
+    expect(await (await makeServer()).namedSearches("no-such-library")).toEqual({
+      savedSearches: "unknown",
+      virtualLibraries: "unknown",
+    });
+  });
 }

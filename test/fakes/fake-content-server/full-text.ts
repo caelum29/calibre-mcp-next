@@ -69,6 +69,17 @@ export class FullTextPart extends BookFilesPart {
       const invalid: InvalidWithin = { code: "invalid_input", reason: "unparsable_within", within };
       return Promise.resolve(err(invalid));
     }
+    const refusedName = within === undefined ? undefined : this.refusedName(libraryId, within);
+    if (within !== undefined && refusedName) {
+      const { unknownName } = refusedName;
+      const invalid: InvalidWithin = {
+        code: "invalid_input",
+        reason: "unparsable_within",
+        within,
+        ...(unknownName && { unknownName }),
+      };
+      return Promise.resolve(err(invalid));
+    }
     const matched = this.#fullText.get(libraryId)?.[query]?.bookIds ?? [];
     // Calibre applies the restriction before it ranks, so the order stays the full-text one.
     const selected = within === undefined ? undefined : new Set(this.matched(libraryId, within));

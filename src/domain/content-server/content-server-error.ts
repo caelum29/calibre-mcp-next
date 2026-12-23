@@ -2,6 +2,7 @@
 // needs and says whether trying again can help: only a read's timeout, connection error or 5xx is
 // retryable, as a write is sent once (ADR-0025). Tools turn this into a message in one place.
 import type { ErrorCode } from "../kernel/error-codes.js";
+import { describeUnknownNamedSearch, type UnknownNamedSearch } from "../library/named-searches.js";
 
 type Code<C extends ErrorCode> = C;
 
@@ -27,6 +28,7 @@ export type ContentServerError =
    * `reason` is Calibre's own explanation, shortened. `template`: a template search, refused
    * before it was sent (#172), so the fix is a field search, not the quotes. `sort`: Calibre refused
    * the search's Sort, not its expression (#392): it names a Field Calibre cannot sort by.
+   * `unknownName`: the expression names a Saved search or Virtual library the Library lacks (#498).
    */
   | {
       code: Code<"invalid_query">;
@@ -36,6 +38,7 @@ export type ContentServerError =
       reason: string;
       template?: true;
       sort?: string;
+      unknownName?: UnknownNamedSearch;
     }
   /** Calibre answers HTTP 428 to full-text search in a Library that has it turned off. */
   | { code: Code<"fts_disabled">; retryable: false; url: string; libraryId: string };
@@ -49,6 +52,25 @@ export function templateSearchRefused(url: string, query: string): ContentServer
     query,
     reason: "template searches are not allowed",
     template: true,
+  };
+}
+
+/**
+ * An expression Calibre answered with a bare 5xx while the Library itself answers: Calibre gives no
+ * reason, so `unknownName` is the one the server found itself (#498), when it found one.
+ */
+export function unparsedSearch(
+  url: string,
+  query: string,
+  { status, unknownName }: { status: number; unknownName: UnknownNamedSearch | undefined },
+): ContentServerError {
+  return {
+    code: "invalid_query",
+    retryable: false,
+    url,
+    query,
+    reason: `it answered HTTP ${status} with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause`,
+    ...(unknownName && { unknownName }),
   };
 }
 
@@ -101,6 +123,10 @@ function describeInvalidQuery(error: Extract<ContentServerError, { code: "invali
   // A template search is refused on purpose (#172): quotes and parentheses are not the fix.
   if (error.template) {
     return `The search expression ${JSON.stringify(error.query)} holds a template search (template:), and template searches are not allowed: a template can run code inside Calibre. Search by field instead, as field:value: tags:"python", title:"dune", authors:"herbert", joined with and, or, not.`;
+  }
+  // The name is what is wrong, so the usual parenthesis guess would send the model the wrong way (#498).
+  if (error.unknownName) {
+    return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${describeUnknownNamedSearch(error.unknownName)}`;
   }
   return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
 }

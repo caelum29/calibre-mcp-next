@@ -45,7 +45,8 @@ export function fullTextOver(
     const counted = await search(libraryId, within, { offset: 0, limit: 0 });
     if (counted.ok) return err(serverError(url, status));
     if (counted.error.code !== "invalid_query") return counted;
-    return err({ code: "invalid_input", reason: "unparsable_within", within });
+    const { unknownName } = counted.error;
+    return err({ code: "invalid_input", reason: "unparsable_within", within, ...(unknownName && { unknownName }) });
   }
 
   return {
