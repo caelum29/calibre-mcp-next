@@ -1,0 +1,28 @@
+test/adapters/content-server/virtual-libraries-command.test.ts
+  s_4bceaa70021a1f::t_73eea379aae9fc 40-43
+test/tools/manage-virtual-libraries.tool.test.ts
+  s_4bceaa70021a1f::t_73eea379aae9fc 348-370
+test/app/manage-virtual-libraries.test.ts
+  s_4bceaa70021a1f::t_73eea379aae9fc 9-10,363-461,464-465
+  s_4bceaa70021a1f::t_26bc4168a768a4 462-463,466-468
+eval/tool-selection/README.md
+  s_4bceaa70021a1f::t_97f775bd5ca808 178-180
+test/domain/write/virtual-library-text.test.ts
+  s_4bceaa70021a1f::t_73eea379aae9fc 1-67
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "68515e1163d10f1af5cccef9db00d531bbdff80a",
+  "prompts": {},
+  "sessions": {
+    "s_4bceaa70021a1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3fbbb31e-8e76-464f-8e1b-7258253209ab",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
