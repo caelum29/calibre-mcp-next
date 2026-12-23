@@ -35,10 +35,12 @@ export interface GroupFact<F extends SharedFact | DifferFact> {
   fact: F;
   bookIds: number[];
   value: string | null;
+  /** On `both_have_format`: each Book's file size in bytes, in `bookIds` order (#491). */
+  sizes?: number[];
 }
 
 /** The rule that decided a group's Target Book (Spec #483 Q5), in the order they are tried. */
-export const TARGET_RULES = ["formats", "isbn", "fields", "lowest_id"] as const;
+export const TARGET_RULES = ["formats", "isbn", "fields", "annotations", "lowest_id"] as const;
 
 export type TargetRule = (typeof TARGET_RULES)[number];
 
@@ -56,6 +58,8 @@ export interface DuplicateBook {
   languages: string[];
   /** Whether the call's selection names this Book; false for a Book found only as its Duplicate. */
   selected: boolean;
+  /** Its highlights and bookmarks (#491); null until read, and when Calibre gives this login none. */
+  annotationCount?: number | null;
 }
 
 /** One Duplicate group of a run. */
@@ -71,6 +75,9 @@ export interface DuplicateGroupReport {
   /** The other Books of the group, by id: what a Book merge would empty into the Target Book. */
   sourceIds: number[];
 }
+
+/** Why Calibre gives this login no Annotations: it refuses even the read without write access, or is too old. */
+export type AnnotationsUnavailable = "write_access_denied" | "calibre_too_old";
 
 /** One page of a run. */
 export interface DuplicateRun {
@@ -100,6 +107,8 @@ export interface DuplicateRun {
   total: number;
   groups: DuplicateGroupReport[];
   nextCursor: string | null;
+  /** Why the groups have no Annotation counts (#491); absent when they have them. */
+  annotationsUnavailable?: AnnotationsUnavailable;
   /** Whether the Write gate is off, so this server merges no Books. */
   writesOff: boolean;
 }

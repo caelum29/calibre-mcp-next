@@ -1,5 +1,6 @@
 // A Book as the Read slice's tools describe it: the metadata of one entry in a Library, as
 // `/ajax/book` gives it. Later tickets extend this type.
+import type { FormatSize } from "./book-files.js";
 import type { CalibreDatatype } from "./field-display.js";
 import type { LongTextForm } from "./long-text.js";
 
@@ -77,6 +78,8 @@ export interface BookSnapshot extends BookVersion, SettableFields, Pick<Book, "a
 export interface BookSummaryRecord extends BookSnapshot, Pick<Book, "identifiers" | "comments"> {
   /** Formats in upper case, as in a Book; absent when the answer lists none. */
   formats?: string[];
+  /** Each Format's file size in bytes (#491); absent when the answer lists none. */
+  formatSizes?: FormatSize[];
   /** Calibre's stored author sort (`Doyle, Arthur Conan`). */
   authorSort?: string;
 }

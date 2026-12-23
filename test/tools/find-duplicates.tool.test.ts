@@ -205,3 +205,54 @@ describe("calibre_find_duplicates: the Search hints of its query (#635)", () => 
     expect(result.structuredContent).not.toHaveProperty("hints");
   });
 });
+
+// #491: the two PDFs of one book (docs/test-library.md, "Duplicate pairs") and Book 12's Annotations.
+describe("calibre_find_duplicates: Format sizes and Annotation counts", () => {
+  const detailShape = z.object({
+    groups: z.array(
+      z.object({
+        books: z.array(z.object({ book_id: z.number(), annotation_count: z.number() })),
+        differ: z.array(z.object({ fact: z.string(), sizes: z.array(z.number()).optional() })),
+        target_id: z.number(),
+        target_rule: z.string(),
+      }),
+    ),
+  });
+
+  it("gives the two PDFs' sizes and Book 12's Annotation count in both channels", async () => {
+    const client = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_duplicates", arguments: { book_ids: [12] } });
+    const [group] = detailShape.parse(result.structuredContent).groups;
+    expect(group?.books).toEqual([
+      { book_id: 12, annotation_count: 2 },
+      { book_id: 21, annotation_count: 0 },
+    ]);
+    expect(group?.differ).toContainEqual({ fact: "both_have_format", sizes: [2_899_776, 2_401_424] });
+    const text = textOf(result);
+    expect(text).toContain("both_have_format PDF (Book 12: 2899776 bytes, Book 21: 2401424 bytes)");
+    expect(text).toMatch(/- Book 12: .*2 Annotations/);
+    expect(text).toMatch(/- Book 21: .*0 Annotations/);
+  });
+
+  it("says in both channels why there are no counts for a login that may not read Annotations", async () => {
+    const library = aLibrary({ id: "lib", name: "lib" });
+    const server = new FakeContentServer({
+      info: { libraries: [library], defaultLibraryId: library.id },
+      books: { lib: [1, 2].map((id) => aBook({ id, title: "Emma", authors: ["Jane Austen"] })) },
+    });
+    server.failAnnotationsWith({ code: "write_access_denied", retryable: false, url: "http://x", reason: "no" });
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], { server, settings: fakeSettings });
+    open.push(connected);
+    const result = await connected.client.callTool({ name: "calibre_find_duplicates", arguments: {} });
+    const note = "Annotation counts are unknown, so no Target Book was chosen by them";
+    expect(textOf(result)).toContain(note);
+    const wire = z
+      .object({
+        annotations_note: z.string(),
+        groups: z.array(z.object({ books: z.array(z.record(z.string(), z.unknown())) })),
+      })
+      .parse(result.structuredContent);
+    expect(wire.annotations_note).toContain(note);
+    expect(wire.groups[0]?.books[0]).not.toHaveProperty("annotation_count");
+  });
+});

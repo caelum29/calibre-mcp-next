@@ -238,6 +238,23 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
     );
   });
 
+  // #491: a Duplicate group shows the size of each file of a Format two Books both have.
+  it("gives each Format's size in its summary", async () => {
+    const result = await (await makeServer()).bookSummaries("test-library", ALL_IDS);
+    const picked = result.ok ? result.value.filter((b) => [8, 12, 21].includes(b.id)) : result;
+    expect(picked).toMatchObject([
+      {
+        id: 8,
+        formatSizes: expect.arrayContaining([
+          { format: "EPUB", size: 609_131 },
+          { format: "PDF", size: 2_087_572 },
+        ]) as unknown,
+      },
+      { id: 12, formatSizes: [{ format: "PDF", size: 2_899_776 }] },
+      { id: 21, formatSizes: [{ format: "PDF", size: 2_401_424 }] },
+    ]);
+  });
+
   // #243: a bulk tag change reads each Book's tags from its summary, in the order Calibre keeps them.
   it("gives each Book's tags in its summary, in Calibre's order", async () => {
     const result = await (await makeServer()).bookSummaries("test-library", [3, 10]);

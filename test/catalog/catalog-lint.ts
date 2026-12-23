@@ -63,9 +63,9 @@ export const OUTPUT_SCHEMA_EXCEPTIONS = {
       "every per-Book result field stays required; the schema is 1635 chars with the search fields of #244, and 1543 once #246 put each Book's changed Fields in place of tags_before and tags_after and #240 took out the case_renames of #245; #464 put a search Preview's Search hints in structuredContent too (1594; decided with Artem on 2026-12-08)",
   },
   calibre_find_duplicates: {
-    max: 2000,
+    max: 2200,
     reason:
-      "each group's Books with their Formats, ISBN, date and languages, and two fact lists, so a client that reads only structuredContent needs no calibre_get_book per Book; absent values are left out rather than null to save 150 chars (1944; decided with Artem on 2026-12-09, #490); #635 put its query's Search hints in structuredContent too (1995; decided with Artem on 2026-12-14)",
+      "each group's Books with their Formats, ISBN, date and languages, and two fact lists, so a client that reads only structuredContent needs no calibre_get_book per Book; absent values are left out rather than null to save 150 chars (1944; decided with Artem on 2026-12-09, #490); #635 put its query's Search hints in structuredContent too (1995; decided with Artem on 2026-12-14); #491 added each Book's Annotation count, the sizes of a shared Format and why counts are missing (2171; decided with Artem on 2026-12-23)",
   },
   calibre_add_books: {
     max: 2230,

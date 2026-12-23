@@ -1,7 +1,7 @@
 // The Book records part of FakeContentServer: search, the summaries a bulk update reads, one Book (ADR-0046).
 import type { PageRequest, SearchPage } from "../../../src/domain/book/search.js";
 import { DEFAULT_BOOK_SORT } from "../../../src/domain/book/search.js";
-import type { Book, SettableFields } from "../../../src/domain/book/book.js";
+import type { Book, BookSummaryRecord, SettableFields } from "../../../src/domain/book/book.js";
 import { sortTerms } from "../../../src/domain/book/sort.js";
 import { isTemplateSearch } from "../../../src/domain/book/search-expression.js";
 import {
@@ -83,7 +83,7 @@ export class BookRecordsPart extends LibraryPart {
     return Promise.resolve(ok({ total: matched.length, bookIds }));
   }
 
-  bookSummaries(libraryId: string, ids: readonly number[]) {
+  bookSummaries(libraryId: string, ids: readonly number[]): Promise<Result<BookSummaryRecord[], ContentServerError>> {
     const failure = this.failure ?? this.#summariesFailure;
     if (failure) return Promise.resolve(err(failure));
     if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
