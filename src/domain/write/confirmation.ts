@@ -2,7 +2,7 @@
 // showed under an explicit shape (each Book's last_modified, or for a search the count and one digest
 // of the Books, so it stays small for 500: ADR-0035), its Library, one digest of the call and an
 // expiry, signed through the Signer port because it comes back from the client; a Folder import's binds
-// the folder's file count and size instead (#574). Three operations:
+// the folder's file count and size instead (#574), a Saved search's its name and expression (#499). Three operations:
 // issue a binding's token, read one for a call, and judge whether its yes still holds (#288). Pure.
 import { fromBase64Url, toBase64Url } from "../kernel/base64url.js";
 import type { JsonObject } from "../kernel/json.js";
@@ -167,9 +167,8 @@ export const folderCallDigest = (
   });
 
 /** The digest of a call that removes one named definition; the kind is the binding's purpose. */
-export const definitionCallDigest = (signer: ConfirmationSigner, name: string): string => {
-  throw new Error(`not implemented: ${name} ${typeof signer}`);
-};
+export const definitionCallDigest = (signer: ConfirmationSigner, name: string): string =>
+  callDigest(signer, { change: JSON.stringify({ name }) });
 
 /** Bump when the token's claims change: older tokens are then refused, never misread (3: an explicit shape and the call's digest, #288). */
 const VERSION = 3;
@@ -202,7 +201,7 @@ function shownBooks(signer: ConfirmationSigner, shown: PreviewedBooks): JsonObje
     case "folder":
       return { files: shown.files, bytes: shown.bytes };
     case "definition":
-      throw new Error(`not implemented: ${shown.name}`);
+      return { name: shown.name, digest: expressionDigest(signer, shown.expression) };
   }
 }
 
@@ -258,6 +257,8 @@ function bindingOf(payload: string, purpose: ConfirmationPurpose): ConfirmationB
       return digestBindingOf(parsed, parsed["shape"], base);
     case "folder":
       return folderBindingOf(parsed, base);
+    case "definition":
+      return definitionBindingOf(parsed, base);
     default:
       return undefined;
   }
@@ -282,6 +283,11 @@ function folderBindingOf({ files, bytes }: JsonObject, base: BindingBase): Folde
   return { ...base, shape: "folder", files, bytes };
 }
 
+function definitionBindingOf({ name, digest }: JsonObject, base: BindingBase): DefinitionBinding | undefined {
+  if (typeof name !== "string" || typeof digest !== "string") return undefined;
+  return { ...base, shape: "definition", name, digest };
+}
+
 const isSize = (value: unknown): value is number => Number.isSafeInteger(value) && Number(value) >= 0;
 
 /** Whether the human's yes still holds: the folder holds as many files of the same total size as the Preview showed. */
@@ -302,8 +308,18 @@ export function definitionHeld(
   binding: DefinitionBinding,
   now: NamedDefinition | undefined,
 ): "held" | ConfirmationRefused {
-  throw new Error(`not implemented: ${binding.name} ${now?.name} ${typeof signer}`);
+  if (now !== undefined && expressionDigest(signer, now.expression) === binding.digest) return "held";
+  return {
+    code: "confirmation_invalid",
+    reason: "definition_changed",
+    name: binding.name,
+    now: now === undefined ? "gone" : "replaced",
+  };
 }
+
+/** One keyed digest of an expression, so the token stays short for a long one. */
+const expressionDigest = (signer: ConfirmationSigner, expression: string): string =>
+  signer.sign(`definition:${expression}`);
 
 /** What the use-case read again for an accepted Confirmation: how many Books it found, and the Books read. */
 interface ReadAgain {

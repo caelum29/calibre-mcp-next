@@ -87,6 +87,7 @@ describe("the shipped catalog's tool identity", () => {
         "calibre_remove_category_item",
         "calibre_update_books",
         "calibre_update_book",
+        "calibre_manage_saved_searches",
       ],
     });
   });

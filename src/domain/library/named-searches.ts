@@ -105,6 +105,14 @@ export function unknownNamedSearch(query: string, named: NamedSearches): Unknown
   return undefined;
 }
 
+/** Whether a term of `query` names `one`, a Saved search or Virtual library, as Calibre reads the name. */
+export function namesDefinition(query: string, { kind, name }: { kind: keyof NamedSearches; name: string }): boolean {
+  // An empty vl: is no unknown name (isAmong), but it names nothing either.
+  return namedTerms(query).some(
+    (term) => term.kind === kind && term.value !== "" && KINDS[kind].isAmong(term.value, [name]),
+  );
+}
+
 /** A name in quotes, on one line; a long one cut, since an error has no fence to put it in. */
 export const quotedName = (name: string): string => `"${cut(oneLine(name), LONG_VALUE_CHARS)}"`;
 
@@ -115,8 +123,13 @@ export function namesLine({ names, unlistedCount }: FirstNames, show = quotedNam
 
 /** What the model reads of an unknown name: the term, the names the Library has and how to write one. */
 export function describeUnknownNamedSearch({ kind, term, names }: UnknownNamedSearch): string {
-  const { one, many, form } = KINDS[kind];
-  const have =
-    names.length === 0 ? `It has no ${many}.` : `Its ${many}: ${namesLine(firstNames(names))}. Write one as ${form}.`;
-  return `${term} names no ${one} this Library has. ${have}`;
+  const { one, form } = KINDS[kind];
+  const how = names.length === 0 ? "" : ` Write one as ${form}.`;
+  return `${term} names no ${one} this Library has. ${namesOfKind(kind, names)}${how}`;
+}
+
+/** The names a Library has of one kind, the first {@link MAX_LISTED_NAMES}, for an error about a name it lacks. */
+export function namesOfKind(kind: keyof NamedSearches, names: readonly string[]): string {
+  const { many } = KINDS[kind];
+  return names.length === 0 ? `It has no ${many}.` : `Its ${many}: ${namesLine(firstNames(names))}.`;
 }
