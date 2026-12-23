@@ -57,4 +57,10 @@ describe("pickSkippedMatch — symbols", () => {
   it("should_not_count_angle_brackets", () => {
     expect(pickSkippedMatch("The video Element", [book({ id: 6, title: "The <video> Element" })])).toBe(6);
   });
+
+  // #811: "#" is Unicode punctuation, but part of a title.
+  it("should_tell_c_sharp_from_c", () => {
+    const both = [book({ id: 7, title: "C Primer" }), book({ id: 8, title: "C# Primer" })];
+    expect([pickSkippedMatch("c#  primer", both), pickSkippedMatch("C Primer", both)]).toEqual([8, 7]);
+  });
 });

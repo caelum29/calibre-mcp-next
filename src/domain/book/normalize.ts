@@ -38,9 +38,14 @@ function keepWordChars(s: string): string {
   return s.replaceAll(/[^\p{L}\p{N}\p{M}\s]/gu, " ");
 }
 
-/** Lowercase → word chars only → collapse → drop a leading English article → no spaces. */
+/**
+ * One part of a title, lowercased before: word chars and the signs `+` and `#` only → collapse → drop
+ * a leading English article → no spaces. The signs tell books apart: C, C++ and C# (#811). Empty for a
+ * part without a letter or digit, whatever its signs.
+ */
 function squash(s: string): string {
-  return collapseWs(keepWordChars(s))
+  if (!/[\p{L}\p{N}]/u.test(s)) return "";
+  return collapseWs(s.replaceAll(/[^\p{L}\p{N}\p{M}\s+#]/gu, " "))
     .replace(/^(the|a|an)\s+/, "")
     .replaceAll(/\s+/g, "");
 }
@@ -90,8 +95,9 @@ export function bareTitle(title: string): string {
 
 /**
  * Split a book into its fuzzy key and edition signals. Accent-folded, letters/digits of
- * any script (#241); parentheticals dropped; edition phrases and a trailing year moved to
- * side fields so "NodeJS Design Patterns 3rd Edition 2020" keys like "Node.js Design Patterns".
+ * any script (#241), and the signs `+` and `#` of a title (#811); parentheticals dropped; edition
+ * phrases and a trailing year moved to side fields so "NodeJS Design Patterns 3rd Edition 2020" keys
+ * like "Node.js Design Patterns".
  *
  * Returns `undefined` when the title has no letters or digits left: such a book can't be
  * fuzzily compared, and keying it on authors alone groups unrelated books (#241).

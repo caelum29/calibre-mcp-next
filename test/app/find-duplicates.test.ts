@@ -421,3 +421,11 @@ describe("findDuplicates: the Search hints of its query (#635)", () => {
     expect(server.searchTermCalls).toEqual([]);
   });
 });
+
+describe("findDuplicates: C, C++ and C# titles (#811)", () => {
+  it("groups the copies of one of them, not the three", async () => {
+    const titles = ["C Primer Plus", "C++ Primer Plus", "C# Primer Plus", "c++  primer plus"];
+    const books = titles.map((title, at) => aBook({ id: at + 1, title, authors: ["Stephen Prata"] }));
+    expect((await run(serving(books))).groups.map(shapeOf)).toEqual([{ ids: [2, 4], verdict: "same" }]);
+  });
+});

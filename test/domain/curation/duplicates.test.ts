@@ -3,7 +3,7 @@
 // mergeSafety, compareBooks and the least-safe-first order are gone (Spec Q1, Q2, Q3).
 import { describe, expect, it } from "vitest";
 import type { CandidateBook } from "../../../src/domain/book/normalize.js";
-import { duplicateGroups, duplicateReason } from "../../../src/domain/curation/duplicates.js";
+import { duplicateGroups, duplicateReason, pairVerdict } from "../../../src/domain/curation/duplicates.js";
 
 type Book = CandidateBook;
 
@@ -470,5 +470,55 @@ describe("duplicateGroups named editions through an ISBN twin (#487)", () => {
       book({ id: 3, title: "Bar 3rd Edition", authors: ["A"], identifiers: { isbn: "9780306406157" } }),
     ];
     expect(ids(books)).toEqual([[2, 3]]);
+  });
+});
+
+// #811: "+" and "#" are part of a title, so C, C++ and C# name three works.
+describe("the Duplicate rule on titles with + and # (#811)", () => {
+  const authors = ["Stephen Prata"];
+  const titled = (a: string, b: string) =>
+    [book({ id: 1, title: a, authors }), book({ id: 2, title: b, authors })] as const;
+
+  it.each([
+    ["C Primer Plus", "C++ Primer Plus"],
+    ["C Primer Plus", "C# Primer Plus"],
+    ["C++ Primer Plus", "C# Primer Plus"],
+    ["Data Structures: The C Way", "Data Structures: The C++ Way"],
+    ["Data Structures: The C Way", "Data Structures: The C# Way"],
+    ["Data Structures: The C++ Way", "Data Structures: The C# Way"],
+    ["c-primer-plus", "c++-primer-plus"],
+  ])("should_tell_%s_from_%s", (a, b) => {
+    const [x, y] = titled(a, b);
+    expect([duplicateReason(x, y), pairVerdict(x, y), duplicateGroups([x, y])]).toEqual([undefined, "different", []]);
+  });
+
+  it.each([
+    ["C++ Primer", "c++  primer", "same"],
+    ["C# in Depth", "c# In  Depth", "same"],
+    ["C++ Primer", "C++ Primer: A Tutorial", "same"],
+    ["C++ Primer", "C++ Primer, 5th Edition", "edition?"],
+    ["C++ Primer, 5th Edition", "c++-primer-5th-edition", "same"],
+    ["Data Structures: The C++ Way", "Data Structures: the c++  way", "same"],
+  ])("should_find_the_copy_of_%s_titled_%s", (a, b, verdict) => {
+    const [x, y] = titled(a, b);
+    expect([duplicateReason(x, y), pairVerdict(x, y)]).toEqual(["title", verdict]);
+  });
+
+  it("should_call_two_books_with_one_isbn_duplicates_whatever_their_titles", () => {
+    const [x, y] = titled("C Primer Plus", "C++ Primer Plus").map((b) => ({
+      ...b,
+      identifiers: { isbn: "9780306406157" },
+    }));
+    expect([duplicateReason(x!, y!), pairVerdict(x!, y!)]).toEqual(["isbn", "same"]);
+  });
+
+  it("should_never_compare_titles_of_signs_alone", () => {
+    const [x, y] = titled("++", "++");
+    expect([duplicateReason(x, y), pairVerdict(x, y)]).toEqual([undefined, "different"]);
+  });
+
+  it("should_read_a_subtitle_of_signs_alone_as_none", () => {
+    const [x, y] = titled("C++ Primer: ##", "C++ Primer: A Tutorial");
+    expect(pairVerdict(x, y)).toBe("same");
   });
 });
