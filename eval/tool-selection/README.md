@@ -172,6 +172,9 @@ code, on 2026-12-14 (Haiku 5.5, $0.14 for both modes): with the gate on, `tools/
 | claude-haiku-5-5 | all      | 27/34       | 21/27 | 6/7     |
 | claude-haiku-5-5 | deferred | 28/34       | 22/27 | 6/7     |
 
+[#499](https://github.com/caelum29/calibre-mcp-next/issues/499) added 4 write cases, for
+`calibre_manage_saved_searches`: 148 cases now, 127 dev and 21 holdout. They have not been run yet.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools

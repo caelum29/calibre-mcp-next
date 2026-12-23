@@ -619,5 +619,102 @@
       ],
       "budget": 3
     }
+  },
+  {
+    "id": "en-list-saved-searches",
+    "request": "What does each of my saved searches look for?",
+    "tags": {
+      "intent": "saved-search",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_saved_searches",
+          "arguments": {
+            "action": "list"
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-save-search",
+    "request": "Збережи пошук «Фентезі»: усі книги з тегом Fantasy",
+    "tags": {
+      "intent": "saved-search",
+      "difficulty": "medium",
+      "language": "uk",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_saved_searches",
+          "arguments": {
+            "action": "save",
+            "name": {
+              "$contains": ["Фентезі"]
+            },
+            "expression": {
+              "$contains": ["Fantasy"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-replace-saved-search",
+    "request": "Сохранённый поиск Detective stories должен находить ещё и книги с тегом Mystery, исправь его",
+    "tags": {
+      "intent": "saved-search",
+      "difficulty": "hard",
+      "language": "ru",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_saved_searches",
+          "arguments": {
+            "action": "save",
+            "name": "Detective stories",
+            "expression": {
+              "$contains": ["Mystery"]
+            }
+          }
+        }
+      ],
+      "budget": 4
+    }
+  },
+  {
+    "id": "en-remove-saved-search",
+    "request": "I no longer need the saved search Detective stories, delete it",
+    "tags": {
+      "intent": "saved-search",
+      "difficulty": "easy",
+      "language": "en",
+      "source": "synthetic"
+    },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_manage_saved_searches",
+          "arguments": {
+            "action": "remove",
+            "name": {
+              "$contains": ["Detective stories"]
+            }
+          }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]
