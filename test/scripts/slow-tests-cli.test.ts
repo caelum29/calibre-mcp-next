@@ -3,6 +3,7 @@
 import { spawnSync } from "node:child_process";
 import { symlinkSync } from "node:fs";
 import { join } from "node:path";
+import { stripVTControlCharacters } from "node:util";
 import { describe, expect, it } from "vitest";
 import { ROOT, read, tempDir, write } from "../hooks/temp-repo.js";
 
@@ -12,9 +13,12 @@ const REPORT = "reports/test-durations.json";
 // spawning Vitest takes seconds; the check this ticket adds holds this test to half of it
 const SPAWN = 30_000;
 
+// CI forces Vitest's colours, which would split the lines these tests read
+const plain = (text: string) => stripVTControlCharacters(text).trim();
+
 function slowTests(cwd: string) {
   const run = spawnSync("node", [CLI], { cwd, encoding: "utf8" });
-  return { status: run.status, stdout: run.stdout.trim(), stderr: run.stderr.trim() };
+  return { status: run.status, stdout: plain(run.stdout), stderr: plain(run.stderr) };
 }
 
 /** A directory holding `reports/test-durations.json` with these records. */
