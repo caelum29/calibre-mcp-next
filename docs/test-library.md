@@ -205,7 +205,11 @@ What the recordings and the probe of 9.21.0 show (_probed_ marks a claim no reco
 
 - **In an expression**, `search:` ignores the case of the name and needs neither `=` nor quotes around a one-word name;
   `vl:` matches the name's case, takes no `=`, and needs quotes around a name with a space (_probed_). A name the Library lacks
-  is a 500 with an empty body (recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The `vl=` URL
+  is a 500 with an empty body (recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The word before the
+  colon is read in any case, a quoted name may follow it after a space or in super-quotes (`search:"""=Name"""`), and an
+  `=` between the colon and the quote is dropped, for `vl:` too (`vl:="Name"`); a second `=` or a space inside the
+  quotes is part of the name. An empty `vl:""` finds no Book, an empty `search:""` is the 500 (_probed_ for
+  [#498](https://github.com/caelum29/calibre-mcp-next/issues/498)). The `vl=` URL
   parameter of `/ajax/search` is another thing: an unknown name there is ignored and every Book comes back (_probed_).
 - **Calibre bug** (_probed_): a Library opened with no Saved search, then given its first one over the Content Server, answers
   `/ajax/categories` and `/interface-data/tag-browser` with a 500 (`KeyError: 'search'`) until Calibre restarts; the

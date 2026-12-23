@@ -13,7 +13,7 @@ Semantic search.
 In `tools/list` order (`test/readme-tools.test.ts` keeps this list equal to `src/tools/pipeline/registry.ts`):
 
 - `calibre_status`: whether the Content Server is reachable, which Libraries it serves, whether Calibre accepts writes from this login (Write access), which local text converters are missing, and Recent errors.
-- `calibre_list_libraries`: the Libraries, with their Library ID and how many Books each has.
+- `calibre_list_libraries`: the Libraries, with their Library ID, how many Books each has, and its Saved searches and Virtual libraries by name.
 - `calibre_find_books`: Books by title, author, tag, series or any Calibre search expression, by title or newest added first, with up to three Fields (rating, tags, series, a custom column, an excerpt of the Comments, …) on each Book through `include`; `comments_chars` sets how long the excerpt is.
 - `calibre_get_book`: every Field and Format of one Book, with a link to it in Calibre's web UI, a download link per Format and for the cover, and its Data files.
 - `calibre_search_full_text`: Books whose text matches, through Calibre's full-text search.

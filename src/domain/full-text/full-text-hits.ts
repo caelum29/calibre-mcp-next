@@ -4,6 +4,7 @@
 // structuredContent.
 import type { ErrorCode } from "../kernel/error-codes.js";
 import type { FtsIndexing } from "./full-text-matches.js";
+import { describeUnknownNamedSearch, type UnknownNamedSearch } from "../library/named-searches.js";
 import { bookLine } from "../book/book-line.js";
 import { oneLine } from "../kernel/one-line.js";
 import { sentExpressionLine } from "../book/sent-expression.js";
@@ -186,8 +187,10 @@ export function describeFtsQueryError(query: string, reason: string): string {
 }
 
 /** What the model reads when Calibre could not parse \`within\` (#467): the full-text query is not at fault. */
-export function describeInvalidWithin(within: string): string {
-  return `Calibre could not parse \`within\` ${JSON.stringify(within)}, a Calibre search expression as calibre_find_books' query takes. Check its quotes and parentheses, and that every vl: or search: name in it exists in the Library.`;
+export function describeInvalidWithin(within: string, unknownName?: UnknownNamedSearch): string {
+  const head = `Calibre could not parse \`within\` ${JSON.stringify(within)}, a Calibre search expression as calibre_find_books' query takes`;
+  if (unknownName) return `${head}: ${describeUnknownNamedSearch(unknownName)}`;
+  return `${head}. Check its quotes and parentheses, and that every vl: or search: name in it exists in the Library.`;
 }
 
 /** Why calibre_search_full_text refused a cursor, and how to go on. */

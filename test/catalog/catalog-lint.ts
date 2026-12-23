@@ -26,9 +26,9 @@ export const MAX_OUTPUT_SCHEMA_CHARS = 1500;
  */
 export const DESCRIPTION_EXCEPTIONS = {
   calibre_find_books: {
-    max: 1100,
+    max: 1150,
     reason:
-      "999 chars before #677 added one sentence naming include (1058; the raise was asked for by Artem on 2026-12-16)",
+      "999 chars before #677 added one sentence naming include (1058; the raise was asked for by Artem on 2026-12-16); #498 adds the sentence on Saved searches and Virtual libraries (1131; Artem set the limit to 1150 on 2026-12-23)",
   },
   calibre_update_books: {
     max: 1150,

@@ -63,6 +63,9 @@ const saltNotes = (server: ContentServer): ContentServer => ({
   },
 });
 
+const saltNames = (names: string[] | "unknown"): string[] | "unknown" =>
+  names === "unknown" ? names : names.map((name) => salt(name));
+
 /** The scenario's server, with a title sentinel in every Book's metadata and a text sentinel in every snippet. */
 function salted(server: ContentServer): ContentServer {
   return {
@@ -80,6 +83,11 @@ function salted(server: ContentServer): ContentServer {
     },
     search: (l, q, p) => server.search(l, q, p),
     searchTerms: (l) => server.searchTerms(l),
+    // a Saved search's or Virtual library's name is the owner's free text too (#498)
+    namedSearches: async (l) => {
+      const { savedSearches, virtualLibraries } = await server.namedSearches(l);
+      return { savedSearches: saltNames(savedSearches), virtualLibraries: saltNames(virtualLibraries) };
+    },
     formatFile: (l, id, f) => server.formatFile(l, id, f),
     // #489: no tool reads a Data file's bytes yet
     dataFile: (l, id, n) => server.dataFile(l, id, n),

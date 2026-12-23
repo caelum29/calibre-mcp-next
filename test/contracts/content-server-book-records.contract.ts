@@ -104,6 +104,31 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
     expect(result).toMatchObject({ ok: false, error: { code: "invalid_query", retryable: false, query } });
   });
 
+  // #498, from #497's recordings: Calibre's bare 500 to a name the Library lacks, explained by its names
+  it.each([
+    ['search:"=NoSuchName"', "savedSearches", ["Detective stories"]],
+    ['vl:"NoSuchName"', "virtualLibraries", ["Leisure reading"]],
+    // `vl:` matches the name's case and takes no `=` inside the quotes
+    ['vl:"leisure reading"', "virtualLibraries", ["Leisure reading"]],
+    ['vl:"=Leisure reading"', "virtualLibraries", ["Leisure reading"]],
+  ])("refuses %s as invalid_query, naming the term and the Library's names", async (query, kind, names) => {
+    const result = await (await makeServer()).search("test-library", query, { offset: 0, limit: 20 });
+    expect(result).toMatchObject({
+      ok: false,
+      error: { code: "invalid_query", retryable: false, query, unknownName: { kind, term: query, names } },
+    });
+  });
+
+  it.each([
+    ['search:"=Detective stories"', [3, 10]],
+    ['search:"detective stories"', [3, 10]],
+    ['vl:"Leisure reading"', [3, 10, 8, 9]],
+    ['vl:"Leisure reading" and search:"=Detective stories"', [3, 10]],
+  ])("finds the Books of %s (#498)", async (query, bookIds) => {
+    const result = await (await makeServer()).search("test-library", query, { offset: 0, limit: 20 });
+    expect(result).toEqual({ ok: true, value: { total: bookIds.length, bookIds } });
+  });
+
   // #570, recorded on 9.20.0: the form a folder import's closing line selects the Books it added by,
   // here the six Duplicate pairs' last four (ids 18 to 21), by title.
   it("finds the Books from an id on for id:>=<id>", async () => {

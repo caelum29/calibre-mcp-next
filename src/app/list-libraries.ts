@@ -1,13 +1,15 @@
 // Use-case: the Libraries the Content Server serves, each with its Book count, so the model can
-// tell a 40-Book Library from a 3,000-Book one, and its Custom columns, so it learns the `#name`s it
-// may search by (#399). A failed count or column read leaves that Library listed with that fact
-// unknown; only a failed library-info fails the listing. Domain + ports only.
+// tell a 40-Book Library from a 3,000-Book one, its Custom columns, so it learns the `#name`s it may
+// search by (#399), and the names of its Saved searches and Virtual libraries, which an expression
+// scopes to (#498, ADR-0044). A failed count, column or name read leaves that Library listed with that
+// fact unknown; only a failed library-info fails the listing. Domain + ports only.
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
 import type { LibraryListing } from "../domain/library/library-listing.js";
+import { listedNames } from "../domain/library/named-searches.js";
 import { ok, type Result } from "../domain/kernel/result.js";
 import type { ContentServer } from "./ports/content-server.js";
 
-type ListLibrariesServer = Pick<ContentServer, "bookCount" | "customColumns" | "libraryInfo">;
+type ListLibrariesServer = Pick<ContentServer, "bookCount" | "customColumns" | "libraryInfo" | "namedSearches">;
 
 export interface ListLibrariesPorts {
   server: ListLibrariesServer;
@@ -19,19 +21,24 @@ export async function listLibraries(ports: ListLibrariesPorts): Promise<Result<L
   const { libraries, defaultLibraryId } = info.value;
   const listed = await Promise.all(
     libraries.map(async (library) => {
-      // one request each, side by side: a slow column read does not hold up the count
-      const [count, columns] = await Promise.all([
+      // side by side: a slow column read does not hold up the count, and the names share its request
+      const [count, columns, named] = await Promise.all([
         ports.server.bookCount(library.id),
         ports.server.customColumns(library.id),
+        ports.server.namedSearches(library.id),
       ]);
       const bookCount = count.ok ? count.value : ("unknown" as const);
       const customColumns = columns.ok ? columns.value : ("unknown" as const);
+      const savedSearches = listedNames(named.savedSearches);
+      const virtualLibraries = listedNames(named.virtualLibraries);
       return {
         id: library.id,
         name: library.name,
         isDefault: library.id === defaultLibraryId,
         bookCount,
         customColumns,
+        ...(savedSearches && { savedSearches }),
+        ...(virtualLibraries && { virtualLibraries }),
       };
     }),
   );
