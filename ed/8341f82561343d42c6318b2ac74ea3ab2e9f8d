@@ -1,0 +1,26 @@
+src/domain/book/normalize.ts
+  s_847ce0c3a382ec::t_0fe47b1730b6df 41-45,47-48,98
+  s_847ce0c3a382ec::t_ddde428a3788e9 99
+GLOSSARY.md
+  s_847ce0c3a382ec::t_0fe47b1730b6df 307-308
+  s_847ce0c3a382ec::t_4c018c96456254 309
+src/domain/book/add-probe.ts
+  s_847ce0c3a382ec::t_0fe47b1730b6df 49
+  s_847ce0c3a382ec::t_dc782821a14de9 50,52,57-58
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "ed8341f82561343d42c6318b2ac74ea3ab2e9f8d",
+  "prompts": {},
+  "sessions": {
+    "s_847ce0c3a382ec": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "5ea6f3ac-bcf6-4635-8ca4-474d33d942d2",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
