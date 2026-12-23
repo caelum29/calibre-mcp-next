@@ -8,7 +8,15 @@ export interface NamedSearches {
 }
 
 /** A result names this many of one kind: a Library with many must not flood it (#486). */
-export const MAX_LISTED_NAMES = 20;
+const MAX_LISTED_NAMES = 20;
 
 /** The names of one kind as a result lists them, with how many it leaves out, absent when none. */
 export type ListedNames = { names: string[]; unlistedCount?: number } | "unknown";
+
+/** The first {@link MAX_LISTED_NAMES} of `names`, in the order given; undefined when the Library has none. */
+export function listedNames(names: readonly string[] | "unknown"): ListedNames | undefined {
+  if (names === "unknown") return names;
+  if (names.length === 0) return undefined;
+  const unlistedCount = names.length - MAX_LISTED_NAMES;
+  return { names: names.slice(0, MAX_LISTED_NAMES), ...(unlistedCount > 0 && { unlistedCount }) };
+}

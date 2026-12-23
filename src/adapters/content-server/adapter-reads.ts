@@ -1,5 +1,5 @@
 // What the Content Server adapter's capability builders share (ADR-0046), built once from the
-// transport: a GET and how an answer is read or refused, the datatype reader, and the search that
+// transport: a GET and how an answer is read or refused, the init document, the datatype reader, and the search that
 // Book records offers and Full text counts a restriction with. One exception to plain retries lives
 // here: a 5xx to a search with a non-empty expression is not retried but probed once with the empty
 // expression, because Calibre answers 500 to an expression it cannot parse. A template search is
@@ -17,6 +17,7 @@ import {
 import type { JsonObject } from "../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { datatypeReader, type ReadDatatype } from "./datatype.js";
+import { namedSearchesOver } from "./named-searches.js";
 import { reasonOf, serverError, type Answer, type Outcome, type Transport } from "./http/transport.js";
 
 /** A 200's JSON and its headers. */
@@ -30,6 +31,13 @@ export interface AdapterReads {
   /** A GET read; `retry5xx: false` hands a 5xx back as an answer, for the caller to classify. */
   get: (target: string, retry5xx?: boolean) => Promise<Outcome>;
   getJson: (target: string) => Promise<Result<JsonAnswer, ContentServerError>>;
+  /**
+   * A Library's `/interface-data/init` document (field metadata, Virtual libraries), without a page of
+   * Books. Calls made while one is on its way share its request (#498); nothing is kept after it answers.
+   */
+  initDocument: (libraryId: string) => Promise<Result<JsonAnswer, ContentServerError>>;
+  /** The names of a Library's Saved searches and Virtual libraries, as the port gives them. */
+  namedSearches: ContentServer["namedSearches"];
   jsonOf: (answer: Answer) => Result<JsonAnswer, ContentServerError>;
   /** A 200 whose body does not have the shape this adapter reads. */
   unreadable: () => Result<never, ContentServerError>;
@@ -72,6 +80,19 @@ export function adapterReadsOver(transport: Transport, log: Pick<ServerLog, "unk
     return outcome.ok ? jsonOf(outcome.value) : outcome;
   }
 
+  const initRequests = new Map<string, Promise<Result<JsonAnswer, ContentServerError>>>();
+  function initDocument(libraryId: string): Promise<Result<JsonAnswer, ContentServerError>> {
+    const onItsWay = initRequests.get(libraryId);
+    if (onItsWay) return onItsWay;
+    // num=0: without the first page of Books Calibre adds otherwise (#399)
+    const target = `/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`;
+    const request = getJson(target).finally(() => initRequests.delete(libraryId));
+    initRequests.set(libraryId, request);
+    return request;
+  }
+
+  const namedSearches = namedSearchesOver(getJson, initDocument);
+
   /**
    * A 5xx to a non-empty expression: if the same Library answers the empty expression, the
    * expression is what Calibre could not parse; otherwise the Content Server is in trouble.
@@ -108,7 +129,7 @@ export function adapterReadsOver(transport: Transport, log: Pick<ServerLog, "unk
   };
 
   const readDatatypeIn = datatypeReader((event) => log.unknownDatatype(event));
-  return { get, getJson, jsonOf, unreadable, invalidQuery, readDatatypeIn, search };
+  return { get, getJson, initDocument, namedSearches, jsonOf, unreadable, invalidQuery, readDatatypeIn, search };
 }
 
 const isDefaultOrder = (terms: readonly SortTerm[]): boolean =>

@@ -1,6 +1,6 @@
 // The Library capability of the ContentServer port (ADR-0046): the Libraries a Content Server has,
-// whether one has full-text search, how many Books it holds, its custom columns and search terms, and
-// whether the login may write to it. The Write access probe (#223) returns every failure as part of
+// whether one has full-text search, how many Books it holds, its custom columns, search terms and
+// named searches, and whether the login may write to it. The Write access probe (#223) returns every failure as part of
 // its answer, not as a ContentServerError.
 import type { ContentServer } from "../../app/ports/content-server.js";
 import { parseServerHeader } from "../../domain/content-server/calibre-version.js";
@@ -21,13 +21,9 @@ type LibraryReads = Pick<
 const isRecord = (value: unknown): value is JsonObject =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-/** num=0: the field metadata without the first page of Books Calibre adds otherwise (#399). */
-const fieldMetadataTarget = (libraryId: string): string =>
-  `/interface-data/init?library_id=${encodeURIComponent(libraryId)}&num=0`;
-
 /** The port's Library calls, sent through `transport` and read with `reads`. */
 export function libraryOver(transport: Transport, reads: AdapterReads): LibraryReads {
-  const { getJson, unreadable, readDatatypeIn } = reads;
+  const { getJson, initDocument, unreadable, readDatatypeIn, namedSearches } = reads;
   return {
     async libraryInfo() {
       const res = await getJson("/ajax/library-info");
@@ -49,20 +45,18 @@ export function libraryOver(transport: Transport, reads: AdapterReads): LibraryR
       return typeof total === "number" && Number.isInteger(total) && total >= 0 ? ok(total) : unreadable();
     },
     async customColumns(libraryId) {
-      const res = await getJson(fieldMetadataTarget(libraryId));
+      const res = await initDocument(libraryId);
       if (!res.ok) return res;
       const columns = parseCustomColumns(res.value.json, readDatatypeIn(libraryId));
       return columns ? ok(columns) : unreadable();
     },
     async searchTerms(libraryId) {
-      const res = await getJson(fieldMetadataTarget(libraryId));
+      const res = await initDocument(libraryId);
       if (!res.ok) return res;
       const terms = parseSearchTerms(res.value.json);
       return terms ? ok(terms) : unreadable();
     },
-    namedSearches(libraryId) {
-      throw new Error(`not implemented: the names of ${libraryId} at ${transport.url}`);
-    },
+    namedSearches,
     async writeAccess(libraryId) {
       // A version no module has: Calibre refuses a login without write access before it reads the
       // version, and answers 404 for the version otherwise, so set_metadata never runs.
