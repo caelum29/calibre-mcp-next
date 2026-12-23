@@ -657,3 +657,42 @@ describe("addBooks, a title with a symbol", () => {
     ]);
   });
 });
+
+// #811: the search for "C# Primer Plus" also finds "C Primer Plus", so the rule must tell them apart.
+describe("addBooks, C, C++ and C# titles", () => {
+  const authors = ["Stephen Prata"];
+
+  it.each([
+    ["C Primer Plus", "C++ Primer Plus"],
+    ["C Primer Plus", "C# Primer Plus"],
+    ["C++ Primer Plus", "C Primer Plus"],
+    ["C++ Primer Plus", "C# Primer Plus"],
+    ["C# Primer Plus", "C Primer Plus"],
+    ["C# Primer Plus", "C++ Primer Plus"],
+  ])("uploads a file while the Library holds %s: %s", async (held, title) => {
+    const { add } = world({
+      books: [aBook({ id: 3, title: held, authors })],
+      files: { "/books/primer.epub": "text" },
+      embedded: { text: { title, authors } },
+      uploads: { "primer.epub": { title, authors } },
+    });
+
+    const result = await add({ paths: ["/books/primer.epub"] });
+
+    expect(result.ok && result.value.files).toMatchObject([{ outcome: "added", title }]);
+  });
+
+  it("names the C# Book Calibre's own check skipped, not the C one", async () => {
+    const { add } = world({
+      books: [aBook({ id: 4, title: "C Primer", authors }), aBook({ id: 5, title: "C# Primer", authors })],
+      files: { "/books/x123.epub": "text" },
+      uploads: { "x123.epub": { title: "C# Primer", authors } },
+    });
+
+    const result = await add({ paths: ["/books/x123.epub"] });
+
+    expect(result.ok && result.value.files).toMatchObject([
+      { outcome: "duplicate", duplicateOf: [5], reason: "calibre" },
+    ]);
+  });
+});
