@@ -65,6 +65,8 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
     matches: {
       [library.id]: {
         "tags:detective": [3, 10],
+        // the Virtual library's own expression, as `list` counts it (#497)
+        'search:"=Detective stories" or tags:"=Science fiction" or tags:"=Romance"': [3, 8, 9, 10],
         'series:"=Sherlock Holmes"': [3, 10],
         "title:nosuchbook": [],
         "id:12": [12],

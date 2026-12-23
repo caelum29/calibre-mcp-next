@@ -17,6 +17,12 @@ export interface NamedDefinition {
   expression: string;
 }
 
+/** A Virtual library as Calibre's `list` gives it (#500). */
+export interface CountedDefinition extends NamedDefinition {
+  /** How many Books Calibre finds with the expression; null when it cannot run it. */
+  bookCount: number | null;
+}
+
 /** One Saved search or Virtual library, by its kind and name. */
 export interface NamedSearch {
   kind: keyof NamedSearches;

@@ -134,6 +134,27 @@ export function describeLibraryContract(makeServer: (writes?: CalibreWrites) => 
     });
   });
 
+  // #500: Calibre's own list counts each one, and needs write access, as every /cdb command
+  it("lists a Library's Virtual libraries with Calibre's Book counts", async () => {
+    expect(await (await makeServer("allowed")).virtualLibraryCounts("test-library")).toEqual({
+      ok: true,
+      value: [
+        {
+          name: "Leisure reading",
+          expression: 'search:"=Detective stories" or tags:"=Science fiction" or tags:"=Romance"',
+          bookCount: 4,
+        },
+      ],
+    });
+  });
+
+  it("is write_access_denied for the counted Virtual libraries where Calibre refuses writes", async () => {
+    expect(await (await makeServer("refused")).virtualLibraryCounts("test-library")).toMatchObject({
+      ok: false,
+      error: { code: "write_access_denied", retryable: false, reason: REFUSAL_REASON },
+    });
+  });
+
   it("fails the Virtual libraries as a value, not a throw, for a Library it does not serve (#499)", async () => {
     expect(await (await makeServer()).virtualLibraries("no-such-library")).toMatchObject({
       ok: false,

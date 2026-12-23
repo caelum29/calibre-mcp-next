@@ -13,7 +13,7 @@ import type { Category, CategoryItemsPage, CategoryPageRequest } from "../../dom
 import type { CustomColumn } from "../../domain/library/custom-column.js";
 import type { LookupQuery, MetadataLookup } from "../../domain/curation/metadata-lookup.js";
 import type { LibraryInfo } from "../../domain/library/library.js";
-import type { NamedDefinition, NamedSearches } from "../../domain/library/named-searches.js";
+import type { CountedDefinition, NamedDefinition, NamedSearches } from "../../domain/library/named-searches.js";
 import type { ItemNote, Note, NoteRef } from "../../domain/notes/note.js";
 import type { CategoryItemChange } from "../../domain/write/category-item-change.js";
 import type { FieldChanges, StoredFields } from "../../domain/write/field-values.js";
@@ -78,6 +78,14 @@ export interface ContentServer {
    * gives them. As #497 recorded on Calibre 9.21, it needs no write access.
    */
   virtualLibraries(libraryId: string): Promise<Result<NamedDefinition[], ContentServerError>>;
+  /**
+   * A Library's Virtual libraries with their expressions and Calibre's Book count of each (`POST
+   * /cdb/cmd/virtual_libraries/0`, `list`, Calibre 9.18 and newer; an older one is `calibre_too_old`). A
+   * read sent as POST, on this port (ADR-0025). As #497 recorded on Calibre 9.21: the command is not
+   * `readonly`, so a login without write access gets 403 `write_access_denied` even to list, and the
+   * count of an expression Calibre cannot run is null.
+   */
+  virtualLibraryCounts(libraryId: string): Promise<Result<CountedDefinition[], ContentServerError>>;
   /**
    * The Books a Calibre search expression matches, one page of their ids, plus the total. The
    * expression goes to Calibre unchanged; an empty one matches every Book. The page's Sort orders
@@ -279,6 +287,26 @@ export interface ContentServerWrites {
    * the same for a name the Library lacks, so a caller that must know looks it up first (#497).
    */
   removeSavedSearch(libraryId: string, name: string): Promise<Result<void, ContentServerError>>;
+  /**
+   * Store a Virtual library (`/cdb/cmd/virtual_libraries/0`, `add`, Calibre 9.18 and newer; an older one
+   * is `calibre_too_old`). As #497 recorded on Calibre 9.21: names are case-sensitive; without `replace` a
+   * name the Library has is refused. That refusal, and one of an expression Calibre cannot parse, with an
+   * unknown name or a template, is a `server_error` with its words.
+   */
+  addVirtualLibrary(
+    libraryId: string,
+    definition: NamedDefinition & { replace: boolean },
+  ): Promise<Result<void, ContentServerError>>;
+  /**
+   * Rename one Virtual library (`rename`). Calibre carries the "Virtual library on startup" choice to the
+   * new name; an unknown name or a taken new one is a `server_error` with its words (#497).
+   */
+  renameVirtualLibrary(libraryId: string, name: string, newName: string): Promise<Result<void, ContentServerError>>;
+  /**
+   * Remove one Virtual library by its exact name (`remove`). Calibre clears a startup choice that names
+   * it; a name the Library lacks is a `server_error` with its words (#497).
+   */
+  removeVirtualLibrary(libraryId: string, name: string): Promise<Result<void, ContentServerError>>;
 }
 
 /** One set-fields write: which Book, the changes it sends, and the Book's custom rating columns. */

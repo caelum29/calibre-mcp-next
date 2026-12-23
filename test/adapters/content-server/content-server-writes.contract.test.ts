@@ -41,6 +41,9 @@ const ROUTE: Record<WriteMethod, string> = {
   // both share the command's route: a planned failure goes to the method it was planned for
   addSavedSearch: "/cdb/cmd/saved_searches/",
   removeSavedSearch: "/cdb/cmd/saved_searches/",
+  addVirtualLibrary: "/cdb/cmd/virtual_libraries/",
+  renameVirtualLibrary: "/cdb/cmd/virtual_libraries/",
+  removeVirtualLibrary: "/cdb/cmd/virtual_libraries/",
 };
 
 const started: ReplayServer[] = [];

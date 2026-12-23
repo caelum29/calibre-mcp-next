@@ -17,6 +17,7 @@ import { getBookScenarios } from "./scenarios/get-book.js";
 import { listCategoryItemsScenarios } from "./scenarios/list-category-items.js";
 import { listLibrariesScenarios } from "./scenarios/list-libraries.js";
 import { manageSavedSearchesScenarios } from "./scenarios/manage-saved-searches.js";
+import { manageVirtualLibrariesScenarios } from "./scenarios/manage-virtual-libraries.js";
 import { openBookScenarios } from "./scenarios/open-book.js";
 import { readBookScenarios } from "./scenarios/read-book.js";
 import { readerBytesScenarios } from "./scenarios/reader-bytes.js";
@@ -48,6 +49,7 @@ export const SCENARIOS: Scenario[] = [
   ...listCategoryItemsScenarios,
   ...listLibrariesScenarios,
   ...manageSavedSearchesScenarios,
+  ...manageVirtualLibrariesScenarios,
   ...openBookScenarios,
   ...readBookScenarios,
   ...readerBytesScenarios,

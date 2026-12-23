@@ -17,6 +17,7 @@ import { libraryOver } from "./library.js";
 import { lookupMetadataOver } from "./metadata-download.js";
 import { notesOver } from "./notes.js";
 import { savedSearchesOver } from "./saved-searches-command.js";
+import { virtualLibrariesOver } from "./virtual-libraries-command.js";
 
 /** The Server log events the Content Server adapter writes: the transport's retries, and #430's datatypes. */
 export type ContentServerLog = RetryLog & Pick<ServerLog, "unknownDatatype">;
@@ -51,6 +52,7 @@ export function contentServerOver(
   return {
     ...libraryOver(transport, reads),
     ...savedSearchesOver(transport),
+    ...virtualLibrariesOver(transport),
     ...bookRecordsOver(reads),
     ...bookFilesOver(transport, reads),
     ...fullTextOver(transport, reads),

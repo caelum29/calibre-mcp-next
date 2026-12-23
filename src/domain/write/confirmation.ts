@@ -23,6 +23,7 @@ const SHAPES = {
   remove_category_item: ["carriers"],
   add_books: ["folder"],
   remove_saved_search: ["definition"],
+  remove_virtual_library: ["definition"],
 } as const;
 
 /** Which Write call a Confirmation is for, so one call's Confirmation never applies another's change. */
@@ -73,7 +74,7 @@ export interface FolderBinding extends BindingBase {
   bytes: number;
 }
 
-/** Binds a named definition (a Saved search, ADR-0044) by its name and one digest of its expression (#499). */
+/** Binds a named definition (a Saved search or a Virtual library, ADR-0044) by its name and one digest of its expression (#499). */
 export interface DefinitionBinding extends BindingBase {
   shape: "definition";
   name: string;
