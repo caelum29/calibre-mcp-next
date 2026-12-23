@@ -47,6 +47,7 @@ function stubElement(tag = "div") {
     textContent: "",
     value: "",
     src: "",
+    title: "",
     hidden: false,
     disabled: false,
     clientWidth: 0,
@@ -241,6 +242,7 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
     },
     dataCalls: () => sent.flatMap((m) => (m.params?.name === "calibre_reader" ? [m.params] : [])),
     entries: () => entries().map((e) => e.textContent),
+    hints: () => entries().map((e) => e.title),
     levels: () => entries().map((e) => e.dataset["level"]),
     marked: () =>
       entries()
@@ -278,6 +280,16 @@ describe("the Reader's header", () => {
     expect(descendants(view.byId("cover"), "img").map((img) => img.src)).toEqual(["data:image/jpeg;base64,/9j/2Q=="]);
   });
 
+  it("hints at the full title and all authors on the title", async () => {
+    const view = await reader({ ...BOOK, authors: ["Luciano Ramalho", "Guido van Rossum"] });
+    expect(view.byId("title").title).toBe("Fluent Python\nLuciano Ramalho, Guido van Rossum");
+  });
+
+  it("hints at the title alone for a Book with no authors", async () => {
+    const view = await reader({ ...BOOK, authors: [] });
+    expect(view.byId("title").title).toBe("Fluent Python");
+  });
+
   it("keeps the placeholder cover for a Book without one", async () => {
     const view = await reader({ ...BOOK, cover: false });
     expect(view.byId("head").hidden).toBe(false);
@@ -299,6 +311,11 @@ describe("the Reader's Outline", () => {
     const view = await reader();
     expect(view.entries()).toEqual(["Chapter One", "Section Alpha", "Section Beta", "Chapter Two"]);
     expect(view.levels()).toEqual(["1", "2", "2", "1"]);
+  });
+
+  it("hints at each section's title on its entry", async () => {
+    const view = await reader();
+    expect(view.hints()).toEqual(["Chapter One", "Section Alpha", "Section Beta", "Chapter Two"]);
   });
 
   it("goes to a section's page on a click", async () => {
@@ -339,8 +356,10 @@ describe("the Reader's Outline", () => {
     expect(view.marked()).toEqual(["Section Alpha"]);
   });
 
-  it("starts open in a wide view and collapses with its button", async () => {
+  it("starts collapsed in a wide view, opens with its button and collapses with it", async () => {
     const view = await reader(BOOK, { width: 900 });
+    expect(view.sidebar()).toEqual({ shown: false, toggle: true, expanded: "false" });
+    await view.toggle();
     expect(view.sidebar()).toEqual({ shown: true, toggle: true, expanded: "true" });
     await view.toggle();
     expect(view.sidebar()).toEqual({ shown: false, toggle: true, expanded: "false" });
@@ -371,14 +390,15 @@ describe("the Reader's Outline", () => {
     expect(view.box()).toBe("5");
   });
 
-  it("starts open in a wide view that the host had not laid out yet", async () => {
+  it("stays collapsed in a wide view that the host had not laid out yet", async () => {
     const view = await reader(BOOK, { width: 0 });
     await view.layOut(900);
-    expect(view.sidebar()).toEqual({ shown: true, toggle: true, expanded: "true" });
+    expect(view.sidebar()).toEqual({ shown: false, toggle: true, expanded: "false" });
   });
 
   it("stays as the human left it when the view is resized", async () => {
     const view = await reader(BOOK, { width: 900 });
+    await view.toggle();
     await view.toggle();
     await view.layOut(1000);
     expect(view.sidebar()).toMatchObject({ shown: false });
