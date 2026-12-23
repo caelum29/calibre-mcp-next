@@ -2,7 +2,7 @@
 // needs and says whether trying again can help: only a read's timeout, connection error or 5xx is
 // retryable, as a write is sent once (ADR-0025). Tools turn this into a message in one place.
 import type { ErrorCode } from "../kernel/error-codes.js";
-import type { UnknownNamedSearch } from "../library/named-searches.js";
+import { describeUnknownNamedSearch, type UnknownNamedSearch } from "../library/named-searches.js";
 
 type Code<C extends ErrorCode> = C;
 
@@ -123,6 +123,10 @@ function describeInvalidQuery(error: Extract<ContentServerError, { code: "invali
   // A template search is refused on purpose (#172): quotes and parentheses are not the fix.
   if (error.template) {
     return `The search expression ${JSON.stringify(error.query)} holds a template search (template:), and template searches are not allowed: a template can run code inside Calibre. Search by field instead, as field:value: tags:"python", title:"dune", authors:"herbert", joined with and, or, not.`;
+  }
+  // The name is what is wrong, so the usual parenthesis guess would send the model the wrong way (#498).
+  if (error.unknownName) {
+    return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${describeUnknownNamedSearch(error.unknownName)}`;
   }
   return `Calibre could not parse the search expression ${JSON.stringify(error.query)}: ${error.reason}. Check its quotes and parentheses, and write fields as field:value (tags:"python" and rating:>=4).`;
 }

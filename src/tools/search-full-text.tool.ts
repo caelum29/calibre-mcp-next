@@ -108,7 +108,9 @@ function describeError(error: SearchFullTextError): string {
       // a template refusal is about `within`, in calibre_find_books' own words
       return error.template ? describeSharedError(error) : describeFtsQueryError(error.query, error.reason);
     case "invalid_input":
-      return error.reason === "no_query" ? DESCRIBE_NO_FULL_TEXT_QUERY : describeInvalidWithin(error.within);
+      return error.reason === "no_query"
+        ? DESCRIBE_NO_FULL_TEXT_QUERY
+        : describeInvalidWithin(error.within, error.unknownName);
     case "invalid_cursor":
       return describeFullTextCursor(error);
     default:

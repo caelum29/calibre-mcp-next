@@ -15,6 +15,7 @@ import {
   unparsedSearch,
   type ContentServerError,
 } from "../../domain/content-server/content-server-error.js";
+import { hasNamedSearch, unknownNamedSearch, type UnknownNamedSearch } from "../../domain/library/named-searches.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
 import { err, ok, type Result } from "../../domain/kernel/result.js";
 import { datatypeReader, type ReadDatatype } from "./datatype.js";
@@ -90,15 +91,22 @@ export function adapterReadsOver(transport: Transport, log: Pick<ServerLog, "unk
 
   const namedSearches = namedSearchesOver(getJson, initDocument);
 
+  /** The names are read only for an expression that uses one, and only now that Calibre refused it (#498). */
+  const unknownNameIn = async (libraryId: string, query: string): Promise<UnknownNamedSearch | undefined> =>
+    hasNamedSearch(query) ? unknownNamedSearch(query, await namedSearches(libraryId)) : undefined;
+
   /**
    * A 5xx to a non-empty expression: if the same Library answers the empty expression, the
-   * expression is what Calibre could not parse; otherwise the Content Server is in trouble.
+   * expression is what Calibre could not parse, for an unknown name in it when there is one (#498);
+   * otherwise the Content Server is in trouble.
    */
   async function classifyFailedSearch(libraryId: string, query: string, answer: Answer): Promise<Outcome> {
     const probe = await get(searchTarget(libraryId, "", { offset: 0, limit: 0 }));
     if (!probe.ok) return probe;
     if (probe.value.status !== 200) return err(serverError(base, answer.status));
-    return err(unparsedSearch(base, query, { status: answer.status, unknownName: undefined }));
+    return err(
+      unparsedSearch(base, query, { status: answer.status, unknownName: await unknownNameIn(libraryId, query) }),
+    );
   }
 
   const search: ContentServer["search"] = async (libraryId, query, page) => {

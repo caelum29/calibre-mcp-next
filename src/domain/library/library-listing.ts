@@ -6,7 +6,7 @@ import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrus
 import { isLongValue, LONG_VALUE_CHARS } from "../book-text/long-value.js";
 import { cut, oneLine } from "../kernel/one-line.js";
 import type { CustomColumn } from "./custom-column.js";
-import type { ListedNames } from "./named-searches.js";
+import { namesLine, quotedName, type ListedNames } from "./named-searches.js";
 
 export type ListedLibrary = {
   id: string;
@@ -60,11 +60,9 @@ function columnLines(columns: ListedLibrary["customColumns"], fence: UntrustedFe
 function nameLines(kind: string, listed: ListedNames | undefined, fence: UntrustedFence): string[] {
   if (listed === undefined) return [];
   if (listed === "unknown") return [`  ${kind} unknown`];
-  const names = listed.names.map((name) =>
-    isLongValue(name) ? fence.wrap(cut(oneLine(name), LONG_VALUE_CHARS)) : `"${oneLine(name)}"`,
-  );
-  const more = listed.unlistedCount === undefined ? "" : `, and ${listed.unlistedCount} more`;
-  return [`  ${kind}: ${names.join(", ")}${more}`];
+  const show = (name: string): string =>
+    isLongValue(name) ? fence.wrap(cut(oneLine(name), LONG_VALUE_CHARS)) : quotedName(name);
+  return [`  ${kind}: ${namesLine(listed, show)}`];
 }
 
 function renderLibrary(library: ListedLibrary, fence: UntrustedFence): string[] {

@@ -1,6 +1,10 @@
 // The Saved searches and Virtual libraries of a Library (GLOSSARY, ADR-0044) by name: what the Content
 // Server says of them without write access, and how many of the names a result lists (#498). Pure.
 
+import { LONG_VALUE_CHARS } from "../book-text/long-value.js";
+import { valueTerms, type ValueTerm } from "../book/search-expression.js";
+import { cut, oneLine } from "../kernel/one-line.js";
+
 /** The names of a Library's Saved searches and Virtual libraries, each kind `unknown` when its read failed. */
 export interface NamedSearches {
   savedSearches: string[] | "unknown";
@@ -30,15 +34,79 @@ export interface UnknownNamedSearch {
   names: string[];
 }
 
-/** Whether `query` holds a `search:` or `vl:` term, so its names are worth reading. */
-export function hasNamedSearch(query: string): boolean {
-  throw new Error(`not implemented: ${query}`);
+/** What Calibre calls each kind, and how it reads a name of it in an expression. */
+interface Kind {
+  one: string;
+  many: string;
+  /** How to write a name, for the model. */
+  form: string;
+  /** Whether the value of a term is one of `names` to Calibre (#497, docs/test-library.md). */
+  isAmong: (value: string, names: readonly string[]) => boolean;
 }
+
+const KINDS: Readonly<Record<keyof NamedSearches, Kind>> = {
+  savedSearches: {
+    one: "Saved search",
+    many: "Saved searches",
+    form: 'search:"=Name"',
+    // Calibre ignores case and one leading =.
+    isAmong: (value, names) => {
+      const wanted = value.replace(/^=/, "").toLowerCase();
+      return names.some((name) => name.toLowerCase() === wanted);
+    },
+  },
+  virtualLibraries: {
+    one: "Virtual library",
+    many: "Virtual libraries",
+    form: 'vl:"Name", in its own upper and lower case and without =',
+    // An empty vl: finds no Book in Calibre instead of failing, so it is no unknown name.
+    isAmong: (value, names) => value === "" || names.includes(value),
+  },
+};
+
+/** The Field an expression names each kind by. */
+const KIND_OF_WORD: ReadonlyMap<string, keyof NamedSearches> = new Map([
+  ["search", "savedSearches"],
+  ["vl", "virtualLibraries"],
+]);
+
+/** The `search:` and `vl:` terms of `query`, each with its kind; Calibre reads a Field's name in any case. */
+function namedTerms(query: string): (ValueTerm & { kind: keyof NamedSearches })[] {
+  return valueTerms(query).flatMap((term) => {
+    const kind = KIND_OF_WORD.get(term.word.toLowerCase());
+    return kind ? [{ ...term, kind }] : [];
+  });
+}
+
+/** Whether `query` holds a `search:` or `vl:` term, so its names are worth reading. */
+export const hasNamedSearch = (query: string): boolean => namedTerms(query).length > 0;
 
 /**
  * The first term of `query` that names a Saved search or Virtual library `named` lacks; undefined when
  * every one is there, and for a kind whose names are unknown.
  */
 export function unknownNamedSearch(query: string, named: NamedSearches): UnknownNamedSearch | undefined {
-  throw new Error(`not implemented: ${query} ${Object.keys(named).join(",")}`);
+  for (const { kind, value, term } of namedTerms(query)) {
+    const names = named[kind];
+    if (names !== "unknown" && !KINDS[kind].isAmong(value, names)) return { kind, term, names };
+  }
+  return undefined;
+}
+
+export const quotedName = (name: string): string => `"${cut(oneLine(name), LONG_VALUE_CHARS)}"`;
+
+/** Names on one line, each in quotes since it may hold a comma, then how many are left out. */
+export function namesLine({ names, unlistedCount }: Exclude<ListedNames, "unknown">, show = quotedName): string {
+  return `${names.map(show).join(", ")}${unlistedCount === undefined ? "" : `, and ${unlistedCount} more`}`;
+}
+
+/** What the model reads of an unknown name: the term, the names the Library has and how to write one. */
+export function describeUnknownNamedSearch({ kind, term, names }: UnknownNamedSearch): string {
+  const { one, many, form } = KINDS[kind];
+  const listed = listedNames(names);
+  const have =
+    listed === undefined || listed === "unknown"
+      ? `It has no ${many}.`
+      : `Its ${many}: ${namesLine(listed)}. Write one as ${form}.`;
+  return `${term} names no ${one} this Library has. ${have}`;
 }
