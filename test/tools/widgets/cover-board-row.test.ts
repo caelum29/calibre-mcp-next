@@ -68,7 +68,7 @@ async function board(args: FindArguments, label: string | null) {
     createElement: stubElement,
     createElementNS: stubElement,
     createDocumentFragment: stubElement,
-    documentElement: { dataset: {}, scrollHeight: 0, scrollWidth: 0 },
+    documentElement: { dataset: {}, scrollWidth: 0, getBoundingClientRect: () => ({ height: 0 }) },
     body: stubElement(),
   };
   class ResizeObserver {
