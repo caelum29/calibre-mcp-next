@@ -74,6 +74,10 @@ export class StubElement extends StubNode {
   clientWidth = 612;
   width = 0;
   height = 0;
+  clientHeight = 0;
+  scrollTop = 0;
+  /** How often the view asked for the element to be brought into sight. */
+  scrolledTo = 0;
 
   constructor(readonly tag = "div") {
     super(1, tag.toUpperCase());
@@ -115,6 +119,10 @@ export class StubElement extends StubNode {
   }
 
   focus(): void {}
+
+  scrollIntoView(): void {
+    this.scrolledTo += 1;
+  }
 
   fire(type: string): void {
     this.#listeners.get(type)?.({ target: this, preventDefault: () => undefined });
@@ -278,6 +286,8 @@ export function stubPage() {
     document,
     /** A message from the frame the view sits in. */
     post: (event: object) => listeners.get("message")?.(event),
+    /** The host gives the view's frame another size. */
+    resize: () => listeners.get("resize")?.({}),
     /** What the browser does when the selection changes: `range` null when nothing is selected any more. */
     select: (range: StubRange | null) => {
       selected = range;

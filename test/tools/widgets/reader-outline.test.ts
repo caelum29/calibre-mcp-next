@@ -258,6 +258,7 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
     next: () => act(byId("next")),
     previous: () => act(byId("prev")),
     toggle: () => act(byId("outlineToggle")),
+    showMore: () => act(byId("more")),
     sidebar: () => ({
       shown: !byId("outline").hidden,
       toggle: !byId("outlineToggle").hidden,
@@ -358,6 +359,7 @@ describe("the Reader's Outline", () => {
 
   it("starts collapsed in a wide view, opens with its button and collapses with it", async () => {
     const view = await reader(BOOK, { width: 900 });
+    await view.showMore();
     expect(view.sidebar()).toEqual({ shown: false, toggle: true, expanded: "false" });
     await view.toggle();
     expect(view.sidebar()).toEqual({ shown: true, toggle: true, expanded: "true" });
@@ -367,6 +369,7 @@ describe("the Reader's Outline", () => {
 
   it("starts collapsed in a narrow view and opens with its button", async () => {
     const view = await reader(BOOK, { width: 420 });
+    await view.showMore();
     expect(view.sidebar()).toEqual({ shown: false, toggle: true, expanded: "false" });
     await view.toggle();
     expect(view.sidebar()).toEqual({ shown: true, toggle: true, expanded: "true" });
@@ -392,12 +395,14 @@ describe("the Reader's Outline", () => {
 
   it("stays collapsed in a wide view that the host had not laid out yet", async () => {
     const view = await reader(BOOK, { width: 0 });
+    await view.showMore();
     await view.layOut(900);
     expect(view.sidebar()).toEqual({ shown: false, toggle: true, expanded: "false" });
   });
 
   it("stays as the human left it when the view is resized", async () => {
     const view = await reader(BOOK, { width: 900 });
+    await view.showMore();
     await view.toggle();
     await view.toggle();
     await view.layOut(1000);
@@ -406,6 +411,7 @@ describe("the Reader's Outline", () => {
 
   it("shows no sidebar and no button for a Book without an Outline", async () => {
     const view = await reader({ ...BOOK, sections: [] });
+    await view.showMore();
     expect(view.sidebar()).toMatchObject({ shown: false, toggle: false });
   });
 });
