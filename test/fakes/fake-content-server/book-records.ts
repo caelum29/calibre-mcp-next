@@ -7,6 +7,7 @@ import { isTemplateSearch } from "../../../src/domain/book/search-expression.js"
 import {
   templateSearchRefused,
   unknownSortField,
+  unparsedSearch,
   type ContentServerError,
 } from "../../../src/domain/content-server/content-server-error.js";
 import { err, ok, type Result } from "../../../src/domain/kernel/result.js";
@@ -70,6 +71,9 @@ export class BookRecordsPart extends LibraryPart {
     // As the adapter: a template search is refused before anything is searched (#172).
     if (isTemplateSearch(query)) return Promise.resolve(err(templateSearchRefused(this.url, query)));
     if (!this.serves(libraryId)) return Promise.resolve(this.notFound());
+    // Calibre answers a bare 500 to an unknown Saved search or Virtual library name (#498)
+    const refused = this.refusedName(libraryId, query);
+    if (refused) return Promise.resolve(err(unparsedSearch(this.url, query, { status: 500, ...refused })));
     const matched = this.matched(libraryId, query);
     const sort = page.sort ?? DEFAULT_BOOK_SORT;
     const ordered = sortedIds(this.#held(libraryId), matched, sortTerms(sort));

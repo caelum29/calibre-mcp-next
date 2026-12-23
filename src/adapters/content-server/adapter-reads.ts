@@ -12,6 +12,7 @@ import { sortTerms, type SortTerm } from "../../domain/book/sort.js";
 import {
   templateSearchRefused,
   unknownSortField,
+  unparsedSearch,
   type ContentServerError,
 } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
@@ -46,10 +47,6 @@ export interface AdapterReads {
   readDatatypeIn: (libraryId: string) => ReadDatatype;
   search: ContentServer["search"];
 }
-
-/** Why a search failed with a 5xx while the Library itself answers: Calibre 9.19 gives no body. */
-const unparsedReason = (status: number): string =>
-  `it answered HTTP ${status} with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause`;
 
 /** The end of Calibre's 404 text for a Sort that names a Field it cannot sort by. */
 const UNKNOWN_SORT_FIELD = "is not a valid sort field";
@@ -101,7 +98,7 @@ export function adapterReadsOver(transport: Transport, log: Pick<ServerLog, "unk
     const probe = await get(searchTarget(libraryId, "", { offset: 0, limit: 0 }));
     if (!probe.ok) return probe;
     if (probe.value.status !== 200) return err(serverError(base, answer.status));
-    return invalidQuery(query, unparsedReason(answer.status));
+    return err(unparsedSearch(base, query, { status: answer.status, unknownName: undefined }));
   }
 
   const search: ContentServer["search"] = async (libraryId, query, page) => {

@@ -20,3 +20,25 @@ export function listedNames(names: readonly string[] | "unknown"): ListedNames |
   const unlistedCount = names.length - MAX_LISTED_NAMES;
   return { names: names.slice(0, MAX_LISTED_NAMES), ...(unlistedCount > 0 && { unlistedCount }) };
 }
+
+/** A `search:` or `vl:` term that names no Saved search or Virtual library of the Library. */
+export interface UnknownNamedSearch {
+  kind: keyof NamedSearches;
+  /** The term as the expression has it: `search:"=Rustt"`. */
+  term: string;
+  /** Every name of that kind the Library has. */
+  names: string[];
+}
+
+/** Whether `query` holds a `search:` or `vl:` term, so its names are worth reading. */
+export function hasNamedSearch(query: string): boolean {
+  throw new Error(`not implemented: ${query}`);
+}
+
+/**
+ * The first term of `query` that names a Saved search or Virtual library `named` lacks; undefined when
+ * every one is there, and for a kind whose names are unknown.
+ */
+export function unknownNamedSearch(query: string, named: NamedSearches): UnknownNamedSearch | undefined {
+  throw new Error(`not implemented: ${query} ${Object.keys(named).join(",")}`);
+}

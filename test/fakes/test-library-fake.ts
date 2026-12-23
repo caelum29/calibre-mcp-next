@@ -66,6 +66,11 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
         "id:12": [12],
         // #183: the one Book of the Test library without a cover
         [withoutCoverQuery(9)]: [9],
+        // #497: `search:` ignores case and needs no `=`; `vl:` matches the name as it is
+        'search:"=Detective stories"': [3, 10],
+        'search:"detective stories"': [3, 10],
+        'vl:"Leisure reading"': [3, 10, 8, 9],
+        'vl:"Leisure reading" and search:"=Detective stories"': [3, 10],
         "id:3": [3],
         "id:10": [10],
         "id:14": [14],

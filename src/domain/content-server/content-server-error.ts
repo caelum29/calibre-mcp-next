@@ -2,6 +2,7 @@
 // needs and says whether trying again can help: only a read's timeout, connection error or 5xx is
 // retryable, as a write is sent once (ADR-0025). Tools turn this into a message in one place.
 import type { ErrorCode } from "../kernel/error-codes.js";
+import type { UnknownNamedSearch } from "../library/named-searches.js";
 
 type Code<C extends ErrorCode> = C;
 
@@ -27,6 +28,7 @@ export type ContentServerError =
    * `reason` is Calibre's own explanation, shortened. `template`: a template search, refused
    * before it was sent (#172), so the fix is a field search, not the quotes. `sort`: Calibre refused
    * the search's Sort, not its expression (#392): it names a Field Calibre cannot sort by.
+   * `unknownName`: the expression names a Saved search or Virtual library the Library lacks (#498).
    */
   | {
       code: Code<"invalid_query">;
@@ -36,6 +38,7 @@ export type ContentServerError =
       reason: string;
       template?: true;
       sort?: string;
+      unknownName?: UnknownNamedSearch;
     }
   /** Calibre answers HTTP 428 to full-text search in a Library that has it turned off. */
   | { code: Code<"fts_disabled">; retryable: false; url: string; libraryId: string };
@@ -49,6 +52,25 @@ export function templateSearchRefused(url: string, query: string): ContentServer
     query,
     reason: "template searches are not allowed",
     template: true,
+  };
+}
+
+/**
+ * An expression Calibre answered with a bare 5xx while the Library itself answers: Calibre gives no
+ * reason, so `unknownName` is the one the server found itself (#498), when it found one.
+ */
+export function unparsedSearch(
+  url: string,
+  query: string,
+  { status, unknownName }: { status: number; unknownName: UnknownNamedSearch | undefined },
+): ContentServerError {
+  return {
+    code: "invalid_query",
+    retryable: false,
+    url,
+    query,
+    reason: `it answered HTTP ${status} with no reason, as it does for an expression it cannot parse; an unclosed parenthesis is the usual cause`,
+    ...(unknownName && { unknownName }),
   };
 }
 

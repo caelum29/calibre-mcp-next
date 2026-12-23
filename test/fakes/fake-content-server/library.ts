@@ -4,7 +4,7 @@ import type { ContentServerError } from "../../../src/domain/content-server/cont
 import { probeFailed, type WriteAccess } from "../../../src/domain/content-server/write-access.js";
 import { STANDARD_SEARCH_TERMS } from "../../../src/domain/book/search-hints.js";
 import { err, ok } from "../../../src/domain/kernel/result.js";
-import type { NamedSearches } from "../../../src/domain/library/named-searches.js";
+import type { NamedSearches, UnknownNamedSearch } from "../../../src/domain/library/named-searches.js";
 import { FakeContentServerState, mapOf, type FakeStateOptions } from "./state.js";
 
 /** The options of the Library part. */
@@ -16,6 +16,9 @@ export interface LibraryOptions extends FakeStateOptions {
   /** The names of the Virtual libraries per Library ID (#498), in Calibre's order; none when not named here. */
   virtualLibraries?: Record<string, string[]>;
 }
+
+/** A `search:` or `vl:` term with a quoted or a one-word name, outside quotes. */
+const NAMED_TERM = /(?<![\w:"@])(search|vl):(?:"([^"]*)"|([^\s()"]+))/g;
 
 /** `libraryInfo`, `ftsEnabled`, `bookCount`, `customColumns`, `searchTerms`, `namedSearches` and `writeAccess`. */
 export class LibraryPart extends FakeContentServerState {
@@ -113,15 +116,36 @@ export class LibraryPart extends FakeContentServerState {
   }
 
   namedSearches(libraryId: string): Promise<NamedSearches> {
+    return Promise.resolve(this.#readNames(libraryId));
+  }
+
+  /**
+   * Calibre's refusal of an expression with a `search:` or `vl:` term that names none the Library has,
+   * undefined when every one is there; `unknownName` explains it when the names can be read (#498). It
+   * reads the plain forms only (`search:"=Rust"`, `vl:Craft`), as #497 recorded them: `search:` ignores
+   * case and one `=`, `vl:` neither.
+   */
+  protected refusedName(libraryId: string, query: string): { unknownName: UnknownNamedSearch | undefined } | undefined {
+    for (const [term, field = "", quoted, bare = ""] of query.matchAll(NAMED_TERM)) {
+      const kind = field === "vl" ? "virtualLibraries" : "savedSearches";
+      const held = this.#names[kind].get(libraryId) ?? [];
+      const name = quoted ?? bare;
+      const wanted = name.replace(/^=/, "").toLowerCase();
+      const found = kind === "virtualLibraries" ? held.includes(name) : held.some((n) => n.toLowerCase() === wanted);
+      if (found) continue;
+      const names = this.#readNames(libraryId)[kind];
+      return { unknownName: names === "unknown" ? undefined : { kind, term, names } };
+    }
+    return undefined;
+  }
+
+  #readNames(libraryId: string): NamedSearches {
     this.namedSearchReads.push(libraryId);
     const namesOf = (kind: keyof NamedSearches): string[] | "unknown" =>
       this.failure || !this.serves(libraryId) || this.#nameFailures[kind].has(libraryId)
         ? "unknown"
         : [...(this.#names[kind].get(libraryId) ?? [])];
-    return Promise.resolve({
-      savedSearches: namesOf("savedSearches"),
-      virtualLibraries: namesOf("virtualLibraries"),
-    });
+    return { savedSearches: namesOf("savedSearches"), virtualLibraries: namesOf("virtualLibraries") };
   }
 
   writeAccess(libraryId: string): Promise<WriteAccess> {
