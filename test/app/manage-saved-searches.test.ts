@@ -202,6 +202,21 @@ describe("manageSavedSearches save, the first Saved search of a Library (#810)",
     const server = shelf({ savedSearches: {}, categoriesBugFixed: true });
     expect(await run(server, save)).toMatchObject({ ok: true, value: { outcome: "created", restartCalibre: false } });
   });
+
+  it("does not when the Categories fail for another reason than Calibre's 500", async () => {
+    const server = shelf({ savedSearches: {}, categoriesBugFixed: true });
+    server.failCategoriesWith({ code: "timeout", retryable: true, url, attempts: 1 });
+    expect(await run(server, save)).toMatchObject({ ok: true, value: { outcome: "created", restartCalibre: false } });
+  });
+
+  it("does not when the Library had one before, whatever the Categories answer", async () => {
+    const server = shelf();
+    server.failCategoriesWith({ code: "server_error", retryable: true, url, status: 500 });
+    expect(await run(server, { ...save, name: "Kubernetes" })).toMatchObject({
+      ok: true,
+      value: { outcome: "created", restartCalibre: false },
+    });
+  });
 });
 
 describe("manageSavedSearches save with no answer (ADR-0027)", () => {
@@ -221,6 +236,22 @@ describe("manageSavedSearches save with no answer (ADR-0027)", () => {
       ok: false,
       error: { ...lost, action: "save", name: "Kubernetes", libraryId: LIB },
     });
+  });
+
+  it.each([
+    ["the old expression under the name", { Kubernetes: RUST }],
+    ["the expression under another name only", { Containers: KUBERNETES }],
+  ])("stays unconfirmed when the read finds %s", async (_, before) => {
+    const server = shelf({ savedSearches: { [LIB]: before } });
+    server.failNext("addSavedSearch", lost);
+    expect(await run(server, save)).toMatchObject({ ok: false, error: { code: "write_unconfirmed" } });
+  });
+
+  it("reads nothing more after a refusal, and passes it on as it is", async () => {
+    const refusal = { code: "write_access_denied", retryable: false, url, reason: "read-only" } as const;
+    const server = shelf();
+    server.failNext("addSavedSearch", refusal);
+    expect(await run(server, save)).toEqual({ ok: false, error: { ...refusal, libraryId: LIB } });
   });
 });
 
@@ -329,6 +360,14 @@ describe("manageSavedSearches remove", () => {
     expect(await stored(server)).toEqual({ Rust: KUBERNETES });
   });
 
+  it("removes nothing when the Saved searches cannot be read again", async () => {
+    const server = shelf();
+    const request = await confirmed(server);
+    server.failDefinitionsOf("savedSearches", { code: "timeout", retryable: true, url, attempts: 3 });
+    expect(await run(server, request)).toMatchObject({ ok: false, error: { code: "timeout", libraryId: LIB } });
+    expect(server.savedSearchChanges).toEqual([]);
+  });
+
   it("refuses a Confirmation once the Saved search was removed", async () => {
     const server = shelf();
     const request = await confirmed(server);
@@ -414,7 +453,39 @@ describe("manageSavedSearches remove", () => {
   });
 });
 
+describe("manageSavedSearches: which Saved search a name means", () => {
+  it("is the one with exactly that name before one that differs only in case", async () => {
+    const server = shelf({ savedSearches: { [LIB]: { rust: RUST, Rust: RUST } } });
+    expect(await run(server, { action: "remove", name: "Rust" })).toMatchObject({ ok: true, value: { name: "Rust" } });
+  });
+
+  it("is a save's name without the blanks around it", async () => {
+    const server = shelf();
+    await run(server, { action: "save", name: " Kubernetes ", expression: KUBERNETES });
+    expect(await stored(server)).toEqual({ Rust: RUST, Kubernetes: KUBERNETES });
+  });
+
+  it("is none when the name is only blanks", async () => {
+    expect(await run(shelf(), { action: "remove", name: "  " })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "no_name", action: "remove" },
+    });
+  });
+});
+
 describe("manageSavedSearches: the Library", () => {
+  it("is the Default Library for a list that names none, as it changes nothing", async () => {
+    expect(await run(two(), { action: "list" })).toMatchObject({ ok: true, value: { libraryId: LIB } });
+  });
+
+  it("must be one the Content Server serves, also beside a Confirmation", async () => {
+    const confirmation = { token: await token(shelf()), accepted: true };
+    expect(await run(two(), { action: "remove", name: "Rust", library: "Cookbooks", confirmation })).toMatchObject({
+      ok: false,
+      error: { code: "library_not_found" },
+    });
+  });
+
   it.each([
     { action: "save", name: "Kubernetes", expression: KUBERNETES },
     { action: "remove", name: "Rust" },

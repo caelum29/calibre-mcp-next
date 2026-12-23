@@ -350,6 +350,46 @@ describe("calibre_manage_saved_searches failures", () => {
   });
 });
 
+describe("calibre_manage_saved_searches in the Server log", () => {
+  const PREFIX = "[calibre-mcp] ";
+  const toolCallLine = z.object({
+    msg: z.literal("tool call"),
+    meta: z.object({ libraryId: z.string().optional(), error: z.string().optional() }),
+  });
+
+  /** What the tool call line of one call says. */
+  async function loggedOf(args: JsonObject) {
+    const lines: string[] = [];
+    const connected = await connectStdio({ pin: "2026-07-28" }, [], {
+      server: shelf(),
+      settings: { ...fakeSettings, writeEnabled: true },
+      logWriter: (line) => void lines.push(line),
+    });
+    open.push(connected);
+    await connected.client.callTool({ name: TOOL, arguments: args });
+    return lines.flatMap((line) => {
+      const parsed = toolCallLine.safeParse(JSON.parse(line.slice(PREFIX.length)));
+      return parsed.success ? [parsed.data.meta] : [];
+    });
+  }
+
+  it.each<[string, JsonObject, string]>([
+    ["an unknown name", { action: "remove", name: "Cobol" }, "[invalid_input] unknown name"],
+    [
+      "an expression that names an unknown one",
+      { action: "save", name: "New", expression: 'search:"=Cobol"' },
+      "[invalid_query] unknown name in expression",
+    ],
+  ])("holds none of the Library's names after %s", async (_, args, error) => {
+    expect(await loggedOf(args)).toEqual([{ libraryId: LIB, error }]);
+  });
+
+  it("holds the error the model got when it lists no name", async () => {
+    const [line] = await loggedOf({ action: "save", name: "New" });
+    expect(line?.error).toMatch(/^\[invalid_input\] expression is missing/);
+  });
+});
+
 describe("calibre_manage_saved_searches in tools/list", () => {
   it("is listed with the Write gate on, destructive, and absent with it off", async () => {
     const { client } = await connect(shelf());

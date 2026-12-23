@@ -55,12 +55,15 @@ describe("leadsBackTo", () => {
     { name: "B", expression: 'search:"=C"' },
     { name: "C", expression: 'search:"=a" or search:"=B"' },
     { name: "D", expression: "tags:d" },
+    { name: "E", expression: 'search:"=F"' },
+    { name: "F", expression: 'search:"=E"' },
   ];
 
   it.each([
     ["names it", 'search:"=A" and tags:x', true],
     ["names one that leads to it, past a loop of others", 'search:"=B"', true],
     ["names one that does not", 'search:"=D"', false],
+    ["names a loop of others that never reaches it", 'search:"=E"', false],
     ["names none", "tags:x", false],
   ])("is for an expression that %s: %s → %s", (_, expression, leads) => {
     expect(leadsBackTo("A", expression, saved)).toBe(leads);

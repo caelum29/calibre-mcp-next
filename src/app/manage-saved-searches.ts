@@ -146,8 +146,14 @@ async function save(
   };
   if (replaced) return ok({ outcome: "replaced", ...saved, previousExpression: replaced.expression });
   // Only a Library's first Saved search breaks its Categories, in Calibre 9.21 (#810).
-  const restartCalibre = before.value.length === 0 && !(await server.categories(libraryId)).ok;
+  const restartCalibre = before.value.length === 0 && (await categoriesBroken(server, libraryId));
   return ok({ outcome: "created", ...saved, restartCalibre });
+}
+
+/** Whether Calibre answers the Library's Categories with a 5xx; one that is slow or gone needs no restart advice. */
+async function categoriesBroken(server: SavedSearchServer, libraryId: string): Promise<boolean> {
+  const read = await server.categories(libraryId);
+  return !read.ok && read.error.code === "server_error";
 }
 
 /** The Preview of a removal, or the removal its accepted Confirmation applies. */
