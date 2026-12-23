@@ -37,22 +37,24 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 .find input{flex:1 1 12ch; min-width:0; padding:4px 8px; background:var(--card); border:1px solid var(--line); border-radius:6px}
 .findcount, .findnote{font-variant-numeric:tabular-nums; color:var(--tx-muted)}
 /* the progress stands where the count does; a search that stopped keeps the count and says so under it */
-.findcount:has(+ .findnote:not(:empty):not([data-stopped])), .findnote:empty{display:none}
-.findnote[data-stopped]{order:1; flex:1 0 100%}
+.findcount:has(+ .findnote:not(:empty):not([data-stopped="true"])), .findnote:empty{display:none}
+.findnote[data-stopped="true"]{order:1; flex:1 0 100%}
 .turn{padding:6px; border:0; border-radius:8px; background:none; cursor:pointer}
 .turn:hover:not(:disabled){background:var(--accent-tint)}
 .turn:disabled{opacity:.35; cursor:default}
 .contents[aria-expanded="true"]{background:var(--accent-tint)}
 .count{font-variant-numeric:tabular-nums; white-space:nowrap; color:var(--tx-muted)}
-.count input{width:4.5ch; padding:2px 4px; text-align:right; color:var(--tx);
+.count input{width:5ch; padding:2px 4px; text-align:right; color:var(--tx);
   background:var(--card); border:1px solid var(--line); border-radius:6px}
 /* below this the controls leave the header no room. The header's height is fixed there, so the top can stick that
    far above the view */
 @media (max-width:559px){
-  .top:has(> .head:not([hidden])){top:-42px}
-  .head{flex:0 0 100%; height:42px; padding:8px 12px 0}
+  .top{--head-height:42px}
+  .top:has(> .head:not([hidden])){top:calc(-1 * var(--head-height))}
+  .head{flex:0 0 100%; height:var(--head-height); padding:8px 12px 0}
   .bar{padding-block:4px}
   .pages{margin:0 auto 0 0}
+  .tools{margin-left:auto} /* at the right also when it takes a row of its own */
 }
 
 /* ============ the page: its canvas, and the text over it ============ */

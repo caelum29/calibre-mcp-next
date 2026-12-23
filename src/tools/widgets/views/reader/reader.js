@@ -555,15 +555,15 @@
     finding += 1;
     var typed = el("findInput").value.trim();
     var query = typed.toLowerCase();
-    found = query && pdf ? { query: query, typed: typed, hits: [], current: null, scanned: 0 } : null;
+    found = query && pdf ? { query: query, typed: typed, hits: [], current: null, scanned: 0, stopped: false } : null;
     markHits();
     showFind();
     if (!found) return;
     var which = finding;
     scan(found, which).catch(function () {
       if (which !== finding) return;
-      el("findNote").dataset.stopped = "true"; // a line of its own, under the count of what was found
-      el("findNote").textContent = "The search stopped: couldn't read the pages.";
+      found.stopped = true;
+      showFind();
     });
   }
 
@@ -572,8 +572,10 @@
     var total = found ? found.hits.length : 0;
     var done = found && found.scanned >= pdf.numPages;
     el("findCount").textContent = total ? (found.hits.indexOf(found.current) + 1) + " / " + total : done ? "No matches" : "";
-    delete el("findNote").dataset.stopped;
-    el("findNote").textContent = found && !done ? "Searching\u2026 " + found.scanned + " of " + pdf.numPages + " pages" : "";
+    var stopped = !!found && found.stopped;
+    el("findNote").dataset.stopped = String(stopped); // then a line of its own, under the count of what was found
+    el("findNote").textContent = stopped ? "The search stopped: couldn't read the pages."
+      : found && !done ? "Searching\u2026 " + found.scanned + " of " + pdf.numPages + " pages" : "";
     noteState();
   }
 
