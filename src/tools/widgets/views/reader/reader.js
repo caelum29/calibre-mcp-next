@@ -296,7 +296,7 @@
   }
 
   var drawCount = 0; // the newest draw: an older one that ends late leaves its page's text layer alone
-  async function draw() {
+  async function draw(unasked) {
     var wanted = shownPage;
     var mine = ++drawCount;
     var sheet = el("sheet");
@@ -349,7 +349,8 @@
     }
     markHits();
     if (settleHighlight()) unseen = true;
-    if (unseen || isShort()) sight(); // a redrawn window has lost its place
+    if (unseen || (isShort() && !unasked)) sight();
+    else if (isShort()) reaim(); // a redrawn window has lost its place
     noteState();
   }
 
@@ -486,6 +487,14 @@
     return turned ? null : layer.mark;
   }
 
+  /** A redraw the human did not ask for: the window finds its place again, and the chat stays where they left it. */
+  function reaim() {
+    var sheet = el("sheet"), mark = aimed();
+    if (!mark || !mark.getBoundingClientRect) { sheet.scrollTop = 0; return; }
+    var below = mark.getBoundingClientRect().top - sheet.getBoundingClientRect().top; // of the window's top edge
+    sheet.scrollTop += below - (sheet.clientHeight - mark.offsetHeight) / 2;
+  }
+
   /** Brings the window to its mark, else to the top of the page. Where the chat has to move for it, it does. */
   function sight(block) {
     unseen = false;
@@ -605,6 +614,7 @@
       }
       showFind();
     }
+    if (!run.current && isShort()) sight();
   }
 
   function startFind() {
@@ -614,7 +624,10 @@
     found = query && pdf ? { query: query, typed: typed, hits: [], current: null, scanned: 0, stopped: false } : null;
     markHits();
     showFind();
-    if (!found) return;
+    if (!found) {
+      if (isShort()) sight(); // closed, the window goes back to the quote or the top
+      return;
+    }
     var which = finding;
     scan(found, which).catch(function () {
       if (which !== finding) return;
@@ -677,7 +690,8 @@
         if (lo < hi) (pieces[k] = pieces[k] || []).push({ from: lo - begin, to: hi - begin, className: run.className, quote: run.quote });
       });
     });
-    layer.mark = layer.current = null; // the first marks of the quote and of the current match, rebuilt below
+    layer.mark = layer.current = null; // the first mark of the quote and the one of the current match, rebuilt below
+    var hit = found && found.current && found.current.page === layer.page ? found.current : null;
     layer.spans.forEach(function (span, k) {
       if (!pieces[k] && !layer.marked[k]) return;
       var str = info.strs[k];
@@ -689,7 +703,10 @@
         mark.textContent = str.slice(piece.from, piece.to);
         nodes.push(mark);
         if (piece.quote && !layer.mark) layer.mark = mark;
-        if (piece.className === "hit current" && !layer.current) layer.current = mark;
+        // a match inside the quote has no mark of its own: the quote's mark on its line stands for it
+        var holds = hit && (piece.quote || piece.className === "hit current") &&
+          info.starts[k] + piece.from < hit.to && info.starts[k] + piece.to > hit.from;
+        if (holds && !layer.current) layer.current = mark;
         at = piece.to;
       });
       nodes.push(document.createTextNode(str.slice(at)));
@@ -726,11 +743,11 @@
     showView();
   });
   // the frame grows after "Show more" is pressed: only then can the chat be moved to keep the mark in sight
-  var grown = null;
+  var frameTimer = null;
   window.addEventListener("resize", function () {
     if (!growing) return;
-    clearTimeout(grown);
-    grown = setTimeout(function () {
+    clearTimeout(frameTimer);
+    frameTimer = setTimeout(function () {
       growing = false;
       sight("nearest");
     }, RESIZE_PAUSE_MS);
@@ -748,7 +765,7 @@
     offerMore(); // the window may have changed with the top or the width
     if (!shownPage || el("sheet").clientWidth === drawnWidth) return;
     clearTimeout(resized);
-    resized = setTimeout(function () { draw().catch(fail); }, RESIZE_PAUSE_MS);
+    resized = setTimeout(function () { draw(true).catch(fail); }, RESIZE_PAUSE_MS);
   });
   sizes.observe(document.body);
   sizes.observe(el("sheet")); // the sidebar narrows the page without changing the body's size

@@ -78,11 +78,11 @@ svg.i{width:16px;height:16px;stroke:currentColor;stroke-width:2.25;fill:none;str
 
 /* ============ the short view (#787): in chat the Reader is at most 480px high until "Show more". The sheet is a
    window on the page: the view scrolls it to a mark, and the wheel passes on to the chat ============ */
-.reader[data-view="short"]{display:flex; flex-direction:column; max-height:480px}
+.reader[data-view="short"]{--short:480px; display:flex; flex-direction:column; max-height:var(--short)}
 .reader[data-view="short"] .content{min-height:0}
 .reader[data-view="short"] .sheet{align-self:stretch; overflow-y:hidden}
-/* 480px before the page is there, so the chat does not jump when it arrives */
-.reader[data-view="short"][data-state="loading"]:has(.sheet:empty){height:480px}
+/* the full height before the page is there, so the chat does not jump when it arrives */
+.reader[data-view="short"][data-state="loading"]:has(.sheet:empty){height:var(--short)}
 .reader[data-view="short"][data-state="loading"] .content:has(.sheet:empty){flex-grow:1}
 .reader[data-view="short"][data-state="loading"] .sheet:empty{aspect-ratio:auto}
 /* room under the page, so that its last lines can stand above the button */

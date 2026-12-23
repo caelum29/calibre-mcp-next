@@ -220,15 +220,15 @@ async function operate(stage: Stage, plan: DrawPlan): Promise<string | undefined
       (async () => {
         if ((await stage.facts()).offersMore) await stage.view.click("#more");
       }),
-    outline &&
-      (async () => {
-        const view = await stage.facts();
-        if (view.hasOutline && !view.outlineOpen) await stage.view.click("#outlineToggle");
-      }),
     fullscreen &&
       (async () => {
         wanted.fullscreen = true;
         await stage.view.click("#pane");
+      }),
+    outline &&
+      (async () => {
+        const view = await stage.facts();
+        if (view.hasOutline && !view.outlineOpen) await stage.view.click("#outlineToggle");
       }),
     search !== undefined &&
       (async () => {
