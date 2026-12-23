@@ -1,0 +1,36 @@
+test/app/find-duplicates-large-library.survivors.test.ts
+  s_d66ad928600d34::t_4d2f04c5d96bab 1-100,102-123
+  s_d66ad928600d34::t_649aca57da88e5 101
+src/domain/curation/duplicate-component.ts
+  s_d66ad928600d34::t_649aca57da88e5 7,21,33,39,41,54-55,60
+src/domain/curation/duplicates.ts
+  s_d66ad928600d34::t_649aca57da88e5 7,111,113
+src/domain/curation/duplicate-run.ts
+  s_d66ad928600d34::t_649aca57da88e5 90-93
+src/domain/curation/duplicate-searches.ts
+  s_d66ad928600d34::t_649aca57da88e5 3,8-10,15-20
+src/app/find-duplicates.ts
+  s_d66ad928600d34::t_649aca57da88e5 163,186-188,190,196,215,217
+src/domain/book/normalize.ts
+  s_d66ad928600d34::t_649aca57da88e5 80-81,83,86-88
+src/domain/book/duplicate-check.ts
+  s_d66ad928600d34::t_649aca57da88e5 39-44,62
+src/domain/curation/duplicate-report.ts
+  s_d66ad928600d34::t_649aca57da88e5 16,63
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "853afe26bb38a96f5ab3d1a1a034023214fceb8d",
+  "prompts": {},
+  "sessions": {
+    "s_d66ad928600d34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be1ed7e3-7b4b-42e3-ada6-9dcf66e3d9ad",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
