@@ -1,0 +1,30 @@
+test/domain/curation/duplicate-searches.test.ts
+  s_342319bf5697dd::t_6c983e02a0324f 1-9
+test/app/find-duplicates-large-library.survivors.test.ts
+  s_342319bf5697dd::t_6c983e02a0324f 12,29-31,95
+test/fakes/fake-content-server/title-search.ts
+  s_342319bf5697dd::t_6c983e02a0324f 1-30
+test/fakes/fake-content-server/title-search.test.ts
+  s_342319bf5697dd::t_6c983e02a0324f 1-7,9-11,13-21
+  s_342319bf5697dd::t_57f219ed29b434 8,12
+test/fakes/fake-content-server/state.ts
+  s_342319bf5697dd::t_6c983e02a0324f 13,32-33,125-126
+test/app/find-duplicates-large-library.test.ts
+  s_342319bf5697dd::t_6c983e02a0324f 15-20,27,150
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "95871404567aae27dd6e2493f2d0a62ddd726c2a",
+  "prompts": {},
+  "sessions": {
+    "s_342319bf5697dd": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "51fe4b2f-a0f4-4778-a699-6feb0da08096",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
