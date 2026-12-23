@@ -205,3 +205,32 @@ describe("calibre_find_duplicates: the Search hints of its query (#635)", () => 
     expect(result.structuredContent).not.toHaveProperty("hints");
   });
 });
+
+// #491: the two PDFs of one book (docs/test-library.md, "Duplicate pairs") and Book 12's Annotations.
+describe("calibre_find_duplicates: Format sizes and Annotation counts", () => {
+  const detailShape = z.object({
+    groups: z.array(
+      z.object({
+        books: z.array(z.object({ book_id: z.number(), annotation_count: z.number() })),
+        differ: z.array(z.object({ fact: z.string(), sizes: z.array(z.number()).optional() })),
+        target_id: z.number(),
+        target_rule: z.string(),
+      }),
+    ),
+  });
+
+  it("gives the two PDFs' sizes and Book 12's Annotation count in both channels", async () => {
+    const client = await connectReplay();
+    const result = await client.callTool({ name: "calibre_find_duplicates", arguments: { book_ids: [12] } });
+    const [group] = detailShape.parse(result.structuredContent).groups;
+    expect(group?.books).toEqual([
+      { book_id: 12, annotation_count: 2 },
+      { book_id: 21, annotation_count: 0 },
+    ]);
+    expect(group?.differ).toContainEqual({ fact: "both_have_format", sizes: [2_899_776, 2_401_424] });
+    const text = textOf(result);
+    expect(text).toContain("both_have_format PDF (Book 12: 2899776 bytes, Book 21: 2401424 bytes)");
+    expect(text).toMatch(/- Book 12: .*2 Annotations/);
+    expect(text).toMatch(/- Book 21: .*0 Annotations/);
+  });
+});

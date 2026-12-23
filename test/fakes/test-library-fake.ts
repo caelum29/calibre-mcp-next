@@ -39,6 +39,14 @@ function servedPdf(size: number, seed: number): Uint8Array {
 const BOOK_10_PDF = servedPdf(1_979_583, 0);
 const EDITED_BOOK_10_PDF = servedPdf(1_979_431, 1);
 
+/** Stand-ins of the recorded size for the files of the Books a Duplicate run sizes (#491). */
+const SIZED_FILES = (libraryId: string): Record<string, Uint8Array> => ({
+  [formatFileKey(libraryId, 8, "EPUB")]: new Uint8Array(609_131),
+  [formatFileKey(libraryId, 8, "PDF")]: servedPdf(2_087_572, 4),
+  [formatFileKey(libraryId, 12, "PDF")]: servedPdf(2_899_776, 2),
+  [formatFileKey(libraryId, 21, "PDF")]: servedPdf(2_401_424, 3),
+});
+
 /**
  * The Test library as the fake knows it: one Library of 18 Books, FTS on, Calibre 9.20.0; with
  * `book-10-edited`, Book 10's PDF after a metadata edit (#712).
@@ -109,6 +117,7 @@ export function testLibraryFake(state: CalibreState = "allowed"): FakeContentSer
     covers: { [coverKey(library.id, 8)]: { mimeType: "image/jpeg", bytes: JPEG_START } },
     files: {
       [formatFileKey(library.id, 10, "PDF")]: state === "book-10-edited" ? EDITED_BOOK_10_PDF : BOOK_10_PDF,
+      ...SIZED_FILES(library.id),
     },
     lookups: { [library.id]: [...TEST_LIBRARY_LOOKUPS] },
   });
