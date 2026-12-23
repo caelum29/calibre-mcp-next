@@ -204,7 +204,7 @@ async function reader(book: Book = BOOK, { page = 1, width = 900, refused = fals
     devicePixelRatio: 1,
     addEventListener: (type: string, listener: (event: object) => void) => void listeners.set(type, listener),
   };
-  const root = { ...stubElement(), scrollHeight: 0, scrollWidth: 0 };
+  const root = { ...stubElement(), scrollWidth: 0, getBoundingClientRect: () => ({ height: 0 }) };
   const document = { getElementById: byId, createElement: stubElement, documentElement: root, body: stubElement() };
   let resized: () => void = nothing;
   class ResizeObserver {

@@ -666,7 +666,7 @@
   /* ================= size ================= */
   var lastHeight = 0, resized = null;
   var sizes = new ResizeObserver(function () {
-    var height = document.documentElement.scrollHeight;
+    var height = contentHeight();
     if (height !== lastHeight) {
       lastHeight = height;
       rpcNotify("ui/notifications/size-changed", { height: height, width: document.documentElement.scrollWidth });

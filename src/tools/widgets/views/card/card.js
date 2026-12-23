@@ -256,7 +256,7 @@
 
   var lastH = 0;
   function reportSize() {
-    var h = document.documentElement.scrollHeight;
+    var h = contentHeight();
     if (h === lastH) return;
     lastH = h;
     rpcNotify("ui/notifications/size-changed", { height: h, width: document.documentElement.scrollWidth });

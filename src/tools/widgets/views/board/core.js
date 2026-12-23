@@ -262,7 +262,7 @@
 
   var lastH = 0;
   function reportSize() {
-    var h = document.body.dataset.collapsed === "1" ? 0 : document.documentElement.scrollHeight;
+    var h = document.body.dataset.collapsed === "1" ? 0 : contentHeight();
     if (h === lastH) return;
     lastH = h;
     rpcNotify("ui/notifications/size-changed", { height: h, width: document.documentElement.scrollWidth });
