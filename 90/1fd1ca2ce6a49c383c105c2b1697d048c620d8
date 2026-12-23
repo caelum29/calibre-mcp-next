@@ -1,0 +1,24 @@
+scripts/slow-tests.mjs
+  s_0cefc2740bb7b3::t_c542b59a3c8e3e 2-3,5-8,10-18,22,27-28,31-42,44-52
+.github/workflows/ci.yml
+  s_0cefc2740bb7b3::t_c542b59a3c8e3e 61-63
+scripts/lib/slow-tests.mjs
+  s_0cefc2740bb7b3::t_49f3bfb6e52365 79,82,93
+  s_0cefc2740bb7b3::t_c542b59a3c8e3e 35-40,51,60,63-78,80-81,83-89,92
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "901fd1ca2ce6a49c383c105c2b1697d048c620d8",
+  "prompts": {},
+  "sessions": {
+    "s_0cefc2740bb7b3": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c324739c-0108-408b-ba1e-4ba1c491341d",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
