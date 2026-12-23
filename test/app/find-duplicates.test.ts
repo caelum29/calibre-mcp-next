@@ -273,9 +273,9 @@ describe("findDuplicates: the selection", () => {
     expect(result).toMatchObject({ total: 0, groups: [], compared: 3, nextCursor: null, capped: false });
   });
 
-  it(`compares nothing in a Library of more than ${MAX_COMPARED_BOOKS} Books, and says it was capped with the count`, async () => {
+  it(`compares nothing over every Book of more than ${MAX_COMPARED_BOOKS}, and says it was capped with the count`, async () => {
     const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1, title: "Same" }));
-    const result = await run(serving(books), { bookIds: [1] });
+    const result = await run(serving(books));
     expect(result).toMatchObject({
       capped: true,
       libraryBooks: MAX_COMPARED_BOOKS + 1,
@@ -414,9 +414,9 @@ describe("findDuplicates: the Search hints of its query (#635)", () => {
     expect(await run(serving(sameTitle()))).toMatchObject({ selected: 2, hints: [] });
   });
 
-  it("gives no hints in a capped run, whose query is not sent to Calibre", async () => {
+  it("gives no hints in a run capped by its selection", async () => {
     const books = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) => aBook({ id: i + 1, title: "Same" }));
-    const server = serving(books, { [QUERY]: [1] });
+    const server = serving(books, { [QUERY]: books.map((book) => book.id) });
     expect(await run(server, { query: QUERY })).toMatchObject({ capped: true, hints: [] });
     expect(server.searchTermCalls).toEqual([]);
   });
