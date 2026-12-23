@@ -41,7 +41,7 @@ visible or not, when the ticket did not ask for it: a changed existing test asse
 changed or contradicted ADR; a limit or cap set or moved; a hook or CI file touched; a client-facing
 value, outcome, error code or message text added or changed. A field in the answer of an app-only
 tool (`_meta.ui.visibility: ["app"]`), which only the Widget's view reads, is not client-facing and
-goes under `## Decisions`; what the view then shows stays a Deviation. What Artem cannot see and is
+goes under `## Decisions`; what the view then shows or tells the model stays a Deviation. What Artem cannot see and is
 not on this list goes under `## Decisions`. A kept "not asked for" finding of the Spec review is judged by
 the same rule. The PR lists each Deviation under `## Deviations` (or `none`), and Artem decides each
 before merge; a request to merge is not a decision on the Deviations. Decisions are, for example, a
