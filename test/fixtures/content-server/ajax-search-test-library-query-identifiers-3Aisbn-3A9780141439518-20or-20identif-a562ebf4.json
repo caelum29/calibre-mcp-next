@@ -1,0 +1,26 @@
+{
+  "target": "/ajax/search/test-library?query=identifiers%3Aisbn%3A9780141439518%20or%20identifiers%3Aisbn%3A0141439513&num=100",
+  "status": 200,
+  "headers": {
+    "content-length": "285",
+    "content-type": "application/json; charset=UTF-8",
+    "keep-alive": "timeout=120",
+    "server": "calibre 9.21.0"
+  },
+  "json": {
+    "total_num": 2,
+    "sort_order": "asc",
+    "num_books_without_search": 18,
+    "offset": 0,
+    "num": 2,
+    "sort": "title",
+    "base_url": "/ajax/search/test-library",
+    "query": "identifiers:isbn:9780141439518 or identifiers:isbn:0141439513",
+    "library_id": "test-library",
+    "book_ids": [
+      16,
+      8
+    ],
+    "vl": ""
+  }
+}

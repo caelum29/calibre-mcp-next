@@ -31,6 +31,18 @@ export const ID_SEARCH_TARGETS: readonly string[] = [
   "id:18..21",
 ].flatMap((query) => [0, 100].map((num) => `/ajax/search/${LIBRARY}?query=${q(query)}&num=${num}`));
 
+/**
+ * #802, the searches that find a Book's Duplicates: a title with a word, `#` and `+` between two words
+ * of Book 16's "Pride & Prejudice: A Novel", and an ISBN in both forms that two Books hold, and one none does.
+ */
+export const DUPLICATE_SEARCH_TARGETS: readonly string[] = [
+  'title:"Pride Prejudice"',
+  'title:"Pride # Prejudice"',
+  'title:"Pride + Prejudice"',
+  "identifiers:isbn:9780141439518 or identifiers:isbn:0141439513",
+  "identifiers:isbn:9780306406157 or identifiers:isbn:0306406152",
+].map((query) => `/ajax/search/${LIBRARY}?query=${q(query)}&num=100`);
+
 /** What the Book records capability reads. */
 export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   `/ajax/search/${LIBRARY}?num=100`,
@@ -56,4 +68,5 @@ export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   search("cover:false"),
   ...SORT_TARGETS,
   ...ID_SEARCH_TARGETS,
+  ...DUPLICATE_SEARCH_TARGETS,
 ];

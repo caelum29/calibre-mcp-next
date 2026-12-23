@@ -111,6 +111,26 @@ export function describeBookRecordsContract(makeServer: (writes?: CalibreWrites)
     expect(result).toEqual({ ok: true, value: { total: 4, bookIds: [19, 20, 21, 18] } });
   });
 
+  // #802, recorded on 9.21.0: a title matches as a substring, punctuation (`&`, `#`) and spacing aside,
+  // but not symbols such as `+`.
+  it.each([
+    ['title:"Pride Prejudice"', [16]],
+    ['title:"Pride # Prejudice"', [16]],
+    ['title:"Pride + Prejudice"', []],
+  ])("finds by %s the Books Calibre finds", async (query, bookIds) => {
+    const result = await (await makeServer()).search("test-library", query, { offset: 0, limit: 100 });
+    expect(result).toEqual({ ok: true, value: { total: bookIds.length, bookIds } });
+  });
+
+  // #802: the ISBN search in both forms; Book 16 holds the ISBN-10 of Book 8's ISBN-13.
+  it.each([
+    ["identifiers:isbn:9780141439518 or identifiers:isbn:0141439513", [16, 8]],
+    ["identifiers:isbn:9780306406157 or identifiers:isbn:0306406152", []],
+  ])("finds by %s the Books that hold one of the ISBNs", async (query, bookIds) => {
+    const result = await (await makeServer()).search("test-library", query, { offset: 0, limit: 100 });
+    expect(result).toEqual({ ok: true, value: { total: bookIds.length, bookIds } });
+  });
+
   it("finds one Book by its uuid", async () => {
     const result = await (
       await makeServer()
