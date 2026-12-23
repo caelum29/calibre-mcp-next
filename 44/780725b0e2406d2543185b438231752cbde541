@@ -1,0 +1,45 @@
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-071b40a2.json
+  s_69276e870e3fd1::t_f8a84ba98a80c6 1-32
+src/domain/curation/duplicate-run.ts
+  s_69276e870e3fd1::t_8caa8778142cf1 38-39,61-62
+  s_69276e870e3fd1::t_4e084c64a7f6a7 107-108
+test/contracts/content-server-book-records.contract.ts
+  s_69276e870e3fd1::t_8caa8778142cf1 241-257
+test/fakes/record-targets/annotations.ts
+  s_69276e870e3fd1::t_f8a84ba98a80c6 16-17
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-03b6087f.json
+  s_69276e870e3fd1::t_f8a84ba98a80c6 1-32
+test/fakes/test-library-fake.ts
+  s_69276e870e3fd1::t_8caa8778142cf1 42-49,120
+test/app/find-duplicates-sizes-annotations.test.ts
+  s_69276e870e3fd1::t_8caa8778142cf1 1-98,101-109
+  s_69276e870e3fd1::t_4e084c64a7f6a7 99-100
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-c24972b4.json
+  s_69276e870e3fd1::t_f8a84ba98a80c6 1-32
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-b8d5661d.json
+  s_69276e870e3fd1::t_f8a84ba98a80c6 1-32
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-23e629a9.json
+  s_69276e870e3fd1::t_f8a84ba98a80c6 1-32
+test/tools/find-duplicates.tool.test.ts
+  s_69276e870e3fd1::t_8caa8778142cf1 208-236
+test/fixtures/content-server/post-cdb-cmd-annotations-1-library-id-test-library-79210d2b.json
+  s_69276e870e3fd1::t_f8a84ba98a80c6 1-32
+src/domain/book/book.ts
+  s_69276e870e3fd1::t_8caa8778142cf1 3,81-82
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "44780725b0e2406d2543185b438231752cbde541",
+  "prompts": {},
+  "sessions": {
+    "s_69276e870e3fd1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "debe29dc-99a5-4f3b-a188-6019cad80d53",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
