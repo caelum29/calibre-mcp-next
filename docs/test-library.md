@@ -204,7 +204,7 @@ the recordings.
 What the recordings and the probe of 9.21.0 show (_probed_ marks a claim no recording holds):
 
 - **In an expression**, `search:` ignores the case of the name and needs neither `=` nor quotes around a one-word name;
-  `vl:` matches the name's case, takes no `=`, and needs quotes around a name with a space. A name the Library lacks
+  `vl:` matches the name's case, takes no `=`, and needs quotes around a name with a space (_probed_). A name the Library lacks
   is a 500 with an empty body (recorded for `search:"=…"` and `vl:"…"`; the other forms _probed_). The `vl=` URL
   parameter of `/ajax/search` is another thing: an unknown name there is ignored and every Book comes back (_probed_).
 - **Calibre bug** (_probed_): a Library opened with no Saved search, then given its first one over the Content Server, answers
