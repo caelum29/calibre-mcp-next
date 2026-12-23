@@ -50,6 +50,23 @@ class PerBookSearchFails extends SearchingServer {
   }
 }
 
+/** The query's own search times out, after the Library was sized. */
+class QueryFails extends SearchingServer {
+  override search(libraryId: string, query: string, page: PageRequest) {
+    return query.startsWith("tags:") ? Promise.resolve(err(timeout)) : super.search(libraryId, query, page);
+  }
+}
+
+/** Book summaries time out after the first read, the selection's. */
+class CandidateReadFails extends SearchingServer {
+  #read = 0;
+
+  override bookSummaries(libraryId: string, ids: readonly number[]) {
+    this.#read += 1;
+    return this.#read > 1 ? Promise.resolve(err(timeout)) : super.bookSummaries(libraryId, ids);
+  }
+}
+
 const filler = Array.from({ length: MAX_COMPARED_BOOKS + 1 }, (_, i) =>
   aBook({ id: 10_000 + i, title: `Filler zq${i}x`, authors: ["Nobody"] }),
 );
@@ -93,6 +110,12 @@ describe("findDuplicates over the cap: the per-Book search", () => {
     const summaries = new SearchingServer([...dunes(), ...filler]);
     summaries.failSummariesWith(timeout);
     expect(await attempt(summaries, { bookIds: [1] })).toEqual(failed);
+  });
+
+  it("answers a failed query search and a failed read of the candidates with the failure", async () => {
+    const books = [...dunes(), ...filler];
+    expect(await attempt(new QueryFails(books), { query: 'tags:"go"' })).toEqual(failed);
+    expect(await attempt(new CandidateReadFails(books), { bookIds: [1] })).toEqual(failed);
   });
 
   it("sends each search once, however many Books ask for it", async () => {
