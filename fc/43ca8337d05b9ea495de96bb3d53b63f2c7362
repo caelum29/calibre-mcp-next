@@ -1,0 +1,21 @@
+eval/tool-selection/README.md
+  s_8b055253ee5227::t_22ec026b3f058a 175-177
+eval/tool-selection/cases/write.json
+  s_8b055253ee5227::t_ef175f682f1fee 622-718
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc43ca8337d05b9ea495de96bb3d53b63f2c7362",
+  "prompts": {},
+  "sessions": {
+    "s_8b055253ee5227": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ed842f31-5904-4945-b26e-9e2af975c70f",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
