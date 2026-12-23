@@ -1,0 +1,21 @@
+src/domain/curation/duplicate-component.ts
+  s_d66ad928600d34::t_feaa7a71d83572 8,55-56,61
+src/domain/curation/duplicate-searches.ts
+  s_d66ad928600d34::t_eb8e936cdf253b 8-12,23-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "07648dc45530fecf1b10b5d69d565d3692ca5180",
+  "prompts": {},
+  "sessions": {
+    "s_d66ad928600d34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be1ed7e3-7b4b-42e3-ada6-9dcf66e3d9ad",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
