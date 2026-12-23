@@ -63,3 +63,8 @@ export function testLoadAware(context) {
   if (loaded === null || loaded.parts.length === 0) return null;
   return { env: loaded.env, line: loadLine("test", context, loaded.parts) };
 }
+
+/** The env `pnpm test` adds to its child: the 60 s test timeout outside CI, else nothing. */
+export function localTestTimeout({ env }) {
+  throw new Error(`not implemented: localTestTimeout (CI=${env.CI})`);
+}

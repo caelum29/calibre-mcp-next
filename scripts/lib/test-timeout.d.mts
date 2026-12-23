@@ -30,3 +30,6 @@ export interface TestLoadAwareRun {
 
 /** Outside CI, on a loaded machine, the env that raises the test timeout for `pnpm test` and the line saying so; else null. */
 export function testLoadAware(context: TestLoadContext): TestLoadAwareRun | null;
+
+/** The env `pnpm test` adds to its child: the 60 s test timeout outside CI, else nothing. */
+export function localTestTimeout(context: { env: Record<string, string | undefined> }): Record<string, string>;
