@@ -1,0 +1,81 @@
+test/contracts/content-server-library.contract.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 137-157
+test/adapters/content-server/content-server-writes.contract.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 44-46
+src/domain/write/virtual-library-change.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 1-22
+test/catalog/secrets.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 227
+  s_4bceaa70021a1f::t_f2328765a3d48b 16-17,68-72,74-79,82,108,255
+src/app/ports/content-server.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 16,81-88,290-309
+test/fakes/fake-content-server/virtual-libraries.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 1-119
+src/domain/write/confirmation.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 26,77
+test/fakes/fake-content-server.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 6,16,23
+test/catalog/scenarios/manage-virtual-libraries.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 1-71
+test/fakes/test-library-fake.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 68-69
+src/app/manage-virtual-libraries.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 1-50
+test/fakes/fake-content-server/saved-searches.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 77,120
+src/domain/write/definition-report.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 1-34,39-41
+  s_4bceaa70021a1f::t_5f68e7750fa1fc 35-38
+src/adapters/content-server/virtual-libraries-command.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 1-24
+test/app/manage-virtual-libraries.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 1-58,61-207,211-268,271-317,325-360
+  s_4bceaa70021a1f::t_ed16c849be14b4 59-60,208-210,269-270
+  s_4bceaa70021a1f::t_5f68e7750fa1fc 318-324
+src/adapters/content-server/content-server-writes.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 19,147
+test/catalog/tool-identity.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 89
+test/contracts/content-server-writes.contract.ts
+  s_4bceaa70021a1f::t_ed16c849be14b4 76-83,564-579,581
+  s_4bceaa70021a1f::t_5f68e7750fa1fc 560
+  s_4bceaa70021a1f::t_e0242ab8d9017b 40-42,70-73,529-559,561-563,580,582-583
+  s_4bceaa70021a1f::t_e5709911187b77 584
+test/catalog/scenarios.ts
+  s_4bceaa70021a1f::t_5f68e7750fa1fc 20,52
+src/domain/write/virtual-library-report.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 1-71
+test/adapters/content-server/virtual-libraries-command.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 1-62
+test/fakes/fake-content-server/writes.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 24-26
+src/domain/library/named-searches.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 20-25
+test/tools/manage-virtual-libraries.tool.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 1-41,46-285,301-347
+  s_4bceaa70021a1f::t_5f68e7750fa1fc 42-45,286-300
+src/adapters/content-server/content-server.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 20,55
+test/app/cover-board.test.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 126
+test/fakes/fake-content-server/virtual-libraries.test.ts
+  s_4bceaa70021a1f::t_e0242ab8d9017b 1-36
+test/tools/manage-saved-searches.tool.test.ts
+  s_4bceaa70021a1f::t_f2328765a3d48b 384-389,393,395-396
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e23202a86e36f24135538fba903d25a07e9ea2fa",
+  "prompts": {},
+  "sessions": {
+    "s_4bceaa70021a1f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3fbbb31e-8e76-464f-8e1b-7258253209ab",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
