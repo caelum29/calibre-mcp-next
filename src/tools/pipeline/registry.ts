@@ -74,9 +74,9 @@ export const writeToolProviders = [
   RemoveBooksTool,
   RenameCategoryItemTool,
   RemoveCategoryItemTool,
+  ManageSavedSearchesTool,
   UpdateBooksTool,
   UpdateBookTool,
-  ManageSavedSearchesTool,
 ] as const satisfies readonly ToolProvider[];
 
 /** The Read tool providers of the Toolsets that are on, in tools/list order. */

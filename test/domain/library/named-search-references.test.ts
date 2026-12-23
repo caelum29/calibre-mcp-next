@@ -2,6 +2,7 @@
 // expression, in the forms Calibre 9.21 accepts (#497), so a removal can say what it breaks.
 import { describe, expect, it } from "vitest";
 import { referencesTo } from "../../../src/domain/library/named-search-references.js";
+import { leadsBackTo } from "../../../src/domain/library/named-search-references.js";
 
 const definitions = {
   savedSearches: [
@@ -45,5 +46,23 @@ describe("referencesTo", () => {
     expect(
       referencesTo({ kind: "savedSearches", name: "Loop" }, { savedSearches: loop, virtualLibraries: loop }),
     ).toEqual({ savedSearches: [], virtualLibraries: ["Loop"] });
+  });
+});
+
+describe("leadsBackTo", () => {
+  const saved = [
+    { name: "A", expression: "tags:a" },
+    { name: "B", expression: 'search:"=C"' },
+    { name: "C", expression: 'search:"=a" or search:"=B"' },
+    { name: "D", expression: "tags:d" },
+  ];
+
+  it.each([
+    ["names it", 'search:"=A" and tags:x', true],
+    ["names one that leads to it, past a loop of others", 'search:"=B"', true],
+    ["names one that does not", 'search:"=D"', false],
+    ["names none", "tags:x", false],
+  ])("is for an expression that %s: %s → %s", (_, expression, leads) => {
+    expect(leadsBackTo("A", expression, saved)).toBe(leads);
   });
 });

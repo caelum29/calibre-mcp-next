@@ -41,7 +41,9 @@ calibre-mcp built this already (`src/logging.ts`, `src/call-log.ts`; its issues 
   it is dropped with one stderr warning.
 - **One `tool call` line closes every call**, successful ones included (`info`): `durationMs`,
   `rpcId`, `traceId`/`parentSpanId` from a W3C `traceparent`, `isError`, `errorCode`, the error text
-  the model got (300 characters), `textChars` and `structuredChars`, and the arguments summary.
+  the model got (300 characters), `textChars` and `structuredChars`, and the arguments summary. A text
+  that lists the Library's own names (its Saved searches) is replaced by one line without them, as
+  change 3 asks (added by #499; `calibre_manage_saved_searches` only so far).
 - **Levels:** a Server fault result is `error`, a result the model fixes by changing its call is
   `warn`, a success is `info`. `CALIBRE_MCP_LOG_LEVEL` (`debug|info|warn|error`, default `info`,
   anything unknown reads as `info`) filters both sinks. It changes logs only; whether `debug` also

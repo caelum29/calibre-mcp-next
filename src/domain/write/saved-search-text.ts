@@ -195,7 +195,7 @@ export function describeSavedSearchInvalid(error: SavedSearchInvalid): string {
     case "quote_in_name":
       return `The name '${oneLine(error.name)}' holds a ", which no expression can write inside search:"=Name", so the Saved search could not be used. Pass a name without it.`;
     case "names_itself":
-      return `The expression names the Saved search ${quotedName(error.name)} itself, which Calibre cannot run. Pass its own expression in place of that term (action list shows it).`;
+      return `The expression names the Saved search ${quotedName(error.name)} itself, or another Saved search that leads back to it, which Calibre cannot run. Write out what that name stands for instead (action list shows it).`;
     case "unknown_name":
       return `The Library has no Saved search ${quotedName(error.name)}. ${namesOfKind("savedSearches", error.names)}`;
   }

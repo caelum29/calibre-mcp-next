@@ -29,7 +29,7 @@ export type SavedSearchInvalid =
   | { code: "invalid_input"; reason: "new_name" | "no_expression" }
   | { code: "invalid_input"; reason: "no_name"; action: SavedSearchAction }
   | { code: "invalid_input"; reason: "quote_in_name"; name: string }
-  /** The expression names the Saved search it would be stored as, which Calibre cannot run. */
+  /** The expression leads back to the Saved search it would be stored as, which Calibre cannot run. */
   | { code: "invalid_input"; reason: "names_itself"; name: string }
   /** The Library has no Saved search of that name; `names` are the ones it has. */
   | { code: "invalid_input"; reason: "unknown_name"; name: string; names: string[] };

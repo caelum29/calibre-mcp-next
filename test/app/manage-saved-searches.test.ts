@@ -170,6 +170,16 @@ describe("manageSavedSearches save", () => {
     expect(server.savedSearchChanges).toEqual([]);
   });
 
+  // Calibre would store it, as Fresh still runs with the old Rust, and then run neither
+  it("refuses an expression that leads back to the Saved search through another one", async () => {
+    const server = shelf({ savedSearches: { [LIB]: { Fresh: 'search:"=Rust"', Rust: RUST } } });
+    expect(await run(server, { action: "save", name: "rust", expression: 'search:"=Fresh"' })).toEqual({
+      ok: false,
+      error: { code: "invalid_input", reason: "names_itself", name: "Rust", libraryId: LIB },
+    });
+    expect(server.savedSearchChanges).toEqual([]);
+  });
+
   it("runs the expression before it writes", async () => {
     const server = shelf();
     server.failNext("addSavedSearch", { code: "write_access_denied", retryable: false, url, reason: "read-only" });

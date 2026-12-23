@@ -17,6 +17,12 @@ export interface NamedDefinition {
   expression: string;
 }
 
+/** One Saved search or Virtual library, by its kind and name. */
+export interface NamedSearch {
+  kind: keyof NamedSearches;
+  name: string;
+}
+
 /** A result names this many of one kind: a Library with many must not flood it (#486). */
 export const MAX_LISTED_NAMES = 20;
 
@@ -106,7 +112,7 @@ export function unknownNamedSearch(query: string, named: NamedSearches): Unknown
 }
 
 /** Whether a term of `query` names `one`, a Saved search or Virtual library, as Calibre reads the name. */
-export function namesDefinition(query: string, { kind, name }: { kind: keyof NamedSearches; name: string }): boolean {
+export function namesDefinition(query: string, { kind, name }: NamedSearch): boolean {
   // An empty vl: is no unknown name (isAmong), but it names nothing either.
   return namedTerms(query).some(
     (term) => term.kind === kind && term.value !== "" && KINDS[kind].isAmong(term.value, [name]),

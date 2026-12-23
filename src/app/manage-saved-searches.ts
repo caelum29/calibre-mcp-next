@@ -1,6 +1,6 @@
 // Use-case: a Library's Saved searches (calibre_manage_saved_searches, #499, ADR-0044). `list` counts
-// the first 20; `save` runs the expression before it stores it, so no Saved search Calibre cannot run is
-// kept; `remove` asks for a Confirmation bound to the name and its expression (ADR-0003). A write with
+// the first 20; `save` runs the expression before it stores it, and stores none that leads back to its own
+// name; `remove` asks for a Confirmation bound to the name and its expression (ADR-0003). A write with
 // no answer is checked by one read (ADR-0027). Domain + ports only.
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
@@ -8,7 +8,7 @@ import type { ContentServerError } from "../domain/content-server/content-server
 import { err, ok, type Result } from "../domain/kernel/result.js";
 import { inLibrary, type InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
-import { referencesTo } from "../domain/library/named-search-references.js";
+import { leadsBackTo, referencesTo } from "../domain/library/named-search-references.js";
 import type { NamedDefinition } from "../domain/library/named-searches.js";
 import {
   definitionCallDigest,
@@ -125,6 +125,9 @@ async function save(
   if (!before.ok) return before;
   const replaced = findDefinition(before.value, asked.name);
   const definition = { name: replaced?.name ?? asked.name, expression: sent.query };
+  if (leadsBackTo(definition.name, sent.query, before.value)) {
+    return err({ code: "invalid_input", reason: "names_itself", name: definition.name });
+  }
   const written = await landed(server, libraryId, {
     answer: await writes.addSavedSearch(libraryId, definition),
     isStored: (now) => now.some(({ name, expression }) => name === definition.name && expression === sent.query),
