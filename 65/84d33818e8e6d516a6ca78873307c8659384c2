@@ -1,0 +1,19 @@
+test/app/find-duplicates-large-library.survivors.test.ts
+  s_d66ad928600d34::t_c89c66ce282152 104-115
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6584d33818e8e6d516a6ca78873307c8659384c2",
+  "prompts": {},
+  "sessions": {
+    "s_d66ad928600d34": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "be1ed7e3-7b4b-42e3-ada6-9dcf66e3d9ad",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
