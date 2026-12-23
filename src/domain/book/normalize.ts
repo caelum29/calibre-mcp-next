@@ -62,6 +62,32 @@ export interface SimilarParts {
   pubYear?: number | undefined;
 }
 
+/** A folded title without its edition phrase, asides and trailing year, the last two kept beside it. */
+function strippedTitle(title: string): {
+  noYear: string;
+  edition?: number | undefined;
+  titleYear?: number | undefined;
+} {
+  const { rest: noEdition, edition } = splitEdition(foldAccents(title.toLowerCase()));
+  // Parenthetical/bracketed asides ("(Special Edition)", "[print PDF]") never discriminate.
+  const paren = noEdition.search(/[([]/);
+  const noParen = paren > 0 ? noEdition.slice(0, paren) : noEdition;
+  const { rest: noYear, year: titleYear } = splitTrailingYear(noParen);
+  return { noYear, edition, titleYear };
+}
+
+/**
+ * The title part {@link similarParts} keys on, folded but with its symbols: no subtitle, edition, year
+ * or leading article. A search for it also finds the Books whose titles carry none of those.
+ */
+export function bareTitle(title: string): string {
+  const { noYear } = strippedTitle(title);
+  const colon = noYear.indexOf(":");
+  return collapseWs(colon > 0 ? noYear.slice(0, colon) : noYear)
+    .replace(/^(the|a|an)\s+/, "")
+    .replace(/[\s,;–—-]+$/, "");
+}
+
 /**
  * Split a book into its fuzzy key and edition signals. Accent-folded, letters/digits of
  * any script (#241); parentheticals dropped; edition phrases and a trailing year moved to
@@ -71,13 +97,7 @@ export interface SimilarParts {
  * fuzzily compared, and keying it on authors alone groups unrelated books (#241).
  */
 export function similarParts(book: CandidateBook): SimilarParts | undefined {
-  const folded = foldAccents(book.title.toLowerCase());
-  const { rest: noEdition, edition } = splitEdition(folded);
-  // Parenthetical/bracketed asides ("(Special Edition)", "[print PDF]") never discriminate.
-  const paren = noEdition.search(/[([]/);
-  const noParen = paren > 0 ? noEdition.slice(0, paren) : noEdition;
-  const { rest: noYear, year: titleYear } = splitTrailingYear(noParen);
-
+  const { noYear, edition, titleYear } = strippedTitle(book.title);
   const colon = noYear.indexOf(":");
   const main = squash(colon > 0 ? noYear.slice(0, colon) : noYear);
   if (!main) return undefined;

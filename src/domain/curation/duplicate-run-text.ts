@@ -95,12 +95,16 @@ function sentLine({ query, sentQuery }: DuplicateRun): string[] {
 }
 
 /** A capped run compared nothing: it says so, so it is never mistaken for "no Duplicates" (Spec #483 Q4). */
-function cappedLine({ capped, libraryBooks, libraryId }: DuplicateRun): string[] {
-  return capped
-    ? [
-        `Capped: Library ${libraryId} holds ${libraryBooks} Books, more than the ${MAX_COMPARED_BOOKS} this tool compares, so no Books were compared. Narrow the call with query or book_ids.`,
-      ]
-    : [];
+function cappedLine({ capped, libraryBooks, libraryId, query, bookIds, selected }: DuplicateRun): string[] {
+  if (!capped) return [];
+  if (query === null && bookIds === null) {
+    return [
+      `Capped: Library ${libraryId} holds ${libraryBooks} Books, more than the ${MAX_COMPARED_BOOKS} a run over every Book compares, so no Books were compared. Pass query or book_ids to find the Duplicates of those Books.`,
+    ];
+  }
+  return [
+    `Capped: the selection holds ${selected} Books, more than the ${MAX_COMPARED_BOOKS} this tool compares in one run, so no Books were compared. Narrow query or book_ids.`,
+  ];
 }
 
 function notFoundLine({ notFound }: DuplicateRun): string[] {
