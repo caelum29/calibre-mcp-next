@@ -1,0 +1,21 @@
+docs/content-server-coverage.md
+  s_0cd9f43fdf5c36::t_e4a8f650b5f8e9 80-99
+docs/test-library.md
+  s_0cd9f43fdf5c36::t_51b778f4d94110 207
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "0b33107a407a672dba40efc81b3a4876dee36bb2",
+  "prompts": {},
+  "sessions": {
+    "s_0cd9f43fdf5c36": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "0e139692-f294-4055-85f1-05776b2556ac",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
