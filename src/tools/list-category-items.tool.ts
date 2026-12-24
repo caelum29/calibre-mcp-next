@@ -16,6 +16,7 @@ import {
   CATEGORY_ITEMS_LIMIT,
   describeCategoryCursor,
   describeCategoryNotFound,
+  describeCategoryReadFailure,
   describeNameFilterRefused,
   describeNameFilterTimeout,
   formatFoundCategoryItems,
@@ -112,7 +113,7 @@ function describeError(error: ListCategoryItemsError): string {
     case "pattern_timeout":
       return describeNameFilterTimeout(error);
     default:
-      return describeSharedError(error);
+      return "categoryRead" in error ? describeCategoryReadFailure(error) : describeSharedError(error);
   }
 }
 
