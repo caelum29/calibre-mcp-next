@@ -35,6 +35,31 @@ declared schemas; the reviewer checks the rest:
   (an excerpt cut from longer text, a heading at the top of a page). A `book_id` passed back
   unchanged does not count.
 
+## Comments
+
+A comment states a **fact the code cannot show**: how Calibre behaves, why a rule exists, what breaks
+if the line changes. These rules apply to the lines a diff adds or changes, and to a comment that
+describes code the diff changes.
+
+- **True after the diff.** A change to code updates or deletes the comment that describes it, the
+  file header included. A comment names only files, tools and options this repository has, or says
+  they are the Old server's ("Ported from the Old server's src/logging.ts").
+- **The reason is in the comment.** `#431`, an ADR number or "decided with Artem" may follow a
+  reason, never stand in for one. An issue of the Old server is written `calibre-mcp #655`.
+- **History goes in the PR or an ADR.** How the code came to be (which run found the case, what the
+  ticket left out, that a choice was deliberate) helps the reviewer once. A comment on a choice says
+  what goes wrong otherwise.
+- **One home per reason.** A reason several files share is written in the module that owns it.
+- **Short.** A file header is one to three lines. A name that already says it all needs no comment.
+
+```ts
+// Keep: without it the tolerance reads as a bug.
+// ±1 day: Calibre stores a date-only pubdate as a local midnight, read back in UTC
+
+// Rewrite: "languages are checked first: Artem's decision on #321" gives no reason.
+// Delete: "Added after the #581 mutation run." The test name says what is covered.
+```
+
 ## Spec review
 
 - A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one,
