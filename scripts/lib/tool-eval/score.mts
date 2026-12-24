@@ -12,6 +12,9 @@ export interface RecordedCall {
   arguments: { [name: string]: JsonValue };
 }
 
+/** The tools whose `action: "list"` only reads, though the tool as a whole writes (#819). */
+export const LIST_READ_TOOLS: readonly string[] = [];
+
 /** The checks a case passes or fails one by one. */
 export type Layer = "tool" | "arguments" | "budget" | "writes";
 
