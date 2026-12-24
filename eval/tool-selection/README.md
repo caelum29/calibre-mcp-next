@@ -218,6 +218,11 @@ both modes, $0.016), and the 2 that failed were run twice more ($0.0062). The ot
 In deferred mode, on the first run, `calibre_manage_saved_searches` passed 4 of its 4 cases and
 `calibre_manage_virtual_libraries` 4 of its 5 (3 of the 4 of #500): both meet the gate below.
 
+The arguments of the two first-run failures were not recorded. In the 2 retries, `en-list-virtual-libraries`
+searched for the tool and called `calibre_manage_virtual_libraries` with `action: "list"`;
+`en-topic-in-virtual-library` first tried `calibre_find_books` with `tags:"Leisure reading"` (then
+`tags:"=Leisure reading"`), then `calibre_list_libraries`, then `vl:"Leisure reading"`.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
