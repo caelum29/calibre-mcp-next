@@ -1,6 +1,7 @@
 // Categories (GLOSSARY: Category) as calibre_list_category_items browses them (#182): which Category a
 // call names, by lookup name or display name in any case, and the Categories a Library has. Calibre's
-// `/ajax/categories` leaves `formats` out though `/ajax/category` answers it, so it is added here. Pure.
+// `/ajax/categories` leaves `formats` out though `/ajax/category` answers it, so it is added here. A Category read's HTTP 500
+// is marked here too (#810). Pure.
 import type { ContentServerError } from "../content-server/content-server-error.js";
 import { err, type Result } from "../kernel/result.js";
 
