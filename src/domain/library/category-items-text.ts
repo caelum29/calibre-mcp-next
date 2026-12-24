@@ -1,9 +1,10 @@
 // What `calibre_list_category_items` says (#182): a page of a Category's items as text, each name inside
 // the Untrusted fence with its Book count and calibre_find_books query, and the messages of its own
 // failures. Pure: the tool picks which one to call.
+import { describeContentServerError } from "../content-server/content-server-error.js";
 import { UNTRUSTED_FENCE_LEGEND, type UntrustedFence } from "../book-text/untrusted-fence.js";
 import { describeOtherToolCursor, type InvalidCursor } from "../kernel/cursor.js";
-import type { CategoryNotFound, CategorySort, CategoryWithCount } from "./category.js";
+import type { CategoryNotFound, CategoryReadServerError, CategorySort, CategoryWithCount } from "./category.js";
 import type { FoundCategoryItems, ListedCategoryItem } from "./found-category-items.js";
 import type { Limit } from "../kernel/limit.js";
 import type { InvalidPattern, PatternTimeout } from "../passages/safe-regex.js";
@@ -115,4 +116,9 @@ export function describeNameFilterRefused(error: InvalidPattern): string {
 /** What the model reads when a name_filter ran past the scanner's time limit. */
 export function describeNameFilterTimeout(error: PatternTimeout): string {
   return `The name_filter ${JSON.stringify(error.pattern)} took longer than ${error.seconds} s over the Category's item names and was stopped. Use plain words, or a simpler regex with fewer .* parts.`;
+}
+
+/** A Category read answered HTTP 500: the shared text, then the likely cause, which only a restart clears. */
+export function describeCategoryReadFailure(error: CategoryReadServerError): string {
+  return `${describeContentServerError(error)} A known Calibre bug does this after a Library's first Saved search is added while Calibre is running: if that just happened, ask the user to restart Calibre.`;
 }

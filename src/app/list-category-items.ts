@@ -9,9 +9,11 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import {
   browsableCategories,
   chooseCategory,
+  markCategoryRead,
   type Category,
   type CategoryItemCount,
   type CategoryNotFound,
+  type CategoryReadServerError,
   type CategorySort,
   type CategoryWithCount,
 } from "../domain/library/category.js";
@@ -66,7 +68,8 @@ export type ListCategoryItemsError =
   | CategoryNotFound
   | InvalidPattern
   | PatternTimeout
-  | InLibrary<ContentServerError>;
+  | InLibrary<ContentServerError>
+  | InLibrary<CategoryReadServerError>;
 
 /** One page of the Category's items the request asks for. */
 export async function listCategoryItems(
@@ -77,6 +80,7 @@ export async function listCategoryItems(
   if (!cursor.ok) return cursor;
   const filter = nameFilterOf(request, cursor.value);
   if (!filter.ok) return filter;
+  const server = markingCategoryReads(ports.server);
   const library = await ports.libraries.resolve({
     requested: request.library,
     boundLibraryId: cursor.value?.libraryId,
@@ -89,12 +93,12 @@ export async function listCategoryItems(
       : err(library.error);
   }
   const libraryId = library.value;
-  const listed = await ports.server.categories(libraryId);
+  const listed = await server.categories(libraryId);
   if (!listed.ok) return inLibrary(libraryId, listed);
   const categories = browsableCategories(listed.value);
   const requested = categoryNamed(request, cursor.value);
   const category = chooseCategory(categories, requested);
-  if (!category) return categoryNotFound(ports.server, libraryId, { requested, categories });
+  if (!category) return categoryNotFound(server, libraryId, { requested, categories });
   // Stays here, not in the Cursor module: only the Library's Category list resolves a name, and it
   // compares lookup names, so `Shelf` continues a `#shelf` list.
   if (cursor.value && cursor.value.category !== category.key) {
@@ -109,9 +113,18 @@ export async function listCategoryItems(
   };
   const asked = { category, limit: request.limit };
   const page = filter.value
-    ? await matchesAt(ports, start, { ...asked, filter: filter.value })
-    : await pageAt(ports.server, start, asked);
+    ? await matchesAt({ ...ports, server }, start, { ...asked, filter: filter.value })
+    : await pageAt(server, start, asked);
   return inLibrary(libraryId, page);
+}
+
+/** The server's Category reads, an HTTP 500 of theirs marked (#810); no other read is. */
+function markingCategoryReads(server: ListCategoryItemsServer): ListCategoryItemsServer {
+  return {
+    categories: async (libraryId) => markCategoryRead(await server.categories(libraryId)),
+    categoryItems: async (libraryId, category, page) =>
+      markCategoryRead(await server.categoryItems(libraryId, category, page)),
+  };
 }
 
 /** A name_filter as written, and the regex it compiles to. */
