@@ -1,0 +1,21 @@
+test/scripts/tool-eval/manage-list.test.ts
+  s_2f8b4e2b1bb85e::t_b6d2d56aee9681 1-124
+scripts/lib/tool-eval/score.mts
+  s_2f8b4e2b1bb85e::t_0ddb86053976f4 15-17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "08a03d1a143e8b3e0dbc0b085614e554984a170f",
+  "prompts": {},
+  "sessions": {
+    "s_2f8b4e2b1bb85e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cfc7a51f-4490-45d0-8514-cdb5ec55d65d",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
