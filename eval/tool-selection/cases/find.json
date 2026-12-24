@@ -368,7 +368,7 @@
   },
   {
     "id": "en-topic-in-virtual-library",
-    "request": "What's in Leisure reading about time travel?",
+    "request": "What short stories are in Leisure reading?",
     "tags": {
       "intent": "virtual-library",
       "difficulty": "hard",
