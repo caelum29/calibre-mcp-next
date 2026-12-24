@@ -682,6 +682,12 @@
         {
           "tool": "calibre_manage_saved_searches",
           "arguments": {
+            "action": "list"
+          }
+        },
+        {
+          "tool": "calibre_manage_saved_searches",
+          "arguments": {
             "action": "save",
             "name": "Detective stories",
             "expression": {
