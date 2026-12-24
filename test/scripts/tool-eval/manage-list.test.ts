@@ -118,7 +118,7 @@ describe("the tools whose list is a read", () => {
     expect([...LIST_READ_TOOLS]).toEqual([SEARCHES, LIBRARIES]);
     for (const name of LIST_READ_TOOLS) {
       const inputs = listed.find((t) => t.name === name)?.inputSchema.properties ?? {};
-      expect(inputs).toHaveProperty("action.enum", expect.arrayContaining(["list"]));
+      expect(inputs).toHaveProperty("action.description", expect.stringMatching(/^list\b/));
     }
   });
 });
