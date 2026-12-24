@@ -63,7 +63,7 @@ An ADR an agent writes on its own stays `status: proposed` until Artem accepts i
 an accepted ADR says "Decided with Artem on <date>, …" or "Asked for in #N" (`test/adr-index.test.ts`).
 Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDARDS.md](CODING_STANDARDS.md).
 A code comment states a fact the code cannot show; before you write one, or change code that has one,
-read _Comments_ there.
+read _Code comments_ there.
 
 ## Invariants
 
