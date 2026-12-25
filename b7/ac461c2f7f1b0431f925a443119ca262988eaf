@@ -1,0 +1,21 @@
+test/app/update-books-query.survivors.test.ts
+  s_dc61e9f271bbf7::t_bed75eb3898b44 105,111
+test/app/change-category-item.test.ts
+  s_dc61e9f271bbf7::t_74ca77e2fb8b27 108,118
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b7ac461c2f7f1b0431f925a443119ca262988eaf",
+  "prompts": {},
+  "sessions": {
+    "s_dc61e9f271bbf7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8cb2caa-92a1-4f59-a545-3558af51cf7d",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
