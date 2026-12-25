@@ -31,6 +31,11 @@ export function isMainCheckout(toplevel, commonDir) {
 /** The SessionStart line for a session whose working tree is the main checkout itself. */
 export const MAIN_CHECKOUT_WARNING = "This folder is Claude Desktop's build; work in a worktree.";
 
+/** The warning that names the skills whose `git ls-tree -d` entries differ between the two, or undefined. */
+export function skillsWarning(headTree, originTree) {
+  throw new Error(`skillsWarning: not implemented (${headTree}, ${originTree})`);
+}
+
 /** The warning for a main checkout `count` commits behind origin/main at `sha`, or undefined. */
 export function behindWarning(count, sha) {
   if (count === 0) return undefined;
