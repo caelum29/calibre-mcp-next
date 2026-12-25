@@ -50,7 +50,7 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    - a short name;
    - what the PR does now, with one example of real values (a Book, a tag, a limit), never a placeholder;
    - alternative (b) on the same example;
-   - `Раджу: (a)` or `(b)`, `бо` and the reason;
+   - `Раджу: (a)` or `(b)`, `бо` and the reason. A reason that rests on an ADR, a ticket or a comment quotes that sentence in its original language, and says so when you extend it beyond what the sentence says;
    - when (b) would change a committed RED test line (step 2): that it does, and the whole diff (b) would make, code and tests, not only the RED lines. Write the diff in the message only: edit and commit no file for it before Artem answers, so the turn ends with nothing uncommitted. An item whose (b) changes no RED line shows no diff.
 
    End the list with one reply line, one `<n><a|b>` per item, each filled with that item's `Раджу:` option (for three items: `1a 2b 3a`); the recommendations are already in the item text, so the line adds none. Say that Artem may type any other letters. For an item with such a diff that you recommend (a), say to add `frozen ok <1-4>` only when picking its (b); when you recommend that (b), the reply line carries `frozen ok <1-4>`, the number left for Artem. On an `app-check` ticket, add the check steps (**Hand check** below) to the same message. Then end the turn: CI waiting and other work happen after the decisions.
@@ -60,7 +60,9 @@ After any question to Artem, end the turn and do nothing else until his reply ar
    With no Deviations and no pending item, send no question: without the `app-check` label, go to step 5.
 
    Read the answers:
-   - An answer with `?` or `поясни`: explain, record nothing, wait for the next answer.
+   - A reply that asks anything is a question, with or without `?` or `поясни` (`7a (а що таке unknown name)`, `чому`, `а якщо ліміт 50`). Answer it, record what the reply decides for the other items, and end the turn. The merge waits for Artem's next message.
+     - The item asked about stays open, even when the same reply gave it a letter or a `frozen ok <N>`: whatever the bullets below say, record, approve and apply nothing for it, and take back the line an earlier reply recorded for it (a Frozen-test item gets its `Pending Artem:` line back; a diff already applied stays until he picks otherwise). It still needs its option word, and `frozen ok <N>` where a bullet below asks for one.
+     - A question tied to no item holds the merge too, with every letter in that reply recorded. A next message that asks nothing releases this hold.
    - An answer with neither option word for an item: ask that item once more.
    - `frozen ok <N>` for a pending item: write the approval in place of its `Pending Artem:` line.
    - Artem picks a (b) that has a shown diff and types no `frozen ok <N>` for it: record the letters and ask for the number again. He picks its (a): no `frozen ok` is needed.
@@ -70,14 +72,15 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    Record each as `Decided by Artem <YYYY-MM-DD>: (x) <the choice in a few words>` on a line of its own inside its bullet, then update the PR body the way guard-git allows (`docs/agents/environment.md`, "A PR body written in the gh command").
 
-   **Hand check.** A ticket labelled `app-check` names a check only Artem can make in a running app. Send its check steps in the same message as the Deviations, or alone when there are none, and end the turn. Write its line only from a message of Artem's, on a line of its own under `## Test plan`:
+   **Hand check.** A ticket labelled `app-check` names a check only Artem can make in a running app. Send its check steps in the same message as the Deviations, or alone when there are none, and end the turn. Write its line only from a message of Artem's, on a line of its own under `## Test plan`; a question about the check itself writes none, and a question about anything else still lets you write it, and holds the merge:
    - `Hand check by Artem <YYYY-MM-DD>: done, <what Artem saw, in his words>`
    - `Hand check by Artem <YYYY-MM-DD>: skipped, <reason>; owed in #<N>`
 
    No session and no coordinator waives the check. On `skipped`, append the unchecked steps to the open "checks owed" issue (today #758), which `#<N>` names, and name it under `## Left undone`.
 
-   Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, every Frozen-test item its `Approved by Artem` line, an `app-check` PR has its `Hand check by Artem` line, and the `merge-ready` check reports every Deviation decided.
-5. **Merge** once every Deviation has its `Decided by Artem` line, every Frozen-test item its `Approved by Artem` line, an `app-check` ticket its `Hand check by Artem` line, and `merge-ready` is green. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.
+   Done when the PR is open, every Deviation bullet has its `Decided by Artem` line, every Frozen-test item its `Approved by Artem` line, an `app-check` PR has its `Hand check by Artem` line, no question of Artem's holds the merge, and the `merge-ready` check reports every Deviation decided.
+5. **Merge** once every Deviation has its `Decided by Artem` line, every Frozen-test item its `Approved by Artem` line, an `app-check` ticket its `Hand check by Artem` line, `merge-ready` is green, and no question of Artem's holds the merge. This is Artem's standing rule (#728), so ask him for nothing unless a bullet below says to.
+   - A question of Artem's holds the merge until a later message of his that asks nothing, with no asked-about item still open (step 4, "Read the answers"), also with every letter recorded and `merge-ready` green: that check reads the PR body, not this thread.
    - Check the body has `Code review: <sha>`. When a non-Markdown file changed after that commit, run `code-review` again first.
    - When his reply picks a diff the step 4 message showed, it approves that diff. When the changes made for his answers that were not your recommendation (a rejected pending item is such an answer) differ from what was shown, the diff he decided on is not the diff that would merge: a changed line that was not shown, or a shown line that is missing or different (a formatter reflow counts). A change for an item that showed no diff was not shown, and neither was one made for a free-text answer. The `update-branch` merge commit and PR body edits do not count. Then show him the changed diff, ask for a typed `мерж` once, and end the turn. The approval is his own message in this thread; quote it. When the only `мерж` you have seen is a relayed quote, say that his own message arrives next, do not ask him to repeat it, and wait for it: asking again cost three repeats (retro 27).
    - Update the branch, so CI runs on the current `main` (a PR green on a stale base once left `main` red for 32 h): note the head sha (`gh api repos/{owner}/{repo}/pulls/<N> --jq .head.sha`), then `gh api -X PUT repos/{owner}/{repo}/pulls/<N>/update-branch`. The old head's green checks still show for a moment, so read the sha again until it differs. HTTP 422 "no new commits on the base branch" means the branch is current. The merge commit needs no new `code-review`.

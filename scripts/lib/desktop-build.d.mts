@@ -17,3 +17,6 @@ export const MAIN_CHECKOUT_WARNING: string;
 
 /** The warning for a main checkout `count` commits behind origin/main at `sha`, or undefined. */
 export function behindWarning(count: number, sha: string): string | undefined;
+
+/** The warning that names the skills whose `git ls-tree -d` entries differ between the two, or undefined. */
+export function skillsWarning(headTree: string, originTree: string): string | undefined;

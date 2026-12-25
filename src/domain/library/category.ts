@@ -1,6 +1,9 @@
 // Categories (GLOSSARY: Category) as calibre_list_category_items browses them (#182): which Category a
 // call names, by lookup name or display name in any case, and the Categories a Library has. Calibre's
-// `/ajax/categories` leaves `formats` out though `/ajax/category` answers it, so it is added here. Pure.
+// `/ajax/categories` leaves `formats` out though `/ajax/category` answers it, so it is added here. A Category read's HTTP 500
+// is marked here too (#810). Pure.
+import type { ContentServerError } from "../content-server/content-server-error.js";
+import { err, type Result } from "../kernel/result.js";
 
 /** One Category: its lookup name, which Calibre and a search use (`tags`, `#shelf`), and its display name. */
 export interface Category {
@@ -69,4 +72,15 @@ export function chooseCategory(categories: readonly Category[], requested: strin
     categories.find((category) => category.key.toLowerCase() === wanted) ??
     categories.find((category) => category.name.toLowerCase() === wanted)
   );
+}
+
+/** A Category read Calibre answered with HTTP 500, which a Calibre bug does until a restart (#810). */
+export type CategoryReadServerError = Extract<ContentServerError, { code: "server_error"; retryable: true }> & {
+  categoryRead: true;
+};
+
+/** `result` of a Category read, its HTTP 500 marked so the tool can name the likely cause. */
+export function markCategoryRead<T>(result: Result<T, ContentServerError>): Result<T, ContentServerError> {
+  if (result.ok || result.error.code !== "server_error" || result.error.status !== 500) return result;
+  return result.error.retryable ? err({ ...result.error, categoryRead: true }) : result;
 }
