@@ -1,0 +1,19 @@
+docs/research/old-baseline-reproduces-849.md
+  s_55e1f2b5dd219a::t_61441d3427f6cd 1-175
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "73a29fe9921911df027a7c4a94ac9329f5df6d75",
+  "prompts": {},
+  "sessions": {
+    "s_55e1f2b5dd219a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c9b095e7-858f-4bab-9003-11c9dbc320c1",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
