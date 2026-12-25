@@ -1,5 +1,6 @@
 // PreToolUse hook (Bash, Read, Grep): refuse a read of an env file (#723), and for Bash the git
-// commands that skip review or destroy work, and the tools this repo does not use. main changes
+// commands that skip review or destroy work, the copy of the Test library that writes through to the
+// real one (#834), and the tools this repo does not use. main changes
 // only through a pull request with green CI (AGENTS.md "Process"). Exit 2 blocks
 // the call and shows the agent the reason and the safe alternative. It also runs CI's
 // PR body check on `gh pr create` and `gh pr edit`, so a bad body fails before CI (#266) and
@@ -17,6 +18,7 @@ import { prBodyArgument } from "./lib/pr-body-arg.mjs";
 import { autoMergeRefusal } from "./lib/auto-merge.mjs";
 import { mergeVerdict } from "./lib/pr-merge.mjs";
 import { finishedPrRefusal } from "./lib/pr-state.mjs";
+import { libraryCopyRefusal } from "./lib/library-copy.mjs";
 
 const WHOLE_TREE =
   "this discards the uncommitted changes in every file. To keep them, commit them first (a WIP commit is fine); otherwise check out or restore the files by name.";
@@ -100,6 +102,12 @@ const hit = RULES.find((rule) =>
 );
 if (hit) {
   process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${hit.reason}\n`);
+  process.exit(2);
+}
+
+const libraryCopy = libraryCopyRefusal(command);
+if (libraryCopy !== undefined) {
+  process.stderr.write(`Blocked by .claude/hooks/guard-git.mjs: ${libraryCopy}\n`);
   process.exit(2);
 }
 
