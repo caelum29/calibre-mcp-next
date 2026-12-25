@@ -2,7 +2,13 @@
 // main checkout's dist/main.js, and hooks run the main checkout's files, so a session must not work
 // there and must hear when that build is behind origin/main.
 import { describe, expect, it } from "vitest";
-import { behindWarning, desktopRef, dirtyRefusal, isMainCheckout } from "../../scripts/lib/desktop-build.mjs";
+import {
+  behindWarning,
+  desktopRef,
+  dirtyRefusal,
+  isMainCheckout,
+  skillsWarning,
+} from "../../scripts/lib/desktop-build.mjs";
 
 const USAGE = "usage: pnpm desktop [<ref>]";
 
@@ -72,13 +78,35 @@ describe("behindWarning", () => {
   // retro 19: the main checkout sat at 0881bc1, 13 commits behind, and ran old hooks all day
   it("names the count and the sha the hooks run from", () => {
     expect(behindWarning(13, "0881bc1")).toBe(
-      "main checkout is 13 commits behind origin/main; hooks run from 0881bc1: ask Artem to run `pnpm desktop`",
+      "main checkout is 13 commits behind origin/main; hooks and skills run from 0881bc1: ask Artem to run `pnpm desktop`",
     );
   });
 
   it("says commit for one", () => {
     expect(behindWarning(1, "0881bc1")).toBe(
-      "main checkout is 1 commit behind origin/main; hooks run from 0881bc1: ask Artem to run `pnpm desktop`",
+      "main checkout is 1 commit behind origin/main; hooks and skills run from 0881bc1: ask Artem to run `pnpm desktop`",
     );
+  });
+});
+
+// `git ls-tree -d <rev> .claude/skills/`
+const tree = (skills: Record<string, string>) =>
+  Object.entries(skills)
+    .map(([name, sha]) => `040000 tree ${sha}\t.claude/skills/${name}`)
+    .join("\n");
+
+describe("skillsWarning", () => {
+  it("says nothing when both sides have the same skills", () => {
+    expect(skillsWarning(tree({ tdd: "a1" }), tree({ tdd: "a1" }))).toBeUndefined();
+  });
+
+  it("says nothing when neither side has skills", () => {
+    expect(skillsWarning("", "")).toBeUndefined();
+  });
+
+  it("names added, changed and removed skills by name", () => {
+    expect(
+      skillsWarning(tree({ tdd: "a1", gone: "c3", pr: "d4" }), tree({ tdd: "b2", pr: "d4", fresh: "e5" })),
+    ).toContain("differ from origin/main: fresh (added), gone (removed), tdd (changed). ");
   });
 });
