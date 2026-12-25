@@ -46,6 +46,8 @@ export const DUPLICATE_SEARCH_TARGETS: readonly string[] = [
 /** What the Book records capability reads. */
 export const BOOK_RECORD_OPEN_TARGETS: readonly string[] = [
   `/ajax/search/${LIBRARY}?num=100`,
+  // #837: the whole Library in one request, up to the cap of calibre_find_duplicates and calibre_check_metadata
+  `/ajax/search/${LIBRARY}?num=2000`,
   `/ajax/search/${LIBRARY}?query=${q("tags:detective")}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q('series:"=Sherlock Holmes"')}&num=100`,
   `/ajax/search/${LIBRARY}?query=${q("title:nosuchbook")}&num=100`,

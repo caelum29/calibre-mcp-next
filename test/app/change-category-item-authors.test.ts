@@ -1,5 +1,5 @@
 // Use-case seam (#276): changeCategoryItem renaming an author over FakeContentServer, for what the tool
-// tests cannot set up: more carriers than one Book summaries batch, a first moved Book past the listed
+// tests cannot set up: many carriers, a first moved Book past the listed
 // ones, a failed read of the carriers, and a Book gone between the search and the read.
 import { describe, expect, it } from "vitest";
 import { createCategoryItems } from "../../src/app/category-items.js";
@@ -67,17 +67,13 @@ function recordingSummaries(server: FakeContentServer) {
 }
 
 describe("changeCategoryItem renaming an author", () => {
-  it("reads every carrier's authors in batches of 100, and lists the first 20 of them", async () => {
+  it("reads every carrier's authors at once, and lists the first 20 of them", async () => {
     const server = shelf(sussman(250, [230]));
     const { read, reads } = recordingSummaries(server);
 
     const preview = await previewOf(server, read);
 
-    expect(reads.filter((ids) => ids.length > 1).map((ids) => [ids[0], ids.length])).toEqual([
-      [1, 100],
-      [101, 100],
-      [201, 50],
-    ]);
+    expect(reads.filter((ids) => ids.length > 1).map((ids) => [ids[0], ids.length])).toEqual([[1, 250]]);
     expect(preview.books.map(({ id }) => id)).toEqual(Array.from({ length: 20 }, (_, at) => at + 1));
     expect(preview.authorRename).toEqual({
       movedBookCount: 1,
@@ -87,15 +83,6 @@ describe("changeCategoryItem renaming an author", () => {
       reordered: [],
       reorderedCount: 0,
     });
-  });
-
-  it("sends no empty read when the carriers fill the last batch", async () => {
-    const server = shelf(sussman(200));
-    const { read, reads } = recordingSummaries(server);
-
-    await previewOf(server, read);
-
-    expect(reads.filter((ids) => ids.length !== 1).map((ids) => ids.length)).toEqual([100, 100]);
   });
 
   it("gives no link and moves no Book when the author is first on none", async () => {

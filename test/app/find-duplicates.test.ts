@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { findDuplicates, type FindDuplicatesRequest } from "../../src/app/find-duplicates.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { Book } from "../../src/domain/book/book.js";
+import type { PageRequest } from "../../src/domain/book/search.js";
 import {
   MAX_COMPARED_BOOKS,
   type DuplicateGroupReport,
@@ -429,5 +430,28 @@ describe("findDuplicates: C, C++ and C# titles (#811)", () => {
     const titles = ["C Primer Plus", "C++ Primer Plus", "C# Primer Plus", "c++  primer plus"];
     const books = titles.map((title, at) => aBook({ id: at + 1, title, authors: ["Stephen Prata"] }));
     expect((await run(serving(books))).groups.map(shapeOf)).toEqual([{ ids: [2, 4], verdict: "same" }]);
+  });
+});
+
+/** A Content Server where a Book is added in Calibre after the first search, sorting before every other. */
+class BookAddedAfterFirstSearch extends FakeContentServer {
+  #searched = 0;
+
+  override async search(libraryId: string, query: string, page: PageRequest) {
+    const found = await super.search(libraryId, query, page);
+    this.#searched += 1;
+    if (this.#searched === 1) this.books.get(libraryId)?.unshift(aBook({ id: 1000, title: "Aardvark" }));
+    return found;
+  }
+}
+
+describe("findDuplicates: a Library that changes while it is read (#837)", () => {
+  it("reports no Book as a Duplicate of itself when one is added after the first search", async () => {
+    const books = Array.from({ length: 120 }, (_, i) => aBook({ id: i + 1, title: `Filler ${i + 1}` }));
+    const server = new BookAddedAfterFirstSearch({
+      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
+      books: { [myBooks.id]: books },
+    });
+    expect(await run(server)).toMatchObject({ groups: [], compared: 120, libraryBooks: 120 });
   });
 });

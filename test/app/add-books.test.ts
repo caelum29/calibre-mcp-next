@@ -560,7 +560,11 @@ describe("addBooks edges", () => {
       files: { "/books/a.epub": "a" },
       uploads: { "a.epub": { title: "Dune", authors: ["A"] } },
     });
-    failing.server.failSummariesWith(timeout);
+    const read = failing.server.bookSummaries.bind(failing.server);
+    // The check before the upload finds no candidate, and a read of no ids sends no request.
+    vi.spyOn(failing.server, "bookSummaries").mockImplementation((libraryId, ids) =>
+      ids.length === 0 ? read(libraryId, ids) : Promise.resolve(err(timeout)),
+    );
     const results = [await wordless.add({ paths: ["/books/a.epub"] }), await failing.add({ paths: ["/books/a.epub"] })];
     expect(results.map((r) => r.ok && r.value.files[0])).toEqual([
       { outcome: "duplicate", path: "/books/a.epub", title: "—", duplicateOf: [], reason: "calibre" },
@@ -638,7 +642,7 @@ describe("addBooks, a title with a symbol", () => {
     ]);
   });
 
-  it("finds a copy that sorts after 120 other hits of its short title, reading the hits in batches", async () => {
+  it("finds a copy that sorts after 120 other hits of its short title, reading the hits at once", async () => {
     const others = Array.from({ length: 120 }, (_, at) =>
       aBook({ id: at + 1, title: `Concurrency in Go, part ${at + 1}`, authors: ["Katherine Cox-Buday"] }),
     );
@@ -653,7 +657,7 @@ describe("addBooks, a title with a symbol", () => {
 
     expect([result.ok && result.value.files[0], summaries.mock.calls.map(([, ids]) => ids.length)]).toEqual([
       { outcome: "duplicate", path: "/books/go.epub", title: "Go", duplicateOf: [121], reason: "title" },
-      [100, 21],
+      [121],
     ]);
   });
 });

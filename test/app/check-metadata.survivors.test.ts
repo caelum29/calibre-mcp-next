@@ -4,14 +4,12 @@
 import { describe, expect, it } from "vitest";
 import { checkMetadata, type CheckMetadataRequest } from "../../src/app/check-metadata.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
-import type { PageRequest } from "../../src/domain/book/search.js";
 import type { Book } from "../../src/domain/book/book.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { MAX_CHECKED_BOOKS, type MetadataCheckRun } from "../../src/domain/curation/check-run.js";
 import { METADATA_CHECKS } from "../../src/domain/curation/metadata-check.js";
 import { encodeCursor } from "../../src/domain/kernel/cursor.js";
 import type { JsonObject } from "../../src/domain/kernel/json.js";
-import { err } from "../../src/domain/kernel/result.js";
 import { aBook, aLibrary } from "../fakes/builders.js";
 import { FakeContentServer } from "../fakes/fake-content-server.js";
 
@@ -36,16 +34,6 @@ async function run(server: FakeContentServer, request: Partial<CheckMetadataRequ
   return result.value;
 }
 
-/** A Content Server whose searches after the first one time out. */
-class SecondSearchFails extends FakeContentServer {
-  #searched = 0;
-
-  override search(libraryId: string, query: string, page: PageRequest) {
-    this.#searched += 1;
-    return this.#searched > 1 ? Promise.resolve(err(timeout)) : super.search(libraryId, query, page);
-  }
-}
-
 const many = (count: number) => Array.from({ length: count }, () => aBook());
 
 describe("checkMetadata: Content Server failures", () => {
@@ -65,17 +53,6 @@ describe("checkMetadata: Content Server failures", () => {
     const failed = { ok: false, error: { ...timeout, libraryId: "My_Books" } };
     expect(await checkMetadata(over(server), { limit: 50 })).toEqual(failed);
     expect(await checkMetadata(over(server), { limit: 50, bookIds: [book.id] })).toEqual(failed);
-  });
-
-  it("answers a failed second search page with the failure", async () => {
-    const server = new SecondSearchFails({
-      info: { libraries: [myBooks], defaultLibraryId: myBooks.id },
-      books: { [myBooks.id]: many(150) },
-    });
-    expect(await checkMetadata(over(server), { limit: 50 })).toEqual({
-      ok: false,
-      error: { ...timeout, libraryId: "My_Books" },
-    });
   });
 });
 
