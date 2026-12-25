@@ -35,6 +35,36 @@ declared schemas; the reviewer checks the rest:
   (an excerpt cut from longer text, a heading at the top of a page). A `book_id` passed back
   unchanged does not count.
 
+## Code comments
+
+A code comment states a **fact the code cannot show**: how Calibre behaves, why a rule exists, what
+breaks if the line changes. These rules apply to the comments a diff adds or rewrites. An older
+comment on code the diff changes answers only to the first one.
+
+- **True after the diff.** A change to code updates or deletes the comment that describes it, the
+  file header included. A file, tool or option a comment names exists: here, in Calibre or a
+  dependency, or in the Old server when the comment says so ("Ported from the Old server's
+  src/logging.ts").
+- **The reason is in the comment.** `#431`, an ADR number or "decided with Artem" may follow a
+  reason, never stand in for one. An issue of the Old server is written `calibre-mcp #655`.
+- **History goes in the PR or an ADR.** Which run found the case, what the ticket left out, that a
+  choice was deliberate: these help the reviewer once. A comment on a choice says what goes wrong
+  otherwise. Origin is not history and stays: what the code is ported from, or that it is not a port
+  of Calibre's GPL code.
+- **One home per reason.** A reason several files share is written in the module that owns it; the
+  others name that module or say nothing.
+- **Short.** A file header is one to three lines. Beyond the header and the class JSDoc the
+  architecture test requires, a name that already says it all needs no comment.
+
+```ts
+// Keep: without it the tolerance reads as a bug.
+// ±1 day: Calibre stores a date-only pubdate as a local midnight, read back in UTC, and moves
+// the 1st to the 2nd and a month's last day back one (except 31 Dec) on purpose (#495)
+
+// Rewrite: "languages are checked first: Artem's decision on #321" gives no reason.
+// Delete: "Added after the #581 mutation run." The test name says what is covered.
+```
+
 ## Spec review
 
 - A **Deviation** is what the ticket did not ask for and Artem can see in behaviour. Always one,
