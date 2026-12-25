@@ -61,7 +61,7 @@ After any question to Artem, end the turn and do nothing else until his reply ar
 
    Read the answers:
    - A reply that asks anything is a question, with or without `?` or `поясни` (`7a (а що таке unknown name)`, `чому`, `а якщо ліміт 50`). Answer it, record what the reply decides for the other items, and end the turn. The merge waits for Artem's next message.
-     - The item asked about stays open, even when the same reply gave it a letter or a `frozen ok <N>`: whatever the bullets below say, record, approve and apply nothing for it, and take back the line an earlier reply recorded for it. It still needs its option word, and `frozen ok <N>` where a bullet below asks for one.
+     - The item asked about stays open, even when the same reply gave it a letter or a `frozen ok <N>`: whatever the bullets below say, record, approve and apply nothing for it, and take back the line an earlier reply recorded for it (a Frozen-test item gets its `Pending Artem:` line back; a diff already applied stays until he picks otherwise). It still needs its option word, and `frozen ok <N>` where a bullet below asks for one.
      - A question tied to no item holds the merge too, with every letter in that reply recorded. A next message that asks nothing releases this hold.
    - An answer with neither option word for an item: ask that item once more.
    - `frozen ok <N>` for a pending item: write the approval in place of its `Pending Artem:` line.
