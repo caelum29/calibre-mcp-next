@@ -222,6 +222,52 @@ describe("calibre_list_category_items shared failures (#182 survivors)", () => {
   });
 });
 
+const failed = (status: number) => ({ code: "server_error", retryable: true, url: "http://x", status }) as const;
+const today = (status: number) =>
+  `[server_error] The Content Server at http://x answered HTTP ${status}. Try again in a moment.`;
+const advised = `${today(500)} A known Calibre bug does this after a Library's first Saved search is added while Calibre is running: if that just happened, ask the user to restart Calibre.`;
+
+// The Category read's HTTP 500 (#810): a Calibre bug answers it until Calibre restarts.
+describe("calibre_list_category_items HTTP 500 on a Category read (#810)", () => {
+  it("advises a restart when the Category list answers 500", async () => {
+    const server = shelf();
+    server.failCategoriesWith(failed(500));
+    const result = await call(server, { category: "tags" });
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(advised);
+  });
+
+  it.each([
+    ["a Category's page", { category: "tags" }],
+    ["a filtered page", { category: "tags", name_filter: "fiction" }],
+    ["the counts of an unknown Category", { category: "genres" }],
+  ])("advises a restart when %s answers 500", async (_read, args) => {
+    const server = shelf();
+    server.failCategoryItemsWith("tags", failed(500));
+    expect(textOf(await call(server, args))).toBe(advised);
+  });
+
+  it("reads as before when the Category list answers 502", async () => {
+    const server = shelf();
+    server.failCategoriesWith(failed(502));
+    expect(textOf(await call(server, { category: "tags" }))).toBe(today(502));
+  });
+
+  it("reads as before when the Category list times out", async () => {
+    const server = shelf();
+    server.failCategoriesWith({ code: "timeout", retryable: true, url: "http://x", attempts: 3 });
+    expect(textOf(await call(server, { category: "tags" }))).toBe(
+      "[timeout] The Content Server at http://x did not answer in time (3 attempts). Calibre may be busy; try again in a moment.",
+    );
+  });
+
+  it("reads as before when the 500 is not from a Category read", async () => {
+    const server = shelf();
+    server.failWith(failed(500));
+    expect(textOf(await call(server, { category: "tags" }))).toBe(today(500));
+  });
+});
+
 // name_filter (#451): the matching items in both channels, the filter echoed, its Cursor round-trip,
 // and a refused pattern in this tool's terms.
 describe("calibre_list_category_items name_filter", () => {

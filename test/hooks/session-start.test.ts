@@ -185,7 +185,7 @@ describe("session-start hook: the main checkout (#313)", () => {
     originAhead(main, 2);
     const sha = git(main, "rev-parse", "--short", "HEAD").trim();
     expect(startSession(worktree(main)).stdout).toBe(
-      `main checkout is 2 commits behind origin/main; hooks run from ${sha}: ask Artem to run \`pnpm desktop\`\n`,
+      `main checkout is 2 commits behind origin/main; hooks and skills run from ${sha}: ask Artem to run \`pnpm desktop\`\n`,
     );
   });
 
@@ -193,5 +193,52 @@ describe("session-start hook: the main checkout (#313)", () => {
     const main = mainCheckout();
     originAhead(main, 0);
     expect(startSession(worktree(main)).stdout).toBe("");
+  });
+});
+
+const SKILLS_ADVICE =
+  "Read each from your worktree's .claude/skills/<name>/ with the Read tool, once the worktree is on a fresh origin/main, not the copy the Skill tool loads; do not use a removed one.";
+
+/** Commits `skills` (name to SKILL.md text, undefined removes it) on HEAD and returns the commit. */
+function commitSkills(main: string, skills: Record<string, string | undefined>): string {
+  for (const [name, text] of Object.entries(skills)) {
+    if (text === undefined) git(main, "rm", "-qr", `.claude/skills/${name}`);
+    else write(main, `.claude/skills/${name}/SKILL.md`, text);
+  }
+  git(main, "add", "-A", ".claude/skills");
+  git(main, "commit", "-q", "-m", "skills");
+  return git(main, "rev-parse", "HEAD").trim();
+}
+
+// #833: a Mac session loads skills from the main checkout, so it must hear which of them are old
+describe("session-start hook: stale skills (#833)", () => {
+  it("names each skill that differs from origin/main and no unchanged one", () => {
+    const main = mainCheckout();
+    const head = commitSkills(main, { gone: "a\n", same: "a\n", tdd: "a\n" });
+    const origin = commitSkills(main, { gone: undefined, fresh: "a\n", tdd: "b\n" });
+    git(main, "update-ref", "refs/remotes/origin/main", origin);
+    git(main, "reset", "-q", "--hard", head);
+    const sha = git(main, "rev-parse", "--short", "HEAD").trim();
+    expect(startSession(worktree(main)).stdout).toBe(
+      `main checkout is 1 commit behind origin/main; hooks and skills run from ${sha}: ask Artem to run \`pnpm desktop\`\n` +
+        `skills in the main checkout differ from origin/main: fresh (added), gone (removed), tdd (changed). ${SKILLS_ADVICE}\n`,
+    );
+  });
+
+  it("says nothing about skills when a behind checkout has the same ones", () => {
+    const main = mainCheckout();
+    commitSkills(main, { tdd: "a\n" });
+    originAhead(main, 1);
+    expect(startSession(worktree(main)).stdout).not.toContain("skills in the main checkout");
+  });
+
+  // `pnpm desktop origin/<branch>`: the checkout is ahead of origin/main, not behind it
+  it("names a differing skill in a checkout that is not behind", () => {
+    const main = mainCheckout();
+    git(main, "update-ref", "refs/remotes/origin/main", commitSkills(main, { tdd: "a\n" }));
+    commitSkills(main, { tdd: "b\n" });
+    expect(startSession(worktree(main)).stdout).toBe(
+      `skills in the main checkout differ from origin/main: tdd (changed). ${SKILLS_ADVICE}\n`,
+    );
   });
 });

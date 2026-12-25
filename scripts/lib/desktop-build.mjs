@@ -1,6 +1,6 @@
 // The rules of `pnpm desktop [<ref>]` and the SessionStart warnings about the main checkout (#313), over
 // plain data: scripts/desktop.mjs and the hook read git. Claude Desktop runs the main checkout's build.
-import { dirname, resolve } from "node:path";
+import { basename, dirname, resolve } from "node:path";
 
 const DEFAULT_REF = "origin/main";
 const USAGE = "usage: pnpm desktop [<ref>]";
@@ -31,8 +31,35 @@ export function isMainCheckout(toplevel, commonDir) {
 /** The SessionStart line for a session whose working tree is the main checkout itself. */
 export const MAIN_CHECKOUT_WARNING = "This folder is Claude Desktop's build; work in a worktree.";
 
+/** Skill folder name to tree sha, from `git ls-tree -d <rev> .claude/skills/`. */
+function skillTrees(lsTree) {
+  const entries = lsTree.split("\n").filter((line) => line !== "");
+  return new Map(
+    entries.map((line) => {
+      const [meta, path] = line.split("\t");
+      return [basename(path), meta.split(" ")[2]];
+    }),
+  );
+}
+
+/** The warning that names the skills whose `git ls-tree -d` entries differ between the two, or undefined. */
+export function skillsWarning(headTree, originTree) {
+  const head = skillTrees(headTree);
+  const origin = skillTrees(originTree);
+  const differing = [...new Set([...head.keys(), ...origin.keys()])]
+    .filter((name) => head.get(name) !== origin.get(name))
+    .sort((a, b) => a.localeCompare(b))
+    .map((name) => {
+      if (!head.has(name)) return `${name} (added)`;
+      return `${name} (${origin.has(name) ? "changed" : "removed"})`;
+    });
+  if (differing.length === 0) return undefined;
+  // Claude Code loads a skill from the main checkout, so the session's own copy is the current one
+  return `skills in the main checkout differ from origin/main: ${differing.join(", ")}. Read each from your worktree's .claude/skills/<name>/ with the Read tool, once the worktree is on a fresh origin/main, not the copy the Skill tool loads; do not use a removed one.`;
+}
+
 /** The warning for a main checkout `count` commits behind origin/main at `sha`, or undefined. */
 export function behindWarning(count, sha) {
   if (count === 0) return undefined;
-  return `main checkout is ${plural(count, "commit")} behind origin/main; hooks run from ${sha}: ask Artem to run \`pnpm desktop\``;
+  return `main checkout is ${plural(count, "commit")} behind origin/main; hooks and skills run from ${sha}: ask Artem to run \`pnpm desktop\``;
 }

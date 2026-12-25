@@ -1,7 +1,7 @@
 // Refuses an agent's read of an env file, `.env` or `.env.<suffix>` but not `.env.example`: what it
 // prints lands in the transcript, keys and passwords included (#723, after #514). Only the names of
 // its variables may be listed. It stops accidental reads; it is not a security boundary.
-import { literal, shellCommands } from "./shell-commands.mjs";
+import { ASSIGNMENT, literal, nameOf, RESERVED, RUNNERS, shellCommands } from "./shell-commands.mjs";
 
 const NAMES_PATTERN = "^[A-Z_]*=";
 // the file system here ignores case, so `.ENV` opens `.env`
@@ -12,10 +12,6 @@ const BRACES = /\{([^{}]*,[^{}]*)\}/;
 const WILDCARD = /(\*|\?|\[[^\]]*\])/;
 
 const READERS = new Set(["cat", "sed", "grep", "rg", "head", "tail", "awk", "less", "more", "source", "."]);
-// commands and reserved words that run the reader named after them
-const RUNNERS = new Set(["sudo", "command", "builtin", "exec", "env", "nohup", "nice", "timeout", "xargs", "stdbuf"]);
-const RESERVED = new Set(["if", "then", "else", "elif", "do", "while", "until", "time", "!", "{"]);
-const ASSIGNMENT = /^\w+\+?=/;
 // shells whose `-c` argument is a command of its own
 const SHELLS = new Set(["bash", "sh", "zsh"]);
 
@@ -144,8 +140,6 @@ function inputArgs({ name, args }) {
   const named = options.filter(([flag]) => spec.files.includes(flag)).map(([, value]) => value ?? "");
   return [...named, ...operands.slice(scripted ? 0 : 1)];
 }
-
-const nameOf = (word = "") => word.slice(word.lastIndexOf("/") + 1);
 
 const isShell = (name) => SHELLS.has(name) || name === "eval";
 const isKnown = (name) => READERS.has(name) || isShell(name);

@@ -62,6 +62,8 @@ A PR that closes a ticket with `### Old code` gives each old path a verdict unde
 An ADR an agent writes on its own stays `status: proposed` until Artem accepts it; from ADR-0036 on,
 an accepted ADR says "Decided with Artem on <date>, …" or "Asked for in #N" (`test/adr-index.test.ts`).
 Judgement calls the reviewer checks (tool wire names, …) are in [CODING_STANDARDS.md](CODING_STANDARDS.md).
+A code comment states a fact the code cannot show; before you write one, or change code that has one,
+read _Code comments_ there.
 
 ## Invariants
 
