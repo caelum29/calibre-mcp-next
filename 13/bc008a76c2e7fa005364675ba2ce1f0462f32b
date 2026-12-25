@@ -1,0 +1,19 @@
+test/fakes/record-targets/book-records.ts
+  s_cb7300f509338d::t_396ee578f01831 22-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "13bc008a76c2e7fa005364675ba2ce1f0462f32b",
+  "prompts": {},
+  "sessions": {
+    "s_cb7300f509338d": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "075bb792-42b3-4e14-a77e-8d8744e3f735",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
