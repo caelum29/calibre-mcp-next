@@ -1,0 +1,60 @@
+test/fixtures/content-server/ajax-search-test-library-num-2000-6cc3126c.json
+  s_dc61e9f271bbf7::t_cf267d7f680454 1-42
+test/app/add-books.test.ts
+  s_dc61e9f271bbf7::t_a98514787e0715 563-567,645,660
+test/app/update-books-query.test.ts
+  s_dc61e9f271bbf7::t_a98514787e0715 138-139
+src/app/change-category-item.ts
+  s_dc61e9f271bbf7::t_fc4c56af2e9ecf 7
+  s_dc61e9f271bbf7::t_ccf6ec3f4f29a6 252,258-259,295,307
+test/app/update-books-query.survivors.test.ts
+  s_dc61e9f271bbf7::t_a98514787e0715 2-3,126
+src/app/find-duplicates.ts
+  s_dc61e9f271bbf7::t_ccf6ec3f4f29a6 163,210,218,277-280
+test/app/change-category-item-authors.test.ts
+  s_dc61e9f271bbf7::t_a98514787e0715 2,70,76
+src/domain/book/search.ts
+  s_dc61e9f271bbf7::t_ccf6ec3f4f29a6 21-26
+src/app/check-metadata.ts
+  s_dc61e9f271bbf7::t_ccf6ec3f4f29a6 147,155,170-171
+src/app/update-books.ts
+  s_dc61e9f271bbf7::t_ecf8d8800aa4f2 305,310-313,316,319,327-328
+  s_dc61e9f271bbf7::t_ccf6ec3f4f29a6 314,318,320-326
+  s_dc61e9f271bbf7::t_b4cbbdee1a8199 315,317
+src/domain/book/duplicate-candidates.ts
+  s_dc61e9f271bbf7::t_ccf6ec3f4f29a6 2,8,24-25,27,29-30
+src/adapters/content-server/book-records.ts
+  s_dc61e9f271bbf7::t_ccf6ec3f4f29a6 6,8,13-15,19-28,32-39
+test/app/change-category-item.test.ts
+  s_dc61e9f271bbf7::t_a98514787e0715 10,98,103,330
+test/app/check-metadata.test.ts
+  s_dc61e9f271bbf7::t_a98514787e0715 313,317
+test/app/find-duplicates.survivors.test.ts
+  s_dc61e9f271bbf7::t_a98514787e0715 73
+test/fakes/record-targets/book-records.ts
+  s_7da82ffab044dc::t_7792d170e7a511 49-50
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "6c26823066aa2e27793f3ffcd89232f3d0ff0aad",
+  "prompts": {},
+  "sessions": {
+    "s_7da82ffab044dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f255d47-cb8f-49e0-90c0-63673d7e1430",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    },
+    "s_dc61e9f271bbf7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a8cb2caa-92a1-4f59-a545-3558af51cf7d",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
