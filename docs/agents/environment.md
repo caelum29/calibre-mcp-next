@@ -100,8 +100,10 @@
   rebuilds `dist/`. For a hands-on check of a branch in Desktop, Artem runs
   `pnpm desktop origin/<branch>` before the check and `pnpm desktop` after the merge. Hook files are
   read from the main checkout too, so until the next `pnpm desktop` every session runs that ref's
-  hooks. The SessionStart hook warns a session that works in the main checkout itself, and every
-  session when the main checkout is behind the last fetched `origin/main`.
+  hooks and loads that ref's skills. The SessionStart hook warns a session that works in the main
+  checkout itself, and every session when the main checkout is behind the last fetched `origin/main`.
+  When `.claude/skills` differs between the two, behind or not, it also names each differing skill:
+  read it from your worktree with the Read tool, once the worktree is on a fresh `origin/main` (#833).
 - **One session per worktree.** The SessionStart hook lists each session in
   `$(git rev-parse --git-dir)/claude-sessions.json` with the pid of its Claude Code process, and
   warns a session that starts where another live one works: leave that worktree's branch and files

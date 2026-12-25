@@ -2,7 +2,8 @@
 // have one that differs from pnpm-lock.yaml. In both cases run the setup script (install the locked
 // dependencies, link the Test library) before the agent runs any check. It also records the session
 // in the worktree's lock and warns it when another live session works there (#264), when it works in
-// the main checkout, Claude Desktop's build, or when that checkout is behind origin/main (#313).
+// the main checkout, Claude Desktop's build, or when that checkout is behind origin/main (#313) or
+// holds other skills than it (#833).
 import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
