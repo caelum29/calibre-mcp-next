@@ -1,6 +1,6 @@
 // Added after the #244 mutation run: how updateBooks reads a search Selection from the Content
-// Server: the pages it asks for, the batches of Book summaries, a search that shrinks while it is
-// paged, and each read that fails, at the Preview and on Apply.
+// Server: the search it asks, a search that finds fewer Books than it says, and each read that fails,
+// at the Preview and on Apply.
 import { describe, expect, it } from "vitest";
 import { createCategoryItems } from "../../src/app/category-items.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
@@ -105,16 +105,6 @@ async function tokenOver(server: FakeContentServer): Promise<string> {
 const confirmed = (token: string): UpdateBooksRequest => ({ ...toCheck, confirmation: { token, accepted: true } });
 
 describe("updateBooks reading a search Selection", () => {
-  it("asks for one page of up to 500, then each page from where the last ended", async () => {
-    const server = new Scripted(250, { pageCap: 100 });
-    await run(server, toCheck);
-    expect(server.pages).toEqual([
-      { offset: 0, limit: 500 },
-      { offset: 100, limit: 150 },
-      { offset: 200, limit: 50 },
-    ]);
-  });
-
   it("asks for one page only when the first holds every Book", async () => {
     const server = new Scripted(37);
     await run(server, toCheck);
@@ -127,20 +117,13 @@ describe("updateBooks reading a search Selection", () => {
     expect(server.pages).toHaveLength(1);
   });
 
-  it("reads the Book summaries 100 ids at a time, and no empty batch", async () => {
-    const server = new Scripted(200);
-    await run(server, toCheck);
-    expect(server.batches.slice(0, 2)).toEqual([100, 100]);
-    expect(server.batches).not.toContain(0);
-  });
-
   it("takes the Books a search pages through when it finds fewer than its first page said", async () => {
     const server = new Scripted(100, { pageCap: 100, claimedTotal: 150 });
     expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 100 } });
   });
 
   it.each<[string, Script]>([
-    ["a later search page", { pageCap: 100, failSearch: 2 }],
+    ["the search", { failSearch: 1 }],
     ["the Book summaries", { failSummaries: 1 }],
   ])("fails with the error of %s at the Preview, naming the Library", async (_, script) => {
     expect(await run(new Scripted(150, script), toCheck)).toEqual(err({ ...timeout, libraryId: LIB }));

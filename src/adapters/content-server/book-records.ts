@@ -3,23 +3,40 @@
 // adapter-reads.ts, which Full text counts a restriction with too.
 import type { ContentServer } from "../../app/ports/content-server.js";
 import type { BookSummaryRecord } from "../../domain/book/book.js";
+import type { ContentServerError } from "../../domain/content-server/content-server-error.js";
 import type { JsonObject } from "../../domain/kernel/json.js";
-import { ok } from "../../domain/kernel/result.js";
+import { ok, type Result } from "../../domain/kernel/result.js";
 import type { AdapterReads } from "./adapter-reads.js";
 import { parseBookJson, parseSettableFields, summaryExtras } from "./book-json.js";
 import type { ReadDatatype } from "./datatype.js";
 
+/** Ids per `/ajax/books` request: keeps each request's URL short. */
+const SUMMARY_BATCH = 100;
+
 /** The port's Book records calls, read with `reads`. */
 export function bookRecordsOver(reads: AdapterReads): Pick<ContentServer, "search" | "bookSummaries" | "book"> {
   const { get, getJson, jsonOf, unreadable, readDatatypeIn, search } = reads;
+  /** The Books one request answers for. */
+  async function summaryBatch(
+    libraryId: string,
+    ids: readonly number[],
+  ): Promise<Result<BookSummaryRecord[], ContentServerError>> {
+    const res = await getJson(`/ajax/books/${encodeURIComponent(libraryId)}?ids=${ids.join(",")}`);
+    if (!res.ok) return res;
+    const parsed = parseBookSummaries(res.value.json, ids, readDatatypeIn(libraryId));
+    return parsed ? ok(parsed) : unreadable();
+  }
   return {
     search,
     async bookSummaries(libraryId, ids) {
-      if (ids.length === 0) return ok([]);
-      const res = await getJson(`/ajax/books/${encodeURIComponent(libraryId)}?ids=${ids.join(",")}`);
-      if (!res.ok) return res;
-      const parsed = parseBookSummaries(res.value.json, ids, readDatatypeIn(libraryId));
-      return parsed ? ok(parsed) : unreadable();
+      const books: BookSummaryRecord[] = [];
+      for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
+        // Sequential on purpose: one request at a time on the Content Server.
+        const batch = await summaryBatch(libraryId, ids.slice(at, at + SUMMARY_BATCH));
+        if (!batch.ok) return batch;
+        books.push(...batch.value);
+      }
+      return ok(books);
     },
     async book(libraryId, id) {
       const outcome = await get(`/ajax/book/${id}/${encodeURIComponent(libraryId)}`);

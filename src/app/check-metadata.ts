@@ -144,7 +144,7 @@ async function selectBooks(
 ): Promise<Result<SelectedBooks, ContentServerError>> {
   if (bookIds.length > 0) {
     const asked = bookIds.slice(0, MAX_CHECKED_BOOKS);
-    const read = await summariesOf(server, libraryId, asked);
+    const read = await server.bookSummaries(libraryId, asked);
     if (!read.ok) return read;
     const found = new Set(read.value.map((book) => book.id));
     const notFound = asked.filter((id) => !found.has(id));
@@ -152,19 +152,12 @@ async function selectBooks(
   }
   const matched = await searchUpToCap(server, libraryId, query);
   if (!matched.ok) return matched;
-  const read = await summariesOf(
-    server,
+  const read = await server.bookSummaries(
     libraryId,
     matched.value.ids.toSorted((a, b) => a - b),
   );
   return read.ok ? ok({ books: read.value, matched: matched.value.total, notFound: [] }) : read;
 }
-
-/** The first search page: it gives the total, so the rest comes in one more request. */
-const FIRST_SEARCH_PAGE = 100;
-
-/** Ids per Book summaries read: keeps each request's URL short. */
-const SUMMARY_BATCH = 100;
 
 /** The ids a query finds, up to MAX_CHECKED_BOOKS, and how many it finds in all. */
 async function searchUpToCap(
@@ -174,34 +167,8 @@ async function searchUpToCap(
 ): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
   // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
   const sent = sentExpression(query).query;
-  const first = await server.search(libraryId, sent, { offset: 0, limit: FIRST_SEARCH_PAGE });
-  if (!first.ok) return first;
-  const { total } = first.value;
-  const ids = [...first.value.bookIds];
-  const wanted = Math.min(total, MAX_CHECKED_BOOKS);
-  // One more page for the rest: Calibre answers a page of up to the cap in one request.
-  if (ids.length < wanted) {
-    const rest = await server.search(libraryId, sent, { offset: ids.length, limit: wanted - ids.length });
-    if (!rest.ok) return rest;
-    ids.push(...rest.value.bookIds);
-  }
-  return ok({ total, ids });
-}
-
-/** The Books of `ids` that exist, read in batches, in the order given. */
-async function summariesOf(
-  server: CheckMetadataServer,
-  libraryId: string,
-  ids: readonly number[],
-): Promise<Result<BookSummaryRecord[], ContentServerError>> {
-  const books: BookSummaryRecord[] = [];
-  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
-    // Sequential on purpose: one request at a time on the Content Server.
-    const batch = await server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
-    if (!batch.ok) return batch;
-    books.push(...batch.value);
-  }
-  return ok(books);
+  const found = await server.search(libraryId, sent, { offset: 0, limit: MAX_CHECKED_BOOKS });
+  return found.ok ? ok({ total: found.value.total, ids: found.value.bookIds }) : found;
 }
 
 /** checkMetadata bound to its ports: what the tool injects (ADR-0021). */

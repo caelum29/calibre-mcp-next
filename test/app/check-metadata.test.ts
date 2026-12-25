@@ -310,11 +310,11 @@ describe("checkMetadata: the expression sent to Calibre (#509)", () => {
     expect(other).toEqual({ ok: false, error: { code: "invalid_cursor", reason: "other_run" } });
   });
 
-  it("sends both search requests of a run past the first page with the same expression", async () => {
+  it("sends one search for a run of more than 100 Books, with the rewritten expression", async () => {
     const many = Array.from({ length: 101 }, () => aBook());
     const server = serving(many, { [REGEX_SENT]: many.map((b) => b.id) });
     const result = await run(server, { query: REGEX, limit: 1 });
-    expect(server.searches.map((s) => s.query)).toEqual([REGEX_SENT, REGEX_SENT]);
+    expect(server.searches.map((s) => s.query)).toEqual([REGEX_SENT]);
     expect(result.booksRead).toBe(101);
   });
 

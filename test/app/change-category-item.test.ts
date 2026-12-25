@@ -7,6 +7,7 @@ import { changeCategoryItem, type ChangeCategoryItemRequest } from "../../src/ap
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import type { ContentServer } from "../../src/app/ports/content-server.js";
 import type { Book } from "../../src/domain/book/book.js";
+import { EVERY_HIT } from "../../src/domain/book/search.js";
 import type { ContentServerError } from "../../src/domain/content-server/content-server-error.js";
 import { err } from "../../src/domain/kernel/result.js";
 import { canonicalItemChange } from "../../src/domain/write/category-item-change.js";
@@ -94,12 +95,12 @@ describe("changeCategoryItem", () => {
     expect(done).toMatchObject({ ok: true, value: { outcome: "applied", bookCount: 1001, bookIds: oneTo(1001) } });
   });
 
-  it("reads one page when it holds every carrier", async () => {
+  it("reads the carriers with one search", async () => {
     const server = shelf(fiction(1, 2));
 
     await previewOf(server, rename);
 
-    expect(server.searches.filter(({ limit }) => limit === 1000)).toHaveLength(1);
+    expect(server.searches.filter(({ limit }) => limit === EVERY_HIT)).toHaveLength(1);
   });
 
   it("stops at an empty page when Books lost the item while it paged", async () => {
@@ -326,7 +327,7 @@ describe("changeCategoryItem's regex parentheses (#647, ADR-0042)", () => {
       const done = await run(server, call);
 
       expect(done).toMatchObject({ ok: true, value: { outcome: "applied", bookCount: 1, bookIds: [1] } });
-      expect(server.searches.filter(({ limit }) => limit === 1000).map(({ query }) => query)).toEqual([
+      expect(server.searches.filter(({ limit }) => limit === EVERY_HIT).map(({ query }) => query)).toEqual([
         carriers,
         carriers,
       ]);

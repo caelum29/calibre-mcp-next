@@ -302,60 +302,30 @@ async function writeOne(
 const bulkBook = ({ ports, libraryId }: Scope, book: BookVersion): BulkBook =>
   bulkBookOf(ports.settings.serverUrl, libraryId, book);
 
-/** The Books a search finds, as the Content Server has them; none read past MAX_QUERY_BOOKS. */
-async function readSearch(
-  scope: Scope,
-  query: string,
-): Promise<Result<{ total: number; books: BookSnapshot[] }, ContentServerError>> {
-  const matched = await searchAll(scope, query);
-  if (!matched.ok) return matched;
-  const { total, ids } = matched.value;
-  const books = await summariesOf(scope, ids);
-  return books.ok ? ok({ total, books: books.value }) : books;
-}
-
-/**
- * The ids a search finds, every page of them, unless it finds more than MAX_QUERY_BOOKS. The query
- * goes with its regexes escaped again, as in calibre_find_books (#465); its ISBNs go as written.
- */
-async function searchAll(
-  { ports, libraryId }: Scope,
-  written: string,
-): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
-  const query = escapeRegexParens(written);
-  const first = await ports.server.search(libraryId, query, { offset: 0, limit: MAX_QUERY_BOOKS });
-  if (!first.ok) return first;
-  const { total } = first.value;
-  // Over the cap the call is refused, so the rest of the ids are never fetched.
-  if (total > MAX_QUERY_BOOKS) return ok({ total, ids: [] });
-  const ids = [...first.value.bookIds];
-  // Sequential on purpose: each page starts where the last one ended.
-  while (ids.length < total) {
-    const page = await ports.server.search(libraryId, query, { offset: ids.length, limit: total - ids.length });
-    if (!page.ok) return page;
-    // The search found fewer Books while it was paged: what it found is the Selection.
-    if (page.value.bookIds.length === 0) break;
-    ids.push(...page.value.bookIds);
-  }
-  return ok({ total, ids });
-}
-
-/** Ids per Book summaries read: keeps each request's URL short. */
-const SUMMARY_BATCH = 100;
-
-/** The Books of `ids` that exist, in id order, read in batches. */
+/** The Books of `ids` that exist, in id order. */
 async function summariesOf(
   { ports, libraryId }: Scope,
   ids: readonly number[],
 ): Promise<Result<BookSnapshot[], ContentServerError>> {
-  const books: BookSnapshot[] = [];
-  for (let at = 0; at < ids.length; at += SUMMARY_BATCH) {
-    // Sequential on purpose: one request at a time on the Content Server.
-    const batch = await ports.server.bookSummaries(libraryId, ids.slice(at, at + SUMMARY_BATCH));
-    if (!batch.ok) return batch;
-    books.push(...batch.value);
-  }
-  return ok(books.toSorted((a, b) => a.id - b.id));
+  const books = await ports.server.bookSummaries(libraryId, ids);
+  return books.ok ? ok(books.value.toSorted((a, b) => a.id - b.id)) : books;
+}
+
+/** The Books a search finds, in id order, as the Content Server has them; none read past MAX_QUERY_BOOKS. */
+async function readSearch(
+  scope: Scope,
+  written: string,
+): Promise<Result<{ total: number; books: BookSnapshot[] }, ContentServerError>> {
+  const { ports, libraryId } = scope;
+  // The query goes with its regexes escaped again, as in calibre_find_books (#465); its ISBNs go as written.
+  const query = escapeRegexParens(written);
+  const found = await ports.server.search(libraryId, query, { offset: 0, limit: MAX_QUERY_BOOKS });
+  if (!found.ok) return found;
+  const { total, bookIds } = found.value;
+  // Over the cap the call is refused, so no summary of the Selection is read.
+  if (total > MAX_QUERY_BOOKS) return ok({ total, books: [] });
+  const books = await summariesOf(scope, bookIds);
+  return books.ok ? ok({ total, books: books.value }) : books;
 }
 
 /**
