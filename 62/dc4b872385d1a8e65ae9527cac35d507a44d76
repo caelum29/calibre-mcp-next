@@ -1,0 +1,19 @@
+test/hooks/guard-git-library-copy.test.ts
+  s_7da82ffab044dc::t_e7d490e27b60c3 1-47
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "62dc4b872385d1a8e65ae9527cac35d507a44d76",
+  "prompts": {},
+  "sessions": {
+    "s_7da82ffab044dc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2f255d47-cb8f-49e0-90c0-63673d7e1430",
+        "model": "claude-sonnet-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
