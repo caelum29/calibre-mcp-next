@@ -23,9 +23,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 const book = (id: number): Book => aBook({ id, tags: ["Python"], lastModified: "2026-11-26T07:50:17+00:00" });
 
 interface Script {
-  /** Ids per search page at most, as a Calibre that caps `num`. */
-  pageCap?: number;
-  /** The total the first page reports, when it differs from the Books it then pages through. */
+  /** The total the search reports, when it differs from the Books it gives. */
   claimedTotal?: number;
   /** Fail the nth search of QUERY (1-based). */
   failSearch?: number;
@@ -33,7 +31,7 @@ interface Script {
   failSummaries?: number;
 }
 
-/** A Calibre with `n` Books matching QUERY, recording each search of it and each summaries batch. */
+/** A Calibre with `n` Books matching QUERY, recording each search of it and each summaries read. */
 class Scripted extends FakeContentServer {
   readonly pages: PageRequest[] = [];
   readonly batches: number[] = [];
@@ -63,8 +61,7 @@ class Scripted extends FakeContentServer {
     if (query !== QUERY) return this.#inner.search(libraryId, query, page);
     this.pages.push(page);
     if (this.pages.length === this.script.failSearch) return err(timeout);
-    const cap = this.script.pageCap ?? page.limit;
-    const found = await this.#inner.search(libraryId, query, { ...page, limit: Math.min(page.limit, cap) });
+    const found = await this.#inner.search(libraryId, query, page);
     const total = this.script.claimedTotal;
     return found.ok && total !== undefined ? ok({ ...found.value, total }) : found;
   }
@@ -117,8 +114,8 @@ describe("updateBooks reading a search Selection", () => {
     expect(server.pages).toHaveLength(1);
   });
 
-  it("takes the Books a search pages through when it finds fewer than its first page said", async () => {
-    const server = new Scripted(100, { pageCap: 100, claimedTotal: 150 });
+  it("counts the Books it read when a search claims more than it gives", async () => {
+    const server = new Scripted(100, { claimedTotal: 150 });
     expect(await run(server, toCheck)).toMatchObject({ ok: true, value: { found: 100 } });
   });
 

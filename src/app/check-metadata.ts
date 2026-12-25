@@ -1,6 +1,6 @@
 // Use-case: the Metadata checks of a Library or part of it (ADR-0041, #456): selects the Books (the
-// whole Library, a Calibre query or book_ids, up to MAX_CHECKED_BOOKS), reads their summaries in
-// batches, runs the checks and gives one page of the Metadata issues with the counts over the whole
+// whole Library, a Calibre query or book_ids, up to MAX_CHECKED_BOOKS), reads their summaries,
+// runs the checks and gives one page of the Metadata issues with the counts over the whole
 // run. A Cursor continues the run it came from, and nothing else. Read-only. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
@@ -154,21 +154,15 @@ async function selectBooks(
   if (!matched.ok) return matched;
   const read = await server.bookSummaries(
     libraryId,
-    matched.value.ids.toSorted((a, b) => a - b),
+    matched.value.bookIds.toSorted((a, b) => a - b),
   );
   return read.ok ? ok({ books: read.value, matched: matched.value.total, notFound: [] }) : read;
 }
 
-/** The ids a query finds, up to MAX_CHECKED_BOOKS, and how many it finds in all. */
-async function searchUpToCap(
-  server: CheckMetadataServer,
-  libraryId: string,
-  query: string,
-): Promise<Result<{ total: number; ids: number[] }, ContentServerError>> {
+/** The first MAX_CHECKED_BOOKS Books the query finds, and how many it finds. */
+function searchUpToCap(server: CheckMetadataServer, libraryId: string, query: string) {
   // The query goes to Calibre rewritten as calibre_find_books sends it (#237, #465, ADR-0042).
-  const sent = sentExpression(query).query;
-  const found = await server.search(libraryId, sent, { offset: 0, limit: MAX_CHECKED_BOOKS });
-  return found.ok ? ok({ total: found.value.total, ids: found.value.bookIds }) : found;
+  return server.search(libraryId, sentExpression(query).query, { offset: 0, limit: MAX_CHECKED_BOOKS });
 }
 
 /** checkMetadata bound to its ports: what the tool injects (ADR-0021). */

@@ -85,7 +85,7 @@ function failingRead(server: FakeContentServer, n: number) {
 }
 
 describe("changeCategoryItem", () => {
-  it("binds and changes every carrier past one search page, and lists the first 20", async () => {
+  it("binds and changes all of 1001 carriers, and lists the first 20", async () => {
     const server = shelf(fiction(...oneTo(1001)));
 
     const preview = await previewOf(server, rename);
@@ -103,14 +103,14 @@ describe("changeCategoryItem", () => {
     expect(server.searches.filter(({ limit }) => limit === EVERY_HIT)).toHaveLength(1);
   });
 
-  it("stops at an empty page when Books lost the item while it paged", async () => {
+  it("counts the carriers the search gives, not the total it claims", async () => {
     const server = shelf(fiction(1, 2));
     const shrinking = new Proxy<ContentServer>(server, {
       get: (_target, name) =>
         name === "search"
           ? async (...args: Parameters<ContentServer["search"]>) => {
               const page = await server.search(...args);
-              return page.ok && args[2].limit === 1000 ? { ok: true, value: { ...page.value, total: 5 } } : page;
+              return page.ok && args[2].limit === EVERY_HIT ? { ok: true, value: { ...page.value, total: 5 } } : page;
             }
           : server.bookSummaries.bind(server),
     });
