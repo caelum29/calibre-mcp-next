@@ -102,13 +102,13 @@ async function tokenOver(server: FakeContentServer): Promise<string> {
 const confirmed = (token: string): UpdateBooksRequest => ({ ...toCheck, confirmation: { token, accepted: true } });
 
 describe("updateBooks reading a search Selection", () => {
-  it("asks for one page only when the first holds every Book", async () => {
+  it("asks one search, for up to 500 ids", async () => {
     const server = new Scripted(37);
     await run(server, toCheck);
     expect(server.pages).toEqual([{ offset: 0, limit: 500 }]);
   });
 
-  it("asks for no second page of a search over the cap", async () => {
+  it("asks one search when it finds more Books than the cap", async () => {
     const server = new Scripted(501);
     await run(server, toCheck);
     expect(server.pages).toHaveLength(1);

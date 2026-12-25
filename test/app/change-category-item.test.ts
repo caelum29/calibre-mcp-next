@@ -105,7 +105,7 @@ describe("changeCategoryItem", () => {
 
   it("counts the carriers the search gives, not the total it claims", async () => {
     const server = shelf(fiction(1, 2));
-    const shrinking = new Proxy<ContentServer>(server, {
+    const overclaiming = new Proxy<ContentServer>(server, {
       get: (_target, name) =>
         name === "search"
           ? async (...args: Parameters<ContentServer["search"]>) => {
@@ -115,7 +115,7 @@ describe("changeCategoryItem", () => {
           : server.bookSummaries.bind(server),
     });
 
-    expect(await run(server, rename, shrinking)).toMatchObject({ ok: true, value: { bookCount: 2 } });
+    expect(await run(server, rename, overclaiming)).toMatchObject({ ok: true, value: { bookCount: 2 } });
   });
 
   it.each([
