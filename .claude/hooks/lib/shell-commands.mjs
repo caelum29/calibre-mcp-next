@@ -19,6 +19,25 @@ const REDIRECTS = [
 ];
 const SEPARATORS = new Set([";", "&", "|", "(", ")"]);
 
+// commands and reserved words that run the command named after them
+export const RUNNERS = new Set([
+  "sudo",
+  "command",
+  "builtin",
+  "exec",
+  "env",
+  "nohup",
+  "nice",
+  "timeout",
+  "xargs",
+  "stdbuf",
+]);
+export const RESERVED = new Set(["if", "then", "else", "elif", "do", "while", "until", "time", "!", "{"]);
+export const ASSIGNMENT = /^\w+\+?=/;
+
+/** A command word without the path it is run by. */
+export const nameOf = (word = "") => word.slice(word.lastIndexOf("/") + 1);
+
 /** `text` as a regular expression that matches it literally. */
 export const literal = (text) => text.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
 
