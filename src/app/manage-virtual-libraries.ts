@@ -7,7 +7,7 @@ import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import { leadsBackTo, referencesTo, type NamedDefinitions } from "../domain/library/named-search-references.js";
 import type { NamedDefinition } from "../domain/library/named-searches.js";
 import type { ConfirmationRefused } from "../domain/write/confirmation.js";
-import type { ConfirmationAnswer } from "../domain/write/confirmation-route.js";
+import type { ConfirmationAnswer, Refusal } from "../domain/write/confirmation-route.js";
 import { removeDefinition, type RemovalCalls } from "../domain/write/definition-removal.js";
 import { landed, ranExpression } from "../domain/write/definition-write.js";
 import {
@@ -185,7 +185,7 @@ const removalCalls = ({ server, writes, libraries, signer, clock }: ManageVirtua
     read: (libraryId) => server.virtualLibraries(libraryId),
     withOthers: (libraryId, own) => withSavedSearches(server, libraryId, own),
     remove: (libraryId, name) => writes.removeVirtualLibrary(libraryId, name),
-  }) satisfies RemovalCalls<unknown>;
+  }) satisfies RemovalCalls<Refusal>;
 
 /** manageVirtualLibraries bound to its ports: what the tool injects (ADR-0021). */
 export type ManageVirtualLibraries = (

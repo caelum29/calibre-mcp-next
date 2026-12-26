@@ -14,6 +14,7 @@ import {
 import {
   runConfirmationRoute,
   type ConfirmationAnswer,
+  type Refusal,
   type RouteCalls,
   type RouteError,
   type RouteScope,
@@ -47,7 +48,7 @@ const KINDS = {
 type Purpose = (typeof KINDS)[keyof typeof KINDS]["purpose"];
 
 /** What the removal asks of its use-case: the Library, and the reads and the write of one kind. */
-export interface RemovalCalls<Refused> extends RouteCalls<Refused> {
+export interface RemovalCalls<Refused extends Refusal> extends RouteCalls<Refused> {
   kind: keyof NamedSearches;
   /** Every definition of the kind, with its expression. */
   read: (libraryId: string) => Promise<Result<NamedDefinition[], ContentServerError>>;
@@ -81,7 +82,7 @@ type Failure = ContentServerError | ConfirmationRefused | UnknownDefinition | De
 export type RemovalError<Refused> = RouteError<Refused, Failure>;
 
 /** The Preview of a removal, or the removal its accepted Confirmation applies. */
-export function removeDefinition<Refused>(
+export function removeDefinition<Refused extends Refusal>(
   calls: RemovalCalls<Refused>,
   { name, library, confirmation }: RemovalRequest,
 ): Promise<Result<RemovalReport, RemovalError<Refused>>> {
@@ -101,7 +102,7 @@ export function removeDefinition<Refused>(
 
 /** What the removal of `name` would do, with its signed Confirmation. */
 async function preview(
-  calls: RemovalCalls<unknown>,
+  calls: RemovalCalls<Refusal>,
   { libraryId, issue }: RouteScope<Purpose>,
   name: string,
 ): Promise<Result<RemovalReport, Failure>> {
@@ -128,7 +129,7 @@ async function preview(
 
 /** The accepted removal: re-read, refuse when the definition is no longer the one shown, else remove it once. */
 async function apply(
-  { signer, read, remove }: RemovalCalls<unknown>,
+  { signer, read, remove }: RemovalCalls<Refusal>,
   libraryId: string,
   binding: DefinitionBinding,
 ): Promise<Result<DefinitionRemoved, Failure>> {

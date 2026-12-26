@@ -21,8 +21,13 @@ export interface ConfirmationAnswer {
   accepted: boolean;
 }
 
+/** Any failure to resolve a Library: the route reads only its code. */
+export interface Refusal {
+  code: string;
+}
+
 /** What the route asks of its use-case, as domain/ cannot import a port. */
-export interface RouteCalls<Refused> {
+export interface RouteCalls<Refused extends Refusal> {
   signer: ConfirmationSigner;
   /** Milliseconds since the epoch. */
   now: () => number;
@@ -66,11 +71,15 @@ export interface ConfirmationSteps<P extends ConfirmationPurpose, Report, Failur
 /** Every way the route can fail; after the Library is resolved, a failure names it (#138). */
 export type RouteError<Refused, Failure> = Refused | ConfirmationRefused | InLibrary<Failure>;
 
-const isBoundElsewhere = (error: unknown): error is BoundToOtherLibrary =>
-  typeof error === "object" && error !== null && "code" in error && error.code === "bound_to_other_library";
+const isBoundElsewhere = (error: Refusal): error is BoundToOtherLibrary => error.code === "bound_to_other_library";
 
 /** Runs the step `request` is at: its Preview, the human's no, or the write their yes applies. */
-export async function runConfirmationRoute<P extends ConfirmationPurpose, Report, Failure extends object, Refused>(
+export async function runConfirmationRoute<
+  P extends ConfirmationPurpose,
+  Report,
+  Failure extends object,
+  Refused extends Refusal,
+>(
   { signer, now, resolve }: RouteCalls<Refused>,
   { purpose, call, library: requested, confirmation }: ConfirmedRequest<P>,
   steps: ConfirmationSteps<P, Report, Failure>,
