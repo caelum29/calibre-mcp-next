@@ -1,0 +1,25 @@
+src/domain/book/normalize.ts
+  s_9f43d1aaa161a5::t_187793ac2d0bef 4
+src/domain/book/volume-number.ts
+  s_9f43d1aaa161a5::t_187793ac2d0bef 11-12,16,40-49,51-52,55-58
+src/domain/curation/duplicates.ts
+  s_9f43d1aaa161a5::t_187793ac2d0bef 99,103
+test/domain/curation/volume-numbers-862.test.ts
+  s_9f43d1aaa161a5::t_a2acef284838ae 79-95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8bea7d5c0b55bcc48663b3715761995e2001e502",
+  "prompts": {},
+  "sessions": {
+    "s_9f43d1aaa161a5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "3610d03b-de52-4b63-a0a4-4aedb17fd2cd",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
