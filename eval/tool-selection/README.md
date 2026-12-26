@@ -224,8 +224,59 @@ searched for the tool and called `calibre_manage_virtual_libraries` with `action
 `tags:"=Leisure reading"`), then `calibre_list_libraries`, then `vl:"Leisure reading"`.
 
 [#493](https://github.com/caelum29/calibre-mcp-next/issues/493) added 4 write cases, for
-`calibre_merge_books`: 159 cases now, 138 dev and 21 holdout. They have not been run yet: the run is
-[#496](https://github.com/caelum29/calibre-mcp-next/issues/496)'s.
+`calibre_merge_books`: 159 cases, 138 dev and 21 holdout.
+
+[#496](https://github.com/caelum29/calibre-mcp-next/issues/496) added 7 cases for `calibre_find_duplicates` and
+for merging two authors, which is `calibre_rename_category_item`, not a Book merge: 166 cases, 145 dev and 21
+holdout, dataset `d502d9cd16e2`. The 18 dev cases of `calibre_find_duplicates`, `calibre_merge_books` and
+`calibre_rename_category_item` were run on 2026-12-26 (Haiku 5.5, deferred, $0.0253 with the reruns; the three author
+cases again after their `item` was tightened, 3 of 3). No
+description changed, so the other cases, the holdout one of `calibre_rename_category_item` among them, send the
+same requests as before and were not run. 12 passed the one
+run made; the 6 that failed were run twice more:
+
+| case                      | deferred | how it fails                                                     |
+| ------------------------- | -------- | ---------------------------------------------------------------- |
+| uk-find-duplicates-copy   | 0/3      | `calibre_get_book` and `calibre_find_books`, no tool search      |
+| en-find-duplicates-copy   | 0/3      | `calibre_find_books` and the other loaded tools, no search       |
+| ru-find-duplicates-copy   | 0/3      | `calibre_get_book` and `calibre_find_books`, no tool search      |
+| ru-find-duplicates-author | 0/3      | `calibre_find_books` and `calibre_get_book`, no tool search      |
+| en-find-duplicates-keep   | 0/3      | `calibre_find_books` and `calibre_get_book`, no tool search      |
+| uk-merge-books            | 1/3      | `calibre_find_duplicates` and `calibre_get_book` first, no merge |
+
+So on this run `calibre_find_duplicates` does not meet the gate below (3 of its 8 cases: the three that ask about
+the whole Library), `calibre_merge_books` does not meet it either on the
+first run (3 of its 4 cases) and the 3 author cases all pass.
+
+Artem then had `calibre_find_books` name `calibre_find_duplicates` for duplicates and another copy of a Book, with
+its description limit raised from 1150 to 1200 (2026-12-26). All 166 cases, deferred, one run: 141/166 (dev
+120/145, holdout 21/21, $0.166), with `calibre_find_duplicates` 7 of 8, `calibre_merge_books` 1 of 4 and every
+`calibre_rename_category_item` case passing. The cases that failed were run twice more. 22 failed at least 2 of
+those 3 runs and were run 3 times on `main`'s descriptions (`--server-ref origin/main`); the 7 that passed there
+at least 2 of 3 times were then run 3 more times on both. Passes out of 6 runs:
+
+| case                        | with the sentence | `main` |
+| --------------------------- | ----------------- | ------ |
+| en-merge-books              | 0/6               | 4/6    |
+| ru-categories-languages     | 3/6               | 6/6    |
+| en-curation-detective-isbns | 1/6               | 3/6    |
+| en-find-newest-published    | 2/6               | 4/6    |
+| en-curation-no-isbn         | 4/6               | 5/6    |
+| uk-notes-one-author         | 4/6               | 5/6    |
+| en-read-chapter             | 3/6               | 3/6    |
+
+The other 15 of the 22 failed at least 2 of 3 runs on `main` too: `en-curation-series-gaps`,
+`en-find-isbn-copyright-page`, `en-find-isbn-in-text`, `en-find-then-show`, `en-notes-rust-intro`,
+`ru-book-series-number`, `ru-find-duplicates-copy`, `ru-in-book-keyword`, `ru-show-book`, `uk-add-file`,
+`uk-annotations-habits`, `uk-curation-file-name-titles`, `uk-merge-books`, `uk-outline-compare` and
+`uk-show-book-page`.
+
+So the gate below is not met with the sentence: `en-merge-books` and `ru-categories-languages` regress clearly,
+`en-curation-detective-isbns` and `en-find-newest-published` less clearly (they fail on `main` as well, less often),
+and `calibre_merge_books` passes 1 of its 4 cases.
+
+The cases were picked because they failed with the sentence, so the gap is wider than a fresh sample would show.
+`en-merge-books` still calls `calibre_merge_books`; it fails on its budget, after two `calibre_get_book` calls.
 
 ## Gate in deferred mode
 

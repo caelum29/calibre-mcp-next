@@ -120,5 +120,29 @@
     "expect": {
       "chain": [{ "tool": "calibre_find_duplicates" }]
     }
+  },
+  {
+    "id": "uk-find-duplicates-library",
+    "request": "Чи є в моїй бібліотеці дублікати?",
+    "tags": { "intent": "find-duplicates", "difficulty": "easy", "language": "uk", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_find_duplicates" }] }
+  },
+  {
+    "id": "ru-find-duplicates-library",
+    "request": "Есть ли у меня в библиотеке дубли?",
+    "tags": { "intent": "find-duplicates", "difficulty": "easy", "language": "ru", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_find_duplicates" }] }
+  },
+  {
+    "id": "en-find-duplicates-copy",
+    "request": "Is there another copy of Book 8?",
+    "tags": { "intent": "find-duplicates", "difficulty": "easy", "language": "en", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_find_duplicates", "arguments": { "book_ids": [8] } }] }
+  },
+  {
+    "id": "ru-find-duplicates-copy",
+    "request": "Есть ли у меня ещё одна копия книги 19?",
+    "tags": { "intent": "find-duplicates", "difficulty": "easy", "language": "ru", "source": "synthetic" },
+    "expect": { "chain": [{ "tool": "calibre_find_duplicates", "arguments": { "book_ids": [19] } }] }
   }
 ]

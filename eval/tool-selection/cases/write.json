@@ -893,5 +893,55 @@
         }
       ]
     }
+  },
+  {
+    "id": "en-merge-authors",
+    "request": "Merge author Arthur Conan Doyle into Sir Arthur Conan Doyle",
+    "tags": { "intent": "rename-item", "difficulty": "medium", "language": "en", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_rename_category_item",
+          "arguments": {
+            "field": "authors",
+            "item": { "$one_of": ["Arthur Conan Doyle"] },
+            "new_name": "Sir Arthur Conan Doyle"
+          }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "uk-merge-authors",
+    "request": "Об'єднай автора Lewis Carroll з автором Charles Dodgson, щоб лишився тільки Charles Dodgson",
+    "tags": { "intent": "rename-item", "difficulty": "medium", "language": "uk", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_rename_category_item",
+          "arguments": { "field": "authors", "item": { "$contains": ["Lewis Carroll"] }, "new_name": "Charles Dodgson" }
+        }
+      ],
+      "budget": 3
+    }
+  },
+  {
+    "id": "ru-merge-authors",
+    "request": "Объедини автора H. G. Wells с автором Herbert George Wells, оставь Herbert George Wells",
+    "tags": { "intent": "rename-item", "difficulty": "medium", "language": "ru", "source": "synthetic" },
+    "expect": {
+      "chain": [
+        {
+          "tool": "calibre_rename_category_item",
+          "arguments": {
+            "field": "authors",
+            "item": { "$one_of": ["H. G. Wells"] },
+            "new_name": "Herbert George Wells"
+          }
+        }
+      ],
+      "budget": 3
+    }
   }
 ]
