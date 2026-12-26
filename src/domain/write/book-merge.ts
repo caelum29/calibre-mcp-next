@@ -1,9 +1,13 @@
 // A Book merge (GLOSSARY; ADR-0043) as calibre_merge_books previews and runs it: the checks a call passes
 // before anything is read, the plan of what moves, and the steps that apply it, the trash always last. Pure.
+import type { BookSummaryRecord } from "../book/book.js";
+import { charCount } from "../book/long-text.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
+import { bookFacts, type AnnotationCounts } from "../curation/book-facts.js";
 import type { AnnotationsUnavailable, BookFacts } from "../curation/duplicate-run.js";
+import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
-import type { FieldDiff } from "./book-update.js";
+import { pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
 import type { FieldChanges } from "./field-values.js";
 import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergedBook } from "./merge-rules.js";
@@ -114,3 +118,33 @@ export interface MergeDeclined extends MergeReportBase {
 
 /** What one calibre_merge_books call did. */
 export type MergeReport = MergePreview | BooksMerged | MergeStopped | MergeDeclined;
+
+/** What the use-case read for a Preview besides the Books. */
+interface PreviewReads {
+  plan: MergePlan;
+  /** The Source Books' Annotations, which go to the trash with them (#481). */
+  annotations: AnnotationCounts;
+}
+
+/** What the Preview shows of a merge, before the use-case names the Library and issues the Confirmation. */
+export function mergePreviewOf(
+  target: BookSummaryRecord,
+  sources: readonly BookSummaryRecord[],
+  { plan, annotations }: PreviewReads,
+): Pick<MergePreview, "facts" | "formats" | "fields" | "coverFrom" | "annotationsUnavailable"> {
+  const facts = bookFacts([target, ...sources]);
+  const counts = "counts" in annotations ? annotations.counts : new Map<number, number>();
+  return {
+    facts: { ...facts, books: facts.books.map((book) => ({ ...book, annotationCount: counts.get(book.id) ?? null })) },
+    formats: plan.formats,
+    fields: pendingDiff(storedFieldsOf(target), plan.changes, []).map(shownField),
+    coverFrom: plan.coverFrom,
+    ...("unavailable" in annotations && { annotationsUnavailable: annotations.unavailable }),
+  };
+}
+
+const lengthOf = (value: JsonValue): JsonValue => (typeof value === "string" ? charCount(value) : value);
+
+/** A changed Field as the Preview shows it: Comments are Book text, so only their lengths. */
+const shownField = ({ field, before, after }: FieldDiff): FieldDiff =>
+  field === "comments" ? { field, before: lengthOf(before), after: lengthOf(after) } : { field, before, after };
