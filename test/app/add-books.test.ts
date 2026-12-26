@@ -700,3 +700,27 @@ describe("addBooks, C, C++ and C# titles", () => {
     ]);
   });
 });
+
+// #862: the search for one volume also finds the others, so the rule must tell their numbers apart.
+describe("addBooks, numbered volumes", () => {
+  const authors = ["Voltaire"];
+  const adding = (title: string) =>
+    world({
+      books: [aBook({ id: 19, title: "Candide (Book 1)", authors })],
+      files: { "/books/candide.epub": "text" },
+      embedded: { text: { title, authors } },
+      uploads: { "candide.epub": { title, authors } },
+    }).add({ paths: ["/books/candide.epub"] });
+
+  it("uploads volume 2 while the Library holds volume 1", async () => {
+    const result = await adding("Candide (Book 2)");
+    expect(result.ok && result.value.files).toMatchObject([{ outcome: "added", title: "Candide (Book 2)" }]);
+  });
+
+  it("does not upload a copy of volume 1 that writes its number another way", async () => {
+    const result = await adding("Candide [Book One]");
+    expect(result.ok && result.value.files).toMatchObject([
+      { outcome: "duplicate", duplicateOf: [19], reason: "title" },
+    ]);
+  });
+});
