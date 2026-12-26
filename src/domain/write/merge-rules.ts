@@ -2,7 +2,9 @@
 // (ADR-0017): where each Format goes and which built-in Fields change. An independent reimplementation of
 // what Calibre's own merge is seen to do, never a translation of its GPL code (ADR-0043). Pure.
 import type { BookSummaryRecord } from "../book/book.js";
-import { sameFieldValue, type ChangeValue, type FieldChanges } from "./field-values.js";
+import { calendarDay } from "../book/calendar-day.js";
+import type { ChangeValue, FieldChanges } from "./field-values.js";
+import { mergeIdentifierChanges } from "./merge-identifiers.js";
 import { mergeTags } from "./tag-ops.js";
 
 /** A Book as the merge rules read it. */
@@ -12,6 +14,7 @@ export type MergedBook = Pick<
   | "title"
   | "authors"
   | "formats"
+  | "formatSizes"
   | "tags"
   | "identifiers"
   | "publisher"
@@ -26,6 +29,8 @@ export interface FormatMove {
   format: string;
   sourceId: number;
   action: "moves" | "dropped";
+  /** The file's size in bytes; absent when Calibre gives none. */
+  size?: number;
 }
 
 /**
@@ -35,27 +40,30 @@ export interface FormatMove {
 export function planFormatMoves(target: MergedBook, sources: readonly MergedBook[]): FormatMove[] {
   const claimed = new Set(target.formats);
   const moves: FormatMove[] = [];
-  for (const { id: sourceId, formats = [] } of sources) {
+  for (const { id: sourceId, formats = [], formatSizes = [] } of sources) {
     for (const format of formats) {
-      moves.push({ format, sourceId, action: claimed.has(format) ? "dropped" : "moves" });
+      const size = formatSizes.find((file) => file.format === format)?.size;
+      const action = claimed.has(format) ? "dropped" : "moves";
+      moves.push({ format, sourceId, action, ...(size !== undefined && { size }) });
       claimed.add(format);
     }
   }
   return moves;
 }
 
-/** "Unknown" is the author Calibre gives a Book without one. */
-const authorsEmpty = (authors: readonly string[]): boolean =>
-  authors.length === 0 || (authors.length === 1 && authors[0]?.trim().toLowerCase() === "unknown");
+/** Calibre's title and author for a Book without one, which its own merge fills. */
+const isUnknown = (value: string): boolean => ["", "unknown"].includes(value.trim().toLowerCase());
 
 /** The Fields filled when the Target Book's is empty, by Calibre's names; each gives undefined for an empty value. */
 const FILLED: Record<string, (book: MergedBook) => ChangeValue | undefined> = {
-  title: ({ title }) => (title.trim() === "" ? undefined : title),
-  authors: ({ authors }) => (authorsEmpty(authors) ? undefined : authors),
+  title: ({ title }) => (isUnknown(title) ? undefined : title),
+  authors: ({ authors }) => (authors.every(isUnknown) ? undefined : authors),
   publisher: ({ publisher }) => publisher || undefined,
   // 0 is unrated
   rating: ({ rating }) => rating || undefined,
-  pubdate: ({ published }) => published,
+  // The day, not the stored instant: set-fields moves a UTC date on a 1st or a month's last day by one, so the
+  // midnight stored for 1 June, 31 May in UTC, would come back as 30 May
+  pubdate: ({ published }) => published && calendarDay(published),
 };
 
 /** Each empty Field of the Target Book, from the first Source Book that has one. */
@@ -92,10 +100,13 @@ function mergedComments(target: MergedBook, sources: readonly MergedBook[]): Fie
   return comments === (target.comments ?? "") ? {} : { comments };
 }
 
-/** identifiers: union; later sources overwrite earlier, the target overlays last (precedence) */
+/** The Target Book's identifiers, and each type it lacks from the first Source Book that has it. */
 function mergedIdentifiers(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
-  const identifiers = Object.fromEntries([...sources, target].flatMap((book) => Object.entries(book.identifiers)));
-  return sameFieldValue(identifiers, target.identifiers) ? {} : { identifiers };
+  const added = new Map<string, string>();
+  for (const [type, value] of sources.flatMap((source) => Object.entries(source.identifiers))) {
+    if (target.identifiers[type] === undefined && !added.has(type)) added.set(type, value);
+  }
+  return added.size === 0 ? {} : mergeIdentifierChanges(target, { identifiers: Object.fromEntries(added) });
 }
 
 /**
