@@ -2,7 +2,7 @@
 // some clients show only the text. Each group carries its verdict, its Books, what they share and
 // where they differ, its Target Book and how to merge it. Pure.
 import { sentExpressionLine } from "../book/sent-expression.js";
-import { bookLine, factLines } from "./book-facts.js";
+import { ANNOTATIONS_UNAVAILABLE_REASONS, bookLine, factLines } from "./book-facts.js";
 import type { DuplicateGroupReport, AnnotationsUnavailable, DuplicateRun, TargetRule } from "./duplicate-run.js";
 import { MAX_COMPARED_BOOKS } from "./duplicate-run.js";
 
@@ -17,12 +17,13 @@ export const DUPLICATES_WRITES_OFF_NOTE =
 const MERGE_IN_CALIBRE =
   'Merge a group in Calibre with "Merge book records", deleting the other records: select its Target Book first, then its Source Books.';
 
+// no counts, so the Target Book rule that reads them could not run
+const UNKNOWN_COUNTS = "Annotation counts are unknown, so no Target Book was chosen by them:";
+
 /** What a run says when its Books have no Annotation counts (#491). */
 export const ANNOTATIONS_UNAVAILABLE_NOTES: Record<AnnotationsUnavailable, string> = {
-  write_access_denied:
-    "Annotation counts are unknown, so no Target Book was chosen by them: Calibre lets this login read no Annotations without write access.",
-  calibre_too_old:
-    "Annotation counts are unknown, so no Target Book was chosen by them: reading Annotations needs Calibre 9.18 or newer.",
+  write_access_denied: `${UNKNOWN_COUNTS} ${ANNOTATIONS_UNAVAILABLE_REASONS.write_access_denied}`,
+  calibre_too_old: `${UNKNOWN_COUNTS} ${ANNOTATIONS_UNAVAILABLE_REASONS.calibre_too_old}`,
 };
 
 /** Why a Target Book was chosen, in the model's words. */

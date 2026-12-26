@@ -1,10 +1,10 @@
 // What is known about any chosen Books, Duplicates or not (#839): the verdict, a line per Book, what
 // they share and where they differ, and their Annotation counts. Pure.
-import type { StoredAnnotation } from "../annotations/annotation.js";
+import { visibleAnnotations, type StoredAnnotation } from "../annotations/annotation.js";
 import type { BookSummaryRecord } from "../book/book.js";
 import { calendarDay } from "../book/calendar-day.js";
 import type { ContentServerError } from "../content-server/content-server-error.js";
-import type { Result } from "../kernel/result.js";
+import { ok, type Result } from "../kernel/result.js";
 import type {
   AnnotationsUnavailable,
   BookFacts,
@@ -76,6 +76,12 @@ function factWords({ fact, bookIds, value, sizes }: GroupFact<SharedFact | Diffe
   return `${fact}${value === null ? "" : ` ${value}`} (${books})${translation}`;
 }
 
+/** Why no Book's Annotations can be read, as the model reads it. */
+export const ANNOTATIONS_UNAVAILABLE_REASONS: Record<AnnotationsUnavailable, string> = {
+  write_access_denied: "Calibre lets this login read no Annotations without write access.",
+  calibre_too_old: "reading Annotations needs Calibre 9.18 or newer.",
+};
+
 /** The Annotation count of each Book asked for, or why this login gets none. */
 export type AnnotationCounts = { counts: Map<number, number> } | { unavailable: AnnotationsUnavailable };
 
@@ -84,6 +90,20 @@ export async function readAnnotationCounts(
   bookIds: readonly number[],
   annotationsOf: (bookId: number) => Promise<Result<readonly StoredAnnotation[], ContentServerError>>,
 ): Promise<Result<AnnotationCounts, ContentServerError>> {
-  const stored = await Promise.resolve(annotationsOf);
-  throw new Error(`not implemented: readAnnotationCounts of ${bookIds.length} Books through ${stored.name}`);
+  const counts = new Map<number, number>();
+  for (const id of bookIds) {
+    // Sequential on purpose: one request at a time on the Content Server.
+    const stored = await annotationsOf(id);
+    if (stored.ok) counts.set(id, visibleAnnotations(stored.value).length);
+    else {
+      const reason = unavailable(stored.error);
+      return reason ? ok({ unavailable: reason }) : stored;
+    }
+  }
+  return ok({ counts });
+}
+
+/** Why no Book's Annotations can be read; undefined for a failure that fails the call. */
+function unavailable({ code }: ContentServerError): AnnotationsUnavailable | undefined {
+  return code === "write_access_denied" || code === "calibre_too_old" ? code : undefined;
 }
