@@ -44,8 +44,8 @@ export const TARGET_RULES = ["formats", "isbn", "fields", "annotations", "lowest
 
 export type TargetRule = (typeof TARGET_RULES)[number];
 
-/** One Book of a Duplicate group, with what the model needs to decide without calibre_get_book. */
-export interface DuplicateBook {
+/** One Book of a chosen set, with what the model needs to decide without calibre_get_book. */
+export interface KnownBook {
   id: number;
   title: string;
   authors: string[];
@@ -56,19 +56,29 @@ export interface DuplicateBook {
   /** The calendar day of the publication date; null when Calibre has none. */
   published: string | null;
   languages: string[];
-  /** Whether the call's selection names this Book; false for a Book found only as its Duplicate. */
-  selected: boolean;
   /** Its highlights and bookmarks (#491); null until read, and when Calibre gives this login none. */
   annotationCount?: number | null;
 }
 
-/** One Duplicate group of a run. */
-export interface DuplicateGroupReport {
+/** What is known about a chosen set of Books, Duplicates or not. */
+export interface BookFacts {
+  /** The worst pairwise verdict of the set. */
   verdict: DuplicateVerdict;
-  /** Every Book of the group, by id. */
-  books: DuplicateBook[];
+  /** Every Book of the set, by id. */
+  books: KnownBook[];
   shared: GroupFact<SharedFact>[];
   differ: GroupFact<DifferFact>[];
+}
+
+/** One Book of a Duplicate group. */
+export interface DuplicateBook extends KnownBook {
+  /** Whether the call's selection names this Book; false for a Book found only as its Duplicate. */
+  selected: boolean;
+}
+
+/** One Duplicate group of a run. */
+export interface DuplicateGroupReport extends BookFacts {
+  books: DuplicateBook[];
   /** The recommended Target Book and the rule that decided it. */
   targetId: number;
   targetRule: TargetRule;
