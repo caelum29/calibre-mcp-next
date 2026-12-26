@@ -224,8 +224,26 @@ searched for the tool and called `calibre_manage_virtual_libraries` with `action
 `tags:"=Leisure reading"`), then `calibre_list_libraries`, then `vl:"Leisure reading"`.
 
 [#493](https://github.com/caelum29/calibre-mcp-next/issues/493) added 4 write cases, for
-`calibre_merge_books`: 159 cases now, 138 dev and 21 holdout. They have not been run yet: the run is
-[#496](https://github.com/caelum29/calibre-mcp-next/issues/496)'s.
+`calibre_merge_books`: 159 cases, 138 dev and 21 holdout.
+
+[#496](https://github.com/caelum29/calibre-mcp-next/issues/496) added 7 cases for `calibre_find_duplicates` and
+for merging two authors, which is `calibre_rename_category_item`, not a Book merge: 166 cases, 145 dev and 21
+holdout, dataset `4df50c5939b0`. The 18 cases of `calibre_find_duplicates`, `calibre_merge_books` and
+`calibre_rename_category_item` were run on 2026-12-26 (Haiku 5.5, deferred, $0.0226 with the reruns). No
+description changed, so the other cases send the same requests as before and were not run. 12 passed the one
+run made; the 6 that failed were run twice more:
+
+| case                      | deferred | how it fails                                                     |
+| ------------------------- | -------- | ---------------------------------------------------------------- |
+| uk-find-duplicates-copy   | 0/3      | `calibre_get_book` and `calibre_find_books`, no tool search      |
+| en-find-duplicates-copy   | 0/3      | `calibre_find_books` and the other loaded tools, no search       |
+| ru-find-duplicates-copy   | 0/3      | `calibre_get_book` and `calibre_find_books`, no tool search      |
+| ru-find-duplicates-author | 0/3      | `calibre_find_books` and `calibre_get_book`, no tool search      |
+| en-find-duplicates-keep   | 0/3      | `calibre_find_books` and `calibre_get_book`, no tool search      |
+| uk-merge-books            | 1/3      | `calibre_find_duplicates` and `calibre_get_book` first, no merge |
+
+So on this run `calibre_find_duplicates` does not meet the gate below (3 of its 8 cases: the three that ask about
+the whole Library), `calibre_merge_books` does not on the first run (3 of 4) and the 3 author cases all pass.
 
 ## Gate in deferred mode
 
