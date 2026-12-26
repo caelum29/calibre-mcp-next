@@ -1,0 +1,14 @@
+test/domain/write/book-merge.test.ts
+  h_e22d73abc85ef9 117-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b6c1841f926b84c23bfc466205d7c25e0727e0e6",
+  "prompts": {},
+  "humans": {
+    "h_e22d73abc85ef9": {
+      "author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
