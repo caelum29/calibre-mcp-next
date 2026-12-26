@@ -1,0 +1,19 @@
+src/app/merge-books.ts
+  s_3746bcab0a3a5f::t_ddbec3879c37f2 1-3
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "c2deae29a0717668217c09aef223b44a16f049a4",
+  "prompts": {},
+  "sessions": {
+    "s_3746bcab0a3a5f": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ecf55b5f-3509-4941-ac1a-033eda68326e",
+        "model": "unknown"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
