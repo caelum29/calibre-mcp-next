@@ -50,10 +50,10 @@ describe("mergeBuiltinMetadata", () => {
   });
 
   // Calibre's 0101-01-01 for no date reads as no date in the adapter (book-json.ts)
-  it("fills a missing pubdate", () => {
+  it("fills a missing pubdate, with its calendar day", () => {
     const target = book();
     const src = book({ id: 2, published: "2020-05-01T00:00:00+00:00" });
-    expect(mergeBuiltinMetadata(target, [src]).pubdate).toBe("2020-05-01T00:00:00+00:00");
+    expect(mergeBuiltinMetadata(target, [src]).pubdate).toBe("2020-05-01");
   });
 
   it("fills series together with its index", () => {
