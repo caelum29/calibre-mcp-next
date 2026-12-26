@@ -84,7 +84,9 @@ function setOptional(book: Book, field: string, value: ChangeValue): boolean {
 /** `book` with `changes` applied, a new object; undefined when a Field name is unknown. */
 export function applyChanges(book: Book, changes: FieldChanges): Book | undefined {
   const next = structuredClone(book);
-  for (const [field, value] of Object.entries(changes)) {
+  // a series keeps an index sent before it, as Calibre does (#494 probe), so the index is set after its series
+  const { series_index: index, ...others } = changes;
+  for (const [field, value] of Object.entries(index === undefined ? others : { ...others, series_index: index })) {
     if (field.startsWith("#")) {
       const column = next.customFields.find((c) => c.key === field);
       if (!column || (typeof value === "object" && value !== null && !Array.isArray(value))) return undefined;

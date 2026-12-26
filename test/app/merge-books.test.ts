@@ -372,6 +372,7 @@ describe("mergeBooks: a step that fails", () => {
         link: link(327),
         steps: [{ step: "format", format: "EPUB", sourceId: 1429 }],
         failed: { step: { step: "format", format: "MOBI", sourceId: 1500 }, error: tooLarge },
+        notRun: [expect.objectContaining({ step: "fields" }), { step: "trash", bookIds: [1429, 1500] }],
       },
     });
     expect([server.writes, server.deletions, await left(server)]).toEqual([[], [], [327, 1429, 1500]]);

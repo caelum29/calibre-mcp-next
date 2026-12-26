@@ -1,6 +1,6 @@
-// Use-case: merge Source Books into a Target Book (calibre_merge_books, ADR-0043): the Preview of the whole merge,
-// or, once confirmed and only if no Book changed since, the missing Formats, the Fields with the cover, and the
-// Source Books to Calibre's trash last. A step that fails stops the steps after it. Domain + ports only.
+// Use-case: merge Source Books into a Target Book (calibre_merge_books, ADR-0043): the Preview, or, once confirmed and
+// if no Book changed since, the missing Formats, the Fields with the cover, and the Source Books to the trash last. A
+// step without a good answer is checked by one read (ADR-0027); one not done stops the rest. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
 import { withoutCoverQuery } from "../domain/book/book-files.js";
@@ -10,16 +10,22 @@ import { err, ok, type Result } from "../domain/kernel/result.js";
 import type { InLibrary } from "../domain/library/in-library.js";
 import type { BoundToOtherLibrary } from "../domain/library/library-choice.js";
 import {
+  holdsStep,
+  mayBeWritten,
   mergeCallOf,
   mergePlan,
   mergePreviewOf,
   mergeSteps,
+  sendOrder,
+  type DoneStep,
+  type FailedStep,
   type MergeCall,
   type MergeInvalid,
   type MergePlan,
   type MergePreview,
   type MergeReport,
   type MergeStep,
+  type UnconfirmedStep,
 } from "../domain/write/book-merge.js";
 import { callDigest, heldSince, type BooksBinding, type ConfirmationRefused } from "../domain/write/confirmation.js";
 import { runConfirmationRoute, type ConfirmationAnswer, type RouteScope } from "../domain/write/confirmation-route.js";
@@ -127,22 +133,28 @@ interface MergeBooksRead {
   sources: readonly BookSummaryRecord[];
 }
 
-/** The plan of the merge; which Book has a cover is asked of Calibre, since no Book read says it. */
+/** Whether a Book has a cover, asked of Calibre's search, since no Book read says it. */
+async function hasCover(
+  server: Pick<ContentServer, "search">,
+  libraryId: string,
+  id: number,
+): Promise<Result<boolean, ContentServerError>> {
+  const without = await server.search(libraryId, withoutCoverQuery(id), { offset: 0, limit: 0 });
+  return without.ok ? ok(without.value.total === 0) : without;
+}
+
+/** The plan of the merge. */
 async function planOf(
   server: MergeBooksPorts["server"],
   libraryId: string,
   { target, sources }: MergeBooksRead,
 ): Promise<Result<MergePlan, ContentServerError>> {
-  const covered = async (id: number): Promise<Result<boolean, ContentServerError>> => {
-    const without = await server.search(libraryId, withoutCoverQuery(id), { offset: 0, limit: 0 });
-    return without.ok ? ok(without.value.total === 0) : without;
-  };
-  const own = await covered(target.id);
+  const own = await hasCover(server, libraryId, target.id);
   if (!own.ok) return own;
-  if (own.value) return ok(mergePlan(target, sources, null));
+  if (own.value) return ok({ ...mergePlan(target, sources, null), hasCover: true });
   for (const { id } of sources) {
     // One at a time: the first Source Book with a cover ends the search, so the rest cost no request.
-    const has = await covered(id);
+    const has = await hasCover(server, libraryId, id);
     if (!has.ok) return has;
     if (has.value) return ok(mergePlan(target, sources, id));
   }
@@ -163,23 +175,64 @@ async function apply(
   if (target === undefined) return err({ code: "book_not_found", ids: [call.targetId] });
   const plan = await planOf(ports.server, libraryId, { target, sources });
   if (!plan.ok) return plan;
-  const done: MergeStep[] = [];
   const report = namedIn(ports, libraryId, call);
-  for (const step of mergeSteps(plan.value)) {
-    const written = await runStep(ports, { libraryId, targetId: call.targetId }, step);
-    if (written.ok) done.push(step);
-    // No step is done, though this one may be an Unconfirmed write: its own failure is the answer. Later, what
-    // was done is (ADR-0043).
-    else if (done.length === 0) return written;
-    else return ok({ outcome: "stopped", ...report, steps: done, failed: { step, error: written.error } });
+  const steps = mergeSteps(plan.value);
+  const done: DoneStep[] = [];
+  for (const [index, step] of steps.entries()) {
+    const end = await settleStep(ports, { libraryId, targetId: call.targetId }, step);
+    if ("done" in end) done.push(end.done);
+    // Nothing is written, so the failure is the answer. An unconfirmed first step may be written: it is reported.
+    else if ("failed" in end && done.length === 0) return err(end.failed.error);
+    else return ok({ outcome: "stopped", ...report, steps: done, ...end, notRun: steps.slice(index + 1) });
   }
   return ok({ outcome: "merged", ...report, steps: done });
+}
+
+/** The Target Book of a merge, in its Library. */
+interface MergeTarget {
+  libraryId: string;
+  targetId: number;
+}
+
+/** How one step ended. */
+type StepEnd = { done: DoneStep } | { failed: FailedStep } | { unconfirmed: UnconfirmedStep };
+
+/** One step written once, and when it may be stored though no good answer came, checked by one read, which is not a retry (ADR-0027). */
+async function settleStep(ports: MergeBooksPorts, at: MergeTarget, step: MergeStep): Promise<StepEnd> {
+  const written = await runStep(ports, at, step);
+  if (written.ok) return { done: step };
+  const { error } = written;
+  if (!mayBeWritten(error)) return { failed: { step, error } };
+  const { landed, gone } = await readBack(ports.server, at, step);
+  if (!landed) return { unconfirmed: { step, error, gone } };
+  // an unreadable 2xx is an answer, so the report does not call it lost
+  return { done: error.code === "write_unconfirmed" ? { ...step, confirmedByReRead: true } : step };
+}
+
+/** Whether the Library holds what `step` wrote, and which Source Books are gone; a failed read shows neither. */
+async function readBack(
+  server: Pick<ContentServer, "bookSummaries" | "search">,
+  { libraryId, targetId }: MergeTarget,
+  step: MergeStep,
+): Promise<{ landed: boolean; gone: number[] }> {
+  if (step.step === "trash") {
+    const still = await server.bookSummaries(libraryId, step.bookIds);
+    const gone = still.ok ? missingFrom(step.bookIds, still.value) : [];
+    return { landed: gone.length === step.bookIds.length, gone };
+  }
+  if (step.step === "fields" && Object.keys(step.changes).length === 0) {
+    const covered = await hasCover(server, libraryId, targetId);
+    return { landed: covered.ok && covered.value, gone: [] };
+  }
+  const read = await server.bookSummaries(libraryId, [targetId]);
+  const target = read.ok ? read.value[0] : undefined;
+  return { landed: target !== undefined && holdsStep(target, step), gone: [] };
 }
 
 /** One step of the merge: what it copies is read from its Source Book, then written once. */
 async function runStep(
   { server, writes }: MergeBooksPorts,
-  { libraryId, targetId: bookId }: { libraryId: string; targetId: number },
+  { libraryId, targetId: bookId }: MergeTarget,
   step: MergeStep,
 ): Promise<Result<unknown, ContentServerError>> {
   switch (step.step) {
@@ -189,7 +242,8 @@ async function runStep(
       return file.ok ? writes.addFormat({ libraryId, bookId, format, bytes: file.value }) : file;
     }
     case "fields": {
-      const { changes, coverFrom } = step;
+      const { coverFrom } = step;
+      const changes = sendOrder(step.changes);
       if (coverFrom === null) return writes.setFields({ libraryId, bookId, changes });
       const cover = await server.cover(libraryId, coverFrom);
       return cover.ok ? writes.setFields({ libraryId, bookId, changes, cover: cover.value }) : cover;

@@ -183,13 +183,20 @@ describe("the texts of a merge that was answered", () => {
     const error = { code: "upload_too_large", retryable: false, url: "http://c", reason: "over 1 MB" } as const;
     const step: MergeStep = { step: "fields", changes: {}, coverFrom: 1429 };
     expect(
-      formatMergeStopped({ outcome: "stopped", ...named, steps: [format], failed: { step, error } }).split("\n"),
+      formatMergeStopped({
+        outcome: "stopped",
+        ...named,
+        steps: [format],
+        failed: { step, error },
+        notRun: [{ step: "trash", bookIds: [1429] }],
+      }).split("\n"),
     ).toEqual([
-      "The merge of Book 1429 into Book 327 of Library My_Books stopped part way. The user can check Book 327 at http://c/327.",
+      "The merge of Book 1429 into Book 327 of Library My_Books is incomplete: it stopped part way. The user can check Book 327 at http://c/327.",
       "Done:",
       "- add EPUB of Book 1429",
       "Failed: write the cover of Book 1429: [upload_too_large] The Content Server at http://c refused the upload as too large: over 1 MB. Ask the user to raise Calibre's max_request_body_size option, or add a smaller file.",
-      "No step after it ran. To finish, call calibre_merge_books again with the same target_id and source_ids: its new Preview shows what is left.",
+      "Not done: send Book 1429 to Calibre's trash",
+      "The Source Books are still in the Library. To finish, call calibre_merge_books again with the same target_id and source_ids: its new Preview shows what Book 327 already has and what is left.",
     ]);
   });
 
