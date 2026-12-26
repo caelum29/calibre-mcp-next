@@ -1,4 +1,4 @@
-// The Book files capability of the ContentServer port (ADR-0046): a Book's cover thumbnail, the list of its Data
+// The Book files capability of the ContentServer port (ADR-0046): a Book's cover, whole or as a thumbnail, the list of its Data
 // files and one Data file's bytes (#489), and the bytes of one of its Formats, whole or a byte range of it (#712).
 import type { ContentServer } from "../../app/ports/content-server.js";
 import { DATA_FILES_SINCE } from "../../domain/book/book-files.js";
@@ -42,7 +42,13 @@ export function bookFilesOver(
       if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
       return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
     },
-    cover: () => Promise.reject(new Error(`cover: not implemented at ${base}`)),
+    async cover(libraryId, id) {
+      const outcome = await get(`/get/cover/${id}/${encodeURIComponent(libraryId)}`);
+      if (!outcome.ok) return outcome;
+      const { status, headers, bytes } = outcome.value;
+      if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
+      return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
+    },
     async dataFiles(libraryId, id) {
       const res = await getJson(`/interface-data/book-metadata/${id}?library_id=${encodeURIComponent(libraryId)}`);
       if (!res.ok) return res;
