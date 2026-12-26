@@ -371,6 +371,14 @@ describe("mergeBooks: a re-run after a merge that stopped", () => {
     expect((await previewOf(server, ONE)).alreadyThere).toEqual(["identifiers"]);
   });
 
+  it("names identifiers the merge still adds to only among the Fields that change", async () => {
+    const server = shelf({ identifiers: { isbn: "9780141439587", goodreads: "6969" } });
+    await server.setFields({ libraryId: LIBRARY, bookId: 327, changes: { identifiers: { goodreads: "6969" } } });
+    const preview = await previewOf(server);
+    expect(preview.fields.map(({ field }) => field)).toEqual(["identifiers"]);
+    expect(preview.alreadyThere).toEqual([]);
+  });
+
   it("does not name a series as already there when its index differs", async () => {
     const server = shelf({ series: { name: "Austen", index: 4 } });
     await server.setFields({ libraryId: LIBRARY, bookId: 327, changes: { series: "Austen", series_index: 1 } });
