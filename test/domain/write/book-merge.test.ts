@@ -114,6 +114,12 @@ describe("mergePlan: Fields, as Calibre's own merge fills them", () => {
     expect(changesOf(target({ comments: merged }), theirs)).toEqual({});
   });
 
+  // Calibre strips the ends of the Comments it stores
+  it("reads the last of the Target Book's Comments as held whatever line break ended them", () => {
+    const into = target({ comments: "<p>mine</p>\n\n<p>last</p>" });
+    expect(changesOf(into, source(1, { comments: "<p>last</p>\n" }))).toEqual({});
+  });
+
   it("leaves languages as the Target Book has them, none included", () => {
     expect(changesOf(target({ languages: [] }), source(1, { languages: ["fra"] }))).toEqual({});
   });

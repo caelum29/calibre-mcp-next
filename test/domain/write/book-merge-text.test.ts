@@ -94,6 +94,7 @@ describe("formatMergePreview", () => {
   it("gives one verdict only", () => {
     const text = formatMergePreview(previewOf({ source: { title: "Persuasion" } }), wrap);
     expect(text.match(/Verdict /g)).toHaveLength(1);
+    expect(text.split("\n")[2]).toMatch(/^- Book 327: Emma /);
   });
 
   it("shows a number as it is, an empty list as none, and fences a long identifier", () => {

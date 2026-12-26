@@ -425,10 +425,14 @@ describe("mergeBooks: a read that fails", () => {
     expect(await run(server, MERGE)).toEqual(failure);
   });
 
-  it("fails the Preview when a Source Book's cover search fails after the Target Book's", async () => {
+  // A failed cover search must not read as "no cover": a merge would then replace the Target Book's own
+  it.each([
+    ["the Target Book's", 327],
+    ["a Source Book's", 1429],
+  ])("fails the Preview when only %s cover search fails", async (_, id) => {
     const server = shelf();
     const search: FakeContentServer["search"] = (libraryId, query, page) =>
-      query === withoutCoverQuery(1429) ? Promise.resolve(err(slow)) : server.search(libraryId, query, page);
+      query === withoutCoverQuery(id) ? Promise.resolve(err(slow)) : server.search(libraryId, query, page);
     const reads = {
       search,
       cover: () => server.cover(testLibrary.id, 1429),
