@@ -1,7 +1,7 @@
 // The Read cursor (#21): an opaque token for the next window of one Book text, bound to its
 // Library, Book, Format and text length. Restates the Old server's content-cursor tests
 // (round trip, garbage, negative offset, missing id, older versions refused) for the new shape.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import {
@@ -71,8 +71,8 @@ describe("Read cursor", () => {
     for (const key of Object.keys(fields)) expect(decodeReadCursor(without(key))).toEqual(UNREADABLE);
   });
 
-  it("decodes to the position it was made from, for any Library, Book, Format and offset", () => {
-    fc.assert(
+  it("decodes to the position it was made from, for any Library, Book, Format and offset", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           libraryId: fc.string({ unit: "grapheme" }),
@@ -88,8 +88,8 @@ describe("Read cursor", () => {
     );
   });
 
-  it("refuses rather than throws on any other string", () => {
-    fc.assert(
+  it("refuses rather than throws on any other string", async () => {
+    await fc.assert(
       fc.property(fc.string(), (token) => {
         expect(() => decodeReadCursor(token)).not.toThrow();
       }),

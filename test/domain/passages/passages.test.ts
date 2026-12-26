@@ -1,7 +1,7 @@
 // Passages inside one Book text (#23, calibre-mcp #637): literal and keyword matching without the
 // regex engine, each match at the character offset calibre_read_book takes, with a short excerpt.
 // findPassages caps them at MAX_MATCHES by the RegexScanner's rule (#387).
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { KEYWORD_SPAN, MAX_MATCHES, findPassages, passageAt } from "../../../src/domain/passages/passages.js";
 
@@ -33,8 +33,8 @@ describe("findPassages literal", () => {
     expect(findLiteral(TEXT, "")).toEqual([]);
   });
 
-  it("for any text and any piece of it, every reported offset points at that piece", () => {
-    fc.assert(
+  it("for any text and any piece of it, every reported offset points at that piece", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 300 }).chain((text) =>
           fc.record({

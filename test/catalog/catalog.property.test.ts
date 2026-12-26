@@ -4,7 +4,7 @@
 // which the client validates against the tool's outputSchema.
 import { Injectable } from "@nestjs/common";
 import { Tool } from "@nestjs/mcp";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { z } from "zod";
 import type { JsonObject, JsonValue } from "../../src/domain/kernel/json.js";
@@ -75,17 +75,20 @@ async function connectFor(name: string, extra: Parameters<typeof connectStdio>[1
   return connected.client;
 }
 
-/** The property for one tool; resolves to fast-check's report. */
+/** The property for one tool; resolves to whether it failed, with fast-check's report of the failure. */
 async function checkTool(client: Connected["client"], tool: ListedTool, numRuns = 40) {
-  return fc.check(
-    fc.asyncProperty(argumentsFor(tool), async (args) => {
-      const result = await client.callTool({ name: tool.name, arguments: args });
-      const text = textOf(result.content);
-      if (text.startsWith("[internal]")) return false;
-      return result.isError === true || result.structuredContent !== undefined;
-    }),
-    { numRuns },
-  );
+  const property = fc.asyncProperty(argumentsFor(tool), async (args) => {
+    const result = await client.callTool({ name: tool.name, arguments: args });
+    const text = textOf(result.content);
+    if (text.startsWith("[internal]")) return false;
+    return result.isError === true || result.structuredContent !== undefined;
+  });
+  try {
+    await fc.assert(property, { numRuns });
+    return { failed: false, message: "" };
+  } catch (error) {
+    return { failed: true, message: String(error) };
+  }
 }
 
 @Injectable()
@@ -103,7 +106,7 @@ describe("every listed tool, under generated arguments", () => {
     const { tools } = await listing.listTools();
     for (const tool of tools) {
       const report = await checkTool(await connectFor(tool.name), tool);
-      expect(report.failed ? `${tool.name}: ${fc.defaultReportMessage(report)}` : "").toBe("");
+      expect(report.failed ? `${tool.name}: ${report.message}` : "").toBe("");
     }
   });
 

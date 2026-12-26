@@ -1,7 +1,7 @@
 // Domain seam (#24, ADR-0012): the Handle a Widget resolves. It names the Library and the ranked
 // Book ids the model saw, signed through the Signer port, and reads back exactly that; a garbage,
 // foreign or tampered Handle is refused as invalid_handle, never read as another search's Books.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { toBase64Url } from "../../../src/domain/kernel/base64url.js";
 import {
@@ -32,8 +32,8 @@ describe("Widget handle", () => {
     });
   });
 
-  it("round-trips any Library and ids, in order", () => {
-    fc.assert(
+  it("round-trips any Library and ids, in order", async () => {
+    await fc.assert(
       fc.property(
         fc.string({ minLength: 1, maxLength: 40 }),
         fc.array(fc.integer({ min: 1, max: 2 ** 31 }), { minLength: 1, maxLength: 50 }),

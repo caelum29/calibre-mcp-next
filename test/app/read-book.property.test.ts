@@ -1,6 +1,6 @@
 // Property (#21, ADR-0018): for any Book text and window size, following Cursors from the start
 // to the end gives the whole text exactly once, in order, and the last window has no Cursor.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";
 import { readBook } from "../../src/app/read-book.js";

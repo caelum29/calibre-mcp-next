@@ -1,6 +1,6 @@
 // The Untrusted fence (#19): Book text goes between delimiters that carry a per-result nonce,
 // and no Book text, however it is built, can close the fence early or open a second one.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { untrustedFence } from "../../../src/domain/book-text/untrusted-fence.js";
 
@@ -61,14 +61,14 @@ describe("untrustedFence", () => {
     expect(untrustedFence("0123abcd").wrap("Emma")).toBe("[untrusted 0123abcd]\nEmma\n[/untrusted 0123abcd]");
   });
 
-  it("for any text, the nonce appears exactly twice: in the opening and in the closing delimiter", () => {
+  it("for any text, the nonce appears exactly twice: in the opening and in the closing delimiter", async () => {
     const fence = untrustedFence(NONCE);
     // Text built from the delimiters, pieces of the nonce and anything else.
     const piece = fc.oneof(
       fc.string(),
       fc.constantFrom(fence.open, fence.close, NONCE, NONCE.toUpperCase(), NONCE.slice(0, 16), NONCE.slice(16), "]"),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(piece, { maxLength: 8 }), (pieces) => {
         const wrapped = fence.wrap(pieces.join(""));
         expect(count(wrapped.toLowerCase(), NONCE)).toBe(2);
