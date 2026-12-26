@@ -2,11 +2,11 @@
 // #490, #492): reads every Book's summary of a Library of up to MAX_COMPARED_BOOKS, or searches a larger
 // one per selected Book, groups with the one Duplicate rule and gives one page of the groups, with the
 // Annotation counts of that page's Books. Read-only.
-import { visibleAnnotations } from "../domain/annotations/annotation.js";
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { searchHintsOf } from "../domain/book/search-hints-of.js";
 import { sentExpression } from "../domain/book/sent-expression.js";
 import type { ContentServerError } from "../domain/content-server/content-server-error.js";
+import { readAnnotationCounts } from "../domain/curation/book-facts.js";
 import { distinctIds } from "../domain/curation/check-cursor.js";
 import type { SelectionBoth } from "../domain/curation/check-run.js";
 import { continueDuplicateCursor, duplicatePage, type DuplicatePosition } from "../domain/curation/duplicate-cursor.js";
@@ -14,7 +14,6 @@ import { duplicateComponents } from "../domain/curation/duplicate-component.js";
 import { annotatedReports, duplicateReports } from "../domain/curation/duplicate-report.js";
 import {
   MAX_COMPARED_BOOKS,
-  type AnnotationsUnavailable,
   type DuplicateGroupReport,
   type DuplicateRun,
   type InvalidDuplicateCursor,
@@ -97,22 +96,11 @@ async function withAnnotations(
   run: DuplicateRun,
   books: readonly BookSummaryRecord[],
 ): Promise<Result<DuplicateRun, ContentServerError>> {
-  const counts = new Map<number, number>();
-  for (const { id } of run.groups.flatMap((group) => group.books)) {
-    // Sequential on purpose: one request at a time on the Content Server.
-    const stored = await server.annotations(run.libraryId, { bookId: id });
-    if (stored.ok) counts.set(id, visibleAnnotations(stored.value).length);
-    else {
-      const reason = unavailable(stored.error);
-      return reason ? ok({ ...run, annotationsUnavailable: reason }) : stored;
-    }
-  }
-  return ok({ ...run, groups: annotatedReports(run.groups, books, counts) });
-}
-
-/** Why no Book's Annotations can be read; undefined for a failure that fails the call. */
-function unavailable({ code }: ContentServerError): AnnotationsUnavailable | undefined {
-  return code === "write_access_denied" || code === "calibre_too_old" ? code : undefined;
+  const ids = run.groups.flatMap((group) => group.books.map((book) => book.id));
+  const read = await readAnnotationCounts(ids, (bookId) => server.annotations(run.libraryId, { bookId }));
+  if (!read.ok) return read;
+  if ("unavailable" in read.value) return ok({ ...run, annotationsUnavailable: read.value.unavailable });
+  return ok({ ...run, groups: annotatedReports(run.groups, books, read.value.counts) });
 }
 
 /** What one call compared: the Library's size, its groups holding a selected Book, and the selection. */
