@@ -206,7 +206,7 @@ async function settleStep(ports: MergeBooksPorts, at: MergeTarget, step: MergeSt
   if (!mayBeWritten(error)) return { failed: { step, error } };
   const { landed, gone } = await readBack(ports.server, at, step);
   if (!landed) return { unconfirmed: { step, error, gone } };
-  // Calibre did answer an unreadable 2xx, so only a lost answer is said to be
+  // an unreadable 2xx is an answer, so the report does not call it lost
   return { done: error.code === "write_unconfirmed" ? { ...step, confirmedByReRead: true } : step };
 }
 
