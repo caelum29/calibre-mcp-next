@@ -1,17 +1,11 @@
 // The Old server's merge rules and their tests (ADR-0017, #493): where each Format goes and which built-in
 // Fields change. Its custom column cases come with #495.
 import { describe, expect, it } from "vitest";
-import { mergeBuiltinMetadata, planFormatMoves, type MergedBook } from "../../../src/domain/write/merge-rules.js";
+import { mergeBuiltinMetadata, planFormatMoves } from "../../../src/domain/write/merge-rules.js";
+import { aBook } from "../../fakes/builders.js";
 
-const book = (over: Partial<MergedBook> = {}): MergedBook => ({
-  id: 1,
-  title: "T",
-  authors: ["A"],
-  identifiers: {},
-  formats: [],
-  tags: [],
-  ...over,
-});
+const book = (over: Parameters<typeof aBook>[0] = {}) =>
+  aBook({ id: 1, title: "T", authors: ["A"], formats: [], ...over });
 
 describe("planFormatMoves", () => {
   it("moves formats the target lacks and drops ones it already has", () => {
@@ -36,7 +30,7 @@ describe("planFormatMoves", () => {
 
 describe("mergeBuiltinMetadata", () => {
   it("fills empty fields from the first source that has them", () => {
-    const target = book({ authors: ["Unknown"], publisher: undefined, rating: undefined });
+    const target = book({ authors: ["Unknown"], rating: 0 });
     const s1 = book({ id: 2, authors: ["Unknown"], publisher: "PubA" });
     const s2 = book({ id: 3, authors: ["Real Author"], rating: 4 });
     const changes = mergeBuiltinMetadata(target, [s1, s2]);
@@ -46,8 +40,8 @@ describe("mergeBuiltinMetadata", () => {
   });
 
   it("does not overwrite fields the target already has", () => {
-    const target = book({ publisher: "Mine", rating: 5, series: "S", comments: "c" });
-    const src = book({ id: 2, publisher: "Other", rating: 1, series: "X", comments: "c" });
+    const target = book({ publisher: "Mine", rating: 5, series: { name: "S", index: 1 }, comments: "c" });
+    const src = book({ id: 2, publisher: "Other", rating: 1, series: { name: "X", index: 1 }, comments: "c" });
     const changes = mergeBuiltinMetadata(target, [src]);
     expect(changes.publisher).toBeUndefined();
     expect(changes.rating).toBeUndefined();
@@ -55,15 +49,16 @@ describe("mergeBuiltinMetadata", () => {
     expect(changes.comments).toBeUndefined();
   });
 
-  it("treats Calibre's 0101-01-01 sentinel as an empty pubdate", () => {
-    const target = book({ pubdate: "0101-01-01T00:00:00+00:00" });
-    const src = book({ id: 2, pubdate: "2020-05-01T00:00:00+00:00" });
+  // Calibre's 0101-01-01 for no date reads as no date in the adapter (book-json.ts)
+  it("fills a missing pubdate", () => {
+    const target = book();
+    const src = book({ id: 2, published: "2020-05-01T00:00:00+00:00" });
     expect(mergeBuiltinMetadata(target, [src]).pubdate).toBe("2020-05-01T00:00:00+00:00");
   });
 
   it("fills series together with its index", () => {
-    const target = book({ series: undefined });
-    const src = book({ id: 2, series: "Saga", seriesIndex: 3 });
+    const target = book();
+    const src = book({ id: 2, series: { name: "Saga", index: 3 } });
     const changes = mergeBuiltinMetadata(target, [src]);
     expect(changes.series).toBe("Saga");
     expect(changes.series_index).toBe(3);

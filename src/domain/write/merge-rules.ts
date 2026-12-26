@@ -1,131 +1,108 @@
 // What a Book merge moves (GLOSSARY: Book merge), ported from the Old server's src/domain/merge.ts
 // (ADR-0017): where each Format goes and which built-in Fields change. An independent reimplementation of
 // what Calibre's own merge is seen to do, never a translation of its GPL code (ADR-0043). Pure.
-import { sameFieldValue, type ChangeValue } from "./field-values.js";
+import type { BookSummaryRecord } from "../book/book.js";
+import { sameFieldValue, type ChangeValue, type FieldChanges } from "./field-values.js";
+import { mergeTags } from "./tag-ops.js";
 
 /** A Book as the merge rules read it. */
-export interface MergedBook {
-  id: number;
-  title: string;
-  authors: string[];
-  /** Lowercase formats (e.g. "epub"). */
-  formats: string[];
-  tags: string[];
-  identifiers: Record<string, string | undefined>;
-  publisher?: string | undefined;
-  rating?: number | undefined;
-  pubdate?: string | undefined;
-  series?: string | undefined;
-  seriesIndex?: number | undefined;
-  comments?: string | undefined;
-}
+export type MergedBook = Pick<
+  BookSummaryRecord,
+  | "id"
+  | "title"
+  | "authors"
+  | "formats"
+  | "tags"
+  | "identifiers"
+  | "publisher"
+  | "rating"
+  | "published"
+  | "series"
+  | "comments"
+>;
 
-/** Disposition of one source format: moved to the target, or dropped (target's copy wins). */
+/** Where one Format of a Source Book goes: to the Target Book, or dropped with its Source Book. */
 export interface FormatMove {
-  /** Lowercase format (e.g. "epub"). */
   format: string;
   sourceId: number;
   action: "moves" | "dropped";
 }
 
 /**
- * Plan per-source format dispositions. The target's copy of a format always wins; among
- * sources, first-come wins (matches processing order — later duplicates are dropped).
+ * Where each Format of the Source Books goes: the Target Book's copy of a Format always wins, and among
+ * Source Books the first one's.
  */
-export function planFormatMoves(target: MergedBook, sources: MergedBook[]): FormatMove[] {
-  const claimed = new Set(target.formats.map((f) => f.toLowerCase()));
+export function planFormatMoves(target: MergedBook, sources: readonly MergedBook[]): FormatMove[] {
+  const claimed = new Set(target.formats);
   const moves: FormatMove[] = [];
-  for (const src of sources) {
-    for (const fmt of src.formats.map((f) => f.toLowerCase())) {
-      if (claimed.has(fmt)) {
-        moves.push({ format: fmt, sourceId: src.id, action: "dropped" });
-      } else {
-        claimed.add(fmt);
-        moves.push({ format: fmt, sourceId: src.id, action: "moves" });
-      }
+  for (const { id: sourceId, formats = [] } of sources) {
+    for (const format of formats) {
+      moves.push({ format, sourceId, action: claimed.has(format) ? "dropped" : "moves" });
+      claimed.add(format);
     }
   }
   return moves;
 }
 
-/** Calibre's undefined-date sentinel (0101-01-01…) counts as "no pubdate". */
-const isEmptyDate = (d?: string): boolean => !d || d.startsWith("0101-01-01");
-
-/** "Unknown" is Calibre's placeholder author — counts as empty for fill-if-empty. */
-const authorsEmpty = (authors: string[]): boolean =>
+/** "Unknown" is the author Calibre gives a Book without one. */
+const authorsEmpty = (authors: readonly string[]): boolean =>
   authors.length === 0 || (authors.length === 1 && authors[0]?.trim().toLowerCase() === "unknown");
 
-/** First source (in order) whose field passes `has`; undefined when none does. */
-function firstSource<T>(sources: MergedBook[], pick: (b: MergedBook) => T | undefined): T | undefined {
-  for (const s of sources) {
-    const v = pick(s);
-    if (v !== undefined) return v;
-  }
-  return undefined;
-}
-
-/** The fields filled from the first source that has one, only when the target's is empty. */
-const FILLED: Record<string, (b: MergedBook) => ChangeValue | undefined> = {
-  title: (b) => (b.title.trim() === "" ? undefined : b.title),
-  authors: (b) => (authorsEmpty(b.authors) ? undefined : b.authors),
-  publisher: (b) => b.publisher || undefined,
-  rating: (b) => b.rating || undefined,
-  pubdate: (b) => (isEmptyDate(b.pubdate) ? undefined : b.pubdate),
+/** The Fields filled when the Target Book's is empty, by Calibre's names; each gives undefined for an empty value. */
+const FILLED: Record<string, (book: MergedBook) => ChangeValue | undefined> = {
+  title: ({ title }) => (title.trim() === "" ? undefined : title),
+  authors: ({ authors }) => (authorsEmpty(authors) ? undefined : authors),
+  publisher: ({ publisher }) => publisher || undefined,
+  // 0 is unrated
+  rating: ({ rating }) => rating || undefined,
+  pubdate: ({ published }) => published,
 };
 
-function filledFields(target: MergedBook, sources: MergedBook[]): Record<string, ChangeValue> {
-  const changes: Record<string, ChangeValue> = {};
+/** Each empty Field of the Target Book, from the first Source Book that has one. */
+function filledFields(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+  const changes: FieldChanges = {};
   for (const [field, valueOf] of Object.entries(FILLED)) {
     if (valueOf(target) !== undefined) continue;
-    const value = firstSource(sources, valueOf);
+    const value = sources.map(valueOf).find((v) => v !== undefined);
     if (value !== undefined) changes[field] = value;
   }
   return changes;
 }
 
-function filledSeries(target: MergedBook, sources: MergedBook[]): Record<string, ChangeValue> {
-  if (target.series) return {};
-  const src = sources.find((s) => s.series);
-  if (!src?.series) return {};
-  return { series: src.series, ...(src.seriesIndex !== undefined && { series_index: src.seriesIndex }) };
+/** The series of the first Source Book that has one, with its index, for a Target Book in no series. */
+function filledSeries(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+  const series = target.series ? undefined : sources.find((source) => source.series)?.series;
+  return series ? { series: series.name, series_index: series.index } : {};
 }
 
-/** tags: union, target's order first, then new tags in source order */
-function mergedTags(target: MergedBook, sources: MergedBook[]): Record<string, ChangeValue> {
-  const seen = new Set(target.tags.map((t) => t.toLowerCase()));
-  const tags = [...target.tags];
-  for (const tag of sources.flatMap((src) => src.tags)) {
-    if (seen.has(tag.toLowerCase())) continue;
-    seen.add(tag.toLowerCase());
-    tags.push(tag);
-  }
-  return tags.length === target.tags.length ? {} : { tags };
+/** The Target Book's tags in their order, then what the Source Books add. */
+function mergedTags(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+  const merged = mergeTags(
+    target.tags,
+    sources.flatMap((source) => source.tags),
+    [],
+  );
+  return merged.added.length === 0 ? {} : { tags: merged.tags };
 }
 
-/** comments: concat with \n\n, skipping empties and ones identical to the target's original */
-function mergedComments(target: MergedBook, sources: MergedBook[]): Record<string, ChangeValue> {
-  const parts = target.comments ? [target.comments] : [];
-  for (const { comments } of sources) if (comments && !parts.includes(comments)) parts.push(comments);
-  const comments = parts.join("\n\n");
+/** The Comments joined with a blank line, the Target Book's first, each text once. */
+function mergedComments(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+  const texts = new Set([target, ...sources].flatMap(({ comments }) => comments || []));
+  const comments = [...texts].join("\n\n");
   return comments === (target.comments ?? "") ? {} : { comments };
 }
 
 /** identifiers: union; later sources overwrite earlier, the target overlays last (precedence) */
-function mergedIdentifiers(target: MergedBook, sources: MergedBook[]): Record<string, ChangeValue> {
-  const identifiers: Record<string, string> = {};
-  for (const { identifiers: held } of [...sources, target]) {
-    for (const [scheme, v] of Object.entries(held)) if (v !== undefined) identifiers[scheme] = v;
-  }
+function mergedIdentifiers(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
+  const identifiers = Object.fromEntries([...sources, target].flatMap((book) => Object.entries(book.identifiers)));
   return sameFieldValue(identifiers, target.identifiers) ? {} : { identifiers };
 }
 
 /**
- * Merge built-in metadata from `sources` into `target` per Calibre's rules:
- * fill-if-empty (title, authors, publisher, rating, series+index, pubdate), union (tags),
- * `\n\n`-concat (comments, skipping ones identical to the target's original), identifiers
- * union with target-precedence. Returns ONLY the fields whose value actually changes.
+ * The built-in Fields the Source Books change on the Target Book, whole new values under Calibre's names:
+ * an empty one filled, tags and identifiers added to, Comments joined. Only the Fields that change.
  */
-export function mergeBuiltinMetadata(target: MergedBook, sources: MergedBook[]): Record<string, ChangeValue> {
+export function mergeBuiltinMetadata(target: MergedBook, sources: readonly MergedBook[]): FieldChanges {
   return {
     ...filledFields(target, sources),
     ...filledSeries(target, sources),
