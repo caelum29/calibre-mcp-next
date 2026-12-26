@@ -1,6 +1,6 @@
 // Use-case: merge Source Books into a Target Book (calibre_merge_books, ADR-0043): the Preview of the whole merge,
 // or, once confirmed and only if no Book changed since, the missing Formats, the Fields with the cover, and the
-// Source Books to Calibre's trash last. A step with no answer is checked by one read (ADR-0027); one that fails or stays
+// Source Books to Calibre's trash last. A step that may be written without a good answer is checked by one read (ADR-0027); one that fails or stays
 // unconfirmed stops the steps after it, and the report lists each. Domain + ports only.
 import type { BookSummaryRecord } from "../domain/book/book.js";
 import { webUiLink } from "../domain/book/book-details.js";
@@ -205,7 +205,9 @@ async function settleStep(ports: MergeBooksPorts, at: MergeTarget, step: MergeSt
   const { error } = written;
   if (!mayBeWritten(error)) return { failed: { step, error } };
   const { landed, gone } = await readBack(ports.server, at, step);
-  return landed ? { done: { ...step, confirmedByReRead: true } } : { unconfirmed: { step, error, gone } };
+  if (!landed) return { unconfirmed: { step, error, gone } };
+  // Calibre did answer an unreadable 2xx, so only a lost answer is said to be
+  return { done: error.code === "write_unconfirmed" ? { ...step, confirmedByReRead: true } : step };
 }
 
 /** Whether the Library holds what `step` wrote, and which Source Books are gone; a failed read shows neither. */

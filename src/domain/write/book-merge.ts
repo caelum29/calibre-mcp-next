@@ -9,7 +9,7 @@ import type { JsonValue } from "../kernel/json.js";
 import { err, ok, type Result } from "../kernel/result.js";
 import { changesHeld, pendingDiff, storedFieldsOf, type FieldDiff } from "./book-update.js";
 import type { PreviewConfirmation } from "./confirmation-route.js";
-import type { ChangeValue, FieldChanges } from "./field-values.js";
+import type { FieldChanges } from "./field-values.js";
 import { mergeBuiltinMetadata, planFormatMoves, type FormatMove, type MergeInputBook } from "./merge-rules.js";
 
 /** The most Source Books of one call: a human reads the whole Preview of one merge (ADR-0043). */
@@ -114,27 +114,27 @@ export function holdsStep(target: BookSummaryRecord, step: Exclude<MergeStep, { 
 /** A Book with no value in any Field a merge writes: merged into it, a Source Book gives all it has. */
 const EMPTY_BOOK: MergeInputBook = { id: 0, title: "", authors: [], tags: [], identifiers: {}, rating: 0 };
 
-/** The Fields a Preview may name as already there; title and authors stand on each Book's own line. */
-const SHOWN_IF_THERE = ["publisher", "rating", "pubdate", "series", "tags", "comments", "identifiers"];
+/** The Fields a Preview names whole as already there, identifiers apart; title and authors stand on each Book's own line. */
+const SHOWN_IF_THERE = ["publisher", "rating", "pubdate", "series", "tags", "comments"];
 
-/** The identifier types of `given` whose value the Target Book holds, named only when it lacks or differs in another. */
-function identifiersHeld(target: BookSummaryRecord, given: ChangeValue): string[] {
-  const entries = Object.entries(given ?? {});
-  const held = entries.flatMap(([type, id]) => (target.identifiers[type] === id ? [type] : []));
+/** The Source Books' identifiers the Target Book holds; their types are named when it lacks or differs in another. */
+function identifiersHeld(target: BookSummaryRecord, given: readonly FieldChanges[]): string[] {
+  const asked = given.flatMap((values) => Object.entries(values["identifiers"] ?? {}));
+  const held = asked.filter(([type, id]) => target.identifiers[type] === id);
   if (held.length === 0) return [];
-  return [held.length === entries.length ? "identifiers" : `identifiers ${held.join(", ")}`];
+  const types = [...new Set(held.map(([type]) => type))];
+  return [held.length === asked.length ? "identifiers" : `identifiers ${types.join(", ")}`];
 }
 
-/** What the Target Book holds of a Field a Source Book gives and the merge does not change, as the Preview names it. */
-function heldOf(target: BookSummaryRecord, given: FieldChanges, field: string): string[] {
+/** Whether the Target Book holds what a Source Book gives a Field the merge does not change. */
+function holdsGiven(target: BookSummaryRecord, given: FieldChanges, field: string): boolean {
   const value = given[field];
-  if (value === undefined) return [];
+  if (value === undefined) return false;
   // had the Target Book lacked a part of these two, the merge would change them
-  if (field === "tags" || field === "comments") return [field];
-  if (field === "identifiers") return identifiersHeld(target, value);
+  if (field === "tags" || field === "comments") return true;
   const wanted =
     field === "series" ? { series: value, series_index: given["series_index"] ?? null } : { [field]: value };
-  return changesHeld(storedFieldsOf(target), wanted, []) ? [field] : [];
+  return changesHeld(storedFieldsOf(target), wanted, []);
 }
 
 /** What the Target Book already holds of the Source Books' Fields, as after a merge that stopped, and its cover. */
@@ -144,10 +144,10 @@ function alreadyOnTarget(
   { changes, hasCover }: MergePlan,
 ): string[] {
   const given = sources.map((source) => mergeBuiltinMetadata(EMPTY_BOOK, [source]));
-  const held = SHOWN_IF_THERE.filter((field) => !(field in changes)).flatMap((field) =>
-    given.flatMap((values) => heldOf(target, values, field)),
+  const held = SHOWN_IF_THERE.filter(
+    (field) => !(field in changes) && given.some((values) => holdsGiven(target, values, field)),
   );
-  return [...new Set(hasCover ? [...held, "cover"] : held)];
+  return [...held, ...("identifiers" in changes ? [] : identifiersHeld(target, given)), ...(hasCover ? ["cover"] : [])];
 }
 
 /** What every report of a Book merge names. */

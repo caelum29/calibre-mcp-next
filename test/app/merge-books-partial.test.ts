@@ -266,8 +266,18 @@ describe("mergeBooks: a step whose answer cannot be read", () => {
   it("is done when one read shows it", async () => {
     const server = shelf();
     server.failNext("addFormat", unreadable, { afterApplying: true });
-    expect(await confirmed(server)).toMatchObject({ ok: true, value: { outcome: "merged" } });
+    const result = await confirmed(server);
+    expect(result).toMatchObject({ ok: true, value: { outcome: "merged", steps: [EPUB, MOBI, FIELDS, TRASH] } });
+    // Calibre did answer, so nothing says that its answer was lost
+    expect(JSON.stringify(result)).not.toContain("confirmedByReRead");
     expect(await targetNow(server)).toEqual(await targetMerged());
+  });
+
+  it("fails when Calibre answered 200 with its own refusal", async () => {
+    const refusal = { code: "server_error", retryable: false, url, status: 200, reason: "no space left" } as const;
+    const server = shelf();
+    server.failNext("addFormat", refusal);
+    expect(await confirmed(server)).toEqual(err({ ...refusal, libraryId: LIBRARY }));
   });
 
   it("is unconfirmed, not an error, when the read does not show it", async () => {
@@ -347,6 +357,18 @@ describe("mergeBooks: a re-run after a merge that stopped", () => {
       changes: { tags: ["Classic", "Novel"], identifiers: { isbn: "9780307386861", goodreads: "6969", doi: "10/1" } },
     });
     expect((await previewOf(server)).alreadyThere).toEqual(["tags", "identifiers goodreads"]);
+  });
+
+  it("counts the identifiers of every Source Book, and names the types held when one differs", async () => {
+    const server = shelf({ identifiers: { isbn: "9780141439587", goodreads: "6969" } });
+    await server.setFields({ libraryId: LIBRARY, bookId: 1500, changes: { identifiers: { goodreads: "7" } } });
+    await server.setFields({
+      libraryId: LIBRARY,
+      bookId: 327,
+      changes: { identifiers: { isbn: "9780141439587", goodreads: "6969" } },
+    });
+    expect((await previewOf(server)).alreadyThere).toEqual(["identifiers isbn, goodreads"]);
+    expect((await previewOf(server, ONE)).alreadyThere).toEqual(["identifiers"]);
   });
 
   it("does not name a series as already there when its index differs", async () => {
