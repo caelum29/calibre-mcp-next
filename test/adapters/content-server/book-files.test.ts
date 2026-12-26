@@ -83,6 +83,23 @@ describe("coverThumbnail (#24)", () => {
   });
 });
 
+describe("cover (#493)", () => {
+  it("asks /get/cover/<id>/<library> for the whole file", async () => {
+    const server = await replay();
+    await createContentServer(settings(server.url)).cover("test-library", 21);
+    expect(server.requests.map((r) => r.target)).toEqual(["/get/cover/21/test-library"]);
+  });
+
+  // Hand-made answers (ADR-0015 exception): Calibre stores a cover as a JPEG, and generates one for a Book without.
+  it("fails as a bad response for a Book the Library does not have, never as no cover", async () => {
+    const server = await replay({ intercept: () => ({ status: 404, body: "No book with id 99" }) });
+    expect(await createContentServer(settings(server.url)).cover("test-library", 99)).toEqual({
+      ok: false,
+      error: { code: "bad_response", retryable: false, url: server.url, status: 404 },
+    });
+  });
+});
+
 // Added after the #581 mutation run.
 describe("coverThumbnail and formatFile, beyond the recordings", () => {
   // Hand-made answer (ADR-0015 exception): every recorded thumbnail is a JPEG.

@@ -29,6 +29,14 @@ export function describeBookFilesContract(makeServer: (state?: CalibreState) => 
     expect(result.ok && [...(result.value?.bytes.subarray(0, 3) ?? [])]).toEqual([0xff, 0xd8, 0xff]);
   });
 
+  // #493 recording: `/get/cover` gives the file Calibre stores, where the thumbnail is 268x356
+  it("gives a Book's cover whole, as Calibre stores it, for a Book merge (#493)", async () => {
+    const result = await (await makeServer()).cover("test-library", 21);
+    expect(result.ok && result.value.mimeType).toBe("image/jpeg");
+    expect(result.ok && [...result.value.bytes.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+    expect(result.ok && result.value.bytes.length).toBe(38_519);
+  });
+
   // #183: `/interface-data/book-metadata` needs no write access, as #177 recorded on Calibre 9.20
   it("lists a Book's Data files by name and size, where Calibre refuses writes too", async () => {
     const errata = { ok: true, value: [{ name: "errata.txt", size: 111 }] };

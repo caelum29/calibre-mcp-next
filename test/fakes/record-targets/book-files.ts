@@ -15,6 +15,8 @@ export const BOOK_FILE_OPEN_TARGETS: readonly string[] = [
   ),
   `/get/thumb/8/${LIBRARY}?sz=268x356`,
   `/get/thumb/9/${LIBRARY}?sz=268x356`,
+  // a Book merge copies a Source Book's cover whole (#493); Book 21's is the smallest
+  `/get/cover/21/${LIBRARY}`,
   // Book text (#20): a Format file, downloaded to convert it locally (ADR-0004).
   FORMAT_FILE,
 ];

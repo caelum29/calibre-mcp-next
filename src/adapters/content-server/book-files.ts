@@ -29,7 +29,7 @@ const formatTarget = ({ libraryId, bookId, format }: FormatFile): string =>
 export function bookFilesOver(
   transport: Transport,
   reads: AdapterReads,
-): Pick<ContentServer, "coverThumbnail" | "dataFiles" | "dataFile" | "formatFile" | "formatRange"> {
+): Pick<ContentServer, "coverThumbnail" | "cover" | "dataFiles" | "dataFile" | "formatFile" | "formatRange"> {
   const base = transport.url;
   const { get, getJson, unreadable } = reads;
   return {
@@ -42,6 +42,7 @@ export function bookFilesOver(
       if (status !== 200) return err({ code: "bad_response", retryable: false, url: base, status });
       return ok({ bytes, mimeType: headers.get("content-type") ?? "image/jpeg" });
     },
+    cover: () => Promise.reject(new Error(`cover: not implemented at ${base}`)),
     async dataFiles(libraryId, id) {
       const res = await getJson(`/interface-data/book-metadata/${id}?library_id=${encodeURIComponent(libraryId)}`);
       if (!res.ok) return res;
