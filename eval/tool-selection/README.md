@@ -248,6 +248,26 @@ So on this run `calibre_find_duplicates` does not meet the gate below (3 of its 
 the whole Library), `calibre_merge_books` does not meet it either on the
 first run (3 of its 4 cases) and the 3 author cases all pass.
 
+Artem then had `calibre_find_books` name `calibre_find_duplicates` for duplicates and another copy of a Book, with
+its description limit raised from 1150 to 1200 (2026-12-26). All 166 cases, deferred, one run: 141/166 (dev
+120/145, holdout 21/21, $0.166), with `calibre_find_duplicates` 7 of 8, `calibre_merge_books` 1 of 4 and every
+`calibre_rename_category_item` case passing. The cases that failed were run twice more. 22 failed at least 2 of
+those 3 runs and were run 3 times on `main`'s descriptions (`--server-ref origin/main`); the 7 that passed there
+at least 2 of 3 times were then run 3 more times on both. Passes out of 6 runs:
+
+| case                        | with the sentence | `main` |
+| --------------------------- | ----------------- | ------ |
+| en-merge-books              | 0/6               | 4/6    |
+| ru-categories-languages     | 3/6               | 6/6    |
+| en-curation-detective-isbns | 1/6               | 3/6    |
+| en-find-newest-published    | 2/6               | 4/6    |
+| en-curation-no-isbn         | 4/6               | 5/6    |
+| uk-notes-one-author         | 4/6               | 5/6    |
+| en-read-chapter             | 3/6               | 3/6    |
+
+The cases were picked because they failed with the sentence, so the gap is wider than a fresh sample would show.
+`en-merge-books` still calls `calibre_merge_books`; it fails on its budget, after two `calibre_get_book` calls.
+
 ## Gate in deferred mode
 
 For a PR that adds cases for new tools
