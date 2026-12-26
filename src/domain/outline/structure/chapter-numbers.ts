@@ -1,5 +1,6 @@
 // Chapter-number parsing for heading lines: explicit "Chapter N" words (Latin + Cyrillic),
 // Roman-numeral headings and CJK numerals. Split out of chapters.ts; pure, no I/O.
+import { romanToInt } from "../../kernel/roman-numeral.js";
 
 // Explicit chapter heading: "Chapter 5", "Capítulo 5: ...", "Глава 5.", "Розділ 3".
 // Latin chapter words (en/fr/de/es/pt/it/nl) + Cyrillic (ru/uk) + "ch."; "ch.?" stays
@@ -17,7 +18,6 @@ const HEADING_TAIL = /^\s*$|^\s*[.:\-—–]|^\s+[A-ZÀ-Þ0-9А-ЯЁІЇЄҐ"“
 // Roman-numeral chapter heading: "I: Loomings", "II. The Carpet-Bag". Requires a
 // separator and a Capitalized title, so a bare "I" (page divider) is not a chapter.
 const ROMAN_HEAD = /^\s*([IVXLCDM]+)\s*[:.]\s+[A-ZÀ-Þ"“(]/;
-const ROMAN_VALUES = { I: 1, V: 5, X: 10, L: 50, C: 100, D: 500, M: 1000 } as const satisfies Record<string, number>;
 
 // CJK chapter headings: explicit "第N章" and Markdown "## 一 · …" / "## 第一讲".
 const CN_NUM_VALUES = {
@@ -43,47 +43,6 @@ const MD_CN_HEADING = new RegExp(`^#{1,6}\\s+第?\\s*([${FW_DIGITS}${CN_NUM_CLAS
 /** Own-key lookup in a numeral table; undefined for characters outside it. */
 function lookup(table: Readonly<Record<string, number>>, key: string): number | undefined {
   return Object.hasOwn(table, key) ? table[key] : undefined;
-}
-
-function intToRoman(n: number): string {
-  const table: [number, string][] = [
-    [1000, "M"],
-    [900, "CM"],
-    [500, "D"],
-    [400, "CD"],
-    [100, "C"],
-    [90, "XC"],
-    [50, "L"],
-    [40, "XL"],
-    [10, "X"],
-    [9, "IX"],
-    [5, "V"],
-    [4, "IV"],
-    [1, "I"],
-  ];
-  let out = "";
-  for (const [val, sym] of table) {
-    while (n >= val) {
-      out += sym;
-      n -= val;
-    }
-  }
-  return out;
-}
-
-/** Convert a Roman numeral to int, rejecting non-canonical forms ("IIII", "VV") and >200. */
-function romanToInt(raw: string): number | null {
-  const s = raw.toUpperCase();
-  let total = 0;
-  let prev = 0;
-  for (let i = s.length - 1; i >= 0; i--) {
-    const v = lookup(ROMAN_VALUES, s.charAt(i));
-    if (v === undefined) return null;
-    total += v < prev ? -v : v;
-    prev = Math.max(prev, v);
-  }
-  if (total === 0 || total > 200) return null;
-  return intToRoman(total) === s ? total : null;
 }
 
 /** Parse a Chinese (or ASCII-digit) chapter numeral into an int (1..999). */

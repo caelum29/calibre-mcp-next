@@ -9,10 +9,12 @@ import {
   type CandidateBook,
   type SimilarParts,
 } from "../book/normalize.js";
+import { volumeNumbersConflict } from "../book/volume-number.js";
 
 /**
  * How alike Books are: `same` work, `edition?` when only one side names a later edition (an
- * unmarked title reads as the 1st edition), `different` when the editions conflict or the works differ.
+ * unmarked title reads as the 1st edition), `different` when the editions or the volume numbers
+ * conflict or the works differ.
  */
 export type DuplicateVerdict = "same" | "edition?" | "different";
 
@@ -76,7 +78,7 @@ function pairParts(a: Profile, b: Profile): [SimilarParts, SimilarParts] | undef
 
 const sameIsbn = (a: Profile, b: Profile): boolean => a.isbn !== undefined && a.isbn === b.isbn;
 
-/** The pair's parts when it is the same work with no conflicting edition; undefined otherwise. */
+/** The pair's parts when it is the same work with no conflicting edition or volume number; undefined otherwise. */
 function sameWorkParts(a: Profile, b: Profile): [SimilarParts, SimilarParts] | undefined {
   const parts = pairParts(a, b);
   return parts && parts[0].key === parts[1].key && editionsCompatible(...parts) ? parts : undefined;
@@ -85,19 +87,20 @@ function sameWorkParts(a: Profile, b: Profile): [SimilarParts, SimilarParts] | u
 const sameWork = (a: Profile, b: Profile): boolean => sameWorkParts(a, b) !== undefined;
 
 /**
- * Kept apart in any group: both name different editions, the same work with conflicting edition
- * signals, or the same title under other authors, which is another work: a Book without authors,
- * like both, must not join them.
+ * Kept apart in any group: both name different editions or volume numbers, the same work with
+ * conflicting edition signals, or the same title under other authors, which is another work: a Book
+ * without authors, like both, must not join them.
  */
 function keptApart(a: Profile, b: Profile): boolean {
   const parts = pairParts(a, b);
   if (parts === undefined) return false;
   const [pa, pb] = parts;
   const namedEditions = pa.edition !== undefined && pb.edition !== undefined && pa.edition !== pb.edition;
+  const namedVolumes = volumeNumbersConflict(pa.volumeNumbers, pb.volumeNumbers);
   const editionConflict = pa.key === pb.key && !editionsCompatible(pa, pb);
   const byAuthors = a.book.authors.length > 0 && b.book.authors.length > 0;
   const otherAuthors = a.fuzzy?.titleOnly.key === b.fuzzy?.titleOnly.key && pa.key !== pb.key;
-  return namedEditions || editionConflict || (byAuthors && otherAuthors);
+  return namedEditions || namedVolumes || editionConflict || (byAuthors && otherAuthors);
 }
 
 function verdictOf(a: Profile, b: Profile): DuplicateVerdict {
@@ -120,7 +123,7 @@ export function duplicateReason(a: CandidateBook, b: CandidateBook): DuplicateRe
   return sameWork(pa, pb) ? "title" : undefined;
 }
 
-/** Whether two Books are the same work with no conflicting edition, whatever their ISBNs (#490). */
+/** Whether two Books are the same work with no conflicting edition or volume number, whatever their ISBNs (#490). */
 export function isSameWork(a: CandidateBook, b: CandidateBook): boolean {
   return sameWork(profileOf(a), profileOf(b));
 }
