@@ -1,0 +1,55 @@
+skills/calibre/references/duplicates.md
+  s_d8a1612656ae40::t_954ec9a6b32982 7-10
+eval/tool-selection/cases/write.json
+  s_d8a1612656ae40::t_954ec9a6b32982 824-895
+src/tools/kit/chosen-book-wire.ts
+  s_d8a1612656ae40::t_1b4a0031f725f0 1-32
+src/domain/write/merge-rules.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 107
+src/domain/write/book-merge-text.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 2-23,25-45,48-149,151-176,178-193,196-205,208-215,217-219,222-231
+test/catalog/catalog-lint.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 84-85,87
+src/domain/curation/duplicate-run-text.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 10-11,14,16-18,49
+src/tools/find-duplicates.tool.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 27,81,108,171
+eval/tool-selection/README.md
+  s_d8a1612656ae40::t_e6cfcdf7b87c4a 185,226-228
+  s_d8a1612656ae40::t_41784799e7de66 229
+src/domain/curation/book-facts.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 70-71
+src/tools/pipeline/registry.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 34,77
+docs/content-server-coverage.md
+  s_d8a1612656ae40::t_954ec9a6b32982 37-54,67-74
+src/tools/merge-books.tool.ts
+  s_d8a1612656ae40::t_dac67e78322bcc 86-94
+  s_d8a1612656ae40::t_1b4a0031f725f0 1-85,95-136
+src/tools/kit/merge-books-wire.ts
+  s_d8a1612656ae40::t_dac67e78322bcc 3,9-16,30-31,37,42-43,49-50,75
+  s_d8a1612656ae40::t_1b4a0031f725f0 1-2,4-8,17-29,32-36,38-41,44-48,51-74,76-80
+docs/research/write-path.md
+  s_d8a1612656ae40::t_954ec9a6b32982 368,375-402
+src/write.module.ts
+  s_d8a1612656ae40::t_954ec9a6b32982 9,50
+  s_d8a1612656ae40::t_483b898dda23ad 51-57
+README.md
+  s_d8a1612656ae40::t_e6cfcdf7b87c4a 37,83
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f83519b162b29eea96abc5ea2d10145d179e5dd0",
+  "prompts": {},
+  "sessions": {
+    "s_d8a1612656ae40": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7a3dcc8d-4a60-409d-8367-9a49b63a29ee",
+        "model": "claude-opus-5-6"
+      },
+      "human_author": "Artem Sorochynskyi <caelum29@gmail.com>"
+    }
+  }
+}
