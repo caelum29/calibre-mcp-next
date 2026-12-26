@@ -114,6 +114,13 @@ describe("mergePlan: Fields, as Calibre's own merge fills them", () => {
     expect(changesOf(target({ comments: merged }), theirs)).toEqual({});
   });
 
+  it("adds Comments that are only words inside the Target Book's", () => {
+    const into = target({ comments: "<p>Not recommended.</p>" });
+    expect(changesOf(into, source(1, { comments: "recommended" }))).toEqual({
+      comments: "<p>Not recommended.</p>\n\nrecommended",
+    });
+  });
+
   // Calibre strips the ends of the Comments it stores
   it("reads the last of the Target Book's Comments as held whatever line break ended them", () => {
     const into = target({ comments: "<p>mine</p>\n\n<p>last</p>" });
