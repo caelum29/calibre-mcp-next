@@ -181,7 +181,7 @@ export class FindBooksTool {
       "Searches metadata, not a Book's text. Not for which tags, authors or series I have: use " +
       "calibre_list_category_items instead; my highlights: calibre_search_annotations; my Notes on authors, " +
       "series, tags: calibre_search_notes; bad or missing ISBNs: calibre_check_metadata; " +
-      "Book counts per Library: calibre_list_libraries. " +
+      "Book counts per Library: calibre_list_libraries; duplicates or another copy of a Book: calibre_find_duplicates. " +
       "A bad expression or unknown Library is an error that says what to fix.",
     inputSchema: findBooksInput,
     outputSchema: findBooksOutput,
