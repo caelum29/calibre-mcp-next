@@ -1,8 +1,18 @@
 // What is known about any chosen Books, Duplicates or not (#839): the verdict, a line per Book, what
 // they share and where they differ, and their Annotation counts. Pure.
+import type { StoredAnnotation } from "../annotations/annotation.js";
 import type { BookSummaryRecord } from "../book/book.js";
 import { calendarDay } from "../book/calendar-day.js";
-import type { BookFacts, DifferFact, GroupFact, KnownBook, SharedFact } from "./duplicate-run.js";
+import type { ContentServerError } from "../content-server/content-server-error.js";
+import type { Result } from "../kernel/result.js";
+import type {
+  AnnotationsUnavailable,
+  BookFacts,
+  DifferFact,
+  GroupFact,
+  KnownBook,
+  SharedFact,
+} from "./duplicate-run.js";
 import { groupVerdict } from "./duplicates.js";
 import { differFacts, sharedFacts, summaryCandidate } from "./group-facts.js";
 
@@ -64,4 +74,16 @@ function factWords({ fact, bookIds, value, sizes }: GroupFact<SharedFact | Diffe
       ? `Books ${bookIds.join(", ")}`
       : bookIds.map((id, i) => `Book ${id}: ${sizes[i]} bytes`).join(", ");
   return `${fact}${value === null ? "" : ` ${value}`} (${books})${translation}`;
+}
+
+/** The Annotation count of each Book asked for, or why this login gets none. */
+export type AnnotationCounts = { counts: Map<number, number> } | { unavailable: AnnotationsUnavailable };
+
+/** Each Book's highlights and bookmarks, read through the call the use-case gives. */
+export async function readAnnotationCounts(
+  bookIds: readonly number[],
+  annotationsOf: (bookId: number) => Promise<Result<readonly StoredAnnotation[], ContentServerError>>,
+): Promise<Result<AnnotationCounts, ContentServerError>> {
+  const stored = await Promise.resolve(annotationsOf);
+  throw new Error(`not implemented: readAnnotationCounts of ${bookIds.length} Books through ${stored.name}`);
 }
