@@ -1,5 +1,5 @@
 // The search Cursor round-trips any Library and expression, and no string makes decoding throw.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { BOOK_SORTS } from "../../../src/domain/book/search.js";
 import { decodeSearchCursor, encodeSearchCursor } from "../../../src/domain/book/search-cursor.js";
@@ -12,8 +12,8 @@ const token = (s: unknown) =>
   Buffer.from(JSON.stringify({ k: "calibre_find_books", l: "My_Books", q: "", o: 0, s })).toString("base64url");
 
 describe("search cursor", () => {
-  it("decodes to the position it was made from, for any text", () => {
-    fc.assert(
+  it("decodes to the position it was made from, for any text", async () => {
+    await fc.assert(
       fc.property(
         fc.record({
           libraryId: fc.string({ unit: "grapheme" }),
@@ -71,8 +71,8 @@ describe("search cursor", () => {
     expect(decodeSearchCursor(token(3))).toEqual(UNREADABLE);
   });
 
-  it("refuses rather than throws on any other string", () => {
-    fc.assert(
+  it("refuses rather than throws on any other string", async () => {
+    await fc.assert(
       fc.property(fc.string(), (token) => {
         expect(() => decodeSearchCursor(token)).not.toThrow();
       }),

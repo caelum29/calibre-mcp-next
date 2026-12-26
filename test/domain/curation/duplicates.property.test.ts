@@ -1,7 +1,7 @@
 // Properties of the one Duplicate rule (#487): the pair rule is symmetric, the Duplicate groups and
 // their verdicts do not depend on the order the Books come in, and two Books naming different
 // editions without a shared ISBN are never in one group, whatever unmarked Book is like both.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { splitEdition } from "../../../src/domain/book/edition.js";
 import type { CandidateBook } from "../../../src/domain/book/normalize.js";
@@ -55,8 +55,8 @@ function namedEditionsApart(a: CandidateBook, b: CandidateBook): boolean {
 }
 
 describe("the Duplicate rule (properties)", () => {
-  it("should_be_symmetric", () => {
-    fc.assert(
+  it("should_be_symmetric", async () => {
+    await fc.assert(
       fc.property(bookFields, bookFields, (x, y) => {
         const [a, b] = [toBook(x, 1), toBook(y, 2)];
         expect([duplicateReason(a, b), pairVerdict(a, b)]).toEqual([duplicateReason(b, a), pairVerdict(b, a)]);
@@ -64,8 +64,8 @@ describe("the Duplicate rule (properties)", () => {
     );
   });
 
-  it("should_group_the_same_whatever_order_the_books_come_in", () => {
-    fc.assert(
+  it("should_group_the_same_whatever_order_the_books_come_in", async () => {
+    await fc.assert(
       fc.property(
         library.chain((books) => fc.tuple(fc.constant(books), fc.shuffledSubarray(books, { minLength: books.length }))),
         ([books, shuffled]) => {
@@ -75,8 +75,8 @@ describe("the Duplicate rule (properties)", () => {
     );
   });
 
-  it("should_never_put_two_named_editions_without_a_shared_isbn_in_one_group", () => {
-    fc.assert(
+  it("should_never_put_two_named_editions_without_a_shared_isbn_in_one_group", async () => {
+    await fc.assert(
       fc.property(library, (books) => {
         const pairs = duplicateGroups(books).flatMap((g) =>
           g.books.flatMap((a) => g.books.map((b) => [a, b] as const)),

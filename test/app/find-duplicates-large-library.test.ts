@@ -1,7 +1,7 @@
 // Use-case seam: calibre_find_duplicates in a Library of more than 2000 Books (#492, Spec #483 Q4c): the
 // Duplicates of a selection are found by searching the Library per selected Book, the groups are those a
 // small Library gives, and a run over every Book or over more than 2000 selected ones is capped.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { findDuplicates, type FindDuplicatesRequest } from "../../src/app/find-duplicates.js";
 import { createLibraryResolver } from "../../src/app/library-resolver.js";

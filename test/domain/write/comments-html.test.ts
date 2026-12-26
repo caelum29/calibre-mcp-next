@@ -2,7 +2,7 @@
 // allow-list and the href rule, escaping, bare text and blank lines to <p>, unclosed tags closed and
 // stray closers dropped, script and style removed with their content, what it removed named, a value
 // that always starts with <, a corpus of known XSS vectors, and idempotence.
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sanitiseCommentsHtml } from "../../../src/domain/write/comments-html.js";
 
@@ -275,16 +275,18 @@ const markupish = fc
   .map((parts) => parts.join(""));
 
 describe("sanitiseCommentsHtml: properties", () => {
-  it("leaves no executable markup in any input", () => {
-    fc.assert(fc.property(fc.oneof(markupish, fc.string()), (input) => executableMarkup(html(input)).length === 0));
+  it("leaves no executable markup in any input", async () => {
+    await fc.assert(
+      fc.property(fc.oneof(markupish, fc.string()), (input) => executableMarkup(html(input)).length === 0),
+    );
   });
 
-  it("gives a value that starts with < or nothing", () => {
-    fc.assert(fc.property(fc.oneof(markupish, fc.string()), (input) => /^(?:<|$)/.test(html(input))));
+  it("gives a value that starts with < or nothing", async () => {
+    await fc.assert(fc.property(fc.oneof(markupish, fc.string()), (input) => /^(?:<|$)/.test(html(input))));
   });
 
-  it("changes nothing when it sanitises its own output", () => {
-    fc.assert(
+  it("changes nothing when it sanitises its own output", async () => {
+    await fc.assert(
       fc.property(fc.oneof(markupish, fc.string()), (input) => {
         const once = html(input);
         return html(once) === once;
