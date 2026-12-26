@@ -228,9 +228,11 @@ searched for the tool and called `calibre_manage_virtual_libraries` with `action
 
 [#496](https://github.com/caelum29/calibre-mcp-next/issues/496) added 7 cases for `calibre_find_duplicates` and
 for merging two authors, which is `calibre_rename_category_item`, not a Book merge: 166 cases, 145 dev and 21
-holdout, dataset `4df50c5939b0`. The 18 cases of `calibre_find_duplicates`, `calibre_merge_books` and
-`calibre_rename_category_item` were run on 2026-12-26 (Haiku 5.5, deferred, $0.0226 with the reruns). No
-description changed, so the other cases send the same requests as before and were not run. 12 passed the one
+holdout, dataset `d502d9cd16e2`. The 18 dev cases of `calibre_find_duplicates`, `calibre_merge_books` and
+`calibre_rename_category_item` were run on 2026-12-26 (Haiku 5.5, deferred, $0.0253 with the reruns; the three author
+cases again after their `item` was tightened, 3 of 3). No
+description changed, so the other cases, the holdout one of `calibre_rename_category_item` among them, send the
+same requests as before and were not run. 12 passed the one
 run made; the 6 that failed were run twice more:
 
 | case                      | deferred | how it fails                                                     |

@@ -904,7 +904,7 @@
           "tool": "calibre_rename_category_item",
           "arguments": {
             "field": "authors",
-            "item": { "$contains": ["Conan Doyle"] },
+            "item": { "$one_of": ["Arthur Conan Doyle"] },
             "new_name": "Sir Arthur Conan Doyle"
           }
         }
@@ -934,7 +934,11 @@
       "chain": [
         {
           "tool": "calibre_rename_category_item",
-          "arguments": { "field": "authors", "item": { "$contains": ["Wells"] }, "new_name": "Herbert George Wells" }
+          "arguments": {
+            "field": "authors",
+            "item": { "$one_of": ["H. G. Wells"] },
+            "new_name": "Herbert George Wells"
+          }
         }
       ],
       "budget": 3
